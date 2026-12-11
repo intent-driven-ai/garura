@@ -1,0 +1,9 @@
+{
+  "branch_name": "feature/1074-rebuild-build-work",
+  "base_sha": "265a71375cd52b25acdf3b0895a25d6ca8f1b615",
+  "on_default_branch": false,
+  "worktree_path": "../garura-feature-1074-rebuild-build-work",
+  "plan_branch": null,
+  "plan_branch_created": false,
+  "stale_plan_branch": null
+}

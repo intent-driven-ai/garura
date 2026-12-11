@@ -1,0 +1,7 @@
+{
+  "branch": "feature/1074-rebuild-build-work",
+  "kind": "one-off",
+  "plan_id": null,
+  "issue": "1074",
+  "base": "main"
+}

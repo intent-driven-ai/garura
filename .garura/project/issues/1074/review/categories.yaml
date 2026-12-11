@@ -1,0 +1,133 @@
+# validate-work Step 2: categories derived from the PR #1075 diff (issue #1074, rebuild of /build-work).
+# Treatment comes from the short-term playbook copies in context/memory/knowledge/review/.
+# Note: several scripts in changed_paths are deletions (check_box, check_done, check_plan_sync, check_ready_epic,
+# check_spec, cut_piece_context, model_names, render_plan, run_gates, update_epic_status, validate_plan);
+# they count as evidence of the change but cannot be linted or run.
+categories:
+  - name: harness
+    design_bearing: true
+    playbook: review/harness
+    evidence:
+      - core/components/plays/build-work/SKILL.md
+      - core/components/plays/build-work/reference/ice.md
+      - core/components/plays/build-work/stop-condition.yaml
+      - core/components/agents/code-builder.md
+      - core/components/agents/tech-designer.md
+      - core/components/agents/test-engineer.md
+      - core/components/skills/author-code/SKILL.md
+      - core/components/skills/author-failing-tests/SKILL.md
+      - core/components/skills/author-usage-guide/SKILL.md
+      - core/components/skills/author-work-design/SKILL.md
+    treatment:
+      layers: [layer1, layer2]
+      linters:
+        - name: lint-components
+          command: node .garura/core/tools/lint-components/index.js --layout source --target core/components
+        - name: lint-play
+          command: python3 .garura/core/tools/lint-play/lint_play.py core/components/plays/build-work/SKILL.md --next-map .garura/project/issues/1074/context/templates/standards/rules/pipeline-next.md
+      runnable_checks:
+        - Only a violation whose file is in changed_paths is a finding; count the rest as "there before".
+        - A tool not installed is recorded "not installed"; a crash is "did not run: <first error line>".
+        - ICE-source rule applies (the repo holds the plays' source): an intent change must trace to core/components/plays/build-work/reference/ice.md, not a hand edit of SKILL.md.
+      design_grounding: "Layer 2 from base-ref docs/philosophy, docs/adr, standards rules and glossary; never from the branch's new prose"
+  - name: memory
+    design_bearing: true
+    playbook: review/memory
+    evidence:
+      - core/components/memory/standards/rules/pipeline-next.md
+    treatment:
+      layers: [layer1, layer2]
+      linters: []
+      runnable_checks:
+        - "Known gap: no installed tool checks memory integrity. The reviewer reads the changed file and cites each check: shelf template shape, cross-references resolve, frontmatter id matches path, listed in the shelf index."
+        - The Next-line map file is also the play linter's input; confirm the build-work line points at a real play (commit-work).
+      design_grounding: "Layer 2 from knowledge/_DESIGN.md, _index.md, _TEMPLATE.md and the relevant standards, and ADR 028/049/051 on the base ref"
+  - name: executable-code
+    design_bearing: false
+    playbook: review/code
+    evidence:
+      - core/components/plays/build-work/scripts/build_work_common.py
+      - core/components/plays/build-work/scripts/check_builder_inputs.py
+      - core/components/plays/build-work/scripts/check_context.py
+      - core/components/plays/build-work/scripts/check_design.py
+      - core/components/plays/build-work/scripts/check_guard.py
+      - core/components/plays/build-work/scripts/check_guide.py
+      - core/components/plays/build-work/scripts/check_session_reads.py
+      - core/components/plays/build-work/scripts/check_tests.py
+      - core/components/plays/build-work/scripts/check_tree.py
+      - core/components/plays/build-work/scripts/design_gate.py
+      - core/components/plays/build-work/scripts/find_item.py
+      - core/components/plays/build-work/scripts/gather_tree.py
+      - core/components/plays/build-work/scripts/platform_adapter.py
+      - core/components/plays/build-work/scripts/run_check.py
+      - core/components/plays/build-work/scripts/fixtures/fake_runner.py
+    treatment:
+      layers: [layer1]
+      linters:
+        - name: check-pr-quality
+          command: "check-pr-quality skill against the diff with the pr.md taxonomy (short-term copy context/memory/standards/rules/pr.md), SEC-*, CODE-*, ARCH-*, BE-*, PERF-*, DATA-* rows"
+        - name: language linter
+          command: "none committed in the repo (no ruff/pyproject config found); record 'not configured'"
+      runnable_checks:
+        - Review the data-safety and idempotency paths hard: platform_adapter.py (external platform and git calls), run_check.py, design_gate.py, check_guard.py.
+        - Check for error handling, function size, stray debug output, secrets, safe destructive operations, determinism.
+      design_grounding: none
+  - name: tests
+    design_bearing: false
+    playbook: review/tests
+    evidence:
+      - core/components/plays/build-work/scripts/test_build_work.py
+      - core/components/plays/build-work/scripts/fixtures/issues.json
+      - core/components/plays/build-work/scripts/fixtures/plans/788.yaml
+      - core/components/plays/build-work/scripts/fixtures/plans/900.yaml
+      - core/components/plays/build-work/scripts/fixtures/spine.yaml
+    treatment:
+      layers: [layer1, run-the-suite]
+      linters:
+        - name: check-pr-quality
+          command: "check-pr-quality against the diff, pr.md TEST-* rows (no skipped or disabled tests, no test that asserts nothing)"
+      runnable_checks:
+        - 'python3 -m unittest discover -s core/components/plays/build-work/scripts -p "test_*.py"'
+        - A red suite is a blocker. If the suite cannot run, say so; never treat "not run" as passed.
+      design_grounding: none
+  - name: config-maps
+    design_bearing: false
+    playbook: review/config-maps
+    evidence:
+      - core/config.yaml
+    treatment:
+      layers: [layer1]
+      linters:
+        - name: path-existence check
+          command: "no committed linter (playbook gap); the reviewer resolves each path key the change touches (build-work block, gates.build-work, removed implement block) and reports any that miss, plus any play or script that still reads the removed implement.plan-tracking key"
+      runnable_checks:
+        - Human reads the named changes directly; the tool surfaces them and any broken pointers.
+      design_grounding: none
+  - name: issue-run-records
+    design_bearing: false
+    playbook: null
+    playbook_note: "playbook missing: no review/ playbook covers an issue's working records (STM run artifacts and the build's own spec drafts). Follow-up: write review/issue-records."
+    evidence:
+      - .garura/project/issues/1074/context/analysis.yaml
+      - .garura/project/issues/1074/context/args.json
+      - .garura/project/issues/1074/context/branch.json
+      - .garura/project/issues/1074/context/commits.yaml
+      - .garura/project/issues/1074/context/issue.json
+      - .garura/project/issues/1074/context/plan.json
+      - .garura/project/issues/1074/context/porcelain.txt
+      - .garura/project/issues/1074/context/pr-body.md
+      - .garura/project/issues/1074/context/pr.json
+      - .garura/project/issues/1074/context/resolved-rules.json
+      - .garura/project/issues/1074/context/self-review.md
+      - .garura/project/issues/1074/context/target.json
+      - .garura/project/issues/1074/context/work-description.txt
+      - .garura/project/issues/1074/specs/intent-draft.md
+      - .garura/project/issues/1074/specs/parts.md
+      - .garura/project/issues/1074/specs/run-layout.md
+    treatment:
+      layers: [layer1]
+      linters: []
+      runnable_checks:
+        - "Objective checks by hand: no home-folder path, account name, secret or client name in any record; records are repo-relative."
+        - The specs are the branch's own design notes. They are never a grounding source for the harness review (circular).
+      design_grounding: none

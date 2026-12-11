@@ -1,0 +1,86 @@
+# Layer 2 design-grounding, category: harness (PR #1075, issue #1074, rebuild of /build-work)
+category: harness
+base: origin/main
+principles:
+  - id: PR1
+    principle: "Roles: the play orchestrates, agents gather context and verify, skills do the work, scripts do fixed checks; agents never author artifacts inline."
+    source: "CLAUDE.md (base) sections 2 and 4; ADR 001 (docs/adr/001-three-layer-hierarchy.md)"
+    result: "held: three domain agents each invoke a named skill; every fixed check is a bundled script; the done check is a script record (stop-condition.yaml), no agent."
+  - id: PR2
+    principle: "The builder receives only goal, constraints and context, never tests, scenarios or evals; the builder cannot teach to a test it cannot see."
+    source: "memory standards/rules/builder-isolation.md (phoenix tier, version e1cd70d61775), compartmentation contract; BI-3 feature ICE pages build-work-test-first and fn-build-code-to-pass on origin/main"
+    result: "held: builder contracts carry design, builder parts, context, failing names and avoid_paths; check_builder_inputs.py runs before every dispatch; D4 in the stop condition; reads are flagged, never stop the run (as the ICE says)."
+  - id: PR3
+    principle: "Installed parts name only installed files; never core/components, core/tools or docs; memory only through the memory tool."
+    source: "CLAUDE.md (base) section 1 and 6; ADR 055 (docs/adr/055-installed-parts-read-only-installed-files.md)"
+    result: "held: grep of the play, agents, skills, ICE and scripts finds no core/components, core/tools or docs path; agents read memory through the memory tool."
+  - id: PR4
+    principle: "Names: verb first, one meaning per verb, agents <domain>-<role>."
+    source: "memory standards/rules/naming.md (phoenix tier, version e1cd70d61775); ADR 046, ADR 066"
+    result: "held: author-code, author-failing-tests, author-usage-guide, author-work-design use the skill verb author; lint-components reports no naming violation."
+  - id: PR5
+    principle: "Every human checkpoint is a config switch and declares its risk class inline; a skipped checkpoint is recorded; no gate is silent."
+    source: "memory standards/rules/gate-config.md (phoenix tier, version e1cd70d61775), 'The config block' and 'Behaviour of the switch'; BI-3 ICE give-every-gate-a-way-past on origin/main"
+  - id: PR6
+    principle: "An agent's skills are the skills its definition lists; a rewrite of an agent keeps every other skill that names it wired, or retires it."
+    source: "ADR 001; docs/components/agents.md (base) 'test-engineer Skill Pool'; base test-engineer.md (stale: true, stale_note #855)"
+  - id: PR7
+    principle: "The work chooses its model from the setting that names it, in one place."
+    source: "BI-3 feature ICE fn-write-failing-tests and fn-build-code-to-pass on origin/main (the test model setting names the model or service)"
+  - id: PR8
+    principle: "An intent change traces to the play's ICE source, then recompiles SKILL.md."
+    source: "CLAUDE.md (base) 'Play Pipeline Rules'"
+    result: "held: reference/ice.md and SKILL.md change together; lint_play fingerprint check passes."
+linters:
+  lint-components: "ran (source layout): 37 findings in all (36 errors, 1 warning); none in changed_paths, so 0 findings here, 37 there before"
+  lint-play: "ran on core/components/plays/build-work/SKILL.md: VERDICT PASS, 0 gaps (all 12 checks pass, including next-command resolves to commit-work)"
+findings:
+  - id: H-1
+    severity: P3
+    file: core/components/plays/build-work/SKILL.md
+    where: "Step 5 (design stop), Step 8 (departure stop and the stop after the tries)"
+    principle: PR5
+    source: "gate-config.md: 'Every checkpoint in a compiled play declares its risk class inline (e.g. Checkpoint (class: one-way-door))'"
+    finding: "The design stop and the two builder stops are human checkpoints, but none declares a risk class inline. The design stop reads gates.plays.build-work then classes.standard in design_gate.py by default only; the departure and escalation stops have no switch at all."
+    fix: "Declare each checkpoint's class in the play (through the ICE and fix-play), and say whether the departure and escalation stops are pinned."
+  - id: H-2
+    severity: P3
+    file: core/components/agents/test-engineer.md
+    where: "whole file (rewritten); skills derive-blast-radius, author-baseline-tests, scan-test-surface name it ('Used by test-engineer')"
+    principle: PR6
+    source: "base test-engineer.md and docs/components/agents.md 'test-engineer Skill Pool' on origin/main"
+    finding: "The rewrite drops the agent's old jobs and says anything beyond author-failing-tests returns a structured failure. derive-blast-radius and author-baseline-tests now have no agent that invokes them and no play that uses them; scan-test-surface is still named by test-engineer in its description. The base marked these stale for this rebuild (#855) but the PR neither retires nor re-homes them."
+    fix: "Re-home or retire the three skills, or file the follow-up and name it in the PR."
+  - id: H-3
+    severity: P3
+    file: docs/components/agents.md
+    where: "test-engineer row and 'test-engineer Skill Pool' (not in changed_paths)"
+    principle: PR6
+    source: "CLAUDE.md (base) 'Reference': docs/components documents agents"
+    finding: "The committed component page still says test-engineer runs on opus and owns scan-test-surface, derive-blast-radius, author-baseline-tests and author-verification-scenarios; the agent is now sonnet-by-setting and owns only author-failing-tests."
+    fix: "Update the page in this change or file it."
+  - id: H-4
+    severity: P4
+    file: core/components/plays/build-work/scripts/design_gate.py
+    where: "gate_value()"
+    principle: PR5
+    source: "gate-config.md 'Resolution (first match wins)' items 0-4"
+    finding: "The script re-implements the gate resolution and hard-codes classes.standard instead of the class the checkpoint declares; it has no pinned or conditional path. The result is the same today (undeclared = standard), but it will drift once H-1 is fixed."
+  - id: H-5
+    severity: P4
+    file: core/components/skills/author-code/SKILL.md, core/components/skills/author-failing-tests/SKILL.md
+    where: "frontmatter model: opus / model: sonnet"
+    principle: PR7
+    source: "BI-3 ICE fn-write-failing-tests: tests are written on the model the test model setting names"
+    finding: "The skills pin a model while the play dispatches on build-work.test-model and build-work.builder-model; two places name the model and can disagree when a setting changes."
+  - id: H-6
+    severity: P4
+    file: core/components/plays/build-work/SKILL.md
+    where: "SE-8, SE-9 (Steps 6, 7)"
+    principle: PR7
+    source: "BI-3 ICE fn-build-code-to-pass: the check runs the tests 'through a tool on the model or service the test model setting names'; fails if run on another model or service"
+    finding: "SE-9 proves only that the test writer ran on the set model; run_check.py runs the project's own command with no model or service, and no step eval ties the run to the setting. The 'run' half of the ICE failure condition has no check."
+counts: { P1: 0, P2: 0, P3: 3, P4: 3 }
+p1: []
+there_before:
+  lint-components: 37

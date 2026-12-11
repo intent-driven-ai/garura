@@ -1,0 +1,26 @@
+---
+# assess-changes output, round 4. One concern: the commit-work run records moved from
+# context/commit-work/ up to context/ (3 deletions + 3 additions, all run-state files).
+# execute_commits.py --run-state-dir .garura/project/issues/1074/context runs
+# `git add -- <dir>` and commits <dir> as the final chore(stm) group; that stages the
+# three deletions under context/commit-work/ as well, so no separate group is needed.
+needs_judgment: false
+
+change_groups:
+  []
+
+exclusions:
+  []
+
+risks:
+  sensitive_files:
+    []
+  breaking_changes:
+    []
+  ambiguous_types:
+    []
+  hotfix_branch: false
+
+eval_gates:
+  SE-1: {status: PASS, evidence: "one concern; all 6 entries are run-state files under the run-state dir"}
+  SE-5: {status: PASS, evidence: "no sensitive patterns matched"}

@@ -1,0 +1,6 @@
+ D .garura/project/issues/1074/context/commit-work/analysis.yaml
+ D .garura/project/issues/1074/context/commit-work/commits.yaml
+ D .garura/project/issues/1074/context/commit-work/porcelain.txt
+?? .garura/project/issues/1074/context/analysis.yaml
+?? .garura/project/issues/1074/context/commits.yaml
+?? .garura/project/issues/1074/context/porcelain.txt

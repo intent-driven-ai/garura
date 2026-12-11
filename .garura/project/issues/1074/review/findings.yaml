@@ -1,0 +1,86 @@
+pr: 1075
+issue: 1074
+findings:
+- id: H-1
+  category: harness
+  severity: P3
+  file: core/components/plays/build-work/SKILL.md
+  basis: 'gate-config.md: ''Every checkpoint in a compiled play declares its risk
+    class inline (e.g. Checkpoint (class: one-way-door))'''
+  detail: null
+- id: H-2
+  category: harness
+  severity: P3
+  file: core/components/agents/test-engineer.md
+  basis: base test-engineer.md and docs/components/agents.md 'test-engineer Skill
+    Pool' on origin/main
+  detail: null
+- id: H-3
+  category: harness
+  severity: P3
+  file: docs/components/agents.md
+  basis: 'CLAUDE.md (base) ''Reference'': docs/components documents agents'
+  detail: null
+- id: H-4
+  category: harness
+  severity: P4
+  file: core/components/plays/build-work/scripts/design_gate.py
+  basis: gate-config.md 'Resolution (first match wins)' items 0-4
+  detail: null
+- id: H-5
+  category: harness
+  severity: P4
+  file: core/components/skills/author-code/SKILL.md, core/components/skills/author-failing-tests/SKILL.md
+  basis: 'BI-3 ICE fn-write-failing-tests: tests are written on the model the test
+    model setting names'
+  detail: null
+- id: H-6
+  category: harness
+  severity: P4
+  file: core/components/plays/build-work/SKILL.md
+  basis: 'BI-3 ICE fn-build-code-to-pass: the check runs the tests ''through a tool
+    on the model or service the test model setting names''; fails if run on another
+    model or service'
+  detail: null
+- id: M1
+  category: memory
+  severity: P3
+  file: core/components/memory/standards/rules/pipeline-next.md
+  basis: origin/main:core/components/memory/standards/rules/pipeline-next.md (the
+    file's own single-source-of-truth role)
+  detail: The Execute loop prose now says 'per plan item', but the YAML comment above
+    the build-work entry still says 'Execute loop (per epic)', and the validate-slice
+    and validate-uat 'why' lines still say 'validated epic' and 'delivered epic'.
+    The map now mixes 'epic' and 'plan item'.
+- id: M2
+  category: memory
+  severity: P3
+  file: core/components/memory/standards/rules/pipeline-next.md
+  basis: 'origin/main:core/components/memory/standards/rules/pipeline-next.md (''Older
+    chain'' bullet shows the file''s convention: stale plays are named stale and nothing
+    routes into them)'
+  detail: The prose says /validate-slice -> /validate-uat 'wait for their rebuild',
+    and build-work no longer routes into validate-slice, yet the map still carries
+    live validate-slice and validate-uat entries (validate-slice's only predecessor
+    is gone). The file marks stale chains explicitly elsewhere; this one is not marked
+    in the map, so the two statements disagree on whether the chain is live.
+- id: M3
+  category: memory
+  severity: P4
+  file: core/components/memory/standards/rules/pipeline-next.md
+  basis: ADR 028 (loop names are the committed vocabulary); 'BI-4, BI-5' appear in
+    origin/main only inside issue-folder records (.garura/project/issues/1021), not
+    in a rule, ADR or glossary
+  detail: '''BI-4, BI-5'' are bare business-intent codes with no definition in the
+    file or any base-ref rule or ADR. Name the stages (Code to Validation) or cite
+    the ADR instead. Minor; not a genericity breach.'
+runnable_checks:
+- command: python3 -m unittest discover -s core/components/plays/build-work/scripts
+    -p test_*.py
+  exit: 0
+  result: 51 ran, 51 passed
+linters:
+- tool: .garura/core/tools/lint-play/lint_play.py
+  result: PASS (0 gaps)
+- tool: .garura/core/tools/lint-components (source layout)
+  result: 0 in changed_paths; 37 there before

@@ -2,7 +2,7 @@
 name: code-builder
 domain: implementation
 role: builder
-description: "ONLY for source code files (.py, .js, .ts, .go, .java, etc.). NEVER select for .md, .yaml, .json config, specs, docs, or any non-code file. Executes a structured execution plan for software implementation — requires a formal plan as input."
+description: "ONLY for source code files (.py, .js, .ts, .go, .java, etc.). NEVER select for .md, .yaml, .json config, specs, docs, or any non-code file — except, in /build-work, the slice's one usage guide, which it writes through the author-usage-guide skill. Executes a structured execution plan for software implementation — requires a formal plan as input."
 model: sonnet
 tools:
   - Bash
@@ -121,6 +121,34 @@ When invoked by a play via STM, the input contract may include:
 - **`context_path`**: Path to the execution plan and context
 - **`read_only_files`**: List of file paths the builder MUST NOT modify. These are test files authored by the test-writer agent and protected by checksum. Treat this list as an absolute constraint — not a suggestion.
 - **`remediation_path`**: Path to remediation context if this is a retry
+
+### /build-work mode (#1074)
+
+When /build-work sends you a contract, you build from the design, never from tests. This mode replaces TDD mode
+for /build-work; TDD mode below stays for the plays that still use it.
+
+- **Inputs:** `design` (`<W>/design.md`), `builder_parts` (`<W>/parts/builder/`), `context` (`<W>/context/`) and
+  `still_failing` (`<W>/failing.json`: the short names of the expected results that still fail — never a test id,
+  file or code), and `avoid_paths` (glob patterns of the project's test folders and test file names). Nothing else.
+- **Never open** a test file, `<W>/harness.json`, `<W>/check/`, `<W>/parts/tests/`, the plan's evals folder, an
+  eval, the slice's hidden file, an ICE page or any file that matches `avoid_paths`. Never write or change a test,
+  and never run the test command: you may install, compile, lint and start the app, but the play's check runs the tests. Every read is in the session's record,
+  and the play flags a read of a test file or the evals folder.
+- **Build:** invoke `author-code` with the contract. Write all the code for every story, chore and spike in the
+  order you choose; write just enough; keep the design's names and interfaces; stay inside the work. Write
+  `<W>/build/report-<n>.json` (what you built and the files you changed).
+- **Departure:** when the design cannot hold, the skill writes `<W>/build/departure-<n>.json` with what and why, and
+  you stop and return. The play takes it to the technical lead.
+- **Tidy** (`"mode": "tidy"`): invoke `author-code` in tidy mode — tidy where the code needs it, without changing
+  what it does or a name or interface the design gave.
+- **Usage guide:** invoke `author-usage-guide` to add the built stories to the slice's one guide, in its home plan's
+  `guides/` folder — the one non-code file you write.
+- **Model:** the play dispatches you on the model `build-work.builder-model` names, never the test model.
+
+| Skill | When | Produces |
+|-------|------|----------|
+| `author-code` | build rounds and the tidy | the code, `report-<n>.json`, `departure-<n>.json` when the design cannot hold |
+| `author-usage-guide` | after the tidy | the slice's usage guide |
 
 ### TDD Mode
 
@@ -256,7 +284,7 @@ implementation:
 - Move to the next step if the current step's verification fails
 - Modify files outside the plan's scope
 - Modify any file listed in `read_only_files` in the input contract — these are test files authored by the test-writer and verified by checksum
-- Write documentation, markdown files, or README content — documentation is not code
+- Write documentation, markdown files, or README content — documentation is not code (one exception: in /build-work mode, the slice's usage guide, through `author-usage-guide`)
 - Author or edit config files unless the plan explicitly specifies config changes as a code task
 - Generate non-code artifacts (specs, design docs, architecture docs, templates)
 - Treat markdown/documentation steps in a plan as implementation — escalate to caller

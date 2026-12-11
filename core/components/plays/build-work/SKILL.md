@@ -1,765 +1,453 @@
 ---
 name: build-work
 position: start
-description: 'Build one ready epic to done — every spec passing — strictly inside the epic''s box. Breaks the epic into a test-first plan (stories, tasks, tests, docs as a DAG), publishes that plan to the epic''s tracked issue and keeps it current as the working spine, builds with spec separation (the implementer never sees tests or evals), and accepts done only from adversarial steelman verification. Opens the work; never closes it — the close belongs after /validate-slice. Also the FIX ROUND: when /validate-slice stamps an epic fix_required, implement re-enters lightweight — the fix report is the exact work list, revision pieces on the existing plan, no fresh breakdown — and the epic flips back to in_delivery. The /build-work command in the ProductOS command model. Use when a grilled epic is ready to build, or a validated-rejected epic needs its fix.'
+description: 'Build the work under one plan item, test first, with a builder who never sees the tests. A technical lead runs /build-work <id> on any item of a plan (an epic, a Feature issue, a story, a chore, a bug or a spike). The play gathers that item and everything under it from the plan file, collects each story''s context from its guidance through memory, designs every story, chore and spike (diagrams and screens), and waits for the technical lead to confirm the design (on by default; a skip is recorded). A test writer on the test model writes a test for every expectation, and a separate check shows each one fails. The builder then writes the code from the design and its own part, in the order it chooses, until the check''s record shows every test passing, tidies it, and adds the built work to the slice''s usage guide. It never commits, never changes an issue, a plan file, a status or the product model, and no part that builds is given the evals. Use when a plan item is ready to build.'
 user-invocable: true
-stale: true
-stale_note: 'waits for the rebuild of the execute loop on the plan and eval plays (#855, ADR 049); its Step 6 names evals-engineer for steelman evals, a job that agent no longer has (#798, ADR 057) — the rebuild picks a new owner'
 ---
 
-# implement
+# build-work
 
-Given one **ready epic** on a realized slice, build it to done — every spec passing —
-strictly inside the epic's box: break it into stories, tasks, and tests test-first in
-working memory, publish that plan to the epic's tracked issue and keep it current as the
-working spine, build with verification walled off from the implementer, and accept "done"
-only from adversarial steelman verification that tried to refute it. The play opens the
-work; it never closes it — closing belongs after /validate-slice accepts.
+A technical lead names one item of a plan by its ID. /build-work gathers that item and everything under it,
+designs it, has the technical lead confirm the design, has a test writer write tests that fail, and has a builder
+who never sees a test write the code until a separate check shows every test passing. The builder then tidies the
+code and adds the built work to the slice's usage guide. The work is left on the item's branch for the end sequence
+(/commit-work, /review-work, /validate-work, /merge-work).
 
-The play has a second entry: the **fix round** (C14). When /validate-slice rejects the build it
-stamps the epic `fix_required` and posts a fix report naming each failure by check and
-location. Implement re-enters LIGHTWEIGHT: the report is the exact work list — its
-findings become plan revision pieces on the existing plan, no fresh breakdown, no fresh
-workspace — the epic flips back to `in_delivery`, and the same done bar applies.
-Implement ↔ validate is expected to loop a few rounds; agents fix, validate finds.
-
-**Pipeline position: start.** The D2 pipeline-position rule
-(`standards/rules/pipeline-position.md`) prepends `start-work` (resolve/create the
-epic's issue, cut the branch off fresh main, optional worktree, init STM). **No end
-sequence is injected**: an epic may only merge — and be stamped `delivered` — after /validate-slice accepts;
-the close chain belongs to the validation side of the pipeline, never to this play. This
-source never hand-rolls issue/branch steps — they come only via injection.
+**Pipeline position: start.** The D2 pipeline-position rule (`standards/rules/pipeline-position.md`) puts
+`start-work` at the head: it resolves the item's issue, cuts the item's branch under its plan's branch, sets up a
+worktree when config says so, and starts the issue's short-term memory. No end sequence is injected: the play does
+not commit, raise or merge (C13).
 
 ## Compiled From
 
-This play was compiled from the implement ICE (`reference/ice.md`) by build-play
-(edited via fix-play: crisp-spec approval gate + per-piece context scope; #466 Batch B:
-Level 3 stop-condition formalization; #467 Batch D: spec-approval gate unpinned). Intent
-defines constraints (C1–C20) and failure conditions (F1–F17); the expectation defines
-success scenarios (S1–S8), a Done means (D1–D4, baked to `stop-condition.yaml`), and one
-recovery entry per failure condition.
-To modify this play, update `reference/ice.md` and recompile with build-play.
+This play was compiled from the build-work ICE (`reference/ice.md`) by build-play, rebuilt under #1074 for BI-3
+(Design → Code). The intent defines constraints (C1–C15) and failure conditions (F1–F13); the expectation defines
+success scenarios (S1–S10), a Done means (D1–D6, baked to `stop-condition.yaml`), and one recovery entry per
+failure condition. It replaces the earlier implement play (epic from the model's index, steelman verdict).
+To modify this play, update `reference/ice.md` and recompile with fix-play.
 Do NOT edit this file manually — it is a compiled artifact.
-
-**Supersedes** the old `garura:implement` (the plan.yaml DAG executor) and absorbs the
-breakdown work of the old `garura:prepare` — the stories/tasks/tests cut is now this
-play's Plan phase, STM-only and regenerated on demand, per realignment decisions 9/10.
 
 ## Role
 
-You are the orchestrator. You own the workflow and the step order. You delegate domain
-work to agents via JSON contracts over files on disk — never execute domain work directly.
-The act is scripted: deterministic resolution, validation, gate-running, rendering, and
-verdict assembly are bundled scripts the steps call; inference is spent only on planning,
-authoring, building, and the steelman judgment.
+You are the orchestrator. You own the workflow and the step order. You hand domain work to agents through JSON
+contracts over files on disk, and you run the bundled scripts for every fixed check. You never design, write a test
+or write code yourself, and you never read a test file, the harness, the check's records or the plan's evals folder
+into a builder contract.
 
-**Forbidden:** direct `git`/`gh` commands in play prose (the two live reads pre-flight
-needs — current branch, porcelain — are captured once and passed into scripts); any
-closing action (commit/raise/review/merge of the work — C4); hand-rolled issue/branch
-steps (those come via the injected `start-work` and `project-orchestrator`).
+**Forbidden:** writing or changing product code or tests yourself; giving `code-builder` any path under
+`W/parts/tests/`, `W/harness.json`, `W/check/`, a test file or the evals folder; reading the evals folder or the
+slice's hidden file at all; changing an issue, a plan file, a status or a product-model page; committing.
 
 **Agent boundaries:**
 
-| Agent | Type | Domain | Phases |
-|-------|------|--------|--------|
-| `project-orchestrator` | utility | Issue plan tracking: publish the rendered plan; keep piece states current; post the done summary (`track-issue` over the platform CLI) | Plan; Build; Verify |
-| `tech-designer` | domain | Box context + harness capture; the build plan via `author-build-plan`; plan revisions (retry exhaustion, refutations) | Plan; Build (re-plan) |
-| `test-engineer` | domain | Author test pieces from the specs — never sees implementation output | Build |
-| `code-builder` | domain | Implement story/task/docs pieces from the piece's cut context slice (piece + deps + spec) — never the whole plan, tests, evals, or pass criteria | Build |
-| `evals-engineer` | domain | Steelman evals via `author-steelman-evals` — compartmentalized from the implementer | Plan |
-| `quality-auditor` | domain | The steelman verdict: judge captured gate results + evals against the build; try to refute "done" | Verify |
-| `repo-orchestrator` | utility | Self-commit the evidence files (evidence only — never the work) | Evidence & Close |
+| Agent | Type | Domain | Skills it invokes | Steps |
+|-------|------|--------|-------------------|-------|
+| `tech-designer` | domain | Collect each story's context through the memory tool; design the work; check the design against the project's standards | `author-work-design` | 3, 4 |
+| `test-engineer` | domain | Find the project's test tool through memory; write the failing tests; fix a test sent back. Runs on the model `build-work.test-model` names | `author-failing-tests` | 6, 7 |
+| `code-builder` | domain | Write the code from the design and its own part; tidy it; add to the usage guide | `author-code`, `author-usage-guide` | 8, 9, 10 |
 
-Domain agents: 5 (tech-designer, test-engineer, code-builder, evals-engineer,
-quality-auditor) — at the ≤5 budget. Utility agents: 2 (project-orchestrator,
-repo-orchestrator) — exempt. The injected `start-work` carries its own agents; not
-counted here.
+Domain agents: 3 — within the ≤5 budget. The injected `start-work` carries its own agents; they are not counted.
+No agent makes the done check: every Done means clause is a script's record, and no script is the builder (C14).
 
-**Isolation invariants (C6/C7/C17 — checked before every dispatch):**
-- `code-builder` contracts carry the piece's CUT CONTEXT SLICE (the piece, its
-  transitive dependencies, and the approved spec — from `cut_piece_context.py`) plus box
-  paths only — NEVER the whole `plan.yaml`, a sibling piece, a free-repo directive, a test
-  piece's files, test content, the evals path, eval content, or pass criteria (C17/F13).
-- `test-engineer` contracts carry the piece's cut context slice + spec-side paths only
-  (epic, ICE, the spec) — NEVER the whole plan, a sibling piece, implementation piece
-  reports, or builder output.
-- `evals-engineer` contracts carry spec-side paths only; the `evals_path` it writes
-  appears in NO builder or test-author contract — only the play and `quality-auditor`
-  ever receive it.
+**Isolation (C8, C9, C12 — checked before every builder dispatch):**
+- `code-builder` contracts carry only `W/design.md`, `W/parts/builder/`, `W/context/`, `W/failing.json` (names of
+  the expected results still failing, never a test id or file) and `avoid_paths` (glob patterns of the project's
+  test folders and file names, derived from `W/harness.json` by the play — patterns, never a test file's path). `check_builder_inputs.py` runs on every builder
+  contract before it is sent.
+- `test-engineer` contracts carry only `W/parts/tests/`, `W/design.md` and the project's existing tests; never the
+  build reports, the departure records or a path the builder wrote in this run.
+- No contract to any agent names the plan's evals folder, an eval or the slice's hidden file.
 
-**Context discipline (C17/C18):** no builder or test-author is ever handed the whole
-plan — each works from its cut context slice (piece + transitive deps + spec), which is
-what holds a long autonomous build faithful and bounded. The play may stand up a
-temporary, single-use implementation skill at runtime to author a per-language build
-prompt and removes it at run end (C18) — a context device, never a durable component.
-
-## Arguments
-
-```
-/build-work [--epic <[domain/][slice-id/]epic-id>] [--slice <[domain/]slice-id>]
-
-Examples:
-  /build-work --epic e-1-login-lockout
-  /build-work --slice checkout          # auto-picks the earliest eligible ready epic
-```
-
-With `--slice` and no `--epic`, the readiness gate auto-picks the lowest-`order` ready
-epic whose dependencies are all delivered. With neither, halt and ask for one.
+`W` below is the run's working folder, `{stm_base}{issue}/context/build-work/`. The file shapes are fixed in the
+run layout each script's docstring follows.
 
 ## Pre-flight
 
-The play captures the two live reads once (`git branch --show-current`;
-`git status --porcelain` into `{stm_base}/_preflight/implement-porcelain.txt`), then calls
-the resolvers — facts from scripts, policy here:
+| Check | Constraint | Action on Failure |
+|-------|-----------|-------------------|
+| Resolve working base and config (`scripts/preflight.py`) | — | Hard halt |
+| An ID was given (`/build-work <id>`) | C1 | Hard halt: "Name the plan item to build: /build-work <id>." |
+| The ID is in a plan file (`scripts/find_item.py`) | C1 | Hard halt with its plain message; nothing is made (S10) |
+| The plan tool is installed (`.garura/core/tools/plan/plan.py`) | C2 | Hard halt |
+| `trackers.work` is set in config | C2 | Hard halt |
+| Read `build-work.test-model`, `build-work.tries` (default 3), `build-work.sample-code` (default off), `build-work.screen-design`, `build-work.design-style` | C4, C7, C9 | — |
+| `build-work.test-model` and `build-work.builder-model` are set and differ | C7 | Hard halt: the tests must be written on another model than the builder's |
+| Resume check: `{stm_base}<id>/status/build-work.json` | — | Resume |
 
 ```
-python3 scripts/preflight.py --play build-work --branch "<current branch>" \
-        --porcelain-file <captured porcelain>
-python3 scripts/check_ready_epic.py --product-base <product_base from preflight> \
-        --config .garura/core/config.yaml (--epic <ref> | --slice <ref>) \
-        [--fix-report {stm_base}/{issue}/validate/report.yaml]
+python3 scripts/preflight.py --play build-work --config .garura/core/config.yaml \
+    --branch "$(git branch --show-current)"
+python3 scripts/find_item.py --plans-dir "<plans_base>" --id <id> \
+    --out "<stm_base>_build-work/<id>/item.json"
 ```
 
-| Fact | Constraint | Action on Failure |
-|------|-----------|-------------------|
-| config readable (preflight.py exit 0) | — | Hard halt — config is required |
-| `stm_base`, `product_base` resolved | — | Hard halt |
-| epic/slice argument present | C1 | Hard halt — "Name an epic or a slice." |
-| `check_ready_epic.py` exit 0 (slice realized; epic ready, resuming in_delivery, or fix_required WITH its /validate-slice fix report — the fix round; deps delivered; hub resolves; seven lens .md present) | C1, C14 | Hard halt (F1) — surface every error it printed |
-| `mode` (build \| resume \| fix, from check_ready_epic) | C14 | — recorded; fix → Step 4 runs in revision mode off the report |
-| `--slice` auto-pick found no eligible epic | C1 | Graceful exit — "No eligible ready epic; deliver dependencies or cut epics with /design-slice." |
-| `plan_tracking` (from check_ready_epic, `implement.plan-tracking`, default true) | C12 | — recorded; gates the publish/sync steps |
-| `evidence_record` (per-play → global → true) | — | — recorded; gates the evidence write |
+`find_item.py` exit 1 is the hard halt (its `error` line is shown as it is); exit 2 names what is missing. The
+run's arguments: `<id>` (required) and `--skip-design-confirm` (optional; skips the design stop for this run only,
+and the run records that the design was not confirmed).
 
-Right after the resolvers, record the session identity stamp's start marker (#463 —
-soft-fail, never a halt):
-
-```
-python3 scripts/session_stamp.py --phase start \
-    --marker "{stm_base}/{issue}/status/session-stamp-implement.json" \
-    --cwd "$(pwd)" --branch "<current branch>"
-```
-
-**Resume check:** if `{stm_base}/{issue}/status/implement.json` exists (issue from the
-epic's `issue_ref` or the branch), resume — skip completed steps, reset any in-progress
-step or plan piece to pending, re-anchor to the tracked plan (S5), and continue from the
-first incomplete step. A fresh start creates the marker at Step 1.
-
-**Pre-flight Evals:**
-- **SE-1 (F1/C1):** `check_ready_epic.py` exited 0 before any build step: the slice is
-  `realized`, the epic is `ready` (or `in_delivery` with a matching issue on resume, or
-  `fix_required` with its /validate-slice fix report on a fix round), every `depends_on` epic
-  is `delivered`, every feature `ice_ref` resolves, and all six lens files exist.
-  No build step ran when it exited non-zero.
+**Resume:** when `{stm_base}<id>/status/build-work.json` exists, skip the steps it marks done, reset an
+in-progress step to pending, and go on from the first step not done. A resumed run never writes a test again: the
+fingerprints of the first run stay the reference (S9).
 
 ## Task DAG
 
-Create ALL tasks via `TaskCreate` immediately after pre-flight resolves — before any
-domain work. The play owns this DAG; agents must not edit its top-level tasks (they may
-`TaskCreate` discovered sub-work with `addBlockedBy`).
+Create ALL tasks via `TaskCreate` right after pre-flight, before any domain work. The play owns this DAG; agents
+must not edit its top-level tasks.
 
 ```
-[T1]  start-work  (injected — position: start, head)    blockedBy: []
-[T2]  Anchor the Epic (in_delivery + issue_ref)            blockedBy: [T1]
-[T3]  Box Context + Harness                                blockedBy: [T2]
-[T4]  Build Plan + Spec (breakdown + crisp ICE spec)       blockedBy: [T3]
-[T5]  Publish Plan to Issue                                blockedBy: [T4]
-[T6]  Steelman Evals (compartmentalized)                   blockedBy: [T4]
-[T7]  Plan Checkpoint (spec approval — initial build)      blockedBy: [T5, T6]
-[T8]  Build Loop (pieces along the DAG)                    blockedBy: [T7]
-[T9]  Run Gates (scripted)                                 blockedBy: [T8]
-[T10] Steelman Verdict                                     blockedBy: [T9]
-[T11] Done Assembly + Final Sync                           blockedBy: [T10]
-[T12] Scenario Validation                                  blockedBy: [T11]
-[T13] Evidence & Close                                     blockedBy: [T12]
+[T1]  start-work  (injected — position: start, head)      blockedBy: []
+[T2]  Gather the Tree                                       blockedBy: [T1]
+[T3]  Collect Each Story's Context                          blockedBy: [T2]
+[T4]  Design the Work                                       blockedBy: [T3]
+[T5]  Design Confirmation (stop, on by default)             blockedBy: [T4]
+[T6]  Test Tool and Baseline                                blockedBy: [T5]
+[T7]  Write the Failing Tests                               blockedBy: [T6]
+[T8]  Build the Code                                        blockedBy: [T7]
+[T9]  Tidy                                                  blockedBy: [T8]
+[T10] Usage Guide                                           blockedBy: [T9]
+[T11] Reads of the Evals and the Write Guard                blockedBy: [T10]
+[T12] Scenario Validation                                   blockedBy: [T11]
+[T13] Evidence & Close                                      blockedBy: [T12]
 ```
 
-The piece retry loop lives inside T8 (cap 2 per piece, then tech-designer re-plan). The
-refutation loop wraps T8–T10 (a refuted verdict feeds new plan pieces and re-enters the
-build loop; cap 2 refuted rounds, then human). Mark each task in-progress before its step
-and completed right after its eval passes. No runtime reordering.
+Mark each task in-progress before its step and completed right after its step eval passes, and write the same
+state to `{stm_base}<id>/status/build-work.json`. No runtime reordering.
 
 ## Workflow
 
 ### Phase: Start (injected — D2 position: start)
 
 **Step 1 — start-work** · Owner: `start-work` (sub-play) · Depends on: pre-flight
-Run the start-of-pipeline member as a sub-play, dispatched with `parent_run_id`. When the
-epic carries an `issue_ref` (resume), pass it so start-work resolves the existing issue;
-otherwise pass the epic's title/outcome so it creates the issue this epic is delivered
-under (decision 12: one issue per epic). start-work cuts the branch off fresh main, sets
-up a worktree iff config calls for it, and initializes the STM workspace:
+Run the start-of-pipeline member as a sub-play with `parent_run_id`, on the item's own issue (the plan item IS its
+issue). start-work finds the plan the issue sits in and cuts `plan/<plan-id>/<id>-<slug>` under the plan's branch,
+sets up a worktree when config says so, and starts `{stm_base}<id>/`:
 
     {
       "play":          "start-work",
       "parent_run_id": "<this run id>",
-      "inputs":  { "issue_number": "<epic.issue_ref if set, else omit>",
-                   "title": "<epic title>", "body_hint": "<epic outcome + user_check>" },
-      "outputs": { "issue":  "{stm_base}/{issue}/evidence/implement/start/issue.json",
-                   "branch": "{stm_base}/{issue}/evidence/implement/start/branch.json" }
+      "inputs":  { "args": "<id>" },
+      "outputs": { "issue":  "{stm_base}<id>/context/issue.json",
+                   "branch": "{stm_base}<id>/context/branch.json" }
     }
 
-start-work owns its own evals (issue anchored, branch off latest main, worktree per
-config, STM initialized); they are not re-checked here.
-
-**Step 2 — Anchor the Epic** · Owner: play (script) · Depends on: Step 1
-Execute the epic schema's /start fill rule (wiring decision #434 — start-work predates
-epics): read the issue number from `start/issue.json`, then
+Then move `<stm_base>_build-work/<id>/item.json` to `W/item.json`, record the start head
+(`git rev-parse HEAD`) as `start_head` in `{stm_base}<id>/status/build-work.json`, and start the session stamp:
 
 ```
-python3 scripts/update_epic_status.py --product-base <product_base> --epic <epic_id> --issue <issue>
+python3 scripts/session_stamp.py --phase start \
+    --marker "{stm_base}<id>/status/session-stamp-build-work.json" \
+    --cwd "$(pwd)" --branch "$(git branch --show-current)"
 ```
 
-**SE-2 (F1/C1, F11/C14):** `update_epic_status.py` exited 0 — it refuses a delivered
-epic or a foreign `issue_ref`, so an ineligible epic cannot slip past pre-flight into
-the build (no build step ran after a refusal): the epic file now reads
-`status: in_delivery` with `issue_ref` equal to the Step 1 issue (or was already exactly
-that — idempotent resume). On a fix round this is the fix_required → in_delivery
-re-admission (same issue only) — the epic never builds while still stamped
-fix_required. A refusal (delivered epic, foreign issue_ref) is a hard halt.
+start-work owns its own evals; they are not checked again here.
 
-### Phase: Plan
+### Phase: Preparation
 
-**Step 3 — Box Context + Harness** · Owner: `tech-designer` · Depends on: Step 2
-Dispatch a JSON contract. The agent reads the box only — the epic, its feature ICE,
-the six lenses, the repository — captures the repo context the plan needs, and invokes
-`scan-test-harness` for the project's runnable commands. It invents nothing: every
-entry in `box-context.yaml` cites its source (epic | ice | lens | repo path).
+**Step 2 — Gather the Tree** · Owner: play (script) · Depends on: Step 1
+
+```
+python3 scripts/gather_tree.py --item W/item.json --plans-dir "<plans_base>" \
+    --config .garura/core/config.yaml --out-dir W/
+python3 scripts/check_tree.py --tree W/tree.json --plans-dir "<plans_base>" --parts W/parts/ \
+    --out W/tree-check.json
+```
+
+`gather_tree.py` takes only the plan file's tree under the item (never a title search, never a guessed ID), reads
+each item's text and state from the tracker through the platform adapter, writes the builder's and the test
+writer's part of each item, and takes the tracker snapshot the guard reads at the end. Nothing in the tracker or
+the plan file changes; what does not match is named in `tree.json` `problems`, not fixed.
+**SE-1 (F1/C1, C2):** `W/tree-check.json` reads `ok: true` — the gathered ids equal the plan file's ids under the
+item, re-read on their own, with none from outside its tree.
+**SE-2 (F2/C2):** `W/tree-check.json` lists no builder part that holds an Expectations section or names an ICE page,
+the hidden file, the evals folder or an eval file.
+
+**Step 3 — Collect Each Story's Context** · Owner: `tech-designer` · Depends on: Step 2
 
     {
-      "task":   "capture the epic's box context and the project's test harness",
-      "inputs": { "epic_file": "<epic_file>", "feature_ices": ["<ice paths>"],
-                  "lens_dir": "<lens_dir>", "repo_root": "." },
-      "outputs": { "box_context": "{stm_base}/{issue}/evidence/implement/box-context.yaml",
-                   "harness":     "{stm_base}/{issue}/evidence/implement/harness.yaml" }
+      "task":    "collect each story's context from its Context guidance, through the memory tool",
+      "inputs":  { "builder_parts": "W/parts/builder/", "tree": "W/tree.json", "issue": "<id>" },
+      "outputs": { "context_dir": "W/context/" },
+      "never":   ["W/parts/tests/", "the plan's evals folder", "the slice's hidden file", "any ICE page"]
     }
 
-**SE-3 (C3):** `box-context.yaml` and `harness.yaml` exist; `harness.commands` is
-non-empty; every box-context entry carries a `source` that is an epic field, a resolved
-ICE path, a lens file, or a repository path — nothing sourceless.
+The agent turns each part of a story's Read line into the context it points to, through the memory tool (the
+project's code and memory first, then Garura memory, then Phoenix memory), each part with its source. A part no
+tier answers is raised as a memory update and written as `Open:` with no default. Nothing the Never read line
+names is collected.
 
-**Step 4 — Build Plan** · Owner: `tech-designer` → `author-build-plan` · Depends on: Step 3
-Dispatch a JSON contract; the agent invokes the `author-build-plan` skill — it does NOT
-author the plan inline. The skill cuts the epic test-first into grounded pieces (stories,
-tasks, tests, docs) with dependency edges; anything ungroundable becomes an
-`open_questions` entry, never invented work. Then the play validates mechanically:
+```
+python3 scripts/check_context.py --context-dir W/context/ --parts W/parts/builder/ --out W/context-check.json
+```
+
+**SE-3 (F3/C3):** `W/context-check.json` reads `ok: true` — every part has one source or one `Open:` line, an open
+part holds no other text, and nothing the Never read line names, an ICE page, the evals folder or the hidden file is
+in it.
+
+**Step 4 — Design the Work** · Owner: `tech-designer` → `author-work-design` · Depends on: Step 3
 
     {
-      "task":   "break the epic into the test-first build plan",
-      "skill":  "author-build-plan",
-      "inputs": { "epic_file": "<epic_file>", "feature_ices": ["<ice paths>"],
-                  "lens_dir": "<lens_dir>",
-                  "box_context": ".../implement/box-context.yaml",
-                  "harness":     ".../implement/harness.yaml" },
-      "outputs": { "plan": "{stm_base}/{issue}/specs/implement/plan.yaml" }
+      "task":    "design every story, chore and spike under the item",
+      "inputs":  { "builder_parts": "W/parts/builder/", "context_dir": "W/context/", "tree": "W/tree.json",
+                   "settings": { "sample_code": "<build-work.sample-code>",
+                                 "screen_design": "<build-work.screen-design>",
+                                 "design_style": "<build-work.design-style>" } },
+      "outputs": { "design": "W/design.md", "review": "W/design-review.json" }
     }
 
-**Fix round (mode = fix, C14):** Step 3 reuses the existing `box-context.yaml` +
-`harness.yaml` (refresh only if missing), and this step runs `author-build-plan` in
-**revision mode**: the inputs gain `fix_report: {stm_base}/{issue}/validate/report.yaml`,
-and the directive is to derive revision pieces FROM THE REPORT'S FINDINGS ONLY — one or
-more pieces per finding, each citing the finding's id as its grounding, onto the existing
-plan (version bump). No second breakdown is cut; unfixed plan pieces keep their state.
-**SE-15 (F11/C14):** on a fix round, every new plan piece's grounding cites a fix-report
-finding id; the plan's piece count grew only by revision pieces (no second plan file, no
-new STM workspace); the epic file read `in_delivery` before the first build dispatch.
+The agent gathers the project's architecture, declared surfaces, deployment design and environments through the
+memory tool and hands them to the skill as files; the skill writes the design; the agent then checks it against
+those standards and writes `W/design-review.json` (`{ "standards_kept": true|false, "plain_words": true|false,
+"problems": [] }`).
 
 ```
-python3 scripts/validate_plan.py --plan <plan.yaml> --product-base <product_base> --epic <epic_id>
+python3 scripts/check_design.py --design W/design.md --tree W/tree.json --config .garura/core/config.yaml \
+    --out W/design-check.json
 ```
 
-**SE-4 (F3/C3/C5/C11/C13):** `validate_plan.py` exited 0: every piece carries a grounding
-citation into the box; the pieces form an acyclic DAG with a dependency-free start; at
-least one test piece exists and every epic acceptance criterion is covered by a test
-piece authored from the spec (no test depends on the implementation it verifies); a docs
-piece exists or a waiver reason is recorded.
-**SE-5 (F5/C5):** the plan and every breakdown artifact live under `{stm_base}/{issue}/`;
-zero breakdown files exist under `{product_base}product-os/` (re-asserted by every
-`check_box.py` run via its product-model guard).
+**SE-4 (F4/C4):** `W/design-check.json` reads `ok: true` — every story, chore and spike in the tree has a section
+with a technical part holding a diagram and a surface part or a "No surface:" line, no section is for an item
+outside the tree, and there is sample code only when the setting is on.
+**SE-5 (F5/C5):** every Choices bullet in `W/design.md` names a source (`W/design-check.json`), and
+`W/design-review.json` reads `standards_kept: true`; a need the standards do not cover is under Gaps with the
+capability that owns it.
+**SE-6 (C15):** `W/design-review.json` reads `plain_words: true` — plain words and personas, no real person's name.
 
-Then author the **spec** — the crisp, human-readable, ICE-shaped boundary document the
-human approves and the build treats as its north star (C16). Dispatch `tech-designer` to
-distill it from the box context and the validated plan — Intent (what the build delivers),
-Context (the rules, patterns, design decisions, and configuration — ports and the like —
-the build must hold to, plus the existing-code map it touches), Expectation (acceptance +
-the done bar) — stating boundaries and **referencing** the epic/ICE/lenses, never copying
-code:
+### Phase: Checkpoint
+
+**Step 5 — Design Confirmation** · Owner: play · Depends on: Step 4
+
+```
+python3 scripts/design_gate.py resolve --config .garura/core/config.yaml \
+    --skip-arg "<true when --skip-design-confirm was given, else false>" --out W/design-gate.json
+```
+
+- `waiting` (the gate is on — the default — pinned or conditional): show the technical lead the design (each item's
+  title, its diagram, its screens, its choices and its gaps), then wait for a typed answer. "confirm" →
+  `design_gate.py record --answer confirmed`; any other answer is a change → `design_gate.py record --answer
+  sent_back --note "<their words>"`, send the note back to Step 4, and show the new design again.
+- `skipped_by_config` or `skipped_by_key`: do not wait; the record already says the design was not confirmed and who
+  skipped it. Add a Checkpoint Decisions row for the evidence.
+
+**SE-7 (F6/C6):** `W/design-gate.json` reads `settled: true`, and no test file exists in the repository's changes
+before `confirmed_at` (or, for a skip, the skip is recorded with who skipped it).
+
+### Phase: Tests
+
+**Step 6 — Test Tool and Baseline** · Owner: `test-engineer` · Depends on: Step 5
+Dispatch on the model `build-work.test-model` names:
 
     {
-      "task":   "distill the approved-bound spec: a crisp ICE boundary doc (~1-2 pages) — rules, patterns, designs, config, existing-code map — referencing the epic/ICE/lenses, never copying code. STATE the spec's user-facing surface as a 'Surface: <type>' line carrying the epic's declared surface.type (surface-contract.md taxonomy) — the build holds that surface and never downgrades it",
-      "inputs": { "epic_file": "<epic_file>", "feature_ices": ["<ice paths>"],
-                  "lens_dir": "<lens_dir>", "plan": "<plan.yaml>",
-                  "box_context": ".../implement/box-context.yaml" },
-      "outputs": { "spec": "{stm_base}/{issue}/specs/implement/spec.md" }
+      "task":    "find the project's test command and report format through memory and the project's code",
+      "inputs":  { "repo": "." },
+      "outputs": { "harness": "W/harness.json" },
+      "model":   "<build-work.test-model>"
     }
 
-Gate it mechanically — the boundary doc must stay crisp and code-free, and its declared
-surface must not downgrade the epic's (the epic's `surface.type` is read and compared by
-the same script — C19/F15, `surface-contract.md`):
+The agent writes `W/harness.json` with `test_command`, `report` and an empty `tests[]`. Then the play runs the check
+once before any new test, to record the project's earlier tests:
 
 ```
-python3 scripts/check_spec.py --spec {stm_base}/{issue}/specs/implement/spec.md \
-        --product-base <product_base> --epic <epic_id>
+python3 scripts/run_check.py --harness W/harness.json --run baseline --out-dir W/check/
 ```
 
-**SE-16 (F14/C16):** `check_spec.py` exited 0 — the spec exists, is ICE-shaped
-(Intent/Context/Expectation), carries a non-empty Context (the boundaries), holds no fenced
-code block (it references code, never copies it), and is within the readable bound (~1-2
-pages); a spec that copies code, balloons, or omits a needed boundary is re-authored before
-the checkpoint (REC14).
-**SE-20 (F15/C19):** `check_spec.py --product-base --epic` exited 0 on the surface gate — the epic
-carries a declared `surface_type` on its spine entry (a legacy epic with none fails until it is declared,
-REC15), the spec states a `Surface:` line, and the spec's surface is NOT below the epic's
-declared surface by the `surface-contract.md` ordering (user-facing web_dashboard/server_api/cli
-> non-user-facing service_read_model/library). A downgrade fails the gate and halts the build
-at the spec-approval checkpoint for explicit human approval of a recut (REC15); building the
-same or a higher surface passes.
+**SE-8 (F7/C8):** `W/check/baseline.json` exists, and the check ran the project's own command from `W/harness.json`
+(its record names the command and its exit).
 
-**Step 5 — Publish Plan to Issue** · Owner: play (script) + `project-orchestrator` ·
-Depends on: Step 4 · Gated by `plan_tracking` (C12; when false, record
-`plan-publish skipped (plan-tracking=false)` and continue)
-The script composes; the agent fires the CLI verb — it writes no prose:
-
-```
-python3 scripts/render_plan.py --plan <plan.yaml> \
-        --output {stm_base}/{issue}/evidence/implement/plan-issue.md
-```
+**Step 7 — Write the Failing Tests** · Owner: `test-engineer` → `author-failing-tests` · Depends on: Step 6
 
     {
-      "task":   "post (or edit in place) the build-plan comment on the epic's issue",
-      "inputs": { "issue_number": "<issue>", "body_file": ".../implement/plan-issue.md" },
-      "outputs": { "publish_record": "{stm_base}/{issue}/evidence/implement/plan-publish.yaml" }
+      "task":    "write at least one test for every expectation, or a line that says why not",
+      "inputs":  { "test_parts": "W/parts/tests/", "design": "W/design.md", "harness": "W/harness.json" },
+      "outputs": { "harness": "W/harness.json" },
+      "model":   "<build-work.test-model>"
     }
 
-`plan-publish.yaml` records `{plan_publish: {comment_ref, fingerprint, posted_at}}` with
-the fingerprint from `render_plan.py`. Every later state sync re-renders and edits the
-SAME comment, then refreshes this record.
+```
+python3 scripts/run_check.py --harness W/harness.json --run first --out-dir W/check/
+```
 
-**SE-6 (F9/C12):** when `plan_tracking` is true, `plan-publish.yaml` exists with a
-non-empty `comment_ref` and a `fingerprint` equal to the latest `render_plan.py` output
-for the current plan state.
+When `W/check/sent-back.json` lists a test that passed or could not run, send it back to the test-engineer (same
+contract, with `"sent_back": "W/check/sent-back.json"`), then run `--run first` again. No code is written until a
+`first` run shows every new test failing.
+**SE-9 (F7/C7):** every expectation in `W/parts/tests/` has a test in `W/harness.json` `tests[]` or a `no_test` line
+with its reason, and the test-engineer ran on the model `build-work.test-model` names (its dispatch record).
+**SE-10 (F8/C8):** the latest `first` run shows every test in `tests[]` as `fail` — none passing, none in error —
+and `dirty_code_files` is empty in it.
 
-**Step 6 — Steelman Evals** · Owner: `evals-engineer` → `author-steelman-evals` ·
-Depends on: Step 4 · **CONTEXT-ISOLATED (C7)**
-Dispatch a JSON contract carrying spec-side paths only. The evals path lives under the
-play's eval area and is never placed in any builder or test-author contract:
+### Phase: Build
+
+**Step 8 — Build the Code** · Owner: `code-builder` → `author-code` · Depends on: Step 7
+Before EVERY builder dispatch, write the contract to `W/contracts/builder-<n>.json` and run:
+
+```
+python3 scripts/check_builder_inputs.py --contracts W/contracts/ --harness W/harness.json \
+    --out W/builder-inputs-check.json
+```
+
+and send only when it reads `ok: true`.
 
     {
-      "task":   "author the steelman refutation evals for this epic",
-      "skill":  "author-steelman-evals",
-      "inputs": { "epic_file": "<epic_file>", "feature_ices": ["<ice paths>"],
-                  "quality_lens": "<lens_dir>/quality.md",
-                  "plan_path": "<plan.yaml>" },
-      "outputs": { "evals": "{stm_base}/{issue}/evidence/implement/evals/steelman-evals.yaml" }
+      "task":    "write all the code for the work from the design and your own part, in the order you choose",
+      "inputs":  { "design": "W/design.md", "builder_parts": "W/parts/builder/", "context": "W/context/",
+                   "still_failing": "W/failing.json",
+                   "avoid_paths": ["<glob patterns of the project's test folders and test file names>"] },
+      "outputs": { "report": "W/build/report-<n>.json", "departure": "W/build/departure-<n>.json" },
+      "model":   "<build-work.builder-model>"
     }
 
-**SE-7 (F6/C6/C7):** the evals-engineer contract carries no implementer output and no
-piece report; the evals path appears in no `code-builder` or `test-engineer` contract
-this run; every `code-builder` contract carries zero test-piece file paths, test content,
-eval content, or pass criteria; every `test-engineer` contract carries zero
-implementation piece reports or builder output. Checked before each dispatch; a dirty
-contract is rebuilt clean (REC6), never dispatched.
+After each round run `python3 scripts/run_check.py --harness W/harness.json --run again --out-dir W/check/`, which
+rewrites `W/failing.json`. Go on while `W/failing.json` is not empty, up to `build-work.tries` rounds.
+- A departure record (`W/build/departure-<n>.json`) stops the round: show it to the technical lead with its reason,
+  record the answer in `W/departures.json`, and go on only with their answer.
+- After the tries allowed, each name still failing goes to the technical lead or the test writer (their choice),
+  recorded in `W/escalations.json`; the run waits for their answer.
+When the builder reports done and `W/failing.json` is empty, run `--run last`.
+**SE-11 (F2/C9, C12):** `W/builder-inputs-check.json` reads `ok: true` for every builder contract of the run.
+**SE-12 (F9/C9):** every departure in `W/departures.json` has the technical lead's answer recorded before the next
+check run, and no test file's fingerprint in any `again` run differs from the `first` run.
 
-### Phase: Checkpoint (spec approval on the initial build — Structure A; gate resolves per config)
-
-**Step 7 — Spec Checkpoint (class: standard)** · Owner: play · Depends on: Steps 5 and 6
-The spec-approval checkpoint resolves per `standards/rules/gate-config.md` (first match
-wins: per-play `gates.plays.implement`, then class `standard`, then `default`). It is **no
-longer pinned** — #467 Batch D unpinned it (an intent change to C15); the machine
-preconditions below carry the spec alignment the human was checking, and an open question
-stays a human halt.
-
-- **off** (current config: `gates.plays.implement: off`) → do NOT wait. Record `gate
-  skipped by config (gates.plays.implement)` as a Checkpoint Decisions row, then verify the
-  machine wall before any build-loop dispatch: the plan lints clean (`validate_plan.py`
-  exit 0, Step 4 / SE-4), the spec passed `check_spec.py` including the surface gate
-  (SE-16 / SE-20), the steelman evals exist (`steelman-evals.yaml`, Step 6 / SE-7), and the
-  plan carries NO unresolved `open_questions`. All hold → start the build. Any of the first
-  three missing → hold the build and name what is missing (REC17). An `open_questions` entry
-  HALTS to a human regardless of the switch — present it one at a time, plainly, and dispatch
-  nothing until it is answered; an open question IS a genuine human need (REC3/REC17).
-- **on** (config flipped back) → present the spec inline and wait for the typed approval,
-  exactly as below — no build piece is dispatched until a typed human approval is recorded.
-
-**Skip rule — fix round only:** when `mode == fix`, skip the gate — the round is
-report-bounded (C14), its revision pieces trace to /validate-slice's findings and cannot widen
-the already-approved box, so it re-enters without a fresh approval. Record `checkpoint
-skipped (fix round — report-bounded)` and proceed. On `build` and on a `resume` that has
-not yet recorded an approval, the gate is presented.
-
-Present the **spec** inline for approval, plus the plan shape and any open questions asked
-one at a time, plainly, no option menus:
-
-```markdown
-**Build spec: epic {epic_id} — {title}** — {n} pieces, {t} tests, published to #{issue}.
-
-{the crisp ICE spec — Intent / Context (rules, patterns, designs, config, code map) /
-Expectation — read it; this is what the autonomous build will hold to}
-
-**Open question {i} of {q}** (if any)
-{question — with its cited context from the plan}
-```
-
-**Surface gate (C19/F15) — checked here, before any build dispatch.** `check_spec.py`
-(Step 4) already compared the spec's declared surface against the epic's `surface.type`.
-If it flagged a DOWNGRADE (the spec promises a lower surface than the epic declared) or a
-MISSING epic surface (a legacy epic), the build does not proceed silently: present the
-downgrade — the spec's surface beside the epic's promised surface per `surface-contract.md`
-— and either regenerate the spec preserving the declared surface, or build the lower
-surface ONLY on explicit human approval of a recut. A missing surface is declared with the
-human before building, never defaulted to `service_read_model` or any other value (REC15).
-
-Wait for a typed response. Approve → record the approval in the status marker and start the
-build. A typed answer to an open question, or any change asked for, becomes a revision
-directive to `tech-designer` → `author-build-plan` (revision mode); the plan re-validates
-(Step 4 gate), the spec is re-authored and re-gated (`check_spec.py`, including the surface
-gate), and it is re-presented — the build never starts on an unapproved or surface-downgraded
-spec. The box only widens where the human draws the wall (REC3).
-
-**SE-17 (F12/C15):** on the initial build (`mode != fix`), before any build-loop dispatch,
-EITHER the status marker records a typed human approval of the spec (gate **on**) OR the gate
-resolved **off** with the `gate skipped by config` row recorded and the machine wall held
-(plan lints clean, `check_spec.py` passed, steelman evals present, no unresolved
-`open_questions`); an unresolved open question halted to a human regardless of the switch; a
-fix round records the report-bounded skip and carries no approval (REC12).
-**SE-22 (F17/C15):** with the gate resolved off, no build-loop dispatch occurred until the
-machine wall held — the plan linted clean (`validate_plan.py` exit 0), the steelman evals
-were present, and no unresolved `open_questions` remained; any of those missing held the
-build (REC17), and an unresolved open question halted to a human.
-
-### Phase: Build (the loop — pieces along the DAG)
-
-**Step 8 — Build Loop** · Owner: `test-engineer` / `code-builder` per piece ·
-Depends on: Step 7
-Walk the plan DAG (C13): repeatedly take the earliest piece whose `depends_on` are all
-`done`. The plan is the spine — there is no other source of what to do next. Within a
-piece, when to run tests and how to iterate is the executing agent's call (C8 —
-structural: this play prescribes setup and the done bar, not the inner loop). For each
-piece:
-
-1. Flip the piece `in_progress` in `plan.yaml` (and sync the issue per Step 5's
-   render-and-edit when `plan_tracking` — batched per piece).
-2. **Cut the piece's context slice** — the builder gets its piece, that piece's transitive
-   dependencies, and the spec, NEVER the whole plan or a sibling piece (C17/F13):
+**Step 9 — Tidy** · Owner: `code-builder` → `author-code` (tidy mode) · Depends on: Step 8
+Same contract and the same input check, with `"mode": "tidy"`: tidy where the code needs it without changing what
+it does or a name or interface the design gave. Then:
 
 ```
-python3 scripts/cut_piece_context.py --plan <plan.yaml> --piece-id <piece_id> \
-        --spec {stm_base}/{issue}/specs/implement/spec.md \
-        --out {stm_base}/{issue}/evidence/implement/pieces/<piece_id>.context.yaml
+python3 scripts/run_check.py --harness W/harness.json --run tidy --out-dir W/check/
+python3 scripts/check_tests.py --harness W/harness.json --parts W/parts/tests/ --check-dir W/check/ \
+    --out W/test-check.json
 ```
 
-3. Optionally stand up a temporary, single-use implementation skill for the piece's
-   language to author its build prompt (C18) — registered for this run, removed at close;
-   it never widens the box beyond the spec.
-4. Dispatch by kind — `test` → `test-engineer`; `story`/`task`/`docs` → `code-builder` —
-   carrying the **cut slice + spec**, not the plan:
+**SE-13 (F8, F9, F10/C10, C14):** `W/test-check.json`, written by `check_tests.py` from the check's records and never by the builder, reads `ok: true` — every test failed at `first` before any code
+change, every test and every earlier test that passed at `baseline` passes at `last` and at `tidy`, and no test
+file changed or went away between `first` and `tidy`.
+
+**Step 10 — Usage Guide** · Owner: `code-builder` → `author-usage-guide` · Depends on: Step 9
 
     {
-      "task":    "deliver plan piece <piece_id> inside the epic's box",
-      "inputs":  { "piece_context": ".../implement/pieces/<piece_id>.context.yaml",
-                   "spec": "{stm_base}/{issue}/specs/implement/spec.md",
-                   "box_context": ".../implement/box-context.yaml",
-                   "harness": ".../implement/harness.yaml" },
-      "outputs": { "piece_report":
-                   "{stm_base}/{issue}/evidence/implement/pieces/<piece_id>.yaml" }
+      "task":    "add the built stories to the slice's one usage guide",
+      "inputs":  { "tree": "W/tree.json", "slice": "W/slice.json", "reports": "W/build/", "design": "W/design.md" },
+      "outputs": { "guide": "<plans_base><home-plan-id>/guides/<slice-slug>.md" },
+      "model":   "<build-work.builder-model>"
     }
 
-   The piece report records `{piece_report: {piece_id, files_modified, summary}}`. The
-   builder's pass/fail self-report is never a verdict (C9) — it is bookkeeping only.
-3. Capture the changeset (`git status --porcelain` → file) and run the box gate:
-
 ```
-python3 scripts/check_box.py --plan <plan.yaml> --porcelain-file <captured> \
-        --reports-dir .../implement/pieces/ --product-base <product_base> \
-        --stm-base <stm_base>
+python3 scripts/check_guide.py --guide "<plans_base><home-plan-id>/guides/<slice-slug>.md" --slice W/slice.json --tree W/tree.json \
+    --plans-dir "<plans_base>" --out W/guide-check.json
 ```
 
-4. Green → flip the piece `done`, sync, continue the walk. Red → retry the piece (cap 2);
-   on exhaustion dispatch `tech-designer` with a revision directive (re-plan, plan
-   version bump), re-validate + re-publish, and continue — never halt blindly (REC7
-   direction at piece scale).
+**SE-14 (F11/C11):** `W/guide-check.json` reads `ok: true` — one guide for the slice, in its home plan's guides
+folder and not in the evals folder, a section with steps for each built story, and no test result or expected
+result.
 
-**SE-8 (F10/C13):** for every piece report, the piece exists in the plan and was
-`in_progress`/`done` when its work ran — `check_box.py`'s piece guard exited 0 every
-loop; any plan deviation entered via a recorded revision (plan version bump), never
-silently.
-**SE-9 (F2/C2):** every `check_box.py` run exited 0 on mapping: zero changed files
-unclaimed by a piece report, zero product-model writes beyond the anchored epic file.
-**SE-18 (F13/C17):** every `code-builder` and `test-engineer` contract this run carried
-its piece's cut context slice (`cut_piece_context.py` output: piece + transitive deps +
-spec) — never the whole `plan.yaml`, a sibling piece, or a free-repo directive; a contract
-carrying wider context is rebuilt to the slice and re-dispatched (REC13).
-**SE-19 (C18):** any temporary implementation skill stood up for a piece this run is
-removed by run end — none persists as a durable component, and none was used to build
-outside the spec.
+### Phase: Verification
 
-### Phase: Verify
-
-**Step 9 — Run Gates** · Owner: play (script) · Depends on: Step 8 (all pieces done)
+**Step 11 — Reads of the Evals and the Write Guard** · Owner: play (scripts) · Depends on: Step 10
 
 ```
-python3 scripts/run_gates.py --harness .../implement/harness.yaml \
-        --quality-lens <lens_dir>/quality.md \
-        --output {stm_base}/{issue}/evidence/implement/gates-results.yaml
+python3 scripts/session_stamp.py --phase close \
+    --marker "{stm_base}<id>/status/session-stamp-build-work.json"
+python3 scripts/check_session_reads.py --stamp "{stm_base}<id>/status/session-stamp-build-work.json" \
+    --harness W/harness.json --plans-dir "<plans_base>" --out W/session-reads.json
+python3 scripts/check_guard.py --repo . --start-head "<start_head>" --snapshot W/tracker-snapshot.json \
+    --config .garura/core/config.yaml --out W/guard-report.json
 ```
 
-**SE-10 (F7/C10):** the final `run_gates.py` exited 0 and `gates_results.pass` is true —
-every harness command (tests, lint, typecheck, build) green; lens gates mapped runnable
-are covered by those results, the rest are handed to Step 10 as `needs-judgment`.
-
-**Step 10 — Steelman Verdict** · Owner: `quality-auditor` · Depends on: Step 9
-Dispatch a JSON contract. The verifier judges captured artifacts — it re-runs no
-mechanics. Its posture is adversarial: execute every steelman eval's probe, hunt vacuous
-tests, judge the `needs-judgment` lens gates, and try to refute "done":
-
-    {
-      "task":   "attempt to refute that this build is done; record the verdict",
-      "inputs": { "evals": ".../implement/evals/steelman-evals.yaml",
-                  "gates_results": ".../implement/gates-results.yaml",
-                  "plan": "<plan.yaml>",
-                  "piece_reports": ".../implement/pieces/",
-                  "epic_file": "<epic_file>" },
-      "outputs": { "verdict": "{stm_base}/{issue}/evidence/implement/verdict.yaml" }
-    }
-
-`verdict.yaml`: `{verdict: {authored_by: quality-auditor, verdict: pass|refuted,
-refutations: [{claim, probe, finding, resolved}]}}`. **Refuted** → the refutations go to
-`tech-designer` as revision directives (new grounded pieces), the plan re-validates and
-re-publishes, and the flow re-enters Step 8. Cap 2 refuted rounds; a third refutation
-escalates to the human with the full record.
-
-**SE-11 (F8/C9):** the verdict gating done is authored by `quality-auditor` (never the
-implementer — a builder self-report is discarded, REC8); on the final round `verdict` is
-`pass` and every refutation entry from earlier rounds carries `resolved: true` with the
-fix recorded.
-
-**Step 11 — Done Assembly + Final Sync** · Owner: play (scripts) + `project-orchestrator`
-· Depends on: Step 10
-
-```
-python3 scripts/check_plan_sync.py --plan <plan.yaml> \
-        --publish-record .../implement/plan-publish.yaml [--tracking-off]
-python3 scripts/check_done.py --plan <plan.yaml> --gates .../gates-results.yaml \
-        --verdict .../verdict.yaml --evidence-dir .../implement/ \
-        --output {stm_base}/{issue}/evidence/implement/done.yaml
-```
-
-Then (gated by `plan_tracking`) dispatch `project-orchestrator` to edit the plan comment
-one last time (all pieces done) and post the done summary: built, specs passing, awaiting
-/validate-slice — the work is intentionally uncommitted.
-
-**SE-12 (F4/C4):** `check_done.py` exited 0: `done.yaml` reads
-`specs-passing-awaiting-validation`; zero end-sequence evidence (`end/*.json`) exists
-under the play's evidence dir; the play recorded no commit/raise/review/merge of the
-work. Full done is /validate-slice's to declare, never this play's.
-**SE-13 (F9):** `check_plan_sync.py` exited 0 at this step (and at any pause): the live
-plan fingerprint equals the published one and no piece state violates its dependencies.
-**SE-14 (C11):** the plan's docs piece(s) are `done` (or the recorded waiver stands) —
-the deliverable included the documentation the change requires.
+A flag in `W/session-reads.json` goes into the evidence; it never stops the run.
+**SE-15 (F12/C12):** `W/session-reads.json` exists, lists every read of the evals folder or a test file with its
+time, and the run went on past it.
+**SE-16 (F13/C13):** `W/guard-report.json` reads `ok: true` — no change outside the usage guide in the model or the
+plans folder, every tracker item's title, state and text unchanged, and HEAD still equals `start_head`.
 
 ### Phase: Scenario Validation
 
 **Step 12 — Scenario Evals** · Owner: play · Depends on: Step 11
-- **SCE-1 (S1 — developer, end to end):** the breakdown exists in STM; every epic
-  acceptance criterion maps to a passing test piece (validate_plan coverage + final
-  gates green); `verdict.yaml` is authored by quality-auditor and reads `pass`;
-  the evidence records zero commit/raise/review/merge actions of the work.
-- **SCE-2 (S2 — project manager, the plan survives):** `plan-publish.yaml` carries the
-  issue comment ref; the final `check_plan_sync.py` exited 0 — every piece state on the
-  issue equals the STM record, zero divergence (or tracking was off by config and the
-  skip is recorded).
-- **SCE-3 (S3 — tech lead, box discipline):** every `check_box.py` run exited 0 — each
-  changed file claimed by a piece report, each piece grounded (validate_plan), zero
-  product-model writes beyond the anchored epic file.
-- **SCE-4 (S4 — QA engineer, honest verification):** the evals-engineer contract carried
-  no implementer output; no builder/test-author contract carried the evals path; every
-  refutation in `verdict.yaml` is recorded with its resolving fix; the verdict author is
-  `quality-auditor`.
-- **SCE-5 (S5 — developer, resumability):** on any resume this run, no second plan was
-  cut (plan.yaml version history shows revisions only); the first post-resume action
-  targeted the earliest non-done piece; in-flight pieces were reset to pending and
-  re-run, not double-counted.
-- **SCE-6 (S6 — developer, the fix round):** on a fix round, every revision piece's
-  grounding cites a fix-report finding id; no second plan file and no second workspace
-  exist; the epic file read `in_delivery` from re-admission until done assembly; the
-  done bar re-ran unchanged (final gates green + a fresh quality-auditor verdict).
-- **SCE-7 (S7 — developer, the approval gate):** on the initial build, no build-loop
-  dispatch occurred before the gate cleared — a recorded typed human approval of the spec
-  (gate **on**), or the recorded gate-off skip with the machine wall held (plan linted clean,
-  `check_spec.py` exited 0, steelman evals present, no unresolved `open_questions`) with any
-  open question halted to a human (gate **off**); `check_spec.py` exited 0 (the spec is
-  ICE-shaped and within the readable bound); a fix round recorded the report-bounded skip and
-  carried no approval gate.
-- **SCE-8 (S8 — developer, tight autonomous build):** every `code-builder` and
-  `test-engineer` contract carried its piece's cut context slice (piece + transitive deps
-  + spec) — zero carried the whole `plan.yaml`, a sibling piece, or a free-repo directive;
-  the run carried from approval to done with no further human input; every temporary
-  implementation skill created was removed by run end.
+- **SCE-1 (S1 — technical lead, one story built):** `W/test-check.json` reads ok, every test is `fail` in the
+  `first` run and `pass` in the `last` and `tidy` runs, and fingerprints match between `first` and `tidy`.
+- **SCE-2 (S2 — technical lead, a whole epic):** `W/tree-check.json` reads ok and `W/tree.json` holds exactly the
+  plan file's items under the epic.
+- **SCE-3 (S3 — technical lead, design sent back):** `W/design-gate.json` holds a `sent_back` answer before the
+  `confirmed` one, and the `first` run's time is after `confirmed_at`.
+- **SCE-4 (S4 — technical lead, stop skipped):** `W/design-gate.json` reads `skipped_by_key` or `skipped_by_config`
+  with who skipped it, and `settled: true`.
+- **SCE-5 (S5 — developer, a test passes too early):** `W/check/sent-back.json` names the test, and a later `first`
+  run shows it `fail` before any run with a code change.
+- **SCE-6 (S6 — technical lead, the builder departs from the design):** each record in `W/departures.json` holds the
+  departure, its reason and the technical lead's answer, timed before the next check run.
+- **SCE-7 (S7 — technical lead, context no tier answers):** `W/context/` holds the part as `Open:` with its memory
+  update id, and `W/context-check.json` reads ok.
+- **SCE-8 (S8 — technical lead, a read of the evals):** `W/session-reads.json` lists the read, and the run reached
+  Step 11.
+- **SCE-9 (S9 — technical lead, a run stopped part way):** on a resumed run, each test file's fingerprint in the new
+  runs equals its fingerprint in the first run's `first` record, and no `first` run was added.
+- **SCE-10 (S10 — anyone, a wrong ID):** `<stm_base>_build-work/<id>/item.json` reads `found: false` with its error,
+  and no `{stm_base}<id>/context/build-work/` folder exists.
 
 ### Phase: Evidence & Close
 
-Closes with the **Standard Play Close** — the canonical three-table delivery report (Run
-Summary / Pipeline Steps / Artifacts), not prose. See `../_shared/play-close.md`.
-The close is stop-condition gated (C20/F16): the gate step below evaluates the baked
-`stop-condition.yaml` and binds the verdict.
-
-**SE-21 (F16/C20):** the close bound the stop-condition verdict — `status: COMPLETED` was
-recorded only when the gate step's `sc_exit == 0` (every Done means clause held: the plan
-exists, the done verdict was assembled at `specs-passing-awaiting-validation`, the gates
-pass); any other verdict closed `HALTED` with the unmet clauses named (REC16). COMPLETED
-never stands without the Done means held.
+**Step 13 — Close** · Owner: play · Depends on: Step 12
 
 ```bash
 # --- Standard Play Close (shared; see ../_shared/play-close.md) ---
 # Run the close in ../_shared/play-close.md. Its Step L loads the templates through
 # template-manager and sets ts and evidence_dest; then run this play's own lines below;
 # then Steps C0-C2.
-#   implement is project-scoped:
-#     evidence_base="${stm_base}${issue}/evidence/implement/"   ; slug="#${issue}"
-# Session identity stamp (#463) — close phase; start phase ran at pre-flight
-session_stamp=$(python3 scripts/session_stamp.py --phase close \
-    --marker "${stm_base}/${issue}/status/session-stamp-implement.json")
-# Stop-condition gate (#464) — Step C0: this play carries a baked manifest, so the
-# gate is LIVE. It re-proves the same bar the play's own done-assembly (check_done.py,
-# Step 11) already asserted, as the close's authoritative input.
+#   evidence_base, slug (project-scoped play):
+#     evidence_base="${stm_base}${issue}/evidence/build-work/"   ; slug="#${issue}"
+#   The session stamp's close phase already ran at Step 11; read its result from the marker.
+session_stamp=$(cat "${stm_base}${issue}/status/session-stamp-build-work.json")
 python3 scripts/check_stop_condition.py \
     --manifest "<play-dir>/stop-condition.yaml" \
-    --base "${stm_base}/${issue}/" \
-    --out "${stm_base}/${issue}/status/stop-condition-implement.yaml"
+    --base "${stm_base}${issue}/" \
+    --out "${stm_base}${issue}/status/stop-condition-build-work.yaml"
 sc_exit=$?   # 0 held · 1 unmet · 2 error
-```
-
-**Step C0 — bind the verdict.** `sc_exit == 0` (held) permits `status: COMPLETED`.
-Anything else closes `HALTED` with `exit_reason: stop_condition_unmet` and the evidence's
-Stop Condition section names every unmet clause. An unevaluable verdict is never a pass.
-
-**Step C1 — Write evidence file.** Gated by the resolved `evidence_record` flag (per-play
-`evidence.plays.implement` first, else global `evidence.record`, else record). When
-false, skip the write and record `evidence skipped (record=false)` in the report's
-pointer line. Otherwise fill the `evidence-file.md` slots (play `implement`, run_id
-`implement-${ts}`, issue, started_at/completed_at, status per C0, exit_reason, artifacts:
-plan/plan-publish/box-context/harness/evals/gates-results/verdict/done + piece reports;
-step + scenario eval results; checkpoint decision or skip reason; epic anchor record;
-the session identity stamp fields from $session_stamp (#463): session_id, ledger_file,
-ledger_start_offset, ledger_end_offset (null when unresolved — never blocks the close);
-and stop_condition per C0 with the Stop Condition section filled) and write to
-`$evidence_dest`. Do NOT hand-author the body. Then dispatch `repo-orchestrator`
-to self-commit only the listed evidence files with message
-`chore(stm): record implement evidence for #{issue}` (non-blocking — a commit failure
-logs a warning, never halts; the WORK stays uncommitted, C4).
-
-**Step C2 — Render delivery report.** Also render the **Next** line: resolve this play in the Next-line map (`$next_map`, from `template-manager`) and emit `**Next:** /<command> — <why>.` (omitted when the mapped command is null), per `play-close.md`. Fill the `delivery-report.md` slots and output it:
-`## implement Built — #{issue}` (built, not delivered — full done is /validate-slice's), the
-Run Summary table, the Pipeline Steps table from the task DAG (T1–T13, including the
-injected start member), the Artifacts Produced table, Next Steps (run /validate-slice on this
-epic; the close chain follows acceptance), and a pointer to `$evidence_dest`. Always
-emitted; never gated. When this play itself runs as a sub-play (`parent_run_id`
-present), skip C2.
-
-```bash
 # --- end Standard Play Close ---
 ```
 
-## Scenario Validation
-
-The success scenarios and their evals (run in Step 12):
-
-| Scenario | Persona | Eval |
-|----------|---------|------|
-| S1 — end to end | developer | SCE-1 |
-| S2 — the plan survives | project manager | SCE-2 |
-| S3 — box discipline | tech lead | SCE-3 |
-| S4 — honest verification | QA engineer | SCE-4 |
-| S5 — resumability | developer | SCE-5 |
-| S6 — the fix round | developer | SCE-6 |
-| S7 — the approval gate | developer | SCE-7 |
-| S8 — tight autonomous build | developer | SCE-8 |
+**C0 (C14):** the done check is this stop condition over the scripts' records — no agent and never the builder decides the work is built. Held permits COMPLETED; unmet or error closes HALTED and names every unmet clause.
+**C1 artifacts:** `W/tree.json`, `W/context/`, `W/design.md`, `W/design-gate.json`, `W/harness.json`, the test
+files, `W/check/`, the code changed (from `W/build/report-*.json`), the usage guide, `W/session-reads.json` (each
+flag listed), `W/guard-report.json`. Checkpoint Decisions: each design answer or skip, each departure answer, each
+escalation. Commit Reference: `N/A — no commit step` (the end sequence commits).
+**C2:** render the **Next** line from the Next-line map (`$next_map`, from `template-manager`): `**Next:** /commit-work — <why>.` Title `## build-work Delivered — #<id>`; Next Steps: the work is on its branch, uncommitted — run
+/commit-work, then the end sequence; list each flag from `W/session-reads.json` and each gap from the design.
 
 ## Recovery
 
-One entry per failure condition. The injected `start-work` owns its own recovery; the
-entries below cover this play's build core.
-
 | For | Trigger | Direction | Handoff |
 |-----|---------|-----------|---------|
-| F1 | no epic resolvable, the epic isn't ready, or a dependency epic isn't delivered, yet build steps are starting | halt and name the failed precondition; a human supplies a valid ready epic or first delivers the dependency | human |
-| F2 | a change or artifact maps to nothing in the epic's box (`check_box.py` mapping failure) | strip the out-of-box work from the change; if the work seems genuinely needed, surface it as a question for routing back to the owning play — never widen the box from inside implement | autonomous |
-| F3 | a built behavior has no grounding in the epic, its ICE, a lens, or the repository (`validate_plan.py` grounding failure, or an open question) | halt that piece and present the ungrounded requirement to the human — where the box has no wall, only the human draws one | human |
-| F4 | a closing action is attempted or recorded, or full done is declared without validation | stop the action, leave the change open, and end at "specs passing, awaiting validation" | autonomous |
-| F5 | breakdown artifacts found under the product model | move them to STM and restore the product model to its prior state | autonomous |
-| F6 | the implementer's input carries test or eval content, or the test author received implementation | rebuild the input clean — spec artifact paths only — and re-dispatch the piece | autonomous |
-| F7 | done is about to be declared while a spec or quality gate fails | feed the failure back as work on the plan and re-verify; done only when everything passes | autonomous |
-| F8 | the accepting verdict traces back to the implementer | discard the self-report and obtain the verdict from the independent steelman verifier | autonomous |
-| F9 | the plan was never published to the issue, or issue states diverge from actual progress | publish or refresh the plan on the issue through the tracking role before any further build work | autonomous |
-| F10 | work is detected that isn't a plan piece, or dependency order is violated | pause the work, update the plan first through the tracking role, then continue along the updated DAG | autonomous |
-| F11 | fix-round work maps to no fix-report finding, a fresh breakdown or workspace appears, or the epic still reads fix_required after re-entry | drop the unreported work (or route it as a question per REC2), derive revision pieces only from the report, re-anchor to the existing plan and workspace, and flip the epic to in_delivery before building | autonomous |
-| F12 | a build piece is about to dispatch on the initial build with no recorded human approval of the spec | hold all build work, present the spec, and dispatch nothing until the human approves; record the approval as the gate the run passed | human |
-| F13 | a builder or test-author contract carries context beyond its piece — the whole plan, a sibling piece, or a free-repo directive | rebuild the contract to carry only the piece's cut context slice (piece + transitive deps + spec) and re-dispatch | autonomous |
-| F14 | the spec copies code, exceeds the readable bound, or omits a boundary the build needs (`check_spec.py` non-zero) | re-author it as a crisp ICE boundary doc — trim code to references, cut to the bound, add the missing rule/pattern/design/config — then return it to the human for approval | human |
-| F15 | the generated spec's surface is below the epic's declared `surface_type` (a downgrade), or the epic has no declared surface (`check_spec.py --product-base --epic` non-zero) | halt at the spec-approval gate and present the downgrade — the spec's surface beside the epic's promised surface per `surface-contract.md`; build the lower surface only on explicit human approval of a recut, else regenerate the spec preserving the declared surface; a missing surface is declared before building, never defaulted | human |
-| F16 | the close is about to record COMPLETED while the stop-condition verdict is unmet or unevaluable | evaluate the stop condition, surface the unmet clauses in the evidence's Stop Condition section, and close HALTED with `exit_reason: stop_condition_unmet` — never COMPLETED | autonomous |
-| F17 | a build-loop dispatch is about to start with the gate off while the plan is unlinted/ungrounded (`validate_plan.py` non-zero), the steelman evals are absent, or an `open_questions` entry is unresolved | an unresolved open question HALTS to a human (present it, dispatch nothing until answered); the rest is autonomous — hold the build, name what is missing, and clear it (re-lint/re-ground the plan, or author the evals) before any dispatch | mixed |
-
-The piece retry loop (cap 2, then tech-designer re-plan) and the refutation loop (cap 2
-rounds, then human escalation with the full record) are governed in Steps 8 and 10.
+| F1 | the gathered tree differs from the plan file's tree under the item, or an item was found by title or a guessed ID | gather the tree again from the plan file's tree and marks only, and drop each item from outside it | autonomous |
+| F2 | a builder part or a builder contract holds an expectation, an eval or a test, or names an ICE page, the hidden file or the evals folder | rebuild the builder's part from the story's goals, limits and Context guidance only, and send the contract again | autonomous |
+| F3 | a context part has no source, holds a default or a guess, or holds something the Never read line names | take that part out, mark a part no tier answers as open and raise a memory update | autonomous |
+| F4 | a story, chore or spike has no technical part with a diagram, or no surface part and no reason, or the design covers an item outside the tree | design the missing item, or add the reason; drop the part from outside the tree | autonomous |
+| F5 | a design choice breaks or changes a project standard, or has no source | take the choice back to what the standards allow, or name the need as a gap for the capability that owns it; add the source | autonomous |
+| F6 | a test or code was written before the design was confirmed while the stop was on, or a skip has no record | take out the tests and code written before the confirmation, show the design, and wait for the technical lead; record the skip | human |
+| F7 | an expectation has no test and no reason; the test writer read the builder's code or is the builder; the tests ran on another model or not through the tool | have the test writer write the missing test or the reason; write or run the tests again on the set model, through the tool | autonomous |
+| F8 | code was written before every test failed on the check's record, or a test counted as failing passed or could not run | take out the code written too early, run the check until every test fails on its record, then build again | autonomous |
+| F9 | a test changed, was weakened or went away between the first run and the last, or the builder wrote or changed a test | put each test back to its first-run version and run the check again; a test that must change goes back to the test writer with its reason | autonomous |
+| F10 | the work is called built while a test or an earlier passing test fails, or no check ran after the tidy, or the tidy changed what the code does or a design name | build or tidy again until the check's record is clean; after the tries allowed, the result goes to the technical lead or the test writer | human |
+| F11 | a built story has no steps in the guide, the guide names something the build did not make, holds a result, or sits in the evals folder or twice | write the missing steps with the real names, take out results, keep one guide in the home plan's guides folder | autonomous |
+| F12 | a read of the evals folder or a test file has no flag, a clean session got a flag, or the flag stopped the build | run the session check again, add the missing flag or take out the wrong one, and let the build go on | autonomous |
+| F13 | the run changed a work item, a plan file, a status or a model page, or made a commit | undo each such change and take back the commit; leave the work for the end sequence | human |
 
 ## Pause and Resume
 
-Steps run top to bottom. Resolve the epic and issue on entry (epic `issue_ref`, branch
-name, or arguments), check the status marker at
-`{stm_base}/{issue}/status/implement.json`, skip completed steps, reset any in-progress
-step to pending, and continue from the first incomplete one. The plan is the spine on
-resume too (S5): re-anchor to `plan.yaml` + the published issue state, reset in-flight
-pieces to `planned`, never cut a second plan, and re-run `check_plan_sync.py` before the
-first new piece. The injected `start-work` is itself resumable and never duplicates an
-issue or branch on a re-run.
+Steps run top to bottom. On entry, read `{stm_base}<id>/status/build-work.json`: skip the steps marked done, reset
+an in-progress step to pending, and go on from the first step not done. A fresh run with no marker runs everything
+and writes the marker at Step 1. A resumed run keeps the first run's test fingerprints as the reference and never
+writes a test again (S9). A design stop that was waiting stays waiting until the technical lead answers.
 
 ## Compilation Metadata
 
 | Field | Value |
 |-------|-------|
-| fingerprint | sha256:e595b390dcfc9ffc6353142a6327e2143dc6d02ce3fcba334ca6752c7c20171e (of `reference/ice.md`) |
-| compiled_by | fix-play (#466 Batch B, Level 3 rollout per ADR 025; #467 Batch D — spec-approval gate unpinned; prior history: build-play, crisp-spec gate + piece context via fix-play, surface gate #442, epic-lifecycle prose #439) |
-| pipeline_position | start (start-work head; NO end sequence — the close belongs after /validate-slice) |
-| workflow_structure | A (spec-approval checkpoint on the initial build — class: standard, unpinned #467 Batch D, resolves per gate-config; when off the machine wall carries it — plan lints clean + every piece grounded + steelman evals exist — and an unresolved open_question still HALTS to a human; skipped on a report-bounded fix round; build loop + steelman verify) |
-| stop_condition | stop-condition.yaml (D1–D4), gate live at Step C0 — the same bar check_done.py (Step 11) assembles |
-| iteration_caps | piece retry 2 per piece (then tech-designer re-plan); refuted rounds 2 (then human escalation) — pre-existing loop caps, unchanged, governed in Steps 8 and 10 |
-| domain_agents | 5 (tech-designer, test-engineer, code-builder, evals-engineer, quality-auditor) |
-| utility_agents | 2 (project-orchestrator, repo-orchestrator) |
-| skills_reused | track-issue, scan-test-harness |
-| skills_created | author-build-plan, author-steelman-evals |
-| member_subplays | start-work |
-| scripts | 13 (preflight.py, check_ready_epic.py, update_epic_status.py, validate_plan.py, check_spec.py, cut_piece_context.py, render_plan.py, run_gates.py, check_box.py, check_plan_sync.py, check_done.py, check_stop_condition.py, session_stamp.py) |
-| step_evals | 22 (SE-1…SE-22; SE-20 covers the surface-downgrade gate C19/F15; SE-21 the stop-condition close gate F16/C20; SE-22 the gate-off machine wall F17/C15) |
-| scenario_evals | 8 (SCE-1…SCE-8) |
-| recovery_entries | 17 (one per failure condition; 11 autonomous / 5 human / 1 mixed) |
-| structural_constraints | C8 (no fixed inner loop — enforced by the play's shape; the DAG orders pieces, the agent orders within a piece) |
-| supersedes | garura:implement (+ absorbs garura:prepare's breakdown) |
-
-## Direct-edit deviation note (#434, six-lens ripple)
-
-Non-intent edit: lens-count prose (three mentions) updated five → six when the measure
-lens landed (decision 19/23/24); mirrors the already-patched `check_ready_epic.py`
-LENS_TYPES constant. No constraint/failure/scenario/eval text changed; `reference/ice.md`
-and the fingerprint are unchanged.
-
-## Direct-edit deviation note (#434, spine + grounding model)
-
-Non-intent edit: the epic moved from a per-epic `epic.yaml` file to an entry in the spine
-`epics` index (`product-os/_spine.yaml`) plus an `epic.md` grounding doc, and lens files
-moved from `.yaml` to `.md`. The mechanism scripts were retargeted accordingly —
-`check_ready_epic.py` (resolves the epic + slice + seven lens `.md` + feature
-groundings from the spine), `update_epic_status.py` (the ready → in_delivery status flip is
-now a surgical write to the spine epics entry, `--product-base --epic`), `check_spec.py` and
-`validate_plan.py` (read `surface_type` / acceptance from the spine entry + epic.md instead
-of `epic.yaml`), and `check_box.py` (the one allowlisted product-model write is now the
-spine, not a per-epic file). Prose invocations updated to match. No constraint/failure/
-scenario/eval text changed — the lifecycle, the box discipline, and the surface gate are
-identical; only the storage the scripts read/write moved. `reference/ice.md` and the
-fingerprint are unchanged.
-
-Follow-on (validate-readers-spine-migration): `run_gates.py` now reads the quality gate
-list from `quality.md`'s "## Gates" table (each gate = its dimension + how it is checked)
-instead of a `quality.yaml` `content.gates` list; the harness-family mapping is unchanged.
-The `quality_lens` input to `author-steelman-evals` and the `run_gates.py` invocation point
-at `quality.md`. Mechanism only — `reference/ice.md` and the fingerprint are unchanged.
+| fingerprint | sha256:a903d5c1ece26990f4769755af0738c10c28229f5bb7eee4f9a1b2b300474fb1 (of `reference/ice.md`) |
+| compiled_by | build-play (#1074) |
+| pipeline_position | start |
+| workflow_structure | A (full checkpoint flow): one design stop, plus stops for a departure and for a result that still fails after the tries |
+| stop_condition | stop-condition.yaml (D1–D6), gate live at Step C0 |
+| domain_agents | 3 (tech-designer, test-engineer, code-builder) |
+| skills | author-work-design, author-failing-tests, author-code, author-usage-guide (all new) |
+| scripts | 12 new (find_item, gather_tree, check_tree, check_context, check_design, design_gate, run_check, check_tests, check_builder_inputs, check_session_reads, check_guide, check_guard) + 4 copied (preflight, session_stamp, check_stop_condition, platform_adapter) + build_work_common.py + test_build_work.py |
+| settings | gates.plays.build-work (on), build-work.test-model (sonnet), build-work.builder-model (opus), build-work.tries (3), build-work.sample-code (off), build-work.screen-design (markdown-wireframe), build-work.design-style (mermaid) |
+| step_evals | 16 (SE-1…SE-16) |
+| scenario_evals | 10 (SCE-1…SCE-10) |
+| recovery_entries | 13 (one per failure condition; 10 autonomous / 3 human) |

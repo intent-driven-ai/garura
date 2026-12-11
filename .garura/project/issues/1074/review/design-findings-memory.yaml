@@ -1,0 +1,40 @@
+category: memory
+changed_artifacts:
+  - core/components/memory/standards/rules/pipeline-next.md
+grounding:
+  - principle: "pipeline-next.md is the single source of truth for each play's Next line; the Execute loop and the map must agree"
+    source: "origin/main:core/components/memory/standards/rules/pipeline-next.md (header, 'The flow', 'The map')"
+  - principle: "The change loop (commit-work, review-work, validate-work, merge-work) is the end sequence; a play with no end sequence hands to commit-work"
+    source: "origin/main:core/components/memory/standards/rules/pipeline-position.md ('end' position, 'The two sequences')"
+  - principle: "Memory content is generic: no client, organisation or person names"
+    source: "intent-driven-ai CLAUDE.md ('phoenix-memory/ holds generic content only'); knowledge/review/memory.md rubric (short-term copy)"
+  - principle: "Execute loop and slice flow shaped by ADR 028 (five loops), ADR 049 (slice shaped, planned, given eval), ADR 051 (the plan is the work list)"
+    source: "origin/main:docs/adr/028-*.md, 049-*.md, 051-*.md"
+conformance_checks:
+  - "Generic: the two changed lines name no client, person or organisation. PASS."
+  - "build-work Next = commit-work matches pipeline-position.md (position start, no end sequence injected) and the existing commit-work -> review-work -> validate-work -> merge-work map entries. PASS."
+  - "Next-line map entry is valid for lint_play (command resolves to an existing play, commit-work). PASS."
+findings:
+  - id: M1
+    severity: P3
+    file: core/components/memory/standards/rules/pipeline-next.md
+    line: 62
+    principle: "One map, internally consistent: the prose and the YAML section headings describe the same loop."
+    source: "origin/main:core/components/memory/standards/rules/pipeline-next.md (the file's own single-source-of-truth role)"
+    detail: "The Execute loop prose now says 'per plan item', but the YAML comment above the build-work entry still says 'Execute loop (per epic)', and the validate-slice and validate-uat 'why' lines still say 'validated epic' and 'delivered epic'. The map now mixes 'epic' and 'plan item'."
+  - id: M2
+    severity: P3
+    file: core/components/memory/standards/rules/pipeline-next.md
+    line: 28
+    principle: "The map must not describe a route it does not contain: nothing may route into a play the prose calls waiting."
+    source: "origin/main:core/components/memory/standards/rules/pipeline-next.md ('Older chain' bullet shows the file's convention: stale plays are named stale and nothing routes into them)"
+    detail: "The prose says /validate-slice -> /validate-uat 'wait for their rebuild', and build-work no longer routes into validate-slice, yet the map still carries live validate-slice and validate-uat entries (validate-slice's only predecessor is gone). The file marks stale chains explicitly elsewhere; this one is not marked in the map, so the two statements disagree on whether the chain is live."
+  - id: M3
+    severity: P4
+    file: core/components/memory/standards/rules/pipeline-next.md
+    line: 28
+    principle: "Memory text should be readable without the branch's own context; terms should resolve to committed definitions."
+    source: "ADR 028 (loop names are the committed vocabulary); 'BI-4, BI-5' appear in origin/main only inside issue-folder records (.garura/project/issues/1021), not in a rule, ADR or glossary"
+    detail: "'BI-4, BI-5' are bare business-intent codes with no definition in the file or any base-ref rule or ADR. Name the stages (Code to Validation) or cite the ADR instead. Minor; not a genericity breach."
+counts: { P1: 0, P2: 0, P3: 2, P4: 1 }
+p1_findings: []
