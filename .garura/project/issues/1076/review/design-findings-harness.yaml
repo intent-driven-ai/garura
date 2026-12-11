@@ -1,0 +1,85 @@
+# validate-work Step 3, Layer 2: design-grounding of the 'harness' category, PR #1077 (issue #1076)
+category: harness
+base: origin/main
+grounding_sources:   # every one is on the base ref or read through the memory tool; none is added by this PR
+  - id: G1
+    principle: "Three fix features: understand the defect; write defect tests; fix the code. Their Fails-if lines are the contract (feature ICE pages)."
+    source: "origin/main:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/{ice.md,fn-understand-defect/ice.md,fn-write-defect-tests/ice.md,fn-fix-defect-code/ice.md}"
+  - id: G2
+    principle: "Pipeline position both = start-work at the head and the end sequence as four named sub-play steps (commit-work, review-work, validate-work, merge-work); no hand-rolled issue/branch/PR/merge step."
+    source: "memory standards/rules/pipeline-position.md (phoenix tier, copy in grounding-harness/)"
+  - id: G3
+    principle: "A gate is a config switch (gates.plays.<play>); off records the skip; merge-work's land is pinned."
+    source: "memory standards/rules/gate-config.md (copy in grounding-harness/)"
+  - id: G4
+    principle: "Naming: verb first, one meaning per verb, builder role owns fix/build/refactor; skill verb author."
+    source: "memory standards/rules/naming.md (copy in grounding-harness/); origin/main docs/adr/046, 066"
+  - id: G5
+    principle: "Installed parts name no core/ or docs/ path; Play changes trace to the ICE source; agents gather context, skills do the work, scripts do mechanical checks."
+    source: "origin/main:CLAUDE.md (Source of Truth, Execution Model, Agents hold Context Crafting); docs/adr/055"
+  - id: G6
+    principle: "Review playbook: play->agent->skill->script wiring intact; intent change traces to ICE source."
+    source: "knowledge/review/harness.md (short-term copy)"
+grounding_unavailable: []
+conformance_checks:   # what was checked and held
+  roles: "held: play orchestrates and runs scripts; test-engineer and code-builder gather and call skills; author-* skills write artifacts; done = scripts' records (stop-condition D1-D5)"
+  builder_isolation: "held: check_builder_inputs before every builder contract; contract carries builder_part, failing names, avoid_paths only; code-builder and author-code forbid tests, tests.md, understanding, harness, check, evals, hidden file, ICE; reads flagged by check_session_reads"
+  installed_paths: "held: no core/ or docs/ path in the play, agents or skills (the only hit is a dev-test usage line in test_fix_work.py, an exempt dev test)"
+  naming: "held: fix-work (Builder role verb fix); author-defect-analysis (verb author); lint-components reports 0 violations in changed paths"
+  gate_config: "held: fix_gate.py resolves gates.plays.fix-work (off in base config, unchanged), then class, then default, falls to off; skip recorded; --skip-agree key; stop is settled in D5"
+  pipeline_position: "held: position both; Steps 1 and 9-12 are start-work and the four named end sub-plays each with its own result file; merge pinned; lint_play D2 pass"
+  feature_ice_fails_if: "all Fails-if of the three feature pages map to a step eval or script (SE-1..SE-12, D1-D5); gaps are findings F1-F3 below"
+linters:
+  lint_components: "ran; 36 errors + 1 warning in the corpus, 0 in this PR's changed paths -> 0 findings; 37 there before"
+  lint_play: "ran; fix-work/SKILL.md VERDICT PASS (0 gaps)"
+findings:
+  - id: DG-1
+    severity: P2
+    file: core/components/plays/fix-work/SKILL.md
+    where: "Step 6 (loop back to Step 2 / Step 5 when the tries run out) and the Isolation paragraph"
+    principle: "The test writer never reads the builder's code (fn-write-defect-tests Limit and Fails-if: 'read the builder's code'; Never read: 'the builder's code while it is written'). The play states the same rule ('test-engineer never gets ... a path the builder wrote')."
+    source: "G1: origin/main fn-write-defect-tests/ice.md; fn-fix-defect-code/ice.md Scenario (second round)"
+    basis: "When the tries run out the play sends the defect to test-engineer again (understand again, then update tests) but no step reverts, stashes or hides the builder's edits. The code the cause names is the code the builder just changed, so the test writer and author-defect-analysis read the builder's code. Neither the play nor the test-engineer says how that read stays clean (for example a clean copy at start_head, or reading only the files at start_head) and no step eval checks it."
+    fix_hint: "Say in Step 6 and in the test-engineer's re-understand rule that the second understanding and the tests are written against the code at start_head (or a copy of it), and add a check that no read in that turn names a file in the builder's reports."
+  - id: DG-2
+    severity: P3
+    file: core/components/plays/fix-work/SKILL.md
+    where: "SE-4 (C14) and Step 2"
+    principle: "Agents gather and verify; a result counts on a script's record, never the author's word (fn-fix-defect-code Limit 'a pass counts only on the record of the separate check'; play C13). Plain words is the one Step-2 clause that rests on the author's own attestation."
+    source: "G1 and G5 (origin/main CLAUDE.md, Execution Model)"
+    basis: "SE-4 passes when W/understanding-review.json reads plain_words: true, a file the same test-engineer writes about its own skill's output. No script (check_understanding.py does not read plain_words) and no other agent tests it, so the stop condition (D1) cannot fail on it."
+    fix_hint: "Have a script or a second reader check plain words, or state SE-4 as an agent judgement that is not a Done-means clause."
+  - id: DG-3
+    severity: P3
+    file: core/components/plays/fix-work/SKILL.md
+    where: "Step 8, SE-11, SCE-6; Done means D3"
+    principle: "Fails if: 'The builder was handed or read a test, a test file, an eval or the evals folder' and Done means 'no test, eval or evals folder handed or read' (fn-fix-defect-code)."
+    source: "G1: origin/main fn-fix-defect-code/ice.md"
+    basis: "A builder read is only flagged after the fact in W/session-reads.json and never stops or fails the run (D3 rests on the handed check alone). The play's own scenario S6 ratifies this, and it matches build-work on the base ref, but the committed feature page lists a read as a Fails-if, so a read run still closes COMPLETED."
+    fix_hint: "Decide it in the feature ICE (flag-only versus fail), or surface a flag as an unmet clause of the stop condition; today the ICE page and the play disagree."
+  - id: DG-4
+    severity: P4
+    file: core/components/plays/fix-work/SKILL.md
+    where: "Step 6 last paragraph ('stop for the technical lead (REC10)')"
+    principle: "A compiled play names the failures it recovers by F-id in its own Recovery table (play-orchestration and lint conventions); REC labels live only in reference/ice.md."
+    source: "G5: origin/main CLAUDE.md (Play Pipeline Rules: SKILL.md is a compiled artifact with its own Recovery table)"
+    basis: "REC10 is not defined in SKILL.md (the table uses F10), so a reader of the installed play meets an undefined label. The two-understandings cap itself comes from the play's own ICE, not from the committed feature pages."
+    fix_hint: "Write 'F10' or spell the stop out."
+  - id: DG-5
+    severity: P4
+    file: core/components/plays/fix-work/SKILL.md
+    where: "Step 3 (Agree the Fix)"
+    principle: "Every checkpoint declares its risk class inline, e.g. 'Checkpoint (class: ...)'; an undeclared class resolves as standard (gate-config)."
+    source: "G3: gate-config.md, last paragraph of 'The live-eval loop'"
+    basis: "Step 3 carries no class declaration. It resolves as standard by the script and config order, so behaviour is right, but the declaration the rule asks for is missing."
+    fix_hint: "Add '(class: standard)' to the Step 3 heading."
+  - id: DG-6
+    severity: P4
+    file: core/components/skills/author-fix-design/SKILL.md; core/components/skills/author-rca/SKILL.md; core/components/skills/author-regression-test/SKILL.md
+    where: "frontmatter stale: true"
+    principle: "A retired part is deleted, not kept (ADR 054 'the last deprecated parts are deleted'); fix-it, their only caller, is gone from core/components/plays."
+    source: "origin/main docs/adr/054-the-last-deprecated-parts-are-deleted-and-the-asking-rule-is-a-shared-skill-file.md"
+    basis: "The three skills have no caller left and are kept as stale. The base already keeps about ten stale skills, so this follows the existing practice, and the lint passes."
+    fix_hint: "Delete them in a clean-up, or leave as the base does."
+counts: { P1: 0, P2: 1, P3: 2, P4: 3 }
+p1_findings: []

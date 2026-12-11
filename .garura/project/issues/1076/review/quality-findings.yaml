@@ -1,0 +1,33 @@
+meta:
+  generated_at: '2026-12-11T16:56:55Z'
+  diff_path: '.garura/project/issues/1076/review/pr.diff'
+  taxonomy_path: '.garura/project/issues/1076/context/memory/standards/rules/pr.md'
+  changed_paths_count: 49
+  scan_coverage: 1.0000
+  standards_relevant: 0
+  catchall:
+    CODE-20: 34
+findings:
+  []
+counts:
+  P1: 0
+  P2: 0
+  P3: 0
+  P4: 0
+runnable_checks:
+  - command: 'python3 -m unittest discover -s core/components/plays/fix-work/scripts -p "test_*.py"'
+    exit_code: 0
+    tests_run: 42
+    tests_failed: 0
+    result: OK
+observations:
+  note: "Not findings: no taxonomy row (F3) ties to them. Offered for the human reviewer."
+  data_safety:
+    - git calls: "every git call goes through fix_work_common.git (rev-parse, diff --name-status, ls-files --others, show, status --porcelain). All read-only; no reset/clean/checkout/stash/push."
+    - writes: "write_json/open(...,'w') target --out / --out-dir / --marker arguments the caller passes; no write to a fixed path outside the run folder."
+    - "core/components/plays/fix-work/scripts/run_check.py:119-126": "os.remove(os.path.join(repo, report.path)) takes report.path from harness.json with no check that the result stays inside --repo (an absolute or '..' path would delete elsewhere). Input is play-authored, so low risk; a containment check is a hardening suggestion."
+    - "core/components/plays/fix-work/scripts/run_check.py:129": "subprocess.run(test_command, shell=True): by design runs the project's own test command from harness.json; same trust note."
+  run_records:
+    - "Added lines in the diff carry no home-folder path and no account name."
+    - ".garura/project/issues/1076/status/session-stamp-*.json hold an absolute home-folder path with the account name (ledger_file), but they are not in changed_paths and not in the diff (not part of PR #1077)."
+  classification_note: "Every changed path classes as garura-prose or stm-evidence, so grep rules are ineligible and stm-evidence gets no finding (taxonomy #438, #851). Zero findings reflects that, not a hand review of the code."
