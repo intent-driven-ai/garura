@@ -85,12 +85,14 @@ stm:
 start-work:
   worktree: true    # set up a git worktree on start only when true (C3)
 
-# implement play configuration
-# plan-tracking — publish the epic's build plan to its tracked issue and keep
-#   piece states current there as the build moves (C12). The plan survives a
-#   lost session. Default true when absent or unreadable.
-implement:
-  plan-tracking: true
+# build-work play configuration (#1074)
+build-work:
+  test-model: sonnet               # the test writer runs on this model; the builder runs on its own (C7)
+  builder-model: opus              # the builder runs on this model; it must differ from test-model (C7)
+  tries: 3                         # builder rounds before a result that still fails goes back to a person (C9)
+  sample-code: false               # sample code in the design only when true (C4)
+  screen-design: markdown-wireframe  # how the design shows each screen (C4)
+  design-style: mermaid            # how the design draws its diagrams (C4)
 
 # review-pr play configuration
 review-pr:
@@ -212,7 +214,7 @@ gates:
     # unpins them (an intent change), so the config switch now governs them too.
     validate-slice: off
     fix-work: off
-    build-work: off
+    build-work: on              # the design stop: the technical lead confirms the design (#1074)
     refactor-work: off
   conditional:
     streak: 3                                # clean approvals a shape needs to earn auto

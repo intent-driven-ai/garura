@@ -25,7 +25,7 @@ The lifecycle runs as five loops (ADR 028; the names are working names). The pla
   - Non-functional: `/design-architecture → /design-quality → /design-env`
   - Then `/shape-measure-lens`. It still stamps a slice *realized*, but `/design-slice` no longer reads that mark (ADR 049).
   ADR 028 moves design to once per project, makes each area optional, and leaves measure out. That is not built yet (#594, #595), so the map below still routes through `/shape-measure-lens`.
-- **Execute loop (per epic):** `/build-work → /validate-slice → /validate-uat`. `/validate-uat` hands to `/release-increment`, which belongs to the future deployment-and-run loop.
+- **Execute loop (per plan item):** `/build-work` leaves the built work on its branch, uncommitted; `/commit-work` and the change loop take it from there. `/validate-slice → /validate-uat` wait for their rebuild (BI-4, BI-5). `/validate-uat` hands to `/release-increment`, which belongs to the future deployment-and-run loop.
 - **Change loop (git):** `/start-work` (injected at a play's head) `→ /commit-work → /review-work → /validate-work → /merge-work`.
 - **Learn loop:** `/learn-outcomes`. `/list-issues` lists the open issues worth attention.
 - Branch points (at the end of the functional/non-functional design plays) have no single successor: their `command` is `null`, and the `why` names the real options.
@@ -60,7 +60,7 @@ next:
   design-eval:           { command: null,           why: "each slice's eval is written; the build stage (#819) is not built yet" }
 
   # Execute loop (per epic); /release-increment belongs to the future deployment-and-run loop
-  build-work:      { command: validate-slice,       why: "independently verify the built epic" }
+  build-work:      { command: commit-work,          why: "commit the built work, then review, validate and merge it" }
   validate-slice:       { command: validate-uat,         why: "land the validated epic on human acceptance" }
   validate-uat:         { command: release-increment,         why: "deploy the delivered epic to a cloud environment" }
   release-increment:         { command: null,           why: "increment deployed — the plan shows what comes next" }
