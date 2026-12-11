@@ -1,0 +1,12 @@
+{
+  "issue": "1072",
+  "plan_id": null,
+  "plan_branch": null,
+  "issue_branch": "feature/1072-start-work-worktree-on",
+  "closed_plan": null,
+  "source": {
+    "ref": "origin/main",
+    "fetched": true,
+    "plan_branches_read": []
+  }
+}

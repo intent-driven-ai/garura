@@ -1,0 +1,1 @@
+Turn on git worktrees for /start-work in the garura repo, so each new issue's branch opens in its own folder and several branches can be worked on side by side
