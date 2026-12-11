@@ -1,0 +1,25 @@
+{
+  "files": [
+    {
+      "tier": "phoenix",
+      "path": "standards/rules/gate-config.md",
+      "version": "e1cd70d61775",
+      "fingerprint": "sha256:375d642c359aca315c2e9bb5922a3a6e5fd3d7ba043e664f9a1c326f90d58547",
+      "copy": ".garura/project/issues/1076/context/memory/grounding-harness/standards/rules/gate-config.md"
+    },
+    {
+      "tier": "phoenix",
+      "path": "standards/rules/pipeline-position.md",
+      "version": "e1cd70d61775",
+      "fingerprint": "sha256:4ccf97987448bfa848f99dd53dd6ca27eb27d167348f3313d36089f673ee393d",
+      "copy": ".garura/project/issues/1076/context/memory/grounding-harness/standards/rules/pipeline-position.md"
+    },
+    {
+      "tier": "phoenix",
+      "path": "standards/rules/naming.md",
+      "version": "e1cd70d61775",
+      "fingerprint": "sha256:9d8384ec5f4ae8264bd606a333375244fbb93883c36eb9b6b511e32a63f931d3",
+      "copy": ".garura/project/issues/1076/context/memory/grounding-harness/standards/rules/naming.md"
+    }
+  ]
+}
