@@ -1,31 +1,116 @@
+# Work categories present in PR #1081 (issue #1078). Shelf and taxonomy copies verified: all 9 manifest fingerprints match.
 categories:
-  - name: adrs
+  - id: harness
+    design_bearing: true
+    playbook: review/harness
     evidence:
-      - docs/adr/071-the-refactor-work-play-is-dropped-refactoring-is-the-tidy-step-of-build-work-and-fix-work.md
-      - docs/adr/_index.md
-    playbook: review/adrs
-    design_bearing: false
+      - core/components/plays/refactor-work/SKILL.md
+      - core/components/plays/refactor-work/reference/ice.md
+      - core/components/plays/refactor-work/stop-condition.yaml
+      - core/components/skills/author-regression-test/SKILL.md
+      - core/components/skills/check-generated-tests/SKILL.md
+      - core/components/skills/derive-blast-radius/SKILL.md
+      - core/components/skills/scan-test-harness/SKILL.md
+      - core/components/skills/scan-test-surface/SKILL.md
+      - core/grounding/glossary.md
+    note: deletion of one play and five skills, plus one grounding glossary row
     treatment:
-      layers: [1]
+      layers: [layer1, layer2]
       linters:
-        - name: adr-lint
-          command: "python3 .claude/skills/design-adr/scripts/adr.py lint --adr docs/adr/071-*.md"
-          note: "playbook names no in-repo ADR linter (gap); design-adr's adr.py lint is the structural check"
+        - name: lint-components (source layout)
+          command: node .garura/core/tools/lint-components/index.js --layout source --target core/components
+        - name: lint-play
+          command: "none to run: the only changed play (refactor-work) is deleted, so no changed play SKILL.md remains; record not applicable"
       runnable_checks:
-        - "adr.py lint (sections, status value, numbering)"
-        - "every path in the ADR's Affects list exists on the base ref"
-        - "docs/adr/_index.md has one row for every ADR file"
-        - "ADR numbered and linked from the index"
-      design_grounding: "no - the decision is the design; the human judges whether it is right (playbook: Design-grounding no)"
-  - name: stm-run-records
+        - "Only violations in changed paths are findings; count the rest as 'there before'. A missing tool is 'not installed'; a crash is 'did not run: <first error line>'."
+        - "Reference check by hand: no remaining play, skill, agent or standard names refactor-work or the five deleted skills."
+      design_grounding: "Layer 2 from committed sources: docs/philosophy/**, docs/adr/** (ADR 071), standards under memory/standards/rules/**, glossary on the base ref. ICE-source rule: deleting the play folder removes its ICE with it; nothing hand-edited."
+  - id: memory
+    design_bearing: true
+    playbook: review/memory
     evidence:
-      - ".garura/project/issues/1078/context/*"
-      - ".garura/project/issues/_adr/20261211-170240/*"
-    playbook: null
-    playbook_missing: "no playbook covers committed run records and evidence of plays (start-work, design-adr, review-work) under .garura/project/**; a stm-evidence playbook is missing"
-    design_bearing: false
+      - core/components/memory/standards/rules/naming.md
+      - core/components/memory/standards/rules/pipeline-next.md
+      - core/components/memory/standards/rules/pipeline-position.md
+      - core/components/memory/standards/rules/play-patterns.md
+      - core/components/memory/standards/rules/rename-map.yaml
+    note: standards rules edited to drop /refactor-work
     treatment:
-      layers: []
+      layers: [layer1, layer2]
+      linters:
+        - name: memory integrity (known gap, no installed tool)
+          command: "none installed; the reviewer checks by hand"
+      runnable_checks:
+        - "By hand: each changed rule still follows its template, cross-references and [[...]] links resolve, ids match paths, entries are still listed in their index."
+        - "By hand: the Next map (pipeline-next.md) still parses and names no deleted play; run lint-play against a remaining play with --next-map to confirm."
+      design_grounding: "Layer 2 from knowledge/_DESIGN.md, _index.md, _TEMPLATE.md and the relevant standards, read through the memory tool; never from the branch's edited text."
+  - id: code
+    design_bearing: false
+    playbook: review/code
+    evidence:
+      - core/components/plays/refactor-work/scripts/check_behavior_preserved.py
+      - core/components/plays/refactor-work/scripts/check_model_untouched.py
+      - core/components/plays/refactor-work/scripts/check_refactor_scope.py
+      - core/components/plays/refactor-work/scripts/check_stop_condition.py
+      - core/components/plays/refactor-work/scripts/preflight.py
+      - core/components/plays/refactor-work/scripts/session_stamp.py
+    note: six python scripts deleted, none added or changed
+    treatment:
+      layers: [layer1]
+      linters:
+        - name: check-pr-quality with the pr.md taxonomy
+          command: "check-pr-quality against the diff using the severity taxonomy copy (standards/rules/pr.md)"
+        - name: language linter
+          command: "none applies: the files are deleted, so there is no source to lint"
+      runnable_checks:
+        - "By hand: no surviving script, play or tool imports or calls any of the six deleted scripts."
+  - id: config-maps
+    design_bearing: false
+    playbook: review/config-maps
+    evidence:
+      - core/config.yaml
+    note: one gate key (gates ... refactor-work) removed
+    treatment:
+      layers: [layer1]
+      linters:
+        - name: path-existence check (known gap, no committed tool)
+          command: "none committed; the tool resolves each referenced path and reports misses"
+      runnable_checks:
+        - "By hand: the gate map still parses as YAML, and no gate, path or key still points at refactor-work."
+        - "Human reads the named change directly (config maps are human-reviewed by name)."
+  - id: docs
+    design_bearing: false
+    playbook: review/docs
+    evidence:
+      - docs/components/agents.md
+      - docs/components/skills.md
+      - docs/philosophy/garura-reference-implementation.md
+    treatment:
+      layers: [layer1]
+      linters:
+        - name: prose checks (known gap, no committed prose linter)
+          command: "none committed; the tool checks spelling, dead links, heading hierarchy, leftover TODOs, terminology"
+      runnable_checks:
+        - "By hand: links in the three pages resolve; no page names a deleted skill or play as live."
+  - id: work-records
+    design_bearing: false
+    playbook: null
+    playbook_missing: "No playbook covers per-issue work records (short-term memory run artifacts: analysis, args, branch, commits, issue, plan, pr, self-review, target, work description). A playbook is missing; follow-up should add review/work-records. The files are machine records of the run, not design, so no Layer 2."
+    evidence:
+      - .garura/project/issues/1078/context/analysis.yaml
+      - .garura/project/issues/1078/context/args.json
+      - .garura/project/issues/1078/context/branch.json
+      - .garura/project/issues/1078/context/commits.yaml
+      - .garura/project/issues/1078/context/issue.json
+      - .garura/project/issues/1078/context/plan.json
+      - .garura/project/issues/1078/context/porcelain.txt
+      - .garura/project/issues/1078/context/pr-body.md
+      - .garura/project/issues/1078/context/pr.json
+      - .garura/project/issues/1078/context/self-review.md
+      - .garura/project/issues/1078/context/target.json
+      - .garura/project/issues/1078/context/work-description.txt
+    treatment:
+      layers: [layer1]
       linters: []
       runnable_checks:
-        - "no layer applies without a playbook; none presumed. Copies of memory (ontology.md, adr.md template) inside _adr/*/context are tool copies, not authored content"
+        - "By hand: JSON and YAML files parse; no secrets or home-folder paths or account names in them."

@@ -1,21 +1,83 @@
-pr: 1080
+pr: 1081
 issue: 1078
 findings:
-  - id: A-1
-    category: adrs
-    severity: P3
-    file: docs/adr/071-the-refactor-work-play-is-dropped-refactoring-is-the-tidy-step-of-build-work-and-fix-work.md
-    basis: "review/adrs playbook — Affects names what really changes; docs/components/plays.md line 360 on origin/main is the refactor verb row, which ADR 071 keeps"
-    detail: "The Affects line lists docs/components/plays.md line 360 as naming the play; it defines the verb, which stays. The deletion change must not remove it."
-  - id: A-2
-    category: adrs
-    severity: P4
-    file: docs/adr/071-the-refactor-work-play-is-dropped-refactoring-is-the-tidy-step-of-build-work-and-fix-work.md
-    basis: "review/adrs playbook — an ADR is internally consistent"
-    detail: "The five-skills point says 'What this decision does: nothing to the skills', while its decision line and Decision 4 delete them."
+- id: F-1
+  category: harness
+  severity: P2
+  file: docs/components/plays.md
+  basis: origin/main:docs/adr/071-... (Decision 4, Affects)
+  detail: null
+  disputed: 'Kept on purpose: docs/components/plays.md line 360 is the refactor verb
+    row, which ADR 071 keeps (its third For-the-person point); the ADR''s Affects
+    entry naming it is the wording error already recorded as A-1 on PR #1080.'
+- id: F-2
+  category: harness
+  severity: P3
+  file: core/grounding/glossary.md
+  basis: 'origin/main:core/components/memory/standards/rules/rename-map.yaml (header:
+    a name mapped to null is still reported)'
+  detail: null
+- id: F-3
+  category: harness
+  severity: P3
+  file: core/components/skills/author-fix-design/SKILL.md
+  basis: origin/main:docs/adr/071-... (For the Person Who Accepts This, first section);
+    origin/main:core/components/memory/standards/rules/rename-map.yaml header
+  detail: null
+- id: F-4
+  category: harness
+  severity: P4
+  file: core/components/memory/standards/rules/rename-map.yaml
+  basis: origin/main:docs/adr/071-... Decision 4; origin/main rename-map.yaml lines
+    22-25
+  detail: null
+- id: F-5
+  category: harness
+  severity: P4
+  file: docs/philosophy/garura-reference-implementation.md
+  basis: 'origin/main:docs/adr/071-... (five stale skills section: ''/build-work was
+    rebuilt in #1074 without scan-test-harness'')'
+  detail: null
+- id: F-6
+  category: harness
+  severity: P4
+  file: .garura/core/config.yaml
+  basis: origin/main:CLAUDE.md, Source of Truth
+  detail: null
+- id: M1
+  category: memory
+  severity: P4
+  file: core/components/memory/standards/rules/rename-map.yaml
+  basis: docs/adr/071-... Affects field on origin/main; rename-map.yaml header (ADR
+    059 convention)
+  detail: null
+- id: M2
+  category: memory
+  severity: P4
+  file: core/components/memory/standards/rules/rename-map.yaml
+  basis: 'origin/main version of rename-map.yaml (comment sat directly above build-knowledge:
+    null)'
+  detail: null
+- id: M3
+  category: memory
+  severity: P4
+  file: core/components/memory/standards/rules/play-patterns.md
+  basis: origin/main version of play-patterns.md lines 14-26; ADR 071 Affects (play-patterns.md
+    lines 24-26)
+  detail: null
+- id: M4
+  category: memory
+  severity: P4
+  file: core/components/memory/standards/rules/naming.md
+  basis: origin/main version of naming.md skills paragraph
+  detail: null
 runnable_checks:
-  - { command: "adr.py lint --adr docs/adr/071-*.md", exit: 0, result: "valid, 0 problems" }
-  - { command: "Affects paths exist; index has a row for every ADR file", exit: 0, result: "all exist; 69 of 69 indexed" }
-layers:
-  adrs: "Layer 1 only (playbook: design-grounding no)"
-  stm-run-records: "playbook missing — no layers"
+- command: build-work and fix-work unittest suites
+  exit: 0
+  result: 51 and 42 passed
+- command: yaml.safe_load core/config.yaml
+  exit: 0
+  result: ok
+linters:
+- tool: .garura/core/tools/lint-components (source layout)
+  result: 0 in changed_paths; 37 there before
