@@ -1,0 +1,25 @@
+ M core/components/memory/standards/rules/naming.md
+ M core/components/memory/standards/rules/pipeline-next.md
+ M core/components/memory/standards/rules/pipeline-position.md
+ M core/components/memory/standards/rules/play-patterns.md
+ M core/components/memory/standards/rules/rename-map.yaml
+D  core/components/plays/refactor-work/SKILL.md
+D  core/components/plays/refactor-work/reference/ice.md
+D  core/components/plays/refactor-work/scripts/check_behavior_preserved.py
+D  core/components/plays/refactor-work/scripts/check_model_untouched.py
+D  core/components/plays/refactor-work/scripts/check_refactor_scope.py
+D  core/components/plays/refactor-work/scripts/check_stop_condition.py
+D  core/components/plays/refactor-work/scripts/preflight.py
+D  core/components/plays/refactor-work/scripts/session_stamp.py
+D  core/components/plays/refactor-work/stop-condition.yaml
+D  core/components/skills/author-regression-test/SKILL.md
+D  core/components/skills/check-generated-tests/SKILL.md
+D  core/components/skills/derive-blast-radius/SKILL.md
+D  core/components/skills/scan-test-harness/SKILL.md
+D  core/components/skills/scan-test-surface/SKILL.md
+ M core/config.yaml
+ M core/grounding/glossary.md
+ M docs/components/agents.md
+ M docs/components/skills.md
+ M docs/philosophy/garura-reference-implementation.md
+?? .garura/project/issues/1078/context/porcelain.txt
