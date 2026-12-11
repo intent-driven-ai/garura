@@ -1,0 +1,9 @@
+{
+  "branch_name": "feature/1078-drop-refactor-work",
+  "base_sha": "fc5ca97f9791e6cd40605589a1ced0c10d1bc734",
+  "on_default_branch": false,
+  "worktree_path": "../garura-feature-1078-drop-refactor-work",
+  "plan_branch": null,
+  "plan_branch_created": false,
+  "stale_plan_branch": null
+}
