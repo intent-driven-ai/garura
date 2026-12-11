@@ -42,12 +42,12 @@ next:
   specify-domains:         { command: specify-capabilities,     why: "expand this capability's intent (ICE)" }
   specify-capabilities:     { command: design-slice,     why: "the capabilities are detailed — shape the slice that serves a business intent (/design-slice <intent>)" }
   # Older chain, stale (#855): old Shape loop — design plays, functional (ux → agentic → marketing)
-  design-surface:             { command: design-agentic,        why: "next lens in the functional pipe" }
+  design-surface:             { command: null,           why: "surfaces declared for the whole project — each design play runs on its own (BI-2)" }
   design-agentic:        { command: shape-marketing-lens,      why: "next lens in the functional pipe" }
   shape-marketing-lens:      { command: null,           why: "functional pipe done — run the other pipe, or /shape-measure-lens once both are done" }
 
   # Older chain, stale (#855): old Shape loop — design plays, non-functional (arch → quality → run)
-  design-architecture:           { command: design-quality,        why: "next lens in the non-functional pipe" }
+  design-architecture:           { command: null,           why: "architecture set for the whole project — each design play runs on its own (BI-2)" }
   design-quality:        { command: design-env,            why: "next lens in the non-functional pipe" }
   design-env:            { command: null,           why: "non-functional pipe done — run the other pipe, or /shape-measure-lens once both are done" }
 

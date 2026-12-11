@@ -1,0 +1,42 @@
+category: memory
+grounding:
+  - principle: "Each design can be run at any time; designs must not block other work"
+    source: "origin/main:.garura/product/product-os/intents/bi-2.md line 12"
+  - principle: "Design is once per project and each area optional (ADR 028); old functional/non-functional pipes are stale, not routed into (pipeline-next.md on base ref)"
+    source: "docs/adr/028*.md; origin/main:core/components/memory/standards/rules/pipeline-next.md"
+  - principle: "Position values `both` for plays that open and land their own change; list must match each play's frontmatter"
+    source: "origin/main:core/components/memory/standards/rules/pipeline-position.md"
+checks_passed:
+  - "Next-map yaml block parses (30 entries); both design rows are command null with a why"
+  - "pipeline-position lists both plays under both, none left under start; matches `position: both` in both SKILL.md frontmatters"
+  - "No client, personal or organisation names added; memory stays generic"
+findings:
+  - id: MEM-1
+    severity: P3
+    file: core/components/memory/standards/rules/pipeline-next.md
+    lines: "24-25 (flow prose)"
+    principle: "Prose and map entries agree; the single source of truth must not contradict itself"
+    source: "origin/main pipeline-next.md (prose and entries agreed there); BI-2 intent page"
+    finding: "The 'Older chain, not the live loop' bullet still says both design plays are stale, skipped by the install, and lists them in the 'Functional' and 'Non-functional' pipes (surface -> agentic, architecture -> quality -> env). The two plays are now rebuilt and live and their map rows are null, so the pipe lines contradict the map."
+  - id: MEM-2
+    severity: P3
+    file: core/components/memory/standards/rules/pipeline-next.md
+    lines: "42-50 (map comments)"
+    principle: "Entries carry the status they really have"
+    source: "BI-2 intent page; ADR 028 (design once per project, areas optional)"
+    finding: "design-surface and design-architecture sit under the comments 'Older chain, stale (#855)', yet are no longer stale. design-agentic still points to shape-marketing-lens and design-quality to design-env as 'next lens in the pipe', so the pipes now start at plays that nothing leads to. Move the two rows out of the stale block or reword the comment."
+  - id: MEM-3
+    severity: P4
+    file: core/components/memory/standards/rules/pipeline-next.md
+    lines: "28"
+    principle: "Prose and entries agree"
+    source: "origin/main pipeline-next.md"
+    finding: "'Branch points (at the end of the functional/non-functional design plays) have no single successor' now describes null rows that mean 'runs on its own', not a branch point. Reword."
+  - id: MEM-4
+    severity: P4
+    file: core/components/memory/standards/rules/pipeline-next.md
+    lines: "map rows"
+    principle: "A null command should say why in the file's own sense: 'the person picks from the plan' (file header)"
+    source: "origin/main pipeline-next.md header"
+    finding: "The new why text cites '(BI-2)', a product-model id, in a generic standard. Acceptable but couples a standard to a project intent number; prefer plain words."
+counts: { P1: 0, P2: 0, P3: 2, P4: 2 }

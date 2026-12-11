@@ -1,0 +1,19 @@
+commits:
+  - sha: 77dd9f61
+    message: "test(design): rename the design plays' fixture manifest so the dependency rules do not read it as a shipped manifest (#1082)"
+    files:
+      - core/components/plays/design-architecture/scripts/fixtures/project/api/requirements.txt
+      - core/components/plays/design-architecture/scripts/fixtures/project/api/requirements.fixture.txt
+      - core/components/plays/design-architecture/scripts/fixtures/architecture/proposal-v1.yaml
+      - core/components/plays/design-architecture/scripts/fixtures/architecture/proposal-v2.yaml
+      - core/components/plays/design-surface/scripts/fixtures/project/api/requirements.txt
+      - core/components/plays/design-surface/scripts/fixtures/project/api/requirements.fixture.txt
+      - core/components/plays/design-surface/scripts/fixtures/architecture/proposal-v1.yaml
+      - core/components/plays/design-surface/scripts/fixtures/architecture/proposal-v2.yaml
+    branch: feature/1082-rebuild-design-plays
+excluded_files:
+  []
+leftover_count: 5
+tree_clean: false
+pushed: false
+run_state_committed: false

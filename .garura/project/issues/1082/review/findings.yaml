@@ -1,0 +1,104 @@
+pr: 1083
+issue: 1082
+findings:
+- id: HAND
+  category: code-tests-records
+  severity: P3
+  file: core/components/plays/design-{architecture,surface}/scripts/write_version.py
+  basis: data-safety (hand review; no taxonomy rule)
+  detail: null
+- id: HAND
+  category: code-tests-records
+  severity: P4
+  file: core/components/plays/design-{architecture,surface}/scripts/write_version.py
+  basis: data-safety (hand review)
+  detail: null
+- id: HAND
+  category: code-tests-records
+  severity: P4
+  file: core/components/plays/design-{architecture,surface}/scripts/session_stamp.py
+  basis: error handling (hand review)
+  detail: null
+- id: HAND
+  category: code-tests-records
+  severity: P4
+  file: core/components/plays/design-{architecture,surface}/scripts/design_common.py
+  basis: style, flake8 E741 (hand review)
+  detail: null
+- id: H-1
+  category: harness
+  severity: P4
+  file: core/components/plays/design-architecture/SKILL.md
+  basis: memory standards/rules/pipeline-position.md, 'How build-play injects it'
+    (end bullet)
+  detail: null
+- id: H-2
+  category: harness
+  severity: P4
+  file: core/components/plays/design-architecture/SKILL.md
+  basis: origin/main fn-set-architecture/ice.md and fn-update-architecture/ice.md,
+    Context -> Read
+  detail: null
+- id: H-3
+  category: harness
+  severity: P4
+  file: core/components/memory/standards/rules/pipeline-next.md
+  basis: origin/main CLAUDE.md, Play Pipeline Rules ('a play that served only a flow
+    that is gone is dropped'); the two plays are no longer part of the stale chain
+  detail: null
+- id: H-4
+  category: harness
+  severity: P4
+  file: core/components/plays/design-surface/scripts/test_design_plays.py
+  basis: origin/main CLAUDE.md section 1 (installed parts name only installed files;
+    dev tests are the exception)
+  detail: null
+- id: MEM-1
+  category: memory
+  severity: P3
+  file: core/components/memory/standards/rules/pipeline-next.md
+  basis: origin/main pipeline-next.md (prose and entries agreed there); BI-2 intent
+    page
+  detail: The 'Older chain, not the live loop' bullet still says both design plays
+    are stale, skipped by the install, and lists them in the 'Functional' and 'Non-functional'
+    pipes (surface -> agentic, architecture -> quality -> env). The two plays are
+    now rebuilt and live and their map rows are null, so the pipe lines contradict
+    the map.
+- id: MEM-2
+  category: memory
+  severity: P3
+  file: core/components/memory/standards/rules/pipeline-next.md
+  basis: BI-2 intent page; ADR 028 (design once per project, areas optional)
+  detail: design-surface and design-architecture sit under the comments 'Older chain,
+    stale (#855)', yet are no longer stale. design-agentic still points to shape-marketing-lens
+    and design-quality to design-env as 'next lens in the pipe', so the pipes now
+    start at plays that nothing leads to. Move the two rows out of the stale block
+    or reword the comment.
+- id: MEM-3
+  category: memory
+  severity: P4
+  file: core/components/memory/standards/rules/pipeline-next.md
+  basis: origin/main pipeline-next.md
+  detail: '''Branch points (at the end of the functional/non-functional design plays)
+    have no single successor'' now describes null rows that mean ''runs on its own'',
+    not a branch point. Reword.'
+- id: MEM-4
+  category: memory
+  severity: P4
+  file: core/components/memory/standards/rules/pipeline-next.md
+  basis: origin/main pipeline-next.md header
+  detail: The new why text cites '(BI-2)', a product-model id, in a generic standard.
+    Acceptable but couples a standard to a project intent number; prefer plain words.
+runnable_checks:
+- command: design-architecture and design-surface unittest suites
+  exit: 0
+  result: 47 and 47 passed
+linters:
+- tool: .garura/core/tools/lint-components (source layout)
+  result: 0 in changed_paths; 37 there before
+- tool: .garura/core/tools/lint-play on both plays
+  result: PASS (0 gaps)
+notes:
+- A first standards scan raised ARCH-09/ARCH-11 (P1) on a two-line test fixture named
+  requirements.txt; the fixture was renamed to requirements.fixture.txt (77dd9f61)
+  and the re-run found none.

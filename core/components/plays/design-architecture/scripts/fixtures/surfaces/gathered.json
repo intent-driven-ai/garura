@@ -1,0 +1,17 @@
+{
+  "current_version": null,
+  "project_facts": [
+    {"fact": "the project installs a command named clinic", "source": "project:package.json:6-6"}
+  ],
+  "learnings": [
+    {"path": "standards/surfaces/web-dashboard.md", "tier": "garura", "start": 1, "end": 40,
+     "fits_when": "a browser page staff use all day"},
+    {"path": "standards/surfaces/cli.md", "tier": "phoenix", "start": 1, "end": 25,
+     "fits_when": "a command a developer or operator runs"}
+  ],
+  "profile": ".garura/product/profile.yaml",
+  "intents": [],
+  "memory_updates_raised": [
+    {"id": "mu-mobile-1", "need": "a mobile app surface", "status": "waiting"}
+  ]
+}

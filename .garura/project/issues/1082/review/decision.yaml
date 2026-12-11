@@ -1,0 +1,6 @@
+decision: approve
+decided_by: harness
+gate: "gate skipped by config (gates.plays.validate-work: off)"
+from: recommended_verdict.yaml
+blocking: []
+counts: { P1: 0, P2: 0, P3: 3, P4: 9 }

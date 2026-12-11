@@ -1,0 +1,61 @@
+# Layer 2 design-grounding, category: harness. PR #1083 (issue #1082).
+category: harness
+base: origin/main
+grounding:
+  - principle: "Five roles own the play verbs; design-* plays are the Designer's; names are verb-first, plain, used once"
+    source: "memory standards/rules/naming.md (phoenix, copy in context/memory/grounding-harness/)"
+  - principle: "position: both = start-work at the head, then commit-work -> review-work -> validate-work -> merge-work as four named steps, each with parent_run_id; validate-work's verdict gates merge-work; no hand-rolled issue/branch/PR/merge steps"
+    source: "memory standards/rules/pipeline-position.md (phoenix, copy in grounding-harness/)"
+  - principle: "Surface kinds come from one list (web_dashboard, server_api, cli, library, service_read_model)"
+    source: "memory standards/rules/surface-contract.md (phoenix, copy in grounding-harness/)"
+  - principle: "Each play enforces every Fails-if of its feature ICE; nothing waits (gap, not stop); only a person confirms; never edited in place; sources memory-first then research as an approved memory update"
+    source: "origin/main .garura/product/product-os/software-delivery-planning/{design-technology-architecture,manage-surfaces}/{ice.md,fn-set-architecture/ice.md,fn-update-architecture/ice.md,fn-declare-surfaces/ice.md,fn-update-surfaces/ice.md}"
+  - principle: "Installed parts never name core/components, core/tools or docs/ (dev tests excepted); play/agent/skill wiring is play -> agent -> skill -> script; agents craft context, skills produce"
+    source: "origin/main CLAUDE.md sections 1, 2, 4 (Source of Truth; Execution Model; Context Crafting)"
+  - principle: "An intent change traces to the play's reference/ice.md, recompiled; non-intent change is a direct edit"
+    source: "origin/main CLAUDE.md, Play Pipeline Rules"
+layer1:
+  lint_components_source: "36 errors, 1 warning across core/components; 0 in the PR's changed paths. All 36 counted as 'there before'."
+  lint_play_design_architecture: "VERDICT PASS (0 gaps); position: both, next-command resolves"
+  lint_play_design_surface: "VERDICT PASS (0 gaps); position: both, next-command resolves"
+conformance_checked:
+  roles: "Pass. Play orchestrates, tech-designer gathers and checks, author-project-* skills produce, scripts do fixed checks and writes; skills never call the memory tool or raise updates (agent does)."
+  feature_ice_failsif: "Pass. Architecture F1-F9 and surfaces F1-F9 map to SE-1..SE-11 and to the two ICE failure sets (set/update architecture; declare/update surfaces). Not enforceable inside these plays and left to slice design: 'two slices use different technology', 'a slice design breaks a surface property'."
+  nothing_waits: "Pass. Missing choice/surface/property/guideline is written as a gap with a raised memory update and SE-8/F7 recovery says 'let the work go on'; unconfirmed items go to proposed_not_confirmed, the run completes."
+  only_a_person_confirms: "Pass. Step 4 is pinned, record_confirmation writes the person's own answers, tech-designer is forbidden to write confirmed_by/confirmed_at, F3 recovery is human."
+  never_edited_in_place: "Pass. check_versions enforces one version in force, earlier versions byte-identical, each names what it replaces (SE-6, SE-7); write_version refuses to overwrite."
+  installed_paths: "Pass. No core/components, core/tools or docs/ path in the plays, skills or agent. Only dev tests (test_design_plays.py) name a core/ path (excepted)."
+  naming: "Pass. design-architecture and design-surface keep their names, verb design = Designer role, used once; lint-components reports no naming error in changed paths."
+  pipeline_position: "Pass with one wording finding. Both plays declare position: both, name start-work and the four end sub-plays as Steps 7-10 with parent_run_id and per-member result files, and keep the merge's pinned stop (SE-11, F9). Memory rule rows (pipeline-position, pipeline-next) were moved from 'start' to 'both' consistently."
+findings:
+  - id: H-1
+    severity: P4
+    file: core/components/plays/design-architecture/SKILL.md
+    also: core/components/plays/design-surface/SKILL.md
+    where: "Phase End sequence: 'a review reject stops the chain before the merge'"
+    principle: "validate-work's verdict gates merge-work; a reject stops the sequence (the sequence is gated by validate-work, config review-pr.bypass governs hard-block)"
+    source: "memory standards/rules/pipeline-position.md, 'How build-play injects it' (end bullet)"
+    note: "Same wording as specify-ontology, so it is a house phrase; the gate named by the standard is validate-work. Reword to 'a reject from review-work or validate-work'."
+  - id: H-2
+    severity: P4
+    file: core/components/plays/design-architecture/SKILL.md
+    where: "frontmatter description: 'from the project's code first and then Phoenix memory's ... learnings'"
+    principle: "Source order is project memory and code, then Garura memory, then Phoenix memory, then research as an approved memory update"
+    source: "origin/main fn-set-architecture/ice.md and fn-update-architecture/ice.md, Context -> Read"
+    note: "Step 2 body gets the order right (project, Garura, Phoenix); only the description drops Garura memory. design-surface's description is complete."
+  - id: H-3
+    severity: P4
+    file: core/components/memory/standards/rules/pipeline-next.md
+    where: "rows design-surface and design-architecture now `command: null ... (BI-2)` still sit under the comment 'Older chain, stale (#855)'"
+    principle: "A standards file states current design; a row on a rebuilt play should not sit under a 'stale' heading"
+    source: "origin/main CLAUDE.md, Play Pipeline Rules ('a play that served only a flow that is gone is dropped'); the two plays are no longer part of the stale chain"
+    note: "Memory category overlaps; recorded here because the Next-line is read by both plays (lint passes)."
+  - id: H-4
+    severity: P4
+    file: core/components/plays/design-surface/scripts/test_design_plays.py
+    where: "line 4 docstring names design-architecture's copy of the test"
+    principle: "Each installed play is self-contained: it runs and names only its own installed files"
+    source: "origin/main CLAUDE.md section 1 (installed parts name only installed files; dev tests are the exception)"
+    note: "A dev test, so excepted; the usage line should name design-surface's own folder."
+counts: { P1: 0, P2: 0, P3: 0, P4: 4, total: 4 }
+grounding_unavailable: []

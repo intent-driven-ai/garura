@@ -1,0 +1,46 @@
+kind: architecture
+version: 1
+replaces: null
+date: 2026-12-11
+style:
+  value: modular monolith
+  reasons: one team ships one deployable, and the booking and reminder modules stay apart inside it
+  source: memory:phoenix:knowledge/architecture/modular-monolith.md:4-12
+  status: proposed
+parts:
+  - id: web
+    job: serves the booking pages
+    technology: {product: Next.js, version: "15.1"}
+    reasons: the project already builds its pages with it
+    source: project:package.json:3-5
+    status: proposed
+  - id: api
+    job: takes and checks booking requests
+    technology: {product: FastAPI, version: "0.115"}
+    reasons: the project already pins it for its API
+    source: project:api/requirements.fixture.txt:1-1
+    status: proposed
+  - id: db
+    job: keeps appointments and patients
+    technology: {product: PostgreSQL, version: "16.4"}
+    reasons: the project already runs it
+    source: project:docker-compose.yml:2-3
+    status: proposed
+seams:
+  - from: web
+    to: api
+    crosses: booking requests as JSON over HTTPS
+    reasons: the pages and the API are deployed apart
+    source: memory:phoenix:knowledge/technology/python-apis.md:12-18
+    status: proposed
+  - from: api
+    to: db
+    crosses: SQL over the database driver
+    reasons: only the API reads and writes appointments
+    source: memory:phoenix:knowledge/architecture/modular-monolith.md:14-20
+    status: proposed
+gaps:
+  - need: a message queue for reminders
+    memory_update: mu-queue-1
+changes: []
+proposed_not_confirmed: []

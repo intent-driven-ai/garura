@@ -1,244 +1,108 @@
-# arch — ICE source
+# design-architecture — ICE source
 
-The clean ICE triple this play is compiled from. Update this and recompile via
-fix-play; never hand-edit the compiled SKILL.md.
+The clean ICE triple this play is compiled from. Update this and recompile via fix-play; never hand-edit the
+compiled SKILL.md. Rebuilt with build-play for BI-2 (Spec → Design), capability "Design the technology and
+architecture" (fn-set-architecture, fn-update-architecture); the earlier slice architecture lens ICE is replaced.
+Approvals of this ICE were given in advance by the product owner on 2026-12-11 ("dont ask me anythign unless its a
+p1").
 
 ## Intent
 
-Given one shaped **slice** — a vertical product increment of the older chain, the thing you actually
-deliver — write its **architecture lens** as a grounding doc (`architecture.md`): the shape of
-the software that delivers it. The slice is the unit of realization; a slice has no ICE of its
-own — its **hub** is the union of its features' grounding docs (`feature.md`, which
-may span several capabilities) plus the product profile (read from the spine). The lens is the
-components the slice threads (each in its layer, with its contract), the stack (tech + versions)
-behind them, and the vertical build that runs the slice end-to-end through them. Every component
-is SELECTED, not invented — a system one of the slice's features talks to, or a surface
-the profile exposes; every stack pick is sized by the profile box and grounded in a KB learning
-or a recorded proposal; every feature threads through at least one component, because the
-build is one vertical, end-to-end. It writes only this slice's `architecture.md` (and any
-material-choice decision) — never the spine, the slice record, the profile, another lens, or
-another slice. One slice per run; one human checkpoint before the model delta is committed. The
-lens is gated by the structural linter (shape) and the content-quality eval (a judge).
-
-Pipeline position: **start**. /design-architecture is the START of the NON-FUNCTIONAL realize pipe (arch →
-quality → run): the D2 rule prepends `start-work` — resolve or create the slice-realize issue,
-cut the branch off fresh main, optional worktree, init STM — so /design-quality and /design-env run on this
-already-started branch. No close sequence is injected here; the non-functional pipe closes at
-/design-env. It writes the persistent product model (the slice's architecture lens) **directly, in
-place** on the started branch — there is no draft copy and no apply/promote step; review is the
-branch git diff and the pipe's end PR. It reads the hub (the slice's features' grounding +
-the profile) and MAY read the already-merged functional lens docs (ux/agentic/marketing), never
-the measure or run lens. (#437, decision 24; 3-pipe realize 2026-06-26; #500 direct-model-write, ADR 026)
-
-Write discipline (ADR 026, `standards/rules/direct-model-write.md`): the LLM authoring skill
-writes ONLY the per-node lens doc (`architecture.md`) straight to the live model, re-deriving
-this slice's lens in place; every shared-file mutation (the material-choice `decisions/`) is done
-by the deterministic keyed persist script, in place, reading the skill's manifest — it writes each
-decision skip-if-exists (an accepted decision is never edited in place) and refuses any path that
-is not a decision (the node-level containment the file-level scoped guard cannot see). The skill
-writes NO shared model file — no `_spine.yaml`, no profile, no `decisions/`, no other lens, no
-slice record. Because the LLM only ever writes the one lens doc, containment is a post-write scoped
-guard over the full delta (`scoped_write_guard.py`), not a draft. Clean tree in, committed delta
-out: the product-os tree is asserted clean once start-work has cut the fresh branch, and after
-the approved checkpoint the play commits its own model delta on the branch, so the working-tree
-diff vs HEAD is exactly this run's delta and the next pipe play (/design-quality) enters clean.
+The architect runs /design-architecture to set the project's architecture, with its technology, once for the whole
+project, or to update it when the project outgrows it. The play proposes the architecture's style, each main part
+with its one job and its technology with the version, and each seam with what crosses it. Each choice comes from the
+project's code first and then from Phoenix memory's architecture and technology learnings, with its reasons and its
+source; a choice no source answers is researched only as a memory update a person approves, and until then it is a
+named gap. The architect confirms each choice, and only confirmed choices come into force. An update is written as a
+new version that replaces the one before and keeps it readable, with what changed and why. Every slice is then
+designed and built on the architecture in force, and nothing waits for a choice that is missing.
 
 ### Constraints
 
-- C1 — One slice per run, and only a ready one: the slice exists, every
-  feature it bundles resolves through the spine to a `feature.md` grounding doc, and
-  the product profile is firmed (`set`). If not, halt — /design-architecture realizes a shaped slice; it does
-  not shape one.
-- C2 — Writes only this slice's `architecture.md` (by the LLM authoring skill, in place) and any
-  material-choice decision (by the keyed persist script, from the manifest). Never the spine, the
-  slice record, the profile, another lens, the node tree, personas, journeys, or other slices. The
-  authoring skill writes NO shared file — only the one lens doc; the keyed persist owns the
-  `decisions/`.
-- C3 — Shape: `architecture.md` conforms to the Architecture lens template — the sections Intent,
-  Components (each in its layer, with its contract), Stack (component / technology / version), and
-  Vertical build — and the structural linter passes. No screens, gates, metrics, or environments.
-- C4 — Content quality: `architecture.md` clears the content-quality eval, not just the linter —
-  each section is self-explaining and the doc passes the stranger test.
-- C5 — Grounded, not invented: every component traces to a system one of the slice's
-  features talks to or a surface the profile exposes; the stack traces to a KB learning or
-  a decision. (Tracked in the grounding manifest.)
-- C6 — Coverage: every feature the slice bundles threads through at least one component, so
-  the build is one vertical end-to-end. Nothing shaped is left unbuilt.
-- C7 — Reads the hub (+ optionally the functional lens trinity): /design-architecture derives from the slice's
-  features' grounding docs and the profile box, and MAY read the ux/agentic/marketing
-  lenses — never the measure or run lens.
-- C8 — The stack is a material choice recorded as a slice-level decision the whole product
-  references; it is sized by the profile box, not invented per slice.
-- C9 — Additive and non-destructive, enforced by the containment split and the post-write scoped
-  guard: the LLM authoring skill re-derives only this slice's `architecture.md` and writes no
-  shared file; the keyed persist writes each decision skip-if-exists (an accepted decision is
-  never edited in place) and refuses any non-decision path — this is the node-level containment
-  the file-level guard cannot provide. After ALL writes and before the checkpoint, the bundled
-  `scoped_write_guard.py` diffs the model tree against HEAD and FAILS the run (reverting the
-  offending paths) if any model path changed outside the run's write scope — this slice's
-  `architecture.md` is `--allow` (re-derived in place) and this slice's `decisions/*.yaml` is
-  `--add-only` (a decision may be added, an existing one never modified). The spine, the slice
-  record, the profile, the other lenses, and the other slices are byte-unchanged. Re-running
-  re-derives the lens; accepted decisions are superseded, never edited in place.
-- C10 — Architecture choices are KB-grounded: the stack and the system-level shape trace to a
-  best-fit learning on the KB's architecture/technology shelf (matched via find-architecture-learnings) or to a
-  recorded KB-learning-gap proposal — never the model's taste.
-- C11 — Exactly one human checkpoint, presenting the proposed components (with contracts), the
-  stack, and the vertical build, plus any decision. The checkpoint is a **conditional gate**
-  (#467; `gate-config.md` three kinds — /design-architecture is one of the eleven conditional document plays).
-  Resolution order: pinned (n/a here) → `gates.plays` override → the learned policy (classify the
-  working-tree change shape — the model tree's diff vs HEAD — with the bundled `classify_change.py`
-  (`--product-base`/`--base-ref HEAD`); a shape in `gate-policy.yaml`'s `auto:` and not in
-  `never_auto:`, with NO blocking finding — a lint gap, a content-eval fail, or a guard violation —
-  auto-passes with the skip and the diff summary recorded) → `gates.classes.standard` →
-  `gates.default`. EVERY crossing appends one live-eval line via the bundled `gate_eval.py` (shape,
-  predicted gate|auto, the human's real action approved_clean|approved_edited|rejected, or
-  auto_pass). Write-then-review (ADR 026): the run writes the full delta to the live model FIRST
-  (the lens by the authoring skill, the decisions by the keyed persist), so the checkpoint presents
-  the real model git diff and the change-shape is classified over the full delta; nothing is
-  COMMITTED before the gate resolves — a typed approval, a recorded config skip, OR a recorded
-  policy auto-pass. On cancel the whole model delta is reverted (`git restore` + `git clean` over
-  the model paths via the guard `--restore` with an empty allow set) — the branch, issue, and STM
-  that start-work created are its own committed side effects and are left as-is. At close the play
-  refreshes the learned policy with the bundled `distill_gate_policy.py` (config `gates.conditional`:
-  streak/ledger/policy paths).
-- C12 — The play ends by proving its Done means at close (gated, #464): the lens and any decision
-  were written in place on the live model (the keyed persist record `persist-manifest.json` exists
-  and stamps the write applied) and the scoped-write guard report (`guard-report.json`) reads ok
-  (the allowlist held). The play then commits its own model delta on the branch. A run that never
-  applied — checkpoint cancelled, validation failed — closes HALTED, never COMPLETED with the
-  stop-condition verdict unmet.
-- C13 — Clean tree in, committed delta out (ADR 026): once start-work has cut the fresh branch,
-  the product-os tree is asserted clean (a dirty model tree halts), so HEAD is a correct base for
-  the scoped guard and the change-shape; and after the approved checkpoint the play commits its
-  model delta on the branch (`feat(model): … (#<issue>)`), so the next pipe play (/design-quality) enters
-  a clean tree with a correct base. This model-delta commit is a lightweight persist step, distinct
-  from the Standard Play Close; it is not the pipe end sequence (the end PR belongs to /design-env).
+- C1 — The architecture covers the whole project, never one slice: its style, each main part named by its one job
+  with its technology as a real product and version, and each seam between two parts with what crosses it.
+- C2 — Each choice the project's code does not settle comes from Phoenix memory's architecture and technology
+  learnings first, read through the memory tool, with the conditions each learning fits. Only when no learning
+  answers is the choice researched, and the research is used only after a person approves it as a memory update.
+  Nothing comes from what the agent knows by itself.
+- C3 — Each choice carries its reasons, its source (the project's file and lines, the memory path and lines, or the
+  approved memory update) and the person who confirmed it. A choice no source answers is written as a gap, with the
+  memory update raised for it, and holds no answer.
+- C4 — Only the architect confirms a choice. Each proposed choice is shown with its reasons and source, and the
+  architect's answer is recorded per choice; a choice that is not confirmed does not come into force.
+- C5 — A choice never contradicts what the project's code already uses, unless the update says so and why.
+- C6 — The architecture is never edited in place. Each run that changes it writes a new version, which names the
+  version it replaces, and every earlier version stays as it was. Exactly one version is in force.
+- C7 — After an update, exactly one answer is in force for each job, and each changed or removed choice says what
+  replaced it and why.
+- C8 — Nothing waits for the architecture: a missing choice is a gap that later work reads, and no other play is
+  stopped by it.
+- C9 — The run writes only the architecture's folder and its own records; it changes no product-model page, plan,
+  issue or other standard.
+- C10 — The run opens its work with start-work and lands it through commit-work, review-work, validate-work and
+  merge-work, each as its own step; the merge keeps its pinned stop.
+- C11 — Plain words and personas; no real person's name.
 
 ### Failure conditions
 
-- F1 — /design-architecture ran on an unready slice — the slice is absent, a feature does not resolve to a
-  grounding doc, or the profile is not firmed.
-- F2 — `architecture.md` fails its template/shape (a missing or extra section, an empty or
-  telegraphic section), or carries content outside components/stack/vertical build.
-- F3 — `architecture.md` fails the content-quality eval.
-- F4 — A component or stack pick is invented — a component that is no feature's system and
-  no profile surface, or a stack with no recorded decision.
-- F5 — A feature of the slice threads through no component — the vertical is not end-to-end.
-- F6 — /design-architecture read or depended on the measure or run lens.
-- F7 — The stack was set with no decision recorded.
-- F8 — An architecture choice rests on neither a matched KB learning nor a recorded proposal.
-- F9 — Allowlist breach: a model path outside this slice's `architecture.md` and its `decisions/`
-  was changed (the spine, the profile, the slice record, another lens, structure, a persona, a
-  journey, or another slice), or an accepted decision was edited in place rather than superseded —
-  the scoped-write guard's report is not ok.
-- F10 — The model delta was COMMITTED before the checkpoint gate resolved (no typed approval, no
-  recorded config skip, and no recorded policy auto-pass), or a cancelled checkpoint left model
-  writes on the working tree instead of reverting them.
-- F11 — The close proves nothing — the play closes COMPLETED without the Done means held (no
-  persist record, the persist not stamped applied, the scoped-write guard report not captured or
-  not ok, or the model delta not committed).
-- F12 — A conditional-gate crossing left no live-eval ledger line, or an auto-pass fired for a
-  shape the policy does not list as auto (or that carried a blocking finding).
-- F13 — The play ran against a dirty product-os tree (uncommitted model edits present once
-  start-work had cut the branch), so the change-shape and the scoped guard could not be trusted
-  to reflect only this run's delta.
+- F1 — The architecture describes one slice, or a main part has no job or two parts hold the same job, or a part's
+  technology names no real product or version, or a seam does not say what crosses it.
+- F2 — A choice was made with no source in the project's code, in memory or in an approved memory update.
+- F3 — A choice is in force with no person's confirmation, or a gap holds an answer.
+- F4 — A choice contradicts what the project's code already uses and no update explains it.
+- F5 — An earlier version was edited or lost, or two versions are in force.
+- F6 — After an update, two answers are in force for one job, or a changed choice does not say what replaced it and
+  why.
+- F7 — Work stopped because a choice was missing.
+- F8 — The run changed a file outside the architecture's folder and its own records.
+- F9 — The end sequence was skipped or run as one step, or the change merged without the pinned stop.
 
 ## Expectation
 
 ### Success scenarios
 
-- S1 — (architect, first run) Given a shaped slice whose features resolve and a firmed
-  profile, when /design-architecture runs and the checkpoint is approved, then `architecture.md` is written in
-  place as components, stack, and the vertical build — passing the linter and the content eval —
-  and nothing else changes. Measure: `product-os/<domain>/slices/<slice>/lens/architecture.md`
-  exists on the live model and is a valid Architecture Lens doc; the content-eval gate passes; the
-  spine, slice record, profile, and other lenses are byte-identical; the stop-condition verdict
-  reads held.
-- S2 — (build lead, end-to-end) Given the components are authored, every feature of the slice
-  threads through at least one component. Measure: every feature the slice bundles maps to
-  ≥1 component in the manifest; none unbuilt.
-- S3 — (architect, grounded) Given the lens is authored, each component traces to a feature's
-  system or a profile surface, and the stack to a recorded decision. Measure: the manifest names a
-  real source for every component; the stack names a decision that resolves.
-- S4 — (reviewer, foundation discipline) Given /design-architecture runs, it read no measure or run lens and
-  wrote none. Measure: the measure and run lenses of the slice are untouched; no component grounds
-  on them.
-- S5 — (architect, re-run) Given /design-architecture already ran, when it runs again, it re-derives
-  `architecture.md` in place and changes nothing else; the stack decision is reused, any new
-  decision supersedes. Measure: only the slice's `architecture.md` (and possibly a new decision)
-  differ; the spine, slice record, other lenses, and profile are byte-identical; the scoped-guard
-  report reads ok; no accepted decision edited in place.
-- S6 — (reviewer, the checkpoint) Given the lens and any decision are written in place, the
-  checkpoint presents the components (with contracts), the stack, and the vertical build, plus the
-  decision, over the real model git diff, before any commit. Measure: the checkpoint shows the lens
-  inline; no product-model change is COMMITTED before approval, and on cancel the working tree
-  returns byte-clean to HEAD — or, on the auto-pass path, the change shape is policy-listed and a
-  recorded auto-pass + live-eval ledger line + diff summary exist, with no wait.
+- S1 — (architect, a first architecture) Given a project with a web page and an API and no architecture yet, when the
+  architect runs /design-architecture and confirms the choices, then version 1 is in force, with a modular style,
+  three parts each with one job and a technology with its version, two seams each with what crosses them, and each
+  choice with its source in memory or the project's code. Measure: the architecture check reads ok, and every choice
+  reads confirmed with a source.
+- S2 — (architect, a choice memory cannot answer) Given a project that needs a message queue and no memory learning
+  covers one, when the run proposes the architecture, then the queue is written as a gap with a memory update raised,
+  and the rest comes into force. Measure: the gap holds no answer and names its memory update, and the check reads ok.
+- S3 — (architect, an update) Given version 1 in force and a project that now needs a search store, when the architect
+  runs /design-architecture and confirms the change, then version 2 is in force, names version 1, and adds the store
+  with its reason; version 1 is unchanged. Measure: the version check reads ok — version 1's fingerprint is unchanged
+  and only version 2 is in force.
+- S4 — (architect, a choice not confirmed) Given a proposed choice the architect sends back, when the run writes,
+  then that choice is not in force and is listed as proposed. Measure: the architecture holds no unconfirmed choice
+  in force.
+- S5 — (developer, the code already decides) Given a project whose code already uses one database, when the run
+  proposes, then the architecture names that database with the code as its source. Measure: the choice's source is
+  the project's file and lines.
 
 ### Done means
 
-Paths are relative to the run's working root (`{stm_base}_realize/arch/`). These are STM,
-non-model artifacts (ADR 008/017) — the model itself is written IN PLACE under
-`<product_base>product-os/`, never into the working root. `persist-manifest.json` is the record
-the keyed persist script writes after the approved checkpoint (its contract: `applied`, `written`,
-`skipped`) — the material-choice decisions written in place on the live model (the lens doc the
-authoring skill already wrote); a run with no material decision still stamps `applied: true` (an
-empty `written`). `guard-report.json` is the captured `scoped_write_guard.py` output — the play
-always writes it, and its `ok` field is the mechanical proof that no model path changed outside
-the slice's write scope (the allowlist held).
-
-- D1 — says: "the persist record exists — the lens and any decision were written in place on the live model"
-  check: { type: artifact_exists, path: "persist-manifest.json" }
-- D2 — says: "the lens was persisted — the persist record stamps the write applied"
-  check: { type: field_equals, file: "persist-manifest.json", field: "applied", equals: true }
-- D3 — says: "the scoped-write guard held — no model path changed outside the slice's write scope (the allowlist held)"
-  check: { type: field_equals, file: "guard-report.json", field: "ok", equals: true }
+- D1 — the architecture check reads ok: whole-project parts with one job each, technology with versions, seams with
+  what crosses them, every choice with a source and every gap with its memory update.
+  check: { type: field_equals, file: "context/design-architecture/architecture-check.json", field: "ok", equals: true }
+- D2 — the confirmation record reads ok: every choice in force was confirmed by the architect.
+  check: { type: field_equals, file: "context/design-architecture/confirmation.json", field: "ok", equals: true }
+- D3 — the version check reads ok: one version in force, earlier versions unchanged, one answer per job.
+  check: { type: field_equals, file: "context/design-architecture/version-check.json", field: "ok", equals: true }
+- D4 — the scope check reads ok: only the architecture's folder and the run's records changed.
+  check: { type: field_equals, file: "context/design-architecture/scope-check.json", field: "ok", equals: true }
 
 ### Recovery (one per failure condition)
 
-- REC1 (F1) — trigger: the slice is absent, a feature does not resolve, or the profile is
-  not firmed. direction: halt and route to /specify-capabilities (detail + firm)
-  before /design-architecture runs. handoff: human.
-- REC2 (F2) — trigger: `architecture.md` fails the template/shape or carries out-of-scope content.
-  direction: re-emit the doc to the Architecture lens template — Intent/Components/Stack/Vertical
-  build only. handoff: autonomous.
-- REC3 (F3) — trigger: `architecture.md` fails the content-quality eval. direction: rewrite the
-  failing section to the judge's cited fixes and re-judge until the gate passes. handoff:
-  autonomous.
-- REC4 (F4) — trigger: an invented/ungrounded component or stack pick. direction: drop it, or
-  re-tie the component to a feature's system or a profile surface, and tie the stack to a
-  decision. handoff: autonomous.
-- REC5 (F5) — trigger: a feature threads through no component. direction: add the
-  component(s) that build the missing feature, so the vertical is end-to-end. handoff:
-  autonomous.
-- REC6 (F6) — trigger: /design-architecture read or depended on the measure or run lens. direction: remove the
-  dependency; /design-architecture derives from the hub and may read only the functional lenses. handoff:
-  autonomous.
-- REC7 (F7) — trigger: the stack was set with no decision. direction: record the slice-level stack
-  decision before persisting; reuse the product decision if one exists. handoff: autonomous.
-- REC8 (F8) — trigger: an architecture choice with no KB learning and no recorded proposal.
-  direction: search the KB via find-architecture-learnings for the best-fit learning and ground the choice, or raise
-  a KB-learning-gap proposal; never keep a taste-only choice. handoff: autonomous.
-- REC9 (F9) — trigger: the scoped-write guard report is not ok — a model path outside this slice's
-  `architecture.md` and its `decisions/` changed, or an accepted decision was edited in place.
-  direction: the guard's `--restore` already reverted the offending paths; re-run the keyed persist
-  writing only this slice's decisions (skip-if-exists) and re-derive only its `architecture.md`,
-  after a human confirms the restore. handoff: human.
-- REC10 (F10) — trigger: the model delta was committed before the checkpoint resolved, or a
-  cancelled checkpoint left writes on the working tree. direction: revert the premature commit and
-  the working-tree writes (guard `--restore`, empty allow set) and re-present the checkpoint;
-  commit only after the gate resolves (approval, a recorded config skip, or a recorded policy
-  auto-pass). handoff: human.
-- REC11 (F11) — trigger: the run is about to close COMPLETED with the Done means unmet. direction:
-  close HALTED with `exit_reason: stop_condition_unmet` and the unmet clauses named; fix the state
-  — re-run the keyed persist, re-capture the scoped-write guard report, or make the model-delta
-  commit — and re-evaluate; the close stays HALTED until the verdict reads held. handoff:
-  autonomous.
-- REC12 (F12) — trigger: a conditional-gate crossing left no live-eval ledger line, or an
-  auto-pass fired for a shape the policy does not list as auto (or with a blocking finding).
-  direction: re-append the missing ledger line via `gate_eval.py`; when the auto-pass was
-  unearned, revert any premature commit and re-run the gate as a live wait. handoff: autonomous.
-- REC13 (F13) — trigger: the product-os tree is dirty once start-work has cut the branch
-  (uncommitted model edits present). direction: halt and ask for a clean model tree — commit or
-  revert the pending model edits — before /design-architecture writes the lens. handoff: human.
+- REC1 (F1) — draw the architecture again for the whole project, one job per part, a real product and version for
+  each, and what crosses each seam. Handoff: autonomous.
+- REC2 (F2) — take the choice out and write it as a gap with a memory update raised. Handoff: autonomous.
+- REC3 (F3) — take the unconfirmed choice out of force and show it to the architect; empty the gap's answer. Handoff:
+  human.
+- REC4 (F4) — follow the project's code, or write the update that says why it changes. Handoff: autonomous.
+- REC5 (F5) — restore the earlier version from git, write the change as a new version, and keep one in force.
+  Handoff: autonomous.
+- REC6 (F6) — keep one answer per job and say what replaced each changed choice and why. Handoff: autonomous.
+- REC7 (F7) — write the missing choice as a gap and let the work go on. Handoff: autonomous.
+- REC8 (F8) — undo each change outside the architecture's folder and the run's records. Handoff: autonomous.
+- REC9 (F9) — run each end play as its own step and hold the merge for its pinned stop. Handoff: human.
