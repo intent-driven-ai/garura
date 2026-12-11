@@ -1,0 +1,7 @@
+{
+  "branch": "feature/1076-fix-work",
+  "kind": "one-off",
+  "plan_id": null,
+  "issue": "1076",
+  "base": "main"
+}
