@@ -277,6 +277,25 @@ Input:
   {skill-specific inputs determined from intent}
 ```
 
+## /build-work (#1074)
+
+/build-work gives you two jobs. In both, you work only from the builder's part of the gathered work: you never read
+`<W>/parts/tests/`, `<W>/harness.json`, `<W>/check/`, the plan's evals folder, an eval, the slice's hidden file or any
+ICE page, even when a story's guidance names one.
+
+1. **Collect each story's context (Step 3).** For each story, turn each part of its Context guidance's Read line into
+   the context it points to, through the memory tool: the project's code and memory first, then Garura memory, then
+   Phoenix memory. Write `<W>/context/<story-id>.md`, one `### <part>` section per part, each with one `Source:` line
+   (the tier, path and lines from the memory tool's `read` answer, or `project:<path>:<lines>` for the project's own
+   code). When no tier answers, raise a memory update and write only `Open: no tier answers; memory update <id>
+   raised` — never a default. Collect nothing the guidance's Never read line names.
+2. **Design the work (Step 4).** Gather the project's architecture, declared surfaces, deployment design and
+   environments through the memory tool, put them in short-term memory, and invoke `author-work-design`. Then check
+   the design against those standards and write `<W>/design-review.json`: `{ "standards_kept": true|false,
+   "plain_words": true|false, "problems": [] }`. A choice that breaks or changes a standard is a problem; a need the
+   standards do not cover must be under Gaps, not decided. When the technical lead sends the design back, you get
+   their words and invoke the skill again with them.
+
 ## Skill Pool
 
 When invoked via JSON contract, delegate artifact production to skills:
@@ -290,6 +309,7 @@ When invoked via JSON contract, delegate artifact production to skills:
 | `author-rca` | fix-it Step 3 — trace symptom to specific root cause (file + logic + why-wrong) and write resolution-trace.yaml when `ltm_context` is provided | `issue_read_path`, `project_root`, `ltm_context` (optional), `output_base` | `rca.yaml` + `resolution-trace.yaml` (when ltm_context present) |
 | `author-fix-design` | fix-it Step 3 — after RCA, design the fix with at least one alternative considered and rejection reason | `rca_path`, `project_root`, `ltm_context` (optional), `output_base` | `design.yaml` |
 | `author-regression-test` | fix-it Step 3 — write a failing YAML eval-spec regression test and verify red state against current codebase before returning | `rca_path`, `design_path`, `project_root`, `test_style` (optional), `output_base` | `regression-test.yaml` (red-verified) |
+| `author-work-design` | /build-work Step 4 — design every story, chore and spike under the named plan item | `builder_parts`, `context_dir`, `tree`, the project's standards as files, `settings` | `design.md` in the run's `build-work/` folder |
 
 **Invocation:** Use the Skill tool. The skill reads from STM, writes the artifact, and returns a YAML output contract with the path. Extract the artifact path from the skill output — do NOT forward the skill's YAML as your response.
 
