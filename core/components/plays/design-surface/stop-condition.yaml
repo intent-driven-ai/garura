@@ -1,18 +1,18 @@
-# ux stop condition — baked from reference/ice.md "### Done means" (#464, #466 Batch C; #500 direct-model-write, ADR 026; #552 wireframes + design directives).
+# design-surface stop condition — baked from reference/ice.md "### Done means" D1–D4 (#464, rebuilt under #1082).
 # Evaluated by scripts/check_stop_condition.py at Step C0 of the Standard Play Close.
-# Paths are relative to the run's working root ({stm_base}_realize/ux/<slice>/).
+# Paths are relative to the run's STM root ({stm_base}{issue}/).
 schema: { name: stop-condition }
 content:
   done:
     - id: D1
-      says: "the persist record exists — the slice's decisions were written in place and the live UX lens was confirmed on the model tree"
-      check: { type: artifact_exists, path: "persist-manifest.json" }
+      says: "the surfaces check reads ok: whole-project surfaces, each with a kind from the list (or a gap), who opens it, properties and guidelines; every part with a source, every gap with its memory update, every guideline serving a property or quality level."
+      check: { type: field_equals, file: "context/design-surface/surfaces-check.json", field: "ok", equals: true }
     - id: D2
-      says: "the write was persisted — the persist record stamps it applied"
-      check: { type: field_equals, file: "persist-manifest.json", field: "applied", equals: true }
+      says: "the confirmation record reads ok: every part in force was confirmed by the product owner."
+      check: { type: field_equals, file: "context/design-surface/confirmation.json", field: "ok", equals: true }
     - id: D3
-      says: "the scoped-write guard held — no model path changed outside the slice's write scope"
-      check: { type: field_equals, file: "guard-report.json", field: "ok", equals: true }
+      says: "the version check reads ok: one version in force, earlier versions unchanged, one answer per property and guideline."
+      check: { type: field_equals, file: "context/design-surface/version-check.json", field: "ok", equals: true }
     - id: D4
-      says: "the slice was drawn — the wireframe record and the rendered page both exist, and the page was rendered from the record"
-      check: { type: field_equals, file: "wireframe-report.json", field: "ok", equals: true }
+      says: "the scope check reads ok: only the surfaces' folder and the run's records changed."
+      check: { type: field_equals, file: "context/design-surface/scope-check.json", field: "ok", equals: true }
