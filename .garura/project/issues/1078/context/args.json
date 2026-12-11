@@ -1,9 +1,9 @@
 {
-  "mode": "description",
-  "issue": null,
+  "mode": "issue",
+  "issue": "1078",
   "plan": null,
-  "description": "adr: drop the /refactor-work play \u2014 refactoring is now the tidy step inside /build-work and /fix-work (BI-3), and BI-3 has no refactor capability",
-  "note": null,
+  "description": null,
+  "note": "delete /refactor-work and its five skills, per ADR 071",
   "fetched": null,
   "error": null
 }
