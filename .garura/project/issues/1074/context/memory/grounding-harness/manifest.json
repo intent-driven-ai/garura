@@ -1,0 +1,9 @@
+{
+  "note": "Read-only lookups through the memory tool (issue 1074, tier phoenix); nothing was copied beyond the shared review shelf and severity taxonomy the assessment already holds.",
+  "reads": [
+    {"tier": "phoenix", "path": "standards/rules/builder-isolation.md", "version": "e1cd70d61775"},
+    {"tier": "phoenix", "path": "standards/rules/gate-config.md", "version": "e1cd70d61775"},
+    {"tier": "phoenix", "path": "standards/rules/naming.md", "version": "e1cd70d61775"}
+  ],
+  "copies": []
+}
