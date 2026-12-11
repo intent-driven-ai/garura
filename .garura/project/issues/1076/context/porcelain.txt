@@ -1,0 +1,28 @@
+ M core/components/agents/code-builder.md
+ M core/components/agents/tech-designer.md
+ M core/components/agents/test-engineer.md
+ M core/components/plays/fix-work/SKILL.md
+ M core/components/plays/fix-work/reference/ice.md
+ M core/components/plays/fix-work/scripts/check_scope.py
+ M core/components/plays/fix-work/stop-condition.yaml
+ M core/components/skills/author-code/SKILL.md
+ M core/components/skills/author-failing-tests/SKILL.md
+ M core/components/skills/author-fix-design/SKILL.md
+ M core/components/skills/author-rca/SKILL.md
+ M core/components/skills/author-regression-test/SKILL.md
+ M core/config.yaml
+?? .garura/project/issues/1076/context/porcelain.txt
+?? .garura/project/issues/1076/specs/
+?? core/components/plays/fix-work/scripts/check_builder_inputs.py
+?? core/components/plays/fix-work/scripts/check_session_reads.py
+?? core/components/plays/fix-work/scripts/check_tests.py
+?? core/components/plays/fix-work/scripts/check_understanding.py
+?? core/components/plays/fix-work/scripts/fix_gate.py
+?? core/components/plays/fix-work/scripts/fix_work_common.py
+?? core/components/plays/fix-work/scripts/fixtures/
+?? core/components/plays/fix-work/scripts/platform_adapter.py
+?? core/components/plays/fix-work/scripts/preflight.py
+?? core/components/plays/fix-work/scripts/run_check.py
+?? core/components/plays/fix-work/scripts/take_snapshot.py
+?? core/components/plays/fix-work/scripts/test_fix_work.py
+?? core/components/skills/author-defect-analysis/

@@ -1,0 +1,125 @@
+# validate-work Step 2: categories present in PR #1077 (issue #1076)
+shelf: .garura/project/issues/1076/context/memory/knowledge/review/
+categories:
+  - name: harness
+    playbook: review/harness
+    design_bearing: true
+    evidence:
+      - core/components/plays/fix-work/SKILL.md
+      - core/components/plays/fix-work/reference/ice.md
+      - core/components/plays/fix-work/stop-condition.yaml
+      - core/components/agents/code-builder.md
+      - core/components/agents/tech-designer.md
+      - core/components/agents/test-engineer.md
+      - core/components/skills/author-code/SKILL.md
+      - core/components/skills/author-defect-analysis/SKILL.md
+      - core/components/skills/author-failing-tests/SKILL.md
+      - core/components/skills/author-fix-design/SKILL.md
+      - core/components/skills/author-rca/SKILL.md
+      - core/components/skills/author-regression-test/SKILL.md
+    treatment:
+      layers: [layer1, layer2]
+      reviewer: human (design) + tool (conformance)
+      linters:
+        - node .garura/core/tools/lint-components/index.js --layout source --target core/components
+        - python3 .garura/core/tools/lint-play/lint_play.py core/components/plays/fix-work/SKILL.md --next-map .garura/project/issues/1076/context/templates/standards/rules/pipeline-next.md
+        - note: "only violations in changed paths are findings; count the rest as \"there before\"; \"not installed\" / \"did not run: <first error line>\" are not passes"
+      runnable_checks: []
+      design_grounding: "reconstruct from base-ref docs/philosophy, docs/adr, standards rules and glossary; never from the branch's added prose. ICE-source rule applies (source repo): an intent change must trace to reference/ice.md."
+  - name: executable-code
+    playbook: review/code
+    design_bearing: false
+    evidence:
+      - core/components/plays/fix-work/scripts/check_builder_inputs.py
+      - core/components/plays/fix-work/scripts/check_scope.py
+      - core/components/plays/fix-work/scripts/check_session_reads.py
+      - core/components/plays/fix-work/scripts/check_tests.py
+      - core/components/plays/fix-work/scripts/check_understanding.py
+      - core/components/plays/fix-work/scripts/fix_gate.py
+      - core/components/plays/fix-work/scripts/fix_work_common.py
+      - core/components/plays/fix-work/scripts/platform_adapter.py
+      - core/components/plays/fix-work/scripts/preflight.py
+      - core/components/plays/fix-work/scripts/run_check.py
+      - core/components/plays/fix-work/scripts/take_snapshot.py
+      - core/components/plays/fix-work/scripts/fixtures/fake_runner.py
+    treatment:
+      layers: [layer1]
+      reviewer: tool, against industry best practice
+      linters:
+        - language linter the repo commits (none found in the playbook; record "not installed" if absent)
+        - check-pr-quality against the diff with the pr.md taxonomy (SEC, CODE, ARCH, BE, PERF, DATA rows)
+      runnable_checks:
+        - 'python3 -m unittest discover -s core/components/plays/fix-work/scripts -p "test_*.py"'
+      emphasis: "data-safety and idempotency paths (git, filesystem, snapshots) get hard review"
+  - name: tests
+    playbook: review/tests
+    design_bearing: false
+    evidence:
+      - core/components/plays/fix-work/scripts/test_fix_work.py
+      - core/components/plays/fix-work/scripts/fixtures/issues.json
+      - core/components/plays/fix-work/scripts/fixtures/parts/builder.md
+      - core/components/plays/fix-work/scripts/fixtures/parts/tests.md
+      - core/components/plays/fix-work/scripts/fixtures/parts-bad/builder.md
+      - core/components/plays/fix-work/scripts/fixtures/parts-bad/tests.md
+      - core/components/plays/fix-work/scripts/fixtures/spine.yaml
+      - core/components/plays/fix-work/scripts/fixtures/understanding-fix.json
+      - core/components/plays/fix-work/scripts/fixtures/understanding-new-need.json
+    treatment:
+      layers: [layer1]
+      reviewer: tool
+      linters:
+        - best-practice check on the test code (clear assertions, no skipped or disabled tests, no test that asserts nothing)
+        - check-pr-quality with the pr.md TEST-* rows
+      runnable_checks:
+        - 'python3 -m unittest discover -s core/components/plays/fix-work/scripts -p "test_*.py"'
+        - a red suite is a blocker; "not run" must be said, never treated as passed
+  - name: config-maps
+    playbook: review/config-maps
+    design_bearing: false
+    evidence:
+      - core/config.yaml   # adds the fix-work: block (test-model, builder-model, tries)
+    treatment:
+      layers: [layer1]
+      reviewer: human, by name (named changes shown directly)
+      linters:
+        - "path-existence check (playbook gap: no committed linter). The tool resolves each path the change references and reports misses; the added keys are model names and a count, so expect none."
+      runnable_checks:
+        - confirm the fix-work keys the play reads exist in core/config.yaml
+  - name: docs
+    playbook: review/docs
+    design_bearing: false
+    note: issue design specs (prose for people); not ADRs, not harness
+    evidence:
+      - .garura/project/issues/1076/specs/design.md
+      - .garura/project/issues/1076/specs/run-layout.md
+    treatment:
+      layers: [layer1]
+      reviewer: tool
+      linters:
+        - "prose checks (playbook gap: no committed prose linter): spelling, dead links, heading hierarchy, leftover TODOs, terminology"
+      runnable_checks: []
+  - name: run-records
+    playbook: null
+    playbook_note: "playbook missing: issue short-term-memory run records (analysis, commits, plan, PR body, self-review, etc.) are machine/process artifacts, not covered by any review/ playbook. A playbook should be added."
+    design_bearing: false
+    evidence:
+      - .garura/project/issues/1076/context/analysis.yaml
+      - .garura/project/issues/1076/context/args.json
+      - .garura/project/issues/1076/context/branch.json
+      - .garura/project/issues/1076/context/commits.yaml
+      - .garura/project/issues/1076/context/issue.json
+      - .garura/project/issues/1076/context/plan.json
+      - .garura/project/issues/1076/context/porcelain.txt
+      - .garura/project/issues/1076/context/pr-body.md
+      - .garura/project/issues/1076/context/pr.json
+      - .garura/project/issues/1076/context/resolved-rules.json
+      - .garura/project/issues/1076/context/self-review.md
+      - .garura/project/issues/1076/context/target.json
+      - .garura/project/issues/1076/context/work-description.txt
+    treatment:
+      layers: [layer1]
+      reviewer: tool
+      linters:
+        - "parse check: each JSON/YAML file is valid; no home-folder path or account name inside (no playbook, so this is the minimum)"
+      runnable_checks: []
+design_bearing_categories: [harness]

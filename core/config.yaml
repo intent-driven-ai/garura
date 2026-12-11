@@ -94,6 +94,12 @@ build-work:
   screen-design: markdown-wireframe  # how the design shows each screen (C4)
   design-style: mermaid            # how the design draws its diagrams (C4)
 
+# fix-work play configuration (#1076)
+fix-work:
+  test-model: sonnet               # the test writer runs on this model; the builder runs on its own (C6)
+  builder-model: opus              # the builder runs on this model; it must differ from test-model (C8)
+  tries: 3                         # builder rounds before the defect is understood again (C9)
+
 # review-pr play configuration
 review-pr:
   bypass: true

@@ -1,0 +1,17 @@
+domains:
+- id: dom-shop
+  slug: shop
+capabilities:
+- id: cap-checkout
+  slug: checkout
+  domain: dom-shop
+features:
+- id: ft-apply-discount
+  slug: apply-discount
+  capability: cap-checkout
+  status: Completed
+  one_line: A guest enters a discount code at checkout and the total drops by it once.
+  doc: shop/checkout/apply-discount/feature.md
+profile:
+  box: small
+slices: []

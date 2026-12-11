@@ -1,0 +1,60 @@
+pr: 1077
+issue: 1076
+findings:
+- id: DG-1
+  category: harness
+  severity: P2
+  file: core/components/plays/fix-work/SKILL.md
+  basis: 'G1: origin/main fn-write-defect-tests/ice.md; fn-fix-defect-code/ice.md
+    Scenario (second round)'
+  detail: null
+- id: DG-2
+  category: harness
+  severity: P3
+  file: core/components/plays/fix-work/SKILL.md
+  basis: G1 and G5 (origin/main CLAUDE.md, Execution Model)
+  detail: null
+- id: DG-3
+  category: harness
+  severity: P3
+  file: core/components/plays/fix-work/SKILL.md
+  basis: 'G1: origin/main fn-fix-defect-code/ice.md'
+  detail: null
+- id: DG-4
+  category: harness
+  severity: P4
+  file: core/components/plays/fix-work/SKILL.md
+  basis: 'G5: origin/main CLAUDE.md (Play Pipeline Rules: SKILL.md is a compiled artifact
+    with its own Recovery table)'
+  detail: null
+- id: DG-5
+  category: harness
+  severity: P4
+  file: core/components/plays/fix-work/SKILL.md
+  basis: 'G3: gate-config.md, last paragraph of ''The live-eval loop'''
+  detail: null
+- id: DG-6
+  category: harness
+  severity: P4
+  file: core/components/skills/author-fix-design/SKILL.md; core/components/skills/author-rca/SKILL.md;
+    core/components/skills/author-regression-test/SKILL.md
+  basis: origin/main docs/adr/054-the-last-deprecated-parts-are-deleted-and-the-asking-rule-is-a-shared-skill-file.md
+  detail: null
+- id: Q-OBS-1
+  category: executable-code
+  severity: P3
+  file: core/components/plays/fix-work/scripts/run_check.py
+  basis: 'review/code playbook: data-safety paths get hard review (filesystem writes
+    stay inside the run)'
+  detail: run_check.py removes the old report at a path read from harness.json with
+    no check that it stays inside --repo; the same code is in build-work.
+runnable_checks:
+- command: python3 -m unittest discover -s core/components/plays/fix-work/scripts
+    -p test_*.py
+  exit: 0
+  result: 42 ran, 42 passed
+linters:
+- tool: .garura/core/tools/lint-play/lint_play.py
+  result: PASS (0 gaps)
+- tool: .garura/core/tools/lint-components (source layout)
+  result: 0 in changed_paths; 37 there before

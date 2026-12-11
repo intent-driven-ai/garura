@@ -1,0 +1,9 @@
+{
+  "branch_name": "feature/1076-fix-work",
+  "base_sha": "32bf1d376f3eae2edf6489ff9b2dfe0a1606ce18",
+  "on_default_branch": false,
+  "worktree_path": "../garura-feature-1076-fix-work",
+  "plan_branch": null,
+  "plan_branch_created": false,
+  "stale_plan_branch": null
+}

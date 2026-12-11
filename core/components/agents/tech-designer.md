@@ -177,7 +177,6 @@ What each skill needs from memory:
 | Skill | What you put in short-term memory (glob for `find`), and pass as |
 |-------|-----------------------------------------------|
 | `author-technical-approach` | the architecture knowledge (`**/knowledge/arch/**`) — `ltm_architecture_path` (the short-term folder) |
-| `author-rca, author-fix-design` | the files R3 finds — `ltm_context.core_base` (the short-term folder `<issue folder>/context/memory/`) |
 
 ## Context Loading
 
@@ -306,9 +305,6 @@ When invoked via JSON contract, delegate artifact production to skills:
 | `author-lld` | `stm.lld_path` is null and `stm.product_spec_path` + `stm.technical_approach_path` are non-null | `product_spec_path`, `technical_approach_path`, `output_base` | `lld.md` at `{output_base}/lld.md` |
 | `research-domain-context` | LTM insufficient for technology selection or architecture decisions | `domain`, `knowledge_gaps`, `problem_statement`, `output_base` | `domain-context.md` at `{output_base}/domain-context.md` |
 | `author-implementation-plan` | Create execution plan with scope items, file paths, exit gates | `features_yaml_path`, `architecture_yaml_path`, `tech_yaml_path`, `scenarios_yaml_path`, `output_base` | `plan.yaml` at `{output_base}/plan.yaml` |
-| `author-rca` | fix-it Step 3 — trace symptom to specific root cause (file + logic + why-wrong) and write resolution-trace.yaml when `ltm_context` is provided | `issue_read_path`, `project_root`, `ltm_context` (optional), `output_base` | `rca.yaml` + `resolution-trace.yaml` (when ltm_context present) |
-| `author-fix-design` | fix-it Step 3 — after RCA, design the fix with at least one alternative considered and rejection reason | `rca_path`, `project_root`, `ltm_context` (optional), `output_base` | `design.yaml` |
-| `author-regression-test` | fix-it Step 3 — write a failing YAML eval-spec regression test and verify red state against current codebase before returning | `rca_path`, `design_path`, `project_root`, `test_style` (optional), `output_base` | `regression-test.yaml` (red-verified) |
 | `author-work-design` | /build-work Step 4 — design every story, chore and spike under the named plan item | `builder_parts`, `context_dir`, `tree`, the project's standards as files, `settings` | `design.md` in the run's `build-work/` folder |
 
 **Invocation:** Use the Skill tool. The skill reads from STM, writes the artifact, and returns a YAML output contract with the path. Extract the artifact path from the skill output — do NOT forward the skill's YAML as your response.

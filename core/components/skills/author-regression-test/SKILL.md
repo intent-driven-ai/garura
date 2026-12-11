@@ -4,6 +4,8 @@ description: Author a failing regression-test artifact (a YAML eval-spec with gr
 user-invocable: false
 model: sonnet
 allowed-tools: Read, Write, Grep, Glob, Bash
+stale: true
+stale_note: 'replaced in /fix-work by author-defect-analysis and author-failing-tests defect mode (#1076)'
 ---
 
 # author-regression-test

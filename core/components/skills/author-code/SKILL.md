@@ -1,6 +1,6 @@
 ---
 name: author-code
-description: Write all the code for the work gathered under one plan item, for /build-work, after every test for it has failed on the check's record — every story, chore and spike, from the run's design.md, the builder's parts, each story's collected context and the names of the expected results that still fail (failing.json), in the order the builder chooses, just enough and grouped. It never opens a test file, harness.json, the check's records, the test writer's parts or the evals folder, never writes or changes a test, and never runs the tests (the play's separate check does). It writes a report for each round (what it built and the files it changed) and, when the design cannot hold, a departure record with its reason, and stops. Tidy mode tidies the code the work wrote without changing what it does or any name or interface the design gave, or says why no tidy is needed. Generative artifact production for /build-work, through code-builder. Use when /build-work needs the code built for a round, or tidied after every test passes.
+description: Write all the code for the work gathered under one plan item, for /build-work, after every test for it has failed on the check's record — every story, chore and spike, from the run's design.md, the builder's parts, each story's collected context and the names of the expected results that still fail (failing.json), in the order the builder chooses, just enough and grouped. It never opens a test file, harness.json, the check's records, the test writer's parts or the evals folder, never writes or changes a test, and never runs the tests (the play's separate check does). It writes a report for each round (what it built and the files it changed) and, when the design cannot hold, a departure record with its reason, and stops. Tidy mode tidies the code the work wrote without changing what it does or any name or interface the design gave, or says why no tidy is needed. Generative artifact production for /build-work, through code-builder. Fix mode, for /fix-work — change the code from the builder's part of a defect's understanding only (the feature, the cause, the files to change and what the fix changes), with no design, in the order the builder chooses, changing only the files the understanding names or writing why in the round's report; and fix-tidy mode tidies only the code the fix changed. Use when /build-work needs the code built for a round, or tidied after every test passes, or when /fix-work needs a defect's code fixed or tidied.
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
@@ -39,7 +39,7 @@ contract names every input; read nothing it does not name, apart from the projec
 
 | Field | Required | Meaning |
 |-------|----------|---------|
-| `mode` | yes | `build` (a build round) or `tidy` (after the check's record shows every test passing) |
+| `mode` | yes | `build` (a build round) or `tidy` (after the check's record shows every test passing); `fix` and `fix_tidy` are /fix-work's, described in their own section below |
 | `round` | yes | `<n>`, the round's number from the contract's file name |
 | `design` | yes | `<W>/design.md`: the components, classes, functions, interfaces, data model, libraries, patterns, files and services for each story, chore and spike |
 | `builder_parts` | yes | `<W>/parts/builder/`: each item's goals, limits and Context guidance, or its text |
@@ -151,3 +151,99 @@ lead agrees; round 3 builds the notice in the loans module. The check shows ever
 tidy mode the builder joins two functions that read a due date the same way into one helper inside
 the work, keeps `renew_loan` and the endpoint as the design named them, and the check shows every
 test still passing.
+
+## Fix mode (/fix-work)
+
+In /fix-work there is no design. The builder changes the code from its own part of the defect's
+understanding, in the order it chooses, until the check's record shows every test of the project
+passing; then it tidies the code the fix changed. It runs on the model the `fix-work.builder-model`
+setting names, never the test model, and it is never the developer who understood the defect or
+wrote its tests.
+
+`<W>` is `.garura/project/issues/<issue>/context/fix-work/`. The contract is
+`<W>/contracts/builder-<n>.json`.
+
+### Input
+
+| Field | Required | Meaning |
+|-------|----------|---------|
+| `mode` | yes | `fix` (a fix round) or `fix_tidy` (after the check's record shows every test passing) |
+| `round` | yes | `<n>`, from the contract's file name |
+| `builder_part` | yes | `<W>/parts/builder.md`: the feature, the cause, the files to change and what the fix changes. The only part of the understanding the builder reads |
+| `still_failing` | yes | `<W>/failing.json`: `{ "still_failing": ["<expected result name>", ...] }`, names only. Absent or empty before the first `again` run means "fix what the cause names" |
+| `avoid_paths` | yes | Glob patterns of the project's test folders and test file names |
+| `earlier_reports` | no | `<W>/build/report-<m>.json` of the earlier rounds of this fix |
+| `out` | yes | `<W>/build/report-<n>.json` |
+
+### Process
+
+1. **Keep away from the tests and the rest of the understanding.** Never open, list or search a
+   file that matches `avoid_paths`, `<W>/parts/tests.md`, `<W>/understanding*.json` (it lists the
+   tests that exist), `<W>/harness.json`, `<W>/check/`, a plan's `evals/` folder, an eval, a hidden
+   file (`failure-and-recovery`) or an ICE page (`ice.md`). Each read of one is flagged in the run's
+   evidence.
+2. **Fix mode — read the builder's part** and the project's code the cause names. Follow no design
+   and no list of steps; choose the order that suits the code.
+3. **Change only the files the part names** under "Files to change". When the fix needs a change in
+   another file, make it only when the cause cannot be fixed without it, and write the file and why
+   in the report's `reasons`. Fix only the defect the part names: a second wrong thing the builder
+   sees is written in `notes` for a person to report, never fixed.
+4. **Use the still-failing names.** In a later round, read `still_failing`: each name is a result the
+   code does not give yet. Find where the cause reaches it and change that. Never guess the test
+   from the name.
+5. **When the cause does not hold** (the code does not do what the part says, or the fix the part
+   names cannot give the right result), stop changing the code. Write in `notes` what the builder
+   found, with the file and lines. The play sends the defect back to be understood again; the same
+   fix is not tried again.
+6. **Write the round's report,** `<W>/build/report-<n>.json`.
+7. **Fix-tidy mode.** Tidy only the code the fix changed, inside the files the earlier reports list
+   in `files_changed`: rename inside a function, join code that repeats, move a line. Never change
+   what the code does, and never touch code the fix did not change. When the code needs no tidy,
+   change nothing and say why. The play's check runs every test again after the tidy.
+
+### Output
+
+```json
+{"round": 1,
+ "mode": "fix",
+ "fixed": "add_code adds a code only when it is not on the basket's list already",
+ "files_changed": ["src/checkout/discounts.py"],
+ "reasons": [],
+ "tidy": null,
+ "notes": []}
+```
+
+`reasons` holds `{ "file", "why" }` for each changed file that is not under "Files to change". In
+fix-tidy mode, `tidy` is `{"needed": true, "what": "two lines that read the codes the same way joined"}`
+or `{"needed": false, "why": "<why>"}`.
+
+### Rules
+
+- From the builder's part only, with no design and no steps (C8, F3). It never sees a test, a test
+  file, the test writer's part, the understanding's file, an eval, the hidden file or the evals
+  folder, and learns from the check only the names in `failing.json` (C8, F8).
+- Never writes or changes a test, never runs the tests, never says they pass (C8, C10, C13, F9).
+- Only the files the part names, or each other file with its reason (C8, F10).
+- A second defect is written in `notes`, never fixed (F12).
+- The tidy stays inside the code the fix changed and never changes what it does (C10, F10).
+- When the cause does not hold, or the tries run out, it stops; it never tries the same fix again
+  with no new understanding (C9, F10).
+- Plain words (ASD-STE100) and personas, never a real person's name (C14).
+
+### When it cannot do the work
+
+- The contract has no builder's part: write a report with `files_changed: []` and `notes: ["no
+  builder's part"]`, change no code.
+- A contract input names a test file, `tests.md`, the understanding's file, harness.json, the check's
+  records, an eval, the hidden file or the evals folder: do not open it, and name it in `notes`.
+- A still-failing name has no place the cause reaches: name it in `notes` with "the builder's part
+  does not say what this needs"; do not guess the test.
+
+### Example
+
+A shop's checkout. The builder's part names the feature "Apply a discount code", the cause (`add_code`
+adds a code to the basket's list without looking at the list first) and the one file,
+`src/checkout/discounts.py`. Round 1 makes `add_code` skip a code that is already on the list. The
+check says every test of the project passes. In fix-tidy mode the builder joins two lines in
+`add_code` that read the codes the same way, touches nothing else in the file, and the check shows
+every test still passing.
