@@ -1,0 +1,7 @@
+{
+  "branch": "feature/1078-drop-refactor-work",
+  "kind": "one-off",
+  "plan_id": null,
+  "issue": "1078",
+  "base": "main"
+}
