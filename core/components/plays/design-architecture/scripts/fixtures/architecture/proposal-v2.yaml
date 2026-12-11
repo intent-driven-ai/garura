@@ -1,0 +1,70 @@
+kind: architecture
+version: 2
+replaces: 1
+date: 2026-12-12
+style:
+  value: modular monolith
+  reasons: one team ships one deployable, and the booking and reminder modules stay apart inside it
+  source: memory:phoenix:knowledge/architecture/modular-monolith.md:4-12
+  confirmed_by: the architect
+  confirmed_at: "2026-12-11T10:00:00Z"
+parts:
+  - id: web
+    job: serves the booking pages
+    technology: {product: Next.js, version: "15.1"}
+    reasons: the project already builds its pages with it
+    source: project:package.json:3-5
+    confirmed_by: the architect
+    confirmed_at: "2026-12-11T10:00:00Z"
+  - id: api
+    job: takes and checks booking requests
+    technology: {product: FastAPI, version: "0.115"}
+    reasons: the project already pins it for its API
+    source: project:api/requirements.txt:1-1
+    confirmed_by: the architect
+    confirmed_at: "2026-12-11T10:00:00Z"
+  - id: db
+    job: keeps appointments and patients
+    technology: {product: PostgreSQL, version: "16.4"}
+    reasons: the project already runs it
+    source: project:docker-compose.yml:2-3
+    confirmed_by: the architect
+    confirmed_at: "2026-12-11T10:00:00Z"
+  - id: search
+    job: finds clinic notes by their words
+    technology: {product: OpenSearch, version: "2.17"}
+    reasons: notes now need full-text search, which the database does not do well
+    source: update:mu-search-1
+    status: proposed
+seams:
+  - from: web
+    to: api
+    crosses: booking requests as JSON over HTTPS
+    reasons: the pages and the API are deployed apart
+    source: memory:phoenix:knowledge/technology/python-apis.md:12-18
+    confirmed_by: the architect
+    confirmed_at: "2026-12-11T10:00:00Z"
+  - from: api
+    to: db
+    crosses: SQL over the database driver
+    reasons: only the API reads and writes appointments
+    source: memory:phoenix:knowledge/architecture/modular-monolith.md:14-20
+    confirmed_by: the architect
+    confirmed_at: "2026-12-11T10:00:00Z"
+  - from: api
+    to: search
+    crosses: note text to index, and search queries, as JSON over HTTPS
+    reasons: only the API writes notes, so it keeps the index current
+    source: update:mu-search-1
+    status: proposed
+gaps:
+  - need: a message queue for reminders
+    memory_update: mu-queue-1
+changes:
+  - what: added part search
+    replaced: null
+    why: clinic notes now need full-text search
+  - what: added seam api->search
+    replaced: null
+    why: the API keeps the search index current
+proposed_not_confirmed: []
