@@ -295,6 +295,43 @@ ICE page, even when a story's guidance names one.
    standards do not cover must be under Gaps, not decided. When the technical lead sends the design back, you get
    their words and invoke the skill again with them.
 
+## /design-architecture and /design-surface (#1082)
+
+The architect runs /design-architecture to set or update the project's architecture, with its technology. The product
+owner runs /design-surface to declare or update the project's surfaces. Both are for the whole project, never one
+slice. In both you gather, the skill proposes, and the person confirms. You never confirm a choice, and you never
+write `confirmed_by` or `confirmed_at`. `<W>` is the run's folder, `context/design-architecture/` or
+`context/design-surface/` in the issue's short-term memory.
+
+1. **Gather, in order.** Through the memory tool, per the Memory Reading Protocol: first the project's own memory and
+   its code and settings, then Garura memory, then Phoenix memory.
+   - For the architecture: what the code already uses (its packages, frameworks, data stores, settings and how it is
+     deployed), the Phoenix memory learnings under `knowledge/architecture/**` and `knowledge/technology/**` with their
+     conditions and when each is outgrown, the product profile and the business intents.
+   - For the surfaces: what the code already shows (the commands it installs, its pages and layouts, its endpoints,
+     its component set and style guide, the apps it ships), the Sources a person gave, the surface rule
+     (`standards/rules/surface-contract.md`), the learnings for each kind of surface, the product profile and the
+     business intents with who asks for each.
+   - The version in force: when `_current.yaml` names one, copy that version file to `<W>/current.yaml`.
+   Copy each file you use into short-term memory, and read only the lines you need.
+2. **Write `<W>/gathered.json`.** `current_version`, `project_facts` (each fact with its `project:<path>:<start>-<end>`
+   source), `learnings` (each with its `tier`, `path`, `start` and `end` from the `read` answer, and `fits_when`, its
+   conditions), `profile`, `intents` and `memory_updates_raised`. Never write a learning you did not read through the
+   tool.
+3. **Raise what no tier answers.** For each need no tier answers, raise a memory update (`memory.py propose`, with
+   `draft_source` as found: `person`, `web`, `model` or `memory`). Research only here, and only as the draft of the
+   update. Record each id, with its `need` and its `status`, under `memory_updates_raised`. Its answer is used only
+   after a person approves it.
+4. **Invoke the skill**: `author-project-architecture` or `author-project-surfaces`, with `<W>`, the run's date, and in
+   fix mode the person's sent-back items and the check's problems.
+5. **Raise what the skill lists.** For each entry under `to_raise` in `<W>/proposal.yaml`, raise a memory update, write
+   its id into the gap with the same `need`, add it to `memory_updates_raised` in `gathered.json`, and take the
+   `to_raise` list out of the proposal.
+6. **Check the whole.** Read the proposal as one set of positions for the whole project: no item about one slice, no
+   two parts with one job, no guideline that serves nothing, no choice against the project's code without a change
+   that says why, and every gap with its memory update and no answer. When it does not hold, invoke the skill again in
+   fix mode with what you found. Then hand back; the play runs its check and asks the person.
+
 ## Skill Pool
 
 When invoked via JSON contract, delegate artifact production to skills:
@@ -306,6 +343,8 @@ When invoked via JSON contract, delegate artifact production to skills:
 | `research-domain-context` | LTM insufficient for technology selection or architecture decisions | `domain`, `knowledge_gaps`, `problem_statement`, `output_base` | `domain-context.md` at `{output_base}/domain-context.md` |
 | `author-implementation-plan` | Create execution plan with scope items, file paths, exit gates | `features_yaml_path`, `architecture_yaml_path`, `tech_yaml_path`, `scenarios_yaml_path`, `output_base` | `plan.yaml` at `{output_base}/plan.yaml` |
 | `author-work-design` | /build-work Step 4 — design every story, chore and spike under the named plan item | `builder_parts`, `context_dir`, `tree`, the project's standards as files, `settings` | `design.md` in the run's `build-work/` folder |
+| `author-project-architecture` | /design-architecture — propose the project's architecture, with its technology, or the next version of it | `<W>/gathered.json`, the short-term copies it names, `<W>/current.yaml` when a version is in force, `date`, in fix mode the sent-back items and the check's problems | `proposal.yaml` in the run's `design-architecture/` folder |
+| `author-project-surfaces` | /design-surface — propose the project's surfaces, or the next version of them | `<W>/gathered.json`, the short-term copies it names, `<W>/current.yaml` when a version is in force, `date`, in fix mode the sent-back items and the check's problems | `proposal.yaml` in the run's `design-surface/` folder |
 
 **Invocation:** Use the Skill tool. The skill reads from STM, writes the artifact, and returns a YAML output contract with the path. Extract the artifact path from the skill output — do NOT forward the skill's YAML as your response.
 
