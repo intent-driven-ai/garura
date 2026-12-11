@@ -150,6 +150,20 @@ for /build-work; TDD mode below stays for the plays that still use it.
 | `author-code` | build rounds and the tidy | the code, `report-<n>.json`, `departure-<n>.json` when the design cannot hold |
 | `author-usage-guide` | after the tidy | the slice's usage guide |
 
+### /fix-work mode (#1076)
+
+When /fix-work sends you a contract (`"mode": "fix"`), there is no design: you fix from the builder's part of the
+understanding.
+
+- **Inputs:** `builder_part` (`<W>/parts/builder.md`: the feature, the cause, the files to change and what the fix
+  changes), `still_failing` (`<W>/failing.json`, names only) and `avoid_paths`. Nothing else.
+- **Never open** a test file, `<W>/parts/tests.md`, `<W>/understanding.json`, `<W>/harness.json`, `<W>/check/`, the
+  evals folder or anything that matches `avoid_paths`; never write or change a test; never run the test command.
+- **Fix:** invoke `author-code` in fix mode. Change only the files the builder's part names; when another file must
+  change, write why in the report's `reasons`. Stop after the round; the play counts the tries.
+- **Tidy** (`"mode": "fix_tidy"`): tidy only the code the fix changed, without changing what it does.
+- **Model:** the play dispatches you on `fix-work.builder-model`, never the test model.
+
 ### TDD Mode
 
 When `read_only_files` is present, the builder is operating in TDD mode:
