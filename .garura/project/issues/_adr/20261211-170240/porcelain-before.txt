@@ -1,0 +1,2 @@
+?? .garura/project/issues/_adr/20261211-170240/porcelain-before.txt
+?? .garura/project/issues/_adr/20261211-170240/run.json

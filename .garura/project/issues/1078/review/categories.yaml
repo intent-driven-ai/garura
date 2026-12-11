@@ -1,0 +1,31 @@
+categories:
+  - name: adrs
+    evidence:
+      - docs/adr/071-the-refactor-work-play-is-dropped-refactoring-is-the-tidy-step-of-build-work-and-fix-work.md
+      - docs/adr/_index.md
+    playbook: review/adrs
+    design_bearing: false
+    treatment:
+      layers: [1]
+      linters:
+        - name: adr-lint
+          command: "python3 .claude/skills/design-adr/scripts/adr.py lint --adr docs/adr/071-*.md"
+          note: "playbook names no in-repo ADR linter (gap); design-adr's adr.py lint is the structural check"
+      runnable_checks:
+        - "adr.py lint (sections, status value, numbering)"
+        - "every path in the ADR's Affects list exists on the base ref"
+        - "docs/adr/_index.md has one row for every ADR file"
+        - "ADR numbered and linked from the index"
+      design_grounding: "no - the decision is the design; the human judges whether it is right (playbook: Design-grounding no)"
+  - name: stm-run-records
+    evidence:
+      - ".garura/project/issues/1078/context/*"
+      - ".garura/project/issues/_adr/20261211-170240/*"
+    playbook: null
+    playbook_missing: "no playbook covers committed run records and evidence of plays (start-work, design-adr, review-work) under .garura/project/**; a stm-evidence playbook is missing"
+    design_bearing: false
+    treatment:
+      layers: []
+      linters: []
+      runnable_checks:
+        - "no layer applies without a playbook; none presumed. Copies of memory (ontology.md, adr.md template) inside _adr/*/context are tool copies, not authored content"

@@ -1,0 +1,21 @@
+pr: 1080
+issue: 1078
+findings:
+  - id: A-1
+    category: adrs
+    severity: P3
+    file: docs/adr/071-the-refactor-work-play-is-dropped-refactoring-is-the-tidy-step-of-build-work-and-fix-work.md
+    basis: "review/adrs playbook — Affects names what really changes; docs/components/plays.md line 360 on origin/main is the refactor verb row, which ADR 071 keeps"
+    detail: "The Affects line lists docs/components/plays.md line 360 as naming the play; it defines the verb, which stays. The deletion change must not remove it."
+  - id: A-2
+    category: adrs
+    severity: P4
+    file: docs/adr/071-the-refactor-work-play-is-dropped-refactoring-is-the-tidy-step-of-build-work-and-fix-work.md
+    basis: "review/adrs playbook — an ADR is internally consistent"
+    detail: "The five-skills point says 'What this decision does: nothing to the skills', while its decision line and Decision 4 delete them."
+runnable_checks:
+  - { command: "adr.py lint --adr docs/adr/071-*.md", exit: 0, result: "valid, 0 problems" }
+  - { command: "Affects paths exist; index has a row for every ADR file", exit: 0, result: "all exist; 69 of 69 indexed" }
+layers:
+  adrs: "Layer 1 only (playbook: design-grounding no)"
+  stm-run-records: "playbook missing — no layers"
