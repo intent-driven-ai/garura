@@ -4,6 +4,8 @@ description: Given a completed rca.yaml, design a fix with at least one alternat
 user-invocable: false
 model: sonnet
 allowed-tools: Read, Write, Grep, Glob, Bash
+stale: true
+stale_note: 'replaced in /fix-work by author-defect-analysis and author-failing-tests defect mode (#1076)'
 ---
 
 # author-fix-design

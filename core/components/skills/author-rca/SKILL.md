@@ -4,6 +4,8 @@ description: Trace a reported defect from symptom to specific root cause — the
 user-invocable: false
 model: sonnet
 allowed-tools: Read, Write, Grep, Glob, Bash
+stale: true
+stale_note: 'replaced by author-defect-analysis (#1076)'
 ---
 
 # author-rca
