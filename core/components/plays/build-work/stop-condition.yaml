@@ -1,19 +1,24 @@
-# implement stop condition — baked from reference/ice.md "### Done means" (#464/#466).
-# Evaluated by scripts/check_stop_condition.py at Step C0 of the Standard Play Close —
-# the same bar the play's own done-assembly (check_done.py, Step 11) already asserts.
-# Paths are relative to the run's STM root ({stm_base}/{issue}/).
+# build-work stop condition — baked from reference/ice.md "### Done means" D1–D6 (#464, rebuilt under #1074).
+# Evaluated by scripts/check_stop_condition.py at Step C0 of the Standard Play Close.
+# Paths are relative to the run's STM root ({stm_base}{issue}/).
 schema: { name: stop-condition }
 content:
   done:
     - id: D1
-      says: "the build plan exists"
-      check: { type: artifact_exists, path: "specs/implement/plan.yaml" }
+      says: "the gathered tree is the plan file's tree under the named item, and the builder's part is clean"
+      check: { type: field_equals, file: "context/build-work/tree-check.json", field: "ok", equals: true }
     - id: D2
-      says: "the done verdict was assembled"
-      check: { type: artifact_exists, path: "evidence/implement/done.yaml" }
+      says: "the design stop is settled: the technical lead confirmed the design, or the skip is recorded"
+      check: { type: field_equals, file: "context/build-work/design-gate.json", field: "settled", equals: true }
     - id: D3
-      says: "the build ended at specs passing, awaiting validation"
-      check: { type: field_equals, file: "evidence/implement/done.yaml", field: "done.status", equals: "specs-passing-awaiting-validation" }
+      says: "every test failed first and passed last, the earlier tests still pass, and no test file changed"
+      check: { type: field_equals, file: "context/build-work/test-check.json", field: "ok", equals: true }
     - id: D4
-      says: "every quality gate passed"
-      check: { type: field_equals, file: "evidence/implement/gates-results.yaml", field: "gates_results.pass", equals: true }
+      says: "nothing handed to the builder held a test, the test writer's part, an eval or the evals folder"
+      check: { type: field_equals, file: "context/build-work/builder-inputs-check.json", field: "ok", equals: true }
+    - id: D5
+      says: "each built story has its steps in the slice's one usage guide, with no test or expected result"
+      check: { type: field_equals, file: "context/build-work/guide-check.json", field: "ok", equals: true }
+    - id: D6
+      says: "no work item, plan file, status or model page changed, and no commit was made"
+      check: { type: field_equals, file: "context/build-work/guard-report.json", field: "ok", equals: true }

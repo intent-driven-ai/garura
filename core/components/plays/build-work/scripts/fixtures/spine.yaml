@@ -1,0 +1,11 @@
+slices:
+- id: sl-self-booking
+  slug: self-booking
+  vertical: web
+  intents: [bi-788]
+  feature_refs: [ft-pick]
+- id: sl-reminders
+  slug: reminders
+  vertical: mail
+  intents: [bi-900]
+  feature_refs: [ft-remind]
