@@ -1,0 +1,7 @@
+{
+  "branch": "feature/1072-start-work-worktree-on",
+  "kind": "one-off",
+  "plan_id": null,
+  "issue": "1072",
+  "base": "main"
+}

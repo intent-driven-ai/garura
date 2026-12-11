@@ -1,0 +1,316 @@
+diff --git a/.garura/core/config.yaml b/.garura/core/config.yaml
+index 7f7e19485..d6c7759d1 100644
+--- a/.garura/core/config.yaml
++++ b/.garura/core/config.yaml
+@@ -76,7 +76,7 @@ stm:
+ 
+ # start-work play configuration
+ start-work:
+-  worktree: false   # set up a git worktree on start only when true (C3)
++  worktree: true    # set up a git worktree on start only when true (C3)
+ 
+ # implement play configuration
+ # plan-tracking — publish the epic's build plan to its tracked issue and keep
+diff --git a/.garura/install-manifest.json b/.garura/install-manifest.json
+index aa915d8bd..62e4b27fc 100644
+--- a/.garura/install-manifest.json
++++ b/.garura/install-manifest.json
+@@ -167,7 +167,7 @@
+         "messages": [
+           "Short-term memory: reached.",
+           "Garura memory: reached.",
+-          "Phoenix memory: on this machine, at version 4209021c6456."
++          "Phoenix memory: on this machine, at version e1cd70d61775."
+         ]
+       }
+     },
+diff --git a/.garura/project/issues/1072/context/analysis.yaml b/.garura/project/issues/1072/context/analysis.yaml
+new file mode 100644
+index 000000000..f3836d239
+--- /dev/null
++++ b/.garura/project/issues/1072/context/analysis.yaml
+@@ -0,0 +1,27 @@
++needs_judgment: false
++change_groups:
++  - id: config-worktree-on
++    issue: 1072
++    commit_type: feat
++    scope: config
++    subject: "turn on git worktrees for start-work"
++    files:
++      - core/config.yaml
++      - .garura/core/config.yaml
++      - .garura/install-manifest.json
++  - id: stm-commit-work-records
++    issue: 1072
++    commit_type: chore
++    scope: stm
++    subject: "record commit-work run records"
++    files:
++      - .garura/project/issues/1072/checkpoint/commit-work/porcelain.txt
++      - .garura/project/issues/1072/checkpoint/commit-work/analysis.yaml
++exclusions: []
++risks:
++  sensitive_files: []
++  breaking_changes: []
++  ambiguous_types: []
++  hotfix_branch: false
++eval_gates:
++  SE-5: {status: PASS, evidence: "no sensitive patterns matched"}
+diff --git a/.garura/project/issues/1072/context/args.json b/.garura/project/issues/1072/context/args.json
+new file mode 100644
+index 000000000..0ac16a256
+--- /dev/null
++++ b/.garura/project/issues/1072/context/args.json
+@@ -0,0 +1,9 @@
++{
++  "mode": "description",
++  "issue": null,
++  "plan": null,
++  "description": "Turn on git worktrees for /start-work in the garura repo, so each new issue's branch opens in its own folder and several branches can be worked on side by side",
++  "note": null,
++  "fetched": null,
++  "error": null
++}
+diff --git a/.garura/project/issues/1072/context/branch.json b/.garura/project/issues/1072/context/branch.json
+new file mode 100644
+index 000000000..decabac28
+--- /dev/null
++++ b/.garura/project/issues/1072/context/branch.json
+@@ -0,0 +1,9 @@
++{
++  "branch_name": "feature/1072-start-work-worktree-on",
++  "base_sha": "31ea0fbdfbc80c11ebe16aa9985caa4ffb93a404",
++  "on_default_branch": false,
++  "worktree_path": null,
++  "plan_branch": null,
++  "plan_branch_created": false,
++  "stale_plan_branch": null
++}
+\ No newline at end of file
+diff --git a/.garura/project/issues/1072/context/commits.yaml b/.garura/project/issues/1072/context/commits.yaml
+new file mode 100644
+index 000000000..1e848680b
+--- /dev/null
++++ b/.garura/project/issues/1072/context/commits.yaml
+@@ -0,0 +1,13 @@
++commits:
++  - sha: 634ee8db
++    message: "chore(stm): record commit-work run records (#1072)"
++    files:
++      - .garura/project/issues/1072/checkpoint/commit-work/porcelain.txt
++      - .garura/project/issues/1072/checkpoint/commit-work/analysis.yaml
++    branch: feature/1072-start-work-worktree-on
++excluded_files:
++  []
++leftover_count: 0
++tree_clean: true
++pushed: false
++run_state_committed: true
+diff --git a/.garura/project/issues/1072/context/issue.json b/.garura/project/issues/1072/context/issue.json
+new file mode 100644
+index 000000000..8735ccc68
+--- /dev/null
++++ b/.garura/project/issues/1072/context/issue.json
+@@ -0,0 +1 @@
++{"resolved": true, "issue_number": 1072, "title": "[TASK] Turn on git worktrees for start-work in garura config", "created": true}
+diff --git a/.garura/project/issues/1072/context/plan.json b/.garura/project/issues/1072/context/plan.json
+new file mode 100644
+index 000000000..554ecce5a
+--- /dev/null
++++ b/.garura/project/issues/1072/context/plan.json
+@@ -0,0 +1,12 @@
++{
++  "issue": "1072",
++  "plan_id": null,
++  "plan_branch": null,
++  "issue_branch": "feature/1072-start-work-worktree-on",
++  "closed_plan": null,
++  "source": {
++    "ref": "origin/main",
++    "fetched": true,
++    "plan_branches_read": []
++  }
++}
+diff --git a/.garura/project/issues/1072/context/porcelain.txt b/.garura/project/issues/1072/context/porcelain.txt
+new file mode 100644
+index 000000000..b2c57be05
+--- /dev/null
++++ b/.garura/project/issues/1072/context/porcelain.txt
+@@ -0,0 +1,4 @@
++ M .garura/core/config.yaml
++ M .garura/install-manifest.json
++ M core/config.yaml
++?? .garura/project/issues/1072/checkpoint/
+diff --git a/.garura/project/issues/1072/context/pr-body.md b/.garura/project/issues/1072/context/pr-body.md
+new file mode 100644
+index 000000000..186c7568d
+--- /dev/null
++++ b/.garura/project/issues/1072/context/pr-body.md
+@@ -0,0 +1,56 @@
++Closes #1072 (turn on git worktrees for start-work in garura config).
++
++`/start-work` now opens each new issue's branch in its own folder beside garura, named `garura-<branch>`, instead of switching the one garura folder to the new branch. That lets a person keep several garura branches open at once, each in its own Claude session.
++
++The change is one setting, `start-work.worktree`, turned from `false` to `true` in the source config (`core/config.yaml`). Garura was reinstalled so the installed copy (`.garura/core/config.yaml`) reads `true` too. The reinstall also updated the Phoenix memory version recorded in the install manifest. The rest of the diff is the run records of `/start-work` and `/commit-work` for #1072.
++
++Known limits, left for later and named in #1072: resuming a branch that already exists still switches the main garura folder, and an issue in a plan still switches the main folder to the plan's branch before it makes the worktree.
++
++---
++
++## Self-review
++
++# Self-review: #1072 (turn on git worktrees for /start-work in garura's config)
++
++Branch: feature/1072-start-work-worktree-on, landing on main.
++Rules used: the base self-review rules (no project override), resolved in resolved-rules.json.
++
++## What changed and why
++
++From now on, when someone starts work in the Garura repo with /start-work, the play sets up a separate git worktree for the new branch. Before, it cut the branch inside the main folder. The change is one setting flipped from off to on. The reason is that a worktree keeps each issue's work in its own folder, so the main folder is not switched between branches.
++
++What is in the diff against origin/main (11 files, 79 lines added, 3 removed):
++
++- The setting itself, in the source config and in the installed copy of the config. The installed copy was rewritten by the install-garura play, not by hand, so the two agree.
++- The install manifest, where only the recorded Phoenix memory version changed (4209021c6456 to e1cd70d61775). This comes from the reinstall.
++- The run records of start-work and commit-work for this issue, kept under the issue's own folder.
++
++## Known limits (not fixed here, not blocking)
++
++Issue #1072 names two cases this change does not fix. They are limits, not findings:
++
++1. Resuming an existing branch still switches the main folder.
++2. An issue that belongs to a plan still switches the main folder to the plan's branch first.
++
++## Scope checks
++
++- Matches the issue: PASS. The one real change is the worktree setting, which is what the issue asks for.
++- No scope creep: PASS. The manifest edit is a side effect of the reinstall and the rest is run records for this issue.
++- Reasonable size: PASS. Two lines of real change; the other lines are run records.
++- No stray artifacts: PASS, with one note. No debug output or commented-out code. The file resolved-rules.json is still untracked, and a checkpoint folder under the issue's folder is untracked too. Both are run records and need committing with the others or leaving out on purpose (not blocking).
++
++## Quality checks
++
++- Tests present: PASS (none needed). A config value flipped; no code behavior changed. The effect shows the next time start-work runs.
++- Commits are clean: PASS. Five commits, all conventional format and all naming #1072. One `feat(config)` commit holds the real change; four `chore(stm)` commits hold run records.
++- No secrets: PASS. A search of the diff for token, secret, password, key patterns found nothing.
++- Docs in step: PASS. The comment next to the setting still reads correctly ("set up a git worktree on start only when true"). No other doc describes the old default.
++- Nothing obviously broken: PASS. A merge with origin/main produces a clean tree (no conflicts). No TODOs added.
++
++## Blocking findings
++
++None.
++
++## Readiness
++
++Ready to raise. Review required: 0 items. The two known limits above stay open under #1072.
+diff --git a/.garura/project/issues/1072/context/pr.json b/.garura/project/issues/1072/context/pr.json
+new file mode 100644
+index 000000000..ebabac8eb
+--- /dev/null
++++ b/.garura/project/issues/1072/context/pr.json
+@@ -0,0 +1,8 @@
++{
++  "number": 1073,
++  "url": "https://github.com/intent-driven-ai/garura/pull/1073",
++  "state": "OPEN",
++  "base": "main",
++  "from_host": true,
++  "on_target": true
++}
+\ No newline at end of file
+diff --git a/.garura/project/issues/1072/context/resolved-rules.json b/.garura/project/issues/1072/context/resolved-rules.json
+new file mode 100644
+index 000000000..7e1dab07c
+--- /dev/null
++++ b/.garura/project/issues/1072/context/resolved-rules.json
+@@ -0,0 +1,6 @@
++{
++  "resolved": true,
++  "path": "~/.phoenix/core/memory/standards/rules/self-review.md",
++  "source": "~/.phoenix/core/memory/standards/rules",
++  "is_override": false
++}
+diff --git a/.garura/project/issues/1072/context/self-review.md b/.garura/project/issues/1072/context/self-review.md
+new file mode 100644
+index 000000000..d9889dc21
+--- /dev/null
++++ b/.garura/project/issues/1072/context/self-review.md
+@@ -0,0 +1,44 @@
++# Self-review: #1072 (turn on git worktrees for /start-work in garura's config)
++
++Branch: feature/1072-start-work-worktree-on, landing on main.
++Rules used: the base self-review rules (no project override), resolved in resolved-rules.json.
++
++## What changed and why
++
++From now on, when someone starts work in the Garura repo with /start-work, the play sets up a separate git worktree for the new branch. Before, it cut the branch inside the main folder. The change is one setting flipped from off to on. The reason is that a worktree keeps each issue's work in its own folder, so the main folder is not switched between branches.
++
++What is in the diff against origin/main (11 files, 79 lines added, 3 removed):
++
++- The setting itself, in the source config and in the installed copy of the config. The installed copy was rewritten by the install-garura play, not by hand, so the two agree.
++- The install manifest, where only the recorded Phoenix memory version changed (4209021c6456 to e1cd70d61775). This comes from the reinstall.
++- The run records of start-work and commit-work for this issue, kept under the issue's own folder.
++
++## Known limits (not fixed here, not blocking)
++
++Issue #1072 names two cases this change does not fix. They are limits, not findings:
++
++1. Resuming an existing branch still switches the main folder.
++2. An issue that belongs to a plan still switches the main folder to the plan's branch first.
++
++## Scope checks
++
++- Matches the issue: PASS. The one real change is the worktree setting, which is what the issue asks for.
++- No scope creep: PASS. The manifest edit is a side effect of the reinstall and the rest is run records for this issue.
++- Reasonable size: PASS. Two lines of real change; the other lines are run records.
++- No stray artifacts: PASS, with one note. No debug output or commented-out code. The file resolved-rules.json is still untracked, and a checkpoint folder under the issue's folder is untracked too. Both are run records and need committing with the others or leaving out on purpose (not blocking).
++
++## Quality checks
++
++- Tests present: PASS (none needed). A config value flipped; no code behavior changed. The effect shows the next time start-work runs.
++- Commits are clean: PASS. Five commits, all conventional format and all naming #1072. One `feat(config)` commit holds the real change; four `chore(stm)` commits hold run records.
++- No secrets: PASS. A search of the diff for token, secret, password, key patterns found nothing.
++- Docs in step: PASS. The comment next to the setting still reads correctly ("set up a git worktree on start only when true"). No other doc describes the old default.
++- Nothing obviously broken: PASS. A merge with origin/main produces a clean tree (no conflicts). No TODOs added.
++
++## Blocking findings
++
++None.
++
++## Readiness
++
++Ready to raise. Review required: 0 items. The two known limits above stay open under #1072.
+diff --git a/.garura/project/issues/1072/context/target.json b/.garura/project/issues/1072/context/target.json
+new file mode 100644
+index 000000000..9c5cce047
+--- /dev/null
++++ b/.garura/project/issues/1072/context/target.json
+@@ -0,0 +1,7 @@
++{
++  "branch": "feature/1072-start-work-worktree-on",
++  "kind": "one-off",
++  "plan_id": null,
++  "issue": "1072",
++  "base": "main"
++}
+diff --git a/.garura/project/issues/1072/context/work-description.txt b/.garura/project/issues/1072/context/work-description.txt
+new file mode 100644
+index 000000000..696c737e2
+--- /dev/null
++++ b/.garura/project/issues/1072/context/work-description.txt
+@@ -0,0 +1 @@
++Turn on git worktrees for /start-work in the garura repo, so each new issue's branch opens in its own folder and several branches can be worked on side by side
+diff --git a/core/config.yaml b/core/config.yaml
+index 29e2ce390..9c224f5ba 100644
+--- a/core/config.yaml
++++ b/core/config.yaml
+@@ -83,7 +83,7 @@ stm:
+ 
+ # start-work play configuration
+ start-work:
+-  worktree: false   # set up a git worktree on start only when true (C3)
++  worktree: true    # set up a git worktree on start only when true (C3)
+ 
+ # implement play configuration
+ # plan-tracking — publish the epic's build plan to its tracked issue and keep
