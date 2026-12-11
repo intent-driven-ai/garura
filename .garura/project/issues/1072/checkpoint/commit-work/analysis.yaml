@@ -1,0 +1,27 @@
+needs_judgment: false
+change_groups:
+  - id: config-worktree-on
+    issue: 1072
+    commit_type: feat
+    scope: config
+    subject: "turn on git worktrees for start-work"
+    files:
+      - core/config.yaml
+      - .garura/core/config.yaml
+      - .garura/install-manifest.json
+  - id: stm-commit-work-records
+    issue: 1072
+    commit_type: chore
+    scope: stm
+    subject: "record commit-work run records"
+    files:
+      - .garura/project/issues/1072/checkpoint/commit-work/porcelain.txt
+      - .garura/project/issues/1072/checkpoint/commit-work/analysis.yaml
+exclusions: []
+risks:
+  sensitive_files: []
+  breaking_changes: []
+  ambiguous_types: []
+  hotfix_branch: false
+eval_gates:
+  SE-5: {status: PASS, evidence: "no sensitive patterns matched"}
