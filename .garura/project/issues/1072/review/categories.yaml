@@ -1,0 +1,53 @@
+# Work categories present in PR #1073 (issue #1072). Derived from the diff content.
+pr: 1073
+issue: 1072
+categories:
+  - id: config-maps
+    name: Config maps
+    design_bearing: false
+    evidence:
+      - core/config.yaml              # start-work.worktree flipped false -> true (source)
+      - .garura/core/config.yaml      # same flip in the installed copy
+    note: >-
+      The change is a behaviour switch in config.yaml, not a path pointer, but config.yaml is a
+      named signal of the playbook, so it governs. Existence check will find no path changed.
+    playbook: review/config-maps
+    treatment:
+      layers: [1]
+      reviewer: "human, by name"
+      design_grounding: false
+      linters:
+        - name: config-map path-existence check
+          command: null
+          note: "Playbook names a gap: no committed config-map linter in the repo. Until then the tool resolves each path the changed config references and reports any that miss."
+      runnable_checks:
+        - "Resolve every path the changed config.yaml files reference; report any that do not exist (done by hand, the linter is a known gap)."
+        - "Confirm core/config.yaml and .garura/core/config.yaml carry the same start-work.worktree value."
+  - id: run-records
+    name: Run records (issue short-term memory and install state)
+    design_bearing: false
+    evidence:
+      - .garura/install-manifest.json   # generated; only the recorded Phoenix memory version changed
+      - .garura/project/issues/1072/context/analysis.yaml
+      - .garura/project/issues/1072/context/args.json
+      - .garura/project/issues/1072/context/branch.json
+      - .garura/project/issues/1072/context/commits.yaml
+      - .garura/project/issues/1072/context/issue.json
+      - .garura/project/issues/1072/context/plan.json
+      - .garura/project/issues/1072/context/porcelain.txt
+      - .garura/project/issues/1072/context/pr-body.md
+      - .garura/project/issues/1072/context/pr.json
+      - .garura/project/issues/1072/context/resolved-rules.json
+      - .garura/project/issues/1072/context/self-review.md
+      - .garura/project/issues/1072/context/target.json
+      - .garura/project/issues/1072/context/work-description.txt
+    note: "Machine-written run artifacts and generated install state. They record what plays did; they carry no design."
+    playbook: null
+    playbook_note: "playbook missing: no review/ playbook covers run records or generated install state."
+    treatment:
+      layers: []
+      design_grounding: false
+      linters: []
+      runnable_checks:
+        - "Hand check: no home-folder or scratch path, no secret, no client or personal name in these files."
+design_bearing_categories: []

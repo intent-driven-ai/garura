@@ -1,0 +1,29 @@
+{
+  "pr_number": "1073",
+  "base": "main",
+  "changed_paths": [
+    ".garura/core/config.yaml",
+    ".garura/install-manifest.json",
+    ".garura/project/issues/1072/context/analysis.yaml",
+    ".garura/project/issues/1072/context/args.json",
+    ".garura/project/issues/1072/context/branch.json",
+    ".garura/project/issues/1072/context/commits.yaml",
+    ".garura/project/issues/1072/context/issue.json",
+    ".garura/project/issues/1072/context/plan.json",
+    ".garura/project/issues/1072/context/porcelain.txt",
+    ".garura/project/issues/1072/context/pr-body.md",
+    ".garura/project/issues/1072/context/pr.json",
+    ".garura/project/issues/1072/context/resolved-rules.json",
+    ".garura/project/issues/1072/context/self-review.md",
+    ".garura/project/issues/1072/context/target.json",
+    ".garura/project/issues/1072/context/work-description.txt",
+    "core/config.yaml"
+  ],
+  "changed_files_reported": 16,
+  "diff_source": "diff-pr",
+  "standards_order": [
+    "kb",
+    "ltm",
+    "stm"
+  ]
+}
