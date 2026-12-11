@@ -1,6 +1,6 @@
 ---
 name: author-failing-tests
-description: Write the code-level tests for the work gathered under one plan item, for /build-work, before any code exists — at least one test for each expectation of each story, in the project's own test tool and the way its tests are already written, or a line that says why an expectation has no code-level test — and write the run's harness.json (the project's test command, its JUnit XML report, the test files, each test with the story it covers and a short plain name of its expected result, and each expectation with no test and why). Harness mode writes harness.json only, with no tests, so the play can record the project's earlier tests first. Sent-back mode fixes only the tests the play's check listed in sent-back.json (a test that passed, or could not run, before any code). It reads only the test writer's parts, the design's interfaces and the project's code and tests as its agent hands them; never the builder's code while it is built, an eval, the hidden file or an ICE page. It writes no product code, and each test must fail until the code exists. Generative artifact production for /build-work, through test-engineer, on the model the test-model setting names. Use when /build-work needs the tests written, the harness set up, or a sent-back test fixed.
+description: Write the code-level tests for the work gathered under one plan item, for /build-work, before any code exists — at least one test for each expectation of each story, in the project's own test tool and the way its tests are already written, or a line that says why an expectation has no code-level test — and write the run's harness.json (the project's test command, its JUnit XML report, the test files, each test with the story it covers and a short plain name of its expected result, and each expectation with no test and why). Harness mode writes harness.json only, with no tests, so the play can record the project's earlier tests first. Sent-back mode fixes only the tests the play's check listed in sent-back.json (a test that passed, or could not run, before any code). It reads only the test writer's parts, the design's interfaces and the project's code and tests as its agent hands them; never the builder's code while it is built, an eval, the hidden file or an ICE page. It writes no product code, and each test must fail until the code exists. Generative artifact production for /build-work, through test-engineer, on the model the test-model setting names. Defect mode, for /fix-work — from the test writer's part of a defect's understanding (each wrong result and the right one) and the tests that already exist, at least one test for each wrong result, or a line that says why it has none, each calling the code as it is and checking the right result, so it fails because the defect is there; and each existing test that expects the wrong result corrected, with its reason. It never reads the builder's part or the builder's code. Use when /build-work needs the tests written, the harness set up, or a sent-back test fixed, or when /fix-work needs the tests that prove a defect.
 user-invocable: false
 model: sonnet
 allowed-tools: Read, Write, Edit, Glob, Grep
@@ -28,7 +28,7 @@ tool.
 
 | Field | Required | Meaning |
 |-------|----------|---------|
-| `mode` | yes | `harness` (harness.json only, `tests` empty), `write` (all the tests), or `sent_back` (fix the tests in `sent_back`) |
+| `mode` | yes | `harness` (harness.json only, `tests` empty), `write` (all the tests), or `sent_back` (fix the tests in `sent_back`); `defect` is /fix-work's, described in its own section below |
 | `test_parts` | yes in `write` | `<W>/parts/tests/`: one file for each story (and each Feature issue that holds expectations), with its expectations only |
 | `design` | yes in `write` | `<W>/design.md`: read its Technical parts for the components, classes, functions, interfaces and files the code will have, and where each lives |
 | `test_tool` | yes | What the agent found: the project's test tool, the command that runs the tests, how to make it write a JUnit XML report and where, where the tests live, how their files and test names are written, and how the report names a test. Each with its source |
@@ -145,3 +145,114 @@ seen only on the page, so it goes to `no_test` with that reason. Each test fails
 `renew_loan` does not exist. At the check's first run one test passes, because the project already
 refuses renewals of lost books and the test checked that by mistake; it comes back in sent-back mode,
 and the skill sharpens it to the reserved book.
+
+## Defect mode (/fix-work)
+
+In /fix-work the same developer who understood the defect writes the tests that prove it. The code
+already exists, so each test calls it as it is and checks the right result; it fails because the
+defect is there. A test that already exists and expects the wrong result is corrected. The skill
+runs on the model the `fix-work.test-model` setting names, and is never the builder of the same fix.
+
+`<W>` is `.garura/project/issues/<issue>/context/fix-work/`. Harness mode and sent-back mode work as
+above, with the harness's entries in the shape below.
+
+### Input
+
+| Field | Required | Meaning |
+|-------|----------|---------|
+| `mode` | yes | `defect` |
+| `test_part` | yes | `<W>/parts/tests.md`: each wrong result and the right one (`## Wrong result 1`, ...), and each existing test that expects the wrong result |
+| `understanding` | yes | `<W>/understanding.json` (or the round's `understanding-<n>.json`): read only its `existing_tests` and its `feature` |
+| `test_tool` | yes | As in build mode, each part with its source |
+| `project_tests` | no | As in build mode |
+| `harness` | yes | `<W>/harness.json` as harness mode wrote it |
+| `out` | yes | `<W>/harness.json`; the test files go where the project keeps its tests |
+
+### Process
+
+1. **Read only what the agent named,** and the project's code a wrong result is seen through. Never
+   open the builder's part (`<W>/parts/builder.md`), the builder's code while it is written, a
+   builder's report (`<W>/build/`), a plan's `evals/` folder, an eval, a hidden file
+   (`failure-and-recovery`) or an ICE page (`ice.md`).
+2. **Number the wrong results** by their headings in `tests.md` (`## Wrong result 1` is 1). Each one
+   gets at least one test, or one `no_test` line.
+3. **Write the tests.** For each wrong result:
+   - Write the test in the project's test tool, in the folder and the file naming the project uses,
+     the way the `project_tests` and the existing tests are written. A new test may go in the file of
+     the existing tests for the same behaviour.
+   - Set up the case the report names, call the code it is seen through (its function, class,
+     endpoint or message), and check the right result exactly: a value, a field, a count, an error.
+   - Check what the code gives, never the code's text. A test that opens a source file and searches
+     it for words, or checks that a line was changed, is not a test of the defect.
+   - The test must fail on the code as it is today because the defect is there, never because of a
+     fault of its own (a wrong import, a syntax error, a name that does not exist).
+   - Write no product code and change no file outside the project's tests.
+4. **Correct each existing test that expects the wrong result.** Change only what it expects, to the
+   right result `tests.md` gives. Never delete it, never make it check less, and never change a test
+   that `tests.md` does not name. Each corrected test fails at the check's first run, as a new one
+   does.
+5. **A wrong result no code-level test can check** (for example one seen only on a page on a small
+   screen): add `{ "wrong_result" (its number), "text", "why" }` to `no_test`. Never make up a test.
+6. **Write `harness.json`.** Keep `test_command`, `report` and `cwd`. Set `test_files` to every test
+   file this skill wrote or changed. For each new or corrected test, add to `tests`: `id` (as the
+   JUnit report will name it), `file`, `wrong_result` (its number in `tests.md`) and
+   `expected_result` (a short plain name, with no test code, no file name and no value the builder
+   could copy). For each corrected test, also add `{ "id", "file", "reason" }` to `corrected`: the
+   reason says what it expected, why that was the wrong result, and what it expects now.
+
+### Output
+
+```json
+{"test_command": "pytest tests/ --junitxml=reports/junit.xml",
+ "report": {"format": "junit-xml", "path": "reports/junit.xml"},
+ "cwd": ".",
+ "test_files": ["tests/test_discounts.py"],
+ "tests": [{"id": "tests.test_discounts::test_same_code_twice_comes_off_once",
+            "file": "tests/test_discounts.py",
+            "wrong_result": 1,
+            "expected_result": "a code entered twice comes off the total once"},
+           {"id": "tests.test_discounts::test_same_code_twice_listed_once",
+            "file": "tests/test_discounts.py",
+            "wrong_result": 2,
+            "expected_result": "a code entered twice is listed once"}],
+ "corrected": [],
+ "no_test": []}
+```
+
+A result for the agent:
+`{"mode": "defect", "tests": 2, "corrected": 0, "no_test": 0, "files": ["tests/test_discounts.py"], "missing": []}`.
+
+### Rules
+
+- The test writer is never the builder (C6, F6). It writes tests only.
+- From the test writer's part and the understanding's existing tests only (C6, F6). Never the
+  builder's part, the builder's code, an eval, the hidden file, the evals folder or an ICE page.
+- Every wrong result has a test or a reason (C6, F6). Nothing is made up to cover one.
+- Each test calls the code and checks the right result, never the code's text (C6, F6).
+- Each existing test that expects the wrong result is corrected, with its reason in `corrected`
+  (C6, C10, F6, F8). No other existing test changes.
+- Each new or corrected test fails because of the defect; the check's record says so, never this
+  skill (C7, F7). A test that passed or could not run comes back in sent-back mode.
+- After the check's first run a test changes only in sent-back mode, or when the defect is
+  understood again and the tests are updated first (C9, C10).
+- Plain words (ASD-STE100) and personas, never a real person's name (C14).
+
+### When it cannot do the work
+
+- `test_tool` does not name the test tool, the command, or how to get a JUnit XML report: write no
+  test; return `{"missing": ["<what>"]}`.
+- `tests.md` holds no wrong result: write nothing; name it in `missing`.
+- A wrong result names no code a test can call it through, and the project's code does not show
+  one: add it to `missing` with "no code to call is named for it". Never invent a function name.
+- An input path names the builder's part, the builder's code, an eval, the evals folder, the hidden
+  file or an ICE page: do not open it, and list it under `refused_inputs`.
+
+### Example
+
+A shop's checkout. The test writer's part holds two wrong results: a code entered twice comes off the
+total twice, and the basket lists it twice. The understanding lists two existing discount tests,
+neither of which enters a code twice. The skill adds two tests to `tests/test_discounts.py`: each
+builds a 50.00 basket, enters SAVE10 twice through `add_code`, and checks the total is 45.00, or that
+the basket lists SAVE10 once. Both fail on the code as it is. In another defect of the same shop an
+existing test asserted that a code entered twice gives 40.00; the skill changes it to expect 45.00
+and writes in `corrected` that it expected the wrong total and why.
