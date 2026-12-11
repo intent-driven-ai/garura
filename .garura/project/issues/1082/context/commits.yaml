@@ -1,0 +1,107 @@
+commits:
+  - sha: bf2a5da5
+    message: "feat(design-architecture): rebuild design-architecture: the project's architecture set once, each choice confirmed, updated as new versions (#1082)"
+    files:
+      - core/components/plays/design-architecture/SKILL.md
+      - core/components/plays/design-architecture/reference/ice.md
+      - core/components/plays/design-architecture/scripts/check_kb_grounding.py
+      - core/components/plays/design-architecture/scripts/check_proposal.py
+      - core/components/plays/design-architecture/scripts/check_ready_slice.py
+      - core/components/plays/design-architecture/scripts/check_scope.py
+      - core/components/plays/design-architecture/scripts/check_stop_condition.py
+      - core/components/plays/design-architecture/scripts/check_version_file.py
+      - core/components/plays/design-architecture/scripts/check_versions.py
+      - core/components/plays/design-architecture/scripts/classify_change.py
+      - core/components/plays/design-architecture/scripts/design_common.py
+      - core/components/plays/design-architecture/scripts/distill_gate_policy.py
+      - core/components/plays/design-architecture/scripts/fixtures/architecture/gathered.json
+      - core/components/plays/design-architecture/scripts/fixtures/architecture/proposal-v1.yaml
+      - core/components/plays/design-architecture/scripts/fixtures/architecture/proposal-v2.yaml
+      - core/components/plays/design-architecture/scripts/fixtures/project/api/requirements.txt
+      - core/components/plays/design-architecture/scripts/fixtures/project/docker-compose.yml
+      - core/components/plays/design-architecture/scripts/fixtures/project/package.json
+      - core/components/plays/design-architecture/scripts/fixtures/surfaces/gathered.json
+      - core/components/plays/design-architecture/scripts/fixtures/surfaces/proposal-v1.yaml
+      - core/components/plays/design-architecture/scripts/gate_eval.py
+      - core/components/plays/design-architecture/scripts/grounding_gate.py
+      - core/components/plays/design-architecture/scripts/lint_grounding.py
+      - core/components/plays/design-architecture/scripts/model_names.py
+      - core/components/plays/design-architecture/scripts/persist_arch.py
+      - core/components/plays/design-architecture/scripts/preflight.py
+      - core/components/plays/design-architecture/scripts/record_confirmation.py
+      - core/components/plays/design-architecture/scripts/scoped_write_guard.py
+      - core/components/plays/design-architecture/scripts/session_stamp.py
+      - core/components/plays/design-architecture/scripts/test_design_plays.py
+      - core/components/plays/design-architecture/scripts/validate_arch.py
+      - core/components/plays/design-architecture/scripts/write_version.py
+      - core/components/plays/design-architecture/stop-condition.yaml
+    branch: feature/1082-rebuild-design-plays
+  - sha: 359402e7
+    message: "feat(design-surface): rebuild design-surface: each surface declared once for the project, each part confirmed, updated as new versions (#1082)"
+    files:
+      - core/components/plays/design-surface/SKILL.md
+      - core/components/plays/design-surface/reference/ice.md
+      - core/components/plays/design-surface/scripts/check_kb_grounding.py
+      - core/components/plays/design-surface/scripts/check_proposal.py
+      - core/components/plays/design-surface/scripts/check_ready_slice.py
+      - core/components/plays/design-surface/scripts/check_scope.py
+      - core/components/plays/design-surface/scripts/check_stop_condition.py
+      - core/components/plays/design-surface/scripts/check_version_file.py
+      - core/components/plays/design-surface/scripts/check_versions.py
+      - core/components/plays/design-surface/scripts/classify_change.py
+      - core/components/plays/design-surface/scripts/design_common.py
+      - core/components/plays/design-surface/scripts/distill_gate_policy.py
+      - core/components/plays/design-surface/scripts/fixtures/architecture/gathered.json
+      - core/components/plays/design-surface/scripts/fixtures/architecture/proposal-v1.yaml
+      - core/components/plays/design-surface/scripts/fixtures/architecture/proposal-v2.yaml
+      - core/components/plays/design-surface/scripts/fixtures/project/api/requirements.txt
+      - core/components/plays/design-surface/scripts/fixtures/project/docker-compose.yml
+      - core/components/plays/design-surface/scripts/fixtures/project/package.json
+      - core/components/plays/design-surface/scripts/fixtures/surfaces/gathered.json
+      - core/components/plays/design-surface/scripts/fixtures/surfaces/proposal-v1.yaml
+      - core/components/plays/design-surface/scripts/gate_eval.py
+      - core/components/plays/design-surface/scripts/grounding_gate.py
+      - core/components/plays/design-surface/scripts/lint_grounding.py
+      - core/components/plays/design-surface/scripts/model_names.py
+      - core/components/plays/design-surface/scripts/persist_ux.py
+      - core/components/plays/design-surface/scripts/preflight.py
+      - core/components/plays/design-surface/scripts/record_confirmation.py
+      - core/components/plays/design-surface/scripts/render_wireframes.py
+      - core/components/plays/design-surface/scripts/scoped_write_guard.py
+      - core/components/plays/design-surface/scripts/session_stamp.py
+      - core/components/plays/design-surface/scripts/test_design_plays.py
+      - core/components/plays/design-surface/scripts/validate_ux.py
+      - core/components/plays/design-surface/scripts/write_version.py
+      - core/components/plays/design-surface/stop-condition.yaml
+    branch: feature/1082-rebuild-design-plays
+  - sha: f88f3090
+    message: "feat(skills): add author-project-architecture and author-project-surfaces (#1082)"
+    files:
+      - core/components/skills/author-project-architecture/SKILL.md
+      - core/components/skills/author-project-surfaces/SKILL.md
+    branch: feature/1082-rebuild-design-plays
+  - sha: 856f3124
+    message: "feat(agents): tech-designer gathers and checks the project's architecture and surfaces (#1082)"
+    files:
+      - core/components/agents/tech-designer.md
+    branch: feature/1082-rebuild-design-plays
+  - sha: 67ab0ebe
+    message: "chore(rules): the design plays run on their own and open and land their own change (#1082)"
+    files:
+      - core/components/memory/standards/rules/pipeline-next.md
+      - core/components/memory/standards/rules/pipeline-position.md
+    branch: feature/1082-rebuild-design-plays
+  - sha: a4a74170
+    message: "docs(stm): record the run layout of the design-plays rebuild (#1082)"
+    files:
+      - .garura/project/issues/1082/specs/run-layout.md
+    branch: feature/1082-rebuild-design-plays
+excluded_files:
+  - path: ".garura/project/issues/1082/context/analysis.yaml"
+    reason: "run state"
+  - path: ".garura/project/issues/1082/context/porcelain.txt"
+    reason: "run state"
+leftover_count: 0
+tree_clean: true
+pushed: false
+run_state_committed: true

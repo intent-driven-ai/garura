@@ -1,0 +1,44 @@
+ M core/components/agents/tech-designer.md
+ M core/components/memory/standards/rules/pipeline-next.md
+ M core/components/memory/standards/rules/pipeline-position.md
+ M core/components/plays/design-architecture/SKILL.md
+ M core/components/plays/design-architecture/reference/ice.md
+D  core/components/plays/design-architecture/scripts/check_kb_grounding.py
+D  core/components/plays/design-architecture/scripts/check_ready_slice.py
+D  core/components/plays/design-architecture/scripts/check_stop_condition.py
+D  core/components/plays/design-architecture/scripts/classify_change.py
+D  core/components/plays/design-architecture/scripts/distill_gate_policy.py
+D  core/components/plays/design-architecture/scripts/gate_eval.py
+D  core/components/plays/design-architecture/scripts/grounding_gate.py
+D  core/components/plays/design-architecture/scripts/lint_grounding.py
+D  core/components/plays/design-architecture/scripts/model_names.py
+D  core/components/plays/design-architecture/scripts/persist_arch.py
+D  core/components/plays/design-architecture/scripts/preflight.py
+D  core/components/plays/design-architecture/scripts/scoped_write_guard.py
+D  core/components/plays/design-architecture/scripts/session_stamp.py
+D  core/components/plays/design-architecture/scripts/validate_arch.py
+ M core/components/plays/design-architecture/stop-condition.yaml
+ M core/components/plays/design-surface/SKILL.md
+ M core/components/plays/design-surface/reference/ice.md
+D  core/components/plays/design-surface/scripts/check_kb_grounding.py
+D  core/components/plays/design-surface/scripts/check_ready_slice.py
+D  core/components/plays/design-surface/scripts/check_stop_condition.py
+D  core/components/plays/design-surface/scripts/classify_change.py
+D  core/components/plays/design-surface/scripts/distill_gate_policy.py
+D  core/components/plays/design-surface/scripts/gate_eval.py
+D  core/components/plays/design-surface/scripts/grounding_gate.py
+D  core/components/plays/design-surface/scripts/lint_grounding.py
+D  core/components/plays/design-surface/scripts/model_names.py
+D  core/components/plays/design-surface/scripts/persist_ux.py
+D  core/components/plays/design-surface/scripts/preflight.py
+D  core/components/plays/design-surface/scripts/render_wireframes.py
+D  core/components/plays/design-surface/scripts/scoped_write_guard.py
+D  core/components/plays/design-surface/scripts/session_stamp.py
+D  core/components/plays/design-surface/scripts/validate_ux.py
+ M core/components/plays/design-surface/stop-condition.yaml
+?? .garura/project/issues/1082/context/porcelain.txt
+?? .garura/project/issues/1082/specs/
+?? core/components/plays/design-architecture/scripts/
+?? core/components/plays/design-surface/scripts/
+?? core/components/skills/author-project-architecture/
+?? core/components/skills/author-project-surfaces/
