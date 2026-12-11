@@ -9,7 +9,7 @@ each play re-deciding how a change is opened and landed.
 It governs only the **delivery pipeline** (the path that opens an issue, does the work, and
 lands it on main). Every play declares where it sits; many model-building plays now open and
 land their own change. As compiled today: `both` — /specify-domains, /specify-capabilities (#616), /shape-measure-lens,
-/design-slice, /learn-outcomes, /fix-work, /specify-intent (#612), /design-adr (#632), /specify-ontology (#777 — a meta play that opens and lands its own change); `start` — /design-architecture, /design-surface, /build-work; `end` —
+/design-slice, /learn-outcomes, /fix-work, /specify-intent (#612), /design-adr (#632), /specify-ontology (#777 — a meta play that opens and lands its own change), /design-architecture and /design-surface (#1082); `start` — /build-work; `end` —
 /shape-marketing-lens, /design-env, /validate-uat; `none` — /design-agentic, /design-quality, /validate-slice, /release-increment,
 /list-issues. (A `none` play runs on whatever branch is already started.) Inside a loop the
 opening and the end sequence are both skipped — the loop opens and lands the change — and a
