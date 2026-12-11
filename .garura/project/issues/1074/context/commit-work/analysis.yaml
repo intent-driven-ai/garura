@@ -1,0 +1,91 @@
+---
+needs_judgment: false
+
+change_groups:
+  - id: rebuild-build-work-play
+    issue: 1074
+    commit_type: feat
+    scope: build-work
+    subject: "rebuild the build-work play: design, failing tests, then a build that never sees them, with checks, tests and fixtures"
+    files:
+      - core/components/plays/build-work/SKILL.md
+      - core/components/plays/build-work/reference/ice.md
+      - core/components/plays/build-work/scripts/check_box.py
+      - core/components/plays/build-work/scripts/check_done.py
+      - core/components/plays/build-work/scripts/check_plan_sync.py
+      - core/components/plays/build-work/scripts/check_ready_epic.py
+      - core/components/plays/build-work/scripts/check_spec.py
+      - core/components/plays/build-work/scripts/cut_piece_context.py
+      - core/components/plays/build-work/scripts/model_names.py
+      - core/components/plays/build-work/scripts/render_plan.py
+      - core/components/plays/build-work/scripts/run_gates.py
+      - core/components/plays/build-work/scripts/update_epic_status.py
+      - core/components/plays/build-work/scripts/validate_plan.py
+      - core/components/plays/build-work/stop-condition.yaml
+      - core/components/plays/build-work/scripts/build_work_common.py
+      - core/components/plays/build-work/scripts/check_builder_inputs.py
+      - core/components/plays/build-work/scripts/check_context.py
+      - core/components/plays/build-work/scripts/check_design.py
+      - core/components/plays/build-work/scripts/check_guard.py
+      - core/components/plays/build-work/scripts/check_guide.py
+      - core/components/plays/build-work/scripts/check_session_reads.py
+      - core/components/plays/build-work/scripts/check_tests.py
+      - core/components/plays/build-work/scripts/check_tree.py
+      - core/components/plays/build-work/scripts/design_gate.py
+      - core/components/plays/build-work/scripts/find_item.py
+      - core/components/plays/build-work/scripts/fixtures/fake_runner.py
+      - core/components/plays/build-work/scripts/fixtures/issues.json
+      - core/components/plays/build-work/scripts/fixtures/plans/788.yaml
+      - core/components/plays/build-work/scripts/fixtures/plans/900.yaml
+      - core/components/plays/build-work/scripts/fixtures/spine.yaml
+      - core/components/plays/build-work/scripts/gather_tree.py
+      - core/components/plays/build-work/scripts/platform_adapter.py
+      - core/components/plays/build-work/scripts/run_check.py
+      - core/components/plays/build-work/scripts/test_build_work.py
+  - id: add-build-work-skills
+    issue: 1074
+    commit_type: feat
+    scope: skills
+    subject: "add the four skills build-work uses: author the design, the failing tests, the code and the usage guide"
+    files:
+      - core/components/skills/author-code/SKILL.md
+      - core/components/skills/author-failing-tests/SKILL.md
+      - core/components/skills/author-usage-guide/SKILL.md
+      - core/components/skills/author-work-design/SKILL.md
+  - id: update-build-work-agents
+    issue: 1074
+    commit_type: feat
+    scope: agents
+    subject: "change the test-engineer, tech-designer and code-builder agents for the rebuilt build-work"
+    files:
+      - core/components/agents/code-builder.md
+      - core/components/agents/tech-designer.md
+      - core/components/agents/test-engineer.md
+  - id: update-build-work-settings
+    issue: 1074
+    commit_type: chore
+    scope: config
+    subject: "update the settings and the Next map for the rebuilt build-work"
+    files:
+      - core/components/memory/standards/rules/pipeline-next.md
+      - core/config.yaml
+  - id: record-build-work-design
+    issue: 1074
+    commit_type: docs
+    scope: stm
+    subject: "record the design decisions of the build-work rebuild for the issue"
+    files:
+      - .garura/project/issues/1074/specs/intent-draft.md
+      - .garura/project/issues/1074/specs/parts.md
+      - .garura/project/issues/1074/specs/run-layout.md
+
+exclusions:
+  []
+
+risks:
+  sensitive_files:
+    []
+
+eval_gates:
+  SE-1: {status: PASS, evidence: "every non-run-state file is in exactly one group"}
+  SE-5: {status: PASS, evidence: "no sensitive patterns matched"}
