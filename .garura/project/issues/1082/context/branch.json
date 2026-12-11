@@ -1,0 +1,9 @@
+{
+  "branch_name": "feature/1082-rebuild-design-plays",
+  "base_sha": "6661000d8ac8c18fc6850584cb4b88503af35bf3",
+  "on_default_branch": false,
+  "worktree_path": "../garura-feature-1082-rebuild-design-plays",
+  "plan_branch": null,
+  "plan_branch_created": false,
+  "stale_plan_branch": null
+}
