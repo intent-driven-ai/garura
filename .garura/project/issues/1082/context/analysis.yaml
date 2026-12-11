@@ -1,123 +1,17 @@
-# commit-work round 1 grouping (issue 1082)
 needs_judgment: false
-
 change_groups:
-  - id: g1
+  - id: fixture-rename
     issue: 1082
-    commit_type: feat
-    scope: design-architecture
-    subject: "rebuild design-architecture: the project's architecture set once, each choice confirmed, updated as new versions"
+    commit_type: test
+    scope: design
+    subject: "rename the design plays' fixture manifest so the dependency rules do not read it as a shipped manifest"
     files:
-      - core/components/plays/design-architecture/SKILL.md
-      - core/components/plays/design-architecture/reference/ice.md
-      - core/components/plays/design-architecture/scripts/check_kb_grounding.py
-      - core/components/plays/design-architecture/scripts/check_proposal.py
-      - core/components/plays/design-architecture/scripts/check_ready_slice.py
-      - core/components/plays/design-architecture/scripts/check_scope.py
-      - core/components/plays/design-architecture/scripts/check_stop_condition.py
-      - core/components/plays/design-architecture/scripts/check_version_file.py
-      - core/components/plays/design-architecture/scripts/check_versions.py
-      - core/components/plays/design-architecture/scripts/classify_change.py
-      - core/components/plays/design-architecture/scripts/design_common.py
-      - core/components/plays/design-architecture/scripts/distill_gate_policy.py
-      - core/components/plays/design-architecture/scripts/fixtures/architecture/gathered.json
+      - core/components/plays/design-architecture/scripts/fixtures/project/api/requirements.txt
+      - core/components/plays/design-architecture/scripts/fixtures/project/api/requirements.fixture.txt
       - core/components/plays/design-architecture/scripts/fixtures/architecture/proposal-v1.yaml
       - core/components/plays/design-architecture/scripts/fixtures/architecture/proposal-v2.yaml
-      - core/components/plays/design-architecture/scripts/fixtures/project/api/requirements.txt
-      - core/components/plays/design-architecture/scripts/fixtures/project/docker-compose.yml
-      - core/components/plays/design-architecture/scripts/fixtures/project/package.json
-      - core/components/plays/design-architecture/scripts/fixtures/surfaces/gathered.json
-      - core/components/plays/design-architecture/scripts/fixtures/surfaces/proposal-v1.yaml
-      - core/components/plays/design-architecture/scripts/gate_eval.py
-      - core/components/plays/design-architecture/scripts/grounding_gate.py
-      - core/components/plays/design-architecture/scripts/lint_grounding.py
-      - core/components/plays/design-architecture/scripts/model_names.py
-      - core/components/plays/design-architecture/scripts/persist_arch.py
-      - core/components/plays/design-architecture/scripts/preflight.py
-      - core/components/plays/design-architecture/scripts/record_confirmation.py
-      - core/components/plays/design-architecture/scripts/scoped_write_guard.py
-      - core/components/plays/design-architecture/scripts/session_stamp.py
-      - core/components/plays/design-architecture/scripts/test_design_plays.py
-      - core/components/plays/design-architecture/scripts/validate_arch.py
-      - core/components/plays/design-architecture/scripts/write_version.py
-      - core/components/plays/design-architecture/stop-condition.yaml
-  - id: g2
-    issue: 1082
-    commit_type: feat
-    scope: design-surface
-    subject: "rebuild design-surface: each surface declared once for the project, each part confirmed, updated as new versions"
-    files:
-      - core/components/plays/design-surface/SKILL.md
-      - core/components/plays/design-surface/reference/ice.md
-      - core/components/plays/design-surface/scripts/check_kb_grounding.py
-      - core/components/plays/design-surface/scripts/check_proposal.py
-      - core/components/plays/design-surface/scripts/check_ready_slice.py
-      - core/components/plays/design-surface/scripts/check_scope.py
-      - core/components/plays/design-surface/scripts/check_stop_condition.py
-      - core/components/plays/design-surface/scripts/check_version_file.py
-      - core/components/plays/design-surface/scripts/check_versions.py
-      - core/components/plays/design-surface/scripts/classify_change.py
-      - core/components/plays/design-surface/scripts/design_common.py
-      - core/components/plays/design-surface/scripts/distill_gate_policy.py
-      - core/components/plays/design-surface/scripts/fixtures/architecture/gathered.json
+      - core/components/plays/design-surface/scripts/fixtures/project/api/requirements.txt
+      - core/components/plays/design-surface/scripts/fixtures/project/api/requirements.fixture.txt
       - core/components/plays/design-surface/scripts/fixtures/architecture/proposal-v1.yaml
       - core/components/plays/design-surface/scripts/fixtures/architecture/proposal-v2.yaml
-      - core/components/plays/design-surface/scripts/fixtures/project/api/requirements.txt
-      - core/components/plays/design-surface/scripts/fixtures/project/docker-compose.yml
-      - core/components/plays/design-surface/scripts/fixtures/project/package.json
-      - core/components/plays/design-surface/scripts/fixtures/surfaces/gathered.json
-      - core/components/plays/design-surface/scripts/fixtures/surfaces/proposal-v1.yaml
-      - core/components/plays/design-surface/scripts/gate_eval.py
-      - core/components/plays/design-surface/scripts/grounding_gate.py
-      - core/components/plays/design-surface/scripts/lint_grounding.py
-      - core/components/plays/design-surface/scripts/model_names.py
-      - core/components/plays/design-surface/scripts/persist_ux.py
-      - core/components/plays/design-surface/scripts/preflight.py
-      - core/components/plays/design-surface/scripts/record_confirmation.py
-      - core/components/plays/design-surface/scripts/render_wireframes.py
-      - core/components/plays/design-surface/scripts/scoped_write_guard.py
-      - core/components/plays/design-surface/scripts/session_stamp.py
-      - core/components/plays/design-surface/scripts/test_design_plays.py
-      - core/components/plays/design-surface/scripts/validate_ux.py
-      - core/components/plays/design-surface/scripts/write_version.py
-      - core/components/plays/design-surface/stop-condition.yaml
-  - id: g3
-    issue: 1082
-    commit_type: feat
-    scope: skills
-    subject: "add author-project-architecture and author-project-surfaces"
-    files:
-      - core/components/skills/author-project-architecture/SKILL.md
-      - core/components/skills/author-project-surfaces/SKILL.md
-  - id: g4
-    issue: 1082
-    commit_type: feat
-    scope: agents
-    subject: "tech-designer gathers and checks the project's architecture and surfaces"
-    files:
-      - core/components/agents/tech-designer.md
-  - id: g5
-    issue: 1082
-    commit_type: chore
-    scope: rules
-    subject: "the design plays run on their own and open and land their own change"
-    files:
-      - core/components/memory/standards/rules/pipeline-next.md
-      - core/components/memory/standards/rules/pipeline-position.md
-  - id: g6
-    issue: 1082
-    commit_type: docs
-    scope: stm
-    subject: "record the run layout of the design-plays rebuild"
-    files:
-      - .garura/project/issues/1082/specs/run-layout.md
-
-exclusions:
-  - path: .garura/project/issues/1082/context/analysis.yaml
-    reason: run state
-  - path: .garura/project/issues/1082/context/porcelain.txt
-    reason: run state
-
-risks:
-  sensitive_files:
-    []
+exclusions: []
