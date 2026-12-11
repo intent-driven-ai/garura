@@ -1,0 +1,7 @@
+{
+  "branch": "feature/1082-rebuild-design-plays",
+  "kind": "one-off",
+  "plan_id": null,
+  "issue": "1082",
+  "base": "main"
+}
