@@ -105,7 +105,7 @@ IDSD runs the lifecycle as five loops, each defined by the intent it must meet (
 | **Change** | Every change lands the same way | `/start-work` → `/commit-work` → `/review-work` → `/validate-work` → `/merge-work` | Built |
 | **Learn** | The stored intent stays true | `/list-issues`, `/learn-outcomes` | Built |
 
-Outside the five loops: `/fix-work` and `/refactor-work` (the defect and refactor lanes, ADR 023), `/release-increment` (the future deployment-and-run loop), and the meta plays — `/install-garura`, `/uninstall-garura`, `/build-play`, `/fix-play`.
+Outside the five loops: `/fix-work` (the defect lane, ADR 023; refactoring is the tidy step of /build-work and /fix-work, ADR 071), `/release-increment` (the future deployment-and-run loop), and the meta plays — `/install-garura`, `/uninstall-garura`, `/build-play`, `/fix-play`.
 
 **Model writes ride the Change loop.** Plays that write the product model edit the live model directly on the feature branch that `/start-work` cut. Git is the draft, the PR is the review, and the Change loop lands it (ADR 026).
 
@@ -286,7 +286,7 @@ Context crafting is the agent's main job. The play never builds an agent's conte
    }
    ```
 
-2. **The agent reads the box — and only the box.** It reads the epic, its feature ICE, the slice's lens docs, and the repository, and calls [`scan-test-harness`](../../core/components/skills/scan-test-harness/SKILL.md) for the project's runnable commands. It writes `box-context.yaml`, in which **every entry cites its source** — an epic field, an ICE path, a lens file, or a repository path. A mechanical check rejects anything sourceless: context is gathered, never invented.
+2. **The agent reads the box — and only the box.** It reads the epic, its feature ICE, the slice's lens docs, and the repository, and calls `scan-test-harness` (since deleted, ADR 071) for the project's runnable commands. It writes `box-context.yaml`, in which **every entry cites its source** — an epic field, an ICE path, a lens file, or a repository path. A mechanical check rejects anything sourceless: context is gathered, never invented.
 3. **A skill turns context into a plan.** The agent calls [`author-build-plan`](../../core/components/skills/author-build-plan/SKILL.md) with the box context; the skill cuts the epic test-first into pieces (stories, tasks, tests, docs) with dependencies. Anything it cannot ground becomes an open question, not invented work.
 4. **The agent distils an ICE-shaped spec.** [`tech-designer`](../../core/components/agents/tech-designer.md) writes `spec.md` — Intent, Context, Expectation for this build, one to two pages, referencing the epic, ICE, and lenses rather than copying them. A script keeps it short, code-free, and true to the epic's declared surface.
 5. **The context is cut per piece.** `cut_piece_context.py` gives each piece its own slice: the piece, its dependencies, and the approved spec.
@@ -314,7 +314,6 @@ A skill does one bounded job and never decides when it runs — an agent calls i
 
 | Skill | Called by | Job |
 |-------|-----------|-----|
-| [`scan-test-harness`](../../core/components/skills/scan-test-harness/SKILL.md) | `tech-designer` in `/build-work` | Find the project's runnable build and test commands |
 | [`author-build-plan`](../../core/components/skills/author-build-plan/SKILL.md) | `tech-designer` in `/build-work` | Cut an epic test-first into grounded pieces |
 | [`author-steelman-evals`](../../core/components/skills/author-steelman-evals/SKILL.md) | `evals-engineer` in `/build-work` | Write the evals the build is judged against |
 | [`judge-validation-results`](../../core/components/skills/judge-validation-results/SKILL.md) | `quality-auditor` in `/validate-slice` | Judge captured check results |
@@ -330,7 +329,7 @@ Each play is compiled from its ICE source (`reference/ice.md`) by [`/build-play`
 
 ### Autonomy: Gate Config
 
-Human gates are configuration now (`gate-config.md`, the `gates:` block in `.garura/core/config.yaml`). A gate is **pinned** (always waits for a human), **conditional**, or **off**. `/design-slice`, `/validate-uat`, `/learn-outcomes`, the merge to main, and `/release-increment`'s confirm step are pinned. The change-chain gates and the `/build-work`, `/validate-slice`, `/fix-work`, and `/refactor-work` gates are off; machine preconditions stand in for them, and every skipped gate is recorded.
+Human gates are configuration now (`gate-config.md`, the `gates:` block in `.garura/core/config.yaml`). A gate is **pinned** (always waits for a human), **conditional**, or **off**. `/design-slice`, `/validate-uat`, `/learn-outcomes`, the merge to main, and `/release-increment`'s confirm step are pinned. The change-chain gates and the `/build-work`, `/validate-slice` and `/fix-work` gates are off; machine preconditions stand in for them, and every skipped gate is recorded.
 
 ### Recovery
 

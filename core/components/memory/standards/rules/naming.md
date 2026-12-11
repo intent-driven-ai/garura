@@ -63,8 +63,8 @@ loop's full name is its command.
 **Skills** — `<verb>-<object>`, the verb from the skill verbs (`author`, `infer`, `derive`, `scan`,
 `check`, `judge`, `assess`, `find`, `link`, `enrich`, `propose`, `research`, `rank`, `recommend`,
 `collect`, `walk`, `deploy`, `track`, `remove`, and the git verbs `commit`, `open`, `merge`, `cut`). A verb
-that already says where its input comes from is not repeated: `scan-test-surface`, not
-`scan-test-surface-from-code`. One named exception: `platform-adapter`, the tool every script calls.
+that already says where its input comes from is not repeated: `find-model-gaps`, not
+`find-model-gaps-in-model`. One named exception: `platform-adapter`, the tool every script calls.
 Skills keep these verbs until a later decision gives them their own roles (ADR 066).
 
 **Agents** — `<domain>-<role>`, ending in a role noun (`adr-keeper`, `quality-auditor`; ADR 004).

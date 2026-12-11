@@ -1,0 +1,64 @@
+# grouping decided by the commit-work analyze step
+# issue: 1078
+needs_judgment: false
+
+change_groups:
+  - id: g1
+    issue: 1078
+    commit_type: refactor
+    scope: plays
+    subject: "delete the /refactor-work play, per ADR 071"
+    files:
+      - core/components/plays/refactor-work/SKILL.md
+      - core/components/plays/refactor-work/reference/ice.md
+      - core/components/plays/refactor-work/scripts/check_behavior_preserved.py
+      - core/components/plays/refactor-work/scripts/check_model_untouched.py
+      - core/components/plays/refactor-work/scripts/check_refactor_scope.py
+      - core/components/plays/refactor-work/scripts/check_stop_condition.py
+      - core/components/plays/refactor-work/scripts/preflight.py
+      - core/components/plays/refactor-work/scripts/session_stamp.py
+      - core/components/plays/refactor-work/stop-condition.yaml
+  - id: g2
+    issue: 1078
+    commit_type: refactor
+    scope: skills
+    subject: "delete the five skills that lost their last caller, per ADR 071"
+    files:
+      - core/components/skills/author-regression-test/SKILL.md
+      - core/components/skills/check-generated-tests/SKILL.md
+      - core/components/skills/derive-blast-radius/SKILL.md
+      - core/components/skills/scan-test-harness/SKILL.md
+      - core/components/skills/scan-test-surface/SKILL.md
+  - id: g3
+    issue: 1078
+    commit_type: chore
+    scope: rules
+    subject: "remove /refactor-work from the gates, Next map, position list and rename map"
+    files:
+      - core/config.yaml
+      - core/components/memory/standards/rules/pipeline-next.md
+      - core/components/memory/standards/rules/pipeline-position.md
+      - core/components/memory/standards/rules/play-patterns.md
+      - core/components/memory/standards/rules/rename-map.yaml
+      - core/components/memory/standards/rules/naming.md
+      - core/grounding/glossary.md
+  - id: g4
+    issue: 1078
+    commit_type: docs
+    scope: components
+    subject: "drop /refactor-work and its skills from the component docs"
+    files:
+      - docs/components/agents.md
+      - docs/components/skills.md
+      - docs/philosophy/garura-reference-implementation.md
+
+exclusions:
+  []
+
+risks:
+  sensitive_files:
+    []
+
+eval_gates:
+  SE-1: {status: PASS, evidence: "4 groups, 24 files, one concern each"}
+  SE-5: {status: PASS, evidence: "no sensitive patterns matched"}

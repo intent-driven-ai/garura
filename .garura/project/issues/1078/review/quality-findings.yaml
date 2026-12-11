@@ -1,0 +1,32 @@
+# Layer 1 standards linter, PR #1081 (issue #1078). Taxonomy: .garura/project/issues/1078/context/memory/standards/rules/pr.md
+categories_checked: [code, config-maps, docs, work-records]
+counts: {P1: 0, P2: 0, P3: 0, P4: 0}
+findings: []   # no pr.md Match Rule fires on the diff (no added TODO/FIXME lines; no README/CHANGELOG/openapi/docs/adr change in the diff)
+runnable_checks:
+  - {cmd: "python3 -m unittest discover -s core/components/plays/build-work/scripts -p 'test_*.py'", result: "PASS, 51 tests OK"}
+  - {cmd: "python3 -m unittest discover -s core/components/plays/fix-work/scripts -p 'test_*.py'", result: "PASS, 42 tests OK"}
+  - {cmd: "python3 -c \"import yaml;yaml.safe_load(open('core/config.yaml'))\"", result: "PASS, parses"}
+  - {cmd: "node .garura/core/tools/lint-components/index.js --layout source --target core/components", result: "36 errors, 1 warning; none names a changed path or a deleted part; all on remaining plays, so 'there before'"}
+confirmations:
+  - "core/config.yaml: gates.<tier> `refactor-work: off` removed (diff line 224); grep finds no refactor-work in core/config.yaml, core/tools or any script."
+  - "No live play, skill, agent or standard names /refactor-work except rename-map.yaml (lines 26, 77-82: null mappings, intended) and play-patterns.md:24 (evidence note citing ADR 071, intended)."
+observations_not_findings:   # no taxonomy row maps them, so per F3 they are not scored; for the reader's judgment
+  - id: O1
+    file: core/components/skills/author-rca/SKILL.md
+    line: 92
+    note: "Names `author-regression-test`, now deleted, as the skill that authors tests."
+  - id: O2
+    file: core/components/skills/author-fix-design/SKILL.md
+    line: 53
+    note: "Says the regression test `author-regression-test` will produce; skill is deleted."
+  - id: O3
+    file: .garura/product/product-os/software-delivery-planning/**
+    note: "Product-model evidence lines still cite deleted skill files (author-regression-test, scan-test-surface, derive-blast-radius, check-generated-tests): build-work-test-first/capability.md:110, fn-build-code-to-pass/feature.md:125, fn-write-failing-tests/feature.md:70, fix-defects-test-first/capability.md:122-123, fn-understand-defect/feature.md:82-83, fn-write-defect-tests/feature.md:67. Model files are outside the diff."
+  - id: O4
+    file: .garura/core/config.yaml
+    line: 209
+    note: "Installed copy still carries `refactor-work: off`; nothing reads it (gate keys are looked up by play name) and it is changed only by an install."
+  - id: O5
+    file: .garura/product/product-os/features/fn-744/feature.md
+    line: 11
+    note: "Historical rename decision mentions /refactor-work; a record of a past decision, not a live reference."

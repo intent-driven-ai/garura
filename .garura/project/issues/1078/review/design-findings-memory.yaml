@@ -1,0 +1,39 @@
+category: memory
+grounding:
+  - principle: "A name mapped to null in rename-map.yaml was removed with no successor; the old-name check still reports it."
+    source: "origin/main:core/components/memory/standards/rules/rename-map.yaml, header lines 1-3, plus the base entries build-knowledge: null and review-knowledge: null (ADR 059, #920)"
+  - principle: "/refactor-work is dropped; refactor and refactor-code map to null; the Next-line entry, the position list and the play-patterns evidence are updated; the five skills are deleted in the same change."
+    source: "docs/adr/071-the-refactor-work-play-is-dropped-refactoring-is-the-tidy-step-of-build-work-and-fix-work.md on origin/main (Affects, Decision 1, decision on the five skills)"
+  - principle: "Memory changes get Layer 1 integrity (structure, references, ids) and Layer 2 grounding from committed sources, never the branch's own text."
+    source: "review shelf copy knowledge/review/memory.md (seeded:#443)"
+checks:
+  rename_map_valid_yaml: "pass. Parses; no duplicate keys; plays 60, loops 2, skills 43, agents 2."
+  rename_map_null_convention: "pass. refactor, refactor-work, refactor-code and the skill old names map to null, as the header and ADR 059 entries do. No non-null target names a missing play, loop or skill. No old skill name still exists as a skill folder."
+  next_map: "pass. The yaml block parses (30 entries). No key or command names refactor-work. The only key that is not a play folder is loop-product-spec, a loop, unchanged from base."
+  naming_example: "pass. find-model-gaps exists as core/components/skills/find-model-gaps; the verb find is in the skill verbs list. scan-test-surface (the old example) is deleted by this PR, so replacing it was needed."
+  pipeline_position: "pass. /refactor-work removed from the both list; no other reference in memory/standards."
+  generic_memory: "pass. No client, organisation or person names in the five changed rule files or the glossary row."
+  glossary: "pass. Blast radius row now says derive-blast-radius was deleted with /refactor-work (ADR 071); the skill folder is in the PR's deleted paths."
+findings:
+  - id: M1
+    severity: P4
+    file: core/components/memory/standards/rules/rename-map.yaml
+    principle: "ADR 071 lists the rename-map edits it expects (refactor and refactor-code to null). The PR also adds refactor-work: null and null entries for five skills and four old skill names. They follow the null convention and are consistent with deleting the five skills, but the ADR does not list them."
+    source: "docs/adr/071-... Affects field on origin/main; rename-map.yaml header (ADR 059 convention)"
+    note: "Informational: the extra nulls are correct and needed for the old-name check; the ADR's Affects list is just incomplete."
+  - id: M2
+    severity: P4
+    file: core/components/memory/standards/rules/rename-map.yaml
+    principle: "Comment placement: the 'Removed with no successor (ADR 059, #920)' block now has the ADR 071 line and refactor-work: null inserted between it and build-knowledge/review-knowledge, so the ADR 059 comment no longer sits directly over the ADR 059 entries."
+    source: "origin/main version of rename-map.yaml (comment sat directly above build-knowledge: null)"
+  - id: M3
+    severity: P4
+    file: core/components/memory/standards/rules/play-patterns.md
+    principle: "A pattern's Evidence should point to something a reader can open. It now cites a deleted play and says git keeps it. ADR 071 names these lines for change, so this is sanctioned; the body text still says the refactor play established the pattern and the per-commit gate is enforced as a constraint, with no live play holding that constraint."
+    source: "origin/main version of play-patterns.md lines 14-26; ADR 071 Affects (play-patterns.md lines 24-26)"
+  - id: M4
+    severity: P4
+    file: core/components/memory/standards/rules/naming.md
+    principle: "The example rule is that a verb which already says where its input comes from is not repeated. The old example (scan test surface, not scan test surface from code) fit it. 'find' does not say the input is a model, so find-model-gaps vs find-model-gaps-in-model illustrates the rule less well; the skill is real."
+    source: "origin/main version of naming.md skills paragraph"
+summary: {P1: 0, P2: 0, P3: 0, P4: 4, grounding_unavailable: 0}

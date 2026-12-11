@@ -38,10 +38,10 @@ Roughly 100 skills are authored in `core/components/skills/`, each with `user-in
 | **Repository / project operations** | `assess-changes`, `assess-pr`, `commit-files`, `cut-branch`, `open-pr`, `merge-pr`, `platform-adapter`, `track-issue`, `find-matching-issues`, `author-plan-file`, `remove-plan` |
 | **ProductOS model & KB** | `author-decision`, `author-business-intent`, `author-intent-page`, `remove-model-part`, `author-domains`, `author-product-ontology`, `enrich-capability-ice`, `find-model-gaps`, `link-model-gaps`, `author-quality-lens`, `author-ux-lens`, `author-agentic-lens`, `author-architecture-lens`, `author-marketing-lens`, `author-run-lens`, `author-measure-lens`, `author-acceptance-scenarios`, `find-work-placement`, `find-architecture-learnings`, `propose-kb-node`, `walk-prototype`, `find-answers-in-sources`, `author-knowledge-page`, `propose-answers`, `author-knowledge-brief`, `judge-loop-result` |
 | **Specification / design drafting** | `author-technical-approach`, `author-lld`, `author-implementation-plan`, `draft-epic-expectation`, `author-verification-scenarios`, `author-build-plan`, `author-play-ice` |
-| **Defect resolution** | `author-rca`, `author-fix-design`, `author-regression-test` |
+| **Defect resolution** | `author-defect-analysis` (the stale `author-rca` and `author-fix-design` remain) |
 | **Architecture & quality derivation** | `derive-quality-profile-from-epics`, `enrich-quality-profile` |
 | **Product capability planning & research** | `generate-intent-epics`, `validate-intent-epics`, `research-domain-context` |
-| **Testing & verification** | `scan-test-surface`, `derive-blast-radius`, `author-baseline-tests`, `scan-test-harness`, `check-generated-tests`, `author-steelman-evals`, `author-encrypted-evals`, `author-validation-checks`, `judge-validation-results`, `check-quality`, `check-pr-quality` |
+| **Testing & verification** | `author-baseline-tests`, `author-steelman-evals`, `author-encrypted-evals`, `author-validation-checks`, `judge-validation-results`, `check-quality`, `check-pr-quality` |
 | **Environments / delivery** | `deploy-local-environment`, `deploy-cloud-environment` |
 | **Framework & knowledge** | `author-learnings` |
 
@@ -140,7 +140,7 @@ Forking a skill would:
 Skills are named `<verb>-<object>`, with the verb from the skill verbs — each with one meaning:
 `author`, `infer`, `derive`, `scan`, `check`, `judge`, `assess`, `find`, `link`, `enrich`, `propose`,
 `research`, `rank`, `recommend`, `collect`, `walk`, `deploy`, `track`, `remove`, and the git verbs `commit`,
-`open`, `merge`, `cut`. Examples: `author-slice`, `scan-test-surface`, `check-quality`, `find-model-gaps`.
+`open`, `merge`, `cut`. Examples: `author-slice`, `check-quality`, `find-model-gaps`.
 No name is, or starts with, a Claude Code or Codex built-in command.
 
 The full rules: `core/components/memory/standards/rules/naming.md` and the harness standard

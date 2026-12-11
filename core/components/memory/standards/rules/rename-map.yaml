@@ -19,9 +19,11 @@ plays:
   deploy: release-increment
   learn: learn-outcomes
   review-change: validate-work
-  refactor: refactor-work
+  refactor: null   # dropped by ADR 071 (#1078)
   # Removed with no successor (ADR 059, #920): the knowledge step is a step of the loop, not a play.
   # `null` keeps the old name caught by the old-name check; the install has no new name to lay.
+  # Removed with no successor (ADR 071, #1078): refactoring is the tidy step of /build-work and /fix-work.
+  refactor-work: null
   build-knowledge: null
   review-knowledge: null
   adr: design-adr
@@ -53,7 +55,7 @@ plays:
   shape-agentic-lens: design-agentic
   build-epic: build-work
   fix-bug: fix-work
-  refactor-code: refactor-work
+  refactor-code: null   # dropped by ADR 071 (#1078)
   create-play: build-play
   edit-play: fix-play
   create-loop: build-loop
@@ -72,6 +74,12 @@ loops:
   discovery: loop-product-spec
   complete-discovery: loop-product-spec
 skills:
+  # Removed with no successor (ADR 071, #1078): their last caller, /refactor-work, was dropped.
+  derive-blast-radius: null
+  scan-test-harness: null
+  scan-test-surface: null
+  check-generated-tests: null
+  author-regression-test: null
   analyze-changes: assess-changes
   analyze-pr: assess-pr
   answer-from-source: find-answers-in-sources
@@ -81,10 +89,10 @@ skills:
   author-vision-seed: author-domains
   build-product-ontology: author-product-ontology
   close-model-gaps: link-model-gaps
-  compute-blast-radius: derive-blast-radius
+  compute-blast-radius: null   # dropped by ADR 071 (#1078)
   create-commit: commit-files
   deploy-to-cloud-env: deploy-cloud-environment
-  detect-test-harness: scan-test-harness
+  detect-test-harness: null   # dropped by ADR 071 (#1078)
   draft-fix-design: author-fix-design
   draft-implementation-plan: author-implementation-plan
   draft-knowledge-page: author-knowledge-page
@@ -96,13 +104,13 @@ skills:
   kb-search: find-architecture-learnings
   manage-issue: track-issue
   manage-plan: author-plan-file
-  map-test-surface: scan-test-surface
+  map-test-surface: null   # dropped by ADR 071 (#1078)
   plan-validation-checks: author-validation-checks
   quality-check: check-quality
   quality-check-scoped: check-pr-quality
   refine-quality-profile: enrich-quality-profile
   resolve-issues: find-matching-issues
-  run-generated-tests-isolated: check-generated-tests
+  run-generated-tests-isolated: null   # dropped by ADR 071 (#1078)
   run-quality-gates: check-quality-gates
   search-kb: find-work-placement
   setup-branch: cut-branch

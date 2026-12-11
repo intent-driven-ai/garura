@@ -1,0 +1,55 @@
+category: harness
+base: origin/main
+grounding:
+  - principle: "ADR 071 Decision 1 and 4: delete the play, its ICE, scripts, stop condition and the five skills; remove the gate switch, Next-line entry, position-list entry; map refactor and refactor-code to null; remove play rows and lines from docs/components/plays.md and the reference-implementation page; give play-patterns another source or a dropped note."
+    source: "origin/main:docs/adr/071-the-refactor-work-play-is-dropped-refactoring-is-the-tidy-step-of-build-work-and-fix-work.md"
+  - principle: "ADR 059: a removed name maps to null so the old-name check still reports it and the install lays nothing for it."
+    source: "origin/main:core/components/memory/standards/rules/rename-map.yaml (ADR 059 comment, build-knowledge/review-knowledge: null)"
+  - principle: "ADR 051 and CLAUDE.md Play Pipeline Rules: a play whose job is gone is deleted with an ADR, not rebuilt."
+    source: "origin/main:CLAUDE.md; origin/main:docs/adr/051-the-next-play-is-dropped-the-plan-is-the-work-list.md"
+conformance_summary:
+  matches_adr_071: "Play folder (SKILL.md, ice.md, 6 scripts, stop-condition) and the five skills are deleted. Gate switch, Next-line entry, position-list entry, glossary, agents.md, skills.md, reference-implementation lines and rename-map null entries are done. No live play, loop, agent, skill, tool or installer file names the deleted parts (git grep over core, docs, .claude). install.py retire_stale removes manifest-listed leftovers and retire_renamed ignores null targets, so the install lays nothing and still retires stale copies. test_install.py not run (pytest not installed)."
+  lint: "lint-components --layout source: 36 errors, 1 warning, all in files outside changed_paths (build-loop, build-play, fix-loop, fix-play, install-garura, uninstall-garura, list-issues, check-quality, find-matching-issues, merge-pr, open-pr, propose-kb-node): there before. 0 violations in changed_paths."
+  old_name_check: "check_old_names.py reports ok:false (87 hits, there before). The hits this change adds are listed in F-2 and F-3."
+findings:
+  - id: F-1
+    severity: P2
+    file: docs/components/plays.md
+    line: 360
+    principle: "ADR 071 Decision 4 and its Affects list: the rows and lines naming the play leave docs/components/plays.md (line 360). The row | `refactor` | Behavior-preserving improvement of a named code target | is still there, and the file is not in the diff."
+    source: "origin/main:docs/adr/071-... (Decision 4, Affects)"
+    note: "The row uses the old command name `refactor` (a stale table), but it still describes the dropped play."
+  - id: F-2
+    severity: P3
+    file: core/grounding/glossary.md
+    line: 108
+    principle: "ADR 059 / rename-map null: a removed name stays caught by the old-name check. The new text names `derive-blast-radius` and /refactor-work, so the check reports 4 new hits here."
+    source: "origin/main:core/components/memory/standards/rules/rename-map.yaml (header: a name mapped to null is still reported)"
+    note: "The same applies to core/components/memory/standards/rules/play-patterns.md (2 hits, the evidence line names /refactor-work). ADR 071 Decision 4 allows a note that the play was dropped, but the old-name check cannot tell a note from a live use, so the repo's own check stays red on these lines. Reword to say 'the refactor play' or add the files to the check's allowlist."
+  - id: F-3
+    severity: P3
+    file: core/components/skills/author-fix-design/SKILL.md
+    line: 53
+    principle: "ADR 071 Decision 4: author-regression-test is deleted; nothing should still name it. ADR 071 notes that stale author-fix-design and author-rca still mention it, but does not ask for them to be left, and the null map entry now makes the old-name check report both (author-rca/SKILL.md line 92 too)."
+    source: "origin/main:docs/adr/071-... (For the Person Who Accepts This, first section); origin/main:core/components/memory/standards/rules/rename-map.yaml header"
+    note: "Both skills are stale, not live, so nothing runs a dangling call. Either edit the two lines or accept the two reported hits."
+  - id: F-4
+    severity: P4
+    file: core/components/memory/standards/rules/rename-map.yaml
+    line: 22
+    principle: "ADR 071 Decision 4 names `refactor` and `refactor-code` as the null entries. The change also adds `refactor-work: null`, five skill nulls and four re-pointed skill old names (compute-blast-radius, detect-test-harness, map-test-surface, run-generated-tests-isolated) to null. This is needed (a chain that ended in a deleted name would dangle), so it conforms. The only flaw: refactor-work: null sits under the ADR 059 comment block, and the ADR 071 comment is wedged between the ADR 059 comment and its own entries."
+    source: "origin/main:docs/adr/071-... Decision 4; origin/main rename-map.yaml lines 22-25"
+  - id: F-5
+    severity: P4
+    file: docs/philosophy/garura-reference-implementation.md
+    line: 289
+    principle: "ADR 071 Affects lists only lines 108, 222, 223, 226, 229, 382, 396, 400. The page still says /build-work's agent calls scan-test-harness, a skill ADR 071 says /build-work was rebuilt without (#1074). The edit adds '(since deleted, ADR 071)' and leaves a description that was already false."
+    source: "origin/main:docs/adr/071-... (five stale skills section: '/build-work was rebuilt in #1074 without scan-test-harness')"
+  - id: F-6
+    severity: P4
+    file: .garura/core/config.yaml
+    line: 209
+    principle: "The installed copy still holds the gate switch refactor-work: off. CLAUDE.md: .garura is the installed copy, never changed by hand; the next install-garura run lays the source config. Not a finding against the PR; recorded so it is not mistaken for a live use."
+    source: "origin/main:CLAUDE.md, Source of Truth"
+counts: {P1: 0, P2: 1, P3: 2, P4: 3}
+p1: none

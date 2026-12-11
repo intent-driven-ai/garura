@@ -154,9 +154,7 @@ Each agent owns a set of skills. Agents invoke skills via the **Skill tool** pro
 | `enrich-quality-profile` | Refine the quality profile against architectural reality, with a delta_log per adjustment |
 | `author-rca` | fix-work — trace symptom to specific root cause; writes rca.yaml (+ resolution-trace.yaml when `ltm_context` is provided) |
 | `author-fix-design` | fix-work — design the fix with at least one alternative considered; writes design.yaml |
-| `author-regression-test` | fix-work — author a failing YAML eval-spec regression test, verified red before returning |
 | `author-build-plan` | implement — break one ready epic into the test-first build plan (stories/tasks/tests/docs as a grounded DAG) |
-| `scan-test-harness` | implement — capture the project's runnable test/lint/build commands for the harness file |
 
 If no matching skill exists for an artifact the agent is asked to produce, it returns a structured failure requesting skill creation — it never authors artifacts inline.
 
@@ -244,8 +242,6 @@ change-reviewer has no skill pool — it categorizes the diff and design-grounds
 
 | Skill | Purpose |
 |-------|---------|
-| `scan-test-surface` | Phase 1B — inventory existing tests; writes test-surface.yaml |
-| `derive-blast-radius` | Phase 2B — given change surface + dependency graph, compute affected and at-risk tests; writes blast-radius.yaml |
 | `author-baseline-tests` | Phase 2C — specify tests for coverage gaps that capture CURRENT behavior; writes baseline-tests.yaml |
 | `author-verification-scenarios` | Phase 3 — author three-tier scenarios (baseline, new, regression); writes scenarios.yaml |
 

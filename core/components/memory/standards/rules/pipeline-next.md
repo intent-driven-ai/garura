@@ -65,9 +65,8 @@ next:
   validate-uat:         { command: release-increment,         why: "deploy the delivered epic to a cloud environment" }
   release-increment:         { command: null,           why: "increment deployed — the plan shows what comes next" }
 
-  # Defect and refactor lanes (ADR 023); /learn-outcomes is the Learn loop
+  # Defect lane (ADR 023; refactoring is the tidy step of /build-work and /fix-work, ADR 071); /learn-outcomes is the Learn loop
   fix-work:        { command: null,           why: "defect resolved — the plan shows what comes next" }
-  refactor-work:       { command: null,           why: "refactor landed — the plan shows what comes next" }
   learn-outcomes:          { command: null,           why: "model updated from outcomes — the plan shows what comes next" }
 
   # Navigation

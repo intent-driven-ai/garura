@@ -221,7 +221,6 @@ gates:
     validate-slice: off
     fix-work: off
     build-work: on              # the design stop: the technical lead confirms the design (#1074)
-    refactor-work: off
   conditional:
     streak: 3                                # clean approvals a shape needs to earn auto
     # each issue keeps its own gate history; {issue} is the run's issue, filled by gate_eval.py

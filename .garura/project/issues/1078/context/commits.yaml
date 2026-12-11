@@ -1,0 +1,47 @@
+commits:
+  - sha: 274a7f13
+    message: "refactor(plays): delete the /refactor-work play, per ADR 071 (#1078)"
+    files:
+      - core/components/plays/refactor-work/SKILL.md
+      - core/components/plays/refactor-work/reference/ice.md
+      - core/components/plays/refactor-work/scripts/check_behavior_preserved.py
+      - core/components/plays/refactor-work/scripts/check_model_untouched.py
+      - core/components/plays/refactor-work/scripts/check_refactor_scope.py
+      - core/components/plays/refactor-work/scripts/check_stop_condition.py
+      - core/components/plays/refactor-work/scripts/preflight.py
+      - core/components/plays/refactor-work/scripts/session_stamp.py
+      - core/components/plays/refactor-work/stop-condition.yaml
+    branch: feature/1078-delete-refactor-work
+  - sha: c5ef00dd
+    message: "refactor(skills): delete the five skills that lost their last caller, per ADR 071 (#1078)"
+    files:
+      - core/components/skills/author-regression-test/SKILL.md
+      - core/components/skills/check-generated-tests/SKILL.md
+      - core/components/skills/derive-blast-radius/SKILL.md
+      - core/components/skills/scan-test-harness/SKILL.md
+      - core/components/skills/scan-test-surface/SKILL.md
+    branch: feature/1078-delete-refactor-work
+  - sha: 57ace76e
+    message: "chore(rules): remove /refactor-work from the gates, Next map, position list and rename map (#1078)"
+    files:
+      - core/config.yaml
+      - core/components/memory/standards/rules/pipeline-next.md
+      - core/components/memory/standards/rules/pipeline-position.md
+      - core/components/memory/standards/rules/play-patterns.md
+      - core/components/memory/standards/rules/rename-map.yaml
+      - core/components/memory/standards/rules/naming.md
+      - core/grounding/glossary.md
+    branch: feature/1078-delete-refactor-work
+  - sha: 15a4372b
+    message: "docs(components): drop /refactor-work and its skills from the component docs (#1078)"
+    files:
+      - docs/components/agents.md
+      - docs/components/skills.md
+      - docs/philosophy/garura-reference-implementation.md
+    branch: feature/1078-delete-refactor-work
+excluded_files:
+  []
+leftover_count: 0
+tree_clean: true
+pushed: false
+run_state_committed: true

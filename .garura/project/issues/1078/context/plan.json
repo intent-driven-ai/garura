@@ -2,7 +2,7 @@
   "issue": "1078",
   "plan_id": null,
   "plan_branch": null,
-  "issue_branch": "feature/1078-drop-refactor-work",
+  "issue_branch": "feature/1078-delete-refactor-work",
   "closed_plan": null,
   "source": {
     "ref": "origin/main",

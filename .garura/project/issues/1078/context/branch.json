@@ -1,8 +1,8 @@
 {
-  "branch_name": "feature/1078-drop-refactor-work",
-  "base_sha": "fc5ca97f9791e6cd40605589a1ced0c10d1bc734",
+  "branch_name": "feature/1078-delete-refactor-work",
+  "base_sha": "4e5347e4a94630efa4383c4c2ae2776e18196dff",
   "on_default_branch": false,
-  "worktree_path": "../garura-feature-1078-drop-refactor-work",
+  "worktree_path": "../garura-feature-1078-delete-refactor-work",
   "plan_branch": null,
   "plan_branch_created": false,
   "stale_plan_branch": null
