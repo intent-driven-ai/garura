@@ -1,0 +1,92 @@
+# Work categories present in PR #1083 (issue #1082). Derived from the diff content, treatment from the playbook copies in
+# .garura/project/issues/1082/context/memory/knowledge/review/.
+categories:
+  - name: harness
+    design_bearing: true
+    playbook: review/harness
+    evidence:
+      - core/components/plays/design-architecture/SKILL.md
+      - core/components/plays/design-architecture/reference/ice.md
+      - core/components/plays/design-architecture/stop-condition.yaml
+      - core/components/plays/design-surface/SKILL.md
+      - core/components/plays/design-surface/reference/ice.md
+      - core/components/plays/design-surface/stop-condition.yaml
+      - core/components/agents/tech-designer.md
+      - core/components/skills/author-project-architecture/SKILL.md
+      - core/components/skills/author-project-surfaces/SKILL.md
+    treatment:
+      layers: [1, 2]
+      linters:
+        - name: lint-components (source layout)
+          command: node .garura/core/tools/lint-components/index.js --layout source --target core/components
+        - name: lint-play (design-architecture)
+          command: python3 .garura/core/tools/lint-play/lint_play.py core/components/plays/design-architecture/SKILL.md --next-map .garura/project/issues/1082/context/templates/standards/rules/pipeline-next.md
+        - name: lint-play (design-surface)
+          command: python3 .garura/core/tools/lint-play/lint_play.py core/components/plays/design-surface/SKILL.md --next-map .garura/project/issues/1082/context/templates/standards/rules/pipeline-next.md
+      runnable_checks:
+        - "Only violations in changed paths are findings; count the rest as 'there before'. Record 'not installed' or 'did not run: <first error line>' for a missing or crashing tool."
+        - "ICE-source rule applies (repo holds plays' source): an intent change in a SKILL.md must trace to its reference/ice.md."
+      design_grounding: "from committed sources only (base ref, docs/philosophy, docs/adr, standards, glossary); never the branch's new prose"
+  - name: memory
+    design_bearing: true
+    playbook: review/memory
+    evidence:
+      - core/components/memory/standards/rules/pipeline-next.md
+      - core/components/memory/standards/rules/pipeline-position.md
+    treatment:
+      layers: [1, 2]
+      linters:
+        - name: none installed (known gap)
+          command: null
+      runnable_checks:
+        - "Done by hand, each cited: structure follows the template; cross-references and [[...]] links resolve to real files; id matches path; shelf index lists the file; entry does not duplicate or contradict existing knowledge."
+        - "pipeline-next.md is the Next-line map: confirm the design-architecture and design-surface rows agree with the plays' declared Next lines (lint_play --next-map covers this)."
+      design_grounding: "from knowledge/_DESIGN.md, _index.md, _TEMPLATE.md and the relevant standards on the base ref"
+  - name: executable-code
+    design_bearing: false
+    playbook: review/code
+    evidence:
+      - "core/components/plays/design-architecture/scripts/*.py (check_*, classify_change, design_common, distill_gate_policy, gate_eval, grounding_gate, lint_grounding, model_names, persist_arch, record_confirmation, scoped_write_guard, validate_arch, write_version)"
+      - "core/components/plays/design-surface/scripts/*.py (the same set, plus persist_ux, render_wireframes, validate_ux)"
+    treatment:
+      layers: [1]
+      linters:
+        - name: language linter (ruff, if the repo commits one) plus check-pr-quality with pr.md taxonomy (SEC-, CODE-, ARCH-, BE-, PERF-, DATA-)
+          command: "ruff check core/components/plays/design-architecture/scripts core/components/plays/design-surface/scripts"
+      runnable_checks:
+        - "Scripts that write files or run git (scoped_write_guard, persist_*, write_version, record_confirmation): review data-safety and idempotency by hand."
+        - "The two plays' shared scripts are meant to be byte-identical copies; diff the shared files across the two folders."
+      design_grounding: "none; the standard is industry best practice plus the pr.md taxonomy"
+  - name: tests
+    design_bearing: false
+    playbook: review/tests
+    evidence:
+      - core/components/plays/design-architecture/scripts/test_design_plays.py
+      - core/components/plays/design-surface/scripts/test_design_plays.py
+      - "core/components/plays/design-*/scripts/fixtures/** (test fixtures, gathered.json, proposal-v*.yaml, requirements.txt, docker-compose.yml, package.json)"
+    treatment:
+      layers: [1]
+      linters:
+        - name: check-pr-quality TEST-* rows (no skipped tests, no assertion-free tests)
+          command: null
+      runnable_checks:
+        - command: python3 -m unittest discover -s core/components/plays/design-architecture/scripts -p "test_*.py"
+          note: "run it; a red suite is a blocker"
+        - command: python3 -m unittest discover -s core/components/plays/design-surface/scripts -p "test_*.py"
+          note: "run it; a red suite is a blocker"
+      design_grounding: "none"
+  - name: run-records-and-specs
+    design_bearing: false
+    playbook: null
+    playbook_note: "playbook missing: no review/ playbook covers an issue's short-term-memory run records (context JSON/YAML, PR body, self-review) or its run-layout spec. Follow-up: add a playbook."
+    evidence:
+      - .garura/project/issues/1082/context/*.json|yaml|md|txt (analysis, args, branch, commits, issue, plan, porcelain, pr, pr-body, resolved-rules, self-review, target, work-description)
+      - .garura/project/issues/1082/specs/run-layout.md
+    treatment:
+      layers: [1]
+      linters:
+        - name: none (no linter for this kind)
+          command: null
+      runnable_checks:
+        - "By hand: structured files parse (JSON/YAML); no secrets, home paths or account names in them; run-layout.md agrees with what the scripts implement (cross-check names and file layout against the plays' scripts)."
+      design_grounding: "none; records are evidence, not design. run-layout.md is the branch's own spec, so it must not serve as grounding for the harness category."

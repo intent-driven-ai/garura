@@ -1,0 +1,43 @@
+meta:
+  generated_at: '2026-12-11T18:09:28Z'
+  diff_path: '.garura/project/issues/1082/review/pr.diff'
+  taxonomy_path: '.garura/project/issues/1082/context/memory/standards/rules/pr.md'
+  changed_paths_count: 80
+  scan_coverage: 1.0000
+  standards_relevant: 0
+  catchall:
+    CODE-20: 66
+findings:
+  - standard_id: 'HAND'
+    severity: P3
+    file: 'core/components/plays/design-{architecture,surface}/scripts/write_version.py'
+    line: 232
+    evidence: "--folder is used as given and is not checked to sit under the kind's folder, so a wrong --folder writes versions to an arbitrary path"
+    basis: 'data-safety (hand review; no taxonomy rule)'
+    artifact_type: 'runtime-code'
+  - standard_id: 'HAND'
+    severity: P4
+    file: 'core/components/plays/design-{architecture,surface}/scripts/write_version.py'
+    line: 260
+    evidence: "current.yaml is written in place with open(...,'w'), not by temp file and rename, so a crash can leave it half-written"
+    basis: 'data-safety (hand review)'
+    artifact_type: 'runtime-code'
+  - standard_id: 'HAND'
+    severity: P4
+    file: 'core/components/plays/design-{architecture,surface}/scripts/session_stamp.py'
+    line: 49
+    evidence: "bare 'except Exception' returns None / default marker (also line 93) and hides real read errors"
+    basis: 'error handling (hand review)'
+    artifact_type: 'runtime-code'
+  - standard_id: 'HAND'
+    severity: P4
+    file: 'core/components/plays/design-{architecture,surface}/scripts/design_common.py'
+    line: 497
+    evidence: "single-letter name 'l' in tuple unpack (E741 ambiguous name; also line 498)"
+    basis: 'style, flake8 E741 (hand review)'
+    artifact_type: 'runtime-code'
+counts:
+  P1: 0
+  P2: 0
+  P3: 1
+  P4: 3
