@@ -1,0 +1,8 @@
+{"issues": [
+  {"number": 41, "state": "open",
+   "title": "Guest total is wrong when the same discount code is entered twice",
+   "body": "When a guest enters the same discount code twice at checkout, the total is reduced twice. The guest pays less than the right price because the code is applied again each time it is entered.\n\nSeen on the shop's checkout page."},
+  {"number": 42, "state": "closed", "title": "Old defect", "body": "Fixed long ago."},
+  {"number": 43, "state": "open", "title": "Split a bill between two cards",
+   "body": "The checkout should let a guest split the bill between two cards."}
+]}
