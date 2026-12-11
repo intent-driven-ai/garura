@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "changed": [
+    ".garura/project/issues/_adr/20261211-170240/adr-check.json",
+    ".garura/project/issues/_adr/20261211-170240/adr-context.yaml",
+    ".garura/project/issues/_adr/20261211-170240/adr-draft.md",
+    ".garura/project/issues/_adr/20261211-170240/adr-manifest.json",
+    ".garura/project/issues/_adr/20261211-170240/brief.md",
+    ".garura/project/issues/_adr/20261211-170240/context/memory/manifest.json",
+    ".garura/project/issues/_adr/20261211-170240/context/memory/standards/schemas/product-os/ontology.md",
+    ".garura/project/issues/_adr/20261211-170240/context/templates/manifest-record-decision.json",
+    ".garura/project/issues/_adr/20261211-170240/context/templates/standards/templates/adr.md",
+    ".garura/project/issues/_adr/20261211-170240/decision.yaml",
+    ".garura/project/issues/_adr/20261211-170240/hashes-before.json",
+    ".garura/project/issues/_adr/20261211-170240/porcelain-after.txt",
+    "docs/adr/071-the-refactor-work-play-is-dropped-refactoring-is-the-tidy-step-of-build-work-and-fix-work.md",
+    "docs/adr/_index.md"
+  ],
+  "violations": [],
+  "allowed": [
+    "docs/adr/071-the-refactor-work-play-is-dropped-refactoring-is-the-tidy-step-of-build-work-and-fix-work.md",
+    "docs/adr/_index.md",
+    ".garura/project/issues/*"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "draft": ".garura/project/issues/_adr/20261211-170240/adr-draft.md",
+  "number": "071",
+  "lint": {"exit": 0, "valid": true, "problems": []},
+  "guard": {"exit": 0, "declared": "none", "touches_an_intent": [], "verdict": "no person's business intent changes"},
+  "declared_check_matches_guard": true,
+  "retries": 0
+}

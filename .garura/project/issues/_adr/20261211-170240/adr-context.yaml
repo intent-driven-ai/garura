@@ -1,0 +1,186 @@
+# Context gathered by adr-keeper for the /design-adr draft (#1078)
+shape: markdown
+number: "071"
+adr_dir: docs/adr
+level: framework
+status: proposed
+decided_in: "#1078 (drop the /refactor-work play), the session of 2026-12-11"
+template_path: .garura/project/issues/_adr/20261211-170240/context/templates/standards/templates/adr.md
+memory_copies:
+  ontology: .garura/project/issues/_adr/20261211-170240/context/memory/standards/schemas/product-os/ontology.md
+
+supersedes: []
+amends: []
+
+overlap_review:
+  tool_candidates: ["051"]
+  judged:
+    - adr: "051"
+      verdict: not affected
+      why: >-
+        ADR 051 dropped /next. This ADR follows its pattern (a play whose job is gone is deleted
+        with an ADR, and its Next-line entry goes), but changes nothing ADR 051 decided.
+    - adr: "023"
+      verdict: not affected
+      why: >-
+        ADR 023 (three execution trinities: epics, defects, amendments) supersedes the old taxonomy
+        with "/fix and /refactor as loose anytime commands", and its alternatives table rejects
+        "point commands (fix, enhance, refactor) as free-floating tools". Its decision gives
+        refactoring no lane of its own, so dropping the refactor play changes no part of it. The
+        words "defect and refactor lanes (ADR 023)" are in pipeline-next.md line 68 and
+        docs/philosophy/garura-reference-implementation.md line 108, not in ADR 023's decision.
+    - adr: "053"
+      verdict: not affected
+      why: >-
+        ADR 053 §4 lists the stale plays kept for a rebuild (#855): the seven lens plays,
+        /build-epic, /validate-epic, /release-epic, /release-increment and /learn-outcomes. The
+        refactor play is not in that list, so §4 does not change.
+    - adr: "049"
+      verdict: not affected
+      why: Already superseded by ADR 069; it names no refactor play.
+    - adr: "057"
+      verdict: not affected
+      why: Already superseded by ADR 069; it names the stale /build-epic, not the refactor play.
+    - adr: "066"
+      verdict: not affected
+      why: >-
+        §1 gives the Builder role the verbs build, fix and refactor. The verb stays; only the one
+        play that used it goes. A later play may use it again.
+    - adr: "046"
+      verdict: not affected
+      why: Its verb lists (§4) are already superseded by ADR 066.
+    - adr: "059"
+      verdict: not affected
+      why: >-
+        Line 69 names the old play name /refactor only as one of the old names in a Phoenix memory
+        copy; its decision is about the knowledge step. It is the model for mapping a removed name
+        to null in rename-map.yaml.
+
+affects:
+  - path: core/components/plays/refactor-work/
+    change: deleted in its own change under #1078, after this ADR is accepted and merged (SKILL.md, reference/ice.md, scripts/, stop-condition.yaml)
+  - path: core/config.yaml
+    change: 'line 224, the gate switch "refactor-work: off" under gates.plays, goes'
+  - path: core/components/memory/standards/rules/pipeline-next.md
+    change: line 70, the Next-line entry for refactor-work, goes; line 68's heading "Defect and refactor lanes (ADR 023)" becomes the defect lane only
+  - path: core/components/memory/standards/rules/pipeline-position.md
+    change: line 12, /refactor-work leaves the list of plays with position both
+  - path: core/components/memory/standards/rules/rename-map.yaml
+    change: lines 22 and 56 map refactor and refactor-code to refactor-work; both map to null (removed with no successor, as ADR 059 did), so the old-name check still reports them and the install lays nothing
+  - path: core/components/memory/standards/rules/play-patterns.md
+    change: lines 24-26 cite refactor-work's SKILL.md and ICE as the evidence for the one-commit-at-a-time pattern; the evidence line points to a play that is gone and needs another source or a note that the play was dropped
+  - path: core/components/skills/derive-blast-radius/SKILL.md
+    change: stale_note (line 8) waits for the rebuild of /refactor-work's test skills, which will not come
+  - path: core/components/skills/scan-test-harness/SKILL.md
+    change: stale_note (line 8) waits for the rebuild of /refactor-work and /build-work; neither will call it
+  - path: core/components/skills/scan-test-surface/SKILL.md
+    change: stale_note (line 8) waits for the rebuild of /refactor-work
+  - path: core/components/skills/check-generated-tests/SKILL.md
+    change: stale_note (line 8) waits for the rebuild of /refactor-work
+  - path: core/components/skills/author-regression-test/SKILL.md
+    change: stale since #1076; /refactor-work (SKILL.md lines 50 and 146) is the last play that names it
+  - path: docs/components/plays.md
+    change: line 360, the row for refactor, goes
+  - path: docs/philosophy/garura-reference-implementation.md
+    change: line 108 ("/fix-work and /refactor-work, the defect and refactor lanes"), and "refactor" in the agent tables at lines 222, 223, 226, 229, 382, 396 and 400
+  - path: core/components/agents/tech-designer.md, core/components/agents/quality-auditor.md, core/components/agents/code-builder.md
+    change: none — no agent file names refactor-work; tech-designer and quality-auditor were its agents and keep their other plays
+not_affected_checked:
+  - core/components/plays/build-work/ — Step 9 "Tidy" (lines 309-321) stays as it is
+  - core/components/plays/fix-work/ — Step 7 "Tidy" (lines 247-260) and F9, F10 stay as they are
+  - core/components/memory/standards/rules/naming.md line 40 and naming.yaml lines 9 and 21 — the verb refactor stays in the Builder role
+  - core/components/agents/project-orchestrator.md lines 280-320 and repo-orchestrator.md line 265 — "refactor" there is an issue type and a commit type, not the play
+  - core/grounding/glossary.md — does not name the play
+  - .garura/core/config.yaml — the installed copy; changed only by an install
+
+ice_impact: >-
+  The ICE of /refactor-work (core/components/plays/refactor-work/reference/ice.md, constraints
+  C1-C7 and on, failure conditions F1-F8 and on) goes with the play. No other play's goal, limit,
+  failure condition or scenario changes: /build-work's Step 9 Tidy and /fix-work's Step 7 Tidy,
+  with the checks that every test still passes after the tidy, stay as they are. In the product
+  model, no ICE changes: BI-3's capabilities build-work-test-first and fix-defects-test-first
+  already hold refactoring as that tidy step, and the ontology (read at Phoenix fingerprint
+  sha256:6e33e427...) gives a play no node, so dropping one changes no Capability or Feature ICE.
+
+business_intent_check: none
+business_intent_check_why: >-
+  No business intent changes. BI-3 (.garura/product/product-os/intents/bi-3.md) asks for building
+  and fixing code test first, each "then tidy it" (lines 32 and 38), and asks for no standalone
+  refactor play. No page in .garura/product/product-os/intents/ names refactor-work or
+  refactor-code. The Business Intent kind does not change.
+
+related: ["ADR 051", "ADR 053", "ADR 023", "ADR 066", "ADR 059", "#1078", "#1074", "#1076", "#855"]
+
+evidence_for_context:
+  - .garura/product/product-os/software-delivery-planning/build-work-test-first/capability.md line 9 — "then you refactor if needed" as the tidy step; line 33 — "The old play that tidies code, /refactor-code, is stale."
+  - .garura/product/product-os/software-delivery-planning/fix-defects-test-first/capability.md line 10 — the tidy step of the fix
+  - core/components/plays/refactor-work/SKILL.md line 7 — stale: true, "waits for a rebuild on test skills that are not stale (#855)"; lines 50 and 146 — it calls author-regression-test
+  - core/components/skills/author-regression-test/SKILL.md lines 8-9 — stale, "replaced in /fix-work by author-defect-analysis and author-failing-tests defect mode (#1076)"
+  - CLAUDE.md, Play Pipeline Rules — "A play that served only a flow that is gone is dropped, with an ADR (ADR 051, /next)."
+
+for_the_accepter:
+  - point: Five stale skills lose the last play that would ever call them
+    what_and_where: >-
+      core/components/skills/derive-blast-radius/, scan-test-harness/, scan-test-surface/ and
+      check-generated-tests/ (each SKILL.md, line 8), and core/components/skills/author-regression-test/
+      (lines 8-9).
+    detail: >-
+      Four of them carry a stale_note that waits for /refactor-work's rebuild:
+      derive-blast-radius "waits for the rebuild of the test skills of /refactor-work (#855)",
+      scan-test-harness "waits for the rebuild of /refactor-work and /build-work (#855)",
+      scan-test-surface and check-generated-tests "waits for the rebuild of /refactor-work (#855)".
+      /build-work was rebuilt in #1074 without scan-test-harness. author-regression-test was
+      retired by #1076; /refactor-work (SKILL.md lines 50 and 146) is the only play left that
+      names it. The stale author-fix-design and author-rca still mention it in their text.
+    why_it_matters: >-
+      Once the play is deleted, these five skills wait for a rebuild that no plan holds. A
+      maintainer reading their notes would think a refactor play is coming back, and the
+      installer keeps laying skills that nothing runs.
+    this_decision_does: >-
+      Nothing to the skills themselves. It records that they have no caller once the play goes;
+      the brief does not ask to delete them.
+    you_decide: >-
+      Whether to delete the five skills in the same #1078 change as the play, file them as a
+      separate clean-up, or keep them for a later refactor capability.
+  - point: The BI-3 model pages still name the old play and one says the fix has no tidy
+    what_and_where: >-
+      The product model under .garura/product/product-os/software-delivery-planning/:
+      build-work-test-first/capability.md (lines 33 and 114), build-work-test-first/fn-build-code-to-pass/feature.md
+      (lines 32, 126 and 127), fix-defects-test-first/capability.md (line 123),
+      fix-defects-test-first/fn-fix-defect-code/feature.md (lines 30 and 94) and
+      fix-defects-test-first/fn-understand-defect/feature.md (lines 82 and 83).
+    detail: >-
+      These pages name the play by its old name, /refactor-code, and cite files under
+      core/components/plays/refactor-code/, which was renamed to refactor-work in #1044 and will
+      now be deleted. fn-fix-defect-code/feature.md line 30 says "There is no tidy. The old play
+      that tidies code, /refactor-code, is stale." Since #1076, /fix-work has a tidy step (Step 7),
+      and the capability page above it (fix-defects-test-first/capability.md line 10) already
+      says "Then the tidy".
+    why_it_matters: >-
+      An agent that reads the feature page to build or check the fix work reads that the fix has
+      no tidy, which contradicts its own capability and the play. The cited paths lead to no file.
+    this_decision_does: >-
+      Nothing. Model pages are written through product-os-keeper and a page skill, not by an ADR;
+      the lines are found-on-the-way notes, and git keeps the cited files.
+    you_decide: >-
+      Whether to have the pages corrected (the "There is no tidy" line first) in a separate
+      change, or leave them as the record of what was found on 2026-11-09.
+  - point: The verb refactor stays in the Builder role with no play using it
+    what_and_where: >-
+      core/components/memory/standards/rules/naming.md line 40 and naming.yaml lines 9 and 21;
+      ADR 066 §1, the roles table ("Builder | build, fix, refactor").
+    detail: >-
+      After the drop, build and fix each name a play (/build-work, /fix-work, /build-play,
+      /fix-play); refactor names none. naming.yaml line 21 still defines it: "Builder. Improve
+      code without changing what it does."
+    why_it_matters: >-
+      A verb with no play is harmless to the linter, but a reader of the naming rules may look
+      for a refactor play that is not there.
+    this_decision_does: >-
+      Keeps the verb, so a standalone refactor capability built later through
+      /specify-capabilities can name its play with it.
+    you_decide: Nothing, unless you want the verb taken out of the Builder role now.
+
+work_this_creates:
+  - "#1078, its own change after acceptance: delete core/components/plays/refactor-work/ and change the files in the affects list"
+  - "If ever wanted: a standalone refactor capability through /specify-capabilities, and a new play built from its ICE"
