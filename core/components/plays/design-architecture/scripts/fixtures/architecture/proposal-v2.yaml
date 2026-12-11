@@ -20,7 +20,7 @@ parts:
     job: takes and checks booking requests
     technology: {product: FastAPI, version: "0.115"}
     reasons: the project already pins it for its API
-    source: project:api/requirements.txt:1-1
+    source: project:api/requirements.fixture.txt:1-1
     confirmed_by: the architect
     confirmed_at: "2026-12-11T10:00:00Z"
   - id: db
