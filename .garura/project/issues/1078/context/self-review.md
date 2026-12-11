@@ -1,40 +1,46 @@
-# Self-review: #1078 (record ADR 071, dropping the /refactor-work play)
+# Self-review: #1078 (delete /refactor-work and its five skills, per ADR 071)
 
-Range: origin/main...HEAD. Rules: standards/rules/self-review.md (base, not overridden).
-Scope of this change: the ADR only. The play's deletion is a later change under the same issue, by the ADR's own decision (Decision 1), so its absence is not a finding.
+Range: origin/main...HEAD (6 commits). Rules: standards/rules/self-review.md (base, not overridden).
+Scope of this change: ADR 071 Decision 1 and Decision 4, and nothing else.
 
 ## Summary
 
 - P1: 0
 - P2: 0
 - P3: 2
-- P4: 1
+- P4: 4
 
 Blocking: none.
 
 ## Scope checks
 
-- [PASS] Matches the issue. The change adds `docs/adr/071-the-refactor-work-play-is-dropped-refactoring-is-the-tidy-step-of-build-work-and-fix-work.md`, one row in `docs/adr/_index.md`, and the run's records under `.garura/project/issues/_adr/20261211-170240/` and `.garura/project/issues/1078/context/`.
-- [PASS] No scope creep. No file under `core/`, `docs/components/` or the product model is touched.
-- [PASS] Reasonable size. One ADR of 105 lines plus the run records (the large files are copies of the ontology and ADR template put in short-term memory).
-- [PASS] No stray artifacts. The records are the design-adr run's own evidence.
+- [PASS] Matches the issue. The play folder `core/components/plays/refactor-work/` (SKILL.md, reference/ice.md, six scripts, stop-condition.yaml) is gone, and so are the five skills `derive-blast-radius`, `scan-test-harness`, `scan-test-surface`, `check-generated-tests` and `author-regression-test`.
+- [PASS] Gate switch removed from `core/config.yaml` (one line). Next-map entry removed from `pipeline-next.md`. Play removed from the position list in `pipeline-position.md`.
+- [PASS] `rename-map.yaml`: `refactor`, `refactor-code` and `refactor-work` map to `null`. The five skill names map to `null`, and so do their four old names (`compute-blast-radius`, `detect-test-harness`, `map-test-surface`, `run-generated-tests-isolated`), which used to point at skills that no longer exist.
+- [PASS] Docs rows removed in `docs/components/agents.md`, `docs/components/skills.md` and `docs/philosophy/garura-reference-implementation.md`. The `refactor` verb row in `docs/components/plays.md` (line 360) is untouched, as the ADR says it must stay.
+- [PASS] No live reference to the deleted names outside the allowed places. The grep for all eleven names (the play, `refactor-code`, the five skills, the four old skill names) over the tree, minus `docs/adr/`, `.garura/project/` and the product model, finds only: `rename-map.yaml` (the null mappings), the stale `author-rca` and `author-fix-design` skills, `glossary.md` and `play-patterns.md` (both now say dropped or deleted, ADR 071), `docs/philosophy/garura-reference-implementation.md` line 289 (says "since deleted, ADR 071"), and the installed copy `.garura/core/config.yaml` line 209 (left alone on purpose; it changes on the next install).
+- [PASS] No installer or script references them: `installer/` (only `install.sh`), `core/tools/` and `core/components/plays/install-garura/` hold none of the names.
+- [PASS] YAML parses: `core/config.yaml`, `rename-map.yaml` and the two new run records `analysis.yaml` and `commits.yaml` all load.
+- [PASS] Nothing else changed. The other files in the range are the run's records under `.garura/project/issues/1078/context/`.
+- [PASS] Reasonable size. 32 files, almost all deletions; the 174 added lines are the null mappings, the reworded docs lines and the run records.
+- [PASS] No stray artifacts left behind in the source.
 
 ## Quality checks
 
-- [PASS] ADR lint: `adr.py lint` returns valid, no problems.
-- [PASS] Business-intent guard: `adr-check.json` shows declared `none` matches the guard (no intent touched).
-- [PASS] Index row reads Accepted, dated 2026-12-11, number and link match the file name.
-- [PASS] Every Affects path exists on this branch (play folder, `core/config.yaml`, the four rules files, the five skills, `docs/components/plays.md`, `docs/philosophy/garura-reference-implementation.md`, `naming.md`, `naming.yaml`, the two BI-3 capability pages, ADRs 023, 051, 053, 059, 066).
-- [PASS] Spot-checked line cites: `core/config.yaml` 224, `pipeline-next.md` 68 and 70, `pipeline-position.md` 12, `rename-map.yaml` 22 and 56, `play-patterns.md` 24-26, `docs/philosophy/garura-reference-implementation.md` 108, and the BI-3 capability lines 9, 33, 92 (build) and 10 (fix) say what the ADR states.
-- [PASS] No personal name or home path in any added line of the diff (grep for the user's names and `/Users/` is empty).
+- [PASS] Component linter (`core/tools/lint-components`, run from the repo root): 36 errors and 1 warning, all of the kinds missing-section, missing-frontmatter-field and missing-standard-play-close, none on a file this change touches. They are older than this change.
+- [PASS] Tests: none needed. The change deletes a play and edits rule and doc files; no behaviour is added.
 - [PASS] Commits: conventional format, each references #1078, no Claude attribution trailer.
-- [PASS] No secrets.
+- [PASS] No secrets, no personal name or home path in any added line of the diff.
+- [PASS] Docs in step: the three component docs, the glossary and the rule files were updated with the deletion.
 
 ## Findings
 
-- P3: Affects line says `rename-map.yaml` lines 22 and 56 "map to `null`". Today they map to `refactor-work`; Decision 4 makes them `null`. A reader of the Affects line may think they already do. Say "are changed to map to `null`".
-- P3: Affects and Decision 4 say rows and lines naming the play leave `docs/components/plays.md` (line 360). Line 360 is the `refactor` verb row of the verbs table, which Decision keeps ("The verb refactor stays"). The deletion change must not remove it. Name the lines that name the play (check for a `/refactor-work` mention there) or say the verb row stays.
-- P4: The ADR states "Accepted" while its text speaks of "after this ADR is accepted and merged". Harmless; the wording reads as after the merge of this change.
+- P3: The product model still cites the deleted play and skills in more pages than ADR 071 lists. The ADR names five pages under `build-work-test-first/` and `fix-defects-test-first/`. The grep also finds `fn-write-failing-tests/feature.md` and `fn-write-defect-tests/feature.md` (cite `author-regression-test`), `settings/capability.md` and `settings/fn-checkpoint-settings/feature.md` (cite the play), and `features/fn-744/feature.md` (history, can stay). The separate model-pages issue the ADR creates should list all of them.
+- P3: `.garura/product/product-os/features/fn-746/feature.md` (lines 30 and 49) quotes `naming.md` lines 52-56: "`scan-test-surface`, not `scan-test-surface-from-code`". This change reworded that example in `naming.md` to `find-model-gaps`, so the quote no longer matches the rule file. Decision 4 does not name `naming.md` for this edit. The edit is right (the old example named a deleted skill), but fn-746 needs the same fix in the model-pages change.
+- P4: `docs/components/skills.md` "Defect resolution" row now reads `author-defect-analysis` (the stale `author-rca` and `author-fix-design` remain). The skill exists, but the row gained a name rather than only losing `author-regression-test`. Accurate, slightly more than a pure removal.
+- P4: `docs/philosophy/garura-reference-implementation.md` line 289 still describes the build agent calling `scan-test-harness`. ADR 071 says `/build-work` was rebuilt in #1074 without it, so the sentence was already wrong before this change; "(since deleted, ADR 071)" is a patch. The same section says the `/build-work` gate is off while `core/config.yaml` has it on. Both predate this change.
+- P4: `play-patterns.md` line 17 still says "The refactor play (garura:refactor, issue #341) established this pattern." Line 24 now says the play was dropped, so the pair reads as history. Fine as is.
+- P4: `assess-pr` was not run as a separate skill call; its checks (scope, size, commits, secrets, docs, stale references) were applied by hand against the range above, with the rules file as the standard.
 
 ## Result
 
