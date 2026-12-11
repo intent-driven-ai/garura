@@ -83,7 +83,7 @@ stm:
 
 # start-work play configuration
 start-work:
-  worktree: false   # set up a git worktree on start only when true (C3)
+  worktree: true    # set up a git worktree on start only when true (C3)
 
 # implement play configuration
 # plan-tracking — publish the epic's build plan to its tracked issue and keep
