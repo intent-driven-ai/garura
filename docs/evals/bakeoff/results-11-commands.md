@@ -20,7 +20,11 @@ The commands beat Addy on both measures in 4 of 4 judgments. Against the draft t
 they lost on reading cost (1 of 5 on both briefs: a 709-line DESIGN.md and 7 ADRs) and on
 fidelity for the clinic brief (an assumption put an expiry on the three-late-cancellations rule).
 Fixed in 7275fec3 (a size budget for DESIGN.md, at most four ADRs; an assumption never changes a
-rule the source states). Rerun pending.
+rule the source states). Clinic rerun (commit 7275fec3, $19.65): TRUST **1st** in both judgments
+(fidelity 3 -> 4); BUILD 3rd, because the set held no task order. The task list now comes from
+`/shape-work` (step 4), which this arm did not run, while Addy's arm includes his `/plan`; the next
+rerun includes `/shape-work`. DESIGN.md fell from 709 to 285 lines; reading cost stayed 1 of 5
+because the set also holds the UX design, which the other arms do not write.
 
 ## Checkpoint 3: the build (commit eb1f5be9 + install fix 8a632755)
 

@@ -27,3 +27,12 @@ Source spec: tasks/plan.md
 - [x] owed: track-issue still expects template-manager's issue template and may not set the Bug type (done: track-issue runs _shared/tracker.py, which sets the type where the tracker has types and adds it as a label where it has none)
 - [x] owed: one shared tracker client in commands/_shared/ (shape-work's resolve_issue.py writes its own gh/glab calls since platform_adapter.py left with the plays); fix-work's floor guard and build-work's floor_guard.py to merge into one shared script (done: commands/_shared/tracker.py and floor_guard.py; shape-work, fix-work, build-work, review-work, validate-work and the open-pr skill use them)
 - [x] owed (done): context/standards/templates/pr-body.md still describes the old checklist-and-eval body (review-work builds the body in pr_body.py); lint installed-paths.js still lists assess-pr/reference/quality-rules.md
+
+## Next session (paused 2026-12-12 at 50% usage; the day's stop is 55%)
+- [ ] shape-work, view-work and the other tracker users work with no tracker: a local issue number and the tasks files only (lite runs with or without a tracker)
+- [ ] CONSTRAINTS.md names Garura's floor guard by the command that runs it, not as a file "already here"
+- [ ] checkpoint 2 rerun with /shape-work in the commands arm (both briefs), judged against Addy and the draft
+- [ ] checkpoint 3 build rerun with the cost fixes (11d63c66): hidden tests, cost, time
+- [ ] checkpoint 4: planted defects against /review-work and /validate-work beside Addy's /review
+- [ ] task 16: carry the build through /review-work, /merge-work, /validate-work, /learn-work
+- [ ] task 17: the PR, its review, the merge to main
