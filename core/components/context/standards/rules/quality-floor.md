@@ -94,12 +94,27 @@ written from scratch. A scanner must report the rule and the place, never the se
 | Stage | Command | What runs | Budget |
 |-------|---------|-----------|--------|
 | Each edit | `build-work`, `fix-work` | types, lint, secrets, the floor, on the changed files | a few seconds |
-| Task end | `build-work`, `fix-work` | the related tests, coverage of changed lines | about 90 s |
+| Task end | `build-work`, `fix-work` | the task's own tests and the tests of the files it touched, the floor guard | about 90 s |
+| Checkpoint and run end | `build-work` | the full suite, the build, every outside check on the change since the base branch | minutes |
 | Review | `review-work` | everything, plus the guard below | minutes |
 | Validation and CI | `validate-work` | the slow, external checks against a running build | as long as needed |
 
 Check the diff, not the whole repo: coverage of changed lines is a number the change can move. A
 slow check in the edit loop gets switched off, and a switched-off gate is worse than none.
+
+**Every outside check runs on the change since the base branch, never on the whole history.** Each
+command in the Enforced table is written so it reads only what the branch changed. For a secret
+scanner that is the branch's commits: `gitleaks git --log-opts="<base>..HEAD" --redact`, or
+`gitleaks dir` on the changed files. A scan of the whole history (`gitleaks git .`) re-reads
+commits no one on this branch wrote, takes minutes as the history grows, and finds the same old
+results every time. Run a whole-history scan once, on purpose, when the bar is first set up.
+`design-tech`'s check flags an Enforced row whose command scans the whole history.
+
+**Cheap checks run on every task; slow ones run at a checkpoint.** `build-work` runs, for each
+task, the task's own new tests, the tests of the files the task touched, and the floor guard (a
+script that reads the diff). It runs the full test suite, the build and every outside check in
+`CONSTRAINTS.md` at each checkpoint and once more before the run ends. Place each check by what it
+costs, as the table says; a check that costs minutes does not run after every small task.
 
 Before calling a row enforced, run its command against a known violation and a clean control: the
 violation fails, the control passes, and a scanner error also fails.

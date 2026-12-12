@@ -48,3 +48,4 @@ Fails if:
 - Scenario: S9 — every interface says how a retried state change is recognised, or why a repeat is safe or unsafe
 - Scenario: S10 — one fresh-eyes review round checks the design against product/ without the author's reasoning, and every problem it finds is fixed or shown
 - Scenario: S11 — a product owner can review the design in about 20 minutes: DESIGN.md is about 300 lines and never over 350, interfaces are one compact table for each capability, at most four ADRs are written, and every other choice is one line in the Decisions table
+- Scenario: S12 — every outside check in CONSTRAINTS.md runs on the change since the base branch, never on the whole repository history; the check flags an Enforced row whose command scans the whole history

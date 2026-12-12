@@ -83,7 +83,7 @@ Use the tool the ecosystem already uses, and the project's own config when it ha
 checker written from scratch. For example: the type checker (`tsc --noEmit`, `mypy .`), the
 existing linter (`eslint .`, `biome check`, `ruff check`), the test runner's coverage
 (`vitest run --coverage`, `pytest --cov`), Semgrep for code scanning, gitleaks with `--redact`
-for secrets (it must report the rule and the place, never the secret), osv-scanner for
+for secrets, on the branch's commits only (it must report the rule and the place, never the secret), osv-scanner for
 dependencies, axe-core for accessibility, Lighthouse for page speed, size-limit for bundles,
 dependency-cruiser for boundaries, Stryker for assertion quality. Accessibility and performance
 need a running address: when `has_url` is false, say so and drop the dimension rather than
@@ -98,12 +98,16 @@ circular.
 | Runs at | What | Budget |
 |---------|------|--------|
 | every edit | types, lint, secrets, the floor, on the changed files | a few seconds |
-| task end | the related tests, coverage of changed lines | about 90 s |
+| task end | the task's own tests, the tests of the files it touched, the floor guard | about 90 s |
+| checkpoint and run end | the full suite, the build, every outside check on the change | minutes |
 | review | everything, plus the guard | minutes |
 | CI and validation | the slow and outside checks, against a running build | as needed |
 
-Scope each check to the diff where the tool allows it. A slow check in the edit loop gets
-switched off, and a switched-off gate is worse than none.
+Scope every outside check to the change since the base branch, never to the whole history. Write
+each command so it reads only the branch's work: for a secret scanner, the branch's commits
+(`gitleaks git --log-opts="<base>..HEAD" --redact`), never `gitleaks git .`. `design-tech`'s
+check flags a row that scans the whole history. A slow check in the edit loop gets switched off,
+and a switched-off gate is worse than none.
 
 ### 7. Write CONSTRAINTS.md
 

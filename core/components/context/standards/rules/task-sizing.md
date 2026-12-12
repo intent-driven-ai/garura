@@ -21,7 +21,14 @@ no code.
 | L | 5–8 | a feature across several parts | search with filters and pages |
 | XL | 8+ | too large: split it | — |
 
-An agent does best on S and M tasks. Split an L where you can, and always split an XL.
+An agent does best on S and M tasks. Prefer S and M. Split an L where you can, and always split
+an XL.
+
+**Aim for about one task per feature.** A feature that is too big for an M is split; a feature
+that is small is one task, not several. Join XS tasks that touch the same files into one task: two
+tasks that edit the same file cost two rounds of checks and gain nothing. A plan with more than
+twice as many tasks as features is cut too fine; `shape-work`'s check warns about it, and about
+two XS tasks that share files ("join them"). The task that sets up tools is not counted.
 
 ## When to split
 
@@ -42,7 +49,7 @@ Split a task when any one of these holds:
 3. **Riskiest first.** Put the most uncertain task early, so a failure is found before other work
    rests on it.
 4. **Each task leaves the system working.** No task ends with a broken build (`increments.md`).
-5. **A checkpoint every 2 to 3 tasks.** The tests pass, the build is clean, the main flow works end to
+5. **A checkpoint after every three tasks.** The tests pass, the build is clean, the main flow works end to
    end. A checkpoint can also be a stop for a person, by its setting (command standard, rule 7).
 
 Independent paths, tests for finished work and documentation can run in parallel. Schema changes,
@@ -100,7 +107,8 @@ line with no task number is a note; nothing builds it.
 - A task says "build the feature" and covers no criterion.
 - A task with no check step.
 - Every task is L or XL.
-- No checkpoints between tasks.
+- No checkpoints between tasks, or one after every task or two.
+- More than twice as many tasks as features, or XS tasks that share files.
 - The order ignores what depends on what.
 
 ## Before building starts
@@ -108,6 +116,7 @@ line with no task number is a note; nothing builds it.
 - [ ] Every task covers its criteria and has a check step.
 - [ ] The dependencies are found and the order follows them; the riskiest task is early.
 - [ ] No task touches more than about five files.
-- [ ] Checkpoints sit every 2 to 3 tasks.
+- [ ] A checkpoint sits after every three tasks.
+- [ ] About one task per feature; XS tasks on the same files are joined.
 - [ ] No open plan was overwritten without the person's word.
 - [ ] The person approved the plan, or the stop was turned off and the skip was recorded.

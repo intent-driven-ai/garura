@@ -21,7 +21,8 @@ Never assume a default such as `npm test`. Before the first test, find:
 - where tests live, how they are named and what the neighbouring tests look like;
 - the commands that gate a merge, from the README, the contributing guide and the CI files.
 
-Use the focused command inside the cycle and the full-suite command before a task is done. Record
+Use the focused command inside the cycle and after each task; run the full-suite command at each
+checkpoint and before the run ends (`quality-floor.md`). Record
 both commands in the run record and in `tasks/plan.md`, so every later command uses the same ones.
 
 ## The cycle: red, green, tidy
@@ -64,6 +65,17 @@ Aim for roughly this split, by count:
 Pure logic gets a unit test. Code that crosses a boundary gets an integration test. Only the flows
 that must work end to end get an end-to-end test.
 
+## How many tests
+
+Write one test for each acceptance criterion and one for each "Must never" line of the feature
+page. Add an edge case only where the design names a boundary: a limit, a time window or a size.
+Never write a generated or parameterised fan-out of near-identical cases; ten inputs that prove
+one rule are one test with one clear input. The test writer reports its test count next to the
+number of criteria. A task with more than three times as many new tests as criteria is cut too
+fine: `build-work`'s red check warns, and the test writer trims it back. About 40 to 60 tests for a
+small library with a dozen criteria is right; hundreds are a sign the tests copy the code, not the
+requirement, and every one of them is run again at each check.
+
 ## Writing a good test
 
 - **Test outcomes, not calls.** Assert on what the operation produced, not on which internal
@@ -100,11 +112,12 @@ that must work end to end get an end-to-end test.
 - "All tests pass" when no test ran (zero tests collected).
 - A bug fix with no reproduction test.
 - A test skipped, deleted or weakened to make the suite pass (`quality-floor.md`).
+- Many near-identical tests for one criterion, or more than three times as many new tests as criteria.
 - The same test command run twice with no change in between: a second clean run adds nothing.
 
 ## Done means
 
 - Every new behaviour has a test, and each new test failed before its code existed.
 - Every bug fix has a reproduction test that failed before the fix.
-- The full suite passes with the project's own command.
+- The full suite passes with the project's own command, at each checkpoint and before the run ends.
 - No test was skipped or disabled, and coverage did not fall where it is tracked.

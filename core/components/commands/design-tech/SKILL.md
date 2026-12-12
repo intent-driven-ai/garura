@@ -65,7 +65,9 @@ Use the `author-quality-floor` skill. Hand it the issue number, the `detect` ans
 design's stack and test command. When `CONSTRAINTS.md` already exists and nobody asked to change
 it, the skill reads it and changes nothing. Otherwise it writes `CONSTRAINTS.md` with the Floor,
 Enforced (a tool and a command on every row), Measured and Exceptions sections (S4), and returns
-at most four questions, each with its guess and its default.
+at most four questions, each with its guess and its default. Every outside check in the Enforced
+table runs on the change since the base branch, never on the whole repository history: a secret
+scanner reads the branch's commits (`gitleaks git --log-opts="<base>..HEAD" --redact`) (S12).
 
 ## Step 5: Record the hard-to-undo choices
 
@@ -79,7 +81,7 @@ a question for the person, and the design does not rely on it.
 
 ## Step 6: Check, then fresh eyes
 
-1. Run the check and fix every error it names, until it passes (S1, S2, S4, S5, S6, S8, S9, S11):
+1. Run the check and fix every error it names, until it passes (S1, S2, S4, S5, S6, S8, S9, S11, S12):
    `python3 <C>/scripts/check_tech_design.py check --product product --design design --constraints CONSTRAINTS.md --snapshot <I>/status/design-tech-product.json --repo .`
    Each S3 warning is either named in the design or explained under Risks.
 2. Start the `fresh-eyes-reviewer` agent. Pass it only the work (`design/`, `CONSTRAINTS.md`

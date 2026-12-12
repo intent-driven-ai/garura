@@ -1,6 +1,6 @@
 ---
 name: shape-work
-description: Turn the product model and the technical design into one issue, one branch and a plan of small, ordered tasks - find the work's issue or create it with a short body, cut feature/<n>-<slug> from the default branch, write tasks/plan.md and tasks/todo.md (vertical slices, riskiest first, a checkpoint every two or three tasks, every live acceptance criterion and "Must never" line covered), and keep a hidden eval of each planned feature where no builder reads it. Step 4 of doneness, stories ready. Never changes product/ or design/ and writes no code. Use when someone types /shape-work, says "plan the work" or "break this into tasks", or the design is ready and building comes next.
+description: Turn the product model and the technical design into one issue, one branch and a plan of small, ordered tasks - find the work's issue or create it with a short body, cut feature/<n>-<slug> from the default branch, write tasks/plan.md and tasks/todo.md (vertical slices, riskiest first, about one task per feature, a checkpoint every three tasks, every live acceptance criterion and "Must never" line covered), and keep a hidden eval of each planned feature where no builder reads it. Step 4 of doneness, stories ready. Never changes product/ or design/ and writes no code. Use when someone types /shape-work, says "plan the work" or "break this into tasks", or the design is ready and building comes next.
 user-invocable: true
 model: opus
 argument-hint: "[#issue] [what the work is, in a few words]"
@@ -77,9 +77,11 @@ Plan in read-only mode: read, never write code. The only files this step writes 
    `Source spec: product/` and `Issue: #<n>`, S7, then the task and checkpoint blocks) and
    `tasks/todo.md` (the matching checklist), and returns its open
    questions and the assumptions that matter most.
-3. Check, and hand every error back to the skill until the check passes (S4, S5, S6, S7, S11):
+3. Check, and hand every error back to the skill until the check passes (S4, S5, S6, S7, S11, S13):
    `python3 <C>/scripts/check_task_plan.py check --product product --tasks tasks --issue <n> --constraints CONSTRAINTS.md --snapshot <I>/status/shape-work-snapshot.json`
    Each warning is fixed or named under Risks in `tasks/plan.md`. Never edit the script to pass.
+   A `[task-count]` or `[xs-join]` warning means the plan is cut too fine: join the tasks, aiming
+   for about one task per feature, before it goes to a person (S13).
 
 ## Step 6: The hidden eval (S8)
 

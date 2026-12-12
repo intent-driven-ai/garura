@@ -6,6 +6,7 @@ Usage:
                           [--junit PATH] [--test-file F]... [--product product]
                           [--criteria fn-book-visit:criterion-1,fn-book-visit:never-1] [--expect red|green]
                           [--timeout 900] [--repo .] [--out result.json]
+                          [--focus FILE]... [--skip-build]
 
 The test command comes from the line "Test command: `...`" of design/DESIGN.md (design-tech
 writes it), and the build command from "Build command: `...`" there, unless --test-command or
@@ -34,6 +35,15 @@ lines pytest, go test, jest and vitest print.
 --expect red (after the test writer, S3): exit 0 when every criterion in --criteria has at least
   one test and none of its tests passes; 1 when a criterion has no test or a test of it passes.
   The build is not run: the code does not exist yet.
+  It also warns (it does not fail) when the task's new tests are more than three times as many as
+  its criteria: one test per criterion is the aim, an edge case only where the design names a
+  boundary (S11). The count is the tests that name a criterion of --criteria.
+
+Cadence (S10). After each task's builder round, run only what the task can have changed:
+--focus names the task's own test files and the tests of the files it touched
+(`stage_task.py related` lists them), and the script appends them to the project's test command;
+--skip-build leaves the build for the checkpoint. At a checkpoint and before the run ends, run
+with neither: the full suite and the build. The answer says which it was in "scope".
 
 The answer is one line of JSON. Its "plain" field is the check result the builder receives: which
 criteria still fail, the criterion's own words from the feature page (with --product), and the
@@ -47,6 +57,7 @@ import argparse
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -60,6 +71,9 @@ BUILD_COMMAND = re.compile(r"(?i)build command\W*:?\W*`([^`]+)`")
 PY_TEST = re.compile(r"^\s*(?:async\s+)?def\s+(test\w*)\s*\([^)]*\)[^:]*:\s*\n(\s*(?:\"\"\"|''')(.*?)(?:\"\"\"|'''))?",
                      re.M | re.S)
 PATHLIKE = re.compile(r"(?:[\w./\\-]+[/\\])?[\w.-]+\.(?:py|js|jsx|ts|tsx|go|rb|java|kt|rs|cs)(?::\d+)*")
+
+
+TEST_FAN_OUT = 3  # new tests above this many for each criterion earn a warning
 
 
 class CannotRun(Exception):
@@ -259,6 +273,8 @@ def plain_result(r):
             lines.append('- "%s".%s' % (o["test"], said))
     for p in r["problems"]:
         lines.append("Problem: %s" % p)
+    for w in r.get("warnings", []):
+        lines.append("Warning: %s" % w)
     return "\n".join(lines)
 
 
@@ -268,6 +284,9 @@ def check(a):
     repo = os.path.abspath(a.repo)
     design_test, design_build = commands_from_design(os.path.join(repo, a.design) if a.design else None)
     test_cmd = a.test_command or design_test
+    if a.focus:
+        sep = " -- " if re.match(r"^(npm|pnpm|yarn)\b", test_cmd) and " -- " not in test_cmd else " "
+        test_cmd = "%s%s%s" % (test_cmd, sep, " ".join(shlex.quote(f) for f in a.focus))
     shown_cmd = test_cmd
     build_cmd = a.build_command or design_build
     if not test_cmd:
@@ -295,7 +314,7 @@ def check(a):
 
     scanned = scan_test_files(repo, a.test_file)
     modules = {os.path.splitext(f)[0].replace("/", ".").replace("\\", "."): f for f in a.test_file}
-    by_crit, others, problems = {}, [], []
+    by_crit, others, problems, warnings = {}, [], [], []
     expanded = []
     for c in cases:
         # A file that cannot even load (its module under test is missing) fails every test in it.
@@ -365,10 +384,17 @@ def check(a):
             problems.append("%s %s %s" % (c["feature"], c["criterion"],
                             "has no test" if c["result"] == "no test" else "has a test that does not fail (%s)" % c["result"]))
         ok = not bad and bool(wanted)
+        n_tests = sum(c["tests"] for c in criteria if (c["feature"], c["criterion"]) in wanted)
+        if wanted and n_tests > TEST_FAN_OUT * len(wanted):
+            warnings.append("%d new tests for %d criteria, more than %d times as many: write one test for each "
+                            "criterion, and an edge case only where the design names a boundary"
+                            % (n_tests, len(wanted), TEST_FAN_OUT))
         if not wanted:
             problems.append("--expect red needs --criteria: the criteria the task's tests must cover")
     else:
-        if build_cmd:
+        if build_cmd and a.skip_build:
+            build["result"] = "skipped"
+        elif build_cmd:
             bcode, bout = run(build_cmd, repo, a.timeout)
             build["result"] = "pass" if bcode == 0 else "fail"
             if bcode != 0:
@@ -379,8 +405,9 @@ def check(a):
             problems.append("the test command exited with %d although no test failed" % code)
 
     result = {"ok": ok, "expect": a.expect, "test_command": shown_cmd,
+              "scope": "task" if a.focus or a.skip_build else "full",
               "tests": tests, "build": build, "criteria": criteria, "other_failures": others,
-              "problems": problems}
+              "problems": problems, "warnings": warnings}
     if a.expect == "green":
         result["round"], result["tries"] = a.round, a.tries
         result["stop_and_ask"] = not ok and a.round >= a.tries
@@ -400,6 +427,8 @@ def main(argv=None):
     ap.add_argument("--expect", choices=("red", "green"), default="green")
     ap.add_argument("--round", type=int, default=1)
     ap.add_argument("--tries", type=int, default=3)
+    ap.add_argument("--focus", action="append", default=[])
+    ap.add_argument("--skip-build", action="store_true")
     ap.add_argument("--timeout", type=int, default=900)
     ap.add_argument("--repo", default=".")
     ap.add_argument("--out")

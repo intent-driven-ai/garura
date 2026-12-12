@@ -47,10 +47,11 @@ Fails if:
 - Scenario: S3 — never overwrites a tasks/plan.md or tasks/todo.md that still has open tasks for other work: it stops and asks
 - Scenario: S4 — every live acceptance criterion and Must-never line of the planned features is covered by a task, and no task covers what no feature asks for
 - Scenario: S5 — no XL task, no "and" in a title, no task with more than three criteria or covering more than three of different features, and every task has a check
-- Scenario: S6 — riskiest first, a checkpoint after every two or three tasks, no dependency cycle, and the first task installs what CONSTRAINTS.md lists under To set up
+- Scenario: S6 — riskiest first, a checkpoint after every three tasks, no dependency cycle, and the first task installs what CONSTRAINTS.md lists under To set up
 - Scenario: S7 — tasks/plan.md starts with "Source spec: product/" and "Issue: #n"
 - Scenario: S8 — the hidden eval has one scenario per criterion and Must-never line, or an Untestable line with its reason, uses only step-library sentences, and lives outside tasks/
 - Scenario: S9 — the fresh-eyes reviewer gets product/, design/, tasks/ and the questions, never the eval or the author's reasoning, for one round
 - Scenario: S10 — asks once, at one stop that follows human.shape-work; on yes it commits tasks/ on the branch and marks the issue body with a link to the plan
 - Scenario: S11 — nothing under product/ or design/, and not CONSTRAINTS.md, is changed by the run
 - Scenario: S12 — every run writes its status and one run record under the issue's folder
+- Scenario: S13 — the plan is cut lean: about one task per feature, S and M tasks, XS tasks that share files joined; the check warns when there are more than twice as many tasks as features, and when two XS tasks share files ("join them")

@@ -533,6 +533,52 @@ class TestUnchanged(Fixture):
         self.assertFinding(result, "unchanged", "new.md was added")
 
 
+class TestLean(Fixture):
+    def test_S13_more_than_twice_as_many_tasks_as_features_warns(self):
+        blocks = [task(1, "Set up the linter", "setup", risk="low")]
+        ids = ["fn-book/criterion-1", "fn-book/criterion-2", "fn-book/never-1", "fn-book/never-2",
+               "fn-cancel/criterion-1"]
+        for n, i in enumerate(ids, 2):
+            blocks.append(task(n, "Step %s" % chr(96 + n), i, size="S", risk="low", depends="1",
+                               files="src/f%d.py" % n))
+            if n % 3 == 0:
+                blocks.append(CHECKPOINT)
+        blocks += [task(7, "Last", "fn-cancel/never-1", size="S", risk="low", depends="1", files="src/g.py"),
+                   CHECKPOINT]
+        result = self.with_todo(*blocks)
+        self.assertTrue(any(w.startswith("[task-count]") for w in result["warnings"]), result["warnings"])
+
+    def test_S13_about_one_task_per_feature_does_not_warn(self):
+        result = self.run_check()
+        self.assertFalse([w for w in result["warnings"] if w.startswith(("[task-count]", "[xs-join]"))])
+
+    def test_S13_two_xs_tasks_sharing_a_file_warn_join_them(self):
+        result = self.with_todo(task(1, "Set up the linter", "setup", risk="low"),
+                                task(2, "Book a slot", "fn-book/criterion-1, fn-book/criterion-2, fn-book/never-1, "
+                                     "fn-book/never-2", size="XS", risk="high", depends="1", files="src/book.py"),
+                                task(3, "Cancel a slot", "fn-cancel/criterion-1, fn-cancel/never-1", size="XS",
+                                     depends="2", files="src/book.py, src/cancel.py"), CHECKPOINT)
+        hits = [w for w in result["warnings"] if w.startswith("[xs-join]")]
+        self.assertTrue(hits and "join them" in hits[0] and "src/book.py" in hits[0], result["warnings"])
+
+    def test_S13_xs_tasks_on_different_files_do_not_warn(self):
+        result = self.with_todo(task(1, "Set up the linter", "setup", risk="low"),
+                                task(2, "Book a slot", "fn-book/criterion-1, fn-book/criterion-2, fn-book/never-1, "
+                                     "fn-book/never-2", size="XS", risk="high", depends="1", files="src/book.py"),
+                                task(3, "Cancel a slot", "fn-cancel/criterion-1, fn-cancel/never-1", size="XS",
+                                     depends="2", files="src/cancel.py"), CHECKPOINT)
+        self.assertFalse([w for w in result["warnings"] if w.startswith("[xs-join]")])
+
+    def test_S13_a_fourth_task_without_a_checkpoint_fails(self):
+        blocks = [task(1, "Set up the linter", "setup", risk="low"),
+                  task(2, "Book one", "fn-book/criterion-1", risk="low", depends="1", files="a.py"),
+                  task(3, "Book two", "fn-book/criterion-2", risk="low", depends="1", files="b.py"),
+                  task(4, "Book three", "fn-book/never-1, fn-book/never-2", risk="low", depends="1", files="c.py"),
+                  task(5, "Cancel", "fn-cancel/criterion-1, fn-cancel/never-1", risk="low", depends="1", files="d.py"),
+                  CHECKPOINT]
+        self.assertFinding(self.with_todo(*blocks), "checkpoint", "every three tasks")
+
+
 class TestCommandSteps(unittest.TestCase):
     """The steps a script cannot run: the command's text must hold them."""
 

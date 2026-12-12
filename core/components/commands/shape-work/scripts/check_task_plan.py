@@ -32,9 +32,12 @@ The checks of `check`:
   [criteria]     no task covers more than three ids that belong to different features, and a
                  task that lists its own acceptance criteria lists at most three            (S5)
   [files]        (warning) a task touches more than five files
+  [task-count]   (warning) the plan holds more than twice as many tasks as planned features, the
+                 set-up task left out: aim for about one task per feature                 (S13)
+  [xs-join]      (warning) a task of size XS shares a file with another XS task: join them (S13)
   [depends]      a task depends only on tasks that exist and come before it; no cycle      (S6)
   [risk-order]   a riskier task never comes after a less risky one it does not depend on   (S6)
-  [checkpoint]   a checkpoint after every two or three tasks, and after the last task      (S6)
+  [checkpoint]   a checkpoint after every three tasks at most, and after the last task      (S6)
   [setup]        when CONSTRAINTS.md lists tools under "To set up", task 1 covers "setup"
                  and names each tool                                                       (S6)
   [eval]         with --eval: one <feature-id>.feature per planned feature, one scenario per
@@ -235,7 +238,7 @@ def to_set_up(constraints):
     return [t for t in tools if t and not t.startswith("<")]
 
 
-def check_tasks(tasks, items, wanted, known_ids, tools, errors, warnings):
+def check_tasks(tasks, items, wanted, known_ids, tools, errors, warnings, feature_count=None):
     covered = set()
     for t in tasks:
         n, name = t["n"], "Task %d" % t["n"]
@@ -280,6 +283,20 @@ def check_tasks(tasks, items, wanted, known_ids, tools, errors, warnings):
     for i in sorted(wanted - covered):
         errors.append("[coverage] %s is covered by no task" % i)
 
+    work = [t for t in tasks if not t["setup"]]
+    if feature_count and len(work) > 2 * feature_count:
+        warnings.append("[task-count] the plan holds %d tasks for %d features, more than twice as many; "
+                        "aim for about one task per feature and join the small ones"
+                        % (len(work), feature_count))
+    xs = [t for t in tasks if (field_value(t, "size") or "").split()[0:1] and
+          field_value(t, "size").split()[0].strip("*`").upper() == "XS"]
+    for i, a in enumerate(xs):
+        for b in xs[i + 1:]:
+            shared = sorted(set(a["files"]) & set(b["files"]))
+            if shared:
+                warnings.append("[xs-join] Task %d and Task %d are both XS and share %s; join them"
+                                % (a["n"], b["n"], ", ".join(shared)))
+
     numbers = [t["n"] for t in tasks]
     if numbers != list(range(1, len(numbers) + 1)):
         errors.append("[depends] tasks are numbered %s; number them 1, 2, 3 in order" % numbers)
@@ -307,7 +324,7 @@ def check_tasks(tasks, items, wanted, known_ids, tools, errors, warnings):
             run += 1
             if run > 3:
                 errors.append("[checkpoint] Task %d is the fourth task since the last checkpoint; add a "
-                              "checkpoint every two or three tasks" % item["n"])
+                              "checkpoint every three tasks" % item["n"])
         else:
             run = 0
     if tasks and items and items[-1]["kind"] != "checkpoint":
@@ -530,7 +547,8 @@ def check(args):
         errors.append("[todo] %s" % m)
     if tasks and not joined["items"]:
         errors.append("[todo] tasks/todo.md lists no '- [ ] Task <n>: <title>' line")
-    covered = check_tasks(tasks, items, wanted, known, to_set_up(args.constraints), errors, warnings)
+    covered = check_tasks(tasks, items, wanted, known, to_set_up(args.constraints), errors, warnings,
+                           feature_count=len(plan))
 
     if args.eval:
         if not os.path.isdir(args.eval):

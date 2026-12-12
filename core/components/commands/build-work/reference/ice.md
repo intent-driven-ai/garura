@@ -48,3 +48,5 @@ Fails if:
 - Scenario: S7 — a task whose tests still fail, or whose build still breaks, after build-work.tries rounds stops and asks the person
 - Scenario: S8 — a new run resumes from the next open task, not from the start
 - Scenario: S9 — an ambiguous task, a high-risk task or one git revert cannot undo stops and asks before any code
+- Scenario: S10 — per task only the task's own new tests, the tests of the files it touched and the floor guard run; the full suite, the build and every outside check in CONSTRAINTS.md, scoped to the change since the base branch, run at each checkpoint and before the run ends
+- Scenario: S11 — the test writer writes one test for each criterion and each Must-never line, an edge case only where the design names a boundary, and reports its count against the criteria; the red check warns when a task's new tests are more than three times its criteria

@@ -69,7 +69,8 @@ write nothing and return `missing: ["the test command"]`.
   the page lists them, from 1: each Given / When / Then line is `criterion-1`, `criterion-2`,
   ...; each "Must never" line is `never-1`, `never-2`, ... (the ids are
   `<feature-id>/criterion-<n>` and `<feature-id>/never-<n>`, as `feature-page.md` says). Keep only those the task delivers: the task's own acceptance
-  criteria say which. Each one gets at least one test, or one line under `untestable`.
+  criteria say which. Each one gets exactly one test, or one line under `untestable`. Add a second test for a
+  criterion only where the design names a boundary for it (a limit, a time window, a size).
 - **Defect mode.** The wrong result in `parts/tests.md` is what must be checked. Find the
   criterion of the feature page that the right result meets; that is its id. When no criterion
   covers it, the id is `defect` and the test's name says the right result.
@@ -87,6 +88,10 @@ write nothing and return `missing: ["the test command"]`.
   The code does not exist yet, so the test fails because the behaviour is missing. Never invent a
   name the design does not give; when the design names no interface for a criterion, put it under
   `missing` with "the design names no interface for it".
+- **One test per line, no fan-out.** One test for each acceptance criterion and each "Must never"
+  line. An edge case only where the design names a boundary. Never a generated or parameterised
+  set of near-identical cases: ten inputs that prove one rule are one test. A task whose new
+  tests would pass three times its criteria is cut too fine; trim it before you run it.
 - **Check the outcome, not the calls.** Assert on what a person or a caller sees: a value, a
   status, an error code, a stored record. Never assert on which inner function ran.
 - **Real before fake, fake before stub, stub before mock.** Mock only what is slow, not
@@ -136,15 +141,19 @@ Write the tests in the project's test folders, and return this JSON to the agent
  "tests": [{"file": "tests/test_booking.py", "name": "test_fn_book_visit__criterion_2_refuses_a_past_slot",
             "criterion": "fn-book-visit criterion-2", "failed_with": "booking module has no book_visit"}],
  "untestable": [{"criterion": "fn-book-visit criterion-4", "why": "seen only on the screen; no code-level test can see it"}],
+ "counts": {"tests": 2, "criteria": 2},
  "already_passes": [], "corrected": [], "missing": [], "refused_inputs": []}
 ```
 
+`counts` reports the new tests against the criteria: `{"tests": <n>, "criteria": <m>}`; the command's
+red check warns when `tests` is more than three times `criteria`.
 `test_command` is the focused command that runs these tests; `full_suite_command` runs them all.
 `criterion` uses the id the command's check reads (`fn-<feature> criterion-<n>`, `never-<n>` or `defect`).
 
 ## Rules
 
 - Tests only. No product code, no stub of the code under test, no change outside the test folders.
+- One test for each criterion and each "Must never" line; an edge case only at a boundary the design names; no fan-out.
 - Every criterion the task delivers has a test or an `untestable` line with why. Nothing is made
   up to cover one.
 - Each test fails before the code exists, for the reason the behaviour is missing.

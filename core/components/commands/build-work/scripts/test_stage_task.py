@@ -106,6 +106,21 @@ class StageTask(unittest.TestCase):
         code, out = self.run_script("files", "--start", self.start)
         self.assertNotIn("tasks/plan.md", out["stage"])
 
+    def test_S10_related_names_the_task_tests_and_the_tests_of_touched_files(self):
+        """S10: per task, run the task's own tests and the tests of the files it touched."""
+        self.write("src/hours.py", "open = 9\n")
+        self.write("tests/test_hours.py", "def test_hours():\n    assert True\n")
+        self.write("tests/test_other.py", "def test_other():\n    assert True\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "more")
+        self.run_script("start", "--out", self.start)
+        self.write("src/hours.py", "open = 10\n")
+        self.write("src/booking.py", "x = 1\n")
+        self.write("tests/test_booking.py", "def test_book():\n    assert True\n")
+        code, out = self.run_script("related", "--start", self.start)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["focus"], ["tests/test_booking.py", "tests/test_hours.py"])
+
     def test_not_a_repo_cannot_run(self):
         empty = tempfile.mkdtemp()
         try:

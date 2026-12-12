@@ -4,6 +4,7 @@
 Usage:
     python3 stage_task.py tree  [--repo .] [--allow tasks/]
     python3 stage_task.py start [--repo .] --out <issue>/status/build-work-task.json
+    python3 stage_task.py related [--repo .] --start <issue>/status/build-work-task.json
     python3 stage_task.py files [--repo .] --start <issue>/status/build-work-task.json
                                 [--plan tasks/plan.md --task 3]
 
@@ -20,6 +21,11 @@ files  the files to stage for the task: every file changed since the start that 
        and --task it also names the staged files the task's "Files likely touched" line does not
        name, so the command can say so; that alone stops nothing.
 
+related the tests to run after a task's builder round (S10): the test files the task changed or
+       added, plus the existing test files named after each other file it changed
+       (test_<name>.py, <name>_test.go, <name>.test.ts, <name>.spec.js, and the like). Hand them
+       to run_checks.py --focus. Exit 0 always; "focus" is empty when there is nothing to name.
+
 Each answer is one line of JSON. Exit 0 ok (tree: clean), 1 found something to stop on (tree:
 changes; files: nothing to stage), 2 git cannot be read.
 
@@ -30,6 +36,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -131,9 +138,42 @@ def cmd_files(a):
     return (0 if stage else 1), result
 
 
+def is_test_file(path):
+    name = os.path.basename(path)
+    return bool(re.match(r"^(test_.*|.*_test\.[a-z]+|.*\.(test|spec)\.[a-z]+|.*_spec\.[a-z]+|.*Tests?\.[a-z]+)$", name))
+
+
+def stem_of(path):
+    name = os.path.basename(path)
+    return name.split(".")[0]
+
+
+def test_subject(path):
+    """The name a test file is named after: test_booking.py, booking_test.go and booking.spec.ts -> booking."""
+    return re.sub(r"(?i)(^test_?|_?tests?$|_?spec$)", "", stem_of(path)).lower()
+
+
+def cmd_related(a):
+    with open(a.start, encoding="utf-8") as fh:
+        start = json.load(fh)
+    before = start.get("dirty_at_start", {})
+    committed = git(a.repo, "diff", "--name-only", start["head"], "HEAD").split()
+    touched = [p for p in sorted(set(changed(a.repo)) | set(committed))
+               if not p.startswith((".garura/", "tasks/")) and not (p in before and before[p] == fingerprint(a.repo, p))]
+    tracked = git(a.repo, "ls-files", "--cached", "--others", "--exclude-standard").split("\n")
+    all_tests = [p for p in tracked if p and is_test_file(p)]
+    focus = {p for p in touched if is_test_file(p) and os.path.isfile(os.path.join(a.repo, p))}
+    for p in touched:
+        if is_test_file(p):
+            continue
+        stem = stem_of(p)
+        focus |= {t for t in all_tests if stem and test_subject(t) == stem.lower()}
+    return 0, {"ok": True, "touched": touched, "focus": sorted(focus)}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Stage one task's files; check the tree for auto mode.")
-    ap.add_argument("cmd", choices=("tree", "start", "files"))
+    ap.add_argument("cmd", choices=("tree", "start", "files", "related"))
     ap.add_argument("--repo", default=".")
     ap.add_argument("--allow", action="append")
     ap.add_argument("--out")
@@ -144,9 +184,10 @@ def main(argv=None):
     try:
         if a.cmd == "start" and not a.out:
             raise CannotRead("start needs --out")
-        if a.cmd == "files" and not a.start:
-            raise CannotRead("files needs --start")
-        code, result = {"tree": cmd_tree, "start": cmd_start, "files": cmd_files}[a.cmd](a)
+        if a.cmd in ("files", "related") and not a.start:
+            raise CannotRead("%s needs --start" % a.cmd)
+        code, result = {"tree": cmd_tree, "start": cmd_start, "files": cmd_files,
+                        "related": cmd_related}[a.cmd](a)
     except (CannotRead, OSError, ValueError, KeyError) as exc:
         print(json.dumps({"ok": False, "cannot_run": str(exc)}))
         return 2

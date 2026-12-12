@@ -1,6 +1,6 @@
 ---
 name: author-task-plan
-description: 'Write tasks/plan.md and tasks/todo.md for one issue, from the product model (product/), the technical design (design/, with design/ux/ when it exists) and CONSTRAINTS.md - the dependency graph, vertical slices, and small tasks, each a block in tasks/plan.md (what it delivers, the acceptance criteria and "Must never" ids it covers, the files it likely touches, its check, what it depends on, its size XS to L and its risk), riskiest first, a checkpoint block after every two or three tasks, a first task that installs what CONSTRAINTS.md lists under "To set up", and tasks/todo.md as the checklist only, one line per task and checkpoint in the same order. Plans in read-only mode and writes no code. Fix mode changes only what a check or a review named. Never asks a person and never changes product/ or design/. Used by shape-work.'
+description: 'Write tasks/plan.md and tasks/todo.md for one issue, from the product model (product/), the technical design (design/, with design/ux/ when it exists) and CONSTRAINTS.md - the dependency graph, vertical slices, and small tasks, each a block in tasks/plan.md (what it delivers, the acceptance criteria and "Must never" ids it covers, the files it likely touches, its check, what it depends on, its size XS to L and its risk), riskiest first, about one task per feature (S and M tasks, XS tasks on the same files joined), a checkpoint block after every three tasks, a first task that installs what CONSTRAINTS.md lists under "To set up", and tasks/todo.md as the checklist only, one line per task and checkpoint in the same order. Plans in read-only mode and writes no code. Fix mode changes only what a check or a review named. Never asks a person and never changes product/ or design/. Used by shape-work.'
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
@@ -106,7 +106,10 @@ The rules each task must meet:
 - **Covers** names every criterion and "Must never" id the task makes true, by its exact id from
   `criteria`. Together the tasks cover every id of the planned features. A task that covers no
   id changes something no feature asks for: drop it, or write a question.
-- **Size** XS, S, M or L, never XL. Split an L where you can.
+- **Size** XS, S, M or L, never XL. Prefer S and M. Split an L where you can.
+- **About one task per feature.** A feature too big for an M is split into more tasks; a small
+  one is a single task. Join XS tasks that touch the same files into one task. The check warns
+  when the plan holds more than twice as many tasks as features, and when two XS tasks share files.
 - **Split** a task when its title needs "and", when it covers more than three ids of different
   features, when it touches two parts
   that do not depend on each other, or when it would take more than one focused session.
@@ -123,7 +126,7 @@ The rules each task must meet:
 3. The set-up task first: when `CONSTRAINTS.md` lists tools under "To set up", task 1 installs
    each one, by name, and proves it (a known violation fails, a clean control passes). It covers
    `setup`.
-4. After every two or three tasks, and after the last one, add a checkpoint block in
+4. After every three tasks, and after the last one, add a checkpoint block in
    `tasks/plan.md`:
 
 ```markdown

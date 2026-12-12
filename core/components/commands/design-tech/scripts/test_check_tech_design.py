@@ -403,6 +403,24 @@ class TestConstraints(Fixture):
         self.assertTrue(any("no expiry" in p for p in found))
 
 
+class TestOutsideChecksScope(Fixture):
+    def row(self, command):
+        write(self.constraints, CONSTRAINTS.replace("`osv-scanner scan source -r .`", "`%s`" % command))
+
+    def test_S12_a_secret_scan_of_the_whole_history_is_flagged(self):
+        for command in ("gitleaks git .", "gitleaks detect --redact", "trufflehog git file://. --fail",
+                        "git log --all -p | grep -i secret"):
+            self.row(command)
+            self.assertTrue(any("whole repository history" in p for p in self.problems(self.run_check(), "S12")),
+                            command)
+
+    def test_S12_a_secret_scan_of_the_change_is_fine(self):
+        for command in ('gitleaks git --log-opts="main..HEAD" --redact', "gitleaks dir . --redact",
+                        "trufflehog git file://. --since-commit main --fail", "git log main..HEAD -p"):
+            self.row(command)
+            self.assertEqual(self.problems(self.run_check(), "S12"), [], command)
+
+
 class TestProductUnchanged(Fixture):
     def test_S6_a_changed_or_added_product_file_fails(self):
         self.edit(os.path.join(self.product, "DATA.md"), "Facts: name, email.", "Facts: name.")
@@ -438,6 +456,10 @@ class TestCommandSteps(unittest.TestCase):
     def test_S11_the_command_states_the_size_budget(self):
         self.assertIn("350 lines", self.skill)
         self.assertIn("at most four ADRs", self.skill)
+
+    def test_S12_the_command_scopes_outside_checks_to_the_change(self):
+        self.assertIn("S12", self.skill)
+        self.assertIn("since the base branch", self.skill)
 
     def test_S5_adrs_are_accepted_only_after_a_yes(self):
         self.assertIn("adr.py accept", self.skill)

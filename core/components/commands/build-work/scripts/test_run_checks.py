@@ -121,6 +121,39 @@ class RunChecks(unittest.TestCase):
         for leak in ("tests/test_booking.py", "test_booking", "assert ", "resp.status", "eval/", ":9"):
             self.assertNotIn(leak, plain)
 
+    def test_S11_red_warns_when_new_tests_are_more_than_three_times_the_criteria(self):
+        """S11: one test for each criterion; a fan-out of near-identical cases earns a warning."""
+        cases = [{"name": "test_fn_book_visit__criterion_1_case_%d" % i, "result": "fail"} for i in range(7)]
+        code, out = self.run_check(
+            cases + [{"name": "test_fn_book_visit__never_1_one", "result": "fail"}],
+            "--expect", "red", "--criteria", "fn-book-visit:criterion-1,fn-book-visit:never-1")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(out["warnings"]), 1)
+        self.assertIn("8 new tests for 2 criteria", out["warnings"][0])
+        self.assertIn("Warning:", out["plain"])
+
+    def test_S11_red_does_not_warn_at_three_tests_for_each_criterion_or_fewer(self):
+        cases = [{"name": "test_fn_book_visit__criterion_1_case_%d" % i, "result": "fail"} for i in range(3)]
+        cases += [{"name": "test_fn_book_visit__never_1_case_%d" % i, "result": "fail"} for i in range(3)]
+        code, out = self.run_check(cases, "--expect", "red", "--criteria", "fn-book-visit:criterion-1,fn-book-visit:never-1")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["warnings"], [])
+
+    def test_S10_a_task_round_runs_the_focus_tests_and_leaves_the_build_for_the_checkpoint(self):
+        """S10: per task, the focused tests only and no build; at a checkpoint, the whole suite and the build."""
+        self.write("design/DESIGN.md", "Test command: `%s runner.py`\nBuild command: `%s -c \"import sys; sys.exit(1)\"`\n"
+                   % (sys.executable, sys.executable))
+        cases = [{"name": "test_books_a_free_slot", "result": "pass"}]
+        code, out = self.run_check(cases, "--focus", "tests/test_booking.py", "--skip-build")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["scope"], "task")
+        self.assertEqual(out["build"]["result"], "skipped")
+        self.assertTrue(out["test_command"].endswith("runner.py tests/test_booking.py"), out["test_command"])
+        code, out = self.run_check(cases)
+        self.assertEqual(code, 1)
+        self.assertEqual(out["scope"], "full")
+        self.assertEqual(out["build"]["result"], "fail")
+
     def test_S7_green_says_stop_and_ask_on_the_last_try(self):
         """S7: a task that cannot pass in the tries stops and asks: stop_and_ask on the last round."""
         cases = [{"name": "test_fn_book_visit__never_1_no_double_booking", "result": "fail"}]

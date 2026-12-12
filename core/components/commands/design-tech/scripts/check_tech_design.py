@@ -23,6 +23,9 @@ when it cannot run (no product folder or no DESIGN.md). Each problem names its s
   S6  nothing under product/ changed since the snapshot
   S8  every thing in product/DATA.md has its own storage entry under ## Data
   S9  every interface has a Retry: line (how a repeat is recognised, or why it is safe or unsafe)
+  S12 an Enforced row whose command scans the whole repository history (for example `gitleaks git .`
+      with no range): an outside check runs on the change since the base branch, never on the
+      history, for example `gitleaks git --log-opts="<base>..HEAD" --redact`
   S11 size budget: DESIGN.md is at most 350 lines, and ## Decisions links at most four ADRs
 
 Python 3, standard library only (PyYAML and tomllib are used when present).
@@ -52,6 +55,18 @@ DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MAX_DESIGN_LINES = 350
 MAX_ADRS = 4
 EMPTY = {"", "-", "—", "none", "n/a", "nothing"}
+
+
+HISTORY_SCANNERS = (
+    (re.compile(r"\bgitleaks\s+(?:git|detect)\b"), re.compile(r"--log-opts[= ]\s*[\"']?[^\s\"']*\.\.")),
+    (re.compile(r"\btrufflehog\s+(?:git|github|filesystem\s+--git)\b"), re.compile(r"--since-commit\b")),
+    (re.compile(r"\bgit\s+log\b[^|;&]*--(?:all|full-history)\b"), re.compile(r"\S+\.\.\S+")),
+)
+
+
+def scans_whole_history(command):
+    """True when a command reads the whole git history, with no range such as <base>..HEAD."""
+    return any(tool.search(command) and not scoped.search(command) for tool, scoped in HISTORY_SCANNERS)
 
 
 # ---- text helpers ------------------------------------------------------------------------------
@@ -450,6 +465,10 @@ def check(product, design_dir, constraints=None, snapshot=None, repo=None):
                     raw = row[c] if c is not None and c < len(row) else ""
                     if "`" not in raw or not raw.strip("` "):
                         err("S4", "Enforced row %r names no command (Checked by: `...`)" % " | ".join(row)[:80])
+                    elif scans_whole_history(raw):
+                        err("S12", "Enforced row %r scans the whole repository history; scope it to the "
+                            "change since the base branch, for example gitleaks git "
+                            "--log-opts=\"<base>..HEAD\" --redact" % " | ".join(row)[:80])
             for t in tables(section(ctext, "Exceptions") or ""):
                 o, e = column(t["header"], "owner"), column(t["header"], "expires", "expiry")
                 for row in t["rows"]:
