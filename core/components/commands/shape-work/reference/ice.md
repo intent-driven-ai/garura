@@ -1,0 +1,56 @@
+# shape-work: intent, context, expectation
+
+## Intent
+
+Goal: turn the product model and the technical design into one issue, one branch and a plan of
+small, ordered tasks that a builder can take one at a time, with a hidden eval kept apart for
+the people who check the work. This is step 4 of doneness: stories ready.
+
+Limits:
+- One issue for the work: found when it exists, created with a short body when it does not.
+  The detail lives in `tasks/plan.md` and `tasks/todo.md` on the issue's branch.
+- It reads `product/`, `design/` and `CONSTRAINTS.md` and never changes them. It writes no code.
+- Every task is small enough for one focused session, delivers one vertical path, and says how
+  it is checked. The riskiest work comes first.
+- It never overwrites a plan that still has open tasks for other work.
+- The hidden eval is written from the feature pages only and is never given to a builder or to
+  the reviewer.
+- It asks the person once. The only earlier stops are the two that block the plan: an open
+  plan for other work, and two issues that match equally well.
+
+Fails if:
+- a live acceptance criterion or "Must never" line of a planned feature is covered by no task;
+- a task is XL, has "and" in its title, or has no check;
+- the tasks depend on each other in a cycle;
+- a tasks/ file holds or points to the hidden eval;
+- a file under `product/` or `design/`, or `CONSTRAINTS.md`, is different after the run;
+- a plan with open tasks for other work was overwritten;
+- the run created a second issue for work that already had one.
+
+## Context
+
+- Who runs it: a tech lead or a developer, after `design-tech`, before `build-work`.
+- What it reads: `product/` (the index, every live feature page with its acceptance criteria and
+  "Must never" lines), `design/DESIGN.md`, `design/ux/` when it exists, `CONSTRAINTS.md` with its
+  "To set up" section, the repository, the tracker's open issues, and the engineering context
+  through the context tool (task sizing, the eval format and its step library).
+- What it writes: the issue (found or created, then marked with a link to the plan), the branch
+  `feature/<n>-<slug>`, `tasks/plan.md`, `tasks/todo.md`, the hidden eval in
+  `.garura/project/issues/<n>/eval/`, and the run's status and run record.
+- Who reviews it: the fresh-eyes reviewer, which sees `product/`, `design/`, `tasks/` and the
+  questions, never the eval and never the author's reasoning.
+
+## Expectation
+
+- Scenario: S1 — finds or creates exactly one issue: a typed #n is read, else an open issue whose title matches is used, else one is created with a short body that points to tasks/plan.md
+- Scenario: S2 — the branch feature/<n>-<slug> is cut from the default branch, unless the run is already on the issue's branch
+- Scenario: S3 — never overwrites a tasks/plan.md or tasks/todo.md that still has open tasks for other work: it stops and asks
+- Scenario: S4 — every live acceptance criterion and Must-never line of the planned features is covered by a task, and no task covers what no feature asks for
+- Scenario: S5 — no XL task, no "and" in a title, no task with more than three criteria or covering more than three of different features, and every task has a check
+- Scenario: S6 — riskiest first, a checkpoint after every two or three tasks, no dependency cycle, and the first task installs what CONSTRAINTS.md lists under To set up
+- Scenario: S7 — tasks/plan.md starts with "Source spec: product/" and "Issue: #n"
+- Scenario: S8 — the hidden eval has one scenario per criterion and Must-never line, or an Untestable line with its reason, uses only step-library sentences, and lives outside tasks/
+- Scenario: S9 — the fresh-eyes reviewer gets product/, design/, tasks/ and the questions, never the eval or the author's reasoning, for one round
+- Scenario: S10 — asks once, at one stop that follows human.shape-work; on yes it commits tasks/ on the branch and marks the issue body with a link to the plan
+- Scenario: S11 — nothing under product/ or design/, and not CONSTRAINTS.md, is changed by the run
+- Scenario: S12 — every run writes its status and one run record under the issue's folder

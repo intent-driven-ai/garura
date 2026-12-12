@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""What the fix-work scripts share: git reads, test-file names and JSON output.
+
+Python 3, standard library only. Not run on its own.
+"""
+import json
+import os
+import re
+import subprocess
+
+ISSUES_DIR = ".garura/project/issues/"
+PROTECTED = ("product/", "design/")
+PROTECTED_FILES = ("CONSTRAINTS.md",)
+
+# A path that is a test by its name or its folder, in the common ecosystems.
+TEST_PATH = re.compile(
+    r"(?:^|/)(?:tests?|__tests__|spec|specs)/"   # a tests/, test/, __tests__/ or spec/ folder
+    r"|(?:^|/)test_[^/]+$"                       # test_booking.py
+    r"|_test\.[A-Za-z]{1,5}$"                    # booking_test.go
+    r"|\.(?:test|spec)\.[A-Za-z]{1,5}$"          # booking.test.ts, booking.spec.js
+    r"|(?:^|/)[A-Z][A-Za-z0-9]*Tests?\.[A-Za-z]{1,6}$")  # BookingTest.java
+
+
+class BadInput(Exception):
+    """The script cannot run: exit 2, never read as a pass."""
+
+
+def norm(path):
+    return os.path.normpath(str(path).strip()).replace(os.sep, "/")
+
+
+def is_test(path):
+    return bool(TEST_PATH.search(norm(path)))
+
+
+def is_protected(path):
+    p = norm(path)
+    return p in PROTECTED_FILES or any(p == d.rstrip("/") or p.startswith(d) for d in PROTECTED)
+
+
+def git(repo, *args):
+    try:
+        out = subprocess.run(["git", "-C", repo] + list(args), capture_output=True, text=True,
+                             check=False)
+    except FileNotFoundError as exc:
+        raise BadInput("git is not installed") from exc
+    if out.returncode != 0:
+        raise BadInput("git %s failed: %s" % (" ".join(args), out.stderr.strip()[:300]))
+    return out.stdout
+
+
+def head(repo):
+    return git(repo, "rev-parse", "HEAD").strip()
+
+
+def changes(repo, start):
+    """{path: "A" | "M" | "D"} of everything changed since the start commit, untracked included."""
+    git(repo, "rev-parse", "--verify", start + "^{commit}")
+    out = {}
+    for line in git(repo, "diff", "--name-status", "--no-renames", start).splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 2:
+            out[norm(parts[-1])] = parts[0][0]
+    for line in git(repo, "ls-files", "--others", "--exclude-standard").splitlines():
+        if line.strip():
+            out[norm(line)] = "A"
+    return out
+
+
+def read_json(path, what):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError) as exc:
+        raise BadInput("the %s cannot be read (%s): %s" % (what, path, exc)) from exc
+
+
+def emit(result, out=None):
+    """Print one line of JSON, write it to `out` when given, and return the exit code."""
+    text = json.dumps(result)
+    if out:
+        os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+        with open(out, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(result, indent=2) + "\n")
+    print(text)
+    return 0 if result.get("ok") else 1
+
+
+def bad(script, exc):
+    print(json.dumps({"ok": False, "error": "%s cannot run: %s" % (script, exc)}))
+    return 2

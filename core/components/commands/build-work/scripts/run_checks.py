@@ -1,0 +1,393 @@
+#!/usr/bin/env python3
+"""Run the project's tests and build, and say in plain words which criteria still fail.
+
+Usage:
+    python3 run_checks.py [--design design/DESIGN.md] [--test-command CMD] [--build-command CMD]
+                          [--junit PATH] [--test-file F]... [--product product]
+                          [--criteria fn-book-visit:AC1,fn-book-visit:MN1] [--expect red|green]
+                          [--timeout 900] [--repo .] [--out result.json]
+
+The test command comes from the line "Test command: `...`" of design/DESIGN.md (design-tech
+writes it), and the build command from "Build command: `...`" there, unless --test-command or
+--build-command gives one. The project's command is never guessed.
+
+How a test is tied to what it checks: the test writer names, in each test's name or docstring,
+the feature and the line of the feature page it checks: "fn-book-visit AC2" for the second
+acceptance criterion (a Given / When / Then line) and "fn-book-visit MN1" for the first "Must
+never" line, counted in the order the page lists them. In a Python name, test_fn_book_visit_AC2_...
+is read the same way. AC and MN are written in capitals.
+
+The results come from a JUnit XML report: the one --junit names, or, for a pytest command, one
+this script asks pytest to write. For other runners with no report, the script reads the failure
+lines pytest, go test, jest and vitest print.
+
+--expect green (the default, the check after each builder round, S3 and S7): exit 0 when every
+  test passes and the build passes; 1 when a test fails or the build breaks; 2 when no test ran or
+  the result cannot be read.
+  With --round and --tries (build-work.tries in .garura/core/config.yaml), "stop_and_ask" is
+  true when the round that just ran was the last try and something still fails (S7).
+--expect red (after the test writer, S3): exit 0 when every criterion in --criteria has at least
+  one test and none of its tests passes; 1 when a criterion has no test or a test of it passes.
+  The build is not run: the code does not exist yet.
+
+The answer is one line of JSON. Its "plain" field is the check result the builder receives: which
+criteria still fail, the criterion's own words from the feature page (with --product), and the
+failure message, with file paths, line numbers and the word "assert" taken out. It never holds
+test code, a test file's path or the eval (S4).
+
+Python 3, standard library only.
+"""
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+
+CRIT = re.compile(r"(?<![A-Za-z0-9])(AC|MN)[-_ ]?(\d+)(?![0-9])")
+FEATURE = re.compile(r"(?<![A-Za-z0-9])fn[-_]([a-z0-9]+(?:[-_][a-z0-9]+)*)")
+TEST_COMMAND = re.compile(r"(?i)test command\W*:?\W*`([^`]+)`")
+BUILD_COMMAND = re.compile(r"(?i)build command\W*:?\W*`([^`]+)`")
+PY_TEST = re.compile(r"^\s*(?:async\s+)?def\s+(test\w*)\s*\([^)]*\)[^:]*:\s*\n(\s*(?:\"\"\"|''')(.*?)(?:\"\"\"|'''))?",
+                     re.M | re.S)
+PATHLIKE = re.compile(r"(?:[\w./\\-]+[/\\])?[\w.-]+\.(?:py|js|jsx|ts|tsx|go|rb|java|kt|rs|cs)(?::\d+)*")
+
+
+class CannotRun(Exception):
+    pass
+
+
+# ---------------------------------------------------------------- reading the inputs
+
+def commands_from_design(path):
+    if not path or not os.path.isfile(path):
+        return None, None
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read()
+    t, b = TEST_COMMAND.search(text), BUILD_COMMAND.search(text)
+    return (t.group(1).strip() if t else None), (b.group(1).strip() if b else None)
+
+
+def ids_of(text):
+    """[(feature or None, "AC2")] named in a test's name, class or docstring."""
+    out = []
+    features = ["fn-" + m.group(1).replace("_", "-") for m in FEATURE.finditer(text)]
+    for m in CRIT.finditer(text):
+        before = [f for f in FEATURE.finditer(text[:m.start()])]
+        feature = "fn-" + before[-1].group(1).replace("_", "-") if before else (features[0] if features else None)
+        out.append((feature, m.group(1) + m.group(2)))
+    return out
+
+
+def scan_test_files(repo, files):
+    """{test function name: {"doc": docstring, "file": path}} for Python tests, to read docstrings."""
+    found = {}
+    for f in files:
+        p = os.path.join(repo, f)
+        if not os.path.isfile(p):
+            continue
+        with open(p, encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+        for m in PY_TEST.finditer(text):
+            found[m.group(1)] = {"doc": m.group(3) or "", "file": f}
+    return found
+
+
+def criterion_texts(product, wanted_features):
+    """{(feature, "AC1"): its line on the feature page}, from product/_index.yaml and the pages."""
+    index = os.path.join(product or "", "_index.yaml")
+    if not product or not os.path.isfile(index):
+        return {}
+    with open(index, encoding="utf-8") as fh:
+        text = fh.read()
+    pages = {}
+    for feature in wanted_features:
+        m = re.search(r"id:\s*%s\b(.*?)(?:\bid:|\Z)" % re.escape(feature), text, re.S)
+        pm = re.search(r"page:\s*['\"]?([^,'\"}\s]+)", m.group(1)) if m else None
+        if pm:
+            pages[feature] = os.path.join(product, pm.group(1))
+    out = {}
+    for feature, page in pages.items():
+        if not os.path.isfile(page):
+            continue
+        with open(page, encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+        ac = mn = 0
+        inside = False
+        for line in lines:
+            if re.search(r"(?i)acceptance criteria", line):
+                inside = True
+                continue
+            if inside and re.match(r"^\s*-\s*(?:\*\*)?Example", line):
+                break
+            if not inside or not re.match(r"^\s*-\s+", line):
+                continue
+            words = re.sub(r"^\s*-\s+", "", line).strip()
+            if re.match(r"(?i)\**must never", words):
+                mn += 1
+                out[(feature, "MN%d" % mn)] = words
+            elif re.match(r"(?i)\**given\b", words):
+                ac += 1
+                out[(feature, "AC%d" % ac)] = words
+    return out
+
+
+# ---------------------------------------------------------------- running
+
+def run(cmd, cwd, timeout):
+    try:
+        p = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise CannotRun("the command `%s` ran past %d seconds" % (cmd, timeout))
+    return p.returncode, (p.stdout or "") + "\n" + (p.stderr or "")
+
+
+def parse_junit(path):
+    """[{"name", "classname", "result": pass|fail|error|skipped, "message"}]."""
+    try:
+        root = ET.parse(path).getroot()
+    except (ET.ParseError, OSError) as exc:
+        raise CannotRun("the JUnit report %s cannot be read: %s" % (path, exc))
+    cases = []
+    for case in root.iter("testcase"):
+        result, message = "pass", ""
+        for child in case:
+            if child.tag in ("failure", "error", "skipped"):
+                result = {"failure": "fail", "error": "error", "skipped": "skipped"}[child.tag]
+                message = child.get("message") or (child.text or "")
+                break
+        cases.append({"name": case.get("name") or "", "classname": case.get("classname") or "",
+                      "result": result, "message": message})
+    return cases
+
+
+def parse_output(out):
+    """Failures printed by pytest, go test, jest or vitest, when there is no report."""
+    cases = []
+    for line in out.splitlines():
+        m = re.match(r"^(FAILED|ERROR)\s+(\S+?)(?:\s+-\s+(.*))?$", line.strip())
+        if m:
+            cls, _, name = m.group(2).rpartition("::")
+            cases.append({"name": name, "classname": cls, "message": m.group(3) or "",
+                          "result": "fail" if m.group(1) == "FAILED" else "error"})
+            continue
+        m = re.match(r"^\s*--- FAIL:\s+(\S+)", line)
+        if m:
+            cases.append({"name": m.group(1), "classname": "", "result": "fail", "message": ""})
+            continue
+        m = re.match(r"^\s*[✕×]\s+(.*?)(?:\s+\(\d+\s*m?s\))?$", line)
+        if m:
+            cases.append({"name": m.group(1), "classname": "", "result": "fail", "message": ""})
+    return cases
+
+
+def no_tests_ran(code, out):
+    return bool(re.search(r"(?i)no tests ran|no tests found|collected 0 items|(?<!\d)0 tests?\b(?! failed)", out)) \
+        or code == 5 and "pytest" in out.lower()
+
+
+# ---------------------------------------------------------------- plain words
+
+def clean(message, test_files=()):
+    """One line of the failure message, with paths, line numbers and test code words taken out."""
+    line = next((ln.strip() for ln in (message or "").splitlines() if ln.strip()), "")
+    line = PATHLIKE.sub("", line)
+    for f in test_files:
+        line = line.replace(f, "").replace(os.path.splitext(os.path.basename(f))[0], "")
+    line = re.sub(r"\(\s*\)|\[\s*\]", "", line)
+    line = re.sub(r"^(?:AssertionError|AssertError|Error)\s*:\s*", "", line)
+    line = re.sub(r"^assert\s+", "", line)
+    line = re.sub(r"\s+", " ", line).strip(" :-")
+    return (line[:197] + "...") if len(line) > 200 else line
+
+
+def human(name):
+    name = re.sub(r"^test_?", "", name.split("::")[-1].split(".")[-1])
+    return re.sub(r"[_]+", " ", name).strip()
+
+
+def plain_result(r):
+    lines = []
+    t = r["tests"]
+    build = {"pass": "passes", "fail": "breaks", "none": "has no build command", "skipped": "was not run"}
+    lines.append("Tests: %d ran, %d fail. Build %s." % (t["ran"], t["failed"], build[r["build"]["result"]]))
+    if r["build"]["result"] == "fail" and r["build"]["message"]:
+        lines.append("The build said: %s" % r["build"]["message"])
+    failing = [c for c in r["criteria"] if c["result"] != "pass"]
+    if failing:
+        lines.append("Still failing:")
+        for c in failing:
+            words = ' "%s"' % c["text"] if c.get("text") else ""
+            said = " The check said: %s" % c["message"] if c["message"] else ""
+            lines.append("- %s %s%s.%s" % (c["feature"] or "a feature", c["criterion"], words, said))
+    if r["other_failures"]:
+        lines.append("Other tests that fail (they name no criterion; an earlier test here is a regression):")
+        for o in r["other_failures"]:
+            said = " The check said: %s" % o["message"] if o["message"] else ""
+            lines.append('- "%s".%s' % (o["test"], said))
+    for p in r["problems"]:
+        lines.append("Problem: %s" % p)
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------- the check
+
+def check(a):
+    repo = os.path.abspath(a.repo)
+    design_test, design_build = commands_from_design(os.path.join(repo, a.design) if a.design else None)
+    test_cmd = a.test_command or design_test
+    shown_cmd = test_cmd
+    build_cmd = a.build_command or design_build
+    if not test_cmd:
+        raise CannotRun("no test command: design/DESIGN.md has no line 'Test command: `...`'")
+
+    junit, tmp = a.junit, None
+    if not junit and re.search(r"\bpytest\b", test_cmd) and "--junitxml" not in test_cmd:
+        tmp = tempfile.NamedTemporaryFile(suffix=".xml", delete=False)
+        tmp.close()
+        os.remove(tmp.name)
+        junit = tmp.name
+        test_cmd = "%s --junitxml=%s" % (test_cmd, junit)
+    junit_abs = junit if not junit or os.path.isabs(junit) else os.path.join(repo, junit)
+    if junit_abs and os.path.isfile(junit_abs):
+        os.remove(junit_abs)  # an old report is never read as this run's
+
+    code, out = run(test_cmd, repo, a.timeout)
+    cases = parse_junit(junit_abs) if junit_abs and os.path.isfile(junit_abs) else parse_output(out)
+    if tmp and os.path.isfile(junit):
+        os.remove(junit)
+    if not cases and no_tests_ran(code, out):
+        raise CannotRun("the test command ran no test")
+    if not cases and code != 0:
+        raise CannotRun("the test command failed and no test result could be read")
+
+    scanned = scan_test_files(repo, a.test_file)
+    modules = {os.path.splitext(f)[0].replace("/", ".").replace("\\", "."): f for f in a.test_file}
+    by_crit, others, problems = {}, [], []
+    expanded = []
+    for c in cases:
+        # A file that cannot even load (its module under test is missing) fails every test in it.
+        whole = c["name"] or c["classname"]
+        hit = [f for m, f in modules.items()
+               if c["result"] == "error" and (whole == m or whole.endswith("." + m) or m.endswith("." + whole))]
+        if hit and c["name"] not in scanned:
+            for name, info in scanned.items():
+                if info["file"] == hit[0]:
+                    expanded.append(dict(c, name=name, classname=whole))
+            continue
+        expanded.append(c)
+
+    for c in expanded:
+        text = " ".join([c["classname"], c["name"], scanned.get(c["name"].split("[")[0], {}).get("doc", "")])
+        ids = ids_of(text)
+        msg = clean(c["message"], a.test_file)
+        if not ids:
+            if c["result"] in ("fail", "error"):
+                others.append({"test": human(c["name"]), "message": msg})
+            continue
+        for feature, crit in ids:
+            if feature is None and a.criteria:
+                feats = {x.split(":")[0] for x in a.criteria.split(",")}
+                feature = feats.pop() if len(feats) == 1 else None
+            key = (feature, crit)
+            entry = by_crit.setdefault(key, {"feature": feature, "criterion": crit, "results": [], "message": ""})
+            entry["results"].append(c["result"])
+            if c["result"] in ("fail", "error") and not entry["message"]:
+                entry["message"] = msg
+
+    wanted = []
+    if a.criteria:
+        for x in a.criteria.split(","):
+            feature, _, crit = x.strip().partition(":")
+            wanted.append((feature, crit))
+            by_crit.setdefault((feature, crit), {"feature": feature, "criterion": crit, "results": [], "message": ""})
+    texts = criterion_texts(os.path.join(repo, a.product) if a.product else None,
+                            {k[0] for k in by_crit if k[0]})
+
+    criteria = []
+    for key in sorted(by_crit, key=lambda k: (k[0] or "", k[1][:2], int(k[1][2:]))):
+        e = by_crit[key]
+        res = e["results"]
+        if not res:
+            result = "no test"
+        elif "error" in res:
+            result = "error"
+        elif "fail" in res:
+            result = "fail"
+        elif all(r == "skipped" for r in res):
+            result = "skipped"
+        else:
+            result = "pass"
+        criteria.append({"feature": e["feature"], "criterion": e["criterion"], "text": texts.get(key, ""),
+                         "result": result, "tests": len(res), "message": e["message"]})
+
+    counted = [c for c in expanded if c["result"] != "skipped"]
+    tests = {"ran": len(counted), "failed": sum(1 for c in expanded if c["result"] in ("fail", "error")),
+             "skipped": sum(1 for c in expanded if c["result"] == "skipped")}
+
+    build = {"command": build_cmd, "result": "none", "message": ""}
+    if a.expect == "red":
+        build["result"] = "skipped"
+        bad = [c for c in criteria if (c["feature"], c["criterion"]) in wanted and c["result"] not in ("fail", "error")]
+        for c in bad:
+            problems.append("%s %s %s" % (c["feature"], c["criterion"],
+                            "has no test" if c["result"] == "no test" else "has a test that does not fail (%s)" % c["result"]))
+        ok = not bad and bool(wanted)
+        if not wanted:
+            problems.append("--expect red needs --criteria: the criteria the task's tests must cover")
+    else:
+        if build_cmd:
+            bcode, bout = run(build_cmd, repo, a.timeout)
+            build["result"] = "pass" if bcode == 0 else "fail"
+            if bcode != 0:
+                last = [ln for ln in bout.splitlines() if ln.strip()]
+                build["message"] = clean(last[-1] if last else "", a.test_file)
+        ok = tests["failed"] == 0 and code == 0 and build["result"] != "fail"
+        if code != 0 and tests["failed"] == 0:
+            problems.append("the test command exited with %d although no test failed" % code)
+
+    result = {"ok": ok, "expect": a.expect, "test_command": shown_cmd,
+              "tests": tests, "build": build, "criteria": criteria, "other_failures": others,
+              "problems": problems}
+    if a.expect == "green":
+        result["round"], result["tries"] = a.round, a.tries
+        result["stop_and_ask"] = not ok and a.round >= a.tries
+    result["plain"] = plain_result(result)
+    return result
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--design", default="design/DESIGN.md")
+    ap.add_argument("--test-command")
+    ap.add_argument("--build-command")
+    ap.add_argument("--junit")
+    ap.add_argument("--test-file", action="append", default=[])
+    ap.add_argument("--product")
+    ap.add_argument("--criteria")
+    ap.add_argument("--expect", choices=("red", "green"), default="green")
+    ap.add_argument("--round", type=int, default=1)
+    ap.add_argument("--tries", type=int, default=3)
+    ap.add_argument("--timeout", type=int, default=900)
+    ap.add_argument("--repo", default=".")
+    ap.add_argument("--out")
+    a = ap.parse_args(argv)
+    try:
+        result = check(a)
+        code = 0 if result["ok"] else 1
+    except CannotRun as exc:
+        result = {"ok": False, "cannot_run": str(exc), "plain": "The check could not run: %s." % exc}
+        code = 2
+    if a.out:
+        os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+        with open(a.out, "w", encoding="utf-8") as fh:
+            json.dump(result, fh, indent=2)
+    print(json.dumps(result))
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

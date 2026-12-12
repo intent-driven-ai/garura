@@ -1,0 +1,145 @@
+---
+name: shape-work
+description: Turn the product model and the technical design into one issue, one branch and a plan of small, ordered tasks - find the work's issue or create it with a short body, cut feature/<n>-<slug> from the default branch, write tasks/plan.md and tasks/todo.md (vertical slices, riskiest first, a checkpoint every two or three tasks, every live acceptance criterion and "Must never" line covered), and keep a hidden eval of each planned feature where no builder reads it. Step 4 of doneness, stories ready. Never changes product/ or design/ and writes no code. Use when someone types /shape-work, says "plan the work" or "break this into tasks", or the design is ready and building comes next.
+user-invocable: true
+model: opus
+argument-hint: "[#issue] [what the work is, in a few words]"
+---
+Adapted from addyosmani/agent-skills@57d90c8 .claude/commands/plan.md, skills/planning-and-task-breakdown/SKILL.md (MIT)
+
+# /shape-work
+
+The product model says what to build and the design says how. This command cuts the work into
+tasks a builder takes one at a time, on one issue and one branch. The issue stays short; the
+detail lives in `tasks/plan.md` and `tasks/todo.md` on the branch, and every later command ticks
+tasks there. What the command must do and never do is in `reference/ice.md`; how to cut tasks is
+in the `author-task-plan` skill, and how to write the hidden eval is in `author-hidden-eval`.
+
+`<C>` is this command's folder (`.claude/skills/shape-work/`). `<I>` is the issue's folder,
+`.garura/project/issues/<n>/`, and `<W>` is `<I>/context/shape-work/`.
+
+## Step 1: Start (S11, S12)
+
+1. The issue folder: the `#n` typed after the command, else the number in the branch name
+   (`feature/<n>-...`), else `.garura/project/issues/_unfiled/` until Step 2 finds the issue.
+   Write `status/shape-work.json` there with `{"step": 1, "started": <time>}`. When it already
+   names a later step, resume there and say so. Update it at the end of each step (S12).
+2. Stop if `product/` does not exist: say plainly that `/specify-product` comes first. Stop if
+   `design/DESIGN.md` does not exist: say that `/design-tech` comes first.
+3. Fingerprint what this command only reads, so the run can prove it changed nothing (S11):
+   `python3 <C>/scripts/check_task_plan.py snapshot --out <status folder>/shape-work-snapshot.json`
+4. Read `human.shape-work` in `.garura/core/config.yaml` (`on` when absent).
+
+## Step 2: The issue (S1)
+
+1. The title and summary: the words typed after the command, else drafted from
+   `product/README.md`: the product's name and the live intents this work serves. The summary
+   is one paragraph on what the work delivers, in the product's words.
+2. Run `python3 <C>/scripts/resolve_issue.py resolve [--issue <n>] --branch "$(git branch --show-current)" --title "<title>" --summary "<summary>"`.
+   It reads a typed or branch issue through the platform adapter's verbs, else uses the open
+   issue whose title matches, else creates exactly one issue with a short body: the summary and
+   a pointer to `tasks/plan.md` (S1).
+3. `read`, `found` or `created`: the issue is `#n`. Move the status file into `<I>/status/`.
+   `ambiguous`: stop and ask the person which issue it is, by `_shared/asking-a-person.md`,
+   showing each candidate's number and title. `missing` or `closed`: say why and stop.
+
+## Step 3: The branch (S2)
+
+When `resolve` says `on_branch: true`, stay. Else, when a branch `feature/<n>-*` exists here
+or on the remote, switch to it. Else switch to the default branch
+(`git symbolic-ref --short refs/remotes/origin/HEAD`), pull it, and use the `cut-branch` skill
+with the branch name `resolve` returned, the issue number and `push_to_origin: false` (S2).
+
+## Step 4: Never overwrite an open plan (S3)
+
+Run `python3 <C>/scripts/check_task_plan.py guard --tasks tasks --issue <n>`.
+
+- `none` or `done`: write a new plan. Git keeps the old one.
+- `same-issue`: re-plan in place; ticked tasks stay ticked.
+- `other-work-open`: stop and ask the person, by `_shared/asking-a-person.md`. Show which issue
+  the open plan belongs to and how many boxes are open, and offer three ways on: finish that plan
+  first, drop it on purpose, or put this plan elsewhere. Never delete, overwrite or rename the
+  files yourself (S3).
+
+## Step 5: Plan, in plan mode (S4, S5, S6, S7)
+
+Plan in read-only mode: read, never write code. The only files this step writes are under
+`tasks/` and `<W>`.
+
+1. List what the plan must cover:
+   `python3 <C>/scripts/check_task_plan.py criteria --product product > <W>/criteria.json`
+2. Use the `author-task-plan` skill. Hand it the issue number, the paths of `product/`,
+   `design/` (with `design/ux/` when it exists), `CONSTRAINTS.md` and the repository,
+   `<W>/criteria.json`, the guard's answer, and the answers in
+   `<I>/context/grounding-questions.md`. It writes `tasks/plan.md` (starting with
+   `Source spec: product/` and `Issue: #<n>`, S7) and `tasks/todo.md`, and returns its open
+   questions and the assumptions that matter most.
+3. Check, and hand every error back to the skill until the check passes (S4, S5, S6, S7, S11):
+   `python3 <C>/scripts/check_task_plan.py check --product product --tasks tasks --issue <n> --constraints CONSTRAINTS.md --snapshot <I>/status/shape-work-snapshot.json`
+   Each warning is fixed or named under Risks in `tasks/plan.md`. Never edit the script to pass.
+
+## Step 6: The hidden eval (S8)
+
+Use the `author-hidden-eval` skill. Hand it the issue number, `<W>/criteria.json` limited to
+the features the plan names, the feature pages, `design/DESIGN.md`, `design/ux/` when it
+exists, and the folder `<I>/eval/`. It writes `<I>/eval/<feature-id>.feature` for each planned
+feature and the step library it used to `<W>/steps-<kind>.yaml`. Then check again, adding
+`--eval <I>/eval --steps <W>/steps-<kind>.yaml`, and hand every error back until it passes.
+The eval folder is never named in `tasks/` and never given to the reviewer or a builder (S8).
+
+## Step 7: Fresh eyes (S9)
+
+Start the `fresh-eyes-reviewer` agent. Pass it only the work (`tasks/`), the contract
+(`product/`, `design/`, `CONSTRAINTS.md`) and these questions, word for word. Never pass it
+`<I>/eval/`, `<W>`, the skills' answers, this run's notes or any claim that the plan is done (S9).
+
+> Adversarial review. Compare tasks/plan.md and tasks/todo.md with product/, design/ and
+> CONSTRAINTS.md. List each: a live acceptance criterion or "Must never" line no task covers; a
+> task too big to make, test and check in one focused session, or with more than three
+> criteria; a task with no check, or a check that cannot fail; a dependency cycle, or a task
+> placed before what it needs; a task that changes something no feature asks for; a "To set up"
+> tool no early task installs. Give the file and line for each. If you find nothing, say so.
+
+Hand each problem to `author-task-plan` in fix mode, then run the Step 5 and Step 6 checks once
+more. One round only; whatever is left goes to Step 8 as an open point.
+
+## Step 8: Ask once (S10)
+
+Gather every open question from Steps 5 to 7: the plan's questions, each Untestable reason only
+a person can clear, and what the review left. Drop each question that `product/`, `design/`,
+the repository or the context already answers. Write each one to
+`<I>/context/grounding-questions.md` before you show it.
+
+- **`human.shape-work: on`:** show the person one brief, by `_shared/asking-a-person.md`: an
+  opening of two or three sentences on what they approve; the issue (found or created) and the
+  branch; each task in one line (number, title, size, risk) with the checkpoints; how many
+  criteria and "Must never" lines are covered and how many eval scenarios are untestable; then
+  every question at once, each with its proposed answer and what it rests on (S10). Wait for
+  their reply. "Whatever you think" or "sounds good" is not a yes: ask again as the shared rule
+  says. Fold each correction in through the skill, rerun the checks and show what changed.
+- **`off`:** record that the stop was skipped, write each proposed answer under Open questions
+  in `tasks/plan.md` as an assumption, and go on.
+
+## Step 9: Land the plan (S10, S12)
+
+On an explicit yes, or with the stop off:
+
+1. Write `<I>/runs/shape-work-<YYYYMMDD-HHMM>.md`: what it read, the issue and how it was found,
+   the branch, the tasks and checkpoints, each decision with what it rests on, the check's last
+   result, the review's findings and what was done with each, the questions and their answers,
+   and what is left open. It names the eval files by count only (S12).
+2. Commit `tasks/`, `<I>/eval/` and the run record on the branch, in one commit whose message
+   names the issue (`chore(plan): tasks for #<n>`). Nothing else rides along (S10).
+3. Mark the issue with a link to the plan (S10):
+   `python3 <C>/scripts/resolve_issue.py mark-plan --issue <n> --branch <branch>`
+4. Set the status to `{"step": "done"}`.
+
+Reply to the person in plain words: what the work is, how many tasks and checkpoints it holds,
+which task is riskiest and why it comes first, what waits on them, and that `/build-work` comes
+next. Say that the plan's link works once the branch is pushed. Paths go after.
+
+## Boundaries
+
+- Never change `product/`, `design/` or `CONSTRAINTS.md`. Never write code here.
+- Never create a second issue for work that has one; never overwrite an open plan.
+- Never put the eval, or a pointer to it, in `tasks/`; never give it to a reviewer or builder.

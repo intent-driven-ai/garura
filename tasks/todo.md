@@ -24,3 +24,5 @@ Source spec: tasks/plan.md
 - [ ] 15 Installer and docs
 - [ ] 16 End-to-end bake-off against Addy
 - [ ] 17 PR and merge to main
+- [ ] owed: track-issue still expects template-manager's issue template and may not set the Bug type (fix with review-work/merge-work)
+- [ ] owed: one shared tracker client in commands/_shared/ (shape-work's resolve_issue.py writes its own gh/glab calls since platform_adapter.py left with the plays); fix-work's floor guard and build-work's floor_guard.py to merge into one shared script

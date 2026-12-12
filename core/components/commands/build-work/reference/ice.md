@@ -1,0 +1,50 @@
+# build-work: intent, context, expectation
+
+## Intent
+
+Goal: turn the open tasks of an issue's task list into working, tested code, one task at a
+time, so that each task ends with its tests passing, the build clean and one commit a person
+can revert on its own. This is step 5 of doneness: developed and unit-tested.
+
+Limits:
+- A task's tests are written, and seen to fail, before any of its code exists.
+- The person who writes the code works from what the product must do and how it is designed,
+  never from the tests or the hidden eval.
+- The quality bar in `CONSTRAINTS.md` is never lowered to make a task pass.
+- Each task's commit holds only that task's files and its tick in `tasks/todo.md`.
+- When a task cannot be finished safely, the work stops and a person decides; it never pushes
+  through.
+
+Fails if:
+- a task is ticked while a test fails or the build breaks;
+- a commit holds work from two tasks, or work that was in the tree before the task began;
+- the code-writing agent was handed a test file, a test's code or path, or anything from the
+  issue's `eval/` folder;
+- a task's diff skips or deletes a test, adds a suppression comment, leaves a stub, lowers a
+  threshold or adds an exception, and the task was still committed;
+- work that git revert cannot undo was done without the person's yes.
+
+## Context
+
+- Who runs it: a developer or a tech lead, after `shape-work` wrote `tasks/plan.md` and
+  `tasks/todo.md` on the issue's branch and the person approved them.
+- What it reads: `tasks/plan.md`, `tasks/todo.md`, the feature pages under `product/` that a
+  task names, `design/DESIGN.md` (the test command and the build command), `CONSTRAINTS.md`,
+  and the repository's code. The agents read the engineering context through the context tool.
+- What it never reads: `.garura/project/issues/<issue>/eval/`.
+- What it writes: the code and tests of each task, one commit per task, the ticks in
+  `tasks/todo.md`, the run's status (local) and its run record (committed).
+- Who works apart: the test writer (never sees the code reasoning) and the code builder (never
+  sees the tests); the command alone composes them.
+
+## Expectation
+
+- Scenario: S1 — the default command does the next open task and stops after that one task
+- Scenario: S2 — auto mode starts only on a clean tree outside tasks/ and after one approval, then does every open task in dependency order
+- Scenario: S3 — a task's tests are written and each fails, for the reason the behaviour is missing, before any code is written
+- Scenario: S4 — the builder receives the task, the feature pages, the design and the check result in plain words, never test code, a test path or the eval
+- Scenario: S5 — each task ends in one commit that holds only its own files and its tick in tasks/todo.md
+- Scenario: S6 — the floor guard stops a task whose diff makes any of the five weakening moves
+- Scenario: S7 — a task whose tests still fail, or whose build still breaks, after build-work.tries rounds stops and asks the person
+- Scenario: S8 — a new run resumes from the next open task, not from the start
+- Scenario: S9 — an ambiguous task, a high-risk task or one git revert cannot undo stops and asks before any code

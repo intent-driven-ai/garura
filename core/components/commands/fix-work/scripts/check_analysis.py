@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""Check the defect analysis that the author-defect-analysis skill writes, before any test or fix.
+
+Usage:
+    python3 check_analysis.py --analysis <W>/analysis.json --parts <W>/parts
+                              --report <W>/report.md --product product --repo .
+
+It prints one line of JSON and exits 0 when the analysis can be used, 1 when it cannot, 2 when
+an input cannot be read:
+    {"ok": true, "outcome": "fix", "errors": [], "warnings": []}
+
+What it checks, by outcome:
+  every outcome   a known outcome and a one-sentence summary
+  fix             reproduction steps, the command or action that showed it, what was seen and
+                  what was expected (and they differ); the location (a file that exists); the
+                  cause (what and why) in its own words, sharing no run of 8 words with the
+                  report or with what was seen; the feature (an id in product/_index.yaml that
+                  is not superseded or dropped) and the criterion (a line that its page holds);
+                  the scope (files that exist or are marked new, none a test, none under
+                  product/ or design/, not CONSTRAINTS.md); at least one source; and the two parts:
+                  parts/tests.md (steps, wrong result, right result; names no scope file and no
+                  cause) and parts/builder.md (cause and scope; names no test file)
+  new_need        the need in words, the features that were read, an empty scope; a product
+                  model must exist to call anything a new need
+  cannot_reproduce  what was tried, a question for the person, an empty scope
+  needs_decision, needs_design  the reason, a question for the person, an empty scope
+When the project has no product/ folder, a fix may name no feature: it sets "model": "absent".
+
+Python 3 and PyYAML (the same as the rest of Garura's scripts).
+"""
+import argparse
+import os
+import re
+import sys
+
+import yaml
+
+from fix_common import BadInput, bad, emit, is_protected, is_test, norm, read_json
+
+OUTCOMES = ("fix", "new_need", "cannot_reproduce", "needs_decision", "needs_design")
+STOPS = ("cannot_reproduce", "needs_decision", "needs_design")
+RUN = 8
+WORD = re.compile(r"[a-z0-9]+")
+TESTS_PART_HEADINGS = ("Steps to reproduce", "Wrong result", "Right result")
+BUILDER_PART_HEADINGS = ("Cause", "Scope")
+TEST_NAME = re.compile(r"[\w./-]*(?:test_[\w.-]+|_test\.\w+|\.(?:test|spec)\.\w+)")
+
+
+def blank(value):
+    return not str(value or "").strip()
+
+
+def words(text):
+    return WORD.findall(str(text or "").lower())
+
+
+def shared_run(text, other, n=RUN):
+    """The first run of n words that text shares with other, or None."""
+    a, b = words(text), words(other)
+    runs = {tuple(b[i:i + n]) for i in range(len(b) - n + 1)}
+    for i in range(len(a) - n + 1):
+        if tuple(a[i:i + n]) in runs:
+            return " ".join(a[i:i + n])
+    return None
+
+
+def flat(text):
+    return " ".join(words(text))
+
+
+def headings(text):
+    return {h.strip().lower() for h in re.findall(r"^#{2,3}\s+(.+?)\s*$", text, re.M)}
+
+
+def read_text(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return fh.read()
+    except OSError:
+        return None
+
+
+def live_features(product):
+    """{feature id: page path} of the features in _index.yaml that are neither superseded nor dropped."""
+    path = os.path.join(product, "_index.yaml")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            index = yaml.safe_load(fh) or {}
+    except (OSError, yaml.YAMLError) as exc:
+        raise BadInput("the product index cannot be read (%s): %s" % (path, exc)) from exc
+    out = {}
+    for f in index.get("features") or []:
+        if isinstance(f, dict) and f.get("stage") not in ("superseded", "dropped"):
+            out[str(f.get("id"))] = f.get("page")
+    return out
+
+
+def check_feature(a, product, errors):
+    feature = a.get("feature") or {}
+    if not os.path.isdir(product):
+        if a.get("model") != "absent":
+            errors.append("The project has no product model; say so with \"model\": \"absent\".")
+        return
+    features = live_features(product)
+    fid = feature.get("id") if isinstance(feature, dict) else None
+    if blank(fid):
+        errors.append("No feature of the product model is named; a defect breaks a feature, or it is a new need.")
+        return
+    if fid not in features:
+        errors.append("The feature %s is not a live feature in product/_index.yaml." % fid)
+        return
+    page = read_text(os.path.join(product, features[fid] or ""))
+    criterion = feature.get("criterion")
+    if blank(criterion):
+        errors.append("No criterion is named: quote the line of the feature page the defect breaks.")
+    elif page is None:
+        errors.append("The page of %s cannot be read." % fid)
+    elif flat(criterion) not in flat(page):
+        errors.append("The criterion is not a line of the page of %s: quote it as the page says it." % fid)
+
+
+def check_parts(a, parts, errors):
+    tests = read_text(os.path.join(parts, "tests.md"))
+    builder = read_text(os.path.join(parts, "builder.md"))
+    scope = [norm(s.get("file")) for s in a.get("scope") or [] if isinstance(s, dict)]
+    location = norm((a.get("location") or {}).get("file") or "")
+    if tests is None:
+        errors.append("parts/tests.md is missing: the test writer's part.")
+    else:
+        have = headings(tests)
+        for h in TESTS_PART_HEADINGS:
+            if h.lower() not in have:
+                errors.append("parts/tests.md lacks the heading '%s'." % h)
+        if "cause" in have or "scope" in have:
+            errors.append("parts/tests.md holds a Cause or Scope heading; the test writer never sees the analysis.")
+        for path in sorted(set(scope + ([location] if location else []))):
+            if path and (path in tests or (os.path.basename(path) in tests and "/" in path)):
+                errors.append("parts/tests.md names %s, a file of the cause or the scope." % path)
+        cause = a.get("cause") or {}
+        for key in ("what", "why"):
+            hit = shared_run(tests, cause.get(key))
+            if hit:
+                errors.append("parts/tests.md repeats the cause ('%s')." % hit)
+    if builder is None:
+        errors.append("parts/builder.md is missing: the builder's part.")
+    else:
+        have = headings(builder)
+        for h in BUILDER_PART_HEADINGS:
+            if h.lower() not in have:
+                errors.append("parts/builder.md lacks the heading '%s'." % h)
+        for name in sorted(set(TEST_NAME.findall(builder))):
+            errors.append("parts/builder.md names a test (%s); the builder never sees the tests." % name)
+
+
+def check_fix(a, args, report_text, errors, warnings):
+    rep = a.get("reproduction") or {}
+    if not rep.get("steps"):
+        errors.append("No reproduction steps: write how the defect is made to happen.")
+    if blank(rep.get("command")):
+        errors.append("No reproduction command or action: name what was run to see it.")
+    if rep.get("reproduced") is not True:
+        errors.append("The defect was not reproduced; a fix needs it reproduced (or use cannot_reproduce).")
+    if blank(rep.get("seen")) or blank(rep.get("expected")):
+        errors.append("Say what was seen and what was expected.")
+    elif flat(rep.get("seen")) == flat(rep.get("expected")):
+        errors.append("What was seen and what was expected are the same.")
+    loc = a.get("location") or {}
+    if blank(loc.get("file")):
+        errors.append("No location: name the file where the wrong logic is.")
+    elif not os.path.exists(os.path.join(args.repo, loc["file"])):
+        errors.append("The location %s does not exist." % loc["file"])
+    cause = a.get("cause") or {}
+    for key in ("what", "why"):
+        if blank(cause.get(key)):
+            errors.append("The cause has no '%s'." % key)
+            continue
+        for other, name in ((report_text, "the report"), (rep.get("seen"), "what was seen")):
+            hit = shared_run(cause.get(key), other)
+            if hit:
+                errors.append("The cause's '%s' repeats %s ('%s'): name the cause, not the symptom." % (key, name, hit))
+    check_feature(a, args.product, errors)
+    scope = a.get("scope") or []
+    if not scope:
+        errors.append("The scope is empty: name each file the fix may change.")
+    for item in scope:
+        f = norm((item or {}).get("file") or "") if isinstance(item, dict) else ""
+        if not f:
+            errors.append("A scope entry names no file.")
+            continue
+        if blank(item.get("change")):
+            errors.append("The scope entry %s does not say what changes in it." % f)
+        if is_test(f):
+            errors.append("The scope names the test %s; the tests are the test writer's." % f)
+        if is_protected(f):
+            errors.append("The scope names %s; a fix never changes the product model, the design or the quality bar (needs_design)." % f)
+        if not item.get("new") and not os.path.exists(os.path.join(args.repo, f)):
+            errors.append("The scope file %s does not exist (mark a new file with \"new\": true)." % f)
+    if not blank(loc.get("file")) and norm(loc["file"]) not in {norm((i or {}).get("file") or "") for i in scope if isinstance(i, dict)}:
+        warnings.append("The location %s is not in the scope; say why in the run record." % loc["file"])
+    if not a.get("sources"):
+        errors.append("No sources: name what each part rests on (file and lines, the report, the page).")
+    check_parts(a, args.parts, errors)
+
+
+def check(args):
+    a = read_json(args.analysis, "analysis")
+    report_text = read_text(args.report)
+    if report_text is None:
+        raise BadInput("the report cannot be read: %s" % args.report)
+    errors, warnings = [], []
+    outcome = a.get("outcome")
+    if outcome not in OUTCOMES:
+        errors.append("The outcome must be one of %s." % ", ".join(OUTCOMES))
+    if blank(a.get("summary")):
+        errors.append("No summary: say what is wrong in one sentence of your own.")
+    if outcome == "fix":
+        check_fix(a, args, report_text, errors, warnings)
+    elif outcome == "new_need":
+        if blank(a.get("new_need")):
+            errors.append("The outcome is a new need, but the need is not written.")
+        if not os.path.isdir(args.product):
+            errors.append("There is no product model, so nothing can be called a new need.")
+        if not a.get("features_read"):
+            errors.append("Name the features that were read and found not to cover the report.")
+    elif outcome in STOPS:
+        stop = a.get("stop") or {}
+        if blank(stop.get("reason")) or blank(stop.get("question")):
+            errors.append("A stop needs its reason and the question for the person.")
+        if outcome == "cannot_reproduce" and not a.get("tried"):
+            errors.append("Say what was tried to reproduce it (timing, environment, state, data).")
+    if outcome in ("new_need",) + STOPS and a.get("scope"):
+        errors.append("Nothing is fixed when the outcome is %s, so the scope stays empty." % outcome)
+    return {"ok": not errors, "outcome": outcome, "errors": errors, "warnings": warnings}
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description="Check a defect analysis.")
+    p.add_argument("--analysis", required=True)
+    p.add_argument("--parts", required=True)
+    p.add_argument("--report", required=True)
+    p.add_argument("--product", default="product")
+    p.add_argument("--repo", default=".")
+    p.add_argument("--out", default=None)
+    args = p.parse_args(argv)
+    try:
+        return emit(check(args), args.out)
+    except BadInput as exc:
+        return bad("check_analysis.py", exc)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

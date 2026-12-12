@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""Tests for run_checks.py. Run: python3 test_run_checks.py
+
+Each test builds a small project in a temporary folder. Its "test command" is a little Python
+script that writes a JUnit XML report with the cases the test chooses, so no test runner has to
+be installed.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPT = os.path.join(HERE, "run_checks.py")
+
+FAKE_RUNNER = r'''
+import json, sys
+cases = json.load(open("cases.json"))
+out = ['<?xml version="1.0"?><testsuites><testsuite name="t">']
+for c in cases:
+    out.append('<testcase classname="%s" name="%s">' % (c.get("classname", "tests.test_booking"), c["name"]))
+    if c["result"] == "fail":
+        out.append('<failure message="%s">tests/test_booking.py:41: in test\n    assert resp.status == 409</failure>' % c.get("message", ""))
+    if c["result"] == "error":
+        out.append('<error message="%s"/>' % c.get("message", ""))
+    if c["result"] == "skipped":
+        out.append('<skipped/>')
+    out.append('</testcase>')
+out.append('</testsuite></testsuites>')
+open("report.xml", "w").write("".join(out))
+sys.exit(1 if any(c["result"] in ("fail", "error") for c in cases) else 0)
+'''
+
+FEATURE_PAGE = """# Feature: Book a visit
+
+Serves: bi-1   ·   Stage: confirmed
+
+## Expectation
+- Acceptance criteria:
+  - Given a free slot, when a patient books it, then the visit is booked and the slot is taken
+  - Given a slot in the past, when a patient books it, then the booking is refused
+  - Must never: two patients hold the same slot
+  - Must never: a patient books for someone else
+- Example: Pat books 9:00 on Monday.
+"""
+
+
+class RunChecks(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.write("runner.py", FAKE_RUNNER)
+        self.write("design/DESIGN.md", "# Design\n\n## Tests\nTest command: `%s runner.py`\n"
+                                       "Build command: `%s -c \"import sys; sys.exit(0)\"`\n"
+                   % (sys.executable, sys.executable))
+        self.write("product/_index.yaml",
+                   "features:\n  - {id: fn-book-visit, capability: cap-booking, page: care/booking/book-visit.md}\n")
+        self.write("product/care/booking/book-visit.md", FEATURE_PAGE)
+        self.write("tests/test_booking.py",
+                   'def test_books_a_free_slot():\n    """fn-book-visit AC1: a free slot is booked."""\n'
+                   '    assert book(1) == "booked"\n\n'
+                   'def test_fn_book_visit_MN1_no_double_booking():\n    assert False\n')
+
+    def tearDown(self):
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def write(self, rel, text):
+        path = os.path.join(self.dir, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as fh:
+            fh.write(text)
+
+    def run_check(self, cases, *args):
+        self.write("cases.json", json.dumps(cases))
+        p = subprocess.run([sys.executable, SCRIPT, "--repo", self.dir, "--junit", "report.xml",
+                            "--product", "product", "--test-file", "tests/test_booking.py"] + list(args),
+                           capture_output=True, text=True)
+        return p.returncode, json.loads(p.stdout)
+
+    def test_S3_red_passes_when_every_criterion_fails_before_code(self):
+        """S3: tests are written and fail before any code: red mode is ok when each criterion fails."""
+        code, out = self.run_check(
+            [{"name": "test_books_a_free_slot", "result": "fail", "message": "NameError: name 'book' is not defined"},
+             {"name": "test_fn_book_visit_MN1_no_double_booking", "result": "fail"}],
+            "--expect", "red", "--criteria", "fn-book-visit:AC1,fn-book-visit:MN1")
+        self.assertEqual(code, 0, out)
+        self.assertEqual({c["criterion"]: c["result"] for c in out["criteria"]}, {"AC1": "fail", "MN1": "fail"})
+        self.assertEqual(out["build"]["result"], "skipped")
+
+    def test_S3_red_refuses_a_test_that_passes_before_code(self):
+        """S3: a test that passes before any code exists sends the task back to the test writer."""
+        code, out = self.run_check(
+            [{"name": "test_books_a_free_slot", "result": "pass"},
+             {"name": "test_fn_book_visit_MN1_no_double_booking", "result": "fail"}],
+            "--expect", "red", "--criteria", "fn-book-visit:AC1,fn-book-visit:MN1")
+        self.assertEqual(code, 1)
+        self.assertTrue(any("AC1" in p and "does not fail" in p for p in out["problems"]), out["problems"])
+
+    def test_S3_red_refuses_a_criterion_with_no_test(self):
+        """S3: every criterion of the task needs a failing test before the builder starts."""
+        code, out = self.run_check(
+            [{"name": "test_books_a_free_slot", "result": "fail"}],
+            "--expect", "red", "--criteria", "fn-book-visit:AC1,fn-book-visit:AC2")
+        self.assertEqual(code, 1)
+        self.assertTrue(any("AC2 has no test" in p for p in out["problems"]))
+
+    def test_S4_plain_result_holds_no_test_code_or_path(self):
+        """S4: the builder never receives test code or the eval: the plain result has the criterion
+        words and the message, never a test file's path, an assert line or the eval folder."""
+        code, out = self.run_check(
+            [{"name": "test_books_a_free_slot", "result": "pass"},
+             {"name": "test_fn_book_visit_MN1_no_double_booking", "result": "fail",
+              "message": "AssertionError: assert 2 == 1 (tests/test_booking.py:9)"}])
+        self.assertEqual(code, 1)
+        plain = out["plain"]
+        self.assertIn("fn-book-visit MN1", plain)
+        self.assertIn("Must never: two patients hold the same slot", plain)
+        self.assertIn("2 == 1", plain)
+        for leak in ("tests/test_booking.py", "test_booking", "assert ", "resp.status", "eval/", ":9"):
+            self.assertNotIn(leak, plain)
+
+    def test_S7_green_says_stop_and_ask_on_the_last_try(self):
+        """S7: a task that cannot pass in the tries stops and asks: stop_and_ask on the last round."""
+        cases = [{"name": "test_fn_book_visit_MN1_no_double_booking", "result": "fail"}]
+        code, out = self.run_check(cases, "--round", "2", "--tries", "3")
+        self.assertEqual(code, 1)
+        self.assertFalse(out["stop_and_ask"])
+        code, out = self.run_check(cases, "--round", "3", "--tries", "3")
+        self.assertTrue(out["stop_and_ask"])
+
+    def test_green_passes_when_tests_and_build_pass(self):
+        code, out = self.run_check([{"name": "test_books_a_free_slot", "result": "pass"},
+                                    {"name": "test_fn_book_visit_MN1_no_double_booking", "result": "pass"}])
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["build"]["result"], "pass")
+        self.assertIn("Tests: 2 ran, 0 fail. Build passes.", out["plain"])
+
+    def test_green_fails_when_the_build_breaks(self):
+        self.write("design/DESIGN.md", "Test command: `%s runner.py`\nBuild command: `%s -c \"import sys; "
+                   "print('error: cannot find module booking'); sys.exit(2)\"`\n" % (sys.executable, sys.executable))
+        code, out = self.run_check([{"name": "test_books_a_free_slot", "result": "pass"}])
+        self.assertEqual(code, 1)
+        self.assertEqual(out["build"]["result"], "fail")
+        self.assertIn("Build breaks", out["plain"])
+
+    def test_an_earlier_test_that_fails_is_named_as_a_regression(self):
+        code, out = self.run_check([{"name": "test_opening_hours_are_kept", "result": "fail", "message": "1 != 2"}])
+        self.assertEqual(out["other_failures"][0]["test"], "opening hours are kept")
+        self.assertIn("regression", out["plain"])
+
+    def test_a_file_that_cannot_load_fails_every_test_in_it(self):
+        """A collection error names the module; each test in the file counts as an error of its criterion."""
+        code, out = self.run_check(
+            [{"name": "tests.test_booking", "classname": "", "result": "error",
+              "message": "ModuleNotFoundError: No module named 'clinic.booking'"}],
+            "--expect", "red", "--criteria", "fn-book-visit:AC1,fn-book-visit:MN1")
+        self.assertEqual(code, 0, out)
+        self.assertEqual({c["criterion"]: c["result"] for c in out["criteria"]}, {"AC1": "error", "MN1": "error"})
+
+    def test_no_test_command_cannot_run(self):
+        self.write("design/DESIGN.md", "# Design\n")
+        code, out = self.run_check([])
+        self.assertEqual(code, 2)
+        self.assertIn("no test command", out["cannot_run"])
+
+    def test_zero_tests_is_not_a_pass(self):
+        self.write("design/DESIGN.md", "Test command: `%s -c \"print('collected 0 items')\"`\n" % sys.executable)
+        p = subprocess.run([sys.executable, SCRIPT, "--repo", self.dir], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 2)
+
+    def test_output_lines_are_read_when_there_is_no_report(self):
+        self.write("design/DESIGN.md", "Test command: `%s -c \"print('FAILED tests/test_booking.py::"
+                   "test_fn_book_visit_AC2_refuses_the_past - assert 200 == 409'); raise SystemExit(1)\"`\n"
+                   % sys.executable)
+        p = subprocess.run([sys.executable, SCRIPT, "--repo", self.dir, "--product", "product"],
+                           capture_output=True, text=True)
+        out = json.loads(p.stdout)
+        self.assertEqual(p.returncode, 1)
+        self.assertEqual(out["criteria"][0]["criterion"], "AC2")
+        self.assertIn("a slot in the past", out["plain"])
+
+
+if __name__ == "__main__":
+    unittest.main()

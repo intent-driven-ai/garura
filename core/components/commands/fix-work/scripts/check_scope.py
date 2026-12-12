@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Check that the fix changed only what the analysis named, plus the tests that prove it.
+
+Usage:
+    python3 check_scope.py snapshot --files <test file> ... --repo . --out <W>/tests-snapshot.json
+    python3 check_scope.py check --analysis <W>/analysis.json --start-head <sha> --issue <n>
+                                 [--tests-snapshot <W>/tests-snapshot.json] [--repo .] [--out <file>]
+    python3 check_scope.py check --none --start-head <sha> --issue <n> [--repo .]
+
+`snapshot` records the sha256 of each test file the test writer wrote or corrected, right after
+the tests were shown to fail; `check` later confirms that no one changed them since.
+
+`check` is ok only when every path changed since the start commit (untracked files included):
+  - is a file of the analysis's scope, or a test file in the snapshot; or
+  - sits in the issue's own folder (.garura/project/issues/<n>/), or is tasks/todo.md with
+    nothing changed but a ticked box;
+and when nothing under product/ or design/ and not CONSTRAINTS.md changed, every snapshot file
+is a test by its name or folder, and each still has the sha256 it had at the snapshot.
+With --none (a run that stopped: cannot reproduce, a new need, a decision or a design change),
+only the issue's own folder may have changed.
+
+It prints one line of JSON and exits 0 when ok, 1 when not, 2 when it cannot run.
+
+Python 3, standard library only.
+"""
+import argparse
+import hashlib
+import os
+import sys
+
+from fix_common import (ISSUES_DIR, BadInput, bad, changes, emit, git, is_protected, is_test,
+                        norm, read_json)
+
+TODO = "tasks/todo.md"
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        h.update(fh.read())
+    return h.hexdigest()
+
+
+def snapshot(args):
+    files = {}
+    for f in args.files:
+        full = os.path.join(args.repo, f)
+        if not os.path.isfile(full):
+            raise BadInput("the test file %s does not exist" % f)
+        files[norm(f)] = sha256(full)
+    return {"ok": True, "files": files}
+
+
+def todo_only_ticked(repo, start):
+    """True when tasks/todo.md differs from the start commit only by boxes going from [ ] to [x]."""
+    try:
+        before = git(repo, "show", "%s:%s" % (start, TODO)).splitlines()
+    except BadInput:
+        return False
+    with open(os.path.join(repo, TODO), encoding="utf-8") as fh:
+        after = fh.read().splitlines()
+    if len(before) != len(after):
+        return False
+    return all(b == a or b.replace("- [ ]", "- [x]", 1) == a for b, a in zip(before, after))
+
+
+def check(args):
+    changed = changes(args.repo, args.start_head)
+    own = "%s%s/" % (ISSUES_DIR, args.issue)
+    problems = []
+    if args.none:
+        for path in sorted(changed):
+            if not path.startswith(own):
+                problems.append("%s changed, but the run stopped and may change nothing outside its issue folder." % path)
+        return {"ok": not problems, "mode": "none", "changed": sorted(changed), "problems": problems}
+
+    a = read_json(args.analysis, "analysis")
+    scope = {norm(i.get("file")) for i in a.get("scope") or [] if isinstance(i, dict) and i.get("file")}
+    snap = read_json(args.tests_snapshot, "tests snapshot").get("files", {}) if args.tests_snapshot else {}
+    for path in sorted(snap):
+        if not is_test(path):
+            problems.append("%s was written by the test writer but is not a test file; the test writer never changes product code." % path)
+        full = os.path.join(args.repo, path)
+        if not os.path.isfile(full):
+            problems.append("The test %s was removed after it was shown to fail." % path)
+        elif sha256(full) != snap[path]:
+            problems.append("The test %s changed after it was shown to fail; the builder never changes the tests." % path)
+    for path, status in sorted(changed.items()):
+        if is_protected(path):
+            problems.append("%s changed; a fix never changes the product model, the design or the quality bar." % path)
+        elif path.startswith(own) or path in scope or path in snap:
+            continue
+        elif path == TODO and status == "M" and todo_only_ticked(args.repo, args.start_head):
+            continue
+        else:
+            problems.append("%s changed, but it is not in the analysis's scope." % path)
+    return {"ok": not problems, "mode": "fix", "changed": sorted(changed), "scope": sorted(scope),
+            "tests": sorted(snap), "problems": problems}
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description="Check the fix stayed inside its scope.")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("snapshot")
+    s.add_argument("--files", nargs="+", required=True)
+    s.add_argument("--repo", default=".")
+    s.add_argument("--out", required=True)
+    c = sub.add_parser("check")
+    c.add_argument("--analysis")
+    c.add_argument("--start-head", required=True)
+    c.add_argument("--issue", required=True)
+    c.add_argument("--tests-snapshot")
+    c.add_argument("--none", action="store_true")
+    c.add_argument("--repo", default=".")
+    c.add_argument("--out")
+    args = p.parse_args(argv)
+    try:
+        if args.cmd == "snapshot":
+            return emit(snapshot(args), args.out)
+        if not args.none and not args.analysis:
+            raise BadInput("check needs --analysis, or --none for a run that stopped")
+        return emit(check(args), args.out)
+    except BadInput as exc:
+        return bad("check_scope.py", exc)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

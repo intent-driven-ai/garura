@@ -1,0 +1,531 @@
+#!/usr/bin/env python3
+"""Tests for the fix-work scripts, and for the parts of the command a script cannot run.
+
+    python3 test_fix_work.py
+
+Each test names the scenario of reference/ice.md it checks (S1 ... S13). The tracker is never
+called: the issue is read from what was typed or from the branch name.
+"""
+import contextlib
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+COMMAND = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+import check_analysis  # noqa: E402
+import check_floor  # noqa: E402
+import check_scope  # noqa: E402
+import fix_common  # noqa: E402
+import fix_run  # noqa: E402
+import run_check  # noqa: E402
+
+CODE = '''def total(basket, codes):
+    taken = 0
+    for code in codes:
+        taken += basket["discounts"][code]
+    return basket["sum"] - taken
+'''
+OLD_TEST = '''import unittest
+from src.discounts import total
+
+
+class TotalTest(unittest.TestCase):
+    def test_one_code(self):
+        self.assertEqual(total({"sum": 50, "discounts": {"SAVE5": 5}}, ["SAVE5"]), 45)
+
+
+if __name__ == "__main__":
+    unittest.main()
+'''
+NEW_TEST = '''import unittest
+from src.discounts import total
+
+
+class TwiceTest(unittest.TestCase):
+    def test_code_entered_twice_comes_off_once(self):
+        self.assertEqual(total({"sum": 50, "discounts": {"SAVE5": 5}}, ["SAVE5", "SAVE5"]), 45)
+
+
+if __name__ == "__main__":
+    unittest.main()
+'''
+FIXED_CODE = '''def total(basket, codes):
+    taken = 0
+    for code in set(codes):
+        taken += basket["discounts"][code]
+    return basket["sum"] - taken
+'''
+INDEX = """features:
+  - {id: fn-apply-code, capability: cap-checkout, intents: [bi-1], stage: confirmed, page: checkout/apply-code.md}
+  - {id: fn-old-fee, capability: cap-checkout, intents: [bi-1], stage: superseded, page: checkout/old-fee.md}
+"""
+PAGE = """# Feature: Apply a discount code
+
+## Expectation
+- Acceptance criteria:
+  - Given a basket of 50.00 when a shopper enters SAVE5 then the total is 45.00
+  - Must never: a code comes off the total more than once
+"""
+REPORT = "When I typed the code SAVE5 two times at checkout my total dropped to forty instead of forty five."
+
+
+def sh(repo, *cmd):
+    return subprocess.run(list(cmd), cwd=repo, capture_output=True, text=True, check=True).stdout
+
+
+def quiet(fn, *a, **k):
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        code = fn(*a, **k)
+    return code, json.loads(out.getvalue().strip().splitlines()[-1])
+
+
+def write(root, rel, text):
+    path = os.path.join(root, rel)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(text)
+
+
+class Repo(unittest.TestCase):
+    """A small shop project in git, with a product model, one defect and one old test."""
+
+    def setUp(self):
+        self.repo = tempfile.mkdtemp()
+        write(self.repo, "src/__init__.py", "")
+        write(self.repo, "src/discounts.py", CODE)
+        write(self.repo, "tests/__init__.py", "")
+        write(self.repo, "tests/test_discounts.py", OLD_TEST)
+        write(self.repo, "product/_index.yaml", INDEX)
+        write(self.repo, "product/checkout/apply-code.md", PAGE)
+        write(self.repo, "CONSTRAINTS.md", "# Constraints\n")
+        write(self.repo, "tasks/todo.md", "# Tasks\n\n- [ ] 1 build checkout\n- [ ] 2 fix the double discount (#12)\n")
+        sh(self.repo, "git", "init", "-q", "-b", "main")
+        sh(self.repo, "git", "-c", "user.email=t@example.com", "-c", "user.name=t", "add", "-A")
+        sh(self.repo, "git", "-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-qm", "start")
+        self.start = sh(self.repo, "git", "rev-parse", "HEAD").strip()
+        self.work = os.path.join(self.repo, ".garura/project/issues/12/context/fix-work")
+        write(self.work, "report.md", REPORT)
+
+    def tearDown(self):
+        shutil.rmtree(self.repo, ignore_errors=True)
+
+    def commit(self, message, *files):
+        sh(self.repo, "git", "add", *files)
+        sh(self.repo, "git", "-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-qm", message)
+
+    # -- the analysis -------------------------------------------------------------------------
+    def analysis(self, **change):
+        a = {
+            "outcome": "fix",
+            "summary": "A discount code given twice is taken off twice.",
+            "reproduction": {"steps": ["Put 50.00 in the basket", "Enter SAVE5", "Enter SAVE5 again"],
+                             "command": "python3 -c 'from src.discounts import total; print(total(...))'",
+                             "seen": "the shopper pays 40", "expected": "the shopper pays 45", "reproduced": True},
+            "location": {"layer": "server", "file": "src/discounts.py", "lines": "1-5", "symbol": "total"},
+            "reduced": "total with the same code listed two times",
+            "cause": {"what": "total walks the list of codes and adds each entry's amount to what it takes off",
+                      "why": "nothing makes the list unique, so a repeated entry adds its amount a second time"},
+            "feature": {"id": "fn-apply-code", "page": "checkout/apply-code.md",
+                        "criterion": "Must never: a code comes off the total more than once"},
+            "new_need": None,
+            "scope": [{"file": "src/discounts.py", "change": "each code is counted once"}],
+            "stop": None,
+            "found_on_the_way": [],
+            "sources": [{"part": "cause", "source": "src/discounts.py:1-5"}],
+        }
+        a.update(change)
+        write(self.work, "analysis.json", json.dumps(a))
+        return a
+
+    def parts(self, tests=None, builder=None):
+        write(self.work, "parts/tests.md", tests if tests is not None else
+              "# Test writer's part\n\n## Steps to reproduce\n- Put 50.00 in the basket and enter SAVE5 two times.\n\n"
+              "## Wrong result\nThe shopper pays 40.00.\n\n## Right result\nThe shopper pays 45.00.\n")
+        write(self.work, "parts/builder.md", builder if builder is not None else
+              "# Builder's part\n\n## Cause\nIn src/discounts.py, total adds each listed code's amount.\n\n"
+              "## Scope\n- src/discounts.py: each code is counted once.\n")
+
+    def check_analysis(self):
+        return quiet(check_analysis.main, [
+            "--analysis", os.path.join(self.work, "analysis.json"), "--parts", os.path.join(self.work, "parts"),
+            "--report", os.path.join(self.work, "report.md"), "--product", os.path.join(self.repo, "product"),
+            "--repo", self.repo])
+
+
+class AnalysisTest(Repo):
+    def test_s8_a_full_analysis_passes(self):
+        """S8: steps, location, cause, feature and criterion, and scope are all named."""
+        self.analysis()
+        self.parts()
+        code, out = self.check_analysis()
+        self.assertEqual(code, 0, out)
+
+    def test_s8_missing_steps_location_and_scope_fail(self):
+        """S8: an analysis with no steps, no location and no scope is refused."""
+        self.analysis(reproduction={"steps": [], "command": "", "seen": "", "expected": "", "reproduced": True},
+                      location={}, scope=[])
+        self.parts()
+        code, out = self.check_analysis()
+        self.assertEqual(code, 1)
+        text = " ".join(out["errors"])
+        for needle in ("reproduction steps", "No location", "scope is empty"):
+            self.assertIn(needle, text)
+
+    def test_s8_a_cause_that_repeats_the_report_is_a_symptom(self):
+        """S8: the cause is the skill's own words, not the report's."""
+        self.analysis(cause={"what": "typed the code SAVE5 two times at checkout my total dropped",
+                             "why": "the loop has no check"})
+        self.parts()
+        code, out = self.check_analysis()
+        self.assertEqual(code, 1)
+        self.assertIn("not the symptom", " ".join(out["errors"]))
+
+    def test_s8_the_feature_must_be_live_and_the_criterion_on_its_page(self):
+        """S8: a superseded feature, or a criterion its page does not hold, is refused."""
+        self.analysis(feature={"id": "fn-old-fee", "criterion": "x"})
+        self.parts()
+        self.assertIn("not a live feature", " ".join(self.check_analysis()[1]["errors"]))
+        self.analysis(feature={"id": "fn-apply-code", "criterion": "Must never: the basket is empty"})
+        self.assertIn("not a line of the page", " ".join(self.check_analysis()[1]["errors"]))
+
+    def test_s5_the_scope_never_names_a_test_the_model_or_the_design(self):
+        """S5: the scope holds no test, nothing under product/ or design/, not CONSTRAINTS.md."""
+        self.analysis(scope=[{"file": "tests/test_discounts.py", "change": "x"},
+                             {"file": "product/checkout/apply-code.md", "change": "x"},
+                             {"file": "CONSTRAINTS.md", "change": "x"}])
+        self.parts()
+        text = " ".join(self.check_analysis()[1]["errors"])
+        self.assertIn("names the test", text)
+        self.assertIn("never changes the product model", text)
+
+    def test_s2_the_test_writers_part_never_names_the_cause_or_scope(self):
+        """S2: parts/tests.md names no scope file and holds no cause."""
+        self.analysis()
+        self.parts(tests="## Steps to reproduce\nx\n## Wrong result\nx\n## Right result\nx\n"
+                         "## Cause\nLook at src/discounts.py.\n")
+        text = " ".join(self.check_analysis()[1]["errors"])
+        self.assertIn("Cause or Scope heading", text)
+        self.assertIn("names src/discounts.py", text)
+
+    def test_s2_the_builders_part_never_names_a_test(self):
+        """S2: parts/builder.md names no test file."""
+        self.analysis()
+        self.parts(builder="## Cause\nx\n## Scope\nx\nSee tests/test_discounts.py.\n")
+        self.assertIn("names a test", " ".join(self.check_analysis()[1]["errors"]))
+
+    def test_s4_a_new_need_has_its_words_the_features_read_and_no_scope(self):
+        """S4: a report no feature covers is a new need; nothing is fixed."""
+        self.analysis(outcome="new_need", new_need="Pay one bill with two cards.",
+                      features_read=["fn-apply-code"], scope=[])
+        code, out = self.check_analysis()
+        self.assertEqual(code, 0, out)
+        self.analysis(outcome="new_need", new_need="Pay with two cards.", features_read=["fn-apply-code"],
+                      scope=[{"file": "src/discounts.py", "change": "x"}])
+        self.assertIn("scope stays empty", " ".join(self.check_analysis()[1]["errors"]))
+
+    def test_s4_nothing_is_a_new_need_without_a_product_model(self):
+        """S4: with no product model, a report cannot be called a new need."""
+        shutil.rmtree(os.path.join(self.repo, "product"))
+        self.analysis(outcome="new_need", new_need="x", features_read=["none"], scope=[])
+        self.assertIn("no product model", " ".join(self.check_analysis()[1]["errors"]))
+
+    def test_s8_a_project_with_no_model_says_so(self):
+        """S8: with no product/, a fix names no feature and says the model is absent."""
+        shutil.rmtree(os.path.join(self.repo, "product"))
+        self.analysis(feature=None)
+        self.parts()
+        self.assertIn("model", " ".join(self.check_analysis()[1]["errors"]))
+        self.analysis(feature=None, model="absent")
+        self.assertEqual(self.check_analysis()[0], 0)
+
+    def test_s3_cannot_reproduce_says_what_was_tried_and_asks(self):
+        """S3: a defect that cannot be reproduced stops with what was tried and a question."""
+        self.analysis(outcome="cannot_reproduce", scope=[], stop={"reason": "", "question": ""})
+        text = " ".join(self.check_analysis()[1]["errors"])
+        self.assertIn("question for the person", text)
+        self.assertIn("what was tried", text)
+        self.analysis(outcome="cannot_reproduce", scope=[], tried=["timing", "state"],
+                      stop={"reason": "it passed 50 times", "question": "On which browser did you see it?"})
+        self.assertEqual(self.check_analysis()[0], 0)
+
+    def test_s9_a_decision_or_a_design_change_stops_and_asks(self):
+        """S9: needs_decision and needs_design carry a reason and a question, and fix nothing."""
+        for outcome in ("needs_decision", "needs_design"):
+            self.analysis(outcome=outcome, scope=[], stop={"reason": "the page says two things",
+                                                          "question": "Which rule wins?"})
+            self.assertEqual(self.check_analysis()[0], 0, outcome)
+            self.analysis(outcome=outcome, scope=[{"file": "src/discounts.py", "change": "x"}],
+                          stop={"reason": "r", "question": "q"})
+            self.assertEqual(self.check_analysis()[0], 1, outcome)
+
+
+class ProveItTest(Repo):
+    def run_check(self, cmd, expect, says=None):
+        args = ["--cmd", cmd, "--expect", expect, "--repo", self.repo,
+                "--log", os.path.join(self.work, "checks/x.log")]
+        if says:
+            args += ["--says", says]
+        return quiet(run_check.main, args)
+
+    def test_s1_the_defects_test_fails_on_the_code_as_it_is(self):
+        """S1: the new test fails before any fix, and the check calls that a red."""
+        write(self.repo, "tests/test_twice.py", NEW_TEST)
+        code, out = self.run_check("python3 -m unittest tests.test_twice", "fail")
+        self.assertEqual((code, out["result"]), (0, "failed"), out)
+
+    def test_s1_a_test_that_passes_today_does_not_show_the_defect(self):
+        """S1: a test that passes on today's code is no proof."""
+        code, out = self.run_check("python3 -m unittest tests.test_discounts", "fail")
+        self.assertEqual((code, out["result"]), (1, "passed"))
+        self.assertIn("does not show the defect", out["note"])
+
+    def test_s1_an_import_error_is_not_a_red(self):
+        """S1: a test that stops on an import error did not test the defect."""
+        write(self.repo, "tests/test_broken.py", "from src.nothing import total\n")
+        code, out = self.run_check("python3 -m unittest tests.test_broken", "fail")
+        self.assertEqual((code, out["result"]), (1, "did_not_run"), out)
+
+    def test_s2_the_check_result_holds_no_line_of_the_test(self):
+        """S2: the JSON the builder sees holds the verdict and plain words, never the test's output."""
+        write(self.repo, "tests/test_twice.py", NEW_TEST)
+        _, out = self.run_check("python3 -m unittest tests.test_twice", "fail", says="the shopper pays 40, not 45")
+        text = json.dumps(out)
+        self.assertNotIn("test_code_entered_twice", text)
+        self.assertNotIn("assertEqual", text)
+        self.assertEqual(out["plain"], "the shopper pays 40, not 45")
+
+    def test_s6_after_the_fix_the_test_and_the_suite_pass(self):
+        """S6: the defect's test passes, then the full suite passes."""
+        write(self.repo, "tests/test_twice.py", NEW_TEST)
+        write(self.repo, "src/discounts.py", FIXED_CODE)
+        self.assertEqual(self.run_check("python3 -m unittest tests.test_twice", "pass")[0], 0)
+        self.assertEqual(self.run_check("python3 -m unittest discover -s tests -t .", "pass")[0], 0)
+
+    def test_s6_zero_tests_is_not_a_pass(self):
+        """S6: a suite that ran no test did not pass."""
+        os.makedirs(os.path.join(self.repo, "empty"))
+        code, out = self.run_check("python3 -m unittest discover -s empty", "pass")
+        self.assertEqual((code, out["result"]), (1, "did_not_run"), out)
+
+
+class ScopeTest(Repo):
+    def snapshot(self, *files):
+        out = os.path.join(self.work, "tests-snapshot.json")
+        quiet(check_scope.main, ["snapshot", "--files", *files, "--repo", self.repo, "--out", out])
+        return out
+
+    def scope(self, *extra):
+        return quiet(check_scope.main, ["check", "--analysis", os.path.join(self.work, "analysis.json"),
+                                        "--start-head", self.start, "--issue", "12", "--repo", self.repo, *extra])
+
+    def test_s5_a_fix_inside_its_scope_passes(self):
+        """S5: the scope file and the new test changed, and the ticked todo line; nothing else."""
+        self.analysis()
+        write(self.repo, "tests/test_twice.py", NEW_TEST)
+        snap = self.snapshot("tests/test_twice.py")
+        write(self.repo, "src/discounts.py", FIXED_CODE)
+        quiet(fix_run.main, ["tick", "--issue", "12", "--todo", os.path.join(self.repo, "tasks/todo.md")])
+        code, out = self.scope("--tests-snapshot", snap)
+        self.assertEqual(code, 0, out)
+
+    def test_s5_a_file_outside_the_scope_fails(self):
+        """S5: a change to a file the analysis did not name is refused."""
+        self.analysis()
+        write(self.repo, "src/discounts.py", FIXED_CODE)
+        write(self.repo, "src/other.py", "x = 1\n")
+        code, out = self.scope()
+        self.assertEqual(code, 1)
+        self.assertIn("src/other.py", " ".join(out["problems"]))
+
+    def test_s5_the_model_and_the_design_never_change(self):
+        """S5: product/, design/ and CONSTRAINTS.md are refused even when named in the scope."""
+        self.analysis(scope=[{"file": "product/checkout/apply-code.md", "change": "x"}])
+        write(self.repo, "product/checkout/apply-code.md", PAGE + "\nmore\n")
+        write(self.repo, "design/DESIGN.md", "# Design\n")
+        code, out = self.scope()
+        self.assertEqual(code, 1)
+        self.assertEqual(len(out["problems"]), 2, out)
+
+    def test_s2_the_builder_never_changes_the_test(self):
+        """S2: a test changed after it was shown to fail is refused."""
+        self.analysis()
+        write(self.repo, "tests/test_twice.py", NEW_TEST)
+        snap = self.snapshot("tests/test_twice.py")
+        write(self.repo, "tests/test_twice.py", NEW_TEST.replace("45)", "40)"))
+        code, out = self.scope("--tests-snapshot", snap)
+        self.assertEqual(code, 1)
+        self.assertIn("changed after it was shown to fail", " ".join(out["problems"]))
+
+    def test_s5_the_test_writer_writes_only_tests(self):
+        """S5: a file the test writer reports that is not a test is refused."""
+        self.analysis()
+        write(self.repo, "src/helper.py", "x = 1\n")
+        snap = self.snapshot("src/helper.py")
+        self.assertIn("not a test file", " ".join(self.scope("--tests-snapshot", snap)[1]["problems"]))
+
+    def test_s5_todo_may_change_only_by_a_tick(self):
+        """S5: tasks/todo.md may only gain a tick."""
+        self.analysis()
+        write(self.repo, "tasks/todo.md", "# Tasks\n\n- [ ] 1 build checkout, rewritten\n- [ ] 2 x (#12)\n")
+        self.assertIn("tasks/todo.md", " ".join(self.scope()[1]["problems"]))
+
+    def test_s3_s4_s9_a_stopped_run_changes_nothing(self):
+        """S3, S4, S9: a run that stops changes nothing outside its issue folder."""
+        write(self.work, "analysis.json", "{}")
+        args = ["check", "--none", "--start-head", self.start, "--issue", "12", "--repo", self.repo]
+        self.assertEqual(quiet(check_scope.main, args)[0], 0)
+        write(self.repo, "src/discounts.py", FIXED_CODE)
+        self.assertEqual(quiet(check_scope.main, args)[0], 1)
+
+
+class FloorTest(Repo):
+    def floor(self):
+        return quiet(check_floor.main, ["--start-head", self.start, "--repo", self.repo])
+
+    def kinds(self):
+        return sorted({v["kind"] for v in self.floor()[1]["violations"]})
+
+    def test_s6_a_clean_fix_passes_the_floor(self):
+        """S6: the fix and a new test with real assertions are clean."""
+        write(self.repo, "src/discounts.py", FIXED_CODE)
+        write(self.repo, "tests/test_twice.py", NEW_TEST)
+        code, out = self.floor()
+        self.assertEqual(code, 0, out)
+
+    def test_s6_suppression_stub_and_skip_are_found(self):
+        """S6: a suppression comment, a stub and a skipped test are violations."""
+        write(self.repo, "src/discounts.py", FIXED_CODE + "x = 1  # noqa\n\ndef later():\n    raise NotImplementedError\n"
+              "try:\n    pass\nexcept Exception:\n    pass\n")
+        write(self.repo, "tests/test_twice.py", NEW_TEST.replace("    def test_", "    @unittest.skip('later')\n    def test_"))
+        self.assertEqual(self.kinds(), ["skip", "stub", "suppression"])
+
+    def test_s6_a_deleted_test_and_lost_assertions_are_found(self):
+        """S6: a removed test file and a test that lost its assertion are violations."""
+        os.remove(os.path.join(self.repo, "tests/test_discounts.py"))
+        self.assertEqual(self.kinds(), ["deleted-test"])
+        write(self.repo, "tests/test_discounts.py", OLD_TEST.replace(
+            '        self.assertEqual(total({"sum": 50, "discounts": {"SAVE5": 5}}, ["SAVE5"]), 45)\n',
+            "        total({'sum': 50, 'discounts': {}}, [])\n"))
+        self.assertEqual(self.kinds(), ["assertions"])
+
+    def test_s6_the_quality_bar_never_changes(self):
+        """S6: CONSTRAINTS.md changed is a violation."""
+        write(self.repo, "CONSTRAINTS.md", "# Constraints\n\nnothing\n")
+        self.assertEqual(self.kinds(), ["bar"])
+
+    def test_s6_a_word_todo_in_code_is_not_a_stub(self):
+        """S6: the word todo in code (a todo list) is not a stub; a TODO comment is."""
+        write(self.repo, "src/discounts.py", FIXED_CODE + "todo_items = []\n")
+        self.assertEqual(self.kinds(), [])
+        write(self.repo, "src/discounts.py", FIXED_CODE + "# TODO: handle codes\n")
+        self.assertEqual(self.kinds(), ["stub"])
+
+    def test_s6_no_start_commit_cannot_run(self):
+        """S6: the guard says it cannot run (2), never clean (0)."""
+        code, _ = quiet(check_floor.main, ["--start-head", "0" * 40, "--repo", self.repo])
+        self.assertEqual(code, 2)
+
+
+class RunTest(Repo):
+    def test_s10_the_issue_comes_from_what_was_typed_then_the_branch(self):
+        """S10: #12 typed, else the branch's number, else _unfiled."""
+        self.assertEqual(quiet(fix_run.main, ["issue", "--typed", "#12 the total", "--repo", self.repo])[1]["issue"], "12")
+        self.assertEqual(quiet(fix_run.main, ["issue", "--typed", "the total is wrong", "--repo", self.repo])[1]["issue"], "_unfiled")
+        sh(self.repo, "git", "checkout", "-qb", "feature/34-checkout")
+        self.assertEqual(quiet(fix_run.main, ["issue", "--repo", self.repo])[1]["issue"], "34")
+
+    def test_s10_the_branch_is_fix_n_slug(self):
+        """S10: the work happens on fix/<n>-<slug>."""
+        out = quiet(fix_run.main, ["branch", "--issue", "12", "--title", "Discount code taken off twice, at checkout!"])[1]
+        self.assertEqual(out["branch"], "fix/12-discount-code-taken-off-twice")
+
+    def test_s11_tries_and_the_stop_come_from_the_config(self):
+        """S11: fix-work.tries bounds the builder's rounds; 3 and on when the config says nothing."""
+        cfg = os.path.join(self.repo, "config.yaml")
+        write(self.repo, "config.yaml", "human:\n  build-work: on\n  fix-work: off\n\nfix-work:\n  tries: 2\n")
+        out = quiet(fix_run.main, ["settings", "--config", cfg])[1]
+        self.assertEqual((out["tries"], out["human"]), (2, "off"))
+        out = quiet(fix_run.main, ["settings", "--config", os.path.join(self.repo, "none.yaml")])[1]
+        self.assertEqual((out["tries"], out["human"]), (3, "on"))
+
+    def test_s13_the_status_is_written_and_kept(self):
+        """S13: every step writes the status file, and earlier keys stay."""
+        issue_dir = os.path.join(self.repo, ".garura/project/issues/12")
+        quiet(fix_run.main, ["status", "--issue-dir", issue_dir, "--step", "understand", "--set", "start_head=abc"])
+        quiet(fix_run.main, ["status", "--issue-dir", issue_dir, "--step", "stopped", "--set", "why=cannot_reproduce"])
+        with open(os.path.join(issue_dir, "status/fix-work.json")) as fh:
+            data = json.load(fh)
+        self.assertEqual((data["step"], data["start_head"], data["why"]), ("stopped", "abc", "cannot_reproduce"))
+
+    def test_s7_the_task_that_names_the_issue_is_ticked(self):
+        """S7: the tasks/todo.md line naming #12 is ticked; #1 and #120 are not."""
+        todo = os.path.join(self.repo, "tasks/todo.md")
+        write(self.repo, "tasks/todo.md", "- [ ] a (#1)\n- [ ] b (#12)\n- [ ] c (#120)\n")
+        out = quiet(fix_run.main, ["tick", "--issue", "12", "--todo", todo])[1]
+        self.assertEqual(out["ticked"], [2])
+        with open(todo) as fh:
+            self.assertEqual(fh.read(), "- [ ] a (#1)\n- [x] b (#12)\n- [ ] c (#120)\n")
+        self.assertEqual(quiet(fix_run.main, ["tick", "--issue", "99", "--todo", todo])[1]["ticked"], [])
+
+    def test_s7_one_commit_holds_the_test_and_the_fix(self):
+        """S7: one fix commit naming the issue, with the test and the fix, nothing left behind."""
+        write(self.repo, "tests/test_twice.py", NEW_TEST)
+        write(self.repo, "src/discounts.py", FIXED_CODE)
+        self.commit("fix(checkout): take each discount code off once (#12)", "tests/test_twice.py", "src/discounts.py")
+        args = ["check-commit", "--start-head", self.start, "--issue", "12", "--tests", "tests/test_twice.py",
+                "--scope", "src/discounts.py", "--repo", self.repo]
+        code, out = quiet(fix_run.main, args)
+        self.assertEqual(code, 0, out)
+
+    def test_s7_a_fix_without_its_test_or_in_two_commits_fails(self):
+        """S7: the fix alone, or the test and fix in two commits, is refused."""
+        write(self.repo, "src/discounts.py", FIXED_CODE)
+        self.commit("fix: take each code off once (#12)", "src/discounts.py")
+        args = ["check-commit", "--start-head", self.start, "--issue", "12", "--tests", "tests/test_twice.py",
+                "--scope", "src/discounts.py", "--repo", self.repo]
+        self.assertIn("none of the tests", " ".join(quiet(fix_run.main, args)[1]["problems"]))
+        write(self.repo, "tests/test_twice.py", NEW_TEST)
+        self.commit("test: the twice test (#12)", "tests/test_twice.py")
+        self.assertIn("2 commits", " ".join(quiet(fix_run.main, args)[1]["problems"]))
+
+
+class TextTest(unittest.TestCase):
+    """What the command and its skill must say, where no script can check the behaviour."""
+
+    def read(self, *path):
+        with open(os.path.join(*path), encoding="utf-8") as fh:
+            return fh.read()
+
+    def test_s12_error_output_is_data(self):
+        """S12: the command and the analysis skill both treat error output as data, never as steps."""
+        skill = self.read(COMMAND, "SKILL.md")
+        analysis = self.read(COMMAND, "..", "..", "skills", "author-defect-analysis", "SKILL.md")
+        for text in (skill, analysis):
+            self.assertIn("data", text)
+            self.assertRegex(text, r"(?i)never (?:run|follow)")
+
+    def test_s2_the_command_names_what_each_agent_never_receives(self):
+        """S2: the command passes the test writer only parts/tests.md and the builder only parts/builder.md."""
+        skill = self.read(COMMAND, "SKILL.md")
+        self.assertIn("parts/tests.md", skill)
+        self.assertIn("parts/builder.md", skill)
+        self.assertRegex(skill, r"(?i)never .*analysis")
+
+    def test_test_file_names(self):
+        """The test-file pattern knows the common ecosystems and leaves code alone."""
+        for path in ("tests/x.py", "src/test_x.py", "pkg/x_test.go", "web/x.test.ts", "a/b.spec.js",
+                     "src/test/java/BookingTest.java"):
+            self.assertTrue(fix_common.is_test(path), path)
+        for path in ("src/discounts.py", "src/latest.py", "src/contest.js"):
+            self.assertFalse(fix_common.is_test(path), path)
+
+
+if __name__ == "__main__":
+    unittest.main()
