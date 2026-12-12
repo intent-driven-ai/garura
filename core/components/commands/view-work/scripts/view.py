@@ -1,0 +1,453 @@
+#!/usr/bin/env python3
+"""Print where the work stands, from the files and the tracker, and write nothing (S1, S6).
+
+Usage:
+    python3 view.py current [--issue N] [--repo .] [--config .garura/core/config.yaml] [--json]
+    python3 view.py all     [--repo .] [--config .garura/core/config.yaml] [--json]
+
+current  the issue of the typed #n, else of the branch name (feature/<n>-...), else of the plan in
+         tasks/plan.md: its tasks done and open, its checkpoints, the last run of each command
+         (the run records under .garura/project/issues/<n>/runs/ and the status files beside them),
+         its open questions (grounding-questions.md and the plan's Open questions), the pull
+         request's state, and the next command (S5).
+all      every open issue that has a branch (feature/<n>-..., here or on the remote) or a plan:
+         its number, title, open tasks, the last command run and the next command (S3).
+
+The next command comes from one fixed table, NEXT, read top to bottom; the first row that holds
+gives the command (S2). With nothing to show, the view says so in one plain sentence (S4).
+Nothing here writes: no file is opened for writing, git is only read (show, ls-tree, for-each-ref,
+branch --show-current) and the tracker is only read (view-issue, view-pr) (S1). No model builds
+the view: the same files and the same tracker answers print the same text (S6). A tracker that
+cannot be reached is named on the view, and the rest still prints from the files (S7).
+
+Exit 0 when the view printed (also when it is empty), 2 when the repository cannot be read.
+Python 3, standard library only.
+"""
+import argparse
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import tracker  # noqa: E402
+
+COMMANDS = ("specify-product", "design-ux", "design-tech", "shape-work", "build-work", "fix-work",
+            "review-work", "merge-work", "validate-work", "learn-work", "view-work")
+ISSUES = ".garura/project/issues"
+RUN_NAME = re.compile(r"^(%s)-(\d{8}-\d{4,6})\.md$" % "|".join(COMMANDS))
+BRANCH_ISSUE = re.compile(r"(?:^|/)(\d+)-[^/]*$")
+PLAN_ISSUE = re.compile(r"^Issue:\s*#(\d+)", re.M)
+ITEM = re.compile(r"^\s*[-*]\s+\[([ xX])\]\s+(.*)$")
+TASK_ID = re.compile(r"^(?:\*\*)?(?:Task\s+)?(\d+[a-z]?)(?:\*\*)?\s*[.:)\-—–]?\s+(.*)$", re.I)
+CHECKPOINT = re.compile(r"^(?:\*\*)?Checkpoint\b\s*[:.\-—–]?\s*(.*)$", re.I)
+TASK_HEAD = re.compile(r"^##\s+Task\s+(\d+[a-z]?)\s*[:.\-—–]?\s*(.*)$", re.I)
+CHECKPOINT_HEAD = re.compile(r"^##\s+Checkpoint\b\s*[:.\-—–]?\s*(.*)$", re.I)
+REVIEW_MARK = re.compile(r"<!--\s*review-work:verdict\s+(\S+)\s*-->")
+QA_HEAD = re.compile(r"^##\s+QA verdict for #\d+:\s*(\w+)", re.M)
+QA_RECORD = re.compile(r"Overall verdict:\s*(\w+)")
+
+
+class CannotRead(Exception):
+    pass
+
+
+# --- the fixed table: which command comes next (S2) -------------------------------------------
+
+def _review(f):
+    return (f.get("pr") or {}).get("review")
+
+
+NEXT = [
+    ("no plan", lambda f: not f["has_plan"], "shape-work",
+     "there is no task plan for this issue yet"),
+    ("open tasks", lambda f: f["open_tasks"] > 0, "build-work",
+     "tasks in tasks/todo.md are still open"),
+    ("no pull request", lambda f: f["pr"] is None, "review-work",
+     "every task is ticked and no pull request is open"),
+    ("closed unmerged", lambda f: f["pr"]["state"] == "closed", "review-work",
+     "the pull request was closed without merging; raise it again"),
+    ("review missing", lambda f: f["pr"]["state"] == "open" and _review(f) in (None, "none", "stale"),
+     "review-work", "the pull request has no review verdict for its latest commit"),
+    ("changes requested", lambda f: f["pr"]["state"] == "open" and _review(f) == "changes_requested",
+     "fix-work", "the review asked for changes (use build-work instead when it names a task never built)"),
+    ("approved", lambda f: f["pr"]["state"] == "open" and _review(f) == "approved", "merge-work",
+     "the review approved the pull request"),
+    ("merged, no QA verdict", lambda f: f["validate"] is None, "validate-work",
+     "the work is merged and has no QA verdict yet"),
+    ("merged, QA failed", lambda f: f["validate"] != "pass", "fix-work",
+     "the QA verdict is not a pass"),
+    ("merged and validated", lambda f: not f["learned"], "learn-work",
+     "the work is merged and validated; its lessons and sign-off are not recorded yet"),
+    ("learned", lambda f: True, None, "the work is merged, validated and learned from; nothing is left"),
+]
+
+
+def next_command(facts):
+    """(command, reason, row) from the first row of NEXT that holds."""
+    for row, holds, command, reason in NEXT:
+        if holds(facts):
+            return command, reason, row
+    raise AssertionError("the last row always holds")
+
+
+# --- reading the files ----------------------------------------------------------------------
+
+def parse_tasks(todo_text, plan_text=""):
+    """The tasks and checkpoints, each {kind, id, title, done}.
+
+    Checklist lines in tasks/todo.md first ("- [x] Task 2: ..." or "- [ ] 3 ..."); else the
+    Task list of tasks/plan.md; else the "## Task <n>:" blocks of tasks/todo.md, where a block is
+    done when it has boxes and every box is ticked."""
+    for text, only_section in ((todo_text, None), (plan_text, "task list")):
+        items = _checklist(text or "", only_section)
+        if items:
+            return items
+    return _blocks(todo_text or "")
+
+
+def _checklist(text, only_section):
+    items, section = [], None
+    for line in text.splitlines():
+        if line.startswith("## "):
+            section = line[3:].strip().lower()
+            continue
+        if only_section and section != only_section:
+            continue
+        m = ITEM.match(line)
+        if not m:
+            continue
+        done, rest = m.group(1).lower() == "x", m.group(2).strip()
+        cp = CHECKPOINT.match(rest)
+        task = TASK_ID.match(rest)
+        if cp:
+            items.append({"kind": "checkpoint", "id": None, "title": cp.group(1).strip(), "done": done})
+        elif task:
+            items.append({"kind": "task", "id": task.group(1), "title": task.group(2).strip(), "done": done})
+    return items
+
+
+def _blocks(text):
+    items, current = [], None
+    for line in text.splitlines():
+        head, cp = TASK_HEAD.match(line), CHECKPOINT_HEAD.match(line)
+        if head or cp or line.startswith("## "):
+            current = None
+            if head:
+                current = {"kind": "task", "id": head.group(1), "title": head.group(2).strip(), "boxes": []}
+            elif cp:
+                current = {"kind": "checkpoint", "id": None, "title": cp.group(1).strip(), "boxes": []}
+            if current:
+                items.append(current)
+            continue
+        m = ITEM.match(line)
+        if current is not None and m:
+            current["boxes"].append(m.group(1).lower() == "x")
+    return [{"kind": i["kind"], "id": i["id"], "title": i["title"],
+             "done": bool(i["boxes"]) and all(i["boxes"])} for i in items]
+
+
+def open_questions(questions_text, plan_text):
+    """Questions still open: entries of grounding-questions.md with no answer (or deferred), and
+    the bullets under the plan's Open questions."""
+    out = []
+    for block in re.split(r"(?m)^- id:", questions_text or "")[1:]:
+        q = re.search(r"(?m)^\s+question:\s*\"?(.*?)\"?\s*$", block)
+        answer = re.search(r"(?m)^\s+user_answer:\s*(.*?)\s*$", block)
+        decision = re.search(r"(?m)^\s+user_decision:\s*(.*?)\s*$", block)
+        answered = answer and answer.group(1) not in ("", "null", "~", '""')
+        deferred = decision and decision.group(1).strip() == "deferred"
+        if q and (not answered or deferred):
+            out.append(q.group(1))
+    section = re.search(r"(?ms)^## Open questions\s*\n(.*?)(?=^## |\Z)", plan_text or "")
+    for line in (section.group(1) if section else "").splitlines():
+        m = re.match(r"^\s*[-*]\s+(.*\S)", line)
+        if m and not re.match(r"^(none|nothing)\b", m.group(1), re.I):
+            out.append(m.group(1))
+    return out
+
+
+def latest_runs(names):
+    """The last run record of each command: {command: time}, from file names."""
+    out = {}
+    for name in names:
+        m = RUN_NAME.match(os.path.basename(name))
+        if m and m.group(2) > out.get(m.group(1), ""):
+            out[m.group(1)] = m.group(2)
+    return out
+
+
+def last_run(runs):
+    if not runs:
+        return None
+    command = max(runs, key=lambda c: (runs[c], c))
+    return {"command": command, "time": runs[command]}
+
+
+def review_state(pr):
+    """approved, changes_requested, stale (a verdict for an older commit) or none."""
+    if pr["review"] in ("approved", "changes_requested"):
+        return pr["review"]
+    for c in reversed(pr.get("comments") or []):
+        mark = REVIEW_MARK.search(c.get("body") or "")
+        if not mark:
+            continue
+        if pr.get("head_sha") and mark.group(1) != pr["head_sha"] and pr["state"] == "open":
+            return "stale"
+        return "approved" if "## Review: approved" in c["body"] else "changes_requested"
+    return "none"
+
+
+def qa_from_comments(pr):
+    for c in reversed((pr or {}).get("comments") or []):
+        m = QA_HEAD.search(c.get("body") or "")
+        if m:
+            return m.group(1).lower()
+    return None
+
+
+# --- the repository, read only --------------------------------------------------------------
+
+class Repo:
+    def __init__(self, root, run=tracker.default_run):
+        self.root, self.run = root, run
+
+    def git(self, *args):
+        code, out, _err = self.run(["git", "-C", self.root] + list(args))
+        return out if code == 0 else None
+
+    def branch(self):
+        out = self.git("branch", "--show-current")
+        if out is None:
+            raise CannotRead("%s is not a git repository" % self.root)
+        return out.strip()
+
+    def file(self, path, ref=None):
+        if ref:
+            return self.git("show", "%s:%s" % (ref, path))
+        full = os.path.join(self.root, path)
+        try:
+            with open(full, encoding="utf-8") as fh:
+                return fh.read()
+        except OSError:
+            return None
+
+    def names(self, folder, ref=None):
+        if ref:
+            out = self.git("ls-tree", "--name-only", "%s:%s" % (ref, folder))
+            return [n for n in (out or "").splitlines() if n]
+        try:
+            return sorted(os.listdir(os.path.join(self.root, folder)))
+        except OSError:
+            return []
+
+    def issue_refs(self):
+        """{issue: {ref, branch}} for every branch named <kind>/<n>-..., the local one before the
+        remote one."""
+        out = self.git("for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes") or ""
+        found = {}
+        for full in sorted(out.split(), key=lambda r: (not r.startswith("refs/heads/"), r)):
+            if full.startswith("refs/heads/"):
+                branch = full[len("refs/heads/"):]
+                ref = branch
+            else:
+                parts = full[len("refs/remotes/"):].split("/", 1)
+                if len(parts) < 2 or parts[1] == "HEAD":
+                    continue
+                branch, ref = parts[1], "/".join(parts)
+            m = BRANCH_ISSUE.search(branch)
+            if m and int(m.group(1)) not in found:
+                found[int(m.group(1))] = {"ref": ref, "branch": branch}
+        return found
+
+    def statuses(self, issue):
+        folder = "%s/%s/status" % (ISSUES, issue)
+        out = {}
+        for name in self.names(folder):
+            if name.endswith(".json") and name[:-5] in COMMANDS:
+                try:
+                    out[name[:-5]] = json.loads(self.file("%s/%s" % (folder, name)) or "{}").get("step")
+                except ValueError:
+                    out[name[:-5]] = "unreadable"
+        return out
+
+
+# --- the facts of one issue -----------------------------------------------------------------
+
+def gather(repo, client, issue, ref=None, branch=None, problems=None):
+    """Everything the view prints for one issue. `ref` is the branch to read tasks/ from (None:
+    the working tree)."""
+    problems = problems if problems is not None else []
+    plan, todo = repo.file("tasks/plan.md", ref), repo.file("tasks/todo.md", ref)
+    m = PLAN_ISSUE.search(plan or "")
+    if plan is not None and m and int(m.group(1)) != int(issue):
+        plan, todo = None, None
+    items = parse_tasks(todo or "", plan or "") if (plan or todo) else []
+    tasks = [i for i in items if i["kind"] == "task"]
+    folder = "%s/%s" % (ISSUES, issue)
+    names = repo.names(folder + "/runs") + (repo.names(folder + "/runs", ref) if ref else [])
+    runs = latest_runs(names)
+    record_texts = [repo.file("%s/runs/validate-work-%s.md" % (folder, runs["validate-work"]), ref)
+                    or repo.file("%s/runs/validate-work-%s.md" % (folder, runs["validate-work"]))] \
+        if "validate-work" in runs else []
+    title, pr = None, None
+    if client is not None:
+        try:
+            found = client.view_issue(issue)
+            title = found["title"] if found else None
+            state = found["state"] if found else None
+            raw = client.view_pr(branch) if branch else None
+            if raw:
+                pr = {"number": raw["number"], "state": raw["state"], "url": raw.get("url"),
+                      "head_sha": raw.get("head_sha"), "review": raw.get("review"),
+                      "comments": raw.get("comments") or []}
+                pr["review"] = review_state(pr)
+        except (tracker.HostError, tracker.Unsupported, ValueError, OSError) as exc:
+            problems.append("The tracker could not be reached: %s" % exc)
+            state = None
+    else:
+        state = None
+    qa = qa_from_comments(pr)
+    if qa is None:
+        for text in record_texts:
+            m = QA_RECORD.search(text or "")
+            qa = m.group(1).lower() if m else qa
+    facts = {"has_plan": plan is not None, "open_tasks": sum(1 for t in tasks if not t["done"]),
+             "pr": None if pr is None else {k: pr[k] for k in ("number", "state", "review", "url")},
+             "validate": qa, "learned": "learn-work" in runs}
+    command, reason, row = next_command(facts)
+    questions = open_questions(repo.file(folder + "/context/grounding-questions.md") or "", plan or "")
+    return {"issue": int(issue), "title": title, "state": state, "branch": branch, "facts": facts,
+            "items": items, "runs": runs, "statuses": repo.statuses(issue), "last_run": last_run(runs),
+            "questions": questions, "next": command, "why": reason, "row": row}
+
+
+# --- the two views --------------------------------------------------------------------------
+
+def current(repo, client, issue=None):
+    problems = []
+    branch = repo.branch()
+    if issue is None:
+        m = BRANCH_ISSUE.search(branch or "")
+        issue = int(m.group(1)) if m else None
+    plan_here = repo.file("tasks/plan.md") or ""
+    if issue is None:
+        m = PLAN_ISSUE.search(plan_here)
+        issue = int(m.group(1)) if m else None
+    if issue is None:
+        return {"empty": True, "problems": problems,
+                "plain": "There is no current issue: the branch %s holds no plan and its name holds no "
+                         "issue number. Type /view-work #<n> for one issue, or /view-work all." % (branch or "(none)")}
+    m = PLAN_ISSUE.search(plan_here)
+    ref, pr_branch = None, branch
+    if not (m and int(m.group(1)) == int(issue)):
+        found = repo.issue_refs().get(int(issue))
+        ref, pr_branch = (found["ref"], found["branch"]) if found else (None, None)
+    view = gather(repo, client, issue, ref, pr_branch, problems)
+    view.update(empty=False, problems=problems)
+    return view
+
+
+def all_issues(repo, client):
+    problems = []
+    refs = repo.issue_refs()
+    here = PLAN_ISSUE.search(repo.file("tasks/plan.md") or "")
+    if here and int(here.group(1)) not in refs:
+        refs[int(here.group(1))] = {"ref": None, "branch": repo.branch()}
+    rows = []
+    for issue in sorted(refs):
+        info = refs[issue]
+        ref = None if info["branch"] == repo.branch() else info["ref"]
+        row = gather(repo, client, issue, ref, info["branch"], problems)
+        if row["state"] == "closed":
+            continue
+        rows.append(row)
+    if not rows:
+        return {"empty": True, "rows": [], "problems": problems,
+                "plain": "No open issue has a branch or a plan. Start one with /shape-work."}
+    return {"empty": False, "rows": rows, "problems": sorted(set(problems))}
+
+
+# --- printing ------------------------------------------------------------------------------
+
+def _pr_line(facts):
+    pr = facts["pr"]
+    if pr is None:
+        return "Pull request: none open."
+    words = {"approved": "approved", "changes_requested": "changes requested", "stale":
+             "the review is for an older commit", "none": "no review yet"}
+    return "Pull request: #%s, %s, %s." % (pr["number"], pr["state"], words.get(pr["review"], pr["review"]))
+
+
+def render_current(view):
+    if view["empty"]:
+        return view["plain"] + "\n"
+    f, tasks = view["facts"], [i for i in view["items"] if i["kind"] == "task"]
+    done = [t for t in tasks if t["done"]]
+    out = ["Issue #%s: %s" % (view["issue"], view["title"] or "(title not read)"), ""]
+    if view["next"]:
+        out.append("Next: /%s #%s, because %s." % (view["next"], view["issue"], view["why"]))
+    else:
+        out.append("Next: nothing, because %s." % view["why"])
+    out += ["", "Tasks: %d done, %d open." % (len(done), len(tasks) - len(done)) if f["has_plan"]
+            else "Tasks: no plan yet."]
+    for i in view["items"]:
+        mark = "x" if i["done"] else " "
+        name = ("Task %s: %s" % (i["id"], i["title"])) if i["kind"] == "task" else "Checkpoint: %s" % i["title"]
+        out.append("  [%s] %s" % (mark, name))
+    out += ["", _pr_line(f), "QA verdict: %s." % (f["validate"] or "none yet"), "", "Last run of each command:"]
+    if view["runs"]:
+        for c in COMMANDS:
+            if c in view["runs"]:
+                step = view["statuses"].get(c)
+                out.append("  %s  %s%s" % (c, view["runs"][c], "" if step in (None, "done") else " (status: step %s)" % step))
+    else:
+        out.append("  none yet.")
+    for c, step in sorted(view["statuses"].items()):
+        if c not in view["runs"]:
+            out.append("  %s  no run record (status: step %s)" % (c, step))
+    out += ["", "Open questions:"] + (["  - %s" % q for q in view["questions"]] or ["  none."])
+    out += [""] + ["Note: %s" % p for p in view["problems"]]
+    return "\n".join(out).rstrip() + "\n"
+
+
+def render_all(view):
+    if view["empty"]:
+        return view["plain"] + "\n" + "".join("Note: %s\n" % p for p in view["problems"])
+    out = ["| Issue | Title | Open tasks | Last command run | Next command |", "|---|---|---|---|---|"]
+    for r in view["rows"]:
+        last = r["last_run"]
+        out.append("| #%s | %s | %s | %s | %s |" % (
+            r["issue"], (r["title"] or "(title not read)").replace("|", "/"),
+            r["facts"]["open_tasks"] if r["facts"]["has_plan"] else "no plan",
+            "%s (%s)" % (last["command"], last["time"]) if last else "none",
+            "/%s" % r["next"] if r["next"] else "nothing left"))
+    out += [""] + ["Note: %s" % p for p in view["problems"]]
+    return "\n".join(out).rstrip() + "\n"
+
+
+def main(argv, run=tracker.default_run):
+    p = argparse.ArgumentParser(description="Where the work stands. Writes nothing.")
+    p.add_argument("mode", choices=("current", "all"))
+    p.add_argument("--issue", type=int)
+    p.add_argument("--repo", default=".")
+    p.add_argument("--config", default=".garura/core/config.yaml")
+    p.add_argument("--json", action="store_true")
+    a = p.parse_args(argv)
+    repo = Repo(a.repo, run)
+    client = tracker.Tracker(tracker.read_config(os.path.join(a.repo, a.config)), run=run)
+    try:
+        view = current(repo, client, a.issue) if a.mode == "current" else all_issues(repo, client)
+    except CannotRead as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}))
+        return 2
+    if a.json:
+        print(json.dumps(view, indent=1, default=str))
+    else:
+        sys.stdout.write(render_current(view) if a.mode == "current" else render_all(view))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

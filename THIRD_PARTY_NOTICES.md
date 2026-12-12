@@ -56,6 +56,12 @@ starts with a line naming its source:
 | `core/components/skills/author-failing-tests/SKILL.md` | `skills/test-driven-development/SKILL.md` |
 | `core/components/skills/author-hidden-eval/SKILL.md` | `skills/spec-driven-development/SKILL.md`, `skills/test-driven-development/SKILL.md` |
 | `core/components/skills/author-task-plan/SKILL.md` | `skills/planning-and-task-breakdown/SKILL.md` |
+| `core/components/agents/code-reviewer.md` | `agents/code-reviewer.md`, `skills/code-review-and-quality/SKILL.md` |
+| `core/components/agents/coverage-reviewer.md` | `agents/test-engineer.md` |
+| `core/components/commands/learn-work/SKILL.md` | `skills/documentation-and-adrs/SKILL.md`, `skills/shipping-and-launch/SKILL.md` |
+| `core/components/commands/merge-work/SKILL.md` | `skills/git-workflow-and-versioning/SKILL.md`, `.claude/commands/ship.md` |
+| `core/components/commands/review-work/SKILL.md` | `.claude/commands/review.md`, `.claude/commands/ship.md`, `skills/code-review-and-quality/SKILL.md` |
+| `core/components/skills/author-lessons/SKILL.md` | `skills/documentation-and-adrs/SKILL.md` |
 
 When a command, skill or agent is adapted from this work, its file carries the same line and is
 added to this table in the same commit.

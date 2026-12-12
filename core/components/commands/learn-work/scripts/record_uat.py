@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+"""Record a person's UAT sign-off on the issue, only on an explicit yes (S7).
+
+Usage:
+    python3 record_uat.py --issue 42 --issue-dir .garura/project/issues/42 --words "<the person's words>"
+                          --by "<who signs>" [--checked "<what they checked>"] [--despite <verdict>|none]
+                          [--time 2026-12-12T10:30Z] [--dry-run] [--config .garura/core/config.yaml]
+
+1. The words must be an explicit yes: they hold a sign-off ("signed off", "approved", "accepted",
+   "UAT passed", "yes") and no hedge ("sounds good", "whatever you think", "I guess", "probably",
+   "up to you", "sure", "fine I suppose", "lgtm") and no negation ("not signed off", "can't
+   approve"). Anything else is refused, and nothing is posted.
+2. What was checked comes from --checked, else from the words after the sign-off ("signed off:
+   I booked a visit on the test site"). With neither, it is refused: a sign-off says what it rests on.
+3. The sign-off rests on validate-work's last verdict: the "Overall verdict" of the newest
+   runs/validate-work-*.md, else the `overall` of status/validate-work.json. With no verdict, or a
+   verdict that is not a pass, it is refused unless --despite names that verdict ("none" for no
+   verdict); the comment then says plainly what it was signed off despite.
+4. One comment goes on the issue through the shared tracker client (comment-issue): who, when,
+   what was checked, their words, and the verdict it rests on. The status file
+   status/learn-work.json keeps a fingerprint of what was posted, so a rerun with the same words
+   posts nothing again.
+
+Prints one line of JSON. Exit 0 posted (or already posted, or --dry-run), 1 refused or the
+tracker refused, 2 bad input. Python 3, standard library only.
+"""
+import argparse
+import datetime
+import glob
+import hashlib
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import tracker  # noqa: E402
+
+SIGN = re.compile(r"\b(signed off|sign off|i sign off|uat passed|uat pass|passed uat|approved|i approve|"
+                  r"accepted|i accept|yes)\b")
+HEDGE = re.compile(r"\b(sounds good|whatever|i guess|probably|up to you|if you think|sure|i suppose|"
+                   r"maybe|lgtm|looks ok|looks fine|seems fine|seems ok|fine by me|go ahead)\b")
+NEGATION = re.compile(r"\b(not|never|dont|cant|cannot|wont|isnt|havent|no longer)\s+(\w+\s+)?"
+                      r"(signed|sign|approve|approved|accept|accepted|pass|passed|yes)\b")
+VERDICT = re.compile(r"Overall verdict:\s*(\w+)")
+
+
+def normal(words):
+    text = (words or "").lower().replace("'", "").replace("’", "")
+    return " ".join(re.sub(r"[^a-z0-9: ]+", " ", text).split())
+
+
+def classify(words):
+    """("yes", None) for an explicit sign-off, else ("not-a-yes", why)."""
+    text = normal(words)
+    if not text:
+        return "not-a-yes", "there are no words to record"
+    if NEGATION.search(text):
+        return "not-a-yes", "the words say the work is not signed off"
+    if HEDGE.search(text):
+        return "not-a-yes", "\"%s\" hands the choice back or hedges; it is not a sign-off" % words.strip()
+    if not SIGN.search(text):
+        return "not-a-yes", "the words hold no sign-off (say \"signed off\", \"approved\" or \"yes\")"
+    return "yes", None
+
+
+def checked_from(words, checked):
+    if checked and checked.strip():
+        return checked.strip()
+    m = re.search(r"(?i)\b(?:signed off|approved|accepted|uat passed|yes)\b[\s,:;.\-—]+(.+)$", words or "")
+    return m.group(1).strip() if m and len(m.group(1).split()) >= 3 else None
+
+
+def last_verdict(issue_dir):
+    """{"overall", "source"} from the newest validate-work run record, else its status; or None."""
+    for path in sorted(glob.glob(os.path.join(issue_dir, "runs", "validate-work-*.md")), reverse=True):
+        with open(path, encoding="utf-8") as fh:
+            m = VERDICT.search(fh.read())
+        if m:
+            return {"overall": m.group(1).lower().rstrip("."), "source": "the validate-work run record %s"
+                    % os.path.basename(path)}
+    try:
+        with open(os.path.join(issue_dir, "status", "validate-work.json"), encoding="utf-8") as fh:
+            overall = json.load(fh).get("overall")
+    except (OSError, ValueError):
+        overall = None
+    return {"overall": overall, "source": "the validate-work status file"} if overall else None
+
+
+def comment(issue, by, when, checked, words, verdict, despite):
+    rests = ("QA verdict **%s**, from %s" % (verdict["overall"], verdict["source"])) if verdict \
+        else "no QA verdict: validate-work has not run on this work"
+    lines = ["## UAT signed off for #%s" % issue, "",
+             "- Who: %s" % by, "- When: %s" % when, "- What was checked: %s" % checked,
+             "- Their words: \"%s\"" % " ".join(words.split()), "- It rests on: %s" % rests]
+    if despite:
+        lines.append("- Signed off despite the QA verdict (%s), by the person's own choice." % despite)
+    return "\n".join(lines) + "\n"
+
+
+def status_path(issue_dir):
+    return os.path.join(issue_dir, "status", "learn-work.json")
+
+
+def read_status(issue_dir):
+    try:
+        with open(status_path(issue_dir), encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return {}
+
+
+def record(args, client):
+    answer, why = classify(args.words)
+    if answer != "yes":
+        return {"ok": False, "posted": False, "refused": "not-a-yes", "plain": why}
+    checked = checked_from(args.words, args.checked)
+    if not checked:
+        return {"ok": False, "posted": False, "refused": "nothing-checked",
+                "plain": "the sign-off does not say what was checked; ask what the person tried"}
+    if not (args.by or "").strip():
+        return {"ok": False, "posted": False, "refused": "no-one", "plain": "the sign-off names no person"}
+    verdict = last_verdict(args.issue_dir)
+    overall = verdict["overall"] if verdict else "none"
+    despite = None
+    if overall != "pass":
+        if (args.despite or "").lower() != overall:
+            return {"ok": False, "posted": False, "refused": "verdict", "verdict": overall,
+                    "plain": "the QA verdict is %s; record the sign-off only when the person says they sign "
+                             "off despite it (--despite %s)" % (overall, overall)}
+        despite = overall
+    when = args.time or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+    body = comment(args.issue, args.by.strip(), when, checked, args.words, verdict, despite)
+    key = hashlib.sha256(("%s|%s|%s" % (args.by.strip(), normal(args.words), checked)).encode()).hexdigest()
+    status = read_status(args.issue_dir)
+    if (status.get("uat") or {}).get("key") == key:
+        return {"ok": True, "posted": False, "plain": "this sign-off is already on the issue", "body": body}
+    if args.dry_run:
+        return {"ok": True, "posted": False, "dry_run": True, "body": body}
+    try:
+        client.comment_issue(args.issue, body)
+    except tracker.HostError as exc:
+        return {"ok": False, "posted": False, "refused": "tracker", "plain": str(exc)}
+    status["uat"] = {"key": key, "by": args.by.strip(), "at": when, "verdict": overall, "despite": despite}
+    os.makedirs(os.path.dirname(status_path(args.issue_dir)), exist_ok=True)
+    with open(status_path(args.issue_dir), "w", encoding="utf-8") as fh:
+        json.dump(status, fh, indent=1)
+    return {"ok": True, "posted": True, "on": "issue", "number": args.issue, "verdict": overall, "body": body}
+
+
+def main(argv, run=tracker.default_run):
+    p = argparse.ArgumentParser(description="Record a UAT sign-off on the issue.")
+    p.add_argument("--issue", type=int, required=True)
+    p.add_argument("--issue-dir", required=True)
+    p.add_argument("--words", required=True)
+    p.add_argument("--by", required=True)
+    p.add_argument("--checked")
+    p.add_argument("--despite")
+    p.add_argument("--time")
+    p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--config", default=".garura/core/config.yaml")
+    a = p.parse_args(argv)
+    client = tracker.Tracker(tracker.read_config(a.config), run=run)
+    result = record(a, client)
+    print(json.dumps(result))
+    return 0 if result["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
