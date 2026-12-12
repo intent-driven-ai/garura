@@ -15,20 +15,24 @@ own folder under `.claude/skills/`:
 
 A skill runs it as a command, one verb at a time, and reads one line of JSON back:
 
-    python3 .claude/skills/_shared/tracker.py view-issue --number 12
+    python3 .claude/skills/_shared/tracker.py view-issue --number 12 [--comments]
+    python3 .claude/skills/_shared/tracker.py list-issues [--label bug]
+    python3 .claude/skills/_shared/tracker.py find-prs --issue 12 [--branch feature/12-x]
     python3 .claude/skills/_shared/tracker.py create-issue --title T --body B --kind Bug --label bug
     python3 .claude/skills/_shared/tracker.py merge-pr --number 7 --style squash --sha <head>
 
-Verbs: view-issue, find-issues, create-issue, comment-issue, edit-issue-body, close-issue,
-open-pr, update-pr, view-pr, comment-pr, merge-pr, pr-checks.
+Verbs: view-issue, list-issues, find-issues, create-issue, comment-issue, edit-issue-body,
+close-issue, open-pr, update-pr, view-pr, find-prs, comment-pr, merge-pr, pr-checks.
 
 Every call to a CLI goes through `run`, which is injected: tests pass their own and never reach
 `gh` or `glab`. Answers are normalised, so a caller never reads a platform's own field names:
 
-    issue  {"number", "title", "state": "open"|"closed", "body", "url", "labels", "type"}
+    issue  {"number", "title", "state": "open"|"closed", "body", "url", "labels", "type"},
+           and "comments": [{author, body, at}] when view_issue is asked for them
     pr     {"number", "state": "open"|"merged"|"closed", "draft", "title", "body", "url",
             "head", "base", "head_sha", "mergeable": "yes"|"no"|"unknown", "merge_id",
             "review": "approved"|"changes_requested"|"none", "comments": [{author, body, at}]}
+           find_prs gives the same shape with "comments": [] (view_pr reads them)
     checks {"state": "pass"|"fail"|"pending"|"none", "checks": [{"name", "state"}]}
 
 Exit 0 when the verb worked, 1 when the host refused it (the JSON says why), 2 on bad input.
@@ -187,15 +191,43 @@ class Tracker:
                 "url": raw.get("url", raw.get("web_url")), "labels": [n for n in names if n],
                 "type": itype}
 
-    def view_issue(self, number):
-        """The issue, or None when it does not exist."""
-        argv = (["gh", "issue", "view", str(number), "--json", "number,title,labels,state,body,url"]
-                + self._gh_issue_repo()
-                if self.issues_on == "github" else ["glab", "issue", "view", str(number), "--output", "json"])
+    def view_issue(self, number, comments=False):
+        """The issue, or None when it does not exist. With `comments`, its comments too, oldest
+        first, as {author, body, at}."""
+        if self.issues_on == "github":
+            fields = "number,title,labels,state,body,url" + (",comments" if comments else "")
+            argv = ["gh", "issue", "view", str(number), "--json", fields] + self._gh_issue_repo()
+        else:
+            argv = ["glab", "issue", "view", str(number), "--output", "json"]
         code, out, _err = self.run(argv)
         if code != 0 or not out.strip():
             return None
-        return self._issue(json.loads(out))
+        raw = json.loads(out)
+        issue = self._issue(raw)
+        if comments and self.issues_on == "github":
+            issue["comments"] = [{"author": (c.get("author") or {}).get("login"), "body": c.get("body") or "",
+                                  "at": c.get("createdAt")} for c in raw.get("comments") or []]
+        elif comments:
+            issue["comments"] = self._gl_issue_notes(raw.get("iid", number))
+        return issue
+
+    def _gl_issue_notes(self, iid):
+        out = self._call(self._gl_api("projects/%s/issues/%s/notes?sort=asc&per_page=100"
+                                      % (self._gl_project(work=True), iid)), "view-issue comments")
+        return [{"author": (n.get("author") or {}).get("username"), "body": n.get("body") or "",
+                 "at": n.get("created_at")} for n in json.loads(out or "[]") if not n.get("system")]
+
+    def list_issues(self, label=None, limit=100):
+        """The open issues, newest first; with `label`, only those that carry it."""
+        if self.issues_on == "github":
+            argv = ["gh", "issue", "list", "--state", "open", "--json", "number,title,labels,state,url",
+                    "--limit", str(limit)]
+            argv += ["--label", label] if label else []
+            argv += self._gh_issue_repo()
+        else:
+            argv = ["glab", "issue", "list", "--output", "json", "--per-page", str(limit)]
+            argv += ["--label", label] if label else []
+        return [self._issue(i) for i in (self._json(argv, "list-issues") or [])]
 
     def find_issues(self, query, limit=30):
         """Open issues whose text matches the query (the host's own search)."""
@@ -379,6 +411,31 @@ class Tracker:
                 "merge_id": raw.get("merge_commit_sha") or raw.get("squash_commit_sha") or None,
                 "comments": notes, "pipeline": (raw.get("head_pipeline") or {}).get("status")}
 
+    GH_PR_LIST_FIELDS = ("number,title,body,url,state,isDraft,mergeable,reviewDecision,headRefName,"
+                         "headRefOid,baseRefName,mergeCommit")
+
+    def find_prs(self, issue=None, branch=None, limit=50):
+        """Every pull request, open, merged or closed, from `branch`, or that belongs to `issue`
+        (its branch is <kind>/<issue>-..., or its title or body names #<issue>), newest first.
+        Comments are not read here: view_pr reads them for one pull request."""
+        if issue is None and branch is None:
+            raise ValueError("find-prs needs an issue or a branch")
+        if self.code == "github":
+            argv = ["gh", "pr", "list", "--state", "all", "--json", self.GH_PR_LIST_FIELDS, "--limit", str(limit)]
+            argv += ["--head", branch] if branch else ["--search", str(issue)]
+            found = [self._gh_pr(dict(raw, comments=[])) for raw in (self._json(argv + self._gh_code_repo(),
+                                                                                  "find-prs") or [])]
+        else:
+            query = ("source_branch=%s" % quote(branch, safe="")) if branch else ("search=%s" % issue)
+            path = "projects/%s/merge_requests?state=all&per_page=%d&%s" % (self._gl_project(work=False), limit, query)
+            found = [self._gl_pr(raw, [], False) for raw in (self._json(self._gl_api(path), "find-prs") or [])]
+        if issue is not None and branch is None:
+            own = re.compile(r"(?:^|/)%s-" % re.escape(str(issue)))
+            named = re.compile(r"#%s(?!\d)" % re.escape(str(issue)))
+            found = [p for p in found if own.search(p.get("head") or "")
+                     or named.search(p.get("title") or "") or named.search(p.get("body") or "")]
+        return sorted(found, key=lambda p: -(p.get("number") or 0))
+
     def comment_pr(self, number, body):
         argv = (["gh", "pr", "comment", str(number), "--body", body] + self._gh_code_repo()
                 if self.code == "github" else ["glab", "mr", "note", str(number), "--message", body])
@@ -440,6 +497,9 @@ def main(argv=None, run=default_run):
     sub = ap.add_subparsers(dest="verb", required=True)
     s = sub.add_parser("view-issue")
     s.add_argument("--number", required=True)
+    s.add_argument("--comments", action="store_true")
+    s = sub.add_parser("list-issues")
+    s.add_argument("--label")
     s = sub.add_parser("find-issues")
     s.add_argument("--query", required=True)
     s = sub.add_parser("create-issue")
@@ -466,6 +526,9 @@ def main(argv=None, run=default_run):
     s.add_argument("--body")
     s = sub.add_parser("view-pr")
     s.add_argument("--ref", required=True, help="the number or the branch")
+    s = sub.add_parser("find-prs")
+    s.add_argument("--issue")
+    s.add_argument("--branch")
     s = sub.add_parser("comment-pr")
     s.add_argument("--number", required=True)
     s.add_argument("--body", required=True)
@@ -481,8 +544,10 @@ def main(argv=None, run=default_run):
     t = Tracker(config, run=run)
     try:
         if a.verb == "view-issue":
-            found = t.view_issue(a.number)
+            found = t.view_issue(a.number, comments=a.comments)
             result = {"ok": found is not None, "issue": found}
+        elif a.verb == "list-issues":
+            result = {"ok": True, "issues": t.list_issues(a.label)}
         elif a.verb == "find-issues":
             result = {"ok": True, "issues": t.find_issues(a.query)}
         elif a.verb == "create-issue":
@@ -504,6 +569,8 @@ def main(argv=None, run=default_run):
         elif a.verb == "view-pr":
             found = t.view_pr(a.ref)
             result = {"ok": found is not None, "pr": found}
+        elif a.verb == "find-prs":
+            result = {"ok": True, "prs": t.find_prs(a.issue, a.branch)}
         elif a.verb == "comment-pr":
             t.comment_pr(a.number, a.body)
             result = {"ok": True}

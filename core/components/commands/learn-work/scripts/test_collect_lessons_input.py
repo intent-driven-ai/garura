@@ -44,8 +44,13 @@ def git(root, *args):
 
 
 class Fake:
-    def __init__(self, prs):
+    """Stands in for gh. `prs` maps a number to a raw PR; `listed` is what find-prs answers (None:
+    the tracker cannot be reached for a list); `issue_comments` are the issue's comments."""
+
+    def __init__(self, prs, listed=(), issue_comments=()):
         self.prs, self.calls = prs, []
+        self.listed = listed if listed is None else list(listed)
+        self.issue_comments = list(issue_comments)
 
     def __call__(self, argv):
         if argv[0] == "git":
@@ -55,6 +60,14 @@ class Fake:
         if argv[:3] == ["gh", "pr", "view"]:
             pr = self.prs.get(argv[3])
             return (0, json.dumps(pr), "") if pr else (1, "", "not found")
+        if argv[:3] == ["gh", "pr", "list"]:
+            if self.listed is None:
+                return 1, "", "could not connect"
+            return 0, json.dumps([dict(p, comments=[]) for p in self.listed]), ""
+        if argv[:3] == ["gh", "issue", "view"]:
+            return 0, json.dumps({"number": int(argv[3]), "title": "Book a visit", "state": "CLOSED",
+                                  "comments": [{"author": {"login": "qa"}, "body": b, "createdAt": "t"}
+                                               for b in self.issue_comments]}), ""
         return 1, "", "unexpected"
 
 
@@ -70,8 +83,9 @@ class TestCollect(unittest.TestCase):
         git(self.root, "add", ".")
         git(self.root, "commit", "-q", "-m", "init")
         git(self.root, "checkout", "-q", "-b", "feature/42-bookings")
-        self.write("tasks/plan.md", "# Plan\n\nSource spec: product/\nIssue: #42\n")
-        self.write("tasks/todo.md", "## Task 1: Book a visit\n- [x] booked\n\n## Task 2: Refuse a past date\n- [ ] refused\n")
+        self.write("tasks/plan.md", "# Plan\n\nSource spec: product/\nIssue: #42\n\n## Task 1: Book a visit\n"
+                   "**Check:**\n- [ ] booked\n\n## Task 2: Refuse a past date\n**Check:**\n- [ ] refused\n")
+        self.write("tasks/todo.md", "- [x] Task 1: Book a visit\n- [ ] Task 2: Refuse a past date\n")
         self.write("app/book.py", "print('v2')\n")
         git(self.root, "add", ".")
         git(self.root, "commit", "-q", "-m", "feat(book): book a visit (#42)")
@@ -161,10 +175,32 @@ class TestCollect(unittest.TestCase):
         self.assertTrue(data["empty"])
         self.assertIn("Nothing to learn from yet", line["plain"])
 
+    def test_the_tracker_finds_the_merged_pull_request_of_the_issue(self):
+        """S1 — the tracker names the issue's merged pull request; the status files are not needed."""
+        os.remove(os.path.join(self.root, ".garura/project/issues/42/status/merge-work.json"))
+        fake = Fake({"17": self.pr()}, listed=[self.pr(), self.pr(16, state="CLOSED", merge=False)])
+        code, data, _ = self.collect(fake, "--issue", "42")
+        self.assertEqual([p["number"] for p in data["pull_requests"]], [17])
+        self.assertTrue(any("book a visit" in e["text"] for e in self.kinds(data)["commit"]))
+
+    def test_a_tracker_that_cannot_list_falls_back_to_the_files(self):
+        """S1 — find-prs fails: the pull request comes from the status file, and the problem is named."""
+        code, data, _ = self.collect(Fake({"17": self.pr()}, listed=None), "--issue", "42")
+        self.assertEqual([p["number"] for p in data["pull_requests"]], [17])
+        self.assertTrue(any("could not list the pull requests" in p for p in data["problems"]))
+
+    def test_a_qa_verdict_on_the_issue_is_evidence(self):
+        """S1 — validate-work's verdict posted on the issue is collected with its source."""
+        fake = Fake({"17": self.pr()}, issue_comments=["## QA verdict for #42: fail\n\n- the date check fails\n"])
+        code, data, _ = self.collect(fake, "--issue", "42")
+        qa = [e for e in self.kinds(data)["qa"] if e["source"].startswith("issue #42")]
+        self.assertEqual(qa[0]["text"], "QA verdict: fail")
+
     def test_the_tracker_is_only_read(self):
         fake = Fake({"17": self.pr()})
         self.collect(fake, "--issue", "42")
-        self.assertTrue(all(c[1:3] == ["pr", "view"] for c in fake.calls), fake.calls)
+        self.assertTrue(all(c[1:3] in (["pr", "view"], ["pr", "list"], ["issue", "view"]) for c in fake.calls),
+                        fake.calls)
 
     def test_parse_prs(self):
         self.assertEqual(cli.parse_prs("#17, 19-21"), [17, 19, 20, 21])

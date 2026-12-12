@@ -7,9 +7,10 @@ Usage:
 It answers three questions, the same way every time:
   1 Is the tree clean? `git status --porcelain` lists nothing, apart from the run's own status
     files under .garura/project/issues/<n>/status/, which are local and never committed.
-  2 Is every task ticked? Each checklist line in tasks/todo.md that names a task
-    ("- [x] Task 3: ...", "- [x] 3 ...") or a checkpoint must be ticked. A line with no task
-    number ("- [ ] owed: ...") is a note and does not count. With --only, the person named the
+  2 Is every task ticked? Each line of tasks/todo.md that names a task ("- [x] Task 3: ...")
+    or a checkpoint ("- [x] Checkpoint: ...") must be ticked; the list is read by the shared
+    reader, _shared/tasks.py. A line with no task number ("- [ ] owed: ...") is a note and does
+    not count; a line that starts like a task but is written another way is a problem. With --only, the person named the
     part to review: only those items must be ticked, and the open ones left out are listed.
   3 Is the branch ahead of its base? The base is --base, else the remote's default branch
     (refs/remotes/origin/HEAD), else main. The branch must not be the base, and
@@ -27,13 +28,15 @@ Python 3, standard library only.
 
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
 
-ITEM = re.compile(r"^\s*[-*]\s+\[([ xX])\]\s+(.*)$")
-TASK_ID = re.compile(r"^(?:\*\*)?(?:Task\s+)?(\d+[a-z]?)(?:\*\*)?\s*[.:)\-—–]?\s+\S", re.I)
-CHECKPOINT = re.compile(r"^(?:\*\*)?Checkpoint\s*(\d+)?\b", re.I)
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import tasks as tasklist  # noqa: E402
+
 LOCAL_ONLY = re.compile(r"^\.garura/project/issues/[^/]+/status/")
 
 
@@ -47,23 +50,10 @@ def default_git(args, repo):
 
 
 def parse_todo(text):
-    """Every task and checkpoint line of tasks/todo.md as {"id", "kind", "title", "done"}."""
-    items, checkpoints = [], 0
-    for line in text.splitlines():
-        m = ITEM.match(line)
-        if not m:
-            continue
-        done, body = m.group(1) in "xX", m.group(2).strip()
-        cp = CHECKPOINT.match(body)
-        if cp:
-            checkpoints += 1
-            items.append({"id": "checkpoint-%s" % (cp.group(1) or checkpoints), "kind": "checkpoint",
-                          "title": body, "done": done})
-            continue
-        tm = TASK_ID.match(body)
-        if tm:
-            items.append({"id": tm.group(1), "kind": "task", "title": body, "done": done})
-    return items
+    """Every task and checkpoint line of tasks/todo.md as {"id", "kind", "title", "done", ...},
+    and the lines written in another form, from the shared reader."""
+    todo = tasklist.parse_todo(text)
+    return todo["items"], todo["mismatches"]
 
 
 def dirty_paths(porcelain):
@@ -107,7 +97,8 @@ def check(todo_text, git, repo=".", base=None, only=None):
     if dirty:
         problems.append("the tree has %d uncommitted change(s); commit or set them aside first" % len(dirty))
 
-    items = parse_todo(todo_text)
+    items, malformed = parse_todo(todo_text)
+    problems.extend(malformed)
     if not items:
         problems.append("tasks/todo.md lists no task; run /shape-work first")
     wanted = None

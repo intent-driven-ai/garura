@@ -13,32 +13,42 @@ SCRIPT = os.path.join(HERE, "next_task.py")
 
 TODO = """# Tasks: clinic bookings (#42)
 
-Source spec: product/
-
-- [x] 1 Store the clinic's opening hours
-- [ ] 2 Book a visit (depends on 1)
-- [ ] 3 Cancel a visit
-- [ ] Checkpoint 1: tests, build and the booking flow
-- [ ] 4 Remind a patient by text
+- [x] Task 1: Store the clinic's opening hours
+- [ ] Task 2: Book a visit
+- [ ] Task 3: Cancel a visit
+- [ ] Checkpoint: tests, build and the booking flow
+- [ ] Task 4: Remind a patient by text
 """
 
 PLAN = """# Plan: clinic bookings
 
+Source spec: product/
+Issue: #42
+
+## Task 1: Store the clinic's opening hours
+
+**Delivers:** the clinic's opening hours are stored.
+
+**Depends on:** none
+
 ## Task 2: Book a visit
 
-**What it does:** a patient books a free slot (product/care/booking/book-visit.md).
+**Delivers:** a patient books a free slot (product/care/booking/book-visit.md).
 
 **Depends on:** 1
 
 ## Task 3: Cancel a visit
 
-**What it does:** a patient cancels a booked visit.
+**Delivers:** a patient cancels a booked visit.
 
 **Depends on:** 2
 
+## Checkpoint: tests, build and the booking flow
+- [ ] The tests pass
+
 ## Task 4: Remind a patient by text
 
-**What it does:** the clinic sends a text the day before; the provider's API token is kept as a secret.
+**Delivers:** the clinic sends a text the day before; the provider's API token is kept as a secret.
 
 **Depends on:** none
 
@@ -46,6 +56,15 @@ PLAN = """# Plan: clinic bookings
 
 - none yet
 """
+
+
+def plan_of(*tasks):
+    """A plan with one block per (number, title, depends on)."""
+    return "".join("## Task %s: %s\n\n**Depends on:** %s\n\n" % t for t in tasks)
+
+
+def todo_of(*tasks):
+    return "".join("- [ ] Task %s: %s\n" % (t[0], t[1]) for t in tasks)
 
 
 def run(*args):
@@ -86,8 +105,9 @@ class NextTask(unittest.TestCase):
         self.assertEqual(three["depends_on"], ["2"])
 
     def test_dependency_order_moves_a_task_after_what_it_needs(self):
-        self.write("- [ ] 1 Screen\n- [ ] 2 Store (depends on 3)\n- [ ] 3 Data shape\n", "")
-        code, out = run("list", "--todo", self.todo)
+        tasks = (("1", "Screen", "none"), ("2", "Store", "3"), ("3", "Data shape", "none"))
+        self.write(todo_of(*tasks), plan_of(*tasks))
+        code, out = run("list", "--todo", self.todo, "--plan", self.plan)
         self.assertEqual(out["open_in_order"], ["1", "3", "2"])
 
     def test_S5_tick_changes_only_the_task_line(self):
@@ -96,7 +116,7 @@ class NextTask(unittest.TestCase):
         self.assertEqual(code, 0, out)
         with open(self.todo) as fh:
             after = fh.read()
-        self.assertEqual(after, TODO.replace("- [ ] 2 Book", "- [x] 2 Book"))
+        self.assertEqual(after, TODO.replace("- [ ] Task 2: Book", "- [x] Task 2: Book"))
 
     def test_tick_twice_is_refused(self):
         run("tick", "--todo", self.todo, "--task", "2")
@@ -137,14 +157,16 @@ class NextTask(unittest.TestCase):
         self.assertEqual(out["risk_words"], [])
 
     def test_unknown_dependency_is_a_problem(self):
-        self.write("- [ ] 1 Book a visit (depends on 9)\n", "")
-        code, out = run("next", "--todo", self.todo)
+        tasks = (("1", "Book a visit", "9"),)
+        self.write(todo_of(*tasks), plan_of(*tasks))
+        code, out = run("next", "--todo", self.todo, "--plan", self.plan)
         self.assertEqual(code, 1)
         self.assertIn("9", out["error"])
 
     def test_cycle_is_a_problem(self):
-        self.write("- [ ] 1 A (depends on 2)\n- [ ] 2 B (depends on 1)\n", "")
-        code, out = run("next", "--todo", self.todo)
+        tasks = (("1", "A", "2"), ("2", "B", "1"))
+        self.write(todo_of(*tasks), plan_of(*tasks))
+        code, out = run("next", "--todo", self.todo, "--plan", self.plan)
         self.assertEqual(code, 1)
         self.assertIn("cycle", out["error"])
 
@@ -154,12 +176,21 @@ class NextTask(unittest.TestCase):
         self.assertTrue(out["section"].startswith("## Task 3: Cancel a visit"))
         self.assertNotIn("Task 4", out["section"])
 
-    def test_other_task_line_styles(self):
-        self.write("- [ ] Task 1: Store hours\n- [ ] 2. Book a visit — Depends on: 1\n", "")
-        code, out = run("list", "--todo", self.todo)
-        self.assertEqual([i["id"] for i in out["items"]], ["1", "2"])
-        self.assertEqual(out["items"][1]["title"], "Book a visit")
-        self.assertEqual(out["items"][1]["depends_on"], ["1"])
+    def test_a_line_in_another_style_is_named_and_next_refuses(self):
+        """One format: a line written another way is a mismatch, never a silent note."""
+        self.write(TODO.replace("- [ ] Task 3: Cancel a visit", "- [ ] 3 Cancel a visit"), PLAN)
+        code, out = run("list", "--todo", self.todo, "--plan", self.plan)
+        self.assertEqual(code, 0, out)
+        self.assertTrue(any("3 Cancel a visit" in m for m in out["mismatches"]), out)
+        code, out = run("next", "--todo", self.todo, "--plan", self.plan)
+        self.assertEqual(code, 1)
+        self.assertIn("disagree", out["error"])
+
+    def test_a_task_with_no_plan_block_stops_next(self):
+        self.write(TODO + "- [ ] Task 5: Send a receipt\n", PLAN)
+        code, out = run("next", "--todo", self.todo, "--plan", self.plan)
+        self.assertEqual(code, 1)
+        self.assertIn("Task 5 is in tasks/todo.md but has no block in tasks/plan.md", out["error"])
 
     def test_a_line_with_no_number_is_a_note_not_a_task(self):
         self.write(TODO + "- [ ] owed: one shared tracker client\n", PLAN)

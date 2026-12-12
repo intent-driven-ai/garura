@@ -9,9 +9,10 @@ It reads, and never guesses:
   - the title from the plan's first heading, "# Plan: <what the work delivers>";
   - "Issue: #<n>" from the plan, which must be the issue given (a plan for another issue stops);
   - what the work delivers from the plan's "## Overview" paragraph;
-  - the tasks from tasks/todo.md, each checklist line that names a task or a checkpoint;
-  - the criteria covered from each task's "Covers:" line, in tasks/todo.md or tasks/plan.md
-    (ids like fn-book-visit/criterion-2 or fn-book-visit/never-1; "setup" is not a criterion).
+  - the tasks from tasks/todo.md, each line that names a task or a checkpoint;
+  - the criteria covered from each task block's "Covers:" line in tasks/plan.md (ids like
+    fn-book-visit/criterion-2 or fn-book-visit/never-1; "setup" is not a criterion).
+Both files are read by the shared reader, _shared/tasks.py.
 
 The body has, in this order: What this delivers, Tasks, Criteria covered, the self-review when
 one is given (it informs; it is not the verdict), and the line "Closes #<n>".
@@ -32,14 +33,11 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-from precheck import parse_todo  # noqa: E402
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import tasks as tasklist  # noqa: E402
 
 TITLE = re.compile(r"^#\s+Plan:\s*(.+?)\s*$", re.M)
 ISSUE = re.compile(r"^\s*Issue:\s*#?(\d+)\s*$", re.M)
-TASK_HEADING = re.compile(r"^#{2,3}\s+Task\s+(\d+[a-z]?)\b", re.I)
-COVERS = re.compile(r"^\s*(?:[-*]\s+)?\*\*Covers:?\*\*\s*:?\s*(.*)$|^\s*(?:[-*]\s+)?Covers:\s*(.*)$", re.I)
-CRITERION = re.compile(r"[A-Za-z0-9][\w.-]*/(?:criterion|never)-\d+|fn-[\w-]+\s+(?:AC|MN)\d+")
 
 
 class Refused(Exception):
@@ -56,25 +54,9 @@ def section(text, name):
     return (rest[:nxt.start()] if nxt else rest).strip()
 
 
-def covers_by_task(*texts):
-    """{task id: [criterion ids]} from every '## Task <n>' section's Covers line."""
-    out = {}
-    for text in texts:
-        current = None
-        for line in text.splitlines():
-            hm = TASK_HEADING.match(line)
-            if hm:
-                current = hm.group(1)
-                continue
-            if re.match(r"^#{1,2}\s", line):
-                current = None
-                continue
-            cm = COVERS.match(line)
-            if current and cm:
-                found = CRITERION.findall(cm.group(1) or cm.group(2) or "")
-                ids = out.setdefault(current, [])
-                ids.extend(i for i in found if i not in ids)
-    return out
+def covers_by_task(plan):
+    """{task id: [criterion ids]} from every task block's Covers line in tasks/plan.md."""
+    return {b["id"]: b["covers"] for b in tasklist.parse_plan(plan)["blocks"] if b["kind"] == "task"}
 
 
 def build(plan, todo, issue, only=None, self_review=None):
@@ -84,12 +66,12 @@ def build(plan, todo, issue, only=None, self_review=None):
     im = ISSUE.search(plan)
     if im and int(im.group(1)) != int(issue):
         raise Refused("tasks/plan.md is the plan of #%s, not of #%s" % (im.group(1), issue))
-    items = parse_todo(todo)
+    items = tasklist.parse_todo(todo)["items"]
     if not items:
         raise Refused("tasks/todo.md lists no task")
     wanted = [w.strip() for w in only.split(",") if w.strip()] if only else None
     reviewed = [i for i in items if wanted is None or i["id"] in wanted]
-    by_task = covers_by_task(todo, plan)
+    by_task = covers_by_task(plan)
     criteria = []
     for it in reviewed:
         for c in by_task.get(it["id"], []):
@@ -101,7 +83,7 @@ def build(plan, todo, issue, only=None, self_review=None):
     for it in items:
         mark = "x" if it["done"] else " "
         note = "" if it in reviewed else "  (not in this review)"
-        lines.append("- [%s] %s%s" % (mark, it["title"], note))
+        lines.append("- [%s] %s%s" % (mark, tasklist.label(it), note))
     lines += ["", "## Criteria covered", ""]
     if criteria:
         for c in criteria:

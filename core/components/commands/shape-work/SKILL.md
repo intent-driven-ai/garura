@@ -11,8 +11,10 @@ Adapted from addyosmani/agent-skills@57d90c8 .claude/commands/plan.md, skills/pl
 
 The product model says what to build and the design says how. This command cuts the work into
 tasks a builder takes one at a time, on one issue and one branch. The issue stays short; the
-detail lives in `tasks/plan.md` and `tasks/todo.md` on the branch, and every later command ticks
-tasks there. What the command must do and never do is in `reference/ice.md`; how to cut tasks is
+detail lives on the branch: `tasks/plan.md` holds a block for each task and checkpoint, and
+`tasks/todo.md` is the checklist only, one line each (`- [ ] Task <n>: <title>`,
+`- [ ] Checkpoint: <name>`), which every later command ticks. Every command reads the two through
+the shared reader, `_shared/tasks.py`. What the command must do and never do is in `reference/ice.md`; how to cut tasks is
 in the `author-task-plan` skill, and how to write the hidden eval is in `author-hidden-eval`.
 
 `<C>` is this command's folder (`.claude/skills/shape-work/`). `<I>` is the issue's folder,
@@ -57,7 +59,7 @@ Run `python3 <C>/scripts/check_task_plan.py guard --tasks tasks --issue <n>`.
 - `none` or `done`: write a new plan. Git keeps the old one.
 - `same-issue`: re-plan in place; ticked tasks stay ticked.
 - `other-work-open`: stop and ask the person, by `_shared/asking-a-person.md`. Show which issue
-  the open plan belongs to and how many boxes are open, and offer three ways on: finish that plan
+  the open plan belongs to and how many of its tasks and checkpoints are open, and offer three ways on: finish that plan
   first, drop it on purpose, or put this plan elsewhere. Never delete, overwrite or rename the
   files yourself (S3).
 
@@ -72,7 +74,8 @@ Plan in read-only mode: read, never write code. The only files this step writes 
    `design/` (with `design/ux/` when it exists), `CONSTRAINTS.md` and the repository,
    `<W>/criteria.json`, the guard's answer, and the answers in
    `<I>/context/grounding-questions.md`. It writes `tasks/plan.md` (starting with
-   `Source spec: product/` and `Issue: #<n>`, S7) and `tasks/todo.md`, and returns its open
+   `Source spec: product/` and `Issue: #<n>`, S7, then the task and checkpoint blocks) and
+   `tasks/todo.md` (the matching checklist), and returns its open
    questions and the assumptions that matter most.
 3. Check, and hand every error back to the skill until the check passes (S4, S5, S6, S7, S11):
    `python3 <C>/scripts/check_task_plan.py check --product product --tasks tasks --issue <n> --constraints CONSTRAINTS.md --snapshot <I>/status/shape-work-snapshot.json`

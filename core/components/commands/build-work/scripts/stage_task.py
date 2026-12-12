@@ -30,11 +30,14 @@ import argparse
 import hashlib
 import json
 import os
-import re
 import subprocess
 import sys
 
-TODO = "tasks/todo.md"
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import tasks as tasklist  # noqa: E402
+
+TODO = tasklist.TODO
 
 
 class CannotRead(Exception):
@@ -85,18 +88,15 @@ def cmd_start(a):
 
 
 def files_named_in_plan(plan_path, task):
+    """The paths the task's "Files likely touched" line names, read by the shared reader."""
     try:
-        with open(plan_path, encoding="utf-8") as fh:
-            text = fh.read()
+        plan = tasklist.parse_plan(tasklist.read(plan_path))
     except OSError:
         return None
-    m = re.search(r"^##\s+Task\s+%s\b.*?(?=^##\s|\Z)" % re.escape(task), text, re.M | re.S | re.I)
-    if not m:
+    block = next((b for b in plan["blocks"] if b["id"] == str(task)), None)
+    if block is None or "files likely touched" not in block["fields"]:
         return None
-    line = re.search(r"\*\*Files likely touched:?\*\*\s*:?\s*(.*)", m.group(0), re.I)
-    if not line:
-        return None
-    return [x.strip(" `") for x in re.split(r",|\s+and\s+", line.group(1)) if x.strip(" `")]
+    return block["files"]
 
 
 def cmd_files(a):

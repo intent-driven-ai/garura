@@ -16,7 +16,10 @@ blocker it finds (S1):
   checks      the host's checks fail, or are still running. No checks at all is not a blocker.
   conflicts   the host says the branch conflicts with its base.
   pushed      the branch here and the branch on the host point at different commits.
-  tasks       an unticked "- [ ]" line in tasks/todo.md. No task list is not a blocker.
+  tasks       an unticked task or checkpoint in tasks/todo.md ("- [ ] Task 3: ...",
+              "- [ ] Checkpoint: ..."), or a line written like a task in another form, read by
+              the shared reader _shared/tasks.py. A note ("- [ ] owed: ...") is not a task. No
+              task list is not a blocker.
   state       the pull request is closed, or a draft.
 A branch whose base has moved on is `behind`: not a blocker, but the command runs `update`
 and `wait`, then `check` again (S2). A pull request already merged answers `already_merged`.
@@ -40,6 +43,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import tracker  # noqa: E402
+import tasks as tasklist  # noqa: E402
 
 SLEEP = time.sleep
 VERDICT = re.compile(r"(?im)^(?!.*\bqa\b).*\bverdict\b[^\n]*?"
@@ -115,10 +119,12 @@ def verdict_is_fresh(repo, verdict_sha, head_sha):
 
 
 def open_tasks(todo):
+    """The open tasks and checkpoints of tasks/todo.md by their label, and each line written in
+    another form; None when there is no task list."""
     if not os.path.isfile(todo):
         return None
-    with open(todo, encoding="utf-8") as fh:
-        return [l.strip() for l in fh if re.match(r"^\s*[-*]\s+\[ \]", l)]
+    found = tasklist.parse_todo(tasklist.read(todo))
+    return [tasklist.label(i) for i in tasklist.open_items(found["items"])] + found["mismatches"]
 
 
 def is_behind(repo, base, head):

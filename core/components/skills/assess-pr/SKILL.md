@@ -47,7 +47,8 @@ git log --format='%h %s' <merge_base>..HEAD
 git diff <merge_base>..HEAD
 ```
 
-Read `tasks/todo.md` for the tasks and the criteria each one covers.
+Read `tasks/todo.md` for the tasks (one line each, ticked when done) and each task's block in
+`tasks/plan.md` for the criteria it covers (its `**Covers:**` line).
 
 ### 3. Check each rule
 

@@ -18,17 +18,19 @@ and the n-th "Must never" line is `<feature-id>/never-<n>`, both counted from 1.
 
 The checks of `check`:
   [plan-head]    tasks/plan.md starts with "Source spec: product/" and "Issue: #<n>"      (S7)
-  [plan-parts]   tasks/plan.md holds Overview, Decisions, Dependency graph, Task list, Risks
-                 and Open questions
+  [plan-parts]   tasks/plan.md holds Overview, Decisions, Dependency graph, Risks and Open
+                 questions, and a block for each task and checkpoint
+  [todo]         tasks/todo.md lists each task and checkpoint of tasks/plan.md once, as
+                 "- [ ] Task <n>: <title>" or "- [ ] Checkpoint: <name>", in the same order
   [scope]        every feature named on the plan's "Features:" line is a live feature
-  [task-parts]   each task has What it does, Covers, Acceptance criteria, Check, Depends on,
-                 Files likely touched, Size and Risk; a Check with no checkbox fails       (S5)
+  [task-parts]   each task block in tasks/plan.md has Delivers, Covers, Files likely touched,
+                 Check, Depends on, Size and Risk; a Check with no checkbox fails          (S5)
   [coverage]     every criterion and Must-never id of the planned features is covered by a task,
                  and no task covers an id the product does not have                        (S4)
   [size]         no task is XL; an L is a warning                                           (S5)
   [title-and]    no task title holds "and"                                                  (S5)
-  [criteria]     no task has more than three acceptance criteria, and none covers more than
-                 three ids that belong to different features                                (S5)
+  [criteria]     no task covers more than three ids that belong to different features, and a
+                 task that lists its own acceptance criteria lists at most three            (S5)
   [files]        (warning) a task touches more than five files
   [depends]      a task depends only on tasks that exist and come before it; no cycle      (S6)
   [risk-order]   a riskier task never comes after a less risky one it does not depend on   (S6)
@@ -40,6 +42,9 @@ The checks of `check`:
                  a sentence of the step library, every [name] listed under Names            (S8)
   [eval-place]   the eval is outside tasks/, and nothing under tasks/ points to it          (S8)
   [unchanged]    with --snapshot: product/, design/ and CONSTRAINTS.md are as they were    (S11)
+
+The plan and the task list are read by the shared reader, _shared/tasks.py, the same one
+build-work, review-work, merge-work and view-work use.
 
 Python 3 and PyYAML, like the rest of Garura's scripts.
 """
@@ -56,17 +61,18 @@ except ImportError:  # pragma: no cover - reported to the person, not a crash
     print(json.dumps({"ok": False, "errors": ["[index] PyYAML is not installed: pip install pyyaml"]}))
     sys.exit(1)
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import tasks as tasklist  # noqa: E402
+
 LIVE_OFF = ("superseded", "dropped")
 SIZES = ("XS", "S", "M", "L", "XL")
 RISK = {"low": 1, "medium": 2, "high": 3}
-TASK_HEAD = re.compile(r"^##\s+Task\s+(\d+)\s*:\s*(.*?)\s*$")
-CHECKPOINT_HEAD = re.compile(r"^##\s+Checkpoint\b", re.I)
-FIELD = re.compile(r"^\*\*([^*:]+):\*\*\s*(.*)$")
-COVER_ID = re.compile(r"([A-Za-z0-9][\w.-]*)/(criterion|never)-(\d+)")
+TASK_PARTS = ("delivers", "covers", "files likely touched", "check", "depends on", "size", "risk")
 BOX = re.compile(r"^\s*[-*]\s+\[([ xX])\]\s*(.*)$")
 BULLET = re.compile(r"^(\s*)[-*]\s+(.*)$")
 AND_TITLE = re.compile(r"\band\b|&", re.I)
-PLAN_SECTIONS = ("Overview", "Decisions", "Dependency graph", "Task list", "Risks", "Open questions")
+PLAN_SECTIONS = ("Overview", "Decisions", "Dependency graph", "Risks", "Open questions")
 TAG_LINE = re.compile(r"^`(@[\w-]+(?:\s+@[\w-]+)*)`\s*$")
 SCENARIO_HEAD = re.compile(r"^##\s+Scenario\s*:", re.I)
 STEP = re.compile(r"^\*\s+(Given|When|Then|And|But)\s+(.*)$")
@@ -159,37 +165,17 @@ def plan_features(plan_text):
     return [f.strip(" `") for f in re.split(r"[,\s]+", m.group(1)) if f.strip(" `")]
 
 
-def parse_todo(text):
-    """The tasks and checkpoints of tasks/todo.md, in order."""
-    items, current, field = [], None, None
-    for line in text.splitlines():
-        head = TASK_HEAD.match(line)
-        if head or CHECKPOINT_HEAD.match(line) or line.startswith("## "):
-            current, field = None, None
-            if head:
-                current = {"kind": "task", "n": int(head.group(1)), "title": head.group(2), "fields": {}, "text": line}
-                items.append(current)
-            elif CHECKPOINT_HEAD.match(line):
-                items.append({"kind": "checkpoint", "text": line})
-            continue
-        if current is None:
-            continue
-        current["text"] += "\n" + line
-        fm = FIELD.match(line.strip())
-        if fm:
-            field = fm.group(1).strip().lower()
-            current["fields"][field] = {"value": fm.group(2).strip(), "items": []}
-            continue
-        if field and BULLET.match(line):
-            current["fields"][field]["items"].append(line)
+def plan_items(plan_text):
+    """The task and checkpoint blocks of tasks/plan.md, in order, from the shared reader."""
+    items = []
+    for b in tasklist.parse_plan(plan_text)["blocks"]:
+        item = dict(b, text=b["section"])
+        items.append(item)
     return items
 
 
 def field_value(task, name):
-    f = task["fields"].get(name)
-    if not f:
-        return None
-    return (f["value"] + " " + " ".join(BULLET.match(i).group(2) for i in f["items"])).strip()
+    return tasklist.field_text(task, name)
 
 
 def task_numbers(value):
@@ -253,16 +239,13 @@ def check_tasks(tasks, items, wanted, known_ids, tools, errors, warnings):
     covered = set()
     for t in tasks:
         n, name = t["n"], "Task %d" % t["n"]
-        for part in ("what it does", "covers", "acceptance criteria", "check", "depends on",
-                     "files likely touched", "size", "risk"):
+        for part in TASK_PARTS:
             if part not in t["fields"]:
                 errors.append("[task-parts] %s has no **%s:** line" % (name, part.capitalize()))
         boxes = [i for i in (t["fields"].get("check") or {}).get("items", []) if BOX.match(i)]
         if "check" in t["fields"] and not boxes:
             errors.append("[task-parts] %s has a Check with no checkbox: say how the task is checked" % name)
         acs = [i for i in (t["fields"].get("acceptance criteria") or {}).get("items", []) if BOX.match(i)]
-        if "acceptance criteria" in t["fields"] and not acs:
-            errors.append("[task-parts] %s has no acceptance criterion" % name)
         if len(acs) > 3:
             errors.append("[criteria] %s has %d acceptance criteria; split it (at most three)" % (name, len(acs)))
         if AND_TITLE.search(t["title"]):
@@ -275,18 +258,14 @@ def check_tasks(tasks, items, wanted, known_ids, tools, errors, warnings):
             errors.append("[size] %s is XL; split it" % name)
         elif size == "L":
             warnings.append("[size] %s is L; split it where you can" % name)
-        touched = t["fields"].get("files likely touched") or {"value": "", "items": []}
-        files = [BULLET.match(i).group(2) for i in touched["items"]] or \
-            [f for f in touched["value"].split(",") if f.strip(" `")]
+        files = t["files"]
         if len(files) > 5:
             warnings.append("[files] %s touches %d files; a task touches about five at most" % (name, len(files)))
         risk = (field_value(t, "risk") or "").split(":")[0].split()[0:1]
         t["risk"] = RISK.get(risk[0].lower().strip("*`")) if risk else None
         if "risk" in t["fields"] and t["risk"] is None:
             errors.append("[task-parts] %s: risk must be high, medium or low" % name)
-        cover_text = field_value(t, "covers") or ""
-        t["setup"] = bool(re.match(r"^\s*`?setup\b", cover_text, re.I))
-        ids = ["%s/%s-%s" % m for m in COVER_ID.findall(cover_text)]
+        ids = t["covers"]
         for i in ids:
             if i not in known_ids:
                 errors.append("[coverage] %s covers %s, which no live feature page has" % (name, i))
@@ -492,19 +471,24 @@ def compare(snapshot_file, errors):
 # --- the subcommands ---------------------------------------------------------------------------
 
 def guard(tasks_dir, issue):
-    """Whether tasks/ may be written: none, done, same-issue, or other-work-open (stop and ask)."""
+    """Whether tasks/ may be written: none, done, same-issue, or other-work-open (stop and ask).
+    The open work is the unticked tasks and checkpoints of tasks/todo.md; with no todo, every
+    task block of tasks/plan.md is open."""
     plan_path, todo_path = os.path.join(tasks_dir, "plan.md"), os.path.join(tasks_dir, "todo.md")
-    texts = [read(p) for p in (plan_path, todo_path) if os.path.isfile(p)]
-    if not texts:
+    plan_text = read(plan_path) if os.path.isfile(plan_path) else None
+    todo_text = read(todo_path) if os.path.isfile(todo_path) else None
+    if plan_text is None and todo_text is None:
         return {"state": "none", "open": 0}
-    open_boxes = sum(len([l for l in t.splitlines() if re.match(r"^\s*[-*]\s+\[ \]", l)]) for t in texts)
-    m = re.search(r"^Issue:\s*#(\d+)", texts[0] if os.path.isfile(plan_path) else "", re.M)
-    owner = int(m.group(1)) if m else None
+    if todo_text is not None:
+        open_items = len(tasklist.open_items(tasklist.parse_todo(todo_text)["items"]))
+    else:
+        open_items = len([b for b in tasklist.parse_plan(plan_text)["blocks"] if b["kind"] == "task"])
+    owner = tasklist.parse_plan(plan_text)["issue"] if plan_text is not None else None
     if owner == issue:
-        return {"state": "same-issue", "open": open_boxes, "issue": owner}
-    if open_boxes == 0:
+        return {"state": "same-issue", "open": open_items, "issue": owner}
+    if open_items == 0:
         return {"state": "done", "open": 0, "issue": owner}
-    return {"state": "other-work-open", "open": open_boxes, "issue": owner}
+    return {"state": "other-work-open", "open": open_items, "issue": owner}
 
 
 def check(args):
@@ -537,10 +521,15 @@ def check(args):
     wanted = {i for f in plan.values() for i in f["ids"]}
     known = {i for f in all_live.values() for i in f["ids"]}
 
-    items = parse_todo(todo_text)
+    items = plan_items(plan_text)
     tasks = [i for i in items if i["kind"] == "task"]
     if not tasks:
-        errors.append("[task-parts] tasks/todo.md holds no '## Task <n>: <title>' block")
+        errors.append("[plan-parts] tasks/plan.md holds no '## Task <n>: <title>' block")
+    joined = tasklist.join(tasklist.parse_plan(plan_text), tasklist.parse_todo(todo_text))
+    for m in joined["mismatches"]:
+        errors.append("[todo] %s" % m)
+    if tasks and not joined["items"]:
+        errors.append("[todo] tasks/todo.md lists no '- [ ] Task <n>: <title>' line")
     covered = check_tasks(tasks, items, wanted, known, to_set_up(args.constraints), errors, warnings)
 
     if args.eval:

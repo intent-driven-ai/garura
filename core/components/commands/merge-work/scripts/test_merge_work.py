@@ -131,7 +131,7 @@ class Repo(unittest.TestCase):
         sh(self.repo, "git", "push", "-q", "-u", "origin", "main")
         sh(self.repo, "git", "checkout", "-q", "-b", BRANCH)
         commit(self.repo, "src/book.py", "def book():\n    return 1\n", "feat: book (#12)")
-        commit(self.repo, "tasks/todo.md", "# Tasks\n\n- [x] 1 book a visit\n", "chore: tick")
+        commit(self.repo, "tasks/todo.md", "# Tasks\n\n- [x] Task 1: Book a visit\n", "chore: tick")
         sh(self.repo, "git", "push", "-q", "-u", "origin", BRANCH)
         sh(self.root, "git", "clone", "-q", self.origin, scratch)
         self.host = FakeHost(self.origin, scratch)
@@ -210,7 +210,7 @@ class ReadyTest(Repo):
         self.host.mergeable = "no"
         self.assertEqual(self.kinds(), ["conflicts"])
         self.host.mergeable = "yes"
-        commit(self.repo, "tasks/todo.md", "# Tasks\n\n- [x] 1 book\n- [ ] 2 cancel\n", "chore: plan")
+        commit(self.repo, "tasks/todo.md", "# Tasks\n\n- [x] Task 1: Book a visit\n- [ ] Task 2: Cancel a visit\n", "chore: plan")
         self.assertEqual(self.kinds(), ["pushed", "tasks"])  # the host head, and so the verdict, did not move
 
     def test_S1_a_verdict_on_an_older_commit_is_out_of_date(self):

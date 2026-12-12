@@ -105,8 +105,8 @@ a test file goes back to the test writer. When all pass, the builder may tidy on
 
 ## Step 6: Commit (S7)
 
-1. `python3 <C>/scripts/fix_run.py tick --issue <n>` ticks the issue's task in `tasks/todo.md`
-   when one names it.
+1. `python3 <C>/scripts/fix_run.py tick --issue <n>` ticks the open task in `tasks/todo.md` whose
+   title names `#<n>` (`- [ ] Task 4: ... (#<n>)`), when one does.
 2. Write the run record (step 8) now, so it goes in the same commit.
 3. Commit once through the `commit-files` skill: one group holding the tests, the scope's changed
    files, `tasks/todo.md` when ticked and the run record; type `fix`, a scope from the feature's

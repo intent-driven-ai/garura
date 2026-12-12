@@ -11,12 +11,20 @@ current  the issue of the typed #n, else of the branch name (feature/<n>-...), e
          its open questions (grounding-questions.md and the plan's Open questions), the pull
          request's state, and the next command (S5).
 all      every open issue that has a branch (feature/<n>-..., here or on the remote) or a plan:
-         its number, title, open tasks, the last command run and the next command (S3).
+         its number, title, open tasks, the last command run and the next command (S3). Which
+         issues are open comes from one list of the tracker's open issues.
+
+The tasks come from tasks/todo.md and tasks/plan.md, read by the shared reader _shared/tasks.py;
+a place where the two disagree is shown as a note. The pull request is the branch's; when the
+branch is gone (merged and deleted), it is the newest pull request the tracker finds for the
+issue, merged ones included. The QA verdict is read from the pull request's comments, then the
+issue's, then the validate-work run record.
 
 The next command comes from one fixed table, NEXT, read top to bottom; the first row that holds
 gives the command (S2). With nothing to show, the view says so in one plain sentence (S4).
 Nothing here writes: no file is opened for writing, git is only read (show, ls-tree, for-each-ref,
-branch --show-current) and the tracker is only read (view-issue, view-pr) (S1). No model builds
+branch --show-current) and the tracker is only read (view-issue, list-issues, view-pr,
+find-prs) (S1). No model builds
 the view: the same files and the same tracker answers print the same text (S6). A tracker that
 cannot be reached is named on the view, and the rest still prints from the files (S7).
 
@@ -32,6 +40,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import tracker  # noqa: E402
+import tasks as tasklist  # noqa: E402
 
 COMMANDS = ("specify-product", "design-ux", "design-tech", "shape-work", "build-work", "fix-work",
             "review-work", "merge-work", "validate-work", "learn-work", "view-work")
@@ -39,11 +48,6 @@ ISSUES = ".garura/project/issues"
 RUN_NAME = re.compile(r"^(%s)-(\d{8}-\d{4,6})\.md$" % "|".join(COMMANDS))
 BRANCH_ISSUE = re.compile(r"(?:^|/)(\d+)-[^/]*$")
 PLAN_ISSUE = re.compile(r"^Issue:\s*#(\d+)", re.M)
-ITEM = re.compile(r"^\s*[-*]\s+\[([ xX])\]\s+(.*)$")
-TASK_ID = re.compile(r"^(?:\*\*)?(?:Task\s+)?(\d+[a-z]?)(?:\*\*)?\s*[.:)\-—–]?\s+(.*)$", re.I)
-CHECKPOINT = re.compile(r"^(?:\*\*)?Checkpoint\b\s*[:.\-—–]?\s*(.*)$", re.I)
-TASK_HEAD = re.compile(r"^##\s+Task\s+(\d+[a-z]?)\s*[:.\-—–]?\s*(.*)$", re.I)
-CHECKPOINT_HEAD = re.compile(r"^##\s+Checkpoint\b\s*[:.\-—–]?\s*(.*)$", re.I)
 REVIEW_MARK = re.compile(r"<!--\s*review-work:verdict\s+(\S+)\s*-->")
 QA_HEAD = re.compile(r"^##\s+QA verdict for #\d+:\s*(\w+)", re.M)
 QA_RECORD = re.compile(r"Overall verdict:\s*(\w+)")
@@ -95,57 +99,12 @@ def next_command(facts):
 # --- reading the files ----------------------------------------------------------------------
 
 def parse_tasks(todo_text, plan_text=""):
-    """The tasks and checkpoints, each {kind, id, title, done}.
-
-    Checklist lines in tasks/todo.md first ("- [x] Task 2: ..." or "- [ ] 3 ..."); else the
-    Task list of tasks/plan.md; else the "## Task <n>:" blocks of tasks/todo.md, where a block is
-    done when it has boxes and every box is ticked."""
-    for text, only_section in ((todo_text, None), (plan_text, "task list")):
-        items = _checklist(text or "", only_section)
-        if items:
-            return items
-    return _blocks(todo_text or "")
-
-
-def _checklist(text, only_section):
-    items, section = [], None
-    for line in text.splitlines():
-        if line.startswith("## "):
-            section = line[3:].strip().lower()
-            continue
-        if only_section and section != only_section:
-            continue
-        m = ITEM.match(line)
-        if not m:
-            continue
-        done, rest = m.group(1).lower() == "x", m.group(2).strip()
-        cp = CHECKPOINT.match(rest)
-        task = TASK_ID.match(rest)
-        if cp:
-            items.append({"kind": "checkpoint", "id": None, "title": cp.group(1).strip(), "done": done})
-        elif task:
-            items.append({"kind": "task", "id": task.group(1), "title": task.group(2).strip(), "done": done})
-    return items
-
-
-def _blocks(text):
-    items, current = [], None
-    for line in text.splitlines():
-        head, cp = TASK_HEAD.match(line), CHECKPOINT_HEAD.match(line)
-        if head or cp or line.startswith("## "):
-            current = None
-            if head:
-                current = {"kind": "task", "id": head.group(1), "title": head.group(2).strip(), "boxes": []}
-            elif cp:
-                current = {"kind": "checkpoint", "id": None, "title": cp.group(1).strip(), "boxes": []}
-            if current:
-                items.append(current)
-            continue
-        m = ITEM.match(line)
-        if current is not None and m:
-            current["boxes"].append(m.group(1).lower() == "x")
-    return [{"kind": i["kind"], "id": i["id"], "title": i["title"],
-             "done": bool(i["boxes"]) and all(i["boxes"])} for i in items]
+    """(items, mismatches): the tasks and checkpoints of tasks/todo.md, each {kind, id, title,
+    done}, and each place tasks/todo.md and tasks/plan.md disagree, from the shared reader."""
+    plan = tasklist.parse_plan(plan_text) if plan_text else None
+    joined = tasklist.join(plan, tasklist.parse_todo(todo_text))
+    items = [{k: i[k] for k in ("kind", "id", "title", "done")} for i in joined["items"]]
+    return items, joined["mismatches"]
 
 
 def open_questions(questions_text, plan_text):
@@ -275,15 +234,28 @@ class Repo:
 
 # --- the facts of one issue -----------------------------------------------------------------
 
-def gather(repo, client, issue, ref=None, branch=None, problems=None):
+def find_pr(client, issue, branch):
+    """The branch's pull request; when the branch has none (or is gone), the newest one the
+    tracker finds for the issue: an open one first, else a merged one, else the newest."""
+    raw = client.view_pr(branch) if branch and BRANCH_ISSUE.search(branch) else None
+    if raw:
+        return raw
+    found = client.find_prs(issue=issue)
+    pick = next((p for p in found if p["state"] == "open"), None) or \
+        next((p for p in found if p["state"] == "merged"), None) or (found[0] if found else None)
+    return client.view_pr(pick["number"]) or pick if pick else None
+
+
+def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None):
     """Everything the view prints for one issue. `ref` is the branch to read tasks/ from (None:
-    the working tree)."""
+    the working tree). `known` is the issue as the all view's list already read it."""
     problems = problems if problems is not None else []
     plan, todo = repo.file("tasks/plan.md", ref), repo.file("tasks/todo.md", ref)
     m = PLAN_ISSUE.search(plan or "")
     if plan is not None and m and int(m.group(1)) != int(issue):
         plan, todo = None, None
-    items = parse_tasks(todo or "", plan or "") if (plan or todo) else []
+    items, mismatches = parse_tasks(todo or "", plan or "") if (plan or todo) else ([], [])
+    problems.extend("Issue #%s: %s" % (issue, m) for m in mismatches)
     tasks = [i for i in items if i["kind"] == "task"]
     folder = "%s/%s" % (ISSUES, issue)
     names = repo.names(folder + "/runs") + (repo.names(folder + "/runs", ref) if ref else [])
@@ -291,24 +263,24 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None):
     record_texts = [repo.file("%s/runs/validate-work-%s.md" % (folder, runs["validate-work"]), ref)
                     or repo.file("%s/runs/validate-work-%s.md" % (folder, runs["validate-work"]))] \
         if "validate-work" in runs else []
-    title, pr = None, None
+    title, state, pr, qa = None, None, None, None
     if client is not None:
         try:
-            found = client.view_issue(issue)
+            found = known or client.view_issue(issue)
             title = found["title"] if found else None
             state = found["state"] if found else None
-            raw = client.view_pr(branch) if branch else None
+            raw = find_pr(client, issue, branch)
             if raw:
                 pr = {"number": raw["number"], "state": raw["state"], "url": raw.get("url"),
                       "head_sha": raw.get("head_sha"), "review": raw.get("review"),
                       "comments": raw.get("comments") or []}
                 pr["review"] = review_state(pr)
+            qa = qa_from_comments(pr)
+            if qa is None and pr and pr["state"] == "merged" and found:
+                # validate-work posts on the issue when no pull request is open
+                qa = qa_from_comments(client.view_issue(issue, comments=True))
         except (tracker.HostError, tracker.Unsupported, ValueError, OSError) as exc:
             problems.append("The tracker could not be reached: %s" % exc)
-            state = None
-    else:
-        state = None
-    qa = qa_from_comments(pr)
     if qa is None:
         for text in record_texts:
             m = QA_RECORD.search(text or "")
@@ -355,13 +327,19 @@ def all_issues(repo, client):
     here = PLAN_ISSUE.search(repo.file("tasks/plan.md") or "")
     if here and int(here.group(1)) not in refs:
         refs[int(here.group(1))] = {"ref": None, "branch": repo.branch()}
+    open_now = None
+    try:
+        open_now = {i["number"]: i for i in client.list_issues()}
+    except (tracker.HostError, tracker.Unsupported, ValueError, OSError) as exc:
+        problems.append("The tracker could not be reached: %s" % exc)
     rows = []
     for issue in sorted(refs):
+        if open_now is not None and issue not in open_now:
+            continue   # closed, or not on the tracker: the all view shows open issues only
         info = refs[issue]
         ref = None if info["branch"] == repo.branch() else info["ref"]
-        row = gather(repo, client, issue, ref, info["branch"], problems)
-        if row["state"] == "closed":
-            continue
+        row = gather(repo, client if open_now is not None else None, issue, ref, info["branch"], problems,
+                     known=(open_now or {}).get(issue))
         rows.append(row)
     if not rows:
         return {"empty": True, "rows": [], "problems": problems,

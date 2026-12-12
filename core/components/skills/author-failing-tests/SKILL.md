@@ -23,7 +23,7 @@ its existing tests.
 |-------|----------|---------|
 | `mode` | yes | `task` (build-work), `defect` (fix-work) or `sent_back` (either) |
 | `issue` | yes | The issue the run works on, for the context tool |
-| `task` | in `task` | The task's section of `tasks/plan.md`: what it does, its acceptance criteria, its check |
+| `task` | in `task` | The task's block in `tasks/plan.md`: what it delivers, the criterion ids it covers, its check |
 | `feature_pages` | yes | The paths of the feature pages the task names (in `defect`: the one page the defect breaks) |
 | `design` | in `task` | `design/DESIGN.md`: the interfaces, the error codes, the test command, where tests live |
 | `constraints` | no | `CONSTRAINTS.md`, for what the floor forbids in a test (skips, suppressions) |

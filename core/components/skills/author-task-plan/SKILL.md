@@ -1,6 +1,6 @@
 ---
 name: author-task-plan
-description: 'Write tasks/plan.md and tasks/todo.md for one issue, from the product model (product/), the technical design (design/, with design/ux/ when it exists) and CONSTRAINTS.md - the dependency graph, vertical slices, and small tasks in the task template (what it does, the acceptance criteria and "Must never" ids it covers, its acceptance criteria, its check, what it depends on, the files it likely touches, its size XS to L and its risk), riskiest first, a checkpoint after every two or three tasks, and a first task that installs what CONSTRAINTS.md lists under "To set up". Plans in read-only mode and writes no code. Fix mode changes only what a check or a review named. Never asks a person and never changes product/ or design/. Used by shape-work.'
+description: 'Write tasks/plan.md and tasks/todo.md for one issue, from the product model (product/), the technical design (design/, with design/ux/ when it exists) and CONSTRAINTS.md - the dependency graph, vertical slices, and small tasks, each a block in tasks/plan.md (what it delivers, the acceptance criteria and "Must never" ids it covers, the files it likely touches, its check, what it depends on, its size XS to L and its risk), riskiest first, a checkpoint block after every two or three tasks, a first task that installs what CONSTRAINTS.md lists under "To set up", and tasks/todo.md as the checklist only, one line per task and checkpoint in the same order. Plans in read-only mode and writes no code. Fix mode changes only what a check or a review named. Never asks a person and never changes product/ or design/. Used by shape-work.'
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
@@ -78,28 +78,28 @@ interface task.
 
 ### 5. Write each task
 
-Use this template in `tasks/todo.md`, one block per task:
+Each task is one block in `tasks/plan.md`, in build order, in this form. Every command reads
+it through the shared reader (`_shared/tasks.py`), so keep the heading and the field names
+exactly:
 
 ```markdown
 ## Task <n>: <short title, no "and">
 
-**What it does:** <one paragraph: what this task achieves, for which feature>
-
+**Delivers:** <one paragraph: what a person or a test can see working after it, for which feature>
 **Covers:** <feature-id>/criterion-<n>, <feature-id>/never-<n>   (or "setup" for the set-up task)
-
-**Acceptance criteria:**
-- [ ] <a specific, testable condition>      (at most three)
-
+**Files likely touched:** <paths, comma-separated>
 **Check:**
 - [ ] Tests pass: <the project's focused test command>
 - [ ] Build succeeds: <the project's build command>
 - [ ] By hand: <what a person would look at, if anything>
-
 **Depends on:** <task numbers, or none>
-**Files likely touched:** <paths, comma-separated>
 **Size:** <XS | S | M | L>
 **Risk:** <high | medium | low>: <why, in one line>
 ```
+
+The criteria a task must meet are the lines its Covers ids name on the feature pages; do not copy
+them into the block. The boxes in a block say what to check; they are never ticked. Only
+`tasks/todo.md` is ticked.
 
 The rules each task must meet:
 
@@ -107,8 +107,8 @@ The rules each task must meet:
   `criteria`. Together the tasks cover every id of the planned features. A task that covers no
   id changes something no feature asks for: drop it, or write a question.
 - **Size** XS, S, M or L, never XL. Split an L where you can.
-- **Split** a task when its title needs "and", when it needs more than three acceptance
-  criteria, when it covers more than three ids of different features, when it touches two parts
+- **Split** a task when its title needs "and", when it covers more than three ids of different
+  features, when it touches two parts
   that do not depend on each other, or when it would take more than one focused session.
 - **Check** names the project's own commands, found as `test-first.md` says, never assumed. A
   check that cannot fail is not a check.
@@ -123,7 +123,8 @@ The rules each task must meet:
 3. The set-up task first: when `CONSTRAINTS.md` lists tools under "To set up", task 1 installs
    each one, by name, and proves it (a known violation fails, a clean control passes). It covers
    `setup`.
-4. After every two or three tasks, and after the last one, add a checkpoint block:
+4. After every two or three tasks, and after the last one, add a checkpoint block in
+   `tasks/plan.md`:
 
 ```markdown
 ## Checkpoint: after tasks <a>-<b>
@@ -132,7 +133,9 @@ The rules each task must meet:
 - [ ] A person looks at it, when human.shape-work is on
 ```
 
-### 7. Write tasks/plan.md
+### 7. Write tasks/plan.md, then tasks/todo.md
+
+`tasks/plan.md` is the plan document:
 
 ```markdown
 # Plan: <what the work delivers>
@@ -150,9 +153,11 @@ Features: <feature-id>, <feature-id>
 ## Dependency graph
 <the graph from step 3>
 
-## Task list
-- [ ] Task 1: <title>
-- [ ] Checkpoint: after tasks 1-2
+## Task 1: <title>
+<the block from step 5>
+
+## Checkpoint: after tasks 1-2
+<the block from step 6>
 
 ## Risks
 | Risk | Impact | What reduces it |
@@ -162,16 +167,29 @@ Features: <feature-id>, <feature-id>
 - <a question only a person can answer, with its proposed answer and what it rests on>
 ```
 
-The first lines after the title are `Source spec: product/` and `Issue: #<n>`, exactly. The task
-list holds the same tasks and checkpoints, in the same order, as `tasks/todo.md`.
+The first lines after the title are `Source spec: product/` and `Issue: #<n>`, exactly.
+
+`tasks/todo.md` is the checklist only: one line per task and per checkpoint, in the same order
+as the blocks, with the same titles, and nothing else that starts like a task:
+
+```markdown
+# Tasks: <what the work delivers> (#<n>)
+
+- [ ] Task 1: <title>
+- [ ] Task 2: <title>
+- [ ] Checkpoint: after tasks 1-2
+```
+
+A line ticks `- [x]` when its work is finished; build-work and fix-work do that, never you. A
+checklist line with no task number (`- [ ] owed: ...`) is a note that nothing builds.
 
 Never write the hidden eval, a path into the issue's eval folder, or a scenario into either
 file: builders read `tasks/`.
 
 ### 8. Re-plan or fix
 
-- **`same-issue`:** update the files in place. Keep every ticked box ticked and every finished
-  task's number; add or change only open tasks.
+- **`same-issue`:** update both files in place. Keep every ticked line in `tasks/todo.md` ticked
+  and every finished task's number and block; add or change only open tasks, in both files.
 - **`fix`:** change only the tasks or lines named, then reread the whole list for order and
   checkpoints, because a split shifts both.
 

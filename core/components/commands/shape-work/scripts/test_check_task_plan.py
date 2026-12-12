@@ -66,7 +66,7 @@ Serves: bi-1   ·   Stage: confirmed
 
 DEPOSIT = "# Feature: Pay a deposit\n\nSuperseded by the decision to drop fees.\n"
 
-PLAN = """# Plan: patients book and cancel visits
+PLAN_HEAD = """# Plan: patients book and cancel visits
 
 Source spec: product/
 Issue: #42
@@ -81,13 +81,9 @@ Patients book and cancel their own visits.
 ## Dependency graph
 stored visits -> booking interface -> cancel
 
-## Task list
-- [ ] Task 1: Set up the linter
-- [ ] Task 2: A patient books a free slot
-- [ ] Checkpoint: after tasks 1-2
-- [ ] Task 3: A patient cancels a visit
-- [ ] Checkpoint: after task 3
+"""
 
+PLAN_TAIL = """
 ## Risks
 | Risk | Impact | What reduces it |
 |------|--------|-----------------|
@@ -97,23 +93,22 @@ stored visits -> booking interface -> cancel
 """
 
 
-def task(n, title, covers, size="S", risk="medium", depends="none", criteria=2, check=True, files="src/a.py"):
-    acs = "\n".join("- [ ] condition %d" % i for i in range(1, criteria + 1))
+def task(n, title, covers, size="S", risk="medium", depends="none", criteria=0, check=True, files="src/a.py"):
+    acs = "\n**Acceptance criteria:**\n%s\n" % "\n".join(
+        "- [ ] condition %d" % i for i in range(1, criteria + 1)) if criteria else ""
     chk = "- [ ] Tests pass: `pytest -q`\n- [ ] Build succeeds: `make`" if check else ""
     return """## Task {n}: {title}
 
-**What it does:** {title}.
+**Delivers:** {title}.
 
 **Covers:** {covers}
-
-**Acceptance criteria:**
 {acs}
+**Files likely touched:** {files}
 
 **Check:**
 {chk}
 
 **Depends on:** {depends}
-**Files likely touched:** {files}
 **Size:** {size}
 **Risk:** {risk}: a reason
 """.format(n=n, title=title, covers=covers, acs=acs, chk=chk, depends=depends, files=files, size=size, risk=risk)
@@ -122,11 +117,21 @@ def task(n, title, covers, size="S", risk="medium", depends="none", criteria=2, 
 CHECKPOINT = "## Checkpoint: after the tasks above\n- [ ] The tests pass\n"
 
 
+def plan(*blocks):
+    """tasks/plan.md: the head, the task and checkpoint blocks in build order, then the rest."""
+    return PLAN_HEAD + "\n".join(blocks) + PLAN_TAIL
+
+
 def todo(*blocks):
-    return "# Tasks\n\n" + "\n".join(blocks)
+    """tasks/todo.md: one checklist line per block, in the same order."""
+    lines = []
+    for block in blocks:
+        head = block.splitlines()[0][3:]
+        lines.append("- [ ] %s" % head)
+    return "# Tasks\n\n" + "\n".join(lines) + "\n"
 
 
-GOOD_TODO = todo(
+GOOD_BLOCKS = (
     task(1, "Set up the linter", "setup", risk="low", files="pyproject.toml"),
     task(2, "A patient books a free slot",
          "fn-book/criterion-1, fn-book/criterion-2, fn-book/never-1, fn-book/never-2", risk="high", depends="1"),
@@ -134,6 +139,8 @@ GOOD_TODO = todo(
     task(3, "A patient cancels a visit", "fn-cancel/criterion-1, fn-cancel/never-1", depends="2"),
     CHECKPOINT,
 )
+PLAN = plan(*GOOD_BLOCKS)
+GOOD_TODO = todo(*GOOD_BLOCKS)
 
 CONSTRAINTS = """# Constraints
 
@@ -261,6 +268,8 @@ class Fixture(unittest.TestCase):
         return result
 
     def with_todo(self, *blocks):
+        """Write the blocks to tasks/plan.md and their lines to tasks/todo.md, then check."""
+        write(self.tasks, "plan.md", plan(*blocks))
         write(self.tasks, "todo.md", todo(*blocks))
         return self.run_check()
 
@@ -304,10 +313,11 @@ class TestCoverage(Fixture):
         self.assertFinding(result, "coverage", "changes what no feature asks for")
 
     def test_S4_the_features_line_limits_the_scope(self):
-        write(self.tasks, "plan.md", PLAN.replace("Features: fn-book, fn-cancel", "Features: fn-cancel"))
-        write(self.tasks, "todo.md", todo(task(1, "Set up the linter", "setup", risk="low"),
-                                          task(2, "A patient cancels a visit", "fn-cancel/criterion-1, fn-cancel/never-1",
-                                               depends="1"), CHECKPOINT))
+        blocks = (task(1, "Set up the linter", "setup", risk="low"),
+                  task(2, "A patient cancels a visit", "fn-cancel/criterion-1, fn-cancel/never-1", depends="1"),
+                  CHECKPOINT)
+        write(self.tasks, "plan.md", plan(*blocks).replace("Features: fn-book, fn-cancel", "Features: fn-cancel"))
+        write(self.tasks, "todo.md", todo(*blocks))
         os.remove(os.path.join(self.eval, "fn-book.feature"))
         result = self.run_check()
         self.assertEqual(result["errors"], [])
@@ -405,6 +415,21 @@ class TestOrder(Fixture):
         self.assertFinding(result, "setup", "task 1 must install them")
         result = self.with_todo(task(1, "Install the tools", "setup", risk="low"), CHECKPOINT)
         self.assertFinding(result, "setup", "does not name the linter")
+
+
+class TestTodo(Fixture):
+    def test_the_checklist_must_match_the_plan_blocks(self):
+        """tasks/todo.md lists each block of tasks/plan.md once, in the one checklist form."""
+        write(self.tasks, "todo.md", GOOD_TODO.replace("- [ ] Task 3: A patient cancels a visit\n", ""))
+        self.assertFinding(self.run_check(), "todo", "Task 3 has a block in tasks/plan.md but no line")
+        write(self.tasks, "todo.md", GOOD_TODO.replace("- [ ] Task 2: A patient", "- [ ] 2 A patient"))
+        self.assertFinding(self.run_check(), "todo", "is not written '- [ ] Task <n>: <title>'")
+
+    def test_task_blocks_in_the_todo_are_not_read_as_the_plan(self):
+        """The full blocks live in tasks/plan.md; a plan with none fails even when todo.md holds them."""
+        write(self.tasks, "plan.md", PLAN_HEAD + PLAN_TAIL)
+        write(self.tasks, "todo.md", "\n".join(GOOD_BLOCKS))
+        self.assertFinding(self.run_check(), "plan-parts", "tasks/plan.md holds no '## Task <n>: <title>' block")
 
 
 class TestPlanHead(Fixture):

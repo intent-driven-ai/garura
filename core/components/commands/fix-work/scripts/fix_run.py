@@ -19,8 +19,9 @@ file-issue    files one issue of type Bug (a "bug" label where the tracker has n
 branch        fix/<n>-<slug>, the slug made of the title's first five words
 settings      fix-work.tries (3 when absent) and human.fix-work (on when absent)
 status        writes <I>/status/fix-work.json with the step, the time and any key=value given
-tick          ticks each unticked "- [ ]" line of tasks/todo.md that names #<n>; ticks nothing,
-              and says so, when no line names it
+tick          ticks each open task or checkpoint of tasks/todo.md whose title names #<n>
+              ("- [ ] Task 4: Take each code off once (#12)"), through the shared reader
+              _shared/tasks.py; ticks nothing, and says so, when none names it
 check-commit  exactly one commit since the start commit; its message is a "fix" commit naming
               #<n>; it holds at least one of the tests and at least one file of the scope; and
               no test or scope file is left uncommitted
@@ -41,6 +42,7 @@ from fix_common import BadInput, bad, emit, git, norm
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import tracker  # noqa: E402
+import tasks as tasklist  # noqa: E402
 
 ISSUE_IN_BRANCH = re.compile(r"^[a-z]+/(\d+)-")
 
@@ -122,17 +124,16 @@ def status(args):
 def tick(args):
     if not os.path.isfile(args.todo):
         return {"ok": True, "ticked": [], "note": "no %s" % args.todo}
-    with open(args.todo, encoding="utf-8") as fh:
-        lines = fh.read().split("\n")
     names = re.compile(r"#%s(?!\d)" % re.escape(str(args.issue)))
+    text = tasklist.read(args.todo)
     ticked = []
-    for i, line in enumerate(lines):
-        if re.match(r"^\s*- \[ \]", line) and names.search(line):
-            lines[i] = line.replace("- [ ]", "- [x]", 1)
-            ticked.append(i + 1)
+    for item in tasklist.open_items(tasklist.parse_todo(text)["items"]):
+        if names.search(item["title"]):
+            text, line = tasklist.tick_text(text, item["id"])
+            ticked.append(line)
     if ticked:
         with open(args.todo, "w", encoding="utf-8") as fh:
-            fh.write("\n".join(lines))
+            fh.write(text)
     return {"ok": True, "ticked": ticked,
             "note": None if ticked else "no open task names #%s" % args.issue}
 

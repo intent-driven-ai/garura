@@ -106,7 +106,7 @@ class Repo(unittest.TestCase):
         write(self.repo, "product/_index.yaml", INDEX)
         write(self.repo, "product/checkout/apply-code.md", PAGE)
         write(self.repo, "CONSTRAINTS.md", "# Constraints\n")
-        write(self.repo, "tasks/todo.md", "# Tasks\n\n- [ ] 1 build checkout\n- [ ] 2 fix the double discount (#12)\n")
+        write(self.repo, "tasks/todo.md", "# Tasks\n\n- [ ] Task 1: Build checkout\n- [ ] Task 2: Fix the double discount (#12)\n")
         sh(self.repo, "git", "init", "-q", "-b", "main")
         sh(self.repo, "git", "-c", "user.email=t@example.com", "-c", "user.name=t", "add", "-A")
         sh(self.repo, "git", "-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-qm", "start")
@@ -374,7 +374,7 @@ class ScopeTest(Repo):
     def test_s5_todo_may_change_only_by_a_tick(self):
         """S5: tasks/todo.md may only gain a tick."""
         self.analysis()
-        write(self.repo, "tasks/todo.md", "# Tasks\n\n- [ ] 1 build checkout, rewritten\n- [ ] 2 x (#12)\n")
+        write(self.repo, "tasks/todo.md", "# Tasks\n\n- [ ] Task 1: Build checkout, rewritten\n- [ ] Task 2: Fix the double discount (#12)\n")
         self.assertIn("tasks/todo.md", " ".join(self.scope()[1]["problems"]))
 
     def test_s3_s4_s9_a_stopped_run_changes_nothing(self):
@@ -476,11 +476,12 @@ class RunTest(Repo):
     def test_s7_the_task_that_names_the_issue_is_ticked(self):
         """S7: the tasks/todo.md line naming #12 is ticked; #1 and #120 are not."""
         todo = os.path.join(self.repo, "tasks/todo.md")
-        write(self.repo, "tasks/todo.md", "- [ ] a (#1)\n- [ ] b (#12)\n- [ ] c (#120)\n")
+        lines = "- [ ] Task 1: a (#1)\n- [ ] Task 2: b (#12)\n- [ ] Task 3: c (#120)\n- [ ] owed: d (#12)\n"
+        write(self.repo, "tasks/todo.md", lines)
         out = quiet(fix_run.main, ["tick", "--issue", "12", "--todo", todo])[1]
-        self.assertEqual(out["ticked"], [2])
+        self.assertEqual(out["ticked"], [2])  # a note naming #12 is never built, so never ticked
         with open(todo) as fh:
-            self.assertEqual(fh.read(), "- [ ] a (#1)\n- [x] b (#12)\n- [ ] c (#120)\n")
+            self.assertEqual(fh.read(), lines.replace("- [ ] Task 2:", "- [x] Task 2:"))
         self.assertEqual(quiet(fix_run.main, ["tick", "--issue", "99", "--todo", todo])[1]["ticked"], [])
 
     def test_s7_one_commit_holds_the_test_and_the_fix(self):

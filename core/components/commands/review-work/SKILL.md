@@ -36,6 +36,10 @@ each question with a proposed answer and what it rests on.
 
 `python3 <C>/scripts/precheck.py --todo tasks/todo.md [--only <ids>]`
 
+Both scripts of this step and the next read the task files through the shared reader
+(`_shared/tasks.py`): the ticks from `tasks/todo.md`, the criteria each task covers from its
+block's `**Covers:**` line in `tasks/plan.md`.
+
 Exit 1: stop, push nothing, and tell the person each `problems` line in plain words: commit or
 set aside the changes, finish the open tasks with `/build-work` (or name the part to review), or
 add the work first. Exit 2: stop and say what cannot be read. Keep `base`, `merge_base`, `head`

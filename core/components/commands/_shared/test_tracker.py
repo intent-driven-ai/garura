@@ -133,6 +133,44 @@ class Issues(unittest.TestCase):
         with self.assertRaises(tracker.HostError):
             tracker.Tracker(GITHUB, run=run).comment_issue(5, "x")
 
+    def test_github_view_issue_with_its_comments(self):
+        raw = {"number": 5, "title": "T", "state": "OPEN", "comments": [
+            {"author": {"login": "qa"}, "body": "## QA verdict for #5: pass", "createdAt": "t1"}]}
+        run, seen = runner([ok(raw), ok(raw)])
+        t = tracker.Tracker(GITHUB, run=run)
+        issue = t.view_issue(5, comments=True)
+        self.assertEqual(issue["comments"], [{"author": "qa", "body": "## QA verdict for #5: pass", "at": "t1"}])
+        self.assertIn("comments", seen[0][seen[0].index("--json") + 1])
+        self.assertNotIn("comments", t.view_issue(5))
+        self.assertNotIn("comments", seen[1][seen[1].index("--json") + 1])
+
+    def test_gitlab_view_issue_with_its_comments(self):
+        notes = [{"author": {"username": "qa"}, "body": "UAT signed off", "created_at": "t", "system": False},
+                 {"author": {"username": "x"}, "body": "changed the label", "system": True}]
+        run, seen = runner([ok({"iid": 5, "title": "T", "state": "opened"}), ok(notes)])
+        issue = tracker.Tracker(GITLAB, run=run).view_issue(5, comments=True)
+        self.assertEqual([c["body"] for c in issue["comments"]], ["UAT signed off"])
+        self.assertIn("projects/acme%2Fweb%2Fclinic/issues/5/notes", seen[1][2])
+
+    def test_list_open_issues_with_a_label(self):
+        run, seen = runner([ok([{"number": 9, "title": "A", "state": "OPEN", "labels": [{"name": "bug"}]},
+                                {"number": 8, "title": "B", "state": "OPEN", "labels": []}]), ok([])])
+        t = tracker.Tracker(GITHUB, run=run)
+        self.assertEqual([i["number"] for i in t.list_issues()], [9, 8])
+        self.assertEqual(seen[0][:5], ["gh", "issue", "list", "--state", "open"])
+        self.assertNotIn("--label", seen[0])
+        t.list_issues(label="bug")
+        self.assertEqual(seen[1][seen[1].index("--label") + 1], "bug")
+        run, seen = runner([ok([{"iid": 3, "title": "C", "state": "opened", "labels": ["bug"]}])])
+        found = tracker.Tracker(GITLAB, run=run).list_issues(label="bug")
+        self.assertEqual((found[0]["number"], found[0]["state"], found[0]["labels"]), (3, "open", ["bug"]))
+        self.assertEqual(seen[0][:3], ["glab", "issue", "list"])
+
+    def test_list_issues_that_cannot_be_reached_is_a_host_error(self):
+        run, _ = runner([(1, "", "could not connect")])
+        with self.assertRaises(tracker.HostError):
+            tracker.Tracker(GITHUB, run=run).list_issues()
+
     def test_issues_on_another_repository_name_it(self):
         config = dict(GITHUB, work={"platform": "github", "owner": "acme", "name": "tickets"})
         run, seen = runner([ok(), ok()])
@@ -181,6 +219,39 @@ class PullRequests(unittest.TestCase):
                          ("merged", "sq1", "approved", "yes"))
         self.assertEqual(len(pr["comments"]), 1)
         self.assertIn("projects/acme%2Fweb%2Fclinic/merge_requests/7/notes", seen[1][2])
+
+    def test_github_find_prs_of_an_issue_includes_merged_ones(self):
+        merged = dict(self.GH_PR, number=7, state="MERGED", mergeCommit={"oid": "fff"})
+        reopened = dict(self.GH_PR, number=9, body="Second try, closes #12", headRefName="fix/12-again")
+        other = dict(self.GH_PR, number=8, body="Closes #120", headRefName="feature/120-x")
+        run, seen = runner([ok([merged, other, reopened])])
+        found = tracker.Tracker(GITHUB, run=run).find_prs(issue=12)
+        self.assertEqual([(p["number"], p["state"]) for p in found], [(9, "open"), (7, "merged")])
+        self.assertEqual(found[1]["merge_id"], "fff")
+        self.assertEqual(found[0]["comments"], [])
+        self.assertEqual(seen[0][:5], ["gh", "pr", "list", "--state", "all"])
+        self.assertEqual(seen[0][seen[0].index("--search") + 1], "12")
+
+    def test_github_find_prs_of_a_branch(self):
+        run, seen = runner([ok([dict(self.GH_PR, state="MERGED")])])
+        found = tracker.Tracker(GITHUB, run=run).find_prs(branch="feature/12-book")
+        self.assertEqual(found[0]["state"], "merged")
+        self.assertEqual(seen[0][seen[0].index("--head") + 1], "feature/12-book")
+
+    def test_gitlab_find_prs(self):
+        raw = {"iid": 4, "title": "Book (#12)", "description": "", "state": "merged", "source_branch": "x",
+               "target_branch": "main", "merge_commit_sha": "m1"}
+        run, seen = runner([ok([raw]), ok([raw])])
+        t = tracker.Tracker(GITLAB, run=run)
+        self.assertEqual([p["number"] for p in t.find_prs(issue=12)], [4])
+        self.assertIn("merge_requests?state=all", seen[0][2])
+        self.assertIn("search=12", seen[0][2])
+        t.find_prs(branch="feature/12-x")
+        self.assertIn("source_branch=feature%2F12-x", seen[1][2])
+
+    def test_find_prs_needs_an_issue_or_a_branch(self):
+        with self.assertRaises(ValueError):
+            tracker.Tracker(GITHUB, run=runner([])[0]).find_prs()
 
     def test_open_update_and_comment(self):
         run, seen = runner([ok("https://github.com/acme/clinic/pull/8\n"), ok(), ok()])
@@ -242,6 +313,15 @@ class CommandLine(unittest.TestCase):
         self.assertEqual((code, out["issue"]["number"]), (0, 5))
         code, out, _ = self.call(["view-issue", "--number", "6"], [(1, "", "not found")])
         self.assertEqual((code, out["ok"]), (1, False))
+
+    def test_the_new_verbs_on_the_command_line(self):
+        code, out, seen = self.call(["list-issues", "--label", "bug"], [ok([{"number": 2, "title": "T", "state": "OPEN"}])])
+        self.assertEqual((code, out["issues"][0]["number"]), (0, 2))
+        code, out, seen = self.call(["view-issue", "--number", "2", "--comments"],
+                                    [ok({"number": 2, "title": "T", "state": "OPEN", "comments": []})])
+        self.assertEqual(out["issue"]["comments"], [])
+        code, out, seen = self.call(["find-prs", "--branch", "feature/2-x"], [ok([])])
+        self.assertEqual((code, out["prs"]), (0, []))
 
     def test_merge_takes_the_configured_style_by_default(self):
         code, _, seen = self.call(["merge-pr", "--number", "7", "--sha", "abc"], [ok()])

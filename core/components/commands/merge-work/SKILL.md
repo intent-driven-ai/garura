@@ -40,7 +40,8 @@ person's yes. What the command must do and never do is in `reference/ice.md`.
   `check` again. Only merges of the base after the verdict's commit keep the verdict current.
 - Any blocker (S1): stop. Merge nothing. Tell the person each blocker in plain words, worst
   first, with what to do next: no approval or "changes requested", run `/review-work` after the
-  fixes; failing checks, `/fix-work`; an open task, `/build-work`; a conflict, merge the base
+  fixes; failing checks, `/fix-work`; an open task or checkpoint in `tasks/todo.md` (read by the
+  shared reader `_shared/tasks.py`; a note line is not a task), `/build-work`; a conflict, merge the base
   and resolve it; a branch not pushed, push it.
 - Exit 2: stop; the check could not run. Never read it as ready.
 

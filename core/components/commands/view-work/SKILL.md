@@ -27,11 +27,15 @@ python3 <C>/scripts/view.py current [--issue <n>]
 python3 <C>/scripts/view.py all
 ```
 
-The script reads `tasks/plan.md` and `tasks/todo.md` (from the working tree, or from the issue's
-branch when the plan here belongs to another issue), the run records and status files under
-`.garura/project/issues/<n>/`, the issue's `context/grounding-questions.md` and the plan's
-Open questions, the branches, and the issue and pull request through the shared tracker client's
-read verbs (S5). The current view shows each task and checkpoint with its tick, the last run of
+The script reads `tasks/todo.md` (the checklist, which says what is done) and `tasks/plan.md`
+(the task and checkpoint blocks) through the shared reader `_shared/tasks.py`, from the working
+tree or from the issue's branch when the plan here belongs to another issue; a place where the
+two disagree prints as a note. It reads the run records and status files under
+`.garura/project/issues/<n>/`, the issue's `context/grounding-questions.md` and the plan's Open
+questions, the branches, and, through the shared tracker client's read verbs only, the list of
+open issues (the all view), the issue, its pull request (the branch's, else the newest one the
+tracker finds for the issue, merged ones included, so a branch deleted after merging still shows
+its pull request) and the QA verdict on the pull request or the issue (S5). The current view shows each task and checkpoint with its tick, the last run of
 each command (and a step left mid-way in its status file), the open questions, the pull request
 and its review, and the QA verdict (S5). The all view is one table: number, title, open tasks,
 last command run and next command, for every open issue with a branch or a plan; closed issues

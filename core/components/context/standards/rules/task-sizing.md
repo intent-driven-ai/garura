@@ -62,39 +62,42 @@ unticked tasks.
 
 ## The task template
 
+Each task is one block in `tasks/plan.md`:
+
 ```markdown
 ## Task <n>: <short title, no "and">
 
-**What it does:** <one paragraph: what this task achieves, for which feature page>
-
-**Acceptance criteria:**
-- [ ] <a specific, testable condition>
-- [ ] <at most three>
-
+**Delivers:** <one paragraph: what this task achieves, for which feature page>
+**Covers:** <feature-id>/criterion-<n>, <feature-id>/never-<n>   (or "setup")
+**Files likely touched:** <paths>
 **Check:**
 - [ ] Tests pass: <the project's focused test command>
 - [ ] Build succeeds: <the project's build command>
 - [ ] By hand: <what a person would look at, if anything>
-
 **Depends on:** <task numbers, or "none">
-**Files likely touched:** <paths>
 **Size:** <XS | S | M | L>
+**Risk:** <high | medium | low>: <why>
 ```
 
-The commands are the project's own, found as `test-first.md` says, never assumed.
+The acceptance criteria are the feature-page lines the Covers ids name. The commands are the
+project's own, found as `test-first.md` says, never assumed.
 
-## The plan file
+## The plan file and the task list
 
-`tasks/plan.md` holds: the issue and the feature pages it serves, a one-paragraph overview, the
-technical decisions it rests on (each pointing to its ADR or design), the ordered task list with
-its checkpoints, the risks with their impact and what reduces them, and the open questions for a
-person. `tasks/todo.md` holds the tasks as a checklist, in the same order.
+`tasks/plan.md` starts with `Source spec: product/` and `Issue: #<n>`, then holds the feature
+pages it serves, a one-paragraph overview, the technical decisions it rests on (each pointing to
+its ADR or design), the task blocks and the checkpoint blocks (`## Checkpoint: <name>`) in build
+order, the risks with their impact and what reduces them, and the open questions for a person.
+
+`tasks/todo.md` is the checklist only: one line per task and per checkpoint, in the same order,
+`- [ ] Task <n>: <title>` and `- [ ] Checkpoint: <name>`, ticked `- [x]` as the work finishes. A
+line with no task number is a note; nothing builds it.
 
 ## Red flags
 
 - Building starts with no written task list.
 - An open plan for different work was overwritten without asking.
-- A task says "build the feature" with no acceptance criteria.
+- A task says "build the feature" and covers no criterion.
 - A task with no check step.
 - Every task is L or XL.
 - No checkpoints between tasks.
@@ -102,7 +105,7 @@ person. `tasks/todo.md` holds the tasks as a checklist, in the same order.
 
 ## Before building starts
 
-- [ ] Every task has acceptance criteria and a check step.
+- [ ] Every task covers its criteria and has a check step.
 - [ ] The dependencies are found and the order follows them; the riskiest task is early.
 - [ ] No task touches more than about five files.
 - [ ] Checkpoints sit every 2 to 3 tasks.

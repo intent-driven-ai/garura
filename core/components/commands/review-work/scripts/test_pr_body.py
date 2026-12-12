@@ -26,17 +26,6 @@ A patient books a free slot and can cancel it up to a day before, so the clinic'
 ## Decisions
 - Slots are 20 minutes (DESIGN.md, Data).
 
-## Task list
-- [x] Task 1: Book a visit
-- [x] Task 2: Cancel a visit
-"""
-
-TODO = """# Tasks
-
-- [x] Task 1: Book a visit
-- [x] Task 2: Cancel a visit
-- [x] Checkpoint 1: the main flow works
-
 ## Task 1: Book a visit
 
 **Covers:** fn-book-visit/criterion-1, fn-book-visit/never-1
@@ -44,6 +33,16 @@ TODO = """# Tasks
 ## Task 2: Cancel a visit
 
 **Covers:** fn-cancel-visit/criterion-1, fn-book-visit/never-1
+
+## Checkpoint: the main flow works
+- [ ] A patient books and cancels a visit
+"""
+
+TODO = """# Tasks
+
+- [x] Task 1: Book a visit
+- [x] Task 2: Cancel a visit
+- [x] Checkpoint: the main flow works
 """
 
 
@@ -56,22 +55,18 @@ class PrBody(unittest.TestCase):
         self.assertIn("## What this delivers", body)
         self.assertIn("so the clinic's calendar stays true", body)
         self.assertIn("- [x] Task 2: Cancel a visit", body)
-        self.assertIn("- [x] Checkpoint 1: the main flow works", body)
+        self.assertIn("- [x] Checkpoint: the main flow works", body)
         self.assertEqual(r["criteria"], ["fn-book-visit/criterion-1", "fn-book-visit/never-1",
                                          "fn-cancel-visit/criterion-1"])
         self.assertIn("- `fn-book-visit/never-1` (task 1, 2)", body)
         self.assertTrue(body.rstrip().endswith("Closes #42"))
 
-    def test_S2_covers_line_in_plan_is_read_too(self):
-        """S2: a Covers line kept in tasks/plan.md counts as well as one in tasks/todo.md."""
-        plan = PLAN + "\n## Task 1: Book a visit\n**Covers:** fn-book-visit/criterion-2\n"
-        todo = "- [x] Task 1: Book a visit\n"
-        self.assertEqual(pr_body.build(plan, todo, 42)["criteria"], ["fn-book-visit/criterion-2"])
-
-    def test_S2_older_criterion_form_is_read(self):
-        """S2: the 'fn-x AC1' form a task may still carry is read as a criterion."""
-        todo = "- [x] Task 1: Book\n\n## Task 1: Book\nCovers: fn-book-visit AC1, setup\n"
-        self.assertEqual(pr_body.build(PLAN, todo, 42)["criteria"], ["fn-book-visit AC1"])
+    def test_S2_criteria_come_from_the_plan_blocks_only(self):
+        """S2: the criteria are read from each task block's Covers line in tasks/plan.md; "setup" is not one."""
+        plan = PLAN.replace("**Covers:** fn-book-visit/criterion-1, fn-book-visit/never-1", "**Covers:** setup")
+        r = pr_body.build(plan, "- [x] Task 1: Book a visit\n", 42)
+        self.assertEqual(r["criteria"], [])
+        self.assertEqual(r["criteria_by_task"], {"1": []})
 
     def test_S2_partial_review_marks_tasks_left_out(self):
         """S2: in a review of part of the list, the tasks left out are marked and their criteria not claimed."""

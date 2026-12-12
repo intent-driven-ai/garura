@@ -28,6 +28,9 @@ an agent, ever comes from `<I>/eval/`: that folder is never opened.
 
 1. Stop and say `/shape-work` comes first when `tasks/todo.md` or `tasks/plan.md` is missing.
 2. `python3 <C>/scripts/next_task.py next --todo tasks/todo.md --plan tasks/plan.md`
+   It reads both files through the shared reader (`_shared/tasks.py`): each task's block in
+   `tasks/plan.md`, and its line in `tasks/todo.md` (`- [ ] Task <n>: <title>`, ticked when done).
+   When it says the two files disagree, stop and say `/shape-work` must fix the plan first.
    `"all_done": true`: say every task is done and that `/review-work` comes next. A `blocked`
    answer: name the task and what it waits on, and stop.
 3. Read `design/DESIGN.md`. Stop and ask when it has no `Test command:` line: the test command is
@@ -50,11 +53,11 @@ an agent, ever comes from `<I>/eval/`: that folder is never opened.
 Do these steps for the task `next` named. A checkpoint item instead runs the full check (3c);
 when it passes, tick it and commit the tick alone (`chore(tasks): checkpoint <n> passes`).
 
-**3a. Ask before starting (S9).** `next_task.py show --task <id>` gives the task's plan section.
+**3a. Ask before starting (S9).** `next_task.py show --task <id>` gives the task's block in `tasks/plan.md`.
 Stop and ask, before any code, when:
 - `risk_words` is not empty and the task really touches sign-in, permissions, secrets, a data
   migration, a deletion, payments or a deploy, or anything git revert cannot undo;
-- the task has no acceptance criteria, names no feature page, or its pages contradict each other
+- the task covers no criterion id, names no feature page, or its pages contradict each other
   or the design.
 
 Then `python3 <C>/scripts/stage_task.py start --out <I>/status/build-work-task.json` records the

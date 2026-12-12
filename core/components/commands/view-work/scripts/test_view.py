@@ -19,22 +19,11 @@ from contextlib import redirect_stdout
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import view  # noqa: E402
 
-TODO = """# Todo
+TODO = """# Tasks
 
-## Task 1: Store the opening hours
-**Acceptance criteria:**
-- [x] hours are stored
-**Check:**
-- [x] Tests pass: make test
-
-## Task 2: Book a visit
-**Acceptance criteria:**
-- [ ] a visit is booked
-**Check:**
-- [ ] Tests pass: make test
-
-## Checkpoint: after tasks 1-2
-- [ ] The tests pass and the build is clean
+- [x] Task 1: Store the opening hours
+- [ ] Task 2: Book a visit
+- [ ] Checkpoint: after tasks 1-2
 """
 PLAN = """# Plan: bookings
 
@@ -42,10 +31,16 @@ Source spec: product/
 Issue: #%s
 Features: fn-book
 
-## Task list
-- [x] Task 1: Store the opening hours
-- [ ] Task 2: Book a visit
-- [ ] Checkpoint: after tasks 1-2
+## Task 1: Store the opening hours
+**Delivers:** the hours are stored.
+**Depends on:** none
+
+## Task 2: Book a visit
+**Delivers:** a visit is booked.
+**Depends on:** 1
+
+## Checkpoint: after tasks 1-2
+- [ ] The tests pass and the build is clean
 
 ## Open questions
 - How long is a slot? Proposed: 30 minutes, from the clinic page.
@@ -66,10 +61,18 @@ def git(root, *args):
 
 
 class Fake:
-    """Stands in for gh. `issues` maps number to (title, state); `prs` maps branch to a raw PR."""
+    """Stands in for gh. `issues` maps number to (title, state[, comments]); `prs` maps a branch to
+    a raw PR; `merged` lists raw PRs the tracker finds for an issue whose branch is gone."""
 
-    def __init__(self, issues=None, prs=None, down=False):
+    def __init__(self, issues=None, prs=None, down=False, merged=()):
         self.issues, self.prs, self.down, self.calls = issues or {}, prs or {}, down, []
+        self.merged = list(merged)
+
+    def issue(self, n):
+        title, state = self.issues[n][:2]
+        comments = self.issues[n][2] if len(self.issues[n]) > 2 else []
+        return {"number": n, "title": title, "state": state.upper(), "body": "", "url": "u", "labels": [],
+                "comments": [{"author": {"login": "qa"}, "body": b, "createdAt": "t"} for b in comments]}
 
     def __call__(self, argv):
         if argv[0] == "git":
@@ -83,12 +86,15 @@ class Fake:
             n = int(argv[3])
             if n not in self.issues:
                 return 1, "", "not found"
-            title, state = self.issues[n]
-            return 0, json.dumps({"number": n, "title": title, "state": state.upper(), "body": "",
-                                  "url": "u", "labels": []}), ""
+            return 0, json.dumps(self.issue(n)), ""
+        if argv[:3] == ["gh", "issue", "list"]:
+            return 0, json.dumps([self.issue(n) for n in sorted(self.issues, reverse=True)
+                                  if self.issues[n][1] == "open"]), ""
         if argv[:3] == ["gh", "pr", "view"]:
-            pr = self.prs.get(argv[3])
+            pr = self.prs.get(argv[3]) or next((p for p in self.merged if str(p["number"]) == argv[3]), None)
             return (0, json.dumps(pr), "") if pr else (1, "", "no pull requests found")
+        if argv[:3] == ["gh", "pr", "list"]:
+            return 0, json.dumps(self.merged), ""
         return 1, "", "unexpected call %s" % argv
 
 
@@ -189,19 +195,20 @@ class TestNextTable(unittest.TestCase):
 
 
 class TestParsing(unittest.TestCase):
-    def test_tasks_from_checklist_lines(self):
-        items = view.parse_tasks("- [x] Task 1: A\n- [ ] 2 B\n- [ ] Checkpoint 1: tests\n")
+    def test_tasks_from_the_checklist_joined_with_the_plan(self):
+        items, mismatches = view.parse_tasks(TODO, PLAN % 4)
         self.assertEqual([(i["kind"], i["id"], i["done"]) for i in items],
-                         [("task", "1", True), ("task", "2", False), ("checkpoint", None, False)])
+                         [("task", "1", True), ("task", "2", False), ("checkpoint", "checkpoint-1", False)])
+        self.assertEqual(mismatches, [])
 
-    def test_tasks_from_the_plan_task_list_when_todo_has_blocks(self):
-        items = view.parse_tasks(TODO, PLAN % 4)
-        self.assertEqual([i["done"] for i in items], [True, False, False])
+    def test_the_plan_blocks_are_never_read_as_ticks(self):
+        """Only tasks/todo.md says what is done; the boxes in a plan block are what to check."""
+        items, _ = view.parse_tasks(TODO.replace("- [x]", "- [ ]"), (PLAN % 4).replace("- [ ]", "- [x]"))
+        self.assertEqual([i["done"] for i in items], [False, False, False])
 
-    def test_tasks_from_blocks_alone(self):
-        items = view.parse_tasks(TODO, "")
-        self.assertEqual([(i["kind"], i["done"]) for i in items],
-                         [("task", True), ("task", False), ("checkpoint", False)])
+    def test_a_disagreement_is_named(self):
+        items, mismatches = view.parse_tasks(TODO + "- [ ] Task 3: Cancel a visit\n", PLAN % 4)
+        self.assertEqual(mismatches, ["Task 3 is in tasks/todo.md but has no block in tasks/plan.md"])
 
     def test_open_questions(self):
         qs = view.open_questions(QUESTIONS, PLAN % 4)
@@ -266,6 +273,30 @@ class TestCurrent(Base):
         self.assertEqual(self.run_view(fake, "current")[1], self.run_view(fake, "current")[1])
 
 
+class TestMergedWork(Base):
+    def test_a_merged_branch_that_is_gone_still_finds_its_pull_request(self):
+        """S5 — after merge-work deletes the branch, the issue's merged pull request is found."""
+        self.branch_with_plan(42)
+        git(self.root, "checkout", "-q", "main")
+        git(self.root, "merge", "-q", "--no-ff", "-m", "Merge #42", "feature/42-bookings")
+        git(self.root, "branch", "-D", "feature/42-bookings")
+        merged = dict(raw_pr(9, state="MERGED"), headRefName="feature/42-bookings", body="Closes #42")
+        code, out = self.run_view(Fake({42: ("Book a visit", "open")}, merged=[merged]), "current", "--issue", "42")
+        self.assertIn("Pull request: #9, merged", out)
+        self.assertIn("Next: /build-work #42", out)  # one task is still open in the merged list
+
+    def test_a_qa_verdict_on_the_issue_is_read(self):
+        """S5 — validate-work posts on the issue when no pull request is open; the view reads it there."""
+        self.branch_with_plan(42)
+        self.write("tasks/todo.md", TODO.replace("- [ ]", "- [x]"))
+        git(self.root, "commit", "-qam", "ticked")
+        merged = dict(raw_pr(9, state="MERGED"), headRefName="feature/42-bookings", body="Closes #42")
+        fake = Fake({42: ("Book a visit", "open", ["## QA verdict for #42: pass\n"])}, merged=[merged])
+        code, out = self.run_view(fake, "current", "--issue", "42")
+        self.assertIn("QA verdict: pass.", out)
+        self.assertIn("Next: /learn-work #42", out)
+
+
 class TestAll(Base):
     def test_all_lists_every_open_issue_with_a_branch_or_plan(self):
         """S3 — number, title, open tasks, last command run and next command, closed issues left out."""
@@ -284,6 +315,15 @@ class TestAll(Base):
         self.assertIn("| #43 | Refunds | 1 | none | /build-work |", out)
         self.assertIn("| #44 | Typo | no plan | none | /shape-work |", out)
         self.assertNotIn("#45", out)
+
+    def test_all_with_the_tracker_down_prints_from_the_files(self):
+        """S7 — the open-issue list cannot be read: every branch is shown, with the note."""
+        self.branch_with_plan(42)
+        git(self.root, "checkout", "-q", "main")
+        code, out = self.run_view(Fake(down=True), "all")
+        self.assertEqual(code, 0)
+        self.assertIn("| #42 | (title not read) | 1 |", out)
+        self.assertIn("The tracker could not be reached", out)
 
     def test_all_with_nothing_open_says_so(self):
         """S4 — empty state says so plainly."""
@@ -305,7 +345,8 @@ class TestWritesNothing(Base):
         self.assertEqual(tree_fingerprint(self.root), before)
         tracker_calls = [c for c in fake.calls if c[0] == "gh"]
         self.assertTrue(tracker_calls)
-        self.assertTrue(all(c[1:3] in (("issue", "view"), ("pr", "view")) for c in tracker_calls), tracker_calls)
+        self.assertTrue(all(c[1:3] in (("issue", "view"), ("issue", "list"), ("pr", "view"), ("pr", "list"))
+                            for c in tracker_calls), tracker_calls)
         git_verbs = {c[1] for c in fake.calls if c[0] == "git"}
         self.assertTrue(git_verbs <= {"branch", "show", "ls-tree", "for-each-ref"}, git_verbs)
 

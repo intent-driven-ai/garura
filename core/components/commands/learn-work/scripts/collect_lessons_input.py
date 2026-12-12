@@ -5,14 +5,18 @@ Usage:
     python3 collect_lessons_input.py --issue 42 [--pr 17] [--repo .] [--config C] --out lessons-input.json
     python3 collect_lessons_input.py --prs 17,18,20-22 [--repo .] [--config C] --out lessons-input.json
 
-For one issue, the pull request is the --pr typed, else the `pr` in the issue's status files
-(merge-work.json, review-work.json), else "pull request #<n>" in its merge-work or review-work run
-record. For a range, each pull request is read in turn; one that is not merged is listed and left
-out. For each merged pull request it collects:
+For one issue, the pull requests are the --pr typed, else the merged ones the tracker finds for
+the issue (find-prs: its branch, or #<n> in its title or body). When the tracker cannot be reached
+or finds none, the files answer instead: the `pr` in the issue's status files (merge-work.json,
+review-work.json), else "pull request #<n>" in its merge-work or review-work run record. For a
+range, each pull request is read in turn; one that is not merged is listed and left out. For each
+merged pull request it collects:
   - the merged commits (the merge commit's first parent to the merge commit) and their subjects;
-  - the tasks of tasks/todo.md as they stood in the merge, done and open;
+  - the tasks of tasks/todo.md as they stood in the merge, done and open, read by the shared
+    reader _shared/tasks.py;
   - review-work's verdict comments (marked "<!-- review-work:verdict ... -->") and validate-work's
-    ("## QA verdict for #n: ...") on the pull request, with their finding lines;
+    ("## QA verdict for #n: ...") on the pull request, with their finding lines, and the same
+    comments on the issue (validate-work posts there when no pull request is open);
   - the issue's run records: every command's "Noticed but not touching" and "Left open" lists, the
     verdict lines, and each fix-work run whole;
   - the "To set up" items of CONSTRAINTS.md;
@@ -38,17 +42,14 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import tracker  # noqa: E402
+import tasks as tasklist  # noqa: E402
 
 ISSUES = ".garura/project/issues"
 CLOSES = re.compile(r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b")
 BRANCH_ISSUE = re.compile(r"(?:^|/)(\d+)-[^/]*$")
-PLAN_ISSUE = re.compile(r"^Issue:\s*#(\d+)", re.M)
 RUN_NAME = re.compile(r"^([a-z]+-[a-z]+)-(\d{8}-\d{4,6})\.md$")
 REVIEW_MARK = re.compile(r"<!--\s*review-work:verdict\s+(\S+)\s*-->")
 QA_HEAD = re.compile(r"^##\s+QA verdict for #\d+:\s*(\w+)", re.M)
-ITEM = re.compile(r"^\s*[-*]\s+\[([ xX])\]\s+(.*)$")
-TASK_ID = re.compile(r"^(?:\*\*)?(?:Task\s+)?(\d+[a-z]?)(?:\*\*)?\s*[.:)\-—–]?\s+(.*)$", re.I)
-TASK_HEAD = re.compile(r"^##\s+Task\s+(\d+[a-z]?)\s*[:.\-—–]?\s*(.*)$", re.I)
 LISTS = {"noticed": re.compile(r"(?i)noticed but not touching"), "left-open": re.compile(r"(?i)^#*\s*left open\b")}
 VERDICT_LINE = re.compile(r"(?i)(overall verdict|verdict)\s*:")
 CODE_SKIP = (".garura/", "tasks/", "docs/", "CHANGELOG.md", "README.md")
@@ -84,7 +85,20 @@ class Collector:
         return item["id"]
 
     # -- which pull requests
-    def pr_of_issue(self, issue):
+    def prs_of_issue(self, issue):
+        """The issue's merged pull requests from the tracker; the files when it cannot answer."""
+        try:
+            merged = [p["number"] for p in self.client.find_prs(issue=issue) if p["state"] == "merged"]
+        except (tracker.HostError, tracker.Unsupported, ValueError) as exc:
+            self.problems.append("The tracker could not list the pull requests of #%s (%s); the status files "
+                                 "and run records answer instead." % (issue, exc))
+            merged = []
+        if merged:
+            return sorted(merged)
+        found = self.pr_from_files(issue)
+        return [found] if found else []
+
+    def pr_from_files(self, issue):
         folder = os.path.join(ISSUES, str(issue))
         for name in ("merge-work.json", "review-work.json"):
             try:
@@ -137,26 +151,26 @@ class Collector:
 
     def tasks(self, issue, ref):
         plan, todo = self.git("show", ref + ":tasks/plan.md"), self.git("show", ref + ":tasks/todo.md")
-        m = PLAN_ISSUE.search(plan or "")
-        if not todo or (m and issue and int(m.group(1)) != int(issue)):
+        if not todo:
             return
-        lines = todo.splitlines()
-        for n, line in enumerate(lines, 1):
-            head = TASK_HEAD.match(line)
-            box = ITEM.match(line)
-            if head:
-                rest = lines[n:]
-                end = next((k for k, l in enumerate(rest) if l.startswith("## ")), len(rest))
-                boxes = [ITEM.match(l).group(1) for l in rest[:end] if ITEM.match(l)]
-                done = bool(boxes) and all(b.lower() == "x" for b in boxes)
-                self.add("task", issue, "tasks/todo.md:%d (in the merge)" % n,
-                         "Task %s: %s (%s)" % (head.group(1), head.group(2), "done" if done else "open"))
-            elif box and TASK_ID.match(box.group(2)):
-                self.add("task", issue, "tasks/todo.md:%d (in the merge)" % n,
-                         "%s (%s)" % (box.group(2), "done" if box.group(1).lower() == "x" else "open"))
+        joined = tasklist.join(tasklist.parse_plan(plan) if plan else None, tasklist.parse_todo(todo))
+        if joined["issue"] and issue and int(joined["issue"]) != int(issue):
+            return
+        for it in joined["items"]:
+            self.add("task", issue, "tasks/todo.md:%d (in the merge)" % it["line"],
+                     "%s (%s)" % (tasklist.label(it), "done" if it["done"] else "open"))
+
+    def issue_comments(self, issue):
+        try:
+            found = self.client.view_issue(issue, comments=True)
+        except (tracker.HostError, tracker.Unsupported, ValueError) as exc:
+            self.problems.append("The comments of #%s could not be read: %s" % (issue, exc))
+            return
+        for i, c in enumerate((found or {}).get("comments") or [], 1):
+            self.comment(issue, None, i, c.get("body") or "")
 
     def comment(self, issue, pr, index, body):
-        source = "pull request #%s, comment %d" % (pr, index)
+        source = ("pull request #%s, comment %d" % (pr, index)) if pr else ("issue #%s, comment %d" % (issue, index))
         if REVIEW_MARK.search(body):
             verdict = "approved" if "## Review: approved" in body else "changes requested"
             self.add("review", issue, source, "Review verdict: %s" % verdict)
@@ -266,7 +280,7 @@ def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
     c = Collector(repo, client, run)
     if c.git("rev-parse", "--git-dir") is None:
         raise CannotRead("%s is not a git repository" % repo)
-    numbers = prs or ([pr] if pr else ([c.pr_of_issue(issue)] if issue else []))
+    numbers = prs or ([pr] if pr else (c.prs_of_issue(issue) if issue else []))
     numbers = [n for n in numbers if n]
     if issue and not numbers:
         c.problems.append("No pull request was found for #%s in its status files or run records; pass --pr "
@@ -275,6 +289,7 @@ def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
     issues = sorted({p["issue"] for p in pulls if p["issue"]} | ({int(issue)} if issue else set()))
     records, changed = {}, sorted({f for p in pulls for f in p["changed"]})
     for i in issues:
+        c.issue_comments(i)
         records[i] = c.run_records(i)
     first = issues[0] if issues else None
     c.to_set_up(first)

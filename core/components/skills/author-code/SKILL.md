@@ -22,7 +22,7 @@ The code-builder agent hands these over. Read nothing else apart from the projec
 |-------|----------|---------|
 | `mode` | yes | `build` or `tidy` (build-work); `fix` or `fix_tidy` (fix-work) |
 | `issue` | yes | The issue the run works on, for the context tool |
-| `task` | in `build`, `tidy` | The task's section of `tasks/plan.md`: what it does, its acceptance criteria |
+| `task` | in `build`, `tidy` | The task's block in `tasks/plan.md`: what it delivers, the criterion ids it covers |
 | `builder_part` | in `fix`, `fix_tidy` | fix-work's `parts/builder.md`: the feature, the cause, the files in scope and what the fix must change |
 | `feature_pages` | yes | The feature pages the work serves, under `product/` |
 | `design` | in `build`; when it exists otherwise | `design/DESIGN.md`: the structure, the interfaces, the error codes |

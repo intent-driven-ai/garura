@@ -30,8 +30,11 @@ range, the first issue's) and `<W>` its working folder, `<I>/context/learn-work/
 python3 <C>/scripts/collect_lessons_input.py (--issue <n> [--pr <p>] | --prs <list>) --out <W>/lessons-input.json
 ```
 
-It reads the merged commits, the tasks in the merge, the verdict comments on each pull request,
-the issue's run records, `CONSTRAINTS.md` and the docs, and numbers every fact as evidence (S1).
+It finds the issue's merged pull requests through the shared tracker client (falling back to the
+status files and run records when the tracker cannot answer), and reads the merged commits, the
+tasks in the merge (`tasks/todo.md`, through the shared reader `_shared/tasks.py`), the verdict
+comments on each pull request and on the issue, the issue's run records, `CONSTRAINTS.md` and the
+docs, and numbers every fact as evidence (S1).
 A doc that names a changed file and was not changed after it is evidence too, marked stale or
 "can't tell" by commit order, never called current when the order cannot be read (S10). Show
 each `problems` line to the person (a pull request not merged, a merge commit not pulled).

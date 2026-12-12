@@ -18,8 +18,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import precheck  # noqa: E402
 
-DONE = "# Tasks\n\n- [x] Task 1: Book a visit\n- [x] Task 2: Cancel a visit\n- [x] Checkpoint 1: tests pass\n- [ ] owed: a note\n"
-OPEN = "# Tasks\n\n- [x] Task 1: Book a visit\n- [ ] Task 2: Cancel a visit\n- [ ] Checkpoint 1: tests pass\n"
+DONE = "# Tasks\n\n- [x] Task 1: Book a visit\n- [x] Task 2: Cancel a visit\n- [x] Checkpoint: tests pass\n- [ ] owed: a note\n"
+OPEN = "# Tasks\n\n- [x] Task 1: Book a visit\n- [ ] Task 2: Cancel a visit\n- [ ] Checkpoint: tests pass\n"
 
 
 def sh(repo, *args):
@@ -99,6 +99,13 @@ class Precheck(unittest.TestCase):
         self.assertTrue(r["ok"], r["problems"])
         self.assertTrue(r["partial"])
         self.assertEqual(r["left_out"], ["2", "checkpoint-1"])
+
+    def test_S1_a_task_line_in_another_form_stops(self):
+        """S1: a line that starts like a task but is not '- [x] Task <n>: <title>' is a problem."""
+        self.commit_work()
+        r = self.run_check(DONE + "- [ ] 3 Remind a patient\n")
+        self.assertFalse(r["ok"])
+        self.assertTrue(any("3 Remind a patient" in p for p in r["problems"]), r["problems"])
 
     def test_S1_named_part_with_unknown_task_stops(self):
         """S1: a named part that is not on the list is a problem, not a silent pass."""
