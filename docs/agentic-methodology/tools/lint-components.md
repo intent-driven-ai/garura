@@ -1,145 +1,53 @@
 # lint-components
 
-Validate Garura component contracts — plays, skills, agents, and intent files — from the command line.
+The component linter checks every command, skill and agent against the rules of the
+[command standard](../../standards/command-standard.md) that a machine can check. A change lands
+only when it reports 0 errors.
 
-## Overview
+## Run it
 
-`core/tools/lint-components` is a Node.js tool that scans `core/components/` and checks every component file against its structural, semantic, and cross-reference rules. Run it directly for immediate feedback without a full play.
+From the repository root (run from its own folder, it finds nothing and reports 0 errors):
 
-**What it checks:**
-- Structural integrity: required frontmatter fields, required body sections, parse errors
-- Semantic correctness: skill and agent references in play bodies resolve to real components
-- Cross-reference consistency: intent.yaml IDs are unique and every scenario in intent.yaml is covered in the corresponding play
+```bash
+node core/tools/lint-components/index.js --target core/components
+```
 
-**Scan depth:** The discover function scans exactly one level deep under the target path for `SKILL.md` files (skills and plays) and `.md` files (agents). Nested subdirectories are not traversed.
+In a project where Garura is installed:
 
-## Install
+```bash
+node .garura/core/tools/lint-components/index.js --layout installed --target .claude --naming <naming.yaml>
+```
 
-Run once from the tool directory:
+The installed layout needs `--naming` with the path of `naming.yaml` (fetched through the context
+tool); without it the naming rules are skipped and a note says so.
+
+| Flag | Default | What it does |
+|------|---------|--------------|
+| `--target <path>` | `core/components` | The folder to check |
+| `--layout <source\|installed>` | `source` | Whether the folder is Garura's source or an installed `.claude/` |
+| `--naming <path>` | the source's `naming.yaml` | The naming rules to check against |
+| `--output <json\|text>` | `json` | The report's format |
+
+## What it checks
+
+| Rule file | What fails |
+|-----------|------------|
+| `structural.js` | A command, skill or agent whose front matter or folder shape is wrong |
+| `command.js` | A command with no `reference/ice.md` (or one without Intent, Context, Expectation or a `Scenario:` line); a command over 150 lines, a skill over 250, an agent over 120 (an `ice.md` over 60 is a warning); a command with scripts but no test; an agent with no **Never receives** list |
+| `naming.js` | A name that breaks `naming.yaml`: its shape, a reserved built-in name, a shortened word, a verb not owned by a role |
+| `semantic.js` | A command or skill that names a skill or agent that does not exist |
+| `asking-a-person.js` | A command that asks the person and does not point to `_shared/asking-a-person.md` |
+| `context-reading.js` | An agent or skill that uses the context tool without pointing to its guide, or that pastes the tool's steps |
+| `installed-paths.js` | A part that names Garura's source, a context folder or Garura's `docs/`; the admin tools and dev tests are exempt |
+| `adapted.js` | A file that names agent-skills and does not start with its `Adapted from ...` line |
+
+Each finding is one entry with its file, line, rule id, severity and message; the summary counts
+errors, warnings and notes.
+
+## Its own tests
 
 ```bash
 cd core/tools/lint-components
 npm install
+npm test
 ```
-
-This installs `js-yaml` (the only external dependency) into `core/tools/lint-components/node_modules/`. All other modules (`fs`, `path`) are Node.js built-ins.
-
-**Node version:** No `engines` field is declared in `package.json`. The minimum Node.js version requirement is unstated in the manifest.
-
-## Usage
-
-**Direct invocation** (from the repository root):
-
-```bash
-node core/tools/lint-components/index.js
-```
-
-**Using the bin alias** (after `npm link` or global install):
-
-```bash
-lint-components
-```
-
-### Flags
-
-| Flag | Default | Description |
-|------|---------|-------------|
-| `--target=<path>` | `core/components` | Directory to scan. Resolved relative to `process.cwd()`. |
-| `--output=<format>` | `json` | Output format: `json` or `text`. |
-| `--validate-templates` | off | Accepted by the parser but not yet implemented. The flag is stored but no rule module reads it — it has no effect on output. |
-
-## Output
-
-### JSON format (default)
-
-```json
-{
-  "violations": [
-    {
-      "file": "core/components/skills/my-skill/SKILL.md",
-      "rule": "structural/missing-frontmatter-field",
-      "severity": "error",
-      "message": "Missing required frontmatter field: allowed-tools",
-      "line": 0
-    }
-  ],
-  "summary": {
-    "errors": 1,
-    "warnings": 0,
-    "infos": 0
-  }
-}
-```
-
-### Text format
-
-```
-error: core/components/skills/my-skill/SKILL.md:0 [structural/missing-frontmatter-field] Missing required frontmatter field: allowed-tools
-1 errors, 0 warnings, 0 infos
-```
-
-### Exit codes
-
-| Code | Meaning |
-|------|---------|
-| `0` | No errors found. Warnings and infos may still be present. |
-| `1` | One or more violations with `severity: error` found. |
-| `2` | Fatal runtime error (unexpected failure). |
-
-## Rule Tiers
-
-All rule IDs and severities are hardcoded in the rule modules. There is no external configuration file that maps rules to severities.
-
-The `info` severity is supported in the output infrastructure (summary counts `infos`, schema documents `severity: info`) but no current rule emits it.
-
-### Structural
-
-Structural rules verify that component files are well-formed. They operate per-file and halt early on parse errors.
-
-| Rule ID | Component Type | Severity | What it checks |
-|---------|---------------|----------|----------------|
-| `structural/frontmatter-parse-error` | Skills (`core/components/skills/*/SKILL.md`) | `error` | Frontmatter cannot be parsed; file-level check halts early. |
-| `structural/missing-frontmatter-field` | Skills (`core/components/skills/*/SKILL.md`) | `error` | Required fields: `name`, `description`, `user-invocable`, `model`, `allowed-tools`. Each missing field is a separate violation. |
-| `structural/allowed-tools-must-be-string` | Skills (`core/components/skills/*/SKILL.md`) | `error` | `allowed-tools` must be a comma-separated string, not a YAML array. |
-| `structural/missing-section` | Skills (`core/components/skills/*/SKILL.md`) | `error` | Required body sections: `## Input`, `## Process`, `## Output`. Each missing section is a separate violation. |
-| `structural/frontmatter-parse-error` | Agents (`core/components/agents/*.md`) | `error` | Frontmatter cannot be parsed; file-level check halts early. |
-| `structural/missing-frontmatter-field` | Agents (`core/components/agents/*.md`) | `error` | Required fields: `name`, `description`, `model`, `tools`. Plus either `domain` or `role` must be present. |
-| `structural/tools-must-be-array` | Agents (`core/components/agents/*.md`) | `error` | `tools` must be a YAML list (array), not a string. |
-| `structural/frontmatter-parse-error` | Plays (`core/components/plays/*/SKILL.md`) | `error` | Frontmatter cannot be parsed; file-level check halts early. |
-| `structural/missing-frontmatter-field` | Plays (`core/components/plays/*/SKILL.md`) | `error` | Required fields: `name`, `description`, `model`. Plus either `user-invocable` or `user-invokable` must be present. |
-| `structural/missing-section` | Plays (`core/components/plays/*/SKILL.md`) | `error` | Required body sections: `## Compiled From`, `## Role`, `## Pre-flight`. Each missing section is a separate violation. |
-| `structural/spelling-inconsistency` | Plays (`core/components/plays/*/SKILL.md`) | `warning` | Corpus-level check: when both `user-invocable` and `user-invokable` spellings appear across plays, each file using the minority spelling (`user-invokable`) receives a warning. |
-| `structural/yaml-parse-error` | Intents (`core/components/plays/*/reference/intent.yaml`) | `error` | YAML fails to parse. |
-| `structural/invalid-structure` | Intents (`core/components/plays/*/reference/intent.yaml`) | `error` | Top-level value is not a YAML object. |
-| `structural/missing-intent-key` | Intents (`core/components/plays/*/reference/intent.yaml`) | `error` | Required top-level keys: `intent`, `constraints`, `failure_conditions`, `scenarios`. |
-
-### Semantic
-
-Semantic rules verify that names referenced inside play bodies resolve to real components. These rules run only on plays.
-
-| Rule ID | Severity | What it checks |
-|---------|----------|----------------|
-| `semantic/skill-not-found` | `error` | A skill name extracted from the play body is not present as a directory under `core/components/skills/`. |
-| `semantic/agent-not-found` | `error` | An agent name extracted from the play body is not present as a `.md` file under `core/components/agents/`. |
-
-**Extraction patterns for skill references:**
-- `## Skill Pool` table rows where the first column is a backtick-quoted skill name
-- `Skill: <name>` or `` Skill: `<name>` `` at the start of a line
-- `` invokes `<skill-name>` skill `` or `` invoke `<skill-name>` skill ``
-
-**Extraction patterns for agent references:**
-- `## Agent Boundaries`, `**Agent boundaries:**`, or `Agent boundaries:` table rows where the first column is a backtick-quoted agent name
-
-### Cross-Reference
-
-Cross-reference rules verify integrity between paired files (intent.yaml + play SKILL.md).
-
-| Rule ID | Severity | What it checks |
-|---------|----------|----------------|
-| `cross-ref/duplicate-constraint-id` | `error` | Two or more `constraints` entries in an intent.yaml share the same `id`. |
-| `cross-ref/duplicate-failure-condition-id` | `error` | Two or more `failure_conditions` entries share the same `id`. |
-| `cross-ref/duplicate-scenario-id` | `error` | Two or more `scenarios` entries share the same `id`. |
-| `cross-ref/uncovered-scenario` | `warning` | For each scenario ID of the form `S{N}` in an intent.yaml, the corresponding play SKILL.md must contain the string `SCE-{N}`. One warning per uncovered scenario. |
-
-## Related
-

@@ -1,330 +1,162 @@
 # Garura
 
-**Your OS for intent-driven development** - An agentic system that defines how to build software deterministically for enterprise-grade delivery.
+Garura gives a coding agent 11 commands that take a piece of software from a written need to
+merged, checked and accepted code. Each command finishes one step of the work, so a team always
+knows what is done and what to type next.
 
-## What is Intent-Driven Software Development
+The commands are small, hand-written skills built in the style of Addy Osmani's agent-skills,
+with real engineering practice behind each one. Underneath, they keep the parts of Garura's
+design that held up in a measured head-to-head test on 2026-12-12
+([findings](docs/evals/bakeoff/findings-2026-12-12.md)):
 
-**Intent-Driven Software Development (IDSD)** is a philosophy that prioritizes adaptive execution over rigid workflows. Unlike traditional methodologies that prescribe specific tools and rigid processes, IDSD adapts to available tools, contexts, and constraints while maintaining deterministic outcomes.
+- **A product model a product owner can trust.** `specify-product` writes the business intents
+  and one page per feature with its Intent, Context and Expectation, plus the data the product
+  keeps and an Actions table for each capability. Every rule and number cites the line of the
+  brief it came from, or carries an assumption tag ([IDSD](docs/philosophy/idsd.md)).
+- **Tests and code written apart.** The agent that writes the failing tests never sees the code,
+  and the agent that writes the code never sees the tests.
+- **A hidden eval that runs with no agent.** `shape-work` writes a check of each feature where no
+  builder reads it, and `validate-work` runs it as a script, with no score: it passes only when
+  every scenario passes.
+- **Context through one tool.** Agents read Garura's engineering practice and the project's own
+  knowledge only through the context tool, and every decision names the lines it rests on.
+- **One issue, one branch, one pull request.** The detail of the work lives in `tasks/plan.md`
+  and `tasks/todo.md` on the branch, and every command ticks the list as it goes.
+- **Stops for a person are settings.** Each command that waits for a person has an `on`/`off`
+  switch in the project's config.
+- **A record of every run.** Each run writes what it read, what it did, what it decided and what
+  it left open.
 
-### Core Philosophy
+## The 11 commands
 
-Traditional approach: `Tool Required → Process Fails if Unavailable → Developer Blocked`
+| Step of doneness | Command | What it does | What it writes |
+|---|---|---|---|
+| 1 Requirement scoped | `/specify-product` | Turns a brief, a document or plain words into the product model; interviews the person when the input is thin, and applies a change of mind everywhere it reaches | `product/` |
+| 2 UX designed | `/design-ux` | Designs every flow and screen the features need, with each screen's empty, loading, error and success states and the accessibility floor | `design/ux/` |
+| 3 Technical design | `/design-tech` | Chooses the stack with a source for each choice, maps the data to storage, gives every action an interface and every refusal an error code, sets the quality bar, and records each hard-to-undo choice as an ADR | `design/DESIGN.md`, `CONSTRAINTS.md`, `docs/adr/` |
+| 4 Stories ready | `/shape-work` | Finds or opens the issue, cuts its branch, splits the work into small tasks (riskiest first), and writes the hidden eval | `tasks/plan.md`, `tasks/todo.md`, the hidden eval |
+| 5 Developed and unit-tested | `/build-work` | Builds the next task (or every task with `auto`): failing tests first, then code, a check by script, a guard against a weakened quality bar, and one commit per task | code, tests, one commit per task |
+| Bugs, any time | `/fix-work` | Finds the root cause of a defect, proves it with a test that fails today, makes the smallest fix, and commits the test with the fix | one commit on `fix/<n>-<slug>` |
+| 6 Reviewed | `/review-work` | Opens the one pull request and has three reviewers who did not write the code (code, security, test coverage) give a verdict by rule | the pull request and one verdict comment |
+| 6 Merged | `/merge-work` | Checks the pull request is ready, waits for the person's yes, merges it, and removes the branch | the merge; the branch deleted |
+| 9 Validated | `/validate-work` | Runs the hidden eval by script, and has auditors check performance, accessibility and security against `CONSTRAINTS.md` | one verdict comment |
+| 7 and 10 Knowledge updated, UAT recorded | `/learn-work` | Turns what the work taught into rules for next time, appends the changelog, drafts ADRs, and records the product owner's sign-off | context proposals, `CHANGELOG.md`, ADRs, a sign-off comment |
+| Any time | `/view-work` | Shows where the work stands and which command comes next, without changing anything | nothing |
 
-IDSD approach: `Start with intent → Agentic System selects method → Workflows adapt to needs → Consistent memory and context → Deliver consistent outcomes`
+Deploying and releasing have no command yet.
 
-### Three Core Tenets
-
-1. **Intent-Driven, Tool-Agnostic Execution**: Focus on outcomes, adapt to available tools and existing toolchains. Teams work with what they have, not what's prescribed.
-
-2. **Context-Aware Decision Making**: Behavior adapts based on environment (dev, staging, prod), available tools (CLI, API, manual), user expertise, and time constraints.
-
-3. **Agentic System Architecture**: Specialized AI agents collaborate autonomously to deliver deterministic outcomes through distributed expertise and self-correction.
-
-### Goals
-
-- Transform AI copilots from non-deterministic to deterministic for enterprise viability
-- Ship quality code on the first try, not the fifth
-- Remove tooling blockers through adaptive execution
-- Enable consistent outcomes despite varying contexts
-- Scale collaboration without rigid coordination
-
-Read more: [`docs/philosophy/architecture.md`](docs/philosophy/architecture.md)
-
-## What is Garura
-
-Garura is an agentic framework that implements Intent-Driven Software Development principles. It orchestrates specialized AI agents through cognitive flows to deliver enterprise-grade code generation.
-
-### Key Features
-
-- **Adaptive Execution**: Works with your existing tools (GitHub CLI, MCP servers, direct APIs)
-- **Specialized Agents**: AI agents with defined roles following naming conventions (domain-keepers, SDLC roles, specialists)
-- **Dual Memory System**: Short-Term Memory (STM) for task context and Long-Term Memory (LTM) for organizational knowledge
-- **AI-Native SDLC**: 5-step workflow (Discover → Specify → Design → Build → Run) for structured development
-- **Deterministic Outcomes**: Consistent, predictable results through explicit rules and abstracted implementation
-
-### AI-Native SDLC
-
-Garura follows a 5-step AI-Native SDLC for all development workflows:
-
-```
-DISCOVER ──► SPECIFY ──► DESIGN ──► BUILD ──► RUN
-```
-
-| Step | Purpose |
-|------|---------|
-| **Discover** | Prototype ideas and validate concepts before formal specification |
-| **Specify** | Define functional requirements, NFRs, and validation criteria |
-| **Design** | Create UX and technical design (security, performance, accessibility) |
-| **Build** | TDD implementation, testing, quality gates, documentation, PR workflow |
-| **Run** | Deploy to production, monitor, alert, and respond to incidents |
-
-### Core Components
-
-Garura uses a **three-layer hierarchy** for deterministic workflows:
+## How a piece of work flows
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                      PLAYS                                │
-│  Compiled, intent-driven workflows (built via build-play) │
-│  A play is just a play — no levels or agent-count budgets   │
-└─────────────────────────────────────────────────────────────┘
-                              │
-                    Plays invoke agents via the Task tool
-                              ▼
-┌─────────────────────────────────────────────────────────────┐
-│                      AGENTS                                 │
-│  Autonomous decision-makers with domain expertise           │
-│  Discover skills on the fly based on intent                 │
-│  18 agents: project-orchestrator, repo-orchestrator, …      │
-└─────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────┐
-│                      SKILLS                                 │
-│  Learned capabilities (model invocable only)                │
-│  Behavior embedded locally; org standards read from LTM     │
-│  Technology/methodology specific knowledge                  │
-└─────────────────────────────────────────────────────────────┘
-        ▲ runtime reads
-        │ (organizational standards)
-┌─────────────────────────────────────────────────────────────┐
-│                      MEMORY                                 │
-│  LTM (authoring): core/components/memory/                   │
-│  LTM (runtime): ~/.garura/core/memory/ (global default) │
-│  STM: Artifacts per issue (.garura/project/issues/{issue}/) │
-└─────────────────────────────────────────────────────────────┘
+specify-product -> design-ux -> design-tech -> shape-work -> build-work
+    -> review-work -> merge-work -> validate-work -> learn-work
+
+fix-work and view-work: any time
 ```
 
-**Key Components:**
+A product owner states the need with `/specify-product` and confirms the model. A designer runs
+`/design-ux` when the product has screens; a product with none gets one page that says so. A tech
+lead runs `/design-tech`, then `/shape-work`, and approves the task list. `/build-work` builds
+the tasks one at a time, or all of them with `/build-work auto`. `/review-work` raises the pull
+request and posts a verdict; after fixes it runs again. `/merge-work` lands it. `/validate-work`
+runs the hidden eval and the quality lenses, and each failure points to `/fix-work`.
+`/learn-work` closes the loop. `/view-work` answers "where are we and what do I type next" at any
+point. [The usage guide](docs/usage/README.md) walks one example from brief to merge.
 
-- **Plays**: Compiled, intent-driven workflows that produce artifacts and stop at checkpoints — a play is just a play, with no level classification or agent-count budgets (see ADR 017)
-- **Agents**: Domain experts that make decisions, discover skills on the fly
-- **Skills**: Capabilities with behavior embedded locally (model invocable only); organizational standards are read from LTM at runtime
-- **Memory**: LTM (organizational standards, read at runtime) + STM (per-issue artifacts)
+## Install
 
-### Agent Roles
+You need Claude Code, Python 3, git, and the GitHub CLI (`gh`) or the GitLab CLI (`glab`).
 
-Garura agents follow the `{domain}-{role}` naming pattern. Examples:
-
-| Agent | Domain | Role | Responsibility |
-|-------|--------|------|----------------|
-| `project-orchestrator` | project | orchestrator | Issues, tracking, project coordination |
-| `repo-orchestrator` | repo | orchestrator | Git operations, commits, branches |
-
-**Total: 18 agents** — see `core/components/agents/` for the full set
-
-### Memory System
-
-Garura uses a dual memory architecture:
-
-- **Short-Term Memory (STM)**: Issue-specific artifacts stored in `.garura/project/issues/{issue}/` with subdirectories for `specs/`, `evidence/`, `checkpoint/`, `context/`, and `review/` (see ADR 008 and ADR 017)
-- **Long-Term Memory (LTM)**: Organizational knowledge — authored in `core/components/memory/`, synced to `~/.garura/core/memory/` (global) or `.garura/core/memory/` (project). Contains skill overrides, standards, templates, practices.
-
-**Skill-Memory Pattern**: Skill behavior (process steps, output format, constraints) stays embedded in the skill. Organizational standards (commit categories, templates, quality rules) live in LTM and are read by skills at runtime via stable paths (see ADR 009).
-
-
-## Supported AI Agents
-
-Garura is designed to work with multiple AI agent platforms:
-
-- **Claude Code**: Anthropic's official CLI for Claude
-- **OpenAI Codex CLI**: the Codex install is stopped for now (#863). `install-garura --tool codex` stops with a plain message and changes nothing, until the Codex install is redesigned
-
-## Installation
-
-### Prerequisites
-
-- **Claude Code CLI** (for AI-assisted development)
-- **GitHub CLI** (`gh`) — [Install from cli.github.com](https://cli.github.com)
-- **curl** (pre-installed on macOS/Linux)
-
-### Install into an Existing Project
-
-Run the installer in your project directory:
+Run the installer in your project's folder:
 
 ```bash
 cd /path/to/your-project
 curl -fsSL https://raw.githubusercontent.com/intent-driven-ai/garura/main/installer/install.sh | bash
 ```
 
-This installs the **latest published release**.
+This installs the latest published release. Name a release with `--version v3.0.0`, or ask for
+the newest unreleased work with `--version main`. A version that does not exist stops the install;
+it never falls back to `main`. `--project-name my-app` sets the project's name. The releases are
+listed at [github.com/intent-driven-ai/garura/releases](https://github.com/intent-driven-ai/garura/releases).
 
-To install a specific release, name it with `--version`:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/intent-driven-ai/garura/main/installer/install.sh | bash -s -- --version v3.0.0
-```
-
-To install the newest unreleased work on `main` instead, ask for it on purpose:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/intent-driven-ai/garura/main/installer/install.sh | bash -s -- --version main
-```
-
-A version that does not exist stops the install with a message; it never falls back to `main`. The published releases are listed at [github.com/intent-driven-ai/garura/releases](https://github.com/intent-driven-ai/garura/releases).
-
-Optionally specify a project name (it combines with `--version`):
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/intent-driven-ai/garura/main/installer/install.sh | bash -s -- --project-name my-app
-```
-
-This scaffolds the following structure in your project:
+The installer lays these in your project:
 
 ```
 your-project/
 ├── .claude/
-│   ├── agents/            # Deployed agent definitions
-│   └── skills/            # Deployed skills + plays
+│   ├── agents/                    # the 8 agents
+│   ├── skills/                    # the 11 commands and their skills
+│   └── rules/garura-context.md    # the guide every agent reads before it uses context
 ├── .garura/
 │   ├── core/
-│   │   ├── config.yaml    # Project configuration (customizable)
-│   │   └── garura-version # The installed Garura version (e.g. v3.0.0)
-│   └── project/
-│       └── specs/         # Project artifacts (STM)
-├── src/                   # Source code directory
-└── CLAUDE.md              # AI instructions (customizable)
+│   │   ├── config.yaml            # your settings: stops, models, tries, merge style
+│   │   ├── context/               # the project's own context, empty at first
+│   │   ├── tools/                 # the context tool and the component linter
+│   │   └── garura-version
+│   └── project/issues/            # each issue's run records, questions and hidden eval
+├── src/                           # made empty for your code
+└── CLAUDE.md
 ```
 
-**Note:** Memory (LTM) deploys to the machine-global `~/.garura/core/memory/`, shared across all projects. The `.claude/` directory is a deployed copy, not tracked source.
+Garura's shared engineering context goes to `~/.garura/core/context/`, once per machine. Run the
+same command again to upgrade: it replaces the commands, skills, agents and shared context, and
+writes `config.yaml.new` and `CLAUDE.md.new` beside your own files for you to compare. Your
+`.garura/project/`, your config, your `CLAUDE.md` and your Claude Code settings are kept.
 
-**After installation:**
-
-1. Review and customize `CLAUDE.md` for your project
-2. Update `.garura/core/config.yaml` with your repository details
-3. Start developing with Claude Code
-
-### Upgrade an Existing Installation
-
-Run the same installer again — it detects the existing installation and performs a non-destructive upgrade. With no `--version` it upgrades to the latest release; `--version` picks a release or `main`, exactly as for a fresh install:
+To install from a clone of this repository, run the admin tool from its root:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/intent-driven-ai/garura/main/installer/install.sh | bash
+python3 core/components/plays/install-garura/scripts/install.py --target /path/to/your-project
 ```
 
-The installer prints the version you had and the version you now have, and records the new one in `.garura/core/garura-version`.
+`uninstall-garura` removes exactly what an install placed.
 
-**What gets upgraded (overwritten):**
-- `.claude/agents/` — Agent definitions
-- `.claude/skills/` — Skills and plays
-- `~/.garura/core/memory/` — Memory (standards, knowledge — machine-global)
+## Configuration
 
-**What gets preserved:**
-- `.garura/project/` — Your project artifacts
-- `.garura/core/config.yaml` — Your config (new version written as `config.yaml.new`)
-- `CLAUDE.md` — Your AI instructions (new version written as `CLAUDE.md.new`)
-- `.claude/settings.json` — Your Claude settings
+Everything a team changes is in `.garura/core/config.yaml`:
 
-Review the `.new` files and merge any changes you want to keep.
-
-### Install from Source (for Contributors)
-
-If you want to develop Garura itself:
-
-```bash
-# Clone the repository
-git clone https://github.com/intent-driven-ai/garura.git
-cd garura
-
-# Deploy components into a target project via the install-garura play
-claude "/install-garura --target /path/to/your-project"
-```
-
-## Repository Structure
-
-```
-garura/
-├── installer/
-│   └── install.sh             # Curl-based installer script
-├── core/
-│   ├── components/            # Source of truth (agents, skills, plays, memory)
-│   │   ├── agents/            # Agent definitions
-│   │   │   ├── code-builder.md
-│   │   │   ├── project-orchestrator.md
-│   │   │   ├── repo-orchestrator.md
-│   │   │   └── tech-designer.md
-│   │   ├── skills/            # Skills (self-contained capabilities)
-│   │   │   ├── assess-changes/
-│   │   │   ├── assess-pr/
-│   │   │   ├── commit-files/
-│   │   │   ├── track-issue/
-│   │   │   ├── cut-branch/
-│   │   │   └── open-pr/
-│   │   ├── plays/           # Plays (compiled workflows)
-│   │   │   ├── commit-work/
-│   │   │   ├── build-play/
-│   │   │   ├── review-work/
-│   │   │   └── start-work/
-│   │   └── memory/            # Long-Term Memory (LTM)
-│   │       ├── knowledge/     # Searchable reference material (KB)
-│   │       ├── standards/     # Rules, schemas, formats, templates
-│   │       └── tools/         # Shared tooling
-│   ├── grounding/             # Canonical glossary and concepts
-│   └── config.yaml            # Configuration source (tracked; installed as .garura/core/config.yaml)
-├── .garura/                   # the installed copy (see .garura/CLAUDE.md); not source
-├── .claude/                   # NO LONGER IN REPO (gitignored; deployed into targets via install-garura)
-├── docs/
-│   ├── adr/                   # Architecture Decision Records
-│   ├── philosophy/            # Core architecture philosophy
-│   ├── components/            # Component-level documentation
-│   └── usage/                 # Usage guides and plays
-├── CLAUDE.md                  # Project configuration
-└── README.md                  # This file
-```
+- **`human:`** one switch per command. `on` means the command waits for the person's explicit
+  yes at its stop; `off` means it records that the stop was skipped and goes on. By default the
+  person confirms the product model, the UX, the technical design, the task list, the merge and
+  the lessons; building, fixing, reviewing and validating run without a stop. "Sounds good" or
+  "whatever you think" is never taken as a yes.
+- **`models:`** which model does which job: `writer` for the specify, design and shape commands,
+  `test-writer` and `builder` for the two agents that build (never the same model), and
+  `reviewer` for every reviewer and auditor.
+- **`build-work.tries`** and **`fix-work.tries`:** how many rounds the builder gets before a
+  failing task goes back to the person (3 by default).
+- **`merge-work.style`:** `squash`, `merge` or `rebase`.
+- **`platform:`** and **`trackers:`** say whether work lives on GitHub or GitLab.
 
 ## Documentation
 
-### Architecture
-- **Philosophy**: [`docs/philosophy/architecture.md`](docs/philosophy/architecture.md)
-- **ADRs**: [`docs/adr/`](docs/adr/)
-
-### Components
-- **Plays**: [`docs/components/plays.md`](docs/components/plays.md)
-- **Loops**: [`docs/components/loops.md`](docs/components/loops.md)
-- **Agents**: [`docs/components/agents.md`](docs/components/agents.md)
-- **Skills**: [`docs/components/skills.md`](docs/components/skills.md)
-- **Memory**: [`docs/components/memory.md`](docs/components/memory.md)
+- [Usage guide](docs/usage/README.md): the 11 commands, with one example run.
+- [Commands](docs/components/commands.md), [skills](docs/components/skills.md),
+  [agents](docs/components/agents.md) and [context](docs/components/context.md).
+- [The command standard](docs/standards/command-standard.md): how a command is built and checked.
+- [The harness standard](docs/standards/harness-standard.md): the principles behind it.
+- [Glossary](core/grounding/glossary.md).
+- [Decision records](docs/adr/_index.md). ADR 072 to ADR 077 record the move to 11 commands.
+- [Philosophy](docs/philosophy/): intent, IDD and IDSD.
 
 ## Contributing
 
-We welcome contributions to Garura! Whether you're fixing bugs, improving documentation, or proposing new features, please submit pull requests to the main branch.
+Read [CLAUDE.md](CLAUDE.md) (or [AGENTS.md](AGENTS.md) for other coding agents) first: it says
+where each part lives, how to change a command and how to run every test. Each change has one
+issue, one branch and one pull request.
 
-### Guidelines for Contributors
+## Third-party work
 
-1. Follow the existing code style and patterns
-2. Create feature branches with descriptive names
-3. Include tests for new feature
-4. Submit your pull request with a clear description of changes
+Much of the engineering practice in the commands, skills, agents and context is adapted from
+Addy Osmani's [agent-skills](https://github.com/addyosmani/agent-skills) (commit `57d90c8`), under
+the MIT licence. Each adapted file names its source on its first line.
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists every adapted file and holds the licence
+text.
 
+## Licence
 
-## Maintainers
-
-- **Kapil Viren Ahuja** - Primary maintainer
-
-## License
-
-MIT License
-
-Copyright (c) 2026 Garura Contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Garura is licensed under the GNU General Public License, version 3. See [LICENSE](LICENSE).
 
 ## Support
 
-For issues and questions, please visit: https://github.com/intent-driven-ai/garura/issues
+Report a problem or ask a question at https://github.com/intent-driven-ai/garura/issues.

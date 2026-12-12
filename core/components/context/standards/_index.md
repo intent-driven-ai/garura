@@ -10,7 +10,7 @@ rules, what is the shape, what is the output template?"**
 |------|---------|-----|
 | `rules/` | One file per rule: naming, asking a person, decision traces, who sees what, the feature page, engineering practice (test first, increments, task sizing, the quality floor), and the operational rules for commits, git, pull requests and self-review. | `rules/_index.md` |
 | `schemas/` | YAML schemas that fix the shape of a machine-read file: the PR findings, and the step libraries of the hidden eval. | `schemas/_index.md` |
-| `templates/` | Output shapes for files people read: ADRs, GitHub issues, commit messages, pull request bodies, the hidden eval file. | `templates/_index.md` |
+| `templates/` | Output shapes for files people read: ADRs, commit messages, the hidden eval file. | `templates/_index.md` |
 
 ## Layout principle
 
@@ -38,4 +38,3 @@ is a Garura design document, not context, and is not installed.
 ## Related
 
 - `knowledge/` — what is true and what has worked (learnings and practice), not what is allowed.
-- `tools/` — how each code host's commands map to the platform adapter's verbs.

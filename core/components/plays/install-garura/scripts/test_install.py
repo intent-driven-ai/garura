@@ -162,7 +162,7 @@ class WritesTheProjectInstructions(Installed):
         with open(self.path("CLAUDE.md"), encoding="utf-8") as fh:
             text = fh.read()
         self.assertTrue(text.startswith("# CLAUDE.md — shop"))
-        self.assertIn("Agent-first", text)
+        self.assertIn("Ask once, and wait for a plain yes", text)
         for dev_only in ("Garura is an agentic framework", "core/components/", "fix-play", "Work Tracking"):
             self.assertNotIn(dev_only, text)
 

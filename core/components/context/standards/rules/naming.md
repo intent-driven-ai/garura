@@ -52,7 +52,7 @@ verbs under its `play` key.
 `check`, `judge`, `assess`, `find`, `link`, `enrich`, `propose`, `research`, `rank`, `recommend`,
 `collect`, `walk`, `deploy`, `track`, `remove`, and the git verbs `commit`, `open`, `merge`, `cut`).
 A verb that already says where its input comes from is not repeated: `find-model-gaps`, not
-`find-model-gaps-in-model`. One named exception: `platform-adapter`, the tool every script calls.
+`find-model-gaps-in-model`.
 
 **Agents** — `<domain>-<role>`, ending in a role noun (`code-reviewer`, `test-engineer`; ADR 004).
 

@@ -1,310 +1,60 @@
 # Skills
 
-Skills are learned capabilities that agents possess — technology or methodology-specific knowledge.
-
-## Philosophy
-
-**Skills = what agents LEARN**
-
-Skills represent the "how" of execution. They are technology or methodology-specific knowledge that agents apply to accomplish tasks.
-
-### Core Principles
-
-| Principle | Description |
-|-----------|-------------|
-| **Learned** | Technology/methodology specific knowledge |
-| **Stable** | Don't change frequently over time |
-| **Reusable** | Used by multiple agents and plays |
-| **Internal** | Not directly invocable by humans; plays run them |
-| **Context-sharing** | Share the agent's context (never forked) |
-
-## Two Categories
-
-Garura has two categories of components that deploy as Claude Code skills:
-
-| Category | What It Is | Invocability | Purpose |
-|----------|-----------|--------------|---------|
-| **Skills** | Learned capabilities (how to do it) | Model only (via agents) | Execute with expertise |
-| **Plays** | Workflows (what to do and in what order) | Human OR Model | Orchestrate workflow |
-
-Both deploy to `.claude/skills/` but serve fundamentally different roles. This document covers **Skills** and **Plays**. See [Plays](./plays.md) for full play documentation.
-
-## Available Skills
-
-Roughly 100 skills are authored in `core/components/skills/`, each with `user-invocable: false`. A person never starts a skill; plays run them (the linter fails a skill with `user-invocable: true`, #778). The roster, grouped by family — see each skill's `SKILL.md` frontmatter for its full description and model:
-
-| Family | Skills |
-|--------|--------|
-| **Repository / project operations** | `assess-changes`, `assess-pr`, `commit-files`, `cut-branch`, `open-pr`, `merge-pr`, `platform-adapter`, `track-issue`, `find-matching-issues`, `author-plan-file`, `remove-plan` |
-| **ProductOS model & KB** | `author-decision`, `author-business-intent`, `author-intent-page`, `remove-model-part`, `author-domains`, `author-product-ontology`, `enrich-capability-ice`, `find-model-gaps`, `link-model-gaps`, `author-quality-lens`, `author-ux-lens`, `author-agentic-lens`, `author-architecture-lens`, `author-marketing-lens`, `author-run-lens`, `author-measure-lens`, `author-acceptance-scenarios`, `find-work-placement`, `find-architecture-learnings`, `propose-kb-node`, `walk-prototype`, `find-answers-in-sources`, `author-knowledge-page`, `propose-answers`, `author-knowledge-brief`, `judge-loop-result` |
-| **Specification / design drafting** | `author-technical-approach`, `author-lld`, `author-implementation-plan`, `draft-epic-expectation`, `author-verification-scenarios`, `author-build-plan`, `author-play-ice` |
-| **Defect resolution** | `author-defect-analysis` (the stale `author-rca` and `author-fix-design` remain) |
-| **Architecture & quality derivation** | `derive-quality-profile-from-epics`, `enrich-quality-profile` |
-| **Product capability planning & research** | `generate-intent-epics`, `validate-intent-epics`, `research-domain-context` |
-| **Testing & verification** | `author-baseline-tests`, `author-steelman-evals`, `author-encrypted-evals`, `author-validation-checks`, `judge-validation-results`, `check-quality`, `check-pr-quality` |
-| **Environments / delivery** | `deploy-local-environment`, `deploy-cloud-environment` |
-| **Framework & knowledge** | `author-learnings` |
-
-For the complete play roster, see [Plays Component Guide](./plays.md).
-
-## Skill Properties
-
-### Model-Invocable Only
-
-Skills are **never invoked directly by humans**. The invocation chain is:
-
-```
-Human → Play → Agent → Skill
-```
-
-This ensures:
-- Proper context is built
-- Standards are applied
-- Decisions are made by the agent
-
-### LTM Template Pattern
-
-Skills read templates from LTM (via paths passed by agents), not from local `templates/` directories. This is the pattern established by ADR 009.
-
-When a skill needs an organizational template (e.g., an epic schema, a brief HTML template), the agent:
-1. Searches `~/.garura/core/memory/` for the relevant template or schema
-2. Passes the discovered LTM path to the skill as an input parameter
-
-The skill reads from the provided path. It does NOT search LTM itself. This separation keeps organizational knowledge mutable by adopters while skill logic stays stable.
-
-### Silent Validation
-
-Skills validate their inputs and outputs internally. They do NOT output validation results, checklists, or summaries to their caller.
-
-Validation happens in two layers:
-
-1. **Schema validation** — the skill validates its output against its domain schema (e.g., `epic-schema.md` for epics). Required fields, types, and structural constraints are checked.
-2. **Intent failure condition validation** — if `intent_path` is available in the skill's input, the skill also validates against the failure conditions defined in `intent.yaml`. These are the "what must NOT be true" conditions from the play's intent.
-
-If either validation fails, the skill attempts self-correction before returning failure. Only after correction attempts fail does the skill return a structured failure contract. This keeps the caller's retry logic clean — a structured failure means the skill exhausted its self-correction options.
-
-Agents validate outcomes against intent.yaml failure conditions after the skill completes — also silently. Validation summaries belong in the `notes` field of the JSON contract (1 sentence), not in prose responses.
-
-### Output Contract Pattern
-
-Skills return a YAML output contract with artifact paths. Full data is written to STM files — not returned in the contract itself.
-
-```yaml
-# Example skill output contract
-scoped_epics:
-  epics_path: ".garura/project/product/chronos/epics.yaml"
-  slug: "chronos"
-  epic_count: 5
-```
-
-The calling agent extracts the artifact path from this contract and updates the JSON contract's `stm` paths. The agent does NOT forward the skill's YAML output as its own response.
-
-Each skill defines a different output contract structure. Key skills and their output shapes:
-
-| Skill | Output Key | Key Fields |
-|-------|-----------|------------|
-| `author-technical-approach` | `technical_approach` | `technical_approach_path`, `decisions_count` |
-| `author-lld` | `tech` | `tech_path`, `components_count` |
-| `author-verification-scenarios` | `scenarios` | `scenarios_path`, `scenario_count`, `coverage.total_scenarios` |
-| `author-implementation-plan` | `plan` | `plan_path`, `execution_order_count` |
-
-Full output specifications are in each skill's `SKILL.md`. Skills write detailed data to STM files — the output contract carries only paths and summary metadata.
-
-### Context Sharing
-
-Skills share the agent's context because:
-1. **Continuity** — Skills need context built by the agent
-2. **Efficiency** — No redundant context building
-3. **Coherence** — Skills work together toward the agent's goal
-
-### Never Forked
-
-Forking a skill would:
-- Create a 1:1 limit (one skill per agent)
-- Lose shared context
-- Break the coherence principle
-
-## Skill Categories
-
-### By Purpose
-
-| Category | Pattern | What It Does |
-|----------|---------|--------------|
-| **Operations** | `{action}-{object}` | Execute repository and project operations |
-| **Analysis** | `analyze-{object}`, `assess-{object}` | Analyze and assess for structured output |
-| **Product** | `{action}-product-{object}`, `{action}-{product-artifact}` | Product strategy and vision artifacts |
-| **Strategy** | `{action}-roadmap-{object}`, `generate-{object}` | Roadmap and engineering planning artifacts |
-
-## Naming Convention
-
-Skills are named `<verb>-<object>`, with the verb from the skill verbs — each with one meaning:
-`author`, `infer`, `derive`, `scan`, `check`, `judge`, `assess`, `find`, `link`, `enrich`, `propose`,
-`research`, `rank`, `recommend`, `collect`, `walk`, `deploy`, `track`, `remove`, and the git verbs `commit`,
-`open`, `merge`, `cut`. Examples: `author-slice`, `check-quality`, `find-model-gaps`.
-No name is, or starts with, a Claude Code or Codex built-in command.
-
-The full rules: `core/components/memory/standards/rules/naming.md` and the harness standard
-(`docs/standards/harness-standard.md`, ADR 046). The component linter enforces them.
-
-## Skill Invocation
-
-```
-Agent: {domain}-{role}
-    |
-    ├── Reads config.yaml + LTM selectively (passes LTM paths to skills)
-    |
-    ├── Decides which skills to apply
-    |
-    └── Invokes skills with shared context + LTM paths + STM paths
-              |
-              ├── Skill A: reads from paths, writes artifact to STM, returns output contract
-              |
-              └── Skill B: reads from paths, writes artifact to STM, returns output contract
-    |
-    └── Extracts artifact paths from output contracts, updates JSON contract
-```
-
-### Agent Autonomy
-
-Agents have **full autonomy** in skill selection:
-- Agent decides which skills to invoke
-- Agent decides the order of invocation
-- Agent decides when to stop
-
-## Skill Definition Structure
-
-Skills are self-contained directories following Claude Code's skill format.
-
-### Directory Structure
-
-```
-core/components/skills/{skill-name}/
-├── SKILL.md              # Skill definition
-├── reference/            # Skill-specific reference files (optional)
-│   └── {domain-ref}.md
-└── templates/            # Output format templates (optional — see LTM Template Pattern)
-    └── {output}.md
-```
-
-### SKILL.md Frontmatter
-
-Frontmatter contains only fields that Claude Code and tooling systems consume:
-
-```yaml
----
-name: {skill-name}
-description: {what this skill does}
-user-invocable: false
-model: {haiku|sonnet|opus}
-allowed-tools: {Tool1, Tool2}
----
-```
-
-| Field | Description |
-|-------|-------------|
-| `name` | Skill identifier, matches directory name |
-| `description` | Short summary for CLI/tooling discovery |
-| `user-invocable` | `false` for every skill; `true` only for plays |
-| `model` | Model to use (see Model Selection below) |
-| `allowed-tools` | Comma-separated list of tools the skill may use |
-
-### SKILL.md Body Structure
-
-```markdown
-# {skill-name}
-
-{One-line description of what the skill does.}
-
-## Purpose
-
-{What this skill does and its boundaries. What it DOES vs what it does NOT do.}
-
-## Input
-
-{What the skill receives from the calling agent.}
-
-## Process
-
-{Step-by-step execution — the skill's core logic.}
-{References to local files or LTM paths passed by the agent.}
-
-## Output
-
-{Structured output contract — artifact paths, not full data.}
-
-## Reference
-
-{Optional — load directives for reference files.}
-
-## Constraints
-
-{NEVER/ALWAYS rules that bound the skill's behavior.}
-
-## Version
-
-| Field | Value |
-|-------|-------|
-| Version | {semver} |
-| Category | {analysis|operations|coding|testing|patterns|quality|strategy|design} |
-```
-
-### Model Selection
-
-| Model | When To Use | Examples |
-|-------|-------------|----------|
-| `haiku` | Execution-only skills — no analysis, no decision-making, fast operations | `commit-files`, `cut-branch` |
-| `sonnet` | Analysis skills — reasoning, categorization, pattern matching, complex logic | `assess-changes`, `assess-pr`, `track-issue`, `author-technical-approach` |
-| `opus` | Judgment-heavy authoring — generative model work where quality dominates cost | `author-business-intent`, `author-build-plan` |
-
-**Rule of thumb:** If the skill just runs commands and formats output, use `haiku`. If the skill needs to read, reason, and categorize, use `sonnet`. If it authors judgment-heavy artifacts, use `opus`.
-
-## Skill References
-
-Skills reference two types of knowledge (see [ADR 009](../adr/009-skill-ltm-organizational-knowledge.md)):
-
-### Skill-Local References
-
-Skill-specific knowledge that is NOT organizational — detection patterns, tool-specific API references, evaluation logic. These live in the skill's `reference/` directory.
-
-```markdown
-Load patterns from: `reference/risks.md`
-```
-
-### LTM References (Organizational Knowledge)
-
-Organizational standards that adopters customize — commit categories, issue templates, quality gates, epic schemas. These live in LTM and are referenced by well-known paths. The agent discovers the path and passes it to the skill as an input parameter.
-
-```markdown
-Skill loads from its own bundled reference (e.g., `skills/{skill-name}/reference/{ref-file}.md`)
-(Schemas tightly coupled to one skill belong with that skill, not in shared LTM.)
-```
-
-| Knowledge Type | Location | Mutable By Adopter |
-|---------------|----------|-------------------|
-| Skill behavior (process, constraints) | Skill-local (embedded) | No — edit skill source |
-| Skill-specific references (risk patterns) | `reference/` directory | No — edit skill source |
-| Organizational standards (categories, schemas) | LTM (`~/.garura/core/memory/`) | Yes — edit LTM |
-| Output format templates | `templates/` directory or LTM | Depends on template type |
-
-## Skill Location
-
-Skill definitions are stored in:
-
-```
-core/components/skills/
-```
-
-Play definitions are stored in:
-
-```
-core/components/plays/
-```
-
-## Related Documentation
-
-- [ADR 005: Skills as Capabilities](../adr/005-skills-as-capabilities.md)
-- [ADR 046: One naming standard for every harness part](../adr/046-one-naming-standard-for-every-harness-part.md)
-- [ADR 007: Skill-Local References](../adr/SUPERSEDED-007-skill-local-references.md) — Partially superseded by ADR 009
-- [ADR 009: Skill LTM Organizational Knowledge](../adr/009-skill-ltm-organizational-knowledge.md)
-- [Agents Component Guide](./agents.md)
-- [Plays Component Guide](./plays.md)
+A skill holds the practice for one piece of work, such as writing failing tests, cutting tasks or
+writing an ADR. A person never types a skill (`user-invocable: false`); a command or an agent uses
+it. A skill never asks the person anything: it hands its open questions back to the command, and
+the command asks (command standard, "What a command is").
+
+Each skill lives in `core/components/skills/<verb>-<object>/`: its `SKILL.md` (at most 250 lines)
+and, when it has mechanical work, `scripts/` with a test for each script. A skill reads Garura's
+rules and practice through the context tool, never by a file's path. A skill adapted from Addy
+Osmani's agent-skills starts with its `Adapted from ...` line and is listed in
+`THIRD_PARTY_NOTICES.md`.
+
+## Writing skills
+
+| Skill | What it writes | Used by |
+|-------|----------------|---------|
+| `author-product-spec` | The product model under `product/`: sources, business intents, domains, capabilities with Actions tables, feature pages with Intent, Context and Expectation, `DATA.md`, assumptions, questions and `_index.yaml`, every rule traced or labelled | `specify-product` |
+| `propose-intent-options` | For a raw idea: a "How might we" statement and 5 to 8 variations, then 2 or 3 directions, then a one-pager | `specify-product` (refine mode) |
+| `author-ux-design` | The flows, each screen's four states, the design-system page and the accessibility floor; or the one page that says there is no screen | `design-ux` |
+| `author-tech-design` | `design/DESIGN.md`: stack with sources, structure, storage, one interface per action, error codes, retries, tests and risks | `design-tech` |
+| `author-quality-floor` | `CONSTRAINTS.md`, after detecting what the repository already has | `design-tech` |
+| `author-decision` | One ADR from the ADR template, always as proposed; its `scripts/adr.py` numbers, lints, accepts, adds forward pointers and rebuilds the index | `design-tech`, `learn-work` |
+| `author-task-plan` | `tasks/plan.md` and `tasks/todo.md`: small vertical tasks, riskiest first, checkpoints, every criterion covered | `shape-work` |
+| `author-hidden-eval` | One hidden eval file per planned feature, each step a sentence of the step library | `shape-work` |
+| `author-failing-tests` | The tests for one task (task mode) or for one defect (defect mode), each seen to fail for the right reason | `test-engineer`, for `build-work` and `fix-work` |
+| `author-code` | The code for one task (build mode), a simplification that changes no behaviour (tidy mode), or the smallest fix (fix mode) | `code-builder`, for `build-work` and `fix-work` |
+| `author-defect-analysis` | The root cause of a defect: reproduced, located, reduced and traced, with the feature and criterion it breaks and the files a fix may change, in two parts for two readers | `fix-work` |
+| `author-lessons` | The lessons of merged work, each "When X, do Y, because Z" with its evidence, sorted into context, an ADR or the changelog | `learn-work` |
+
+## Review skills
+
+| Skill | What it does | Used by |
+|-------|--------------|---------|
+| `assess-pr` | The author's self-review checklist for the pull request body; it informs people and never decides the verdict | `review-work` |
+| `check-pr-quality` | A script scan of the diff against the PR severity taxonomy; a keyword in prose is never a code defect | `review-work` |
+
+## Git and tracker skills
+
+| Skill | What it does | Used by |
+|-------|--------------|---------|
+| `commit-files` | Stages exactly the files of each group the command decided and makes one conventional commit per group; never `git add -A`, never pushes | `build-work`, `fix-work`, `review-work`, `validate-work`, `learn-work` |
+| `cut-branch` | Cuts one branch for an issue, optionally in its own worktree; never force-pushes or moves an existing branch | `shape-work`, `fix-work` |
+| `open-pr` | Pushes the branch and opens its one pull request, or updates the open one | `review-work` |
+| `merge-pr` | Merges a pull request its caller already found ready, recovers from a host error, and cleans up the branch | available to commands; `merge-work` does the same through its own script |
+| `track-issue` | Reads, finds, creates, comments on, edits or closes one issue, in one shape on GitHub and GitLab | available to commands; most call the shared tracker client directly |
+| `platform-adapter` | The map from each code-host verb to its `gh` or `glab` command, and how to run a verb through the shared tracker client | a lookup for scripts and commands |
+
+## Shared file
+
+`skills/_shared/asking-a-person.md` is the rule for how a command shows a question to a person: an
+opening of two or three sentences, then each question with a proposed answer and what it rests on.
+The install lays it at `.claude/skills/_shared/asking-a-person.md`. It is not context.
+
+## Adding or changing a skill
+
+1. Name it `<verb>-<object>` with a skill verb (`naming.md`).
+2. Keep it to the practice; the order of steps and the questions to the person belong in the
+   command.
+3. Give each script a test, and run the linter from the repository root.

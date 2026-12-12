@@ -58,7 +58,7 @@ skill:
     merge: Git — merge a pull request.
     cut: Git — cut a branch.
     remove: Take a part out of the model, and repoint what named it.
-  exceptions: [platform-adapter]
+  exceptions: []
 agent:
   roles: [keeper, reviewer, builder, operator, crafter, engineer, steward, resolver, checker, analyst, orchestrator, reader, auditor, scriber, architect, designer, manager, runner]
 # Built-in commands of Claude Code and Codex (read 2026-10-22 from https://code.claude.com/docs/en/commands.md

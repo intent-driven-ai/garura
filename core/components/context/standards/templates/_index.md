@@ -9,9 +9,7 @@ when they need to know: **"What does the output look like?"**
 | Path | Description | Consumers |
 |------|-------------|-----------|
 | `adr.md` | The one decision-record template: its core fields, the Markdown shape for `docs/adr/`, and the rules (an accepted ADR is never edited; forward pointers both ways; an ADR never changes a person's business intent) | `design-tech`, `author-decision` and its `adr.py lint` |
-| `github-issue.md` | The GitHub issue body and how its fields are filled | `track-issue`, `shape-work` |
 | `commit-message.md` | `<type>(<scope>): <subject>`, the field rules, with the quality rules in `rules/commits.md` | `commit-files`, `build-work`, `fix-work` |
-| `pr-body.md` | The pull request body: summary, quality checklist, verification evidence, eval results when there are any | `open-pr`, `assess-pr`, `review-work` |
 | `eval-feature.feature.md` | One hidden eval file per feature: Markdown with Gherkin, a tag per scenario naming the acceptance criterion or "Must never" line it covers, steps from the step library, Names, Untestable and Lines covered; rules in `rules/eval-format.md` | the command that writes the hidden eval, `validate-work` |
 
 ## Scope notes

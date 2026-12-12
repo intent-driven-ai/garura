@@ -43,12 +43,10 @@ dir = tmp('ip-exc-');
 for (const part of ['install-garura', 'uninstall-garura']) {
   write(dir, `plays/${part}/SKILL.md`, 'Edit `core/components/commands/` and run `core/tools/lint-components`.\n');
 }
-write(dir, 'skills/assess-pr/SKILL.md', 'clean\n');
-write(dir, 'skills/assess-pr/reference/quality-rules.md', '**Triggers:** `core/components/**` changed\n');
 write(dir, 'commands/build-work/SKILL.md', 'clean\n');
 write(dir, 'commands/build-work/scripts/x.py', '"core/tools/naming"\n');
 write(dir, 'plays/build-play/SKILL.md', 'Edit `core/components/`.\n');
-t('the two admin tools and the repo-layout file pass; a command, and any other play, that name the source fail',
+t('the two admin tools pass; a command, and any other play, that name the source fail',
   lines(dir, 'source'), ['commands/build-work/scripts/x.py:1', 'plays/build-play/SKILL.md:1']);
 
 // --- installed layout ------------------------------------------------------

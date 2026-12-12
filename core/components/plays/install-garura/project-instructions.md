@@ -4,12 +4,11 @@ This project uses Garura commands. These rules tell Claude Code how to run them 
 
 ## How commands run
 
-A command is a slash command (`/<command>`). It is a written procedure with its own intent
-(what it must do, what it must never do, and how to check it). Claude Code reads it, follows it
-step by step, hands domain work to agents through the Task tool, and the agents use skills to
-do the work. A command keeps the plan and the task list of the change in `tasks/plan.md` and
-`tasks/todo.md`, and its notes under the issue it works on, in the project's short-term
-context (`stm.base-path` in `.garura/core/config.yaml`).
+A command is a slash command (`/<command>`). It is a short written procedure with its own
+intent (what it must do, what it must never do, and the scenarios that check it). Claude Code
+reads it and follows it step by step. A command keeps the plan and the task list of the change in
+`tasks/plan.md` and `tasks/todo.md`, and its status and run records under the issue it works on
+(`issues.base-path` in `.garura/core/config.yaml`).
 
 The 11 commands, one for each step of getting work to done:
 
@@ -27,12 +26,14 @@ The 11 commands, one for each step of getting work to done:
 
 Rules for every command:
 
-- **Agent-first.** Hand domain work to the agent the command names. Do not do it with tools
-  directly when an agent covers it.
-- **Agents gather context; skills do the work.** An agent puts the context a skill needs on
-  disk, and the skill produces the result.
-- **Explicit approvals.** At a checkpoint, never use `AskUserQuestion`. Show a short summary
-  and wait for the person's typed reply.
+- **The command orchestrates; skills hold the practice.** Follow the command's steps in order.
+  When a step names a skill, use that skill for the work.
+- **Sub-agents only where something must stay unseen.** When a step names an agent (the test
+  writer, the builder, a reviewer), pass it exactly what the step lists and nothing on the
+  agent's "Never receives" list.
+- **Ask once, and wait for a plain yes.** Gather the questions, ask them together with a proposed
+  answer each, and wait for the person's typed reply. "Sounds good" is not a yes. Each stop can be
+  turned off in `human:` in `.garura/core/config.yaml`.
 
 ## Context
 

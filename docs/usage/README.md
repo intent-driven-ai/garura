@@ -1,15 +1,187 @@
-# Usage
+# Using Garura
 
-Concrete implementations and examples for Garura components.
+This guide walks one piece of work through the 11 commands, from a product owner's brief to merged,
+checked and accepted code. What each command reads and writes in detail is in
+[commands](../components/commands.md).
 
-## Structure
+The example is the clinic brief used in Garura's own tests
+([`docs/evals/bakeoff/briefs/clinic/`](../evals/bakeoff/briefs/clinic/)): a small physiotherapy
+clinic wants patients to book, move and cancel their own appointments online, with reminders, so
+that fewer patients miss their visit. The outputs shown below are shortened and illustrative; a real
+run's words will differ.
+
+## Before you start
+
+Install Garura into the project (see the [README](../../README.md#install)) and open
+`.garura/core/config.yaml`. The defaults are a good start: the person confirms the product model,
+the UX, the technical design, the task list, the merge and the lessons, and every other step runs
+without stopping. Turn a stop `on` or `off` under `human:`.
+
+At any point, `/view-work` tells you where the work stands and which command comes next.
+
+## 1. Say what you want: `/specify-product`
+
+The product owner pastes the brief:
 
 ```
-usage/
-├── plays/      # Play implementation examples
-├── agents/       # Agent implementation examples
-├── skills/       # Skill implementation examples
-└── memory/       # Memory implementation examples
+/specify-product We run a small physiotherapy clinic ... (the whole brief)
 ```
 
-Component philosophy and principles are in [docs/components/](/docs/components/).
+The brief names the users, the need and a measure ("no-shows fall below one in twelve within three
+months"), so the command writes the model straight away. It keeps the brief byte for byte under
+`product/sources/`, and writes:
+
+- business intents, for example "Patients book and manage their own visits" with its proof (fewer
+  than one no-show in twelve within three months);
+- capabilities with an Actions table, for example *Cancel a visit*: who (the patient), what they
+  give, what they get back, and when it is refused with the exact message;
+- one feature page per thing a person does, each with its Intent, Context and Expectation, and
+  "Must never" lines such as "a patient cancels someone else's visit";
+- `DATA.md`: the things the product keeps (patients, physiotherapists, working hours, visits) and
+  their states.
+
+Every number cites its line of the brief, such as `(brief.md:14-15)` for the 24-hour free
+cancellation; anything the brief does not say carries an assumption tag. Nothing names a
+technology. A fresh-eyes reviewer compares the model with the brief, and then the command shows one
+brief with every open question at once, each with a proposed answer:
+
+```
+Q2  How does a patient prove who they are without a password?
+    Proposed: a one-time code sent to the phone number they booked with.
+    Rests on: brief.md:22 ("must not make patients create a password"); assumption A3.
+```
+
+The product owner answers and says "yes". Only then do the pages move to `confirmed`.
+
+**A change of mind.** Later the clinic sends `change.md`: a waitlist, and no late-cancellation
+fee after all; three late cancellations block online booking instead. Run `/specify-product` again
+with it. The command applies the decision everywhere: the fee feature shrinks to a short stub that
+names what replaced it, and every page that still mentioned the fee is rewritten.
+
+## 2. Design the screens: `/design-ux`
+
+```
+/design-ux
+```
+
+It writes one flow page per journey (book a visit, move it, cancel it, the front desk's day view),
+each screen with its empty, loading, error and success states. Every refusal message from the
+feature pages appears word for word in an error state. Each flow states its accessibility floor
+(keyboard path, focus order, labels, contrast, motion). It never changes `product/`; where the
+model is silent it writes a question instead.
+
+## 3. Decide how to build it: `/design-tech`
+
+```
+/design-tech
+```
+
+It reads what the repository already uses and follows it. It writes `design/DESIGN.md` (the stack
+with a documentation link for each choice, storage for every thing in `DATA.md`, one interface for
+each action, one error code for each refusal, and how a repeated booking request is recognised),
+the quality bar in `CONSTRAINTS.md` (for example, the test command, coverage and the page-speed
+budget, each with the tool that checks it), and a proposed ADR for each choice that is hard to undo,
+such as how a patient signs in. The person approves, and the ADRs they accept are marked accepted.
+
+## 4. Plan the work: `/shape-work`
+
+```
+/shape-work patient self-booking
+```
+
+It finds the issue for the work or opens one, say `#42`, cuts `feature/42-patient-self-booking`,
+and writes `tasks/plan.md` and `tasks/todo.md`:
+
+```
+- [ ] Task 1: Set up the test runner and the linter from CONSTRAINTS.md
+- [ ] Task 2: A patient books a first visit of 45 minutes
+- [ ] Task 3: A patient cancels a visit up to 24 hours before
+- [ ] Checkpoint: booking and cancelling work end to end
+...
+```
+
+Every acceptance criterion and "Must never" line of the planned features is covered by a task. It
+also writes a hidden eval for each feature into the issue's folder, where no builder reads it. The
+tech lead approves the list.
+
+## 5. Build it: `/build-work`
+
+```
+/build-work          # the next open task
+/build-work auto     # every open task, after one approval
+```
+
+For each task, a test writer writes the tests from the feature pages and proves each one fails.
+A builder, who never sees those tests, writes the code; a script runs the project's tests and tells
+the builder in plain words which criteria still fail. A floor guard stops the task if anything
+skips a test, adds a suppression comment, leaves a stub, lowers a threshold or adds an exception.
+Each task ends in its own commit with its tick in `tasks/todo.md`. A task that still fails after
+three rounds, or that touches something risky, stops and asks.
+
+## 6. Review it: `/review-work`
+
+```
+/review-work
+```
+
+It checks every task is ticked, pushes the branch and opens the pull request with `Closes #42`.
+A code reviewer, a security auditor and a coverage reviewer read the change at once, each without
+seeing the others. The verdict follows a rule: any Critical or Required finding, a floor-guard hit
+or an uncovered criterion means changes are requested. It is posted once on the pull request, worst
+problem first. Fix what it found and run `/review-work` again.
+
+## 7. Land it: `/merge-work`
+
+```
+/merge-work
+```
+
+It checks the pull request is approved, its checks pass and nothing conflicts, shows what will land
+and the command that would roll it back, and waits for your "yes". Then it merges, pulls `main`,
+deletes the branch and makes sure the issue is closed.
+
+## 8. Check it from outside: `/validate-work`
+
+```
+/validate-work #42
+```
+
+A script runs the hidden eval, step by step, with no agent and no score; it passes only when every
+scenario passes. Auditors check performance, accessibility and security against `CONSTRAINTS.md`.
+The verdict is posted on the pull request or the issue. A failing scenario names its criterion, for
+example `fn-cancel-visit/never-1`, and points to `/fix-work`.
+
+## Any time: `/fix-work`
+
+```
+/fix-work A patient could cancel another patient's visit by changing the link
+```
+
+It files a Bug issue when none exists, cuts `fix/<n>-<slug>`, finds the root cause, has the test
+writer prove the defect with a test that fails today, has the builder make the smallest fix, and
+commits the test with the fix. A report the model does not cover (say, "patients want to pay
+online") is a new need and goes back to `/specify-product`.
+
+## 9. Learn from it: `/learn-work`
+
+```
+/learn-work #42 --uat "Signed off. I booked, moved and cancelled visits as a patient and as the front desk."
+```
+
+It collects what happened (review findings, fixes, what the builder noticed but did not touch) and
+drafts each lesson as a rule, such as "When a refusal has no quoted message in the feature page,
+propose one in design-ux, because the builder will otherwise invent it". You approve which lessons
+become context updates, which become ADRs, and which changelog lines are added. With `--uat`, it
+records the product owner's sign-off on the issue, with what they checked and the QA verdict.
+
+## Where things are
+
+| What | Where |
+|------|-------|
+| The product model | `product/` |
+| The UX and the technical design | `design/ux/`, `design/DESIGN.md` |
+| The quality bar | `CONSTRAINTS.md` |
+| Decision records | `docs/adr/` |
+| The plan of the change | `tasks/plan.md`, `tasks/todo.md` |
+| Each run's record, the questions, the hidden eval | `.garura/project/issues/<n>/` |
+| Your settings | `.garura/core/config.yaml` |

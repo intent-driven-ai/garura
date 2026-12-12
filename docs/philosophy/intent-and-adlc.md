@@ -1,5 +1,10 @@
 # Intent and ADLC — the spine
 
+> **Note (2026-12-12):** the Garura machinery this page describes (plays, loops, drives, the
+> compiler, slices, plans and the product-model spine) was replaced by 11 hand-written commands
+> (ADR 072, ADR 073, ADR 074). The ideas about intent still hold; for what Garura runs today,
+> read [commands](../components/commands.md) and [IDSD](./idsd.md).
+
 > **Status: designed, not in force.** Business intent #539. Not part of the playbook yet: no play,
 > label or state on an issue follows it until it is adopted. Captured 2026-09-09 from a working
 > session with the product owner; landed on main 2026-10-28.

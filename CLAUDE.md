@@ -1,180 +1,150 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file tells Claude Code how to work on Garura itself.
 
 ## Overview
 
-Garura is an agentic framework implementing **Intent-Driven Software Development** principles for deterministic AI-assisted development. It uses a three-layer hierarchy: **Plays** → **Agents** (domain experts) → **Skills** (learned capabilities).
+Garura is 11 commands that take software from a written need to merged, checked and accepted
+code, one command for each step of doneness (ADR 072, ADR 073). Each command is a hand-written
+skill with its own intent file and a check that holds the two together (ADR 074). Commands use
+worker skills for engineering practice, start an agent only where something must stay unseen,
+and read context only through the context tool (ADR 076). The product model they share is the
+IDSD v4 model (ADR 075). How a command is built is in `docs/standards/command-standard.md`.
 
 ## Architecture
 
 ```
-core/components/           # Source of truth (edit here)
-├── agents/                # Agent definitions
-├── skills/                # Skills (model-invocable only)
-├── plays/                 # plays
-├── loops/                 # loops: higher-order plays that run plays (ADR 029, ADR 045); built by /build-loop
-└── memory/                # LTM: standards, formats, knowledge
+core/components/           # the source: edit here
+├── commands/              # the 11 commands: SKILL.md, reference/ice.md, scripts/
+│   └── _shared/           # check_command.py, tracker.py, tasks.py, floor_guard.py
+├── skills/                # worker skills (not user-invocable); _shared/asking-a-person.md
+├── agents/                # 8 persona agents, each with a "Never receives" list
+├── context/               # Garura's engineering context: knowledge/ and standards/
+└── plays/                 # only the admin tools install-garura and uninstall-garura
 
-{target}/.claude/          # Deployment into a target project (via install-garura; Claude Code only:
-├── agents/                #   the Codex install is stopped for now, #863)
-└── skills/                # Deployed skills + plays, and the shared files in skills/_shared/
+core/tools/
+├── context/               # the context tool, its guide (GUIDE.md) and its tests
+└── lint-components/       # the component linter
 
-{target}/.garura/core/tools/  # Deployed tools (lint-components, lint-play, rebuild-eval, the memory tool)
-
-~/.garura/core/memory/     # Machine-global KB (via install-garura)
+core/config.yaml           # the settings source; installed as .garura/core/config.yaml
+core/grounding/glossary.md # what each Garura word means
+tasks/                     # plan.md and todo.md of the change on this branch
+installer/install.sh       # the public installer
 ```
 
-**Note:** `.claude/` and `.garura/core/memory/` are NO LONGER tracked in the repository. They are gitignored.
-- Components deploy into the target's `.claude/` (Claude Code) via the `install-garura` play. The Codex install (to `.agents/skills/`) is stopped for now (#863): `--tool codex` stops with a plain message and changes nothing
-- Memory deploys to the machine-global `~/.garura/core/memory/` (default; overridable via `--memory-dest`)
-
-**Data Flow:** Play → invokes agents via Task tool → agents invoke skills → skills produce artifacts to STM (`{stm_base}/{issue}/` — resolved from `stm.base-path` in `.garura/core/config.yaml`)
+The install lays commands and skills in a target's `.claude/skills/`, agents in
+`.claude/agents/`, the shared files in `.claude/skills/_shared/`, the tools in
+`.garura/core/tools/<name>/`, and the context guide in `.claude/rules/garura-context.md`.
+Garura's context goes to `~/.garura/core/context/` on the machine. None of that is tracked here.
 
 ## Behavioral Rules
 
 ### 1. Source of Truth
 
-Author all components in `core/components/`. Deployed copies under a target's `.claude/` are never edited by hand.
-After editing source, run the garura-native `install-garura` play to deploy components into a target's `.claude/` (skills + agents + plays). Deployment tooling lives in `core/components/plays/install-garura/`; the reverse is `uninstall-garura`.
+Edit only `core/components/`, `core/tools/` and `installer/`. Never edit an installed copy under
+a target's `.claude/` or `.garura/core/`; in this repository `.garura/` is an installed copy too
+(see `.garura/CLAUDE.md`), and it changes only when a person asks for an install.
 
-**Installed parts never touch `core/components/` or `core/tools/`: that is precompiled code.** An
-installed play, loop, agent, skill, script, reference file, shared file or tool reads, runs and names
-only installed files (`.claude/skills/`, `.claude/agents/`, the installed `_shared/`,
-`.garura/core/tools/<name>/`), never points to Garura's own `docs/` (the install never copies
-it), and reads memory only through the memory tool. Notes of origin are
-deleted. The source-only parts (build-play, fix-play, build-loop, fix-loop, install-garura,
-uninstall-garura, specify-ontology, author-product-ontology), dev tests and the repo-layout globs of the
-review are the exceptions. The linter rule `installed-paths/source-path` checks it
-(`docs/standards/harness-standard.md`, principle 11).
+**Installed parts never touch the source.** An installed command, skill, agent, script or tool
+reads, runs and names only installed files (`.claude/skills/`, `.claude/agents/`, the installed
+`_shared/`, `.garura/core/tools/<name>/`), never `core/components/`, `core/tools/` or Garura's
+own `docs/`, which the install never copies. It reads context only through the context tool. The
+two admin tools and dev tests are the only exceptions. The linter rule
+`installed-paths/source-path` checks it (command standard, rule 11).
 
 ### 2. Execution Model
 
-**Plays run in Claude Code.** Claude Code orchestrates plays and invokes agents for domain-specific tasks.
+A person types a command. The command runs its own steps, calls a worker skill for each piece of
+practice, runs a script for anything mechanical, and starts an agent only where that agent must
+not see something the command has seen: the fresh-eyes reviewer, the test writer, the builder,
+the reviewers and the auditors. An agent never calls another agent, and a skill never asks the
+person anything; only the command does (command standard, "What a command is").
 
+### 3. Changing a command
+
+A command has two files that must agree: `reference/ice.md` says what it must do and never do,
+with one `- Scenario: S<n> — ...` line for each thing a test can check; `SKILL.md` says the steps.
+
+1. A change to what the command guarantees goes into `ice.md` first, then into `SKILL.md`, in the
+   same commit. A change that alters no guarantee (wording, a path, the reply) is an edit to
+   `SKILL.md` alone.
+2. Name each scenario's id in the step that covers it and in a test that checks it.
+3. Run the command's check, its tests and the linter (below). Never edit a check to make it pass.
+4. Keep the size limits: a command's `SKILL.md` at most 150 lines, `ice.md` at most 60, a skill at
+   most 250, an agent at most 120.
+5. A file adapted from agent-skills starts with its `Adapted from addyosmani/agent-skills@57d90c8
+   <path> (MIT)` line and gets a row in `THIRD_PARTY_NOTICES.md` in the same commit.
+
+Write no change history into a `SKILL.md`; the reason for a change goes in the commit message and
+the issue.
+
+### 4. Explicit approvals
+
+At a stop, never use `AskUserQuestion`. Show a short brief and wait for the person's typed reply.
+"Sounds good" or "whatever you think" is not a yes.
+
+### 5. User-Facing Voice (hard rule)
+
+Lead every reply with what the person works on: the product, the feature, the outcome. File
+paths, function names, line numbers, field names and agent or skill names go after, never in the
+first sentence. A status update says the outcome before it lists what changed. When a command or
+an agent's output breaks this, rewrite it before showing it. The full rule is
+`core/components/context/standards/rules/user-facing-voice.md`.
+
+### 6. Context only through the context tool
+
+Agents and skills reach context only through the context tool (`.garura/core/tools/context/`),
+as its guide (`core/tools/context/GUIDE.md`, installed as `.claude/rules/garura-context.md`)
+says. Never read a context file by its path. Every context write goes to the issue's short-term
+context; moving it up is a person's act.
+
+## How to run every test
+
+Run each from the repository root unless it says otherwise.
+
+```bash
+# every Python test: each file runs on its own
+for f in $(find core installer -name 'test_*.py' -not -path '*/node_modules/*' -not -path '*/fixtures/*'); do
+  python3 "$f" || echo "FAILED: $f"
+done
+
+# one command's intent coverage
+python3 core/components/commands/_shared/check_command.py core/components/commands/<command>
+
+# the component linter, and its own tests
+node core/tools/lint-components/index.js --target core/components
+(cd core/tools/lint-components && npm install && npm test)
 ```
-Claude Code (orchestrator)
-    └── runs Play
-            └── invokes Agent via Task tool
-                    └── agent invokes Skills
-```
 
-**Agent-First:** Within plays, delegate domain tasks to agents. Never use tools directly when an agent covers that domain.
-
-```
-# ❌ WRONG — bypassing agent
-git commit -m "..." directly in play
-
-# ✅ CORRECT — delegate to agent
-Task tool → subagent_type: "repo-orchestrator"
-```
-
-### 3. Explicit Approvals
-
-Never use `AskUserQuestion` for checkpoints. Output summary, wait for typed response.
-
-```markdown
-## Proposed {Action}
-
-{Summary}
-
----
-```
-### 4. Agents hold the role of Context Crafting
-
-Agents roles are to gather context and put those on files. the actual work are supposed to be done by skills, which agents will call.
-
-### 5. User-Facing Voice (HARD RULE — load on every session in this repo)
-
-Whenever you address the user in any reply — checkpoint, status update, summary, close report, or ad-hoc conversation — lead in the language the user operates in: **product, feature, capability, technology, outcome.** File paths, class names, function names, line numbers, schema field names, YAML keys, and agent/skill identifiers belong in an appendix or a machine-readable artifact, **never in the lead** of a human-facing message.
-
-Signals you've drifted (stop and rewrite when you spot any in your own draft):
-- The opening sentence names a file path, class, function, line number, or schema field.
-- The user would have to read a table of files to learn what the work is *about*.
-- A status update enumerates components touched before stating the outcome.
-- A checkpoint asks the user to approve "changes to X.yaml" instead of "the decision that Y".
-
-Both registers can coexist in one reply — user-facing lead first, machine-facing appendix second, in that order. A reply with only an appendix (no lead) is non-compliant. This rule applies to every reply regardless of which slash command, play, or skill is running — including ad-hoc conversation between plays. When a play, command, or sub-agent output violates it, **rewrite before showing the user — relaying ≠ pasting.**
-
-The canonical long-form rule, lint anchors, and play scaffolding requirements live at `core/components/memory/standards/rules/user-facing-voice.md`. Defer to it on edge cases.
-
-### 6. Memory only through the memory tool
-
-Agents reach memory only through the memory tool (`.garura/core/tools/memory/`), as its guide
-(`.claude/rules/garura-memory.md`) says. Never read a memory file by its path.
-
-## Play Pipeline Rules
-
-A play change is one of two kinds, and the kind decides the path:
-
-- **Intent change** — anything touching what the play *decides or guarantees*:
-  the intent statement, constraints (C-), failure conditions (F-), scenarios
-  (S-), the agent/skill flow, or evals. This MUST go through the play's ICE
-  source (`reference/ice.md`) → recompile with `/fix-play`. Never hand-edit
-  a compiled `SKILL.md` for an intent change.
-
-- **Non-intent change** — output format, close/report scaffolding, template
-  wiring, surface prose: nothing that alters a guarantee, decision, or eval.
-  This is a **direct edit** to the compiled `SKILL.md`. Do NOT run
-  `/build-play`; rebuilding when intent is unchanged wastes the pipeline.
-  Record why in the commit message and the issue, not in the `SKILL.md`:
-  Claude reads the whole file on every run, and nothing reads edit history
-  there. Add no deviation notes or change logs to skill files.
-
-`build-play` itself has no ICE source (it is the compiler bootstrap) — all
-changes to it are direct edits to its `SKILL.md` by definition.
-
-**When a play's job is gone, build a new play.** If a decision removes what a play was for
-(for example, an earlier slice play that cut realized slices into epics), do not refactor it with
-`/fix-play`. Read the old play only for the parts worth keeping, and build the new one with
-`/build-play`. A play that served only a flow that is gone is dropped, with an ADR (ADR 051,
-`/next`).
-
-**Durability rule for non-intent edits:** a hand edit to a generated file is
-clobbered by the next intent-driven rebuild unless the compiler reproduces it.
-The canonical example is the **Standard Play Close** — every play's Evidence &
-Close section. It lives once, in `core/components/plays/_shared/play-close.md`,
-laid beside the installed plays (ADR 039 §9). A play carries only its anchor pair,
-its own values and its own close steps, and points there; `/build-play` emits
-that pointer so direct-edit and rebuild converge; `core/tools/lint-components` fails any
-play missing its exact anchor pair. Any new shared scaffolding follows the same
-pattern: one common file the plays point to, emitted by the compiler and linted.
-
-
-## Work Tracking
-
-Garura's own work follows the product model it offers (ontology v9). In the model: **Business
-Intent**, **Capability** and **Feature** (one thing a person can do inside a capability, with its
-ICE), and **Slice** (an ordered group of features that a person can test end to end; it serves one
-or more business intents). In the tracker: each business intent has one plan; it holds every slice
-that serves the intent and makes one **Epic** for each → one **Story** per feature →
-**Spike / Chore / Bug** under a story, as real parent/child links.
-
-**A builder never reads a plan's evals.** Each slice's eval is kept in
-`.garura/project/plans/<plan-id>/evals/`. No agent or skill that builds the software reads that
-folder; only the eval play and the eval itself do. The usage guide the build delivers goes in
-`.garura/project/plans/<plan-id>/guides/`, outside the evals folder. A business intent's issue number is its plan's ID; plans live at
-`.garura/project/plans/`. When work on a plan starts, `start-work` cuts `plan/<id>/base`, and each
-issue's branch `plan/<id>/<issue>-<slug>` under it.
-
-Before filing, decomposing, or working an issue, read
-`.garura/user-provided/managing-work.md` — readiness bars, the one-issue /
-one-session / one-branch rule, the scope boundary, and the tracker traps.
+Run the linter from the repository root: run from its own folder it finds nothing and reports
+0 errors. It must report 0 errors before a change lands.
 
 ## Naming
 
-Every play, loop, skill and agent follows the harness standard (`docs/standards/harness-standard.md`,
-ADR 046, ADR 066): verb first, one meaning per verb, five roles own the play verbs, loops
-`loop-<from>-<to>`, no name that is exactly a Claude Code or Codex built-in.
-The rules are `core/components/memory/standards/rules/naming.md`; the linter enforces them — run
-`node core/tools/lint-components/index.js --target core/components` from the repo root.
+Commands and skills are `<verb>-<object>`, agents are `<domain>-<role>`. A command's verb comes
+from one of five roles, each verb has one meaning, and no name is exactly a built-in command of
+Claude Code or Codex (`plan`, `review`, `ship`, `context` and the rest). The rules are
+`core/components/context/standards/rules/naming.md`; `naming.yaml` beside it holds the verbs, and
+the linter enforces them.
 
+## No names in this repository
+
+This repository is public. No commit, file or message names a person, a client or a company,
+except Addy Osmani in the attribution of adapted work. Model pages use personas, never real
+names.
+
+## Work tracking
+
+Each change is one GitHub issue, one branch (`feature/<n>-<slug>`, or `fix/<n>-<slug>` for a
+defect) and one pull request. The issue stays short; the plan of the change is in `tasks/plan.md`
+and its checklist in `tasks/todo.md` on the branch, ticked as each task is done. Work found along
+the way that is outside the issue becomes its own issue. Read
+`.garura/user-provided/managing-work.md` before filing or working an issue.
 
 ## Reference
 
-- `core/grounding/glossary.md` — Canonical definitions of every Garura concept
-- `core/config.yaml` — Paths and settings (the source; the install copies it into a project as
-  `.garura/core/config.yaml`, which that project's plays read)
-- `docs/adr/` — Architecture Decision Records (49 ADRs, plus two superseded)
-- `docs/philosophy/` — Core architecture philosophy
-- `docs/components/` — Agent, skill, play, loop, memory documentation (loops: `docs/components/loops.md`)
+- `docs/standards/command-standard.md` — how a command is built and checked
+- `docs/standards/harness-standard.md` — the principles
+- `core/grounding/glossary.md` — what each word means
+- `docs/components/` — commands, skills, agents and context
+- `docs/adr/_index.md` — decision records (ADR 072 to 077 for the 11 commands)

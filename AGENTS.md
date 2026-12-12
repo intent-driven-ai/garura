@@ -1,161 +1,151 @@
 # AGENTS.md
 
-This file provides guidance to Factory Droids when working with code in this repository.
+This file tells a coding agent how to work on Garura itself. It holds the same rules as
+`CLAUDE.md`, which Claude Code reads; keep the two in step.
 
 ## Overview
 
-Garura is an agentic framework implementing **Intent-Driven Software Development** principles for deterministic AI-assisted development. It uses a three-layer hierarchy: **Plays** → **Agents** (domain experts) → **Skills** (learned capabilities).
+Garura is 11 commands that take software from a written need to merged, checked and accepted
+code, one command for each step of doneness (ADR 072, ADR 073). Each command is a hand-written
+skill with its own intent file and a check that holds the two together (ADR 074). Commands use
+worker skills for engineering practice, start an agent only where something must stay unseen,
+and read context only through the context tool (ADR 076). The product model they share is the
+IDSD v4 model (ADR 075). How a command is built is in `docs/standards/command-standard.md`.
 
 ## Architecture
 
 ```
-core/components/           # Source of truth (edit here)
-├── agents/               # Agent definitions (Claude Code native)
-├── skills/               # Skills (model-invocable only)
-├── plays/              # plays
-└── memory/               # LTM: standards, formats, knowledge
+core/components/           # the source: edit here
+├── commands/              # the 11 commands: SKILL.md, reference/ice.md, scripts/
+│   └── _shared/           # check_command.py, tracker.py, tasks.py, floor_guard.py
+├── skills/                # worker skills (not user-invocable); _shared/asking-a-person.md
+├── agents/                # 8 persona agents, each with a "Never receives" list
+├── context/               # Garura's engineering context: knowledge/ and standards/
+└── plays/                 # only the admin tools install-garura and uninstall-garura
 
-~/.factory/                # Global deployment (via /sud:install factory adapter)
-├── droids/               # Deployed agents (transformed from Claude Code format)
-└── skills/               # Deployed skills + plays
+core/tools/
+├── context/               # the context tool, its guide (GUIDE.md) and its tests
+└── lint-components/       # the component linter
 
-~/.garura/core/memory/   # Global LTM (via /sud:install)
+core/config.yaml           # the settings source; installed as .garura/core/config.yaml
+core/grounding/glossary.md # what each Garura word means
+tasks/                     # plan.md and todo.md of the change on this branch
+installer/install.sh       # the public installer
 ```
 
-**Note:** `.factory/` and `.garura/core/memory/` are NOT tracked in the repository. They are gitignored.
-- Components deploy to `~/.factory/` (global mode, default) or `.factory/` (project mode, ephemeral)
-- Memory deploys to `~/.garura/core/memory/` (global mode, default) or `.garura/core/memory/` (project mode, ephemeral)
-- The sudarshan `/sud:install` factory adapter transforms Claude Code agents into Factory Droid format during deployment
-
-**Data Flow:** High-order play → chains atomic plays → play invokes ≤2 agents → agents invoke skills → skills produce artifacts to STM (`{stm_base}/{issue}/` — resolved from `stm.base-path` in `.garura/core/config.yaml`)
-
-## Tool Name Mapping
-
-Source files use Claude Code tool names. The sudarshan `/sud:install` factory adapter transforms these during deployment.
-
-| Claude Code | Factory Droid |
-|-------------|---------------|
-| `Bash` | `Execute` |
-| `Write` | `Edit`, `Create` |
-| `WebFetch` | `FetchUrl` |
-| `Read` | `Read` |
-| `Grep` | `Grep` |
-| `Glob` | `Glob` |
-| `Edit` | `Edit` |
-| `Task` | `Task` |
-| `WebSearch` | `WebSearch` |
-| — | `LS` (added automatically) |
+The install lays commands and skills in a target's `.claude/skills/`, agents in
+`.claude/agents/`, the shared files in `.claude/skills/_shared/`, the tools in
+`.garura/core/tools/<name>/`, and the context guide in `.claude/rules/garura-context.md`.
+Garura's context goes to `~/.garura/core/context/` on the machine. None of that is tracked here.
 
 ## Behavioral Rules
 
 ### 1. Source of Truth
 
-Author all components in `core/components/`. The canonical deployment is `~/.factory/` (global).
+Edit only `core/components/`, `core/tools/` and `installer/`. Never edit an installed copy under
+a target's `.claude/` or `.garura/core/`; in this repository `.garura/` is an installed copy too
+(see `.garura/CLAUDE.md`), and it changes only when a person asks for an install.
 
-**Global mode (default):**
-```
-core/components/skills/   → ~/.factory/skills/          (via /sud:install)
-core/components/plays/  → ~/.factory/skills/          (via /sud:install)
-core/components/agents/   → ~/.factory/droids/          (via /sud:install, transformed)
-core/components/memory/   → ~/.garura/core/memory/    (via /sud:install)
-```
-
-**Project mode (ephemeral):**
-```
-core/components/skills/   → .factory/skills/            (via /sud:install project mode, gitignored)
-core/components/plays/  → .factory/skills/            (via /sud:install project mode, gitignored)
-core/components/agents/   → .factory/droids/            (via /sud:install project mode, gitignored)
-core/components/memory/   → .garura/core/memory/      (via /sud:install project mode, gitignored)
-```
-
-After editing source, run the sudarshan `/sud:install` meta-play to deploy components. Deployment tooling lives in sudarshan, not in garura itself.
+**Installed parts never touch the source.** An installed command, skill, agent, script or tool
+reads, runs and names only installed files (`.claude/skills/`, `.claude/agents/`, the installed
+`_shared/`, `.garura/core/tools/<name>/`), never `core/components/`, `core/tools/` or Garura's
+own `docs/`, which the install never copies. It reads context only through the context tool. The
+two admin tools and dev tests are the only exceptions. The linter rule
+`installed-paths/source-path` checks it (command standard, rule 11).
 
 ### 2. Execution Model
 
-**Plays run in Factory Droid.** The Droid orchestrates plays and invokes agents (droids) for domain-specific tasks.
+A person types a command. The command runs its own steps, calls a worker skill for each piece of
+practice, runs a script for anything mechanical, and starts an agent only where that agent must
+not see something the command has seen: the fresh-eyes reviewer, the test writer, the builder,
+the reviewers and the auditors. An agent never calls another agent, and a skill never asks the
+person anything; only the command does (command standard, "What a command is").
 
+### 3. Changing a command
+
+A command has two files that must agree: `reference/ice.md` says what it must do and never do,
+with one `- Scenario: S<n> — ...` line for each thing a test can check; `SKILL.md` says the steps.
+
+1. A change to what the command guarantees goes into `ice.md` first, then into `SKILL.md`, in the
+   same commit. A change that alters no guarantee (wording, a path, the reply) is an edit to
+   `SKILL.md` alone.
+2. Name each scenario's id in the step that covers it and in a test that checks it.
+3. Run the command's check, its tests and the linter (below). Never edit a check to make it pass.
+4. Keep the size limits: a command's `SKILL.md` at most 150 lines, `ice.md` at most 60, a skill at
+   most 250, an agent at most 120.
+5. A file adapted from agent-skills starts with its `Adapted from addyosmani/agent-skills@57d90c8
+   <path> (MIT)` line and gets a row in `THIRD_PARTY_NOTICES.md` in the same commit.
+
+Write no change history into a `SKILL.md`; the reason for a change goes in the commit message and
+the issue.
+
+### 4. Explicit approvals
+
+At a stop, never use a multiple-choice question tool. Show a short brief and wait for the person's typed reply.
+"Sounds good" or "whatever you think" is not a yes.
+
+### 5. User-Facing Voice (hard rule)
+
+Lead every reply with what the person works on: the product, the feature, the outcome. File
+paths, function names, line numbers, field names and agent or skill names go after, never in the
+first sentence. A status update says the outcome before it lists what changed. When a command or
+an agent's output breaks this, rewrite it before showing it. The full rule is
+`core/components/context/standards/rules/user-facing-voice.md`.
+
+### 6. Context only through the context tool
+
+Agents and skills reach context only through the context tool (`.garura/core/tools/context/`),
+as its guide (`core/tools/context/GUIDE.md`, installed as `.claude/rules/garura-context.md`)
+says. Never read a context file by its path. Every context write goes to the issue's short-term
+context; moving it up is a person's act.
+
+## How to run every test
+
+Run each from the repository root unless it says otherwise.
+
+```bash
+# every Python test: each file runs on its own
+for f in $(find core installer -name 'test_*.py' -not -path '*/node_modules/*' -not -path '*/fixtures/*'); do
+  python3 "$f" || echo "FAILED: $f"
+done
+
+# one command's intent coverage
+python3 core/components/commands/_shared/check_command.py core/components/commands/<command>
+
+# the component linter, and its own tests
+node core/tools/lint-components/index.js --target core/components
+(cd core/tools/lint-components && npm install && npm test)
 ```
-Droid (orchestrator)
-    └── runs Play
-            └── invokes Agent via Task tool
-                    └── agent invokes Skills
-```
 
-**Agent-First:** Within plays, delegate domain tasks to agents. Never use tools directly when an agent covers that domain.
+Run the linter from the repository root: run from its own folder it finds nothing and reports
+0 errors. It must report 0 errors before a change lands.
 
-| Domain Task | Agent |
-|-------------|-------|
-| Git, commits, branches | `repo-orchestrator` |
-| Issues, tracking | `repo-orchestrator` + `project-orchestrator` context |
-| Technical design, RCA | `tech-designer` |
-| Implementation | `code-builder` |
-| Testing, validation | `quality-validator` |
+## Naming
 
-```
-# WRONG — bypassing agent
-git commit -m "..." directly in play
+Commands and skills are `<verb>-<object>`, agents are `<domain>-<role>`. A command's verb comes
+from one of five roles, each verb has one meaning, and no name is exactly a built-in command of
+the coding tool (`plan`, `review`, `ship`, `context` and the rest). The rules are
+`core/components/context/standards/rules/naming.md`; `naming.yaml` beside it holds the verbs, and
+the linter enforces them.
 
-# CORRECT — delegate to agent
-Task tool → subagent_type: "repo-orchestrator"
-```
+## No names in this repository
 
-### 3. Git Discipline
+This repository is public. No commit, file or message names a person, a client or a company,
+except Addy Osmani in the attribution of adapted work. Model pages use personas, never real
+names.
 
-Never commit or push directly to main. All work goes through feature branches and PRs — no exceptions, no matter how small the change. The flow is always: `/start-feature` → work on branch → `/ship` (or manual PR). Do not rush to commit; accumulate related changes and commit when a logical unit of work is complete. Never auto-proceed through the commit/PR/merge pipeline without the user explicitly invoking `/ship`.
+## Work tracking
 
-### 4. Explicit Approvals
-
-Never use `AskUser` for checkpoints. Output summary, wait for typed response.
-
-```markdown
-## Proposed {Action}
-
-{Summary}
-
----
-
-Reply **yes** to go on, **change: {what to change}** to redo this step with your change, or **stop** to end the run.
-```
-
-Read the plain typed answer: `yes` → proceed. `change: <what>` → redo the step with the change. `stop` → cancel. Else → ask again. The format is `core/components/memory/standards/templates/approval-prompt.md`.
-
-Applies to: commits, PRs, protected branches, destructive actions.
-
-### 5. Play Constraints
-
-| Level | Invocability | Max Agent Calls |
-|-------|--------------|-----------------|
-| L1 | Human OR Model | ≤2 |
-| L2 | Human only | ≤5 (ideal 3) |
-
-### 6. Task-Driven Workflow
-
-Always use Task tools for non-trivial work. Plan before executing.
-
-**Workflow:**
-
-1. **Understand** — Clarify what needs to be done
-2. **Decompose** — Break into discrete tasks
-3. **Identify verification** — Add tasks for testing/validation of each work task
-4. **Assign agents** — Identify which agent handles each task
-5. **Map dependencies** — Set execution order
-6. **Review plan** — Present task graph to user before starting
-7. **Execute** — Only begin work after tasks are properly set up
-
-**Rules:**
-- Every implementation task should have a corresponding verification task
-- Never start execution before task graph is complete
-- Update task status as you progress (`in_progress` → `completed`)
-
-**Agent/Skill Responsibilities:**
-- Agents and skills MUST mark their assigned tasks as `completed` when done
-- Agents and skills CAN add new tasks if they discover additional work
-- Agents and skills MUST NEVER abandon a task — always complete or escalate
+Each change is one GitHub issue, one branch (`feature/<n>-<slug>`, or `fix/<n>-<slug>` for a
+defect) and one pull request. The issue stays short; the plan of the change is in `tasks/plan.md`
+and its checklist in `tasks/todo.md` on the branch, ticked as each task is done. Work found along
+the way that is outside the issue becomes its own issue. Read
+`.garura/user-provided/managing-work.md` before filing or working an issue.
 
 ## Reference
 
-- `core/grounding/glossary.md` — Canonical definitions of every Garura concept
-- `.garura/core/config.yaml` — Paths and settings
-- `docs/adr/` — Architecture Decision Records (49 ADRs, plus two superseded)
-- `docs/philosophy/` — Core architecture philosophy
-- `docs/components/` — Agent, skill, play, memory documentation
+- `docs/standards/command-standard.md` — how a command is built and checked
+- `docs/standards/harness-standard.md` — the principles
+- `core/grounding/glossary.md` — what each word means
+- `docs/components/` — commands, skills, agents and context
+- `docs/adr/_index.md` — decision records (ADR 072 to 077 for the 11 commands)

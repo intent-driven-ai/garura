@@ -1,0 +1,218 @@
+# Commands
+
+Garura has 11 commands, one for each step of doneness. A person types a command; the command runs
+its own steps, uses worker [skills](skills.md) for practice and scripts for mechanical work, and
+starts an [agent](agents.md) only where something must stay unseen. How a command is built and
+checked is in the [command standard](../standards/command-standard.md).
+
+Each command lives in `core/components/commands/<name>/`:
+
+- `SKILL.md` — the steps, at most 150 lines;
+- `reference/ice.md` — what it must do and never do, with its numbered scenarios;
+- `scripts/` — its mechanical work, each script with a `test_*.py`.
+
+Every command finds its issue the same way (the `#n` typed, else the number in the branch name,
+else the folder `_unfiled`), writes its status to `.garura/project/issues/<n>/status/<command>.json`
+so a new run resumes where the last one stopped, and writes one run record to
+`.garura/project/issues/<n>/runs/<command>-<time>.md`. Each stop for a person has a key under
+`human:` in `.garura/core/config.yaml`; the default is given below.
+
+Five files are shared by the commands, in `commands/_shared/`: `check_command.py` (the intent
+check), `tracker.py` (every issue and pull request call, on GitHub or GitLab), `tasks.py` (the one
+reader of `tasks/plan.md` and `tasks/todo.md`), `floor_guard.py` (the five weakening moves) and
+their tests. The rule for asking a person is `skills/_shared/asking-a-person.md`.
+
+---
+
+## specify-product — requirement scoped
+
+Turns what a person gives (a brief, a document, plain words or a change of mind) into the product
+model a product owner trusts and a builder can start from.
+
+- **Reads:** the person's input; `product/` when it exists; the questions already answered for the
+  issue; the rules on the feature page, on asking a person and on decision traces, through the
+  context tool.
+- **Writes:** `product/` — the sources byte for byte, the README, one page per business intent,
+  domain, capability (with its Actions table) and feature (with its Intent, Context and
+  Expectation), `DATA.md`, `ASSUMPTIONS.md`, `QUESTIONS.md` and `_index.yaml`.
+- **Modes:** interview mode (one question at a time, each with a guess) when the input cannot name
+  the user, the need and a measure, or with `--interview`; refine mode when the input is an idea,
+  not yet a need; write mode otherwise and for every change.
+- **Skills:** `author-product-spec`, `propose-intent-options` (refine mode).
+- **Agents:** `fresh-eyes-reviewer`, given only `product/` and fixed questions.
+- **Scripts:** `check_product_model.py` (runs until clean), `set_stage.py`.
+- **Stop:** `human.specify-product`, on by default. Nothing is confirmed without the person's
+  explicit yes; with the stop off, every stage stays `proposed`.
+
+## design-ux — UX designed
+
+Designs the screens and flows every live feature needs, so a builder knows how each screen
+behaves.
+
+- **Reads:** `product/` (never changes it); the repository's own styles, tokens and components;
+  the UX shelves through the context tool.
+- **Writes:** `design/ux/flows/<flow>.md` (each screen with its empty, loading, error and success
+  states, every refusal's message word for word, and the WCAG 2.2 AA floor),
+  `design/ux/DESIGN-SYSTEM.md`, `design/ux/QUESTIONS.md`; or only `design/ux/NO-SURFACE.md` when
+  the product has no screen.
+- **Skills:** `author-ux-design`.
+- **Agents:** `fresh-eyes-reviewer`, one round.
+- **Scripts:** `check_ux_design.py` (fingerprints `product/` first and proves it did not change).
+- **Stop:** `human.design-ux`, on by default.
+
+## design-tech — technical design, quality bar and ADRs
+
+Decides how the product will be built so a coding agent can start without asking.
+
+- **Reads:** `product/` (never changes it), `design/ux/` when it exists, the repository's
+  dependency files, code, `CONSTRAINTS.md` and ADR folder; interface contracts, source grounding,
+  the quality floor and the ADR template through the context tool.
+- **Writes:** `design/DESIGN.md` (the stack with a source or UNVERIFIED for each choice, the
+  structure, storage for every thing in `DATA.md`, one interface per action, one error code per
+  refusal, how a retry is recognised, the tests and the risks); `CONSTRAINTS.md`; one proposed ADR
+  per hard-to-undo choice in the project's ADR folder.
+- **Skills:** `author-tech-design`, `author-quality-floor`, `author-decision`.
+- **Agents:** `fresh-eyes-reviewer`, one round.
+- **Scripts:** `check_tech_design.py` (`snapshot`, `detect`, `check`); `adr.py` of `author-decision`
+  to accept an ADR after the person's yes.
+- **Stop:** `human.design-tech`, on by default. An ADR is accepted only on the person's yes.
+
+## shape-work — stories ready
+
+Turns the model and the design into one issue, one branch and a plan of small tasks, and keeps a
+hidden eval apart from the builders.
+
+- **Reads:** `product/`, `design/`, `CONSTRAINTS.md`, the repository and the tracker's open issues;
+  task sizing and the eval format through the context tool.
+- **Writes:** the issue (found or created with a short body), the branch `feature/<n>-<slug>`,
+  `tasks/plan.md` and `tasks/todo.md` (every live criterion and "Must never" line covered, riskiest
+  first, a checkpoint every two or three tasks), and the hidden eval in
+  `.garura/project/issues/<n>/eval/`, all in one commit.
+- **Skills:** `author-task-plan`, `author-hidden-eval`, `cut-branch`.
+- **Agents:** `fresh-eyes-reviewer`, given `tasks/`, `product/`, `design/` and `CONSTRAINTS.md`,
+  never the eval.
+- **Scripts:** `resolve_issue.py` (`resolve`, `mark-plan`), `check_task_plan.py` (`snapshot`,
+  `guard`, `criteria`, `check`).
+- **Stop:** `human.shape-work`, on by default. It also stops when an open plan of other work is on
+  the branch, or when two issues match equally well; it never overwrites an open plan.
+
+## build-work — developed and unit-tested
+
+Builds the open tasks one at a time: failing tests first, then code, a check by script, the floor
+guard, a tidy, and one commit per task.
+
+- **Reads:** `tasks/plan.md`, `tasks/todo.md`, the feature pages a task names, `design/DESIGN.md`
+  (its test and build commands), `CONSTRAINTS.md` and the code. Never the hidden eval.
+- **Writes:** the code and tests of each task, one commit per task with its tick, the run record.
+- **Modes:** `/build-work` does the next open task and stops; `/build-work auto` checks the tree is
+  clean, asks once, then does every open task in dependency order.
+- **Skills:** `author-failing-tests`, `author-code` (build and tidy modes), `commit-files`.
+- **Agents:** `test-engineer` on `models.test-writer`; `code-builder` on `models.builder`, which
+  never receives a test file, its path or its code.
+- **Scripts:** `next_task.py`, `run_checks.py` (red, then green, in plain words for the builder),
+  `stage_task.py`, and the shared `floor_guard.py`.
+- **Stop:** `human.build-work`, off by default (it applies to the one approval of auto mode). It
+  always stops and asks when a task is ambiguous, risky, cannot be undone with `git revert`, or
+  still fails after `build-work.tries` rounds.
+
+## fix-work — bugs, any time
+
+Finds the root cause of a reported defect, proves it with a test that fails on today's code, makes
+the smallest fix and commits the test with the fix.
+
+- **Reads:** the defect (an issue or typed words), the code, its history and tests, `product/` to
+  name the feature and criterion it breaks, `design/DESIGN.md` and `CONSTRAINTS.md`.
+- **Writes:** a Bug issue when none was given; one commit on `fix/<n>-<slug>` holding the test, the
+  fix, the tick in `tasks/todo.md` when the issue has a task, and the run record.
+- **Skills:** `author-defect-analysis`, `author-failing-tests` (defect mode), `author-code` (fix
+  mode), `cut-branch`, `commit-files`.
+- **Agents:** `test-engineer`, which never receives the cause or the scope; `code-builder`, which
+  never receives the test.
+- **Scripts:** `fix_run.py`, `check_analysis.py`, `run_check.py`, `check_scope.py`, and the shared
+  `floor_guard.py`.
+- **Stop:** `human.fix-work`, off by default (it shows the cause before the fix). It always stops
+  when the defect cannot be reproduced, the cause needs a person's decision, or the fix needs a
+  design change. A report the model does not cover is a new need and goes to `/specify-product`.
+
+## review-work — reviewed
+
+Puts the finished work up as one pull request and gives it a verdict from reviewers who did not
+write it. It never merges.
+
+- **Reads:** `tasks/`, the branch's diff against its base, the feature pages the tasks cover,
+  `design/DESIGN.md`, `CONSTRAINTS.md`; the self-review rules and the PR severity taxonomy through
+  the context tool. Never the hidden eval.
+- **Writes:** the pushed branch, one pull request (body built from `tasks/plan.md`, with
+  `Closes #<n>`), one verdict comment for each commit, the run record.
+- **Skills:** `assess-pr` (the author's self-review, for people only), `open-pr`,
+  `check-pr-quality`, `commit-files`.
+- **Agents:** `code-reviewer`, `security-auditor` and `coverage-reviewer`, at once, on
+  `models.reviewer`, none seeing another's findings.
+- **Scripts:** `precheck.py`, `pr_body.py`, `reviewer_inputs.py`, `merge_findings.py` (`models`,
+  `merge`, `post`), and the shared `floor_guard.py`.
+- **Verdict:** any Critical or Required finding, a floor-guard hit or an uncovered criterion means
+  changes requested; otherwise approve.
+- **Stop:** `human.review-work`, off by default. The verdict is posted either way.
+
+## merge-work — merged
+
+Lands an approved pull request on its base and cleans up.
+
+- **Reads:** the pull request on the host (verdict, approvals, checks, merge state), git,
+  `tasks/todo.md`, and `human.merge-work` and `merge-work.style` in the config.
+- **Writes:** the merge; the base pulled here; the branch deleted here and on the remote; the issue
+  closed when `Closes #n` did not; the run record, committed on the base.
+- **Skills:** none; every git and tracker call is a script.
+- **Agents:** none.
+- **Scripts:** `ready_check.py` (`check`, `update`, `wait`), `merge_run.py` (`plan`, `merge`,
+  `record`, `status`).
+- **Stop:** `human.merge-work`, on by default. The person sees what will land and the command that
+  rolls it back. It never force-pushes and never merges with failing checks, an open task or
+  changes requested.
+
+## validate-work — validated
+
+Tells the team, from checks the builder never saw, whether the work does what its features ask and
+meets the project's numbers for speed, accessibility and security. It changes no code.
+
+- **Reads:** the hidden eval and its step library, `CONSTRAINTS.md`, `design/`, `product/`, the
+  code, a running address when the person gives one; the review shelves through the context tool.
+- **Writes:** one verdict comment (each lens and overall: pass, fail, incomplete or skipped, with
+  reasons) on the pull request or the issue; the run record.
+- **Lenses:** functional (the hidden eval, run by script on a fresh copy of the project, no agent,
+  no score) plus every lens `CONSTRAINTS.md` enforces, or those `--lens` names. A lens with no
+  number or no tool is skipped with its reason.
+- **Agents:** `performance-auditor`, `accessibility-auditor` (skipped when the product has no
+  screen) and `security-auditor`, at once, on `models.reviewer`.
+- **Scripts:** `lens_plan.py`, `run_eval.py` (`names`, `run`), `verdict.py` (`collect`, `post`,
+  `record`).
+- **Stop:** `human.validate-work`, off by default. With it on, nothing is posted before a plain yes.
+
+## learn-work — knowledge updated, UAT recorded
+
+Turns what merged work taught into rules for next time, and records the product owner's sign-off.
+
+- **Reads:** the merged commits and their tasks, the review and QA verdicts, the run records and
+  status files, `CONSTRAINTS.md`, the docs, `CHANGELOG.md`, and the project's context through the
+  context tool. Works on one issue or a range of merged pull requests (`--prs`).
+- **Writes:** waiting context updates in the issue's short-term context (never a context file),
+  proposed ADRs, new `CHANGELOG.md` entries (never a changed line), one UAT comment on the issue
+  when `--uat` carries an explicit yes, and the run record.
+- **Skills:** `author-lessons`, `author-decision`, `commit-files`.
+- **Agents:** none.
+- **Scripts:** `collect_lessons_input.py`, `lessons.py` (`check`, `gate`, `propose`, `record`),
+  `changelog.py`, `record_uat.py`.
+- **Stop:** `human.learn-work`, on by default. A sign-off always needs the person's own words.
+
+## view-work — any time
+
+Shows where an issue's work stands and which command comes next, without changing anything.
+
+- **Reads:** `tasks/`, the issue's run records, status files and questions, the branches, and the
+  issue and pull request through the tracker client's read verbs. Never the hidden eval.
+- **Writes:** nothing.
+- **Views:** `/view-work` (the current issue), `/view-work #n`, `/view-work all` (every open issue
+  with a branch or a plan).
+- **Scripts:** `view.py` prints the view; the next command comes from one fixed table, read top to
+  bottom.
+- **Stop:** none.

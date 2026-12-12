@@ -21,9 +21,9 @@ Source spec: tasks/plan.md
 - [ ] Checkpoint 4: planted defects against Addy's review commands
 - [ ] 13 learn-work
 - [ ] 14 view-work
-- [ ] 15 Installer and docs
+- [x] 15 Installer and docs
 - [ ] 16 End-to-end bake-off against Addy
 - [ ] 17 PR and merge to main
 - [x] owed: track-issue still expects template-manager's issue template and may not set the Bug type (done: track-issue runs _shared/tracker.py, which sets the type where the tracker has types and adds it as a label where it has none)
 - [x] owed: one shared tracker client in commands/_shared/ (shape-work's resolve_issue.py writes its own gh/glab calls since platform_adapter.py left with the plays); fix-work's floor guard and build-work's floor_guard.py to merge into one shared script (done: commands/_shared/tracker.py and floor_guard.py; shape-work, fix-work, build-work, review-work, validate-work and the open-pr skill use them)
-- [ ] owed: context/standards/templates/pr-body.md still describes the old checklist-and-eval body (review-work builds the body in pr_body.py); lint installed-paths.js still lists assess-pr/reference/quality-rules.md
+- [x] owed (done): context/standards/templates/pr-body.md still describes the old checklist-and-eval body (review-work builds the body in pr_body.py); lint installed-paths.js still lists assess-pr/reference/quality-rules.md

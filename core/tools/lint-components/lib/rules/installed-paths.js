@@ -21,7 +21,6 @@ const SOURCE_ONLY_PARTS = new Set(['install-garura', 'uninstall-garura']);
 
 // Files, by their path inside a part's folder, that sort the paths of the repo under review.
 const REPO_LAYOUT_FILES = new Set([
-  'assess-pr/reference/quality-rules.md',
   // the component linter's own rule: this rule's patterns
   'lint-components/lib/rules/installed-paths.js',
 ]);

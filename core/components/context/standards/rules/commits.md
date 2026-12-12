@@ -120,4 +120,4 @@ Rules disabled for this project.
 
 - `rules/git.md` — branching conventions (paired domain)
 - `rules/pr.md` — PR severity taxonomy (downstream of commits)
-- `templates/github-issue.md` — issue body shape (referenced in commit messages)
+- `templates/commit-message.md` — the commit message shape
