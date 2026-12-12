@@ -168,6 +168,8 @@ def transform_config(content, project_name, tool):
         # install place too, so no installed config names a path in the source
         line = re.sub(r"^(\s*(?:plays|loops):\s*)\./core/components/.+$", r"\1" + cp["commands"], line)
         line = re.sub(r"^(\s*agents:\s*).+$", r"\1" + cp["agents"], line)
+        # the source's context folder becomes the project's own context folder
+        line = re.sub(r"^(\s*context:\s*)\./core/components/context/?$", r"\1./.garura/core/context/", line)
         out_lines.append(line)
     text = "\n".join(out_lines)
     text = re.sub(r"\n{3,}", "\n\n", text)
