@@ -23,6 +23,7 @@ when it cannot run (no product folder or no DESIGN.md). Each problem names its s
   S6  nothing under product/ changed since the snapshot
   S8  every thing in product/DATA.md has its own storage entry under ## Data
   S9  every interface has a Retry: line (how a repeat is recognised, or why it is safe or unsafe)
+  S11 size budget: DESIGN.md is at most 350 lines, and ## Decisions links at most four ADRs
 
 Python 3, standard library only (PyYAML and tomllib are used when present).
 """
@@ -48,6 +49,8 @@ QUOTE = re.compile(r"[\"“]([^\"”]+)[\"”]")
 CODE = re.compile(r"^[A-Z][A-Z0-9_]+$")
 URL = re.compile(r"https?://\S+")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+MAX_DESIGN_LINES = 350
+MAX_ADRS = 4
 EMPTY = {"", "-", "—", "none", "n/a", "nothing"}
 
 
@@ -309,6 +312,13 @@ def check(product, design_dir, constraints=None, snapshot=None, repo=None):
     design_path = os.path.join(design_dir, "DESIGN.md")
     design = read(design_path)
 
+    # S11: a design a product owner can review in about 20 minutes
+    n_lines = len(design.splitlines())
+    if n_lines > MAX_DESIGN_LINES:
+        err("S11", "DESIGN.md is %d lines; the most is %d. Use one table for each capability's "
+            "interfaces, one table for the refusal codes, and one line in the Decisions table for "
+            "each choice that is easy to undo" % (n_lines, MAX_DESIGN_LINES))
+
     # S1, S9: an interface for every action, one code per refusal, one error list
     iface = section(design, "Interfaces")
     subs = sections(iface, 3) if iface is not None else []
@@ -323,17 +333,33 @@ def check(product, design_dir, constraints=None, snapshot=None, repo=None):
             c = column(t["header"], "code")
             catalogue |= {cell(r, c if c is not None else 0) for r in t["rows"]}
     acts = actions(product)
+    # the compact form: one table for each capability under ## Interfaces, one row for each action
+    iface_rows = []
+    for t in tables(iface or ""):
+        a = column(t["header"], "action")
+        if a is None:
+            continue
+        rt, ec = column(t["header"], "retry"), column(t["header"], "error", "refus")
+        iface_rows += [(cell(r, a), cell(r, rt), cell(r, ec)) for r in t["rows"] if cell(r, a)]
+    # the one refusal-to-code table under ## Errors
+    mapped = []
+    for t in tables(errs or ""):
+        c, r = column(t["header"], "code"), column(t["header"], "refused", "refusal", "when")
+        if c is not None and r is not None:
+            mapped += [(cell(x, r), cell(x, c)) for x in t["rows"]]
     for act in acts:
         where = "%s: %s" % (act["capability"], act["action"])
         aw = words(act["action"])
         hits = [b for t, b in subs if words(t)[:len(aw)] == aw]
-        if not hits:
-            err("S1", "%s has no interface (a ### heading under ## Interfaces)" % where)
+        trow = [x for x in iface_rows if words(x[0])[:len(aw)] == aw]
+        if not hits and not trow:
+            err("S1", "%s has no interface (a row in a table under ## Interfaces)" % where)
             continue
         body = "\n".join(hits)
-        if not re.search(r"(?im)^\W*retry\W*:", body):
-            err("S9", "%s: the interface has no Retry: line" % where)
-        rows = []
+        has_retry = bool(re.search(r"(?im)^\W*retry\W*:", body)) or any(x[1] for x in trow)
+        if not has_retry:
+            err("S9", "%s: the interface has no Retry: line (or Retry cell)" % where)
+        rows = list(mapped)
         for t in tables(body):
             c, r = column(t["header"], "code"), column(t["header"], "refused", "refusal", "when")
             if c is not None:
@@ -394,7 +420,13 @@ def check(product, design_dir, constraints=None, snapshot=None, repo=None):
     if decisions is None:
         err("S5", "DESIGN.md has no ## Decisions section listing its ADRs")
     else:
-        for link in re.findall(r"\]\(([^)\s]+\.md)\)", decisions):
+        links = re.findall(r"\]\(([^)\s]+\.md)\)", decisions)
+        if len(links) > MAX_ADRS:
+            err("S11", "## Decisions links %d ADRs; the most is %d. An ADR is only for a choice that "
+                "is truly hard to undo (the platform or language, the primary data store, where it "
+                "runs, sign-in); every other choice is one line in the Decisions table"
+                % (len(links), MAX_ADRS))
+        for link in links:
             path = os.path.normpath(os.path.join(design_dir, link))
             if not os.path.isfile(path):
                 err("S5", "## Decisions links to %s, which does not exist" % link)

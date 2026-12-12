@@ -39,6 +39,10 @@ The command gives you:
    says it, `(brief.md:15)`, or carries an assumption tag, `(A7)`. A citation points to a line
    that really says it; when the line only suggests it, use a tag. Tag a page's assumptions
    once, on its "Depends on" line, not after every sentence.
+   **An assumption fills a gap; it never changes a rule a source states.** Never narrow, widen,
+   add an exception to, or put a time limit on (an expiry, a window) a stated rule, and never count
+   differently from how the source counts. Such a change is a question to the person in
+   `QUESTIONS.md`, and the page keeps the rule as written, the default, until they answer.
 2. **Only what was asked.** Write a feature only when a source asks for it or a need it states
    cannot work without it. Anything else the product may need goes in README under "Not asked
    for, may be needed", one line each, never as a page.

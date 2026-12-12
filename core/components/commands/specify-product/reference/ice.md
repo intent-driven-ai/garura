@@ -20,6 +20,8 @@
   - a live page still states a rule that a stated decision replaced;
   - a feature no source asks for is written as a page;
   - the reviewer sees the author's reasoning;
+  - an assumption narrows, widens, adds an exception to, or puts a time limit on a rule a source
+    states, instead of asking the person with the rule as written as the default;
   - a part is marked confirmed without the person's explicit yes.
 
 ## Context
@@ -45,3 +47,4 @@
 - Scenario: S9 — the fresh-eyes review gets only product/ and the questions, never the author's reasoning, and runs a second round only for a source line reflected nowhere or a replaced rule still stated
 - Scenario: S10 — with human.specify-product off, nothing is confirmed: stages stay proposed and the run record says the stop was skipped
 - Scenario: S11 — every run writes its status and one run record under the issue's folder, or under _unfiled when no issue is known
+- Scenario: S12 — an assumption fills a gap and never changes a rule a source states: a limit, an expiry, an exception or a different way of counting becomes a question to the person, with the rule as written as its default

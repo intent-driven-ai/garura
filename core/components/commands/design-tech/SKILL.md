@@ -1,6 +1,6 @@
 ---
 name: design-tech
-description: Turn the product model that specify-product wrote into the technical design a builder starts from without asking - the stack with versions and a source for each choice, the structure, how every kept thing is stored, one interface per action with one error format and a code per refusal, the test approach and the risks - plus the project's quality bar (CONSTRAINTS.md) and an ADR for every choice that is hard to undo. Step 3 of doneness. Never changes product/ and writes no task list. Use when someone types /design-tech, says "design the tech" or "set the quality bar", or the product model is ready and building comes next.
+description: Turn the product model that specify-product wrote into the technical design a builder starts from without asking - the stack with versions and a source for each choice, the structure, how every kept thing is stored, the interfaces as one compact table for each capability with one error format and a code per refusal, the test approach and the risks, in a design a product owner reads in about 20 minutes - plus the project's quality bar (CONSTRAINTS.md) and an ADR for each of at most four choices that are truly hard to undo. Step 3 of doneness. Never changes product/ and writes no task list. Use when someone types /design-tech, says "design the tech" or "set the quality bar", or the product model is ready and building comes next.
 user-invocable: true
 model: opus
 argument-hint: "[issue number]"
@@ -18,8 +18,12 @@ What it writes:
 ```
 design/DESIGN.md      stack, structure, data, interfaces, errors, tests, decisions, risks
 CONSTRAINTS.md        the quality bar, at the repo root, where every later command reads it
-docs/adr/NNN-*.md     one proposed ADR per hard-to-undo choice (the project's ADR folder)
+docs/adr/NNN-*.md     one proposed ADR per truly hard-to-undo choice, at most four (the project's ADR folder)
 ```
+
+Size budget (S11): `design/DESIGN.md` is about 300 lines and never over 350 lines, so a product
+owner can review it in about 20 minutes while a builder can still start. Every other choice is one
+line in the Decisions table, not an ADR.
 
 `<C>` below is this command's folder (`.claude/skills/design-tech/`). `<I>` is the issue's
 folder, `.garura/project/issues/<issue>/`.
@@ -47,8 +51,9 @@ made. When `product/` holds UX pages from `/design-ux`, read them too.
 ## Step 3: Write the design
 
 Use the `author-tech-design` skill. Hand it the issue number, the paths of `product/` and the
-repository, and the `detect` answer. It writes `design/DESIGN.md` and returns the hard-to-undo
-choices and its open questions. It follows the stack the repository and the person already
+repository, and the `detect` answer. It writes `design/DESIGN.md` within the size budget and returns the
+truly hard-to-undo choices (at most four) and its open questions. It looks each stack choice up
+once, in one official page, and does not look it up again. It follows the stack the repository and the person already
 chose (S3), cites a source or says UNVERIFIED for every choice (S2), maps every DATA.md thing to
 storage with its protecting rules in the data layer (S8), and gives every Actions row its
 interface, every refusal one code from one error list (S1), and every interface its Retry line
@@ -64,15 +69,17 @@ at most four questions, each with its guess and its default.
 
 ## Step 5: Record the hard-to-undo choices
 
-For each hard-to-undo choice the design returned, use the `author-decision` skill once, with the
+For each of the at most four hard-to-undo choices the design returned (the platform or language,
+the primary data store, where it runs, sign-in), use the `author-decision` skill once, with the
 decision, its cited reasons, the alternatives and why each lost, and what it affects. Each ADR is
-written `Proposed` (S5). Add a link to each under `## Decisions` in `design/DESIGN.md`. A record
+written `Proposed` (S5). Write at most four ADRs in one run; a fifth choice is one line in the
+Decisions table instead (S11). Add a link to each under `## Decisions` in `design/DESIGN.md`. A record
 whose business intent check says `instance` means the product would have to change: it becomes
 a question for the person, and the design does not rely on it.
 
 ## Step 6: Check, then fresh eyes
 
-1. Run the check and fix every error it names, until it passes (S1, S2, S4, S5, S6, S8, S9):
+1. Run the check and fix every error it names, until it passes (S1, S2, S4, S5, S6, S8, S9, S11):
    `python3 <C>/scripts/check_tech_design.py check --product product --design design --constraints CONSTRAINTS.md --snapshot <I>/status/design-tech-product.json --repo .`
    Each S3 warning is either named in the design or explained under Risks.
 2. Start the `fresh-eyes-reviewer` agent. Pass it only the work (`design/`, `CONSTRAINTS.md`
@@ -84,7 +91,8 @@ a question for the person, and the design does not rely on it.
    > a product rule the design breaks or leaves out; an action with no interface, or an
    > interface no action needs; a refusal with no error code; a technology choice with
    > neither a source nor UNVERIFIED; an enforced constraint with no tool or command; a
-   > thing in DATA.md with no storage. Give the file and line for each. If you find
+   > thing in DATA.md with no storage; a part of the design a product owner would not need to
+   > read in order to approve it. Give the file and line for each. If you find
    > nothing, say so.
 
 3. Fix each problem it lists, through the skill that wrote that part. One round: run the check

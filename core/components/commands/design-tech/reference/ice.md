@@ -18,7 +18,8 @@ Fails if:
 - a technology choice has neither an official source nor the word UNVERIFIED;
 - an enforced constraint has a number but no tool and command behind it;
 - an ADR is written as accepted before the person said yes;
-- a file under `product/` is different after the run.
+- a file under `product/` is different after the run;
+- DESIGN.md is over 350 lines, or the run writes more than four ADRs.
 
 ## Context
 
@@ -46,3 +47,4 @@ Fails if:
 - Scenario: S8 — every thing in DATA.md is mapped to storage, with the rules that protect correctness kept in the data layer
 - Scenario: S9 — every interface says how a retried state change is recognised, or why a repeat is safe or unsafe
 - Scenario: S10 — one fresh-eyes review round checks the design against product/ without the author's reasoning, and every problem it finds is fixed or shown
+- Scenario: S11 — a product owner can review the design in about 20 minutes: DESIGN.md is about 300 lines and never over 350, interfaces are one compact table for each capability, at most four ADRs are written, and every other choice is one line in the Decisions table

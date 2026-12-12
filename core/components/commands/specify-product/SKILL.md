@@ -100,11 +100,14 @@ the run record, or your view of whether the model is good.
 > source reflected nowhere; a number or rule that differs from its source; a statement given as
 > fact with neither a source line nor an assumption tag; a page that still states something a
 > later source or decision replaced; a citation whose line does not say what the page claims; a
-> feature no source asks for and no stated need requires; a feature a builder could not start
+> feature no source asks for and no stated need requires; an assumption that narrows, widens,
+> adds an exception to, or puts a time limit on a rule a source states; a feature a builder could not start
 > without asking (say what they would ask); any "how to build"; two pages that contradict each
 > other, or a page that contradicts an assumption or DATA.md; an action, fact or state a feature
 > uses that DATA.md or the Actions tables do not hold. Give the file and line for each.
 
+An assumption never narrows, widens, adds an exception to or limits in time a rule a source
+states (S12): that is a question, and the page keeps the rule as written, the question's default.
 Hand its findings to `author-product-spec` to fix, or to record in `ASSUMPTIONS.md` why the line
 stands; then run Step 4 again. Run a **second round only** when the first found a source line
 reflected nowhere or a replaced rule still stated. Never a third.

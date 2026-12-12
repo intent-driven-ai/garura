@@ -32,6 +32,9 @@ The checks:
   [assumption]       every assumption tag (A7) is named in ASSUMPTIONS.md
   [question]         every question tag (Q3) is named in QUESTIONS.md, open or settled
   [unbacked]         a question with a proposed answer says what the proposal rests on
+  [rule-change]      (warning) an assumption that cites a source line and holds a word that limits
+                     or reshapes a rule (expires, after, only if, except, unless, until, within) may
+                     be changing a rule the source states: it is a question, not an assumption
   [number]           (warning) a number on a page is neither in a source nor tagged
   [repeated]         (warning) the same sentence on four or more pages belongs once in README
 
@@ -66,6 +69,7 @@ NUM = re.compile(r"(?<![\w.:-])(\d+(?:[.,]\d+)?)")
 DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 CITE = re.compile(r"([\w][\w.-]*\.[A-Za-z]{1,5}):(\d+)(?:-(\d+))?")
 TAG_A = re.compile(r"(?<![\w-])A(\d+)\b")
+RULE_CHANGE = re.compile(r"\b(expires?|expiry|after|only if|except|unless|until|within)\b", re.I)
 TAG_Q = re.compile(r"(?<![\w-])Q(\d+)\b")
 STAGE_ON_PAGE = re.compile(r"Stage:\**\s*([a-z]+)", re.I)
 TALKS_OF_CHANGE = re.compile(r"superseded|replaced|no longer|instead of|dropped", re.I)
@@ -270,6 +274,14 @@ def check(base):
             basis = re.search(r"Rests on:\**\s*(.*)", block, re.I)
             if not basis or not basis.group(1).strip():
                 errors.append("[unbacked] QUESTIONS.md %s proposes an answer but says nothing it rests on" % head.group(1))
+
+    # [rule-change] (warning) an assumption may fill a gap; it must never narrow, widen, add an
+    # exception to, or put a time limit on a rule a source states
+    for ln, line in enumerate(texts.get("ASSUMPTIONS.md", "").splitlines(), 1):
+        if re.match(r"\s*[-*]\s+\**A\d+", line) and CITE.search(line) and RULE_CHANGE.search(line):
+            warnings.append("[rule-change] ASSUMPTIONS.md:%d cites a source line and says '%s': if it changes "
+                            "a rule the source states, make it a question with the rule as written as "
+                            "the default" % (ln, RULE_CHANGE.search(line).group(0)))
 
     # [number] (warning)
     source_numbers = set(NUM.findall(DATE.sub(" ", "\n".join(sources.values()))))

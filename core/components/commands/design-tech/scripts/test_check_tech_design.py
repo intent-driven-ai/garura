@@ -152,6 +152,29 @@ Last reviewed: 2026-12-12 by the tech lead
 | W1 | no-explicit-any | src/legacy/** | rewrite planned | tech lead | 2027-03-01 |
 """
 
+COMPACT = DESIGN[:DESIGN.index("## Interfaces")] + """## Interfaces
+
+### Booking
+
+| Action | Call | Input | Result | Retry | Errors |
+|---|---|---|---|---|---|
+| Book an appointment | POST /appointments | physiotherapist, start, visit type | the appointment | Idempotency-Key; a repeat returns the first result | SLOT_TAKEN, START_IN_PAST |
+| Cancel an appointment | POST /appointments/{id}/cancel | the appointment | the cancelled appointment | safe to repeat | TOO_LATE_TO_CANCEL |
+| See my appointments | GET /appointments?page=1 | nothing | the list | read only, safe to repeat | none |
+
+## Errors
+
+Body: `{error: {code, message}}`.
+
+| Code | Status | Refused when |
+|---|---|---|
+| SLOT_TAKEN | 409 | the time is taken: "That time has just gone - pick another" |
+| START_IN_PAST | 422 | the start is in the past: "Pick a time from now on" |
+| TOO_LATE_TO_CANCEL | 422 | "Call the clinic to cancel this late" |
+
+""" + DESIGN[DESIGN.index("## Tests"):]
+
+
 PACKAGE = {"dependencies": {"express": "^4.19.0", "pg": "^8.11.0"},
            "devDependencies": {"vitest": "^2.0.0"}, "scripts": {"test": "vitest run"},
            "engines": {"node": ">=22"}}
@@ -308,6 +331,62 @@ class TestDataAndDecisions(Fixture):
         self.assertFalse(self.problems(self.run_check(), "DESIGN"))
 
 
+class TestCompactInterfaces(Fixture):
+    def setUp(self):
+        super().setUp()
+        write(os.path.join(self.design, "DESIGN.md"), COMPACT)
+
+    def test_S1_one_table_for_each_capability_passes(self):
+        result = self.run_check()
+        self.assertTrue(result["ok"], result["errors"])
+
+    def test_S1_an_action_with_no_row_fails(self):
+        self.edit(os.path.join(self.design, "DESIGN.md"), "| Cancel an appointment |", "| Cancel a visit |")
+        self.assertTrue(any("Cancel an appointment has no interface" in p for p in self.problems(self.run_check(), "S1")))
+
+    def test_S9_a_row_with_an_empty_retry_cell_fails(self):
+        self.edit(os.path.join(self.design, "DESIGN.md"), "| safe to repeat |", "|  |")
+        self.assertTrue(any("Cancel an appointment" in p for p in self.problems(self.run_check(), "S9")))
+
+    def test_S1_a_refusal_missing_from_the_mapping_table_fails(self):
+        self.edit(os.path.join(self.design, "DESIGN.md"),
+                  '| START_IN_PAST | 422 | the start is in the past: "Pick a time from now on" |\n', "")
+        self.assertTrue(any("has no error code" in p for p in self.problems(self.run_check(), "S1")))
+
+    def test_S11_the_compact_design_is_short(self):
+        self.assertLess(len(COMPACT.splitlines()), 350)
+
+
+class TestSizeBudget(Fixture):
+    def test_S11_a_design_over_350_lines_is_an_error(self):
+        path = os.path.join(self.design, "DESIGN.md")
+        self.edit(path, "- Time zones.", "- Time zones.\n" + "- more\n" * 400)
+        self.assertTrue(any("350" in p for p in self.problems(self.run_check(), "S11")))
+
+    def test_S11_a_design_of_350_lines_or_fewer_is_fine(self):
+        self.assertEqual(self.problems(self.run_check(), "S11"), [])
+
+    def test_S11_more_than_four_adrs_is_an_error(self):
+        path = os.path.join(self.design, "DESIGN.md")
+        extra = ""
+        for i in range(2, 6):
+            name = "00%d-choice-%d.md" % (i, i)
+            write(os.path.join(self.root, "docs", "adr", name), ADR)
+            extra += "- [ADR 00%d](../docs/adr/%s)\n" % (i, name)
+        self.edit(path, "## Risks", extra + "\n## Risks")
+        self.assertTrue(any("most is 4" in p for p in self.problems(self.run_check(), "S11")))
+
+    def test_S11_four_adrs_are_fine(self):
+        path = os.path.join(self.design, "DESIGN.md")
+        extra = ""
+        for i in range(2, 5):
+            name = "00%d-choice-%d.md" % (i, i)
+            write(os.path.join(self.root, "docs", "adr", name), ADR)
+            extra += "- [ADR 00%d](../docs/adr/%s)\n" % (i, name)
+        self.edit(path, "## Risks", extra + "\n## Risks")
+        self.assertEqual(self.problems(self.run_check(), "S11"), [])
+
+
 class TestConstraints(Fixture):
     def test_S4_an_enforced_row_with_no_command_fails(self):
         self.edit(self.constraints, "| `osv-scanner scan source -r .` |", "| a scanner |")
@@ -355,6 +434,10 @@ class TestCommandSteps(unittest.TestCase):
                          "an enforced constraint with no tool"):
             self.assertIn(question, self.skill)
         self.assertIn("Never pass it", self.skill)
+
+    def test_S11_the_command_states_the_size_budget(self):
+        self.assertIn("350 lines", self.skill)
+        self.assertIn("at most four ADRs", self.skill)
 
     def test_S5_adrs_are_accepted_only_after_a_yes(self):
         self.assertIn("adr.py accept", self.skill)

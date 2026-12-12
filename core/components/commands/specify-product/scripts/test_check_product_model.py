@@ -413,6 +413,28 @@ class TraceOrLabel(Base):
         self.assertWarns("[repeated]")
 
 
+class RuleChange(Base):
+    """An assumption that cites a source and limits or reshapes it may be changing a stated rule."""
+
+    def test_S12_an_assumption_that_puts_a_time_limit_on_a_sourced_rule_warns(self):
+        with open(os.path.join(self.base, "ASSUMPTIONS.md"), "a") as fh:
+            fh.write("- A3 \u2014 the fee stops applying after 12 months (brief.md:5). Basis: tidiness.\n")
+        self.assertWarns("[rule-change]")
+
+    def test_S12_an_assumption_that_adds_an_exception_warns(self):
+        with open(os.path.join(self.base, "ASSUMPTIONS.md"), "a") as fh:
+            fh.write("- A3 \u2014 free cancelling, except for a first visit (brief.md:5). Basis: guess.\n")
+        self.assertWarns("[rule-change]")
+
+    def test_S12_an_assumption_with_no_source_line_does_not_warn(self):
+        with open(os.path.join(self.base, "ASSUMPTIONS.md"), "a") as fh:
+            fh.write("- A3 \u2014 a code expires after ten minutes. Basis: no source names it.\n")
+        self.assertNotIn("[rule-change]", ids(cpm.check(self.base)["warnings"]))
+
+    def test_S12_the_valid_model_has_no_such_warning(self):
+        self.assertNotIn("[rule-change]", ids(cpm.check(self.base)["warnings"]))
+
+
 class Questions(Base):
     def test_S7_proposal_with_what_it_rests_on_passes(self):
         """S7: a proposed answer names what it rests on; a question with no backing has no proposal."""
@@ -459,8 +481,12 @@ class CommandText(unittest.TestCase):
         self.assertIn("runs/specify-product-", self.skill)
         self.assertIn("_unfiled", self.skill)
 
+    def test_S12_a_stated_rule_is_never_changed_by_an_assumption(self):
+        self.assertRegex(self.skill, r"(?i)never narrow")
+        self.assertRegex(self.skill, r"(?i)rule as written")
+
     def test_every_scenario_is_named_in_the_command(self):
-        for n in range(1, 12):
+        for n in range(1, 13):
             self.assertIn("S%d" % n, self.ice)
             self.assertRegex(self.skill, r"\bS%d\b" % n)
 
