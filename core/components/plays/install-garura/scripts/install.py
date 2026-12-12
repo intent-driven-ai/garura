@@ -62,6 +62,7 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import shutil
 import sys
 
@@ -141,36 +142,75 @@ _COMPONENT_PATHS = {
 }
 
 
-def transform_config(content, project_name, tool):
+def detect_remote(target):
+    """The target's code host from its git remote: (platform, host, owner, name), or None.
+
+    Reads `git remote get-url origin`. GitHub: github.com/<owner>/<name>. GitLab: any other host,
+    where the owner is the group path (it may be nested)."""
+    try:
+        url = subprocess.run(["git", "-C", target, "remote", "get-url", "origin"],
+                             capture_output=True, text=True, timeout=10).stdout.strip()
+    except Exception:
+        return None
+    m = re.match(r"^(?:https?://|ssh://)?(?:[^@/]+@)?([^/:]+)[:/](.+?)(?:\.git)?/?$", url)
+    if not m:
+        return None
+    host, path = m.group(1), m.group(2)
+    parts = path.split("/")
+    if len(parts) < 2:
+        return None
+    platform = "github" if host == "github.com" else "gitlab"
+    return platform, host, "/".join(parts[:-1]), parts[-1]
+
+
+def transform_config(content, project_name, tool, remote=None):
     """Transform garura's own config for a target project + host tool.
 
-    name->project name, type->Project, component paths->the tool's install
-    location, and drop the platform/github lines (a fresh project sets its own).
+    Only the project block takes the project's name; component paths point at the tool's
+    install location; the code host (platform, its github:/gitlab: block, trackers.work) comes
+    from the target's git remote when it has one, and is left empty to set when it has none.
     """
     cp = _COMPONENT_PATHS[tool]
+    platform, host, owner, name = remote if remote else ("github", "", "", "")
     out_lines = []
-    skip_github_block = False
+    block = None          # the top-level key whose block we are in
+    sub = None            # the second-level key inside trackers:
     for line in content.splitlines():
-        if re.match(r"^github:", line):
-            skip_github_block = True
-            continue
-        if skip_github_block:
-            if re.match(r"^\s+\S", line):  # still inside the block
-                continue
-            skip_github_block = False  # fall through to handle this line
-        if re.match(r"^platform:", line):
-            continue
-        line = re.sub(r"^(\s*name:\s*).+$", r"\1" + project_name, line)
-        line = re.sub(r"^(\s*type:\s*).+$", r"\1Project", line)
-        line = re.sub(r"^(\s*skills:\s*).+$", r"\1" + cp["skills"], line)
-        line = re.sub(r"^(\s*commands:\s*).+$", r"\1" + cp["commands"], line)
+        top = re.match(r"^([A-Za-z_-]+):", line)
+        if top:
+            block, sub = top.group(1), None
+        elif block == "trackers":
+            m2 = re.match(r"^  ([A-Za-z_-]+):", line)
+            if m2:
+                sub = m2.group(1)
+        if block == "platform" and top:
+            line = "platform: " + platform
+        elif block in ("github", "gitlab") and not top:
+            line = re.sub(r"^(\s*repo:\s*).+$", r"\1" + (("https://%s/%s/%s.git" % (host, owner, name)) if owner else '""   # set this to your repository URL'), line)
+            line = re.sub(r"^(\s*owner:\s*).+$", r"\1" + (owner or '""   # set this to your account or group'), line)
+            line = re.sub(r"^(\s*name:\s*).+$", r"\1" + (name or '""   # set this to your repository name'), line)
+        elif block == "github" and top and platform == "gitlab":
+            line = "gitlab:"
+        elif block == "trackers" and sub == "work" and not re.match(r"^  [A-Za-z]", line):
+            line = re.sub(r"^(\s*platform:\s*).+$", r"\1" + platform, line)
+            line = re.sub(r"^(\s*owner:\s*).+$", r"\1" + (owner or '""   # set this to where issues live'), line)
+            line = re.sub(r"^(\s*name:\s*).+$", r"\1" + (name or '""'), line)
+        elif block == "project":
+            line = re.sub(r"^(\s*name:\s*).+$", r"\1" + project_name, line)
+            line = re.sub(r"^(\s*type:\s*).+$", r"\1Project", line)
+        line = re.sub(r"^(\s*skills:\s*)\./core/components/.+$", r"\1" + cp["skills"], line)
+        line = re.sub(r"^(\s*commands:\s*)\./core/components/.+$", r"\1" + cp["commands"], line)
         # a config written before the rewrite still names plays and loops: point those at the
         # install place too, so no installed config names a path in the source
         line = re.sub(r"^(\s*(?:plays|loops):\s*)\./core/components/.+$", r"\1" + cp["commands"], line)
-        line = re.sub(r"^(\s*agents:\s*).+$", r"\1" + cp["agents"], line)
+        line = re.sub(r"^(\s*agents:\s*)\./core/components/.+$", r"\1" + cp["agents"], line)
         # the source's context folder becomes the project's own context folder
         line = re.sub(r"^(\s*context:\s*)\./core/components/context/?$", r"\1./.garura/core/context/", line)
+        if block == "github" and platform == "gitlab" and re.match(r"^\s+host:", line):
+            pass
         out_lines.append(line)
+    if platform == "gitlab" and host and host != "gitlab.com":
+        out_lines = [l if l != "gitlab:" else "gitlab:\n  host: " + host for l in out_lines]
     text = "\n".join(out_lines)
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip() + "\n"
@@ -271,7 +311,8 @@ def install(source, target, tool, force, quiet, context_dest,
         if os.path.isfile(cfg_dest) and not force:
             _info("  config: kept existing")
         else:
-            transformed = transform_config(common.read_text(src_cfg), project_name, tool)
+            transformed = transform_config(common.read_text(src_cfg), project_name, tool,
+                                           remote=detect_remote(target))
             common.write_text(cfg_dest, transformed)
             _info("  config: wrote .garura/core/config.yaml")
         record["config"] = ".garura/core/config.yaml"

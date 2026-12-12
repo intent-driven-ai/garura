@@ -1140,5 +1140,42 @@ class PublicInstaller(unittest.TestCase):
         self.assertEqual(snapshot(self.target, model), before)
 
 
+class TheConfigKeepsTheCodeHost(unittest.TestCase):
+    """Only the project block takes the folder's name; the code host comes from the git remote."""
+    SRC = ("project:\n  name: Garura\n  type: Agentic Framework\n\nplatform: github\n\ngithub:\n"
+           "  repo: https://github.com/intent-driven-ai/garura.git\n  owner: intent-driven-ai\n  name: garura\n\n"
+           "trackers:\n  work:\n    platform: github\n    owner: intent-driven-ai\n    name: garura\n\n"
+           "components:\n  commands: ./core/components/commands/\n")
+
+    def test_a_github_remote_fills_the_tracker(self):
+        out = install.transform_config(self.SRC, "my-folder", "claude", ("github", "github.com", "acme", "shop"))
+        self.assertIn("  name: my-folder\n  type: Project", out)
+        self.assertEqual(out.count("platform: github\n"), 2)  # top level and trackers.work, once each
+        self.assertIn("  owner: acme\n  name: shop", out)
+        self.assertIn("    platform: github\n    owner: acme\n    name: shop", out)
+        self.assertIn("repo: https://github.com/acme/shop.git", out)
+        self.assertNotIn("name: garura", out)
+
+    def test_a_gitlab_remote_names_gitlab_and_its_group(self):
+        out = install.transform_config(self.SRC, "f", "claude", ("gitlab", "gitlab.example.com", "team/sub", "app"))
+        self.assertIn("platform: gitlab", out)
+        self.assertIn("gitlab:", out)
+        self.assertIn("    platform: gitlab\n    owner: team/sub\n    name: app", out)
+        self.assertIn("host: gitlab.example.com", out)
+
+    def test_no_remote_leaves_the_host_to_set(self):
+        out = install.transform_config(self.SRC, "f", "claude", None)
+        self.assertIn('owner: ""', out)
+        self.assertNotIn("intent-driven-ai", out)
+        self.assertIn("  name: f\n  type: Project", out)
+
+    def test_detect_remote_reads_origin(self):
+        d = tempfile.mkdtemp()
+        subprocess.run(["git", "init", "-q", d], check=True)
+        subprocess.run(["git", "-C", d, "remote", "add", "origin", "git@github.com:acme/shop.git"], check=True)
+        self.assertEqual(install.detect_remote(d), ("github", "github.com", "acme", "shop"))
+        shutil.rmtree(d)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)
