@@ -1,0 +1,50 @@
+# design-ux: what it must do and never do
+
+## Intent
+
+**Goal.** Step 2 of doneness, "UX designed". From the product model under `product/`, write the
+screens and flows a builder follows for every live feature, a short design-system page and the
+accessibility floor for each flow, so a builder can build the interface without asking how a
+screen behaves.
+
+**Limits.**
+- It reads `product/` and never changes it. When the model is silent or wrong, it writes a
+  question in `design/ux/QUESTIONS.md`, never an edit.
+- It designs only what the live features ask for. A screen no feature needs is not drawn.
+- It names components and design tokens; it never writes code, picks a framework or builds a
+  component.
+- It follows what the repository already has (its tokens, its components, its type scale)
+  before it proposes anything new.
+- The floor is WCAG 2.2 AA: keyboard path, focus order, labels, contrast and motion.
+
+**Fails if.**
+- a live feature has no flow, or a flow names a feature that is not live;
+- a flow breaks a product rule, or words a refusal differently from its feature page;
+- a state shows the person nothing, or an error state gives no message;
+- a flow page lacks any part of the accessibility floor;
+- the fresh-eyes reviewer is handed the author's reasoning, or a second review round runs;
+- the person is asked more than once, or a stop that is on goes by without their yes.
+
+## Context
+
+- **Who runs it:** a product owner or a designer, after `specify-product` has confirmed the
+  model, and before `design-tech`.
+- **What it reads:** `product/README.md`, `product/_index.yaml`, `product/DATA.md`, every live
+  capability's Actions table and every live feature page; the repository's own styles,
+  tokens and components when it has any; the UX shelves of the context, through the context
+  tool.
+- **What it writes:** `design/ux/flows/<flow>.md`, `design/ux/DESIGN-SYSTEM.md`,
+  `design/ux/QUESTIONS.md`, or only `design/ux/NO-SURFACE.md`; the run's status and run record.
+- **Its stop:** `human.design-ux` in `.garura/core/config.yaml`.
+
+## Expectation
+
+- Scenario: S1 — every live feature in product/_index.yaml has a flow page that names it
+- Scenario: S2 — every refusal message on a live feature page appears word for word in an error state of a flow that names the feature
+- Scenario: S3 — a product with no human-facing surface gets one page, design/ux/NO-SURFACE.md, and the command stops there
+- Scenario: S4 — nothing under product/ changes during the run
+- Scenario: S5 — every flow page states the accessibility floor: keyboard path, focus order, labels, contrast and motion
+- Scenario: S6 — the person is asked once, and every open question in design/ux/QUESTIONS.md carries a proposed answer and what it rests on
+- Scenario: S7 — every screen of a flow has its empty, loading, error and success states, and each error state gives its exact message
+- Scenario: S8 — the run leaves a run record that says what it read, did, decided and left open, and how the stop was set
+- Scenario: S9 — the design-system page holds the layout grid, type scale, colour roles, spacing and components used, and says what in the repository it follows

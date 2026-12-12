@@ -1,0 +1,352 @@
+#!/usr/bin/env python3
+"""Tests for check_tech_design.py, and for the steps of design-tech that a script cannot run.
+
+    python3 test_check_tech_design.py
+
+Each test names the scenario of reference/ice.md it checks (S1 ... S10).
+"""
+import contextlib
+import io
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+COMMAND = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+import check_tech_design as ctd  # noqa: E402
+
+CAPABILITY = """# Capability: Book visits
+
+Serves: bi-1
+
+## Actions
+
+| Action | Who | Gives | Gets back | Refused when (and the message) |
+|---|---|---|---|---|
+| Book an appointment | patient, front desk | physiotherapist, start, visit type | the appointment | the time is taken: "That time has just gone - pick another"; the start is in the past: "Pick a time from now on" |
+| Cancel an appointment | patient, front desk | the appointment | the cancelled appointment | it starts within 24 hours: "Call the clinic to cancel this late" |
+| See my appointments | patient | nothing | the list | — |
+"""
+
+OLD_CAPABILITY = """# Capability: Pay a deposit
+
+Superseded on 2026-12-01 by the decision to drop fees (README, Decisions).
+
+| Action | Who | Gives | Gets back | Refused when (and the message) |
+|---|---|---|---|---|
+| Pay a deposit | patient | card | receipt | the card is refused: "Try another card" |
+"""
+
+DATA = """# Data
+
+## Appointment
+Facts: patient, physiotherapist, start, visit type. States: booked -> cancelled.
+
+## Patient
+Facts: name, email.
+"""
+
+DESIGN = """# Design: clinic booking
+
+Status: draft
+
+## Stack
+
+| Part | Choice and version | Why | Source |
+|---|---|---|---|
+| Runtime | Node.js 22 | the repo already uses it | https://nodejs.org/en/about/previous-releases |
+| Store | PostgreSQL 16 | an exclusion constraint stops double booking (ADR 001) | https://www.postgresql.org/docs/16/rangetypes.html#RANGETYPES-CONSTRAINT |
+| Framework | express 4.19 | the repo already uses it | UNVERIFIED |
+
+## Structure
+
+One service.
+
+## Data
+
+### Appointment
+- Stored as: table `appointments`; no two booked rows of one physiotherapist overlap (exclusion constraint).
+
+### Patient
+- Stored as: table `patients`; email unique.
+
+## Interfaces
+
+Every refusal uses the error format in ## Errors.
+
+### Book an appointment
+Call: POST /appointments
+Retry: the client sends an Idempotency-Key; a repeat with the same key returns the first result.
+
+| Refused when | Code | Status |
+|---|---|---|
+| the time is taken: "That time has just gone - pick another" | SLOT_TAKEN | 409 |
+| the start is in the past: "Pick a time from now on" | START_IN_PAST | 422 |
+
+### Cancel an appointment
+Call: POST /appointments/{id}/cancel
+Retry: safe to repeat; a second cancel returns the cancelled appointment.
+
+| Refused when | Code | Status |
+|---|---|---|
+| "Call the clinic to cancel this late" | TOO_LATE_TO_CANCEL | 422 |
+
+### See my appointments
+Call: GET /appointments?page=1
+Retry: read only, safe to repeat.
+
+## Errors
+
+Body: `{error: {code, message}}`.
+
+| Code | Status | Meaning |
+|---|---|---|
+| SLOT_TAKEN | 409 | the time is taken |
+| START_IN_PAST | 422 | the start is in the past |
+| TOO_LATE_TO_CANCEL | 422 | too late to cancel |
+
+## Tests
+
+Test command: `npm test`
+
+## Decisions
+
+- [ADR 001](../docs/adr/001-keep-appointments-in-postgresql.md)
+
+## Risks
+
+- Time zones.
+"""
+
+ADR = """# ADR 001 — Keep appointments in PostgreSQL 16
+
+**Status:** Proposed
+**Date:** 2026-12-12
+"""
+
+CONSTRAINTS = """# Constraints
+
+Last reviewed: 2026-12-12 by the tech lead
+
+## Floor (always enforced, no setup needed)
+- No new suppression comments
+
+## Enforced
+| Dimension | Rule | Checked by | Runs at |
+|---|---|---|---|
+| Types | zero type errors | `npx tsc --noEmit` | every edit |
+| Dependencies | nothing at high or above | `osv-scanner scan source -r .` | CI |
+
+## Measured, not yet enforced
+| Metric | Today | Direction |
+|---|---|---|
+
+## Exceptions
+| ID | Rule | Path | Reason | Owner | Expires |
+|---|---|---|---|---|---|
+| W1 | no-explicit-any | src/legacy/** | rewrite planned | tech lead | 2027-03-01 |
+"""
+
+PACKAGE = {"dependencies": {"express": "^4.19.0", "pg": "^8.11.0"},
+           "devDependencies": {"vitest": "^2.0.0"}, "scripts": {"test": "vitest run"},
+           "engines": {"node": ">=22"}}
+
+
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(text)
+
+
+def quiet(argv):
+    """Run the script's command line and keep its JSON off the test output."""
+    with contextlib.redirect_stdout(io.StringIO()):
+        return ctd.main(argv)
+
+
+class Fixture(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.product = os.path.join(self.root, "product")
+        self.design = os.path.join(self.root, "design")
+        self.constraints = os.path.join(self.root, "CONSTRAINTS.md")
+        write(os.path.join(self.product, "care", "booking", "capability.md"), CAPABILITY)
+        write(os.path.join(self.product, "care", "deposits", "capability.md"), OLD_CAPABILITY)
+        write(os.path.join(self.product, "sources", "brief.md"), "| Action | x |\n|---|---|\n| Hidden | y |\n")
+        write(os.path.join(self.product, "DATA.md"), DATA)
+        write(os.path.join(self.design, "DESIGN.md"), DESIGN)
+        write(os.path.join(self.root, "docs", "adr", "001-keep-appointments-in-postgresql.md"), ADR)
+        write(self.constraints, CONSTRAINTS)
+        write(os.path.join(self.root, "package.json"), json.dumps(PACKAGE))
+        self.snap = os.path.join(self.root, "run", "product.json")
+        self.assertEqual(quiet(["snapshot", "--product", self.product, "--out", self.snap]), 0)
+
+    def tearDown(self):
+        shutil.rmtree(self.root)
+
+    def run_check(self, repo=True):
+        return ctd.check(self.product, self.design, self.constraints, self.snap, self.root if repo else None)
+
+    def edit(self, path, old, new):
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn(old, text)
+        write(path, text.replace(old, new))
+
+    def problems(self, result, scenario):
+        return [e["problem"] for e in result["errors"] if e["scenario"] == scenario]
+
+
+class TestGoodDesign(Fixture):
+    def test_a_complete_design_passes(self):
+        result = self.run_check()
+        self.assertTrue(result["ok"], result["errors"])
+        self.assertEqual(result["checked"]["actions"], 3)
+        self.assertEqual(result["checked"]["refusals"], 3)
+
+    def test_cli_exit_codes(self):
+        args = ["check", "--product", self.product, "--design", self.design]
+        self.assertEqual(quiet(args), 0)
+        self.assertEqual(quiet(["check", "--product", os.path.join(self.root, "nope"), "--design", self.design]), 2)
+        os.remove(os.path.join(self.design, "DESIGN.md"))
+        self.assertEqual(quiet(args), 2)
+
+
+class TestInterfaces(Fixture):
+    def test_S1_an_action_with_no_interface_fails(self):
+        self.edit(os.path.join(self.design, "DESIGN.md"), "### Cancel an appointment", "### Cancel a visit")
+        self.assertTrue(any("Cancel an appointment has no interface" in p
+                            for p in self.problems(self.run_check(), "S1")))
+
+    def test_S1_a_superseded_capability_and_the_sources_need_no_interface(self):
+        joined = " ".join(self.problems(self.run_check(), "S1"))
+        self.assertNotIn("Pay a deposit", joined)
+        self.assertNotIn("Hidden", joined)
+
+    def test_S1_a_refusal_with_no_error_code_fails(self):
+        self.edit(os.path.join(self.design, "DESIGN.md"),
+                  '| the start is in the past: "Pick a time from now on" | START_IN_PAST | 422 |\n', "")
+        self.assertTrue(any("has no error code" in p for p in self.problems(self.run_check(), "S1")))
+
+    def test_S1_a_refusal_with_two_codes_fails(self):
+        self.edit(os.path.join(self.design, "DESIGN.md"),
+                  '| the start is in the past: "Pick a time from now on" | START_IN_PAST | 422 |',
+                  '| the start is in the past: "Pick a time from now on" | START_IN_PAST | 422 |\n'
+                  '| "Pick a time from now on" | BAD_START | 400 |')
+        self.assertTrue(any("needs exactly one" in p for p in self.problems(self.run_check(), "S1")))
+
+    def test_S1_a_code_outside_the_one_error_list_fails(self):
+        self.edit(os.path.join(self.design, "DESIGN.md"), "| SLOT_TAKEN | 409 | the time is taken |\n", "")
+        self.assertTrue(any("not in the one error list" in p for p in self.problems(self.run_check(), "S1")))
+
+    def test_S1_no_errors_section_fails(self):
+        self.edit(os.path.join(self.design, "DESIGN.md"), "## Errors", "## Faults")
+        self.assertTrue(any("no ## Errors" in p for p in self.problems(self.run_check(), "S1")))
+
+    def test_S1_refusals_split_on_semicolons_and_breaks_but_not_inside_quotes(self):
+        self.assertEqual(ctd.refusals('a: "x; y"; b: "z"<br>c'), ['a: "x; y"', 'b: "z"', "c"])
+        self.assertEqual(ctd.refusals("—"), [])
+
+    def test_S9_an_interface_with_no_retry_line_fails(self):
+        self.edit(os.path.join(self.design, "DESIGN.md"),
+                  "Retry: the client sends an Idempotency-Key; a repeat with the same key returns the first result.\n", "")
+        self.assertTrue(any("Book an appointment" in p for p in self.problems(self.run_check(), "S9")))
+
+
+class TestStack(Fixture):
+    def test_S2_a_stack_line_with_no_source_and_no_unverified_fails(self):
+        self.edit(os.path.join(self.design, "DESIGN.md"), "| the repo already uses it | UNVERIFIED |",
+                  "| the repo already uses it | well known |")
+        self.assertTrue(any("express" in p for p in self.problems(self.run_check(), "S2")))
+
+    def test_S3_detect_reads_what_the_repo_already_uses(self):
+        found = ctd.detect(self.root)
+        self.assertIn("express", found["runtime"])
+        self.assertNotIn("vitest", found["runtime"])
+        self.assertEqual(found["test_command"], "vitest run")
+        self.assertEqual(found["constraints"], ["CONSTRAINTS.md"])
+        self.assertEqual(found["adr_dirs"], ["docs/adr"])
+
+    def test_S3_a_dependency_the_repo_uses_but_the_design_drops_is_flagged(self):
+        result = self.run_check()
+        flagged = [w["problem"] for w in result["warnings"] if w["scenario"] == "S3"]
+        self.assertTrue(any("pg" in w for w in flagged))
+        self.assertFalse(any("express" in w for w in flagged))
+
+
+class TestDataAndDecisions(Fixture):
+    def test_S8_a_thing_with_no_storage_entry_fails(self):
+        self.edit(os.path.join(self.design, "DESIGN.md"), "### Patient", "### People")
+        self.assertTrue(any("Patient" in p for p in self.problems(self.run_check(), "S8")))
+
+    def test_S5_a_missing_or_unproposed_adr_fails(self):
+        self.edit(os.path.join(self.root, "docs", "adr", "001-keep-appointments-in-postgresql.md"),
+                  "**Status:** Proposed", "**Status:** Rejected")
+        self.assertTrue(self.problems(self.run_check(), "S5"))
+        os.remove(os.path.join(self.root, "docs", "adr", "001-keep-appointments-in-postgresql.md"))
+        self.assertTrue(any("does not exist" in p for p in self.problems(self.run_check(), "S5")))
+
+    def test_a_design_with_no_test_command_fails(self):
+        self.edit(os.path.join(self.design, "DESIGN.md"), "Test command: `npm test`", "We test it.")
+        self.assertTrue(self.problems(self.run_check(), "DESIGN"))
+
+
+class TestConstraints(Fixture):
+    def test_S4_an_enforced_row_with_no_command_fails(self):
+        self.edit(self.constraints, "| `osv-scanner scan source -r .` |", "| a scanner |")
+        self.assertTrue(any("names no command" in p for p in self.problems(self.run_check(), "S4")))
+
+    def test_S4_a_missing_section_fails(self):
+        self.edit(self.constraints, "## Measured, not yet enforced", "## Later")
+        self.assertTrue(any("Measured" in p for p in self.problems(self.run_check(), "S4")))
+
+    def test_S4_an_exception_with_no_owner_or_expiry_fails(self):
+        self.edit(self.constraints, "| tech lead | 2027-03-01 |", "|  | soon |")
+        found = self.problems(self.run_check(), "S4")
+        self.assertTrue(any("no owner" in p for p in found))
+        self.assertTrue(any("no expiry" in p for p in found))
+
+
+class TestProductUnchanged(Fixture):
+    def test_S6_a_changed_or_added_product_file_fails(self):
+        self.edit(os.path.join(self.product, "DATA.md"), "Facts: name, email.", "Facts: name.")
+        write(os.path.join(self.product, "QUESTIONS.md"), "Q1\n")
+        found = self.problems(self.run_check(), "S6")
+        self.assertTrue(any("DATA.md was changed" in p for p in found))
+        self.assertTrue(any("QUESTIONS.md was added" in p for p in found))
+
+
+class TestCommandSteps(unittest.TestCase):
+    """The steps a script cannot run, checked in the command's own text."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(os.path.join(COMMAND, "SKILL.md"), encoding="utf-8") as fh:
+            cls.skill = fh.read()
+
+    def test_S7_the_command_asks_once_at_one_stop_that_follows_the_config(self):
+        self.assertEqual(self.skill.count("## Step 7"), 1)
+        self.assertIn("_shared/asking-a-person.md", self.skill)
+        self.assertIn("human.design-tech", self.skill)
+        self.assertIn("at most four", self.skill)
+
+    def test_S10_the_reviewer_gets_only_the_work_the_contract_and_the_questions(self):
+        self.assertIn("fresh-eyes-reviewer", self.skill)
+        self.assertIn("One round", self.skill)
+        for question in ("a product rule the design breaks or leaves out", "an action with no interface",
+                         "a refusal with no error code", "neither a source nor UNVERIFIED",
+                         "an enforced constraint with no tool"):
+            self.assertIn(question, self.skill)
+        self.assertIn("Never pass it", self.skill)
+
+    def test_S5_adrs_are_accepted_only_after_a_yes(self):
+        self.assertIn("adr.py accept", self.skill)
+        self.assertIn("Proposed", self.skill)
+
+
+if __name__ == "__main__":
+    unittest.main()

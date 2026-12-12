@@ -34,6 +34,14 @@ starts with a line naming its source:
 | `core/components/context/knowledge/review/performance.md` | `skills/performance-optimization/SKILL.md`, `references/performance-checklist.md`, `agents/web-performance-auditor.md` |
 | `core/components/context/knowledge/review/accessibility.md` | `skills/accessibility-engineering/SKILL.md`, `references/accessibility-checklist.md`, `agents/accessibility-auditor.md` |
 | `core/components/context/knowledge/review/observability.md` | `skills/observability-and-instrumentation/SKILL.md`, `references/observability-checklist.md` |
+| `core/components/agents/fresh-eyes-reviewer.md` | `skills/doubt-driven-development/SKILL.md` |
+| `core/components/commands/specify-product/SKILL.md` | `.claude/commands/spec.md`, `skills/interview-me/SKILL.md`, `skills/idea-refine/SKILL.md` |
+| `core/components/skills/author-decision/SKILL.md` | `skills/documentation-and-adrs/SKILL.md` |
+| `core/components/skills/author-product-spec/SKILL.md` | `skills/spec-driven-development/SKILL.md` |
+| `core/components/skills/author-quality-floor/SKILL.md` | `skills/constraint-driven-development/SKILL.md`, `skills/constraint-driven-development/references/floor-guard.md`, `.claude/commands/constraints.md` |
+| `core/components/skills/author-tech-design/SKILL.md` | `skills/api-and-interface-design/SKILL.md`, `skills/source-driven-development/SKILL.md` |
+| `core/components/skills/author-ux-design/SKILL.md` | `skills/frontend-ui-engineering/SKILL.md`, `skills/accessibility-engineering/SKILL.md`, `references/accessibility-checklist.md` |
+| `core/components/skills/propose-intent-options/SKILL.md` | `skills/idea-refine/SKILL.md` |
 
 When a command, skill or agent is adapted from this work, its file carries the same line and is
 added to this table in the same commit.

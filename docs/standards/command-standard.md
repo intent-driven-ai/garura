@@ -55,7 +55,9 @@ command does. An agent never calls another agent; only the command composes them
 9. **A run leaves a record, apart from its status.** Each run writes its status to
    `.garura/project/issues/<issue>/status/<command>.json` (local, never committed; used to
    resume) and one run record to `.garura/project/issues/<issue>/runs/<command>-<time>.md`
-   (committed): what it read, what it did, what it decided, what it left open.
+   (committed): what it read, what it did, what it decided, what it left open. The issue is the
+   `#n` the person typed, else the number in the branch name (`feature/42-...`), else the
+   folder `_unfiled`, until `shape-work` files the issue.
 10. **Plain words to the person.** A reply leads with the outcome in the person's words; file
     paths, names and numbers come after.
 11. **Installed parts never touch the source.** An installed command, skill, agent or script

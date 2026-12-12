@@ -1,0 +1,48 @@
+# design-tech: intent, context, expectation
+
+## Intent
+
+Goal: turn the product model into the technical design a builder starts from without asking,
+with the project's quality bar written down and every hard-to-undo choice recorded as an ADR.
+This is step 3 of doneness: technical design, quality bar and ADRs.
+
+Limits:
+- It reads `product/` and never changes it. A product rule that is wrong or silent becomes a
+  question for the person, not an edit.
+- It writes no application code and no task list (`shape-work` cuts the tasks).
+- It follows the technology the repository and the person already chose; it never argues it.
+- It asks the person once, and only what the product, the repository and the context leave open.
+
+Fails if:
+- an action of the product has no interface, or a refusal has no error code or has two;
+- a technology choice has neither an official source nor the word UNVERIFIED;
+- an enforced constraint has a number but no tool and command behind it;
+- an ADR is written as accepted before the person said yes;
+- a file under `product/` is different after the run.
+
+## Context
+
+- Who runs it: a tech lead or a developer, after `specify-product` (and `design-ux` when the
+  product has screens), before `shape-work`.
+- What it reads: `product/` (README, DATA.md, every live capability's Actions table, every live
+  feature page); the repository (dependency files and lock files, existing code, an existing
+  `design/`, `CONSTRAINTS.md` and ADR folder); the engineering context through the context tool
+  (interface contracts, source grounding, the quality floor, the ADR template).
+- What it writes: `design/DESIGN.md`; `CONSTRAINTS.md` at the repo root; one ADR per
+  hard-to-undo choice in the project's ADR folder (`docs/adr/` by default); the run's status
+  and run record.
+- Who reviews it: the fresh-eyes reviewer, which sees only `product/`, the design and the
+  questions, never the author's reasoning.
+
+## Expectation
+
+- Scenario: S1 — every live Actions row has one interface, and every refusal maps to exactly one error code from the one error list
+- Scenario: S2 — every stack choice names its version and cites an official documentation page, or says UNVERIFIED
+- Scenario: S3 — the technology the repository already uses is followed and named, not argued or replaced in silence
+- Scenario: S4 — CONSTRAINTS.md has Floor, Enforced, Measured and Exceptions, every enforced item names its tool and command, every exception an owner and an expiry
+- Scenario: S5 — each hard-to-undo choice becomes a proposed ADR, accepted only after the person's yes
+- Scenario: S6 — nothing under product/ is changed by the run
+- Scenario: S7 — the command asks once, at one stop that follows human.design-tech, every question with a proposed answer, the quality bar at most four questions
+- Scenario: S8 — every thing in DATA.md is mapped to storage, with the rules that protect correctness kept in the data layer
+- Scenario: S9 — every interface says how a retried state change is recognised, or why a repeat is safe or unsafe
+- Scenario: S10 — one fresh-eyes review round checks the design against product/ without the author's reasoning, and every problem it finds is fixed or shown

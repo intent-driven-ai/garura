@@ -7,9 +7,9 @@ Source spec: tasks/plan.md
 - [x] 2b Clean the tracker (97 deleted, 48 closed as not planned, 39 kept; archive at ../archive/issues-2026-12-12 outside the repo): archive, then delete the open issues of removed parts (garura and garura-intents); link the kept ones to #1084; close unclear ones as not planned and list them
 - [x] 3 Shared base: command standard, check-command tool, engineering context from Addy, persona agents, settings, run records
 - [x] Checkpoint 1: installer 79, context tool 143, linter 7 files and checker 12 tests pass; core/ names no removed part outside test examples and the glossary (docs, task 15); 9 lint errors left in kept skills, fixed with their commands
-- [ ] 4 specify-product
-- [ ] 5 design-ux
-- [ ] 6 design-tech
+- [x] 4 specify-product (built; bake-off pending)
+- [x] 5 design-ux (built; bake-off pending)
+- [x] 6 design-tech (built; bake-off pending)
 - [ ] Checkpoint 2: blind judging against Addy on both briefs
 - [ ] 7 shape-work
 - [ ] 8 build-work

@@ -1,0 +1,178 @@
+---
+name: author-quality-floor
+description: 'Write the project''s quality bar as CONSTRAINTS.md at the repo root, with numbers a machine checks: it detects what the repository already has (stack, test runner and command, linters, coverage today, CI, agent harness) before it proposes anything; writes the Floor, the Enforced table (each row with its rule, a real tool, the exact command that gives the verdict and where it runs), the Measured-not-yet-enforced table (today''s value and its direction) and the Exceptions table (owner and expiry), with a reason beside every number and at least one outside check; lists the five weakening moves that review guards against; and hands back at most four questions, each with its guess and a default, so the command asks once. Reads an existing CONSTRAINTS.md and leaves it alone unless asked to change it. Never asks a person and never installs a tool. Used by design-tech.'
+user-invocable: false
+model: opus
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash
+---
+Adapted from addyosmani/agent-skills@57d90c8 skills/constraint-driven-development/SKILL.md, skills/constraint-driven-development/references/floor-guard.md, .claude/commands/constraints.md (MIT)
+
+# author-quality-floor
+
+Agents write more code than a person reads, so "good enough to ship" has to live in checks
+that run near the work, with numbers someone chose. This skill writes that bar down once, in
+`CONSTRAINTS.md` at the repo root, where `build-work`, `fix-work`, `review-work` and
+`validate-work` read it. It never asks the person: it hands its questions back to the command.
+
+## Input
+
+| Field | Required | Meaning |
+|-------|----------|---------|
+| `issue` | yes | The issue the run works on, for the context tool |
+| `detected` | yes | The `detect` answer of design-tech's check script |
+| `stack` | yes | The design's stack and test command (from `author-tech-design`) |
+| `has_url` | yes | Whether the product will have a running address to test (a web app does; a library or command-line tool does not) |
+| `answers` | no | The person's answers to the questions of an earlier pass, by question number |
+| `change` | no | True when the person asked to change an existing `CONSTRAINTS.md` |
+
+## Process
+
+### 1. Read the practice through the context tool
+
+Read the quality floor through the context tool, never by its path (the guide is
+`.claude/rules/garura-context.md`):
+
+```
+python3 .garura/core/tools/context/context.py read --issue <issue> --path standards/rules/quality-floor.md
+```
+
+It holds the file's shape, the defaults with their reasons, where each check runs, the five
+weakening moves, ratchets and exceptions. Cite the lines each default rests on with `cite`.
+
+### 2. An existing bar wins
+
+When `CONSTRAINTS.md` exists and `change` is not true, read it, follow it, and return with no
+questions. Never rewrite a bar nobody asked to change.
+
+### 3. Detect before asking
+
+Never ask what can be read. From `detected` and the repository, find the language and stack, the
+test runner and its command, the linters and their config files, today's coverage (from an
+existing report, or one run of the test command when the project has code and the run is
+quick), the CI files and the agent harness. Write what you found in two lines for the command
+to show, for example:
+
+```
+Found: TypeScript 5.6 and Node 22 (package.json), Vitest with `npm test`, ESLint config, GitHub Actions CI.
+Coverage today: 62.4% of lines (coverage/coverage-summary.json); no security scanner yet.
+```
+
+### 4. Draft the four questions, each with a guess and a default
+
+Ask only what is still open after step 3, and never more than these four:
+
+1. **Which dimensions beyond the floor are enforced:** coverage of new code, security scanning,
+   performance budgets, accessibility, architecture boundaries? Guess from the product (a form
+   that takes input from people needs security scanning). Default: coverage and security. Say
+   what each costs: performance and accessibility need a running address; boundaries need a
+   rules file.
+2. **When a check fails mid-task, does it block or warn?** Default: block on the floor, warn on
+   the rest for the first two weeks.
+3. **Are there target numbers, or are today's values measured and held?** Default: measure and
+   hold (a ratchet).
+4. **What is the slowest check tolerated before work is handed back?** Default: about 90 seconds
+   at task end, no limit in CI.
+
+Drop a question whose answer the repository or the product already gives. "I do not know" is a
+full answer: the default applies, recorded as an assumption. Write the file with the defaults
+now; when `answers` arrive, apply them and write it again.
+
+### 5. Pick a real tool for each dimension
+
+Use the tool the ecosystem already uses, and the project's own config when it has one; never a
+checker written from scratch. For example: the type checker (`tsc --noEmit`, `mypy .`), the
+existing linter (`eslint .`, `biome check`, `ruff check`), the test runner's coverage
+(`vitest run --coverage`, `pytest --cov`), Semgrep for code scanning, gitleaks with `--redact`
+for secrets (it must report the rule and the place, never the secret), osv-scanner for
+dependencies, axe-core for accessibility, Lighthouse for page speed, size-limit for bundles,
+dependency-cruiser for boundaries, Stryker for assertion quality. Accessibility and performance
+need a running address: when `has_url` is false, say so and drop the dimension rather than
+invent a check that cannot run.
+
+Keep at least one outside check in the Enforced table (an accessibility engine, a vulnerability
+database, a real browser's measurements): a bar made only of the project's own tests is
+circular.
+
+### 6. Place each check by its cost
+
+| Runs at | What | Budget |
+|---------|------|--------|
+| every edit | types, lint, secrets, the floor, on the changed files | a few seconds |
+| task end | the related tests, coverage of changed lines | about 90 s |
+| review | everything, plus the guard | minutes |
+| CI and validation | the slow and outside checks, against a running build | as needed |
+
+Scope each check to the diff where the tool allows it. A slow check in the edit loop gets
+switched off, and a switched-off gate is worse than none.
+
+### 7. Write CONSTRAINTS.md
+
+```markdown
+# Constraints
+
+Last reviewed: <date> by <role>
+
+## Floor (always enforced, no setup needed)
+- No new suppression comments (`@ts-ignore`, `eslint-disable`, `# noqa`, `# type: ignore`)
+- No unfinished stubs (`throw new Error("Not implemented")`, an empty `catch {}`)
+- No skipped or deleted tests without a reason in the commit message
+- No secrets in source
+- This file is not weakened to make a change pass
+
+Review guards against the five weakening moves: a threshold moved down; a test made easier
+(a skip, a deleted test, assertions removed); a checker silenced (a new suppression, including
+ones that hide code from coverage or a security finding); unfinished work (a stub, an empty
+catch, a TODO where code belongs); a new exception nobody discussed. Tightening the bar is
+silent; loosening it is loud.
+
+## Enforced
+| Dimension | Rule | Why this number | Checked by | Runs at |
+|-----------|------|-----------------|------------|---------|
+
+## Measured, not yet enforced
+| Metric | Today | Direction |
+|--------|-------|-----------|
+
+## Exceptions
+| ID | Rule | Path | Reason | Owner | Expires |
+|----|------|------|--------|-------|---------|
+
+## To set up
+- <tool>: `<install command>`; prove it before it bites: a known violation fails, a clean control passes
+```
+
+Rules for the content:
+
+- Every Enforced row names the exact command that gives the verdict, in backticks. A number with
+  no command is a wish: move it to Measured or drop it.
+- Every number carries its reason (from the defaults in the context, or the person's answer). A
+  threshold with no reason is deleted by the next person it blocks.
+- A target the code fails today becomes a ratchet: today's value in Measured, with its
+  direction ("must not fall").
+- Every exception has an ID, the rule, the path, the reason, an owner (a role, never a name) and
+  an expiry date, 90 days by default and never more than a year.
+- Never install a tool here. Each tool not yet in the project goes under `## To set up` with its
+  install command; the first task of `shape-work` installs it and proves the row. For a tool
+  already installed, run its command once on the current tree and record what it reports.
+
+## Output
+
+`CONSTRAINTS.md` at the repo root, and this to the command:
+
+```yaml
+constraints: CONSTRAINTS.md
+found: [<the two lines of step 3>]
+enforced: [{dimension: <name>, command: <command>, runs_at: <stage>, outside: true | false}]
+to_set_up: [{tool: <name>, install: <command>}]
+dropped: [{dimension: <name>, why: <for example no running address>}]
+questions:                        # at most four
+  - question: <one thing, in plain words>
+    guess: <your best guess and what it rests on>
+    default: <what applies if the person does not know>
+```
+
+## Constraints
+
+- Never more than four questions, each with a guess and a default.
+- Never weaken an existing `CONSTRAINTS.md`, and never change it unless asked.
+- Never ask a person anything; never install a tool; never write a secret's value anywhere.

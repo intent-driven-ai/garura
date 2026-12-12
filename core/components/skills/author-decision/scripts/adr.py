@@ -1,30 +1,25 @@
 #!/usr/bin/env python3
-"""adr.py — the mechanical half of managing decision records (ADRs) (#632).
+"""adr.py — the mechanical half of keeping decision records (ADRs).
 
-Template: `standards/templates/adr.md` — one set of core fields, two shapes: Markdown for
-Garura's ADRs (`docs/adr/NNN-<slug>.md`), YAML for product decisions (`decision.yaml`, with the #632 fields).
-Judgment — what a decision really supersedes or changes, and the draft itself — belongs to
-the `adr-keeper` agent and the `author-decision` skill. This script only counts, parses, checks
-and writes the one field an accepted ADR may gain. No git, no network, no LLM.
+Template: `standards/templates/adr.md` (context), one shape: a Markdown ADR, `docs/adr/NNN-<slug>.md`.
+Judgment (what a decision really supersedes or changes, and the draft itself) belongs to the
+`author-decision` skill and the command that calls it (`design-tech`). This script only counts,
+parses, checks and writes the one field an accepted ADR may gain. No git, no network, no model.
 
     adr.py number   --dir docs/adr                         next free ADR number
-    adr.py lint     --adr <NNN-x.md | decision.yaml>       check a record against the template
+    adr.py lint     --adr <NNN-x.md>                       check a record against the template
     adr.py index    --dir docs/adr [--out docs/adr/_index.md]   the ADR index (number, title, status, date)
     adr.py overlaps --adr <new> --dir docs/adr             older ADRs it may supersede or amend (candidates)
     adr.py pointer  --older <file> --newer <file> --kind amended|superseded [--what "<part>"]
-    adr.py guard    --adr <file> [--intents-dir <product-os>/intents]
     adr.py accept   --adr <file> --by "<person>" --date <date>   proposed -> accepted, on a person's word
 
-Exit codes: 0 ok · 2 problems found (lint, guard) or refused (pointer) · 3 unreadable input ·
-4 guard: the ADR would change a person's business intent — it goes to the person, never applied.
+Exit codes: 0 ok · 2 problems found (lint) or refused (pointer, accept) · 3 unreadable input.
 """
 import argparse
 import json
 import os
 import re
 import sys
-
-import yaml
 
 STATUSES = {"proposed", "accepted", "superseded", "rejected"}
 LEVELS = {"framework", "product", "capability", "feature"}
@@ -34,15 +29,12 @@ MD_SECTIONS = ["Context", "Decision", "Consequences", "Alternatives Considered"]
 ACCEPTER_SECTION = "For the Person Who Accepts This"   # optional (#920); each point has five parts
 ACCEPTER_MD = ["What and where", "What is wrong, or worth knowing", "Why it matters",
                "What this decision does", "What you decide"]
-ACCEPTER_YAML = ["point", "what_and_where", "detail", "why_it_matters", "this_decision_does", "you_decide"]
-YAML_REQUIRED = ["id", "title", "status", "level", "reason", "alternatives", "affects",
-                 "ice_impact", "business_intent_check"]
 TITLE = re.compile(r"^#\s+ADR\s+(\d{3})\s*[—:-]\s*(.+?)\s*$", re.MULTILINE)
 HEADER = re.compile(r"^\*\*([A-Za-z][A-Za-z ]*):\*\*\s*(.*)$", re.MULTILINE)
 NUMBER = re.compile(r"^(?:SUPERSEDED-)?(\d{3})-.+\.md$")
 ADR_REF = re.compile(r"\bADR[ -]?0*(\d{1,3})\b")
 STOP = set("the a an and or of to in on for is are be it this that with by as from at not no "
-           "its their our we they all any each one new old play plays".split())
+           "its their our we they all any each one new old command commands".split())
 
 
 class Bad(Exception):
@@ -55,10 +47,6 @@ def read(path):
             return fh.read()
     except (OSError, UnicodeDecodeError) as exc:
         raise Bad(f"cannot read {path}: {exc.__class__.__name__}") from exc
-
-
-def is_yaml(path):
-    return path.endswith((".yaml", ".yml"))
 
 
 def parse_md(text):
@@ -74,17 +62,6 @@ def parse_md(text):
     sections = re.findall(r"^## (.+?)\s*$", text, re.MULTILINE)
     return {"number": m.group(1) if m else None, "title": m.group(2) if m else None,
             "fields": fields, "sections": [s.split("(")[0].strip() for s in sections]}
-
-
-def load_decision(path):
-    try:
-        data = yaml.safe_load(read(path)) or {}
-    except yaml.YAMLError as exc:
-        raise Bad(f"{path} is not valid YAML") from exc
-    d = data.get("decision") if isinstance(data, dict) else None
-    if not isinstance(d, dict):
-        raise Bad(f"{path} has no `decision` mapping")
-    return data, d
 
 
 # ---- number / index ------------------------------------------------------------------------
@@ -215,59 +192,8 @@ def lint_accepter_md(text):
     return problems
 
 
-def lint_yaml(d):
-    problems = []
-    for k in YAML_REQUIRED:
-        if d.get(k) in (None, "", []):
-            problems.append(f"missing `{k}`")
-    for k in ("id", "title", "status", "level", "reason", "ice_impact", "business_intent_check"):
-        if d.get(k) is not None and not isinstance(d.get(k), (str, int)):
-            problems.append(f"`{k}` must be a single value")
-    for k in ("affects", "alternatives", "supersedes", "amends", "amended_by"):
-        if d.get(k) is not None and not isinstance(d.get(k), list):
-            problems.append(f"`{k}` must be a list")
-    meta = d.get("metadata") if isinstance(d.get("metadata"), dict) else {}
-    for k in ("date", "decided_in"):
-        if not meta.get(k):
-            problems.append(f"missing `metadata.{k}`")
-    cons = d.get("consequences")
-    if not isinstance(cons, dict) or not (cons.get("positive") or cons.get("negative")):
-        problems.append("missing `consequences` (positive and/or negative)")
-    if problems and any("single value" in p or "must be a list" in p for p in problems):
-        return problems
-    if d.get("status") and d["status"] not in STATUSES:
-        problems.append(f"`status` must be one of {sorted(STATUSES)}")
-    if d.get("level") and d["level"] not in LEVELS:
-        problems.append(f"`level` must be one of {sorted(LEVELS)}")
-    if d.get("level") in ("capability", "feature") and not d.get("node_ref"):
-        problems.append("a capability or feature decision names its `node_ref`")
-    if d.get("business_intent_check") and d["business_intent_check"] not in BI_CHECKS:
-        problems.append(f"`business_intent_check` must be one of {sorted(BI_CHECKS)}")
-    if d.get("status") == "accepted" and not meta.get("accepted_by"):
-        problems.append("an accepted decision names who accepted it (`metadata.accepted_by`)")
-    for a in d.get("alternatives") or []:
-        if not isinstance(a, dict) or not a.get("name") or not a.get("why_not"):
-            problems.append("each alternative has a `name` and a `why_not`")
-            break
-    fta = d.get("for_the_accepter")
-    if fta is not None:
-        if not isinstance(fta, list) or not fta:
-            problems.append("`for_the_accepter` must be a list of points")
-        else:
-            for i, pt in enumerate(fta, 1):
-                missing = [k for k in ACCEPTER_YAML
-                           if not isinstance(pt, dict) or not str(pt.get(k) or "").strip()]
-                if missing:
-                    problems.append(f"`for_the_accepter` point {i} has no {', '.join(missing)}")
-    return problems
-
-
 def cmd_lint(args):
-    if is_yaml(args.adr):
-        _, d = load_decision(args.adr)
-        problems = lint_yaml(d)
-    else:
-        problems = lint_md(read(args.adr))
+    problems = lint_md(read(args.adr))
     print(json.dumps({"adr": args.adr, "valid": not problems, "problems": problems}, indent=2))
     return 0 if not problems else 2
 
@@ -276,7 +202,7 @@ def cmd_lint(args):
 
 def terms(text):
     paths = set(re.findall(r"`([^`\s]+\.(?:md|yaml|yml|py))`", text))
-    paths |= set(re.findall(r"`(/[a-z][a-z-]+)`", text))           # play names like `/specify-domains`
+    paths |= set(re.findall(r"`(/[a-z][a-z-]+)`", text))           # command names like `/design-tech`
     words = {w for w in re.findall(r"[a-z][a-z-]{3,}", text.lower()) if w not in STOP}
     return paths, words
 
@@ -310,39 +236,11 @@ def cmd_overlaps(args):
 
 def superseded_in_full_by(path):
     """Who already supersedes this record in full, or None — read-only, for pre-checks."""
-    if is_yaml(path):
-        _, d = load_decision(path)
-        return d.get("superseded_by") if d.get("status") == "superseded" else None
     m = re.search(r"^\*\*Status:\*\*\s*Superseded by \[ADR (\d{3})\]", read(path), re.MULTILINE)
     return m.group(1) if m else None
 
 
 def cmd_pointer(args):
-    if is_yaml(args.older) != is_yaml(args.newer):
-        print(json.dumps({"refused": "older and newer must be the same shape"}))
-        return 2
-    if is_yaml(args.older):
-        data, d = load_decision(args.older)
-        _, new = load_decision(args.newer)
-        if not new.get("id"):
-            print(json.dumps({"refused": "the newer decision has no id"}))
-            return 2
-        full = args.kind == "superseded" and (args.what or "full") == "full"
-        if full:
-            if d.get("status") == "superseded" and d.get("superseded_by") not in (None, new["id"]):
-                print(json.dumps({"refused": f"already superseded in full by {d['superseded_by']} — "
-                                             f"supersede that one instead"}))
-                return 2
-            d["superseded_by"] = new["id"]
-            d["status"] = "superseded"
-        else:
-            # an amendment, or a supersede in part: the YAML shape points back through
-            # amended_by, which can hold many (superseded_by is for the one full supersede)
-            d["amended_by"] = sorted(set((d.get("amended_by") or []) + [new["id"]]))
-        with open(args.older, "w", encoding="utf-8") as fh:
-            yaml.safe_dump(data, fh, sort_keys=False, allow_unicode=True)
-        print(json.dumps({"older": args.older, "set": args.kind, "by": new["id"]}))
-        return 0
     old_text, new_text = read(args.older), read(args.newer)
     new = parse_md(new_text)
     if not new["number"]:
@@ -388,82 +286,24 @@ def cmd_accept(args):
     if not args.by.strip():
         print(json.dumps({"refused": "only a person accepts an ADR — --by names them"}))
         return 2
-    if is_yaml(args.adr):
-        data, d = load_decision(args.adr)
-        if d.get("status") != "proposed":
-            print(json.dumps({"refused": f"status is `{d.get('status')}`, not proposed"}))
-            return 2
-        d["status"] = "accepted"
-        meta = d.setdefault("metadata", {})
-        meta["accepted_by"] = args.by.strip()
-        meta["date"] = args.date
-        with open(args.adr, "w", encoding="utf-8") as fh:
-            yaml.safe_dump(data, fh, sort_keys=False, allow_unicode=True)
+    text = read(args.adr)
+    f = parse_md(text)["fields"]
+    if f.get("status", "").split(" ")[0].lower() != "proposed":
+        print(json.dumps({"refused": f"status is `{f.get('status')}`, not Proposed"}))
+        return 2
+    by = args.by.strip()            # replacements are functions: a name with a backslash is text
+    text = re.sub(r"^\*\*Status:\*\*.*$", lambda m: "**Status:** Accepted", text, count=1, flags=re.MULTILINE)
+    text = re.sub(r"^\*\*Date:\*\*.*$", lambda m: f"**Date:** {args.date}", text, count=1, flags=re.MULTILINE)
+    if re.search(r"^\*\*Decided by:\*\*", text, re.MULTILINE):
+        text = re.sub(r"^\*\*Decided by:\*\*[^·\n]*", lambda m: f"**Decided by:** {by} ", text, count=1,
+                      flags=re.MULTILINE)
     else:
-        text = read(args.adr)
-        f = parse_md(text)["fields"]
-        if f.get("status", "").split(" ")[0].lower() != "proposed":
-            print(json.dumps({"refused": f"status is `{f.get('status')}`, not Proposed"}))
-            return 2
-        by = args.by.strip()            # replacements are functions: a name like CORP\kapil is text
-        text = re.sub(r"^\*\*Status:\*\*.*$", lambda m: "**Status:** Accepted", text, count=1, flags=re.MULTILINE)
-        text = re.sub(r"^\*\*Date:\*\*.*$", lambda m: f"**Date:** {args.date}", text, count=1, flags=re.MULTILINE)
-        if re.search(r"^\*\*Decided by:\*\*", text, re.MULTILINE):
-            text = re.sub(r"^\*\*Decided by:\*\*[^·\n]*", lambda m: f"**Decided by:** {by} ", text, count=1,
-                          flags=re.MULTILINE)
-        else:
-            text = re.sub(r"^(\*\*Level:\*\*.*)$", lambda m: f"{m.group(1)}\n**Decided by:** {by}", text, count=1,
-                          flags=re.MULTILINE)
-        with open(args.adr, "w", encoding="utf-8") as fh:
-            fh.write(text)
+        text = re.sub(r"^(\*\*Level:\*\*.*)$", lambda m: f"{m.group(1)}\n**Decided by:** {by}", text, count=1,
+                      flags=re.MULTILINE)
+    with open(args.adr, "w", encoding="utf-8") as fh:
+        fh.write(text)
     print(json.dumps({"adr": args.adr, "status": "accepted", "by": args.by.strip()}))
     return 0
-
-
-# ---- business-intent guard -----------------------------------------------------------------
-
-def intent_titles(intents_dir):
-    out = {}
-    if intents_dir and os.path.isdir(intents_dir):
-        for name in sorted(os.listdir(intents_dir)):
-            if name.endswith(".md"):
-                m = re.search(r"^# (.+)$", read(os.path.join(intents_dir, name)), re.MULTILINE)
-                out[name[:-3]] = m.group(1).strip() if m else name[:-3]
-    return out
-
-
-def cmd_guard(args):
-    text = read(args.adr)
-    if is_yaml(args.adr):
-        _, d = load_decision(args.adr)
-        declared = str(d.get("business_intent_check") or "").strip().lower()
-        raw = d.get("affects") or []
-        affects = raw if isinstance(raw, str) else " ".join(str(a) for a in raw)
-    else:
-        f = parse_md(text)["fields"]
-        declared = f.get("business intent check", "").split(" ")[0].strip("—").lower()
-        affects = f.get("affects", "")
-    touched = []
-    if re.search(r"product-os/intents/", affects):
-        touched.append("its Affects names a business intent page (product-os/intents/)")
-    for iid, title in intent_titles(args.intents_dir).items():
-        if re.search(rf"\b{re.escape(iid)}\b", affects) or (len(title) > 12 and title in text):
-            touched.append(f"it names the business intent `{iid}`")
-    report = {"adr": args.adr, "declared": declared or None, "touches_an_intent": touched}
-    if declared not in BI_CHECKS:
-        report["problem"] = "no business intent check declared (none | kind | instance)"
-        code = 2
-    elif declared == "instance" or touched:
-        report["verdict"] = ("it would change a person's business intent — ask the person; the ADR "
-                             "is never applied to the intent")
-        if touched and declared != "instance":
-            report["problem"] = f"declared `{declared}`, but {'; '.join(touched)}"
-        code = 4
-    else:
-        report["verdict"] = "no person's business intent changes"
-        code = 0
-    print(json.dumps(report, indent=2))
-    return code
 
 
 def main(argv=None):
@@ -489,15 +329,11 @@ def main(argv=None):
     s.add_argument("--adr", required=True)
     s.add_argument("--by", required=True)
     s.add_argument("--date", required=True)
-    s = sub.add_parser("guard")
-    s.add_argument("--adr", required=True)
-    s.add_argument("--intents-dir")
     args = ap.parse_args(argv)
     try:
         return {"number": cmd_number, "lint": cmd_lint, "index": cmd_index, "overlaps": cmd_overlaps,
-                "pointer": cmd_pointer, "guard": cmd_guard, "accept": cmd_accept}[args.cmd](args)
-    except (Bad, OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError, KeyError,
-            yaml.YAMLError) as exc:
+                "pointer": cmd_pointer, "accept": cmd_accept}[args.cmd](args)
+    except (Bad, OSError, UnicodeDecodeError, ValueError, TypeError, AttributeError, KeyError) as exc:
         print(json.dumps({"error": f"unreadable or wrong-shaped input: {exc.__class__.__name__}: {exc}"}))
         return 3
 

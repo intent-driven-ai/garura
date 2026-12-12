@@ -24,6 +24,11 @@ if kind in ("lite", "lited"):
     shutil.copytree(f"{T}/skills/{variant}/specify", f"{proj}/.claude/skills/specify")
 if kind == "lited":
     shutil.copytree(f"{T}/skills/design/design", f"{proj}/.claude/skills/design")
+if kind == "commands":
+    # the 11 commands, installed from this checkout the way a project gets them
+    subprocess.run(["python3", "core/components/plays/install-garura/scripts/install.py", "--target", proj,
+                    "--tool", "claude", "--context-dest", f"{T}/garura-shared-context",
+                    "--phoenix-place", f"{T}/phoenix-place", "--quiet"], cwd=GARURA, check=True, capture_output=True)
 if kind == "garura":
     subprocess.run(["python3", "core/components/plays/install-garura/scripts/install.py", "--target", proj,
                     "--tool", "claude", "--memory-dest", f"{T}/garura-shared-mem", "--quiet"], cwd=GARURA, check=True, capture_output=True)
@@ -72,6 +77,16 @@ if kind in ("lite", "lited"):
     if kind == "lited":
         s = run("design", "/design")
         run("design-answer", ANSWER, s)
+elif kind == "commands":
+    s = run("specify", "/specify-product " + say("Here is what the owner wants.", "brief.md"))
+    run("specify-answer", ANSWER, s)
+    shutil.copy(f"{B}/change.md", f"{proj}/change.md")
+    s = run("change", "/specify-product " + say("The owner has a change.", "change.md"))
+    run("change-answer", ANSWER, s)
+    s = run("design-ux", "/design-ux")
+    run("design-ux-answer", ANSWER, s)
+    s = run("design-tech", "/design-tech")
+    run("design-tech-answer", ANSWER, s)
 elif kind == "addy":
     s = run("spec", "/agent-skills:spec " + say("Here is what the owner wants.", "brief.md"))
     run("spec-answer", ANSWER, s)

@@ -1,0 +1,147 @@
+---
+name: specify-product
+description: Turn what a person gives (a brief, a document, plain words, or a change of mind) into the product model under product/ - business intents, domains, capabilities with an Actions table, features that each hold their own Intent, Context and Expectation, DATA.md, assumptions and open questions - with every rule and number traced to a source line or tagged as an assumption, and keep it current when the person changes something. Interviews the person one question at a time when the input is too thin, and refines an idea into a one-pager when it is not yet a need. Use when someone says "specify this", hands over a description of a product, or changes a decision about one.
+user-invocable: true
+argument-hint: "[--interview] [#issue] <brief, file or plain words>"
+---
+Adapted from addyosmani/agent-skills@57d90c8 .claude/commands/spec.md, skills/interview-me/SKILL.md, skills/idea-refine/SKILL.md (MIT)
+
+# /specify-product
+
+A product owner tells you what they want. This command writes it down under `product/` so that
+the owner trusts it as the record of what they asked, and a builder can start from it without
+asking again. It writes what the product must do and for whom, never how to build it. What it
+must do and never do is in `reference/ice.md`; the practice of writing the model is in the
+`author-product-spec` skill.
+
+## Step 0: Set up the run
+
+1. **The issue.** Take it from `#<n>` in the arguments, else from the branch name
+   (`<prefix>/<n>-...`). With none, the run folder is `.garura/project/issues/_unfiled/`
+   (S11). Call the issue folder `<I>` and the working folder `<W>` = `<I>/context/specify-product/`.
+2. **The stop.** Read `human.specify-product` from `.garura/core/config.yaml` (`on` when absent).
+3. **The status.** Write `<I>/status/specify-product.json` with `{"step": 0, "mode": null,
+   "review_round": 0, "updated": <time>}`, and rewrite it at the end of every step (S11). When it
+   already exists from an unfinished run, say where that run stopped and go on from there.
+4. **What came before.** Read `<I>/context/grounding-questions.md` if it exists: an answered
+   question is a fact and is not asked again.
+
+## Step 1: Read the input and choose the mode
+
+Copy what the person gave into `<W>/input/` as it is (words typed in chat go in
+`statement-<date>.md`, word for word). If `product/` exists, this run is a **change**.
+
+Choose one mode, in this order:
+
+- **Interview mode** (S2) when the person typed `--interview`, or when the input cannot name all
+  three of: the user, the need, and a measure of success.
+- **Refine mode** (S3) when the input is an idea, not a need: it names a solution or a concept
+  ("an app that ...", "what if we ...") and leaves open which shape it should take.
+- **Write mode** otherwise, and for every change.
+
+Say the mode to the person in one line, with the reason.
+
+## Step 2a: Interview mode (S2)
+
+Follow `_shared/asking-a-person.md` for the words, and the rule on questions in Garura's
+context (the want-versus-should-want check and what counts as a yes).
+
+1. Write your hypothesis in one sentence and a confidence number. Below about 70 %, say on the
+   same line what is still missing.
+2. Ask **one question at a time**, each followed by your guess and the reasoning behind it.
+   Wait for the answer before the next question. Record each question and answer in
+   `<I>/context/grounding-questions.md` before you show the next.
+3. When an answer sounds like best practice rather than a want ("scalable", "the standard
+   way"), ask: "If you did not have to justify this to anyone, what would you want?"
+4. Stop asking when you can predict the person's reaction to the next three questions. After
+   several rounds with no rise in confidence, say that something basic is missing and ask
+   whether to step back.
+5. Restate the intent in 5 to 8 lines, in the person's words: Outcome, User, Why now, Success,
+   Constraint, Out of scope. Ask "Yes, no, or what would you change?"
+6. Go on only after an **explicit yes**. "Whatever you think", "sounds good" and silence are
+   not a yes. Fold each correction in and restate.
+
+The confirmed restatement, with the questions and answers, becomes the source
+`interview-<date>.md`. Then go to refine mode if the confirmed intent is still an idea, else to
+Step 3.
+
+## Step 2b: Refine mode (S3)
+
+1. Ask the 3 to 5 sharpening questions together, once, by `_shared/asking-a-person.md`: who it
+   is for, what success looks like, the real limits, what was tried, why now.
+2. Hand the idea and the answers to the `propose-intent-options` skill in **widen** mode. Show
+   its "How might we" statement and its 5 to 8 variations; ask which ones speak to the person.
+3. Hand their reaction to the same skill in **narrow** mode. Show the 2 or 3 directions, each
+   with its value, its hardest part and the assumptions it bets on; ask which direction to take.
+4. Hand the choice to the skill in **one-pager** mode, show the one-pager, and wait for an
+   explicit yes. It becomes the source `one-pager-<date>.md`. No model page is written before it.
+
+## Step 3: Write the model (S1, S4, S6, S8)
+
+Give the `author-product-spec` skill: the issue number, the source files to keep, whether this
+is a new model or a change, and the answers already given. The skill writes or changes
+`product/` and returns its open questions, its assumptions that matter most, and for a change
+the decisions it applied and the parts it superseded. A skill never asks the person; you do.
+
+## Step 4: Check until clean
+
+Run `python3 .claude/skills/specify-product/scripts/check_product_model.py product/`. Hand every
+error back to `author-product-spec` to fix, and run the check again until it reports `"ok": true`.
+Warnings go to the skill once; those it keeps get a line in `ASSUMPTIONS.md` saying why. Never
+edit the script to make it pass.
+
+## Step 5: Doubt it with fresh eyes (S9)
+
+Start the `fresh-eyes-reviewer` agent. Give it only the path `product/` (sources included) and
+these questions, word for word. It never receives your reasoning, the skill's notes, `<W>`,
+the run record, or your view of whether the model is good.
+
+> Compare everything under product/ with the files in product/sources/. List each: a line of a
+> source reflected nowhere; a number or rule that differs from its source; a statement given as
+> fact with neither a source line nor an assumption tag; a page that still states something a
+> later source or decision replaced; a citation whose line does not say what the page claims; a
+> feature no source asks for and no stated need requires; a feature a builder could not start
+> without asking (say what they would ask); any "how to build"; two pages that contradict each
+> other, or a page that contradicts an assumption or DATA.md; an action, fact or state a feature
+> uses that DATA.md or the Actions tables do not hold. Give the file and line for each.
+
+Hand its findings to `author-product-spec` to fix, or to record in `ASSUMPTIONS.md` why the line
+stands; then run Step 4 again. Run a **second round only** when the first found a source line
+reflected nowhere or a replaced rule still stated. Never a third.
+
+## Step 6: Ask once, then confirm (S5, S7, S10)
+
+Show the person one brief, by `_shared/asking-a-person.md`: an opening of two or three
+sentences, the intents (outcome and proof), the tree, the assumptions that matter most, and
+every open question from `product/QUESTIONS.md` at once, each with its proposed answer and what
+it rests on. A proposal with nothing behind it is left out, and you say how many questions have
+no proposal (S7). For a change, show only what changed. Then wait for their reply.
+
+- **`human.specify-product: off`:** do not wait and confirm nothing. Stages stay `proposed`;
+  the run record says the stop was skipped and lists the open questions (S10).
+- **An explicit yes with no corrections:** run `python3 .claude/skills/specify-product/scripts/set_stage.py
+  product/ --stage confirmed --date <date> --ids <the parts it covers>` (or `--all-proposed`),
+  run Step 4 only, and skip Step 5 (S5).
+- **A correction:** hand it to `author-product-spec`, run Steps 4 and 5, show only what changed.
+- **A dropped part:** run the same script with `--stage dropped --why "<their reason>"`.
+- Answers go into `product/QUESTIONS.md` as decided, and into `README.md` under Decisions.
+
+Never confirm without the person's explicit yes.
+
+## Step 7: Write the run record (S11)
+
+Write `<I>/runs/specify-product-<YYYYMMDD-HHMM>.md`, in plain words: what was read (the
+sources, with their names), the mode and why, what was written or changed, the decisions applied
+and the parts superseded, the check's last result, what the review found and what was done
+about each finding, how the stop went (answered, corrected, or skipped), and what is left open.
+Set the status to `{"step": 7, "done": true}`.
+
+Reply to the person in their words: what the model now says and what waits on them. Paths go
+after, never first.
+
+## Boundaries
+
+- Always: keep sources byte for byte; trace or label; personas, never real names.
+- Ask first: dropping a need a source states; changing a number a source gives.
+- Never: name a technology or say how to build it; hold open a decision the person stated;
+  confirm without the person's explicit yes; ask a question an earlier answer settles.

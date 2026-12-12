@@ -1,89 +1,114 @@
 ---
 name: author-decision
-description: 'Draft a decision record (ADR) from the one ADR template (standards/templates/adr.md), in either of its two shapes — a Markdown ADR for Garura''s own decisions (docs/adr/NNN-<slug>.md) or a decision.yaml record for a product decision — from a decision brief and the context the adr-keeper agent gathered: the older ADRs it supersedes or amends (with what part), what it affects, its effect on agent intent (ICE), and its business-intent check. Always writes the record as proposed; only a person accepts it, through the /design-adr play or the calling play''s review. Its bundled scripts/adr.py does the mechanical work — next number, lint, index, overlap candidates, forward pointers, accept, and the business-intent guard. Generative artifact production for /design-adr, and for plays that record product decisions once they are wired to it (follow-up). Use when a decision needs to be written down as an ADR.'
+description: 'Write one decision record (ADR) as Markdown, from the one ADR template (standards/templates/adr.md, read through the context tool), into the project''s ADR folder (docs/adr/NNN-<slug>.md by default). It drafts each technical choice that is hard to undo: a framework, a store, a data shape, a sign-in method, an interface style, a host. Each record names the older ADRs it supersedes or amends (with the part), what it affects, the alternatives weighed and why each lost, and the consequences. It always writes the record as proposed; the command that called it marks it accepted only after a person''s yes. Its bundled scripts/adr.py does the mechanical work: next number, lint, index, overlap candidates, forward pointers and accept. Used by design-tech.'
 user-invocable: false
 model: opus
-allowed-tools: Read, Write, Glob
+allowed-tools: Read, Write, Glob, Grep, Bash
 ---
+Adapted from addyosmani/agent-skills@57d90c8 skills/documentation-and-adrs/SKILL.md (MIT)
 
 # author-decision
 
-Writes the **draft** of one decision record from the template at
-`standards/templates/adr.md`. The template has one set of core fields and two shapes:
+An ADR records why a technical choice was made, so nobody argues it again six months later and
+no agent quietly reverses it. This skill writes one ADR per decision that would be expensive to
+reverse: choosing a framework, library or major dependency; a data model or schema; a sign-in
+method; an interface style; a build tool or host. A choice that is cheap to change later does
+not get an ADR; it is one line in the design.
 
-- **Markdown** — Garura's own ADRs, `docs/adr/NNN-<slug>.md`, read by people.
-- **YAML** — a product decision, a `decision.yaml` record (with the #632 fields) in the product model.
-
-You draft; you never accept. Every record you write has status `proposed`. A person accepts it
-— by hand through the `/design-adr` play, or at the review of the play or loop that made the decision.
+You draft; you never accept. Every record you write says `Proposed`. The command that called
+you (`design-tech`) shows the record to the person and, after their explicit yes, runs
+`adr.py accept`.
 
 ## Input
 
 | Field | Required | Meaning |
 |-------|----------|---------|
-| `brief` | yes | The decision brief (`<working>/brief.md`): what is decided, why now, the options considered, who is deciding, where it was decided |
-| `context` | yes | The gathered context (`<working>/adr-context.yaml`) from `adr-keeper`: the shape, the number or id, the older ADRs it supersedes or amends (each with the part), what it affects, its ICE impact, its business-intent check, related ADRs, and the points for the person who accepts it (`for_the_accepter`), each with its five parts |
-| `template_path` | yes | The short-term copy of `standards/templates/adr.md` that template-manager wrote and the play handed to `adr-keeper` |
-| `draft_path` | yes | Where to write the record |
+| `issue` | yes | The issue the run works on, for the context tool |
+| `decision` | yes | What is decided, in one sentence, and where it was decided (the run and the issue) |
+| `reasons` | yes | The forces: the product rules, sources and constraints that push the choice, each with its citation (a product page and line, an official documentation URL, or `UNVERIFIED`) |
+| `alternatives` | yes | Each option weighed, with what it would have given and why it lost |
+| `affects` | yes | The files, folders, interfaces and checks the choice shapes |
+| `adr_dir` | no | The project's ADR folder. Default `docs/adr/` |
+| `points` | no | Things found on the way that the person who accepts must know, each with its five parts |
 
 ## Process
 
-1. **Read the template** — its core fields, its rules, and the shape the context names.
-2. **Read the brief and the context.** The context's supersede/amend list, affects list, ICE
-   impact and business-intent check are the agent's judgment — use them as given; if one looks
-   wrong, say so in the draft's Context, never silently change it.
-3. **Write the title as a statement** of what is decided, not a topic ("Keep the cache in
-   memory for now", not "Caching").
-4. **Write Context, Decision, Consequences and Alternatives** in plain words a stranger reads
-   cold. Number the Decision's parts when there are several. Every alternative says why it
-   lost. Consequences name what gets harder or riskier, not only what improves.
-5. **Write "For the Person Who Accepts This"** when the context lists points for the accepter
-   (`for_the_accepter`): one sub-heading per point, each with its five parts from the template
-   (what and where, what is wrong or worth knowing, why it matters, what this decision does,
-   what you decide). Give the detail itself, never a summary: which page, which lines, which
-   names, which agent, which rule. A finding you only mention in passing in Context belongs
-   here instead.
-6. **Fill the header (Markdown) or the fields (YAML)** from the context: status `proposed`,
-   level, `decided_in`, supersedes and amends (each with the part), affects, ICE impact,
-   business-intent check. Leave `decided_by` (Markdown) or `metadata.accepted_by` (YAML) empty —
-   it is filled when a person accepts.
-7. **Never write a forward pointer on an older ADR**, and never change an older ADR. The play
-   does that, after acceptance, with `scripts/adr.py pointer`.
-8. **Check your own draft against the template's rules** before you return it. The agent runs
-   the linter and the guard on it (`scripts/adr.py lint` / `guard`); you have no shell, so you
-   cannot accept an ADR or write a pointer — those are the play's, after a person's word. A
-   business-intent check of `instance` stays as the context says — the play takes it to the
-   person.
+1. **Read the template through the context tool**, never by its path (the guide is
+   `.claude/rules/garura-context.md`):
+
+   ```
+   python3 .garura/core/tools/context/context.py read --issue <issue> --path standards/templates/adr.md
+   ```
+
+   It gives the fields, their rules and the Markdown shape. An answer with `"ok": false` stops
+   the skill: say so and write nothing.
+2. **Match the convention that is there.** Look in the project for ADRs already written (`adr_dir`,
+   then `docs/decisions/`, `doc/adr/`, any `NNN-*.md` beside an `_index.md`). When the project
+   already keeps ADRs somewhere, write into that folder and continue its numbering; never start a
+   second scheme. When two folders both look like the ADR home, do not pick one: hand the
+   conflict back to the command as an open question. With no ADRs at all, use `docs/adr/`.
+3. **Take the next number** with `python3 .claude/skills/author-decision/scripts/adr.py number --dir <adr_dir>`.
+4. **Write the title as a statement** of what is decided ("Keep appointments in PostgreSQL 16",
+   not "Database").
+5. **Write Context, Decision, Consequences and Alternatives Considered** in plain words a
+   stranger reads cold:
+   - Context says why a decision is needed now, with the product rules and limits that force it,
+     each cited.
+   - Decision says what is chosen, with its version and the official page that backs it, or
+     `UNVERIFIED`. Number the parts when there are several.
+   - Consequences name what gets harder or riskier, not only what improves.
+   - Each alternative says what it would have given and why it lost. An alternative with no
+     reason is not finished.
+6. **Fill the header** from the template: `**Status:** Proposed`, the date, the level (`product`
+   for a whole-product choice, `capability` or `feature` when it serves one part, with that
+   page as the node), `**Decided by:** — (proposed; the person who accepts it signs here)`,
+   `**Decided in:**` the issue and the run, `**Affects:**`, `**ICE impact:**` and
+   `**Business intent check:**`. A technical choice changes no business intent, so the check is
+   `none`. If you find the choice cannot work without changing what `product/` says, write
+   `instance — <what would change>`: the command takes it to the person and never applies it.
+7. **Find what it overlaps.** Run `adr.py overlaps --adr <draft> --dir <adr_dir>`. Read each
+   candidate. When the new decision replaces one in full or in part, add a `**Supersedes:**` or
+   `**Amends:**` line with the part. Never edit the older ADR: its forward pointer is written by
+   the command, after acceptance, with `adr.py pointer`.
+8. **Write "For the Person Who Accepts This"** when `points` holds any: one `###` point each,
+   with its five parts (what and where, what is wrong or worth knowing, why it matters, what
+   this decision does, what you decide). Give the detail itself, never a summary.
+9. **Lint your draft** with `adr.py lint --adr <draft>` and fix every problem it names. Never hand
+   back a record that fails the lint.
 
 ## Output
 
-Write `draft_path` and return its path — never the content:
+The ADR file at `<adr_dir>/NNN-<slug>.md`, and this to the command:
 
 ```yaml
-draft_path: <path>
-shape: markdown | yaml
+adr: <path>
+number: "NNN"
+title: <the title>
+supersedes_or_amends: [{adr: "MMM", kind: superseded | amended, part: <the part>}]
+business_intent_check: none | instance
+open: [<a convention conflict, or anything you could not settle>]
 ```
 
 ## Scripts
 
-`scripts/adr.py` (tests: `scripts/test_adr.py`) — deterministic, no git, no LLM. Run by the
-`adr-keeper` agent (number, overlaps, lint, guard) and by the `/design-adr` play (index, pointer,
-accept — only after a person's word); this skill does not run it:
+`scripts/adr.py` (tests: `scripts/test_adr.py`) is mechanical: no git, no network, no model.
+This skill runs `number`, `overlaps` and `lint`. The command runs `accept`, `pointer` and
+`index`, and only after a person's yes.
 
 | Command | What it does |
 |---------|--------------|
-| `number --dir docs/adr` | the next free ADR number |
-| `lint --adr <file>` | checks a record against the template, either shape |
-| `index --dir docs/adr --out docs/adr/_index.md` | writes the ADR index |
-| `overlaps --adr <new> --dir docs/adr` | older ADRs it may supersede or amend — candidates for the agent to judge |
-| `pointer --older <f> --newer <f> --kind amended\|superseded [--what <part>]` | writes the forward pointer on an older ADR — the only edit an accepted ADR ever gets |
-| `accept --adr <f> --by <person> --date <d>` | proposed → accepted, naming the person |
-| `guard --adr <f> [--intents-dir <dir>]` | exit 4 when the decision would change a person's business intent |
+| `number --dir <adr_dir>` | the next free ADR number |
+| `lint --adr <file>` | checks a record against the template |
+| `index --dir <adr_dir> --out <adr_dir>/_index.md` | writes the ADR index |
+| `overlaps --adr <new> --dir <adr_dir>` | older ADRs it may supersede or amend: candidates to judge |
+| `pointer --older <f> --newer <f> --kind amended\|superseded [--what <part>]` | the forward pointer on an older ADR, the only edit an accepted ADR ever gets |
+| `accept --adr <f> --by <person> --date <d>` | proposed to accepted, naming the person |
 
 ## Constraints
 
 - **Draft only, always proposed.** Only a person accepts.
-- **Old ADRs are never edited** — not by this skill. Pointers are written by the play, after acceptance.
-- **Never change a business intent.** A decision that would change a person's business intent is
-  recorded with `business_intent_check: instance` and goes to the person.
+- **Old ADRs are never edited** by this skill. Old ADRs are never deleted either: they hold
+  the history.
+- **Never change `product/`.** A choice that needs the product to change is an open question for
+  the person.
 - **Plain words.** Written for the person who reads it cold.

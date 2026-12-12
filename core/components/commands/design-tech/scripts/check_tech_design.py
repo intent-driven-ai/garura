@@ -1,0 +1,479 @@
+#!/usr/bin/env python3
+"""check_tech_design.py — the mechanical checks of design-tech.
+
+    check_tech_design.py detect   --repo .                       what the repository already uses
+    check_tech_design.py snapshot --product product --out <file> fingerprint every file under product/
+    check_tech_design.py check    --product product --design design [--constraints CONSTRAINTS.md]
+                                  [--snapshot <file>] [--repo .]
+
+`detect` prints the stack the repository already has (dependency files with their versions, the
+test command, linters, CI, an existing CONSTRAINTS.md and ADR folder), so the design follows it
+and the quality bar never asks what can be read (S3, S7).
+
+`check` prints one JSON object, and exits 0 when there is no error, 1 when there is one, and 2
+when it cannot run (no product folder or no DESIGN.md). Each problem names its scenario:
+
+  S1  every live Actions row of product/ has an interface in DESIGN.md; every refusal of the row
+      maps to exactly one error code, and every code is in the one error list (## Errors)
+  S2  every line of ## Stack cites a web address or says UNVERIFIED
+  S3  (warning) a runtime dependency the repository already uses is not named in DESIGN.md
+  S4  CONSTRAINTS.md has the Floor, Enforced, Measured and Exceptions sections; every Enforced
+      row names its command; every exception has an owner and an expiry date
+  S5  every ADR that ## Decisions links to exists and is Proposed or Accepted
+  S6  nothing under product/ changed since the snapshot
+  S8  every thing in product/DATA.md has its own storage entry under ## Data
+  S9  every interface has a Retry: line (how a repeat is recognised, or why it is safe or unsafe)
+
+Python 3, standard library only (PyYAML and tomllib are used when present).
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import sys
+
+try:
+    import yaml
+except ImportError:  # the index is optional; the pages say the same
+    yaml = None
+try:
+    import tomllib
+except ImportError:
+    tomllib = None
+
+SKIP_DIRS = {"sources", "__pycache__", ".git", "node_modules"}
+DEAD = re.compile(r"(?im)^\W*(?:stage:?\**\s*)?(superseded|dropped)\b|stage:\**\s*(superseded|dropped)")
+QUOTE = re.compile(r"[\"“]([^\"”]+)[\"”]")
+CODE = re.compile(r"^[A-Z][A-Z0-9_]+$")
+URL = re.compile(r"https?://\S+")
+DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+EMPTY = {"", "-", "—", "none", "n/a", "nothing"}
+
+
+# ---- text helpers ------------------------------------------------------------------------------
+
+def read(path):
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        return fh.read()
+
+
+def words(text):
+    return re.sub(r"[^a-z0-9]+", " ", text.lower()).split()
+
+
+def holds(haystack, needle):
+    """True when the words of needle appear, in order and together, in haystack."""
+    n = words(needle)
+    return bool(n) and (" %s " % " ".join(n)) in (" %s " % " ".join(words(haystack)))
+
+
+def sections(text, level=2):
+    """[(title, body)] for each heading of the level, ignoring headings inside code fences."""
+    out, fence, mark = [], False, "#" * level + " "
+    for line in text.splitlines():
+        if line.lstrip().startswith(("```", "~~~")):
+            fence = not fence
+        if not fence and line.startswith(mark):
+            out.append([line[len(mark):].strip(), []])
+        elif out:
+            out[-1][1].append(line)
+    return [(t, "\n".join(b)) for t, b in out]
+
+
+def section(text, name, level=2):
+    for title, body in sections(text, level):
+        if title.lower().startswith(name.lower()):
+            return body
+    return None
+
+
+def cells(line):
+    inner = line.strip()
+    inner = inner[1:] if inner.startswith("|") else inner
+    inner = inner[:-1] if inner.endswith("|") else inner
+    return [c.strip() for c in re.split(r"(?<!\\)\|", inner)]
+
+
+def tables(text):
+    """Each Markdown table as {"header": [...], "rows": [[...]]}."""
+    out, block = [], []
+    for line in text.splitlines() + [""]:
+        if line.strip().startswith("|"):
+            block.append(line)
+            continue
+        if len(block) >= 2 and re.match(r"^\s*\|?[\s:|-]+\|?\s*$", block[1]):
+            out.append({"header": [c.lower() for c in cells(block[0])],
+                        "rows": [cells(b) for b in block[2:]]})
+        block = []
+    return out
+
+
+def column(header, *starts):
+    for i, h in enumerate(header):
+        if any(h.startswith(s) for s in starts):
+            return i
+    return None
+
+
+def cell(row, i):
+    return row[i].strip("` ") if i is not None and i < len(row) else ""
+
+
+def bullets(text):
+    return [l.strip()[2:].strip() for l in text.splitlines() if l.strip().startswith(("- ", "* "))]
+
+
+# ---- the product model -------------------------------------------------------------------------
+
+def walk(base):
+    for root, dirs, files in os.walk(base):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+        for f in sorted(files):
+            yield os.path.join(root, f)
+
+
+def dead_pages(product):
+    """Pages _index.yaml marks superseded or dropped."""
+    path = os.path.join(product, "_index.yaml")
+    if yaml is None or not os.path.isfile(path):
+        return set()
+    try:
+        idx = yaml.safe_load(read(path)) or {}
+    except yaml.YAMLError:
+        return set()
+    out = set()
+    for kind in ("capabilities", "features"):
+        for e in idx.get(kind) or []:
+            if isinstance(e, dict) and e.get("stage") in ("superseded", "dropped") and e.get("page"):
+                out.add(os.path.normpath(e["page"]))
+    return out
+
+
+def refusals(text):
+    """Split a 'Refused when' cell into its refusals."""
+    text = re.sub(r"(?i)<br\s*/?>", "\n", text)
+    parts, cur, quoted = [], "", False
+    for ch in text:
+        if ch in "\"“”":
+            quoted = not quoted if ch == '"' else ch == "“"
+        if (ch == ";" or ch == "\n") and not quoted:
+            parts.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    parts.append(cur)
+    return [p.strip() for p in parts if p.strip().strip(".").lower() not in EMPTY]
+
+
+def refusal_key(text):
+    m = QUOTE.search(text)
+    return m.group(1) if m else text.rstrip(":. ")
+
+
+def actions(product):
+    """Every row of every live capability's Actions table."""
+    dead, out = dead_pages(product), []
+    for path in walk(product):
+        if os.path.basename(path) != "capability.md":
+            continue
+        rel = os.path.relpath(path, product)
+        text = read(path)
+        if os.path.normpath(rel) in dead or DEAD.search(text[:600]):
+            continue
+        for t in tables(text):
+            a, r = column(t["header"], "action"), column(t["header"], "refused")
+            if a is None or t["header"][a] != "action":
+                continue
+            for row in t["rows"]:
+                name = cell(row, a)
+                if name:
+                    out.append({"capability": rel, "action": name,
+                                "refusals": refusals(cell(row, r)) if r is not None else []})
+    return out
+
+
+def data_things(product):
+    path = os.path.join(product, "DATA.md")
+    if not os.path.isfile(path):
+        return []
+    text = read(path)
+    level = 3 if sections(text, 3) else 2
+    return [t.split("(")[0].strip() for t, _ in sections(text, level)]
+
+
+# ---- detect ------------------------------------------------------------------------------------
+
+def detect(repo):
+    found, runtime = [], []
+
+    def add(name, version, file, dev=False):
+        found.append({"name": name, "version": version or "", "file": file, "dev": dev})
+        if not dev:
+            runtime.append(name)
+
+    pj = os.path.join(repo, "package.json")
+    test_command = None
+    if os.path.isfile(pj):
+        try:
+            data = json.loads(read(pj))
+        except ValueError:
+            data = {}
+        for key, dev in (("dependencies", False), ("devDependencies", True)):
+            for n, v in (data.get(key) or {}).items():
+                add(n, v, "package.json", dev)
+        if (data.get("engines") or {}).get("node"):
+            add("node", data["engines"]["node"], "package.json")
+        test_command = (data.get("scripts") or {}).get("test")
+    req = os.path.join(repo, "requirements.txt")
+    if os.path.isfile(req):
+        for line in read(req).splitlines():
+            m = re.match(r"^\s*([A-Za-z0-9_.-]+)\s*([=<>~!].*)?$", line)
+            if m and not line.strip().startswith("#"):
+                add(m.group(1), (m.group(2) or "").strip(), "requirements.txt")
+    pp = os.path.join(repo, "pyproject.toml")
+    if os.path.isfile(pp) and tomllib:
+        try:
+            data = tomllib.loads(read(pp))
+        except tomllib.TOMLDecodeError:
+            data = {}
+        proj = data.get("project") or {}
+        if proj.get("requires-python"):
+            add("python", proj["requires-python"], "pyproject.toml")
+        for dep in proj.get("dependencies") or []:
+            m = re.match(r"^\s*([A-Za-z0-9_.-]+)\s*(.*)$", dep)
+            if m:
+                add(m.group(1), m.group(2).strip(), "pyproject.toml")
+    gm = os.path.join(repo, "go.mod")
+    if os.path.isfile(gm):
+        text = read(gm)
+        m = re.search(r"(?m)^go\s+(\S+)", text)
+        if m:
+            add("go", m.group(1), "go.mod")
+        for n, v in re.findall(r"(?m)^\s*(?:require\s+)?([a-z0-9.-]+\.[a-z]+/\S+)\s+(v\S+)", text):
+            add(n, v, "go.mod")
+    for name, file in (("Cargo.toml", "Cargo.toml"),):
+        path = os.path.join(repo, name)
+        if os.path.isfile(path) and tomllib:
+            try:
+                data = tomllib.loads(read(path))
+            except tomllib.TOMLDecodeError:
+                data = {}
+            for n, v in (data.get("dependencies") or {}).items():
+                add(n, v if isinstance(v, str) else (v or {}).get("version", ""), file)
+    gf = os.path.join(repo, "Gemfile")
+    if os.path.isfile(gf):
+        for n in re.findall(r"""(?m)^\s*gem\s+['"]([^'"]+)['"]""", read(gf)):
+            add(n, "", "Gemfile")
+
+    def present(*names):
+        return [n for n in names if os.path.exists(os.path.join(repo, n))]
+
+    return {
+        "stack": found,
+        "runtime": runtime,
+        "test_command": test_command,
+        "lockfiles": present("package-lock.json", "pnpm-lock.yaml", "yarn.lock", "poetry.lock",
+                             "uv.lock", "go.sum", "Cargo.lock", "Gemfile.lock"),
+        "linters": [f for f in sorted(os.listdir(repo)) if re.match(
+            r"^(\.?eslint|biome|\.ruff|ruff\.toml|\.flake8|\.golangci|\.rubocop|tsconfig|mypy)", f)]
+        if os.path.isdir(repo) else [],
+        "ci": present(".github/workflows", ".gitlab-ci.yml", ".circleci", "azure-pipelines.yml"),
+        "constraints": present("CONSTRAINTS.md"),
+        "adr_dirs": present("docs/adr", "docs/decisions", "doc/adr"),
+        "harness": present(".claude", "AGENTS.md", "CLAUDE.md"),
+    }
+
+
+# ---- snapshot ----------------------------------------------------------------------------------
+
+def fingerprints(product):
+    out = {}
+    for root, dirs, files in os.walk(product):
+        dirs[:] = sorted(d for d in dirs if d not in {"__pycache__", ".git"})
+        for f in sorted(files):
+            path = os.path.join(root, f)
+            with open(path, "rb") as fh:
+                out[os.path.relpath(path, product)] = hashlib.sha256(fh.read()).hexdigest()
+    return out
+
+
+# ---- check -------------------------------------------------------------------------------------
+
+def check(product, design_dir, constraints=None, snapshot=None, repo=None):
+    errors, warnings = [], []
+
+    def err(s, msg):
+        errors.append({"scenario": s, "problem": msg})
+
+    design_path = os.path.join(design_dir, "DESIGN.md")
+    design = read(design_path)
+
+    # S1, S9: an interface for every action, one code per refusal, one error list
+    iface = section(design, "Interfaces")
+    subs = sections(iface, 3) if iface is not None else []
+    if iface is None:
+        err("S1", "DESIGN.md has no ## Interfaces section")
+    catalogue = set()
+    errs = section(design, "Errors")
+    if errs is None:
+        err("S1", "DESIGN.md has no ## Errors section: the one error format and its code list")
+    else:
+        for t in tables(errs):
+            c = column(t["header"], "code")
+            catalogue |= {cell(r, c if c is not None else 0) for r in t["rows"]}
+    acts = actions(product)
+    for act in acts:
+        where = "%s: %s" % (act["capability"], act["action"])
+        aw = words(act["action"])
+        hits = [b for t, b in subs if words(t)[:len(aw)] == aw]
+        if not hits:
+            err("S1", "%s has no interface (a ### heading under ## Interfaces)" % where)
+            continue
+        body = "\n".join(hits)
+        if not re.search(r"(?im)^\W*retry\W*:", body):
+            err("S9", "%s: the interface has no Retry: line" % where)
+        rows = []
+        for t in tables(body):
+            c, r = column(t["header"], "code"), column(t["header"], "refused", "refusal", "when")
+            if c is not None:
+                rows += [(cell(x, r if r is not None else 0), cell(x, c)) for x in t["rows"]]
+        for ref in act["refusals"]:
+            key = refusal_key(ref)
+            codes = {code for text, code in rows if holds(text, key)}
+            if not codes:
+                err("S1", "%s: the refusal %r has no error code" % (where, ref))
+            elif len(codes) > 1:
+                err("S1", "%s: the refusal %r has %d codes (%s); it needs exactly one"
+                    % (where, ref, len(codes), ", ".join(sorted(codes))))
+            else:
+                code = codes.pop()
+                if not CODE.match(code):
+                    err("S1", "%s: %r is not an error code (UPPER_SNAKE_CASE)" % (where, code))
+                elif errs is not None and code not in catalogue:
+                    err("S1", "%s: the code %s is not in the one error list (## Errors)" % (where, code))
+
+    # S2: a source or UNVERIFIED for every stack line
+    stack = section(design, "Stack")
+    if stack is None:
+        err("S2", "DESIGN.md has no ## Stack section")
+    else:
+        lines = [" | ".join(r) for t in tables(stack) for r in t["rows"]] + bullets(stack)
+        if not lines:
+            err("S2", "## Stack names no technology")
+        for line in lines:
+            if not URL.search(line) and "UNVERIFIED" not in line:
+                err("S2", "stack line with neither a source nor UNVERIFIED: %s" % line[:120])
+
+    # S3: what the repository already uses is named
+    if repo:
+        for name in detect(repo)["runtime"]:
+            if not holds(design, name) and not holds(design, name.split("/")[-1]):
+                warnings.append({"scenario": "S3", "problem": "the repository already uses %s; "
+                                 "DESIGN.md does not name it or say why it goes" % name})
+
+    # S8: every thing in DATA.md is stored
+    data = section(design, "Data")
+    titles = [t for t, _ in sections(data, 3)] if data is not None else []
+    things = data_things(product)
+    if things and data is None:
+        err("S8", "DESIGN.md has no ## Data section")
+    for thing in things:
+        if data is not None and not any(holds(t, thing) for t in titles):
+            err("S8", "the thing %r in DATA.md has no storage entry (a ### heading under ## Data)" % thing)
+
+    tests = section(design, "Test")
+    if tests is None or not re.search(r"(?i)test command\W*:?\W*`[^`]+`", tests):
+        err("DESIGN", "## Tests does not name the project's test command (Test command: `...`)")
+
+    # S5: the ADRs the design rests on
+    decisions = section(design, "Decisions")
+    if decisions is None:
+        err("S5", "DESIGN.md has no ## Decisions section listing its ADRs")
+    else:
+        for link in re.findall(r"\]\(([^)\s]+\.md)\)", decisions):
+            path = os.path.normpath(os.path.join(design_dir, link))
+            if not os.path.isfile(path):
+                err("S5", "## Decisions links to %s, which does not exist" % link)
+                continue
+            m = re.search(r"(?m)^\*\*Status:\*\*\s*(\w+)", read(path))
+            if not m or m.group(1).lower() not in ("proposed", "accepted"):
+                err("S5", "%s is not Proposed or Accepted" % link)
+
+    # S4: the quality bar
+    if constraints is not None:
+        if not os.path.isfile(constraints):
+            err("S4", "%s does not exist" % constraints)
+        else:
+            ctext = read(constraints)
+            for name in ("Floor", "Enforced", "Measured", "Exceptions"):
+                if section(ctext, name) is None:
+                    err("S4", "CONSTRAINTS.md has no ## %s section" % name)
+            for t in tables(section(ctext, "Enforced") or ""):
+                c = column(t["header"], "checked", "command")
+                for row in t["rows"]:
+                    raw = row[c] if c is not None and c < len(row) else ""
+                    if "`" not in raw or not raw.strip("` "):
+                        err("S4", "Enforced row %r names no command (Checked by: `...`)" % " | ".join(row)[:80])
+            for t in tables(section(ctext, "Exceptions") or ""):
+                o, e = column(t["header"], "owner"), column(t["header"], "expires", "expiry")
+                for row in t["rows"]:
+                    if not any(x.strip() for x in row):
+                        continue
+                    if not cell(row, o):
+                        err("S4", "exception %r has no owner" % cell(row, 0))
+                    if not DATE.match(cell(row, e)):
+                        err("S4", "exception %r has no expiry date (YYYY-MM-DD)" % cell(row, 0))
+
+    # S6: product/ is never changed
+    if snapshot:
+        before, now = json.loads(read(snapshot)), fingerprints(product)
+        for rel in sorted(set(before) | set(now)):
+            if before.get(rel) != now.get(rel):
+                state = "added" if rel not in before else "removed" if rel not in now else "changed"
+                err("S6", "product/%s was %s; design-tech never changes product/" % (rel, state))
+
+    return {"ok": not errors, "errors": errors, "warnings": warnings,
+            "checked": {"actions": len(acts), "refusals": sum(len(a["refusals"]) for a in acts),
+                        "things": len(things), "snapshot": bool(snapshot),
+                        "constraints": constraints is not None}}
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="The mechanical checks of design-tech.")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("detect")
+    s.add_argument("--repo", default=".")
+    s = sub.add_parser("snapshot")
+    s.add_argument("--product", default="product")
+    s.add_argument("--out", required=True)
+    s = sub.add_parser("check")
+    s.add_argument("--product", default="product")
+    s.add_argument("--design", default="design")
+    s.add_argument("--constraints")
+    s.add_argument("--snapshot")
+    s.add_argument("--repo")
+    args = ap.parse_args(argv)
+    if args.cmd == "detect":
+        print(json.dumps(detect(args.repo), indent=2))
+        return 0
+    if not os.path.isdir(args.product):
+        print(json.dumps({"ok": False, "error": "no product folder at %s: run specify-product first" % args.product}))
+        return 2
+    if args.cmd == "snapshot":
+        os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+        prints = fingerprints(args.product)
+        with open(args.out, "w", encoding="utf-8") as fh:
+            json.dump(prints, fh, indent=1, sort_keys=True)
+        print(json.dumps({"ok": True, "files": len(prints), "out": args.out}))
+        return 0
+    if not os.path.isfile(os.path.join(args.design, "DESIGN.md")):
+        print(json.dumps({"ok": False, "error": "no DESIGN.md in %s" % args.design}))
+        return 2
+    result = check(args.product, args.design, args.constraints, args.snapshot, args.repo)
+    print(json.dumps(result, indent=2))
+    return 0 if result["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -31,7 +31,10 @@ for i, n in enumerate(order):
     dst = f"{J}/{s}"
     if n.startswith("lite") or os.path.isdir(f"{proj}/product"):
         shutil.copytree(f"{proj}/product", dst)
-        if os.path.isdir(f"{proj}/design"):
+        for extra in ("design", "docs/adr", "CONSTRAINTS.md"):
+            if os.path.exists(f"{proj}/{extra}"):
+                (shutil.copytree if os.path.isdir(f"{proj}/{extra}") else shutil.copy)(f"{proj}/{extra}", f"{dst}/{extra.replace('/', '-')}")
+        if False:
             shutil.copytree(f"{proj}/design", f"{dst}/design")
     elif n.startswith("addy") or os.path.isdir(f"{proj}/spec"):
         os.makedirs(dst)
