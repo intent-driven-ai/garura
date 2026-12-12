@@ -3,8 +3,8 @@
 Source spec: tasks/plan.md
 
 - [x] 1 ADRs (072-077, proposed): lite only and the heavy version removed; the 11 command names; commands as hand-written skills with ice.md and a check (no compiler); the IDSD v4 model; memory renamed to context; Addy's practice with MIT attribution
-- [ ] 2 Remove the heavy version: every play, loop, skill, agent and tool the 11 do not use, and the compiler plays
-- [ ] 2b Clean the tracker: archive, then delete the open issues of removed parts (garura and garura-intents); link the kept ones to #1084; close unclear ones as not planned and list them
+- [x] 2 Remove the heavy version: every play, loop, skill, agent and tool the 11 do not use, and the compiler plays
+- [x] 2b Clean the tracker (97 deleted, 48 closed as not planned, 39 kept; archive at ../archive/issues-2026-12-12 outside the repo): archive, then delete the open issues of removed parts (garura and garura-intents); link the kept ones to #1084; close unclear ones as not planned and list them
 - [ ] 3 Shared base: command standard, check-command tool, engineering context from Addy, persona agents, settings, run records
 - [ ] Checkpoint 1: linters clean, removal leaves no dangling reference
 - [ ] 4 specify-product

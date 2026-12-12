@@ -23,8 +23,9 @@ command does. An agent never calls another agent; only the command composes them
 ## The rules
 
 1. **Built from its intent, checked against it.** Each command has its `reference/ice.md`. The
-   command's `SKILL.md` is written by hand, and `scripts/check_command.py` confirms that every
-   scenario in the intent is covered by a step of the command and by a test. There is no
+   command's `SKILL.md` is written by hand, and the shared checker
+   `core/components/commands/_shared/check_command.py` confirms that every scenario in the
+   intent (written `- Scenario: S1 — <text>`) is named in a step of the command and in a test. There is no
    compiler: a change to what a command guarantees is made in `ice.md` first, then in
    `SKILL.md`, in the same commit.
 2. **Mechanical work is a script; judgment is a model.** Anything a machine can do the same way
@@ -74,6 +75,7 @@ the bake-off of 2026-12-12 backed it (`docs/evals/bakeoff/findings-2026-12-12.md
 ## How a command is tested
 
 - `scripts/test_*.py` for every script.
-- `check_command.py` for the intent coverage.
+- `commands/_shared/check_command.py` for the intent coverage, and the component linter
+  (`node core/tools/lint-components/index.js --target core/components`).
 - A bake-off against Addy's matching command in `docs/evals/bakeoff/`: blind judging for the
   documents, hidden acceptance tests for the code, planted defects for the reviews.
