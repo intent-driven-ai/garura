@@ -1,0 +1,129 @@
+---
+name: validate-work
+description: QA the built work of an issue, on its branch or after it merged, through lenses - functional (the hidden eval that shape-work wrote, run by a script with no agent and no score; it passes only when every scenario passes, a step outside the step library fails, an untestable scenario is listed and never counted as a pass), performance (web pages, API responses, start-up and setup, batch jobs, each measured with the tools CONSTRAINTS.md names against its numbers), accessibility (WCAG 2.2 AA, skipped when the product has no screen) and security. --lens picks lenses; by default it runs functional plus every lens CONSTRAINTS.md enforces. A lens with no number or no tool is skipped with its reason, never invented. The auditors work at once in fresh contexts and never see each other's findings or the eval. Gives one verdict per lens and overall, posts it as one comment on the pull request or the issue, and points each failure to /fix-work. Step 9 of doneness, QA tested. Changes no code. Use when someone types /validate-work, asks to "QA this", "test the build" or "check performance, accessibility or security".
+user-invocable: true
+argument-hint: "[#issue] [--lens functional,performance,accessibility,security] [--address <running address>]"
+---
+Adapted from addyosmani/agent-skills@57d90c8 .claude/commands/test.md, .claude/commands/webperf.md, .claude/commands/a11y.md, skills/security-and-hardening/SKILL.md (MIT)
+
+# /validate-work
+
+The builder never saw the hidden eval; this command runs it, and has auditors who never saw the
+build check speed, accessibility and security against the numbers the project set. What the
+command must do and never do is in `reference/ice.md`. `<C>` is this command's folder
+(`.claude/skills/validate-work/`), `<I>` the issue's folder (`.garura/project/issues/<n>/`) and
+`<W>` its working folder, `<I>/context/validate-work/`.
+
+## Step 1: Start (S12, S13)
+
+1. **Issue.** The `#n` typed, else the number in the branch name (`feature/<n>-...`), else
+   `_unfiled`. On the default branch (merged work) the person must type `#n`; ask for it when
+   they did not.
+2. **Status.** Read `<I>/status/validate-work.json`; when it names a step not done, say where the
+   last run stopped and start there. Rewrite it after each step: `{"step", "lenses", "updated"}`.
+3. **Settings** from `.garura/core/config.yaml`: `human.validate-work` (`off` when absent) and
+   `models.reviewer` (the auditors' model).
+4. **Nothing changes (S13).** Record `git rev-parse HEAD` and
+   `git status --porcelain -- . ':!.garura/project/issues'` in the status file. This command
+   never edits code, tests, the eval, `CONSTRAINTS.md`, `product/` or `design/`.
+
+## Step 2: Plan the lenses (S4, S5, S6, S11)
+
+```
+python3 <C>/scripts/lens_plan.py --issue-dir <I> [--lens <the lenses typed>] [--address <address>] --out <W>/lens-plan.json
+```
+
+With no `--lens`, the plan holds functional plus every lens with a row in `CONSTRAINTS.md`'s
+Enforced table (S4). Performance runs only on rows with a number and a tool; any other row is
+listed as not usable, and a lens with nothing usable is skipped with its reason (S5, S11).
+Accessibility is skipped when `design/ux/NO-SURFACE.md` exists (S6). Exit 2 (an unknown lens):
+say which lenses exist and stop. Never add a number or a tool the file does not hold.
+
+## Step 3: The functional lens, by script (S1, S2, S3, S13)
+
+Only this lens reads the eval. No agent runs it and nothing in it is scored.
+
+1. **The step library.** Use the copy shape-work saved, `<I>/context/shape-work/steps-<kind>.yaml`.
+   When it is missing, read the library of the eval's surface kind through the context tool
+   (`find --glob "standards/schemas/eval/steps-*.yaml"`, then `read`; the guide is
+   `.claude/rules/garura-context.md`) and save it to `<W>`.
+2. **The names.** `python3 <C>/scripts/run_eval.py names --eval <I>/eval` lists each `[name]`
+   with what it stands for. Write `<W>/names.yaml`: each name to the exact value the build gives
+   it (a command, a path, a text), read from `design/DESIGN.md`, the README or the code's entry
+   points; a setup name (`[x] is set up`) to the shell command that sets it up. A name the sources
+   do not settle stays out, and its steps fail (S2). Never pick a value so a step passes.
+3. **Run.**
+   `python3 <C>/scripts/run_eval.py run --eval <I>/eval --steps <each library> --project . --names <W>/names.yaml --out <W>/eval-result.json`
+   Each scenario runs on a fresh copy of the project (S13). A step outside the library fails its
+   scenario and is never done another way (S2). `@untestable` scenarios and Untestable lines are
+   listed with their reasons and never counted as a pass (S3). The lens passes only when every
+   scenario passes (S1).
+
+## Step 4: The auditors, at once (S7, S11)
+
+Start one agent for each other lens the plan runs, in one message (read-only fan-out: each reads
+only the code and what its lens's `gives` names, writes nothing in the tree, none reads
+another's answer; wait for all before Step 5). Each runs on `models.reviewer`:
+
+| Lens | Agent | Pass it |
+|---|---|---|
+| performance | `performance-auditor` | the plan's `budgets` (kind of work, number, reason, command) and `not_usable` rows, the address when given |
+| accessibility | `accessibility-auditor` | the mode (deep or quick), the tool rows, the address, `design/ux/` |
+| security | `security-auditor` | the mode (code or running product), the tool rows, the address, `product/` for the Must never lines |
+
+Give each one also `design/DESIGN.md`, `CONSTRAINTS.md` and the code. Never give any of them
+anything on its `never` list: the eval folder, `<I>/runs/`, `<I>/context/`, `<I>/status/`, another
+auditor's answer, the builder's or reviewers' notes, or a claim that the work is done (S7).
+Ask each to write measuring tools' output only to a temporary folder, and to answer with the JSON
+its agent file shows; the security auditor returns a list, so ask it for the same JSON
+(`lens`, `mode`, `tools_run`, `findings` with `severity`, `where`, `what`, `evidence`, `fix`).
+Save each answer as it is to `<W>/audit-<lens>.json`. A number the agent did not measure stays
+"not measured" (S11).
+
+## Step 5: The verdict (S8, S9)
+
+```
+python3 <C>/scripts/verdict.py collect --plan <W>/lens-plan.json --functional <W>/eval-result.json --audit <lens>=<W>/audit-<lens>.json ... --issue <n> --out <W>/verdict.json --comment <W>/comment.md
+```
+
+Each lens gets pass, fail, incomplete or skipped with its reason, and so does the whole (S9). The
+comment names each failing scenario by its criterion id (`<feature-id>/criterion-<n>` or
+`/never-<n>`), the page line it covers, and the step that failed in plain words, never the eval's
+exact check, and points to `/fix-work` (S8). A step outside the library is shown as the eval's
+fault, for a person, not as a defect. Read the comment once as the person will; rewrite nothing
+the script wrote.
+
+## Step 6: Stop for the person, then post (S10, S9)
+
+- **`human.validate-work: on`:** show the person, by `_shared/asking-a-person.md`, an opening of
+  two or three sentences (what was checked and what the verdict means for the work), the verdict
+  of each lens, the comment as it will be posted, and what is left open. Wait for their reply.
+  Post only on a plain yes: "sounds good" or "whatever you think" is not one (S10).
+  `python3 <C>/scripts/verdict.py post --comment <W>/comment.md --issue <n> --branch "$(git branch --show-current)" --stop on --reply "<their words>" > <W>/posted.json`
+- **`off`:** run the same line with `--stop off` and no reply; the script records that the stop
+  was skipped (S10).
+
+The script posts one comment on the branch's open pull request, else on the issue, through the
+platform adapter's verbs (S9). When it reports nothing to post on, say so; the verdict still
+stands in the run record.
+
+## Step 7: Record the run (S12, S13)
+
+1. Compare HEAD and the porcelain status with Step 1. Any change outside `<I>` is a failure of
+   this run: name each file and stop; never undo it by hand (S13).
+2. `python3 <C>/scripts/verdict.py record --verdict <W>/verdict.json --issue-dir <I> --time <YYYYMMDD-HHMM> --read "<what the run read>" --posted <W>/posted.json`
+   It writes `<I>/runs/validate-work-<time>.md` and sets the status to done (S12).
+3. On the issue's branch, commit the run record alone through the `commit-files` skill
+   (`docs(runs): validate-work run for #<n>`). On the default branch, leave it uncommitted and
+   say so. Never commit the status file or `<W>`.
+
+Reply in plain words: whether the work does what its features ask, which lens failed and why,
+what could not be checked and what it waits on, and the next step (`/fix-work #<n>` for each
+failure, else `/learn-work`). Paths and ids go after.
+
+## Boundaries
+
+- Never change code, tests, the eval, `CONSTRAINTS.md`, `product/` or `design/`.
+- Never run an eval step another way, guess a name's value, or invent a number or a tool.
+- Never give an auditor the eval, another auditor's answer or the builder's reasoning.
+- Never post while the stop is on without the person's plain yes.

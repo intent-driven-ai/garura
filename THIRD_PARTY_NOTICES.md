@@ -42,6 +42,20 @@ starts with a line naming its source:
 | `core/components/skills/author-tech-design/SKILL.md` | `skills/api-and-interface-design/SKILL.md`, `skills/source-driven-development/SKILL.md` |
 | `core/components/skills/author-ux-design/SKILL.md` | `skills/frontend-ui-engineering/SKILL.md`, `skills/accessibility-engineering/SKILL.md`, `references/accessibility-checklist.md` |
 | `core/components/skills/propose-intent-options/SKILL.md` | `skills/idea-refine/SKILL.md` |
+| `core/components/agents/accessibility-auditor.md` | `agents/accessibility-auditor.md`, `skills/accessibility-engineering/SKILL.md` |
+| `core/components/agents/code-builder.md` | `skills/incremental-implementation/SKILL.md` |
+| `core/components/agents/performance-auditor.md` | `agents/web-performance-auditor.md`, `skills/performance-optimization/SKILL.md` |
+| `core/components/agents/security-auditor.md` | `agents/security-auditor.md` |
+| `core/components/agents/test-engineer.md` | `agents/test-engineer.md` |
+| `core/components/commands/build-work/SKILL.md` | `.claude/commands/build.md`, `skills/incremental-implementation/SKILL.md`, `skills/test-driven-development/SKILL.md`, `skills/code-simplification/SKILL.md` |
+| `core/components/commands/fix-work/SKILL.md` | `.claude/commands/test.md`, `skills/debugging-and-error-recovery/SKILL.md`, `skills/test-driven-development/SKILL.md` |
+| `core/components/commands/shape-work/SKILL.md` | `.claude/commands/plan.md`, `skills/planning-and-task-breakdown/SKILL.md` |
+| `core/components/commands/validate-work/SKILL.md` | `.claude/commands/test.md`, `.claude/commands/webperf.md`, `.claude/commands/a11y.md`, `skills/security-and-hardening/SKILL.md` |
+| `core/components/skills/author-code/SKILL.md` | `skills/incremental-implementation/SKILL.md`, `skills/code-simplification/SKILL.md` |
+| `core/components/skills/author-defect-analysis/SKILL.md` | `skills/debugging-and-error-recovery/SKILL.md`, `skills/test-driven-development/SKILL.md` |
+| `core/components/skills/author-failing-tests/SKILL.md` | `skills/test-driven-development/SKILL.md` |
+| `core/components/skills/author-hidden-eval/SKILL.md` | `skills/spec-driven-development/SKILL.md`, `skills/test-driven-development/SKILL.md` |
+| `core/components/skills/author-task-plan/SKILL.md` | `skills/planning-and-task-breakdown/SKILL.md` |
 
 When a command, skill or agent is adapted from this work, its file carries the same line and is
 added to this table in the same commit.

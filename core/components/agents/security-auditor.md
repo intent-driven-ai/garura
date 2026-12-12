@@ -52,6 +52,22 @@ they are installed, and report their findings with your own.
 
 ## What you return
 
-A list, worst first. Each line: severity (Critical, High, Medium, Low), the file and line, what an
-attacker could do, and the fix. Critical and High must each name a concrete way to exploit it. If
-you found nothing after checking every area, say exactly that, and name the tools you ran.
+Only this JSON, worst finding first (the same shape the other auditors return):
+
+```json
+{
+  "lens": "security",
+  "mode": "code | running",
+  "tools_run": ["<each command, as run>"],
+  "findings": [
+    {"severity": "Critical | High | Medium | Low", "where": "<file:line or address>",
+     "what": "<what an attacker could do>", "exploit": "<a concrete way to do it; required for Critical and High>",
+     "evidence": "confirmed | potential impact", "fix": "<the fix>"}
+  ],
+  "not_checked": [{"what": "<the area>", "why": "<the tool is missing, no address, ...>"}],
+  "good": ["<a practice the product does well>"]
+}
+```
+
+If you found nothing after checking every area, return an empty `findings` list and name the
+tools you ran.
