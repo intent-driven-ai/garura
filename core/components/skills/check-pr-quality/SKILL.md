@@ -1,176 +1,94 @@
 ---
 name: check-pr-quality
-description: Diff-bounded single-pass quality evaluation for PR review. Classifies every changed path by ARTIFACT TYPE first (runtime code / deployable config / tests / docs-planning / garura prose / ProductOS model / STM evidence / wireframes — pure globs, first match wins), then evaluates standard-ID checks against the diff using mechanical match rules from the PR severity taxonomy — grep-based rules fire only on runtime-code/deployable-config/tests (a keyword in prose is not a security defect, #438); pure path rules respect the same prose guard on prose artifacts unless the matched glob is docs-targeting (#454). Matching runs in a bundled deterministic script (scan_taxonomy.py) — real glob/regex, no inference. Every finding carries artifact_type. Emits findings.yaml. Reuses /check-quality KB data — NOT its 11-subagent execution model. Use only from validate-work play; never invoke standalone for full-repo audits.
+description: Scan a change's diff against the PR severity taxonomy (standards/rules/pr.md, read through the context tool) with a deterministic script - every changed path is classed by artifact type first (runtime code, deployable config, tests, docs, Garura prose, product model, run records, wireframes; pure globs, first match wins), then each taxonomy row's grep or path rule is matched against the added lines; a keyword in prose is never a code defect. Writes findings.yaml and findings.json, each finding with its standard id, its P1 to P4 severity from the table, its file, line, evidence and artifact type. No model judges a finding. Used by review-work for its mechanical scan, and by any command that needs the same scan of a diff.
 user-invocable: false
-model: sonnet
-allowed-tools: Read, Write, Bash, Glob, Grep
+model: haiku
+allowed-tools: Read, Write, Bash
 ---
 
-# Quality Check (Scoped)
+# check-pr-quality
 
-Single-pass diff-bounded evaluation. Reuses the KB used by `/check-quality` but evaluates only standards relevant to files in `changed_paths`. **Diff scope invariant: NEVER reads files outside `changed_paths`.**
-
-## Purpose vs `/check-quality`
-
-| | `/check-quality` | `check-pr-quality` |
-|---|---|---|
-| Scope | Full repo | Diff only |
-| Execution | 11 parallel subagents | Single deterministic script (`scan_taxonomy.py`) |
-| Output | Spider chart + scored audit | `findings.yaml` |
-| Invocable | User | Play only (review-pr) |
-| KB usage | All standards in all domains | Only standards whose taxonomy match rule fires on the diff |
+You run one mechanical scan of a change and hand back its findings. The scan is a script, a
+real glob and regex engine: you never match a rule by reading, never add a finding of your own,
+never drop one and never change a severity. The same diff and the same taxonomy always give the
+same findings.
 
 ## Input
 
-The skill is invoked with a JSON payload from `quality-auditor`:
-
-```yaml
-diff_path: "{stm_base}/{issue}/evidence/review-pr/diff.patch"   # unified diff
-changed_paths:                                                    # array; absolute repo-relative paths
-  - src/api/users.ts
-  - src/db/migrations/0042_add_email.sql
-standards_order:                                                  # short-term copies: the taxonomy copy first, then any quality standards, in the tier order of config review-pr.standards_order
-  - "{stm_base}/{issue}/context/memory/knowledge/quality/"
-severity_taxonomy_path: "{stm_base}/{issue}/context/memory/standards/rules/pr.md"  # the short-term copy quality-auditor fetched
-intent_summary: "Add email verification flow"                     # 1–3 sentences from spec/intent.yaml or PR body
-output_path: "{stm_base}/{issue}/evidence/review-pr/findings.yaml"
-```
-
-**Pre-flight (hard halts):**
-
-| Check | Action on Failure |
-|---|---|
-| `severity_taxonomy_path` exists (the short-term copy of `standards/rules/pr.md`) | HALT — "PR severity taxonomy missing at {path}" |
-| `diff_path` exists and non-empty | HALT — "Empty or missing diff" |
-| `changed_paths` non-empty | HALT — "No changed paths supplied" |
-| At least one entry of `standards_order` resolves to a short-term copy (the path exists in the issue's short-term memory) | HALT — "No standards source resolvable" |
+| Field | Required | Meaning |
+|-------|----------|---------|
+| `issue` | yes | The issue number, for the context tool |
+| `diff_path` | yes | The change's unified diff (review-work writes `change.diff`) |
+| `changed_paths` | no | A file with the changed paths, one a line; it bounds the scan. Without it the script takes the paths from the diff's own headers |
+| `out_dir` | yes | The caller's folder for this run; you write only inside it |
 
 ## Process
 
-The whole mechanical scan is one deterministic script — `scripts/scan_taxonomy.py` (#454).
-It is a real glob/regex engine, **not inference**: the agent runs it and returns its output,
-and never hand-matches rules against files. Hand-matching an 800-file diff against a 330-row
-table was the old slow path AND the source of loose-substring false positives (a name-glob
-`**/schema*` "matching" `finding-schema.md`); a real glob engine makes both problems
-structurally impossible.
+### 1. Read the taxonomy through the context tool
 
-### Step 1 — Run the scan
-Write the contract's `changed_paths` (one path per line) to a file and pass it as `--paths`,
-so the scan is bounded by the contract's authoritative list — the Diff Scope Invariant, not a
-list the script re-derives:
+Read the PR severity taxonomy through the context tool, never by its path (the guide is
+`.claude/rules/garura-context.md`), and save the tool's answer as it came:
+
 ```
-printf '%s\n' "${changed_paths[@]}" > "{working}/changed-paths.txt"
-python3 <skill-dir>/scripts/scan_taxonomy.py \
-    --taxonomy "{severity_taxonomy_path}" \
-    --diff "{diff_path}" \
-    --paths "{working}/changed-paths.txt" \
-    --out "{output_path}"
+python3 .garura/core/tools/context/context.py read --issue <issue> --path standards/rules/pr.md > <out_dir>/pr-taxonomy.json
 ```
-`--paths` is authoritative when supplied; only when the caller omits it does the script fall
-back to deriving `changed_paths` from the diff's own file headers. The added lines used for
-`grep:` rules always come from the diff. In one pass the script:
 
-1. **Classifies** every changed path by artifact type — the taxonomy's Artifact-Type
-   Scoping table, first-match glob (`garura-prose`, `productos-model`, `stm-evidence`,
-   `wireframe`, `tests`, `deployable-config`, `docs-planning`, `runtime-code` default).
-2. **Evaluates** every severity row's match rule with real glob/regex:
-   - `grep:` / `grep+path:` grep-half — eligible only on the CODE artifact types
-     (`runtime-code`, `deployable-config`, `tests`); dropped on any prose type (#438).
-   - `path:` / `grep+path:` path-half — on a prose artifact type it fires only when the
-     matched glob is docs-targeting; otherwise the match is dropped (#454 prose guard).
-   - `CODE-20` `**/*` catch-all — rolled into `meta.catchall.CODE-20` as a single count,
-     never per-file findings (#454).
-   - A path under `docs/adr/`, or of artifact type `stm-evidence`, gets no finding (#851;
-     the reason is in the taxonomy's Artifact-Type Scoping section).
-   - A `--paths` entry that does not look like a path (it starts with `+`, `-` or a space,
-     or holds `": `) is dropped and listed in `meta.rejected_paths`.
-3. **Emits** `findings.yaml` (schema below), stable-sorted, byte-identical across runs.
+When the answer reads `"ok": false`, stop and return its message: a missing taxonomy is never
+an empty scan. Keep the answer's tier, path and fingerprint for the caller's run record.
 
-### Step 2 — Verify and return
-Confirm the script exited `0` and `{output_path}` exists. If `meta.errors` is non-empty a
-taxonomy row failed to compile (FS-5) — surface it; do not work around it. Return the
-`findings.yaml` path to the caller. Do **not** re-derive, re-classify, or "double-check" any
-finding by inference — the script's output is authoritative and complete. KB description
-files are consulted (via `standards_order`) only when a human reads a finding back, not to
-gate emission — the taxonomy row IS the standard.
+### 2. Run the scan
 
-### Output ordering
-`findings.yaml` is written with a stable sort (`severity → file → line → standard_id`), so
-two invocations on the same `(diff, taxonomy)` produce byte-identical output bar
-`meta.generated_at`.
-
-```yaml
-meta:
-  generated_at: "{ISO-8601}"
-  diff_path: "{diff_path}"
-  taxonomy_path: "{severity_taxonomy_path}"
-  changed_paths_count: {N}
-  scan_coverage: {0.0–1.0}
-  standards_relevant: {count}
-  catchall:
-    CODE-20: {count of files the **/*​ catch-all covered}   # count, not findings (#454)
-findings:
-  - standard_id: SEC-19
-    severity: P1
-    file: src/config/secrets.ts
-    line: 14
-    evidence: 'const apiKey = "sk_live_abc..."'
-    artifact_type: runtime-code
-    taxonomy_rule_id: SEC-19
-  - ...
-counts:
-  P1: {n}
-  P2: {n}
-  P3: {n}
-  P4: {n}
 ```
+python3 <this skill>/scripts/scan_taxonomy.py --taxonomy <out_dir>/pr-taxonomy.json \
+    --diff <diff_path> [--paths <changed_paths>] \
+    --out <out_dir>/findings.yaml --json-out <out_dir>/findings.json
+```
+
+In one pass the script:
+
+1. classes every changed path by artifact type, from the taxonomy's Artifact-Type Scoping
+   table, first match wins (`runtime-code` when nothing else matches);
+2. matches every severity row: a `grep:` rule fires only on the added lines of code types
+   (`runtime-code`, `deployable-config`, `tests`); a `path:` rule fires on a prose type only
+   when its glob aims at docs (#438, #454);
+3. counts the `**/*` catch-all (CODE-20) once, never as one finding per file;
+4. gives no finding on a path under `docs/adr/` or of type `stm-evidence` (#851);
+5. drops a `--paths` entry that is not a path and lists it in `meta.rejected_paths`;
+6. writes the findings sorted by severity, file, line and standard id.
+
+### 3. Check
+
+Confirm the script exited 0 and both files exist. When `errors` is not empty, a taxonomy row
+did not compile: return that as a failure, never as a clean scan.
 
 ## Output
 
-The schema of `findings.yaml`:
+Return to the caller:
 
-| Field | Type | Required | Notes |
-|---|---|---|---|
-| `meta.generated_at` | string | yes | ISO-8601 |
-| `meta.diff_path` | string | yes | echoed from input |
-| `meta.scan_coverage` | float | yes | 0.0–1.0 |
-| `meta.standards_relevant` | int | yes | count of taxonomy rows whose match rule fired |
-| `meta.catchall.CODE-20` | int | yes | count of files the `**/*` catch-all covered — a count, never per-file findings (#454) |
-| `meta.errors[]` | list | no | taxonomy rows that failed to compile (FS-5); empty/absent when clean |
-| `findings[].standard_id` | string | yes | MUST exist in taxonomy |
-| `findings[].severity` | enum P1\|P2\|P3\|P4 | yes | sourced from taxonomy, never inferred |
-| `findings[].file` | string | yes | repo-relative path from `changed_paths` |
-| `findings[].line` | int | yes | line in the diff hunk |
-| `findings[].evidence` | string | yes | matched substring or path |
-| `findings[].artifact_type` | enum | yes | from the Artifact-Type Scoping table; grep findings only on `runtime-code`/`deployable-config`/`tests` |
-| `findings[].taxonomy_rule_id` | string | yes | same as `standard_id` |
-| `counts.P1`–`P4` | int | yes | counts by severity |
+```yaml
+findings_json: <out_dir>/findings.json
+findings_yaml: <out_dir>/findings.yaml
+counts: {P1: <n>, P2: <n>, P3: <n>, P4: <n>}
+errors: []
+taxonomy: {tier: <tier>, path: standards/rules/pr.md, fingerprint: <from the read answer>}
+```
 
-## Diff Scope Invariant
+## What a finding holds
 
-The skill MUST NOT:
-- Read files outside `changed_paths`.
-- Walk the full repository tree.
-- Invoke `/check-quality` or any of its subagents.
-- Use heuristic/LLM reasoning to classify severity — severity is read from the taxonomy table, not inferred.
+| Field | Rule |
+|-------|------|
+| `standard_id` | A row of the taxonomy; a finding with no row is never written |
+| `severity` | P1 to P4, read from the row, never judged |
+| `file`, `line` | A changed path, and the line of the added text (1 for a path rule) |
+| `evidence` | The matched text or the matched path, never empty |
+| `artifact_type` | From the scoping table; a grep finding only on a code type |
 
-## Determinism
+What the severities mean is the taxonomy's own: P1 halts the change, P2 and P3 are shown
+without blocking, P4 is kept only as evidence. How a caller weighs them in a verdict is the
+caller's rule, not this skill's.
 
-Two back-to-back invocations on the same `(diff_path, changed_paths, taxonomy_path)` MUST produce a byte-identical `findings.yaml` (after stripping `meta.generated_at`). Stable sort order: `severity asc → file asc → line asc → standard_id asc`. This is guaranteed by `scan_taxonomy.py` being pure glob/regex — there is no inference step to vary between runs.
+## Boundaries
 
-## Failure Modes
-
-| Code | Condition | Action |
-|---|---|---|
-| FS-1 | Taxonomy missing | HALT + structured failure |
-| FS-2 | Diff empty/missing | HALT |
-| FS-3 | A finding lacks `standard_id` | DROP finding + log error to evidence |
-| FS-4 | No entry of `standards_order` resolves to a short-term copy | HALT |
-| FS-5 | Match rule regex invalid | HALT — taxonomy is malformed |
-
-## Reference
-
-- Scanner: `scripts/scan_taxonomy.py` (the deterministic match engine — #454)
-- Input contract: `reference/input-contract.md`
-- Output schema: `reference/finding-schema.md`
-- Taxonomy: the memory rule `standards/rules/pr.md`, read only through the short-term copy at `severity_taxonomy_path`
+- Never read a file outside the diff and the taxonomy answer; never walk the repository.
+- Never infer a severity, re-class a path or "double-check" a finding by reading.
+- Never write outside `out_dir`. Never ask a person anything; return the problem.

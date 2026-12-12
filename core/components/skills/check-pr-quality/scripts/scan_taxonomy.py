@@ -21,6 +21,7 @@ Pure regex/glob. No inference, no loose substring matching. Two runs on the same
 """
 import argparse
 import datetime
+import json
 import re
 import sys
 
@@ -437,16 +438,40 @@ def to_yaml(result, diff_path, taxonomy_path):
 
 
 # --------------------------------------------------------------------------- cli
+def taxonomy_text_of(raw):
+    """The taxonomy's text: the file as it is, or the `text` of the context tool's read answer
+    (one line of JSON: {"ok": true, "text": ...}), so the caller can save that answer as it came."""
+    stripped = raw.lstrip()
+    if stripped.startswith("{"):
+        try:
+            answer = json.loads(stripped)
+        except ValueError:
+            return raw
+        if not answer.get("ok", True) or "text" not in answer:
+            raise ValueError("the context tool did not return the taxonomy: %s" % answer.get("message", answer))
+        return answer["text"]
+    return raw
+
+
+def to_json(result, diff_path, taxonomy_path):
+    return json.dumps({"diff_path": diff_path, "taxonomy_path": taxonomy_path,
+                       "changed_paths_count": len(result["changed"]),
+                       "findings": result["findings"], "counts": result["counts"],
+                       "errors": result["errors"], "catchall": result["catchall"]}, indent=2) + "\n"
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Deterministic PR severity scan (#454).")
-    ap.add_argument("--taxonomy", required=True, help="path to pr.md severity taxonomy")
+    ap.add_argument("--taxonomy", required=True,
+                    help="the PR severity taxonomy: pr.md's text, or the context tool's read answer for it")
     ap.add_argument("--diff", required=True, help="path to unified diff")
     ap.add_argument("--out", required=True, help="path to write findings.yaml")
+    ap.add_argument("--json-out", help="optional path to write the same findings as JSON")
     ap.add_argument("--paths", help="optional newline-delimited changed-paths override")
     args = ap.parse_args(argv)
 
     with open(args.taxonomy, encoding="utf-8") as fh:
-        taxonomy_text = fh.read()
+        taxonomy_text = taxonomy_text_of(fh.read())
     with open(args.diff, encoding="utf-8") as fh:
         diff_text = fh.read()
     override = None
@@ -458,6 +483,9 @@ def main(argv=None):
     yaml_text = to_yaml(result, args.diff, args.taxonomy)
     with open(args.out, "w", encoding="utf-8") as fh:
         fh.write(yaml_text)
+    if args.json_out:
+        with open(args.json_out, "w", encoding="utf-8") as fh:
+            fh.write(to_json(result, args.diff, args.taxonomy))
 
     c = result["counts"]
     print("scan complete: P1=%d P2=%d P3=%d P4=%d  (CODE-20 catch-all=%s)  errors=%d"

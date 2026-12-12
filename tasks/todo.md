@@ -26,3 +26,4 @@ Source spec: tasks/plan.md
 - [ ] 17 PR and merge to main
 - [ ] owed: track-issue still expects template-manager's issue template and may not set the Bug type (fix with review-work/merge-work)
 - [ ] owed: one shared tracker client in commands/_shared/ (shape-work's resolve_issue.py writes its own gh/glab calls since platform_adapter.py left with the plays); fix-work's floor guard and build-work's floor_guard.py to merge into one shared script
+- [ ] owed: context/standards/templates/pr-body.md still describes the old checklist-and-eval body (review-work builds the body in pr_body.py); lint installed-paths.js still lists assess-pr/reference/quality-rules.md

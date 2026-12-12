@@ -111,7 +111,7 @@ def test_keys():
         check(f"key {key}", key in res)
 
 
-PR_MD = os.path.normpath(os.path.join(HERE, "..", "..", "..", "memory", "standards", "rules", "pr.md"))
+PR_MD = os.path.normpath(os.path.join(HERE, "..", "..", "..", "context", "standards", "rules", "pr.md"))
 
 
 def _real_hits(rule_id, lines, path="app/service.py"):
@@ -178,7 +178,41 @@ def test_sec07_unsafe_load_only():
           _real_hits("SEC-07", safe) == [])
 
 
+def test_taxonomy_from_context_tool():
+    print("the taxonomy is read from the context tool's answer as well as from a plain file")
+    import json as _json
+    plain = st.taxonomy_text_of(TAXONOMY)
+    answer = st.taxonomy_text_of(_json.dumps({"ok": True, "tier": "project", "text": TAXONOMY}))
+    check("plain text is kept as it is", plain == TAXONOMY)
+    check("the context answer gives its text", answer == TAXONOMY)
+    try:
+        st.taxonomy_text_of(_json.dumps({"ok": False, "message": "not_found"}))
+        check("a refused lookup stops the scan", False)
+    except ValueError:
+        check("a refused lookup stops the scan", True)
+
+
+def test_json_out():
+    print("--json-out writes the same findings as JSON")
+    import json as _json
+    import tempfile
+    d = tempfile.mkdtemp()
+    tax, dif = os.path.join(d, "pr.json"), os.path.join(d, "c.diff")
+    with open(tax, "w") as fh:
+        fh.write(_json.dumps({"ok": True, "text": TAXONOMY}))
+    with open(dif, "w") as fh:
+        fh.write(_diff("src/app.py", ["secret = 1"]))
+    st.main(["--taxonomy", tax, "--diff", dif, "--out", os.path.join(d, "f.yaml"),
+             "--json-out", os.path.join(d, "f.json")])
+    with open(os.path.join(d, "f.json")) as fh:
+        data = _json.load(fh)
+    check("the JSON holds the finding", [f["standard_id"] for f in data["findings"]] == ["SEC-01"])
+    check("the JSON holds the counts", data["counts"]["P1"] == 1 and data["errors"] == [])
+
+
 if __name__ == "__main__":
+    test_taxonomy_from_context_tool()
+    test_json_out()
     test_adr_skipped()
     test_stm_skipped()
     test_plus_line_in_hunk()

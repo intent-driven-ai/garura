@@ -1,0 +1,133 @@
+---
+name: review-work
+description: Put an issue's finished, committed work up for review and give it a verdict - check the tree is clean, every task in tasks/todo.md is ticked (or the person named the part to review) and the branch is ahead of its base; push the branch and open its one pull request (or update it) with a body built from tasks/plan.md that closes the issue; then start three reviewers at once in fresh contexts - a code reviewer on five axes, a security auditor and a coverage reviewer for the promised criteria - plus the floor guard and the mechanical scan; merge their findings, decide by rule (any Critical or Required, a floor-guard hit or an uncovered criterion means changes requested) and post one plain-words comment, worst first. Never merges. GitHub or GitLab. Step 6 of doneness, reviewed. Use when someone types /review-work, says "review it" or "raise the PR", or build-work has finished the tasks.
+user-invocable: true
+argument-hint: "[#issue] [only <task ids>]"
+---
+Adapted from addyosmani/agent-skills@57d90c8 .claude/commands/review.md, .claude/commands/ship.md, skills/code-review-and-quality/SKILL.md (MIT)
+
+# /review-work
+
+The work is built and committed. This command puts it up as one pull request and asks reviewers
+who did not write it whether it may merge. What it must do and never do is in
+`reference/ice.md`. `<C>` is this command's folder (`.claude/skills/review-work/`), `<I>` the
+issue's folder (`.garura/project/issues/<issue>/`), `<W>` the run's folder
+`<I>/context/review-work/`. Nothing here, and nothing handed to a reviewer, ever comes from
+`<I>/eval/`.
+
+## Step 0: Start
+
+1. **Issue.** The `#n` typed, else the number in the branch name (`feature/<n>-...`). With
+   neither, stop: a pull request must close an issue, so `/shape-work` comes first.
+2. **Part.** `only 1,2` after the command, or the person saying which tasks to review, gives the
+   part (`--only`). Otherwise the whole list is reviewed.
+3. **Settings** from `.garura/core/config.yaml`: `human.review-work` (`off` when absent),
+   `models.reviewer`, `models.builder`, `platform`.
+4. **Models (S8).** `python3 <C>/scripts/merge_findings.py models --reviewer <models.reviewer> --builder <models.builder>`.
+   Exit 1: stop and ask the person to set `models.reviewer` to a model other than the builder's.
+5. **Status.** Read `<I>/status/review-work.json`. When it names a step, say where the last run
+   stopped and resume there. Rewrite it after every step (`step`, `head`, `pr`, `verdict`), and
+   keep its `posted` list as the post step wrote it.
+
+Every stop for the person below asks by `_shared/asking-a-person.md`: what they decide, then
+each question with a proposed answer and what it rests on.
+
+## Step 1: Check before anything leaves the machine (S1)
+
+`python3 <C>/scripts/precheck.py --todo tasks/todo.md [--only <ids>]`
+
+Exit 1: stop, push nothing, and tell the person each `problems` line in plain words: commit or
+set aside the changes, finish the open tasks with `/build-work` (or name the part to review), or
+add the work first. Exit 2: stop and say what cannot be read. Keep `base`, `merge_base`, `head`
+and `left_out` for the steps below.
+
+## Step 2: The self-review and the body (S2)
+
+1. Use the `assess-pr` skill with the issue, `merge_base`, `tasks/todo.md` and
+   `out: <W>/self-review.md`. Its checklist informs the people who read the pull request; it
+   never decides the verdict and no reviewer sees it.
+2. `python3 <C>/scripts/pr_body.py --plan tasks/plan.md --todo tasks/todo.md --issue <n> [--only <ids>] --self-review <W>/self-review.md --out <W>/pr-body.md`
+   Exit 1 (no title, a plan of another issue): stop and say so. Keep `title` and `criteria`.
+
+## Step 3: Push and open the pull request (S2, S6)
+
+Use the `open-pr` skill with `title`, `body_file: <W>/pr-body.md`, `base` and
+`out: <W>/pr.json`. It pushes the branch and opens the one pull request, or updates the open
+one, through the platform adapter's verbs (GitHub or GitLab, as `platform` says). A failure:
+stop and show the host's message. `on_target: false`: tell the person the open pull request
+points at another base, and go on. Tell the person the pull request's address now.
+
+## Step 4: What the reviewers receive (S3)
+
+`python3 <C>/scripts/reviewer_inputs.py --merge-base <merge_base> --criteria <criteria, comma-separated> --out-dir <W>/inputs`
+
+It writes the diff with no commit message, the touched files, the feature pages, the design and
+the constraints, and leaves out `.garura/` and `tasks/`. Name any `missing_pages` in the run
+record; a page that cannot be found is never guessed.
+
+## Step 5: Review, all at once (S3, S8)
+
+Read-only fan-out (`concurrent-fanout.md`): every reviewer and check only reads the change,
+writes only its own file in `<W>`, and none reads another's. Start all of them in one message and
+wait for every one before Step 6.
+
+- **Agents, on `models.reviewer`, each in a fresh context.** Hand each the paths in
+  `<W>/inputs/inputs.json` (the diff, the touched files, the feature pages, the contract, the
+  criteria) and the commit `head`, and nothing else: never the self-review, the pull request's
+  text, a commit message, a run record, another reviewer's answer or anything from `<I>/eval/`.
+  - `code-reviewer`: the five-axis review, tests first, with its verification story.
+  - `security-auditor`: in code mode, on the diff.
+  - `coverage-reviewer`: which promised criteria a test really checks, and the gaps.
+  Save each answer as it came to `<W>/code.json`, `<W>/security.json`, `<W>/coverage.json`.
+- **The floor guard** on the whole change, the five weakening moves:
+  `python3 <C>/../build-work/scripts/floor_guard.py --base <merge_base> > <W>/floor.json`, and
+  keep its exit code (2 means it could not run).
+- **The mechanical scan:** the `check-pr-quality` skill with the issue,
+  `diff_path: <W>/inputs/change.diff`, `changed_paths: <W>/inputs/touched.txt`, `out_dir: <W>/scan`.
+
+An agent that returns no JSON gets one retry with the same inputs; then its file stays missing.
+
+## Step 6: Merge and decide (S4, S7, S9)
+
+```
+python3 <C>/scripts/merge_findings.py merge --code <W>/code.json --security <W>/security.json \
+  --coverage <W>/coverage.json --floor <W>/floor.json --floor-exit <code> --quality <W>/scan/findings.json \
+  --criteria <criteria> --head <head> --reviewer-model <models.reviewer> --builder-model <models.builder> \
+  --out <W>/review.json --comment-out <W>/comment.md
+```
+
+It merges the same problem found twice into one finding with the worse label (S9), sorts worst
+first, and decides by rule: any Critical or Required, a floor-guard hit or an uncovered criterion
+is changes requested; else approve (S4). Exit 2 (a report missing or unreadable, a floor guard
+that could not run): there is no verdict; post nothing, and stop and tell the person which
+reviewer or check failed (S7). Never write or change a verdict by hand.
+
+## Step 7: The person's stop
+
+With `human.review-work: on`, show the verdict and the comment and wait for an explicit yes
+("post it", "yes"); the person may add a note above the comment but not change the verdict. With
+it `off`, record that the stop was skipped. The verdict is posted either way.
+
+## Step 8: Post it once, never merge (S5, S6)
+
+`python3 <C>/scripts/merge_findings.py post --comment <W>/comment.md --head <head> --pr <pr.json number> --status <I>/status/review-work.json`
+
+It posts through the adapter's `comment-pr` verb, once for each commit; a rerun on the same
+commit posts nothing. Never merge, approve or close the pull request here.
+
+## Step 9: Record the run
+
+Write `<I>/runs/review-work-<YYYYMMDD-HHMM>.md`: the issue, the part reviewed and the tasks left
+out, the pull request and whether it was opened or updated, which self-review and taxonomy rules
+the context tool gave (tier and path), each reviewer's model and count of findings, the floor
+guard's result, the verdict and its reasons, the stop (taken or skipped), and what is left open.
+Commit it alone through the `commit-files` skill (`docs(runs): review-work run for #<n>`), then
+push it with `open-pr`'s `push`. Never commit the status file.
+
+Reply in plain words: the verdict and why, the worst problem first, what the person does next
+(fix and run `/review-work` again, or merge with `/merge-work`), then the pull request's address.
+
+## Boundaries
+
+- Never push or open anything before Step 1 passes. Never force-push.
+- Never merge. Never hand a reviewer another reviewer's findings, the author's reasoning or the eval.

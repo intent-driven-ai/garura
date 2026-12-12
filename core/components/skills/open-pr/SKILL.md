@@ -1,81 +1,73 @@
 ---
 name: open-pr
-description: Push branch and create pull request with formatted checklist
+description: Push the current branch and open its one pull request, or update the one already open - with a title and a body the caller built, against the base the caller names - through the platform adapter's verbs (view-pr, create-pr, edit-issue-body, comment-pr) for GitHub or GitLab, as the project's config says. Writes pr.json with the number, the address and whether the host's base is the one asked for. Never opens a second pull request for a branch and never merges. Used by review-work.
 user-invocable: false
+model: haiku
+allowed-tools: Bash, Read
 ---
 
 # open-pr
 
-Model-invocable skill for creating pull requests.
-
-## Purpose
-
-Push branch and create a pull request with the quality checklist and eval results embedded in the PR body. This skill executes — it does not orchestrate.
+You put a branch up for review. The work is mechanical, so a script does it; you run the script
+and hand back what it wrote. You never write the title or the body: the caller built them.
 
 ## Input
 
-Receive from caller (agent):
-
-| Field | Required | Description |
-|-------|----------|-------------|
-| `title` | Yes | PR title (conventional commit format) |
-| `base` | Yes | Base branch (e.g., `main`) |
-| `checklist` | Yes | Quality checklist from assess-pr |
-| `eval_results` | No | Eval results to embed in PR body (pass/fail summary + details) |
-| `draft` | No | Create as draft PR (default: false) |
-| `labels` | No | Labels to add |
-| `assignees` | No | Assignees to add |
-| `pr_body_template_path` | Yes | The short-term copy of the memory template `standards/templates/pr-body.md` that the agent got from template-manager |
-
-## Platform Dispatch
-
-This skill routes all platform operations through the `platform-adapter` skill. The adapter resolves the active platform from `.garura/core/config.yaml` and dispatches to the correct CLI.
-
-Supported platforms: `github` (via `gh`), `gitlab` (via `glab`). Bitbucket is not supported in this version — the adapter will return a structured failure if `platform=bitbucket` is configured.
+| Field | Required | Meaning |
+|-------|----------|---------|
+| `title` | yes | The pull request's title |
+| `body_file` | yes | The file holding the body; it ends with `Closes #<n>` |
+| `base` | yes | The branch the change lands on |
+| `out` | yes | Where to write `pr.json` |
+| `draft` | no | Open it as a draft |
 
 ## Process
 
-### 1. Push Branch
+### 1. Push and open, or update
 
-```bash
-# Get current branch
-branch=$(git branch --show-current)
-
-# Check if branch has upstream, push if not
-git rev-parse --abbrev-ref --symbolic-full-name @{u} 2>/dev/null || git push -u origin HEAD
+```
+python3 <this skill>/scripts/open_pr.py open --title "<title>" --base <base> \
+    --body-file <body_file> --out <out> [--draft]
 ```
 
-### 2. Format PR Body
+The script reads `platform:` from `.garura/core/config.yaml` and runs only the platform
+adapter's verbs, with the commands its reference lists for that platform:
 
-Load the template at `pr_body_template_path` and instantiate with `summary`, `checklist.required`, `checklist.optional`, `eval_results`, and the generated-by footer values. Follow the Eval Results rules in the template.
+| Step | GitHub | GitLab |
+|------|--------|--------|
+| Push | `git push -u origin HEAD` | the same |
+| Find the open one (view-pr) | `gh pr view --json ...` | `glab mr view --output json` |
+| Open one (create-pr) | `gh pr create` | `glab mr create` |
+| Update the open one | edit-issue-body: the body is replaced | comment-pr: GitLab has no verb that edits a merge request, so the new body is posted as a note |
 
-### 3. Create PR
+### 2. Check
 
-Invoke the `platform-adapter` skill with `verb: create-pr` and `args: {title: {title}, body: {body}, base: {base}, draft: {draft}, label: {label}, assignee: {assignee}}`.
-
-### 4. Get PR Info
-
-Invoke the `platform-adapter` skill with `verb: view-pr` and `args: {pr_number: {pr_number}}` to retrieve PR details.
+Exit 0: return the record. Exit 1: return the error as it came (a rejected push, a host that
+refused); never retry with force and never open a second pull request. Exit 2: the input or the
+config is wrong; say which.
 
 ## Output
 
-Produce output using template: `templates/pr-output.md`
+```yaml
+pr: <out>
+number: <n>
+url: <address>
+action: opened | updated
+updated: body | comment | null
+on_target: true | false | null
+```
 
-**IMPORTANT**: This skill produces operation results. The calling agent receives this output and decides what to do next. Do NOT instruct the agent to return or stop.
+`on_target` false means the open pull request points at another base than the one asked for;
+null means the host could not be read. Hand both back as they are: the caller decides.
 
-## Constraints
+For a commit made after the pull request is open (a run record), push it alone:
 
-- NEVER modify checklist content — only format it
-- NEVER run tests or builds — just create the PR
-- NEVER ask for user input — return result to caller
-- NEVER hardcode platform-specific CLI commands — always route through platform-adapter
-- ALWAYS read platform from project config (handled by platform-adapter)
-- ALWAYS include eval results in PR body when provided
-- ALWAYS include the "Generated by [Garura]" footer
+```
+python3 <this skill>/scripts/open_pr.py push
+```
 
-## Version
+## Boundaries
 
-| Field | Value |
-|-------|-------|
-| Version | 2.0.0 |
-| Category | operations |
+- Never merge, close or approve a pull request.
+- Never change the title or the body you were given.
+- Never call `gh` or `glab` outside the script; never ask a person anything.
