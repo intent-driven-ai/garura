@@ -17,9 +17,9 @@ open  1 pushes the branch (`git push -u origin HEAD`);
       It never opens a second pull request for a branch, and never merges.
 push  pushes the branch only, for a commit made after the pull request was opened.
 
-Every host call is one of the platform adapter's verbs, run with the commands its reference
-lists for GitHub (gh) and GitLab (glab); the platform is `platform:` in .garura/core/config.yaml.
-`run` is injected, so tests never reach git or a host.
+Every host call goes through the shared tracker client (`_shared/tracker.py`, beside the
+installed skills), for GitHub (gh) and GitLab (glab); the platform is `platform:` in
+.garura/core/config.yaml. `run` is injected, so tests never reach git or a host.
 
 One line of JSON on stdout. Exit 0 done, 1 the push or the host refused, 2 bad input.
 
@@ -28,86 +28,51 @@ Python 3, standard library only.
 
 import argparse
 import json
-import re
-import subprocess
+import os
 import sys
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))                  # installed
+sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "commands", "_shared"))  # source
+import tracker  # noqa: E402
 
-def default_run(argv):
-    done = subprocess.run(argv, capture_output=True, text=True)
-    return done.returncode, done.stdout, done.stderr
-
-
-def read_config(path):
-    platform, owner, name, block = "github", None, None, None
-    try:
-        with open(path, encoding="utf-8") as fh:
-            for line in fh:
-                m = re.match(r"^platform:\s*(\S+)", line)
-                if m:
-                    platform = m.group(1).strip("\"'")
-                if re.match(r"^(github|gitlab):\s*$", line):
-                    block = line.split(":")[0]
-                    continue
-                if block and re.match(r"^\S", line):
-                    block = None
-                km = re.match(r"\s+(owner|name):\s*(\S+)", line)
-                if block and km:
-                    if km.group(1) == "owner":
-                        owner = km.group(2).strip("\"'")
-                    else:
-                        name = km.group(2).strip("\"'")
-    except OSError:
-        pass
-    return {"platform": platform, "owner": owner, "name": name}
+default_run = tracker.default_run
+read_config = tracker.read_config
 
 
 class Host:
-    """The platform adapter's verbs this script needs, for GitHub and GitLab."""
+    """What this script needs from the tracker client, as (exit code, stdout, stderr)."""
 
     def __init__(self, config, run=default_run):
+        if config.get("platform") not in ("github", "gitlab"):
+            raise ValueError("platform %s is not supported; use github or gitlab" % config.get("platform"))
         self.platform = config["platform"]
-        self.owner, self.name = config.get("owner"), config.get("name")
-        self.run = run
-        if self.platform not in ("github", "gitlab"):
-            raise ValueError("platform %s is not supported; use github or gitlab" % self.platform)
+        self.tracker = tracker.Tracker(config, run=run)
 
-    def view_pr(self, number=""):                      # verb: view-pr
-        num = [str(number)] if number else []
-        argv = (["gh", "pr", "view"] + num + ["--json", "number,state,baseRefName,headRefName,url"]
-                if self.platform == "github" else ["glab", "mr", "view"] + num + ["--output", "json"])
-        code, out, _ = self.run(argv)
-        if code != 0 or not out.strip():
+    def view_pr(self, number=""):
+        pr = self.tracker.view_pr(number or None)
+        if not pr:
             return None
+        return {"number": pr["number"], "state": pr["state"], "base": pr["base"], "url": pr.get("url")}
+
+    def create_pr(self, title, body, base, draft=False):
         try:
-            data = json.loads(out)
-        except ValueError:
-            return None
-        state = str(data.get("state", "")).lower()
-        return {"number": data.get("number", data.get("iid")),
-                "state": "open" if state in ("open", "opened") else state,
-                "base": data.get("baseRefName", data.get("target_branch")),
-                "url": data.get("url", data.get("web_url"))}
+            made = self.tracker.open_pr(None, base, title, body, draft)
+        except tracker.HostError as exc:
+            return 1, "", str(exc)
+        return 0, made.get("url") or "", ""
 
-    def create_pr(self, title, body, base, draft=False):  # verb: create-pr
-        if self.platform == "github":
-            argv = ["gh", "pr", "create", "--title", title, "--body", body, "--base", base]
-        else:
-            argv = ["glab", "mr", "create", "--title", title, "--description", body,
-                    "--target-branch", base, "--yes"]
-        if draft:
-            argv.append("--draft")
-        return self.run(argv)
-
-    def update_body(self, number, body):               # verb: edit-issue-body, else comment-pr
-        if self.platform == "github" and self.owner and self.name:
-            argv = ["gh", "api", "-X", "PATCH", "repos/%s/%s/issues/%s" % (self.owner, self.name, number),
-                    "-f", "body=%s" % body]
-            return self.run(argv) + ("body",)
-        note = "The description of this change was updated; this is the current one.\n\n" + body
-        argv = (["gh", "pr", "comment", str(number), "--body", note] if self.platform == "github"
-                else ["glab", "mr", "note", str(number), "--message", note])
-        return self.run(argv) + ("comment",)
+    def update_body(self, number, body):
+        """GitHub: the new body on the pull request. GitLab: the new body as a note."""
+        try:
+            if self.platform == "github" and self.tracker.code_slug:
+                self.tracker.update_pr(number, body=body)
+                return 0, "", "", "body"
+            note = "The description of this change was updated; this is the current one.\n\n" + body
+            self.tracker.comment_pr(number, note)
+            return 0, "", "", "comment"
+        except tracker.HostError as exc:
+            return 1, "", str(exc), None
 
 
 def push(run):
@@ -130,7 +95,7 @@ def open_pr(host, title, body, base, draft=False, run=default_run):
         if code != 0:
             return {"ok": False, "error": "the pull request could not be opened: %s" % (err or out).strip()}
         rec = host.view_pr() or {"number": None, "state": "open", "base": None,
-                                 "url": (re.search(r"https?://\S+", out or "") or [None])[0]}
+                                 "url": (out or "").strip() or None}
         rec.update(action="opened", updated=None)
     rec["on_target"] = None if rec.get("number") is None or rec.get("base") is None else rec["base"] == base
     rec["asked_base"] = base

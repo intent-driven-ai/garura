@@ -36,7 +36,7 @@ merge   Reads every report; each one must be there and readable, or there is no 
         covered only when the coverage reviewer says so; one it does not name is uncovered.
         Writes review.json and the comment, in plain words, worst first.
 
-post    Posts the comment once on the pull request through the platform adapter's verb
+post    Posts the comment once on the pull request through the shared tracker client's verb
         comment-pr (gh pr comment on GitHub, glab mr note on GitLab) (S5, S6). The status file
         remembers each commit it posted for, so a rerun on the same commit posts nothing.
         It never merges.
@@ -52,8 +52,11 @@ import datetime
 import json
 import os
 import re
-import subprocess
 import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import tracker  # noqa: E402
 
 ORDER = {"Critical": 0, "Required": 1, "Optional": 2, "Nit": 3}
 SECURITY = {"critical": "Critical", "high": "Required", "medium": "Optional", "low": "Nit"}
@@ -303,33 +306,18 @@ def comment(head, verdict, findings, uncovered, model):
 
 # --- posting ------------------------------------------------------------------------------------
 
-def default_run(argv):
-    done = subprocess.run(argv, capture_output=True, text=True)
-    return done.returncode, done.stdout, done.stderr
-
-
-def platform_of(config):
+def comment_pr(platform, pr, body, run):
+    """Post through the shared tracker client: `gh pr comment` or `glab mr note` (S6)."""
+    if platform not in ("github", "gitlab"):
+        raise ValueError("platform %s has no comment-pr verb" % platform)
     try:
-        with open(config, encoding="utf-8") as fh:
-            for line in fh:
-                m = re.match(r"^platform:\s*(\S+)", line)
-                if m:
-                    return m.group(1).strip("\"'")
-    except OSError:
-        pass
-    return "github"
+        tracker.Tracker({"platform": platform}, run=run).comment_pr(pr, body)
+    except tracker.HostError as exc:
+        return 1, "", str(exc)
+    return 0, "", ""
 
 
-def comment_argv(platform, pr, body):
-    """The platform adapter's verb comment-pr, for GitHub or GitLab (S6)."""
-    if platform == "github":
-        return ["gh", "pr", "comment", str(pr), "--body", body]
-    if platform == "gitlab":
-        return ["glab", "mr", "note", str(pr), "--message", body]
-    raise ValueError("platform %s has no comment-pr verb" % platform)
-
-
-def post(comment_text, head, pr, status_path, platform, run=default_run):
+def post(comment_text, head, pr, status_path, platform, run=tracker.default_run):
     status = {}
     if os.path.isfile(status_path):
         with open(status_path, encoding="utf-8") as fh:
@@ -338,7 +326,7 @@ def post(comment_text, head, pr, status_path, platform, run=default_run):
     if head in posted:
         return {"ok": True, "posted": False, "reason": "the verdict for commit %s is already on the "
                 "pull request" % head[:12], "pr": posted[head].get("pr")}
-    code, out, err = run(comment_argv(platform, pr, comment_text))
+    code, out, err = comment_pr(platform, pr, comment_text, run)
     if code != 0:
         return {"ok": False, "posted": False, "error": (err or out).strip()}
     posted[head] = {"pr": pr, "at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
@@ -375,7 +363,7 @@ def run_merge(ns):
             "uncovered": uncovered, "review": ns.out, "comment": ns.comment_out}
 
 
-def main(argv=None, run=default_run):
+def main(argv=None, run=tracker.default_run):
     ap = argparse.ArgumentParser(description="Merge the findings, decide, write and post the review.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     m = sub.add_parser("models")
@@ -409,7 +397,7 @@ def main(argv=None, run=default_run):
         return 0
     with open(ns.comment, encoding="utf-8") as fh:
         text = fh.read()
-    result = post(text, ns.head, ns.pr, ns.status, platform_of(ns.config), run)
+    result = post(text, ns.head, ns.pr, ns.status, tracker.read_config(ns.config)["platform"], run)
     print(json.dumps(result))
     return 0 if result["ok"] else 1
 

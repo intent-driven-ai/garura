@@ -26,15 +26,18 @@ The comment names each failing scenario by its criterion id and the page line, a
 step in plain words (what the step does and what was seen, never the expected value), and points
 to /fix-work (S8). `post` refuses to post while the person's stop is on and their reply is not a
 plain yes (S10); it posts one comment on the open pull request of the branch, else on the issue,
-through the platform adapter's verbs (comment-pr, comment-issue; view-pr to find the request).
-Tests pass their own client and never reach a tracker. Standard library only.
+through the shared tracker client (`_shared/tracker.py`: comment-pr, comment-issue; view-pr to find
+the request). Tests pass their own runner and never reach a tracker. Standard library only.
 """
 import argparse
 import json
 import os
 import re
-import subprocess
 import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import tracker  # noqa: E402
 
 BLOCKING = ("critical", "high")
 NOT_PROVEN = ("manual", "potential impact")
@@ -177,50 +180,31 @@ def collect(args):
     return 0
 
 
-# --- posting through the platform adapter's verbs ----------------------------------------------
-
-def default_run(argv):
-    done = subprocess.run(argv, capture_output=True, text=True)
-    return done.returncode, done.stdout, done.stderr
-
-
-def platform_of(config):
-    try:
-        with open(config, encoding="utf-8") as fh:
-            for line in fh:
-                m = re.match(r"^platform:\s*(\S+)", line)
-                if m:
-                    return m.group(1).strip("\"'")
-    except OSError:
-        pass
-    return "github"
-
+# --- posting through the shared tracker client -------------------------------------------------
 
 class AdapterClient:
-    """The tracker, through the adapter's verbs. `run` is injected so tests mock it."""
+    """The tracker, through the shared tracker client. Takes a platform name or a read config."""
 
-    def __init__(self, platform, run=default_run):
-        self.platform, self.run = platform, run
+    def __init__(self, config, run=tracker.default_run):
+        config = {"platform": config} if isinstance(config, str) else config
+        self.tracker = tracker.Tracker(config, run=run)
 
-    def view_pr(self, branch):              # verb: view-pr
-        argv = (["gh", "pr", "view", branch, "--json", "number,state,url"] if self.platform == "github"
-                else ["glab", "mr", "view", branch, "--output", "json"])
-        code, out, _err = self.run(argv)
-        if code != 0 or not out.strip():
-            return None
-        pr = json.loads(out)
-        state = str(pr.get("state", "")).lower()
-        return {"number": pr.get("number", pr.get("iid")), "open": state in ("open", "opened")}
+    def view_pr(self, branch):
+        pr = self.tracker.view_pr(branch)
+        return {"number": pr["number"], "open": pr["state"] == "open"} if pr else None
 
-    def comment_pr(self, number, body):     # verb: comment-pr
-        argv = (["gh", "pr", "comment", str(number), "--body", body] if self.platform == "github"
-                else ["glab", "mr", "note", str(number), "--message", body])
-        return self.run(argv)
+    def _post(self, verb, number, body):
+        try:
+            verb(number, body)
+        except tracker.HostError as exc:
+            return 1, "", str(exc)
+        return 0, "", ""
 
-    def comment_issue(self, number, body):  # verb: comment-issue
-        argv = (["gh", "issue", "comment", str(number), "--body", body] if self.platform == "github"
-                else ["glab", "issue", "note", str(number), "--message", body])
-        return self.run(argv)
+    def comment_pr(self, number, body):
+        return self._post(self.tracker.comment_pr, number, body)
+
+    def comment_issue(self, number, body):
+        return self._post(self.tracker.comment_issue, number, body)
 
 
 def plain_yes(reply):
@@ -246,7 +230,7 @@ def post(client, body, issue, branch, stop, reply=None, pr=None):
     code, out, err = (client.comment_pr if target[0] == "pr" else client.comment_issue)(target[1], body)
     if code != 0:
         return {"ok": False, "posted": False, "on": target[0], "number": target[1],
-                "reason": "the adapter's verb failed: %s" % (err or out).strip()}
+                "reason": "the tracker refused the comment: %s" % (err or out).strip()}
     return {"ok": True, "posted": True, "on": target[0], "number": target[1],
             "stop": "asked" if stop == "on" else "skipped"}
 
@@ -279,7 +263,7 @@ def record(args):
     return 0
 
 
-def main(argv, run=default_run):
+def main(argv, run=tracker.default_run):
     p = argparse.ArgumentParser(description="The verdict of validate-work.")
     sub = p.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("collect")
@@ -310,7 +294,7 @@ def main(argv, run=default_run):
         return record(args)
     with open(args.comment, encoding="utf-8") as fh:
         body = fh.read()
-    result = post(AdapterClient(platform_of(args.config), run), body, args.issue, args.branch,
+    result = post(AdapterClient(tracker.read_config(args.config), run), body, args.issue, args.branch,
                   args.stop, args.reply, args.pr)
     print(json.dumps(result))
     return 0 if result["ok"] else 1

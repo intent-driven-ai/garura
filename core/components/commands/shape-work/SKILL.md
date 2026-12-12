@@ -36,7 +36,7 @@ in the `author-task-plan` skill, and how to write the hidden eval is in `author-
    `product/README.md`: the product's name and the live intents this work serves. The summary
    is one paragraph on what the work delivers, in the product's words.
 2. Run `python3 <C>/scripts/resolve_issue.py resolve [--issue <n>] --branch "$(git branch --show-current)" --title "<title>" --summary "<summary>"`.
-   It reads a typed or branch issue through the platform adapter's verbs, else uses the open
+   It reads a typed or branch issue through the shared tracker client, else uses the open
    issue whose title matches, else creates exactly one issue with a short body: the summary and
    a pointer to `tasks/plan.md` (S1).
 3. `read`, `found` or `created`: the issue is `#n`. Move the status file into `<I>/status/`.

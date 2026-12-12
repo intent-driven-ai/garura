@@ -72,3 +72,6 @@ build-work:
 
 fix-work:
   tries: 3
+
+merge-work:
+  style: squash            # squash, merge or rebase: how a pull request lands on its base

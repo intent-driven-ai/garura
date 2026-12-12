@@ -1,0 +1,50 @@
+# merge-work: intent, context, expectation
+
+## Intent
+
+Goal: land an issue's reviewed pull request on its base, safely and on the record, and leave the
+checkout on the updated base with the issue's branch gone. This is step 6 of doneness: merged.
+
+Limits:
+- It merges only a pull request a script found ready: an approving review-work verdict for the
+  head commit or a person's approval, passing checks, no conflict, a branch up to date with its
+  base, and every task in `tasks/todo.md` ticked.
+- Merging to the base waits for the person (`human.merge-work`, on unless the project turns it
+  off). The person sees what will land and the command that rolls it back.
+- It merges in the project's style (`merge-work.style`, squash when absent), and only the head
+  commit that was checked.
+- Git and the tracker are reached only through scripts and the shared tracker client.
+- It never force-pushes and never rewrites the history of a branch.
+
+Fails if:
+- a pull request was merged with failing or running checks, a conflict, an open task, a
+  "changes requested" verdict, or no approval;
+- it merged while the stop was on and the person had not said an explicit yes;
+- an error from the host left a merged pull request reported as failed, or a failed merge
+  reported as merged;
+- the run record holds an empty or invented merge commit id;
+- the branch survived a merge, here or on the remote, or the issue stayed open;
+- any push carried a force flag.
+
+## Context
+
+- Who runs it: a developer or a tech lead, on the issue's branch, after `review-work` approved.
+- What it reads: the pull request on the host (state, verdict comments, approvals, checks,
+  merge state), git (the branch, its base, the remote), `tasks/todo.md`, and
+  `.garura/core/config.yaml` (`human.merge-work`, `merge-work.style`, the platform).
+- What it writes: the merge on the host, the base pulled here, the branch deleted here and on
+  the remote, the issue closed when the host did not, the run's status (local) and its run record
+  (committed on the base).
+- It starts no agent: nothing here needs judgment that must stay unseen.
+
+## Expectation
+
+- Scenario: S1 — no approving verdict, failing or running checks, a conflict, a "changes requested" verdict or an open task stops before merging
+- Scenario: S2 — a branch behind its base gets the base merged in and pushed, and the run waits until the checks pass again
+- Scenario: S3 — with human.merge-work on, the person sees what will land and the rollback command, and the merge waits for their explicit yes
+- Scenario: S4 — the merge uses the project's merge style, squash by default, and only the checked head commit
+- Scenario: S5 — a host error during the merge is recovered by re-reading the pull request's state, and the real merge commit id is recorded
+- Scenario: S6 — after the merge the base is checked out and pulled, the branch is deleted here and on the remote, and the issue is closed when Closes #n did not
+- Scenario: S7 — never force-pushes, at any step
+- Scenario: S8 — every run writes its status and one run record under the issue's folder
+- Scenario: S9 — a re-run on a pull request already merged does no second merge and finishes the tidy-up

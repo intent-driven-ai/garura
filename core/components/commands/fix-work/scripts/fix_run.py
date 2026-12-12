@@ -3,6 +3,8 @@
 
 Usage:
     python3 fix_run.py issue --typed "<what the person typed>" [--repo .]
+    python3 fix_run.py read-issue --issue <n> [--config .garura/core/config.yaml]
+    python3 fix_run.py file-issue --title "<a few words>" --body "<the report>" [--config ...]
     python3 fix_run.py branch --issue <n> --title "<the issue's title>"
     python3 fix_run.py settings [--config .garura/core/config.yaml]
     python3 fix_run.py status --issue-dir <I> --step <step> [--set key=value ...]
@@ -12,6 +14,8 @@ Usage:
 
 issue         the issue number: "#12" or "12" typed, else the number in the branch name
               (fix/12-..., feature/12-...), else "_unfiled"
+read-issue    the issue's title, text and state, through the shared tracker client
+file-issue    files one issue of type Bug (a "bug" label where the tracker has no types)
 branch        fix/<n>-<slug>, the slug made of the title's first five words
 settings      fix-work.tries (3 when absent) and human.fix-work (on when absent)
 status        writes <I>/status/fix-work.json with the step, the time and any key=value given
@@ -34,6 +38,10 @@ import sys
 
 from fix_common import BadInput, bad, emit, git, norm
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import tracker  # noqa: E402
+
 ISSUE_IN_BRANCH = re.compile(r"^[a-z]+/(\d+)-")
 
 
@@ -50,6 +58,18 @@ def issue(args):
     if m:
         return {"ok": True, "issue": m.group(1), "from": "branch", "branch": branch}
     return {"ok": True, "issue": "_unfiled", "from": "none", "branch": branch}
+
+
+def read_issue(args, client):
+    found = client.view_issue(args.issue)
+    if not found:
+        return {"ok": False, "issue": None, "note": "issue #%s does not exist" % args.issue}
+    return {"ok": True, "issue": found}
+
+
+def file_issue(args, client):
+    made = client.create_issue(args.title.strip(), args.body.strip(), kind="Bug", labels=["bug"])
+    return {"ok": True, "issue": made, "created": True}
 
 
 def branch(args):
@@ -143,12 +163,19 @@ def check_commit(args):
     return {"ok": not problems, "commit": commits[0], "files": sorted(files), "problems": problems}
 
 
-def main(argv=None):
+def main(argv=None, client=None):
     p = argparse.ArgumentParser(description="The mechanical steps of a fix-work run.")
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("issue")
     s.add_argument("--typed", default="")
     s.add_argument("--repo", default=".")
+    s = sub.add_parser("read-issue")
+    s.add_argument("--issue", required=True)
+    s.add_argument("--config", default=".garura/core/config.yaml")
+    s = sub.add_parser("file-issue")
+    s.add_argument("--title", required=True)
+    s.add_argument("--body", required=True)
+    s.add_argument("--config", default=".garura/core/config.yaml")
     s = sub.add_parser("branch")
     s.add_argument("--issue", required=True)
     s.add_argument("--title", required=True)
@@ -171,7 +198,13 @@ def main(argv=None):
     steps = {"issue": issue, "branch": branch, "settings": settings, "status": status,
              "tick": tick, "check-commit": check_commit}
     try:
+        if args.cmd in ("read-issue", "file-issue"):
+            client = client or tracker.Tracker(tracker.read_config(args.config))
+            step = read_issue if args.cmd == "read-issue" else file_issue
+            return emit(step(args, client))
         return emit(steps[args.cmd](args))
+    except (tracker.HostError, tracker.Unsupported) as exc:
+        return emit({"ok": False, "error": str(exc)})
     except BadInput as exc:
         return bad("fix_run.py", exc)
 

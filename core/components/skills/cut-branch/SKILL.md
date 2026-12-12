@@ -1,6 +1,6 @@
 ---
 name: cut-branch
-description: Create branch, push to origin, optionally use worktree for dirty trees
+description: Cut one new branch for an issue from the current commit (or a base the caller names), optionally in its own git worktree, and push it to the remote with tracking when asked. Checks the name against the branch rules and that no branch of that name exists here or on the remote. Never force-pushes, never deletes or moves an existing branch, never stashes. The caller decides the name. Used by shape-work and fix-work.
 user-invocable: false
 model: haiku
 allowed-tools: Bash, Read
@@ -8,106 +8,75 @@ allowed-tools: Bash, Read
 
 # cut-branch
 
-Model-invocable skill for creating and pushing branches.
-
-## Purpose
-
-Create a new branch from the current HEAD, push to origin with tracking, and handle dirty working trees via worktree or stash.
-
-You DO the branch operations. You do NOT make decisions about branch naming — that comes from the caller.
+You cut one branch and report it. The caller already chose the name, the base and whether to
+push; you check the name, make the branch and confirm it exists.
 
 ## Input
 
-Receive from agent:
-- `branch_name` — Full branch name (e.g., `feature/42-add-oauth-login`)
-- `issue_number` — Associated issue number (for reference only)
-- `push_to_origin` — Whether to push (default: true)
+| Field | Required | Meaning |
+|-------|----------|---------|
+| `issue` | yes | The issue number, for the context tool |
+| `branch_name` | yes | The full name, for example `feature/42-book-visits` or `fix/12-double-discount` |
+| `base` | no | The commit or branch to cut from; the current commit when absent |
+| `push_to_origin` | no | `true` pushes with tracking; default `true` |
+| `worktree` | no | A folder path: cut the branch in a new git worktree there instead of switching here |
 
 ## Process
 
-### 1. Check Working Tree
+### 1. Read the branch rules through the context tool
 
-```bash
-git status --porcelain
+Read them through the context tool, never by their path (the guide is
+`.claude/rules/garura-context.md`):
+
+```
+python3 .garura/core/tools/context/context.py read --issue <issue> --path standards/rules/git.md
 ```
 
-Count changed files and lines to assess dirty state.
+The name must match a pattern there (`feature/<issue>-<slug>` for work on an issue, `fix/...`
+for a defect): lower case, hyphens, no spaces. A name that does not match stops the skill; say
+which rule it breaks.
 
-### 2. Check Branch Doesn't Exist
+### 2. The name is free
 
-```bash
-git branch --list "{branch_name}"
-git ls-remote --heads origin "{branch_name}"
+```
+git branch --list "<branch_name>"
+git ls-remote --heads origin "<branch_name>"
 ```
 
-If branch exists locally or remotely, return error immediately.
+Any output from either stops the skill: the branch exists. Never reuse, reset or delete it.
 
-### 3. Create Branch
+### 3. Cut it
 
-**If clean tree:**
+- Here: `git switch -c "<branch_name>" [<base>]`. Uncommitted changes stay in the working tree
+  and come with the switch; nothing is stashed.
+- In a worktree: `git worktree add "<worktree>" -b "<branch_name>" [<base>]`.
 
-```bash
-git checkout -b "{branch_name}"
+### 4. Push, when asked
+
+`git push -u origin "<branch_name>"` (from the worktree when there is one). Never with a force
+flag. A refused push leaves the branch made here; say so.
+
+### 5. Confirm
+
 ```
-
-**If dirty tree — assess scope:**
-
-```bash
-# Count changed files
-git status --porcelain | wc -l
-# Count changed lines
-git diff --stat | tail -1
-```
-
-- **Minor changes** (≤5 files AND ≤100 lines): Stash, create branch, pop stash
-  ```bash
-  git stash push -m "garura: pre-branch stash for {branch_name}"
-  git checkout -b "{branch_name}"
-  git stash pop
-  ```
-
-- **Significant changes** (>5 files OR >100 lines): Use worktree
-  ```bash
-  git worktree add "../{repo-name}-{branch_slug}" -b "{branch_name}"
-  ```
-
-### 4. Push to Origin
-
-If `push_to_origin` is true:
-
-```bash
-git push -u origin "{branch_name}"
-```
-
-### 5. Verify
-
-```bash
-git branch --show-current
-git config --get branch.{branch_name}.remote
-git config --get branch.{branch_name}.merge
+git rev-parse --abbrev-ref HEAD
+git rev-parse --abbrev-ref --symbolic-full-name @{u}   # only after a push
 ```
 
 ## Output
 
-Produce output using template: `templates/branch-output.md`
+```yaml
+ok: true | false
+branch: feature/42-book-visits
+from: <sha of the base>
+worktree: null | <path>
+pushed: true | false
+upstream: null | origin/feature/42-book-visits
+error: null | "what stopped it"
+```
 
-**IMPORTANT**: This skill produces operation results. The calling agent receives this output and decides what to do next. Do NOT instruct the agent to return or stop.
+## Never
 
-## Reference
-
-Load branching conventions from: `reference/branching.md`
-
-## Constraints
-
-- NEVER force push
-- NEVER delete existing branches
-- NEVER modify existing branch content
-- ALWAYS verify branch was created successfully before reporting
-- ALWAYS check for existing branch before creating
-
-## Version
-
-| Field | Value |
-|-------|-------|
-| Version | 1.0.0 |
-| Category | operations |
+- Never force-push, and never delete, reset or move a branch that exists.
+- Never stash: the stash is shared by every worktree of the repository.
+- Never choose the name; check it and say when it breaks the rules.

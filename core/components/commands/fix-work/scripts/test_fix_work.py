@@ -3,8 +3,8 @@
 
     python3 test_fix_work.py
 
-Each test names the scenario of reference/ice.md it checks (S1 ... S13). The tracker is never
-called: the issue is read from what was typed or from the branch name.
+Each test names the scenario of reference/ice.md it checks (S1 ... S13). The tracker is always a
+fake: no test reaches gh or glab. The floor guard's own cases live in _shared/test_floor_guard.py.
 """
 import contextlib
 import io
@@ -19,8 +19,9 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 COMMAND = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import check_analysis  # noqa: E402
-import check_floor  # noqa: E402
+import floor_guard  # noqa: E402
 import check_scope  # noqa: E402
 import fix_common  # noqa: E402
 import fix_run  # noqa: E402
@@ -386,11 +387,13 @@ class ScopeTest(Repo):
 
 
 class FloorTest(Repo):
+    """fix-work runs the shared floor guard with the bar fixed (S6)."""
+
     def floor(self):
-        return quiet(check_floor.main, ["--start-head", self.start, "--repo", self.repo])
+        return quiet(floor_guard.main, ["--start-head", self.start, "--repo", self.repo, "--bar", "fixed"])
 
     def kinds(self):
-        return sorted({v["kind"] for v in self.floor()[1]["violations"]})
+        return sorted({v["kind"] for v in self.floor()[1]["findings"]})
 
     def test_s6_a_clean_fix_passes_the_floor(self):
         """S6: the fix and a new test with real assertions are clean."""
@@ -399,38 +402,28 @@ class FloorTest(Repo):
         code, out = self.floor()
         self.assertEqual(code, 0, out)
 
-    def test_s6_suppression_stub_and_skip_are_found(self):
-        """S6: a suppression comment, a stub and a skipped test are violations."""
-        write(self.repo, "src/discounts.py", FIXED_CODE + "x = 1  # noqa\n\ndef later():\n    raise NotImplementedError\n"
-              "try:\n    pass\nexcept Exception:\n    pass\n")
-        write(self.repo, "tests/test_twice.py", NEW_TEST.replace("    def test_", "    @unittest.skip('later')\n    def test_"))
-        self.assertEqual(self.kinds(), ["skip", "stub", "suppression"])
-
-    def test_s6_a_deleted_test_and_lost_assertions_are_found(self):
-        """S6: a removed test file and a test that lost its assertion are violations."""
-        os.remove(os.path.join(self.repo, "tests/test_discounts.py"))
-        self.assertEqual(self.kinds(), ["deleted-test"])
-        write(self.repo, "tests/test_discounts.py", OLD_TEST.replace(
-            '        self.assertEqual(total({"sum": 50, "discounts": {"SAVE5": 5}}, ["SAVE5"]), 45)\n',
-            "        total({'sum': 50, 'discounts': {}}, [])\n"))
-        self.assertEqual(self.kinds(), ["assertions"])
-
     def test_s6_the_quality_bar_never_changes(self):
         """S6: CONSTRAINTS.md changed is a violation."""
         write(self.repo, "CONSTRAINTS.md", "# Constraints\n\nnothing\n")
         self.assertEqual(self.kinds(), ["bar"])
 
-    def test_s6_a_word_todo_in_code_is_not_a_stub(self):
-        """S6: the word todo in code (a todo list) is not a stub; a TODO comment is."""
-        write(self.repo, "src/discounts.py", FIXED_CODE + "todo_items = []\n")
-        self.assertEqual(self.kinds(), [])
-        write(self.repo, "src/discounts.py", FIXED_CODE + "# TODO: handle codes\n")
-        self.assertEqual(self.kinds(), ["stub"])
+    def test_s6_the_command_runs_the_shared_guard(self):
+        with open(os.path.join(COMMAND, "SKILL.md"), encoding="utf-8") as fh:
+            self.assertIn("_shared/floor_guard.py --start-head <start_head> --bar fixed", fh.read())
+        self.assertFalse(os.path.exists(os.path.join(HERE, "check_floor.py")), "no copy of the guard here")
 
-    def test_s6_no_start_commit_cannot_run(self):
-        """S6: the guard says it cannot run (2), never clean (0)."""
-        code, _ = quiet(check_floor.main, ["--start-head", "0" * 40, "--repo", self.repo])
-        self.assertEqual(code, 2)
+
+class FakeTracker:
+    def __init__(self, issues=()):
+        self.issues = {i["number"]: i for i in issues}
+        self.created = []
+
+    def view_issue(self, number):
+        return self.issues.get(int(number))
+
+    def create_issue(self, title, body, kind=None, labels=()):
+        self.created.append({"title": title, "body": body, "kind": kind, "labels": list(labels)})
+        return {"number": 40, "title": title, "state": "open", "body": body, "type": kind}
 
 
 class RunTest(Repo):
@@ -440,6 +433,22 @@ class RunTest(Repo):
         self.assertEqual(quiet(fix_run.main, ["issue", "--typed", "the total is wrong", "--repo", self.repo])[1]["issue"], "_unfiled")
         sh(self.repo, "git", "checkout", "-qb", "feature/34-checkout")
         self.assertEqual(quiet(fix_run.main, ["issue", "--repo", self.repo])[1]["issue"], "34")
+
+    def test_s10_a_typed_issue_is_read_through_the_tracker(self):
+        t = FakeTracker([{"number": 12, "title": "Discount taken twice", "state": "open", "body": "b"}])
+        code, out = quiet(fix_run.main, ["read-issue", "--issue", "12"], client=t)
+        self.assertEqual((code, out["issue"]["title"]), (0, "Discount taken twice"))
+        code, out = quiet(fix_run.main, ["read-issue", "--issue", "99"], client=t)
+        self.assertEqual((code, out["ok"]), (1, False))
+
+    def test_s10_no_issue_files_one_bug(self):
+        """S10: with no issue, exactly one issue of type Bug with the label bug is filed."""
+        t = FakeTracker()
+        code, out = quiet(fix_run.main, ["file-issue", "--title", "Discount taken twice",
+                                         "--body", "I entered SAVE5 twice and paid 40."], client=t)
+        self.assertEqual((code, out["issue"]["number"]), (0, 40))
+        self.assertEqual(t.created, [{"title": "Discount taken twice", "body": "I entered SAVE5 twice and paid 40.",
+                                      "kind": "Bug", "labels": ["bug"]}])
 
     def test_s10_the_branch_is_fix_n_slug(self):
         """S10: the work happens on fix/<n>-<slug>."""

@@ -20,9 +20,9 @@ a cause is in the `author-defect-analysis` skill.
 ## Step 1: The issue and the branch (S10)
 
 1. `python3 <C>/scripts/fix_run.py issue --typed "<what the person typed>"` gives the number.
-2. With a number, read the issue through the `track-issue` skill (`action: read`). With none, file
-   one through `track-issue` (`action: create`, type Bug, label `bug`): a title of a few words and
-   a short body (what the person did, what they saw, what they expected, in their words).
+2. With a number, read it: `python3 <C>/scripts/fix_run.py read-issue --issue <n>`. With none, file
+   one: `python3 <C>/scripts/fix_run.py file-issue --title "<a few words>" --body "<body>"` (type
+   Bug, label `bug`), the body saying what the person did, saw and expected, in their words.
 3. Copy the issue's title and text, or the typed words, into `<W>/report.md` word for word.
 4. Stop and name the files when the tree has uncommitted changes outside `<I>`: a fix starts
    clean, so the guard in step 5 sees only the fix.
@@ -95,7 +95,8 @@ All four must pass, in this order:
 
 1. The defect's test: `run_check.py --cmd "<focused command>" --expect pass --log <W>/checks/green.log --out <W>/checks/green.json`.
 2. The scope: `python3 <C>/scripts/check_scope.py check --analysis <W>/analysis.json --start-head <start_head> --issue <n> --tests-snapshot <W>/tests-snapshot.json`.
-3. The floor: `python3 <C>/scripts/check_floor.py --start-head <start_head>`. An exit of 2 is never a pass.
+3. The floor: `python3 .claude/skills/_shared/floor_guard.py --start-head <start_head> --bar fixed`.
+   An exit of 2 is never a pass.
 4. The full suite: `run_check.py --cmd "<full-suite command>" --expect pass --log <W>/checks/suite.log --out <W>/checks/suite.json`.
 
 A floor or scope problem in the builder's files goes back to the builder as the next round; one in

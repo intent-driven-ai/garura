@@ -91,8 +91,8 @@ Exit 0: go on. Exit 1: hand the new `plain` result to the builder for the next r
 stop and ask. A build that breaks is a failure like a test that fails.
 
 **3d. The floor guard (S6).**
-`python3 <C>/scripts/floor_guard.py --base <start_head>`. Exit 1: stop and ask, and show each
-finding (the move, the file, the line). Exit 2: stop; never read it as clean. Never undo a
+`python3 .claude/skills/_shared/floor_guard.py --base <start_head>`. Exit 1: stop and ask, and show
+each finding (the move, the file, the line). Exit 2: stop; never read it as clean. Never undo a
 finding by hand to get past the guard; the person decides.
 
 **3e. Tidy.** Start `code-builder` again with the same inputs, the last `plain` result and the

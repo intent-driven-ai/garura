@@ -80,7 +80,7 @@ wait for every one before Step 6.
   - `coverage-reviewer`: which promised criteria a test really checks, and the gaps.
   Save each answer as it came to `<W>/code.json`, `<W>/security.json`, `<W>/coverage.json`.
 - **The floor guard** on the whole change, the five weakening moves:
-  `python3 <C>/../build-work/scripts/floor_guard.py --base <merge_base> > <W>/floor.json`, and
+  `python3 .claude/skills/_shared/floor_guard.py --base <merge_base> > <W>/floor.json`, and
   keep its exit code (2 means it could not run).
 - **The mechanical scan:** the `check-pr-quality` skill with the issue,
   `diff_path: <W>/inputs/change.diff`, `changed_paths: <W>/inputs/touched.txt`, `out_dir: <W>/scan`.

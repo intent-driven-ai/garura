@@ -17,128 +17,29 @@ It never creates more than one issue, and never creates one when an issue was fo
 
 `mark-plan` puts one line in the issue's body that links to tasks/plan.md on the branch (S10).
 It replaces its own line on a later run, so the body holds one link. Where the tracker cannot
-edit a body (GitLab here), it posts the link as a comment instead.
+edit a body, it posts the link as a comment instead.
 
-Every call to the tracker goes through a client object. `AdapterClient` is the real one: it
-runs the platform adapter's verbs (view-issue, list-issues, create-issue, edit-issue-body,
-comment-issue), with the commands the adapter's reference lists for GitHub and GitLab, as argv
-lists. Tests pass their own client and never reach a tracker.
+Every call to the tracker goes through a client object. The real one is the shared tracker
+client (`_shared/tracker.py`), for GitHub and GitLab. Tests pass their own client and never
+reach a tracker.
 
 Each subcommand prints one JSON object; exit 0 on success, 1 when the issue cannot be resolved.
 Python 3, standard library only.
 """
 import argparse
 import json
+import os
 import re
-import subprocess
 import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import tracker  # noqa: E402
 
 STOPWORDS = {"a", "an", "the", "of", "to", "for", "in", "on", "and", "or", "with", "by", "is",
              "be", "as", "at", "it", "its", "from", "that", "this"}
 MATCH_AT = 0.6
 MARK = "<!-- shape-work:plan -->"
-
-
-class Unsupported(Exception):
-    """The tracker has no such verb (for example, editing a body on GitLab)."""
-
-
-# --- the real client: the platform adapter's verbs --------------------------------------------
-
-def read_config(path):
-    """The platform and the repository's web address from .garura/core/config.yaml."""
-    platform, repo, owner, name, block = "github", None, None, None, None
-    try:
-        with open(path, encoding="utf-8") as fh:
-            for line in fh:
-                m = re.match(r"^platform:\s*(\S+)", line)
-                if m:
-                    platform = m.group(1).strip("\"'")
-                if re.match(r"^(github|gitlab):\s*$", line):
-                    block = line.split(":")[0]
-                    continue
-                if block and re.match(r"^\S", line):
-                    block = None
-                if block == platform:
-                    for key in ("repo", "owner", "name", "host"):
-                        km = re.match(r"\s+%s:\s*(\S+)" % key, line)
-                        if km:
-                            value = km.group(1).strip("\"'")
-                            if key == "repo":
-                                repo = value
-                            elif key == "owner":
-                                owner = value
-                            elif key == "name":
-                                name = value
-    except FileNotFoundError:
-        pass
-    if not repo and owner and name:
-        host = "gitlab.com" if platform == "gitlab" else "github.com"
-        repo = "https://%s/%s/%s" % (host, owner, name)
-    return {"platform": platform, "repo": repo, "owner": owner, "name": name}
-
-
-def default_run(argv):
-    done = subprocess.run(argv, capture_output=True, text=True)
-    return done.returncode, done.stdout, done.stderr
-
-
-class AdapterClient:
-    """The tracker, through the platform adapter's verbs. `run` is injected so tests mock it."""
-
-    def __init__(self, config, run=default_run):
-        self.platform = config["platform"]
-        self.owner, self.name = config.get("owner"), config.get("name")
-        self.run = run
-
-    def _call(self, argv):
-        code, out, err = self.run(argv)
-        if code != 0:
-            raise RuntimeError("%s failed: %s" % (" ".join(argv[:3]), (err or out).strip()))
-        return out
-
-    @staticmethod
-    def _normal(issue):
-        state = str(issue.get("state", "")).lower()
-        return {"number": issue.get("number", issue.get("iid")), "title": issue.get("title", ""),
-                "state": "open" if state in ("open", "opened") else "closed",
-                "body": issue.get("body", issue.get("description")) or "",
-                "url": issue.get("url", issue.get("web_url"))}
-
-    def view_issue(self, number):          # verb: view-issue
-        argv = (["gh", "issue", "view", str(number), "--json", "number,title,labels,state,body,url,closedAt"]
-                if self.platform == "github" else ["glab", "issue", "view", str(number), "--output", "json"])
-        code, out, _err = self.run(argv)
-        return self._normal(json.loads(out)) if code == 0 and out.strip() else None
-
-    def list_issues(self, query):          # verb: list-issues
-        argv = (["gh", "issue", "list", "--state", "open", "--search", query, "--json",
-                 "number,title,updatedAt,labels,state", "--limit", "30"]
-                if self.platform == "github" else
-                ["glab", "issue", "list", "--state", "opened", "--search", query, "--output", "json"])
-        return [self._normal(i) for i in json.loads(self._call(argv) or "[]")]
-
-    def create_issue(self, title, body):   # verb: create-issue
-        argv = (["gh", "issue", "create", "--title", title, "--body", body, "--assignee", "@me"]
-                if self.platform == "github" else
-                ["glab", "issue", "create", "--title", title, "--description", body])
-        out = self._call(argv)
-        m = re.search(r"/issues/(\d+)", out)
-        if not m:
-            raise RuntimeError("create-issue gave no issue address: %s" % out.strip())
-        return {"number": int(m.group(1)), "title": title, "state": "open", "body": body,
-                "url": re.search(r"\S+/issues/\d+", out).group(0)}
-
-    def edit_issue_body(self, number, body):  # verb: edit-issue-body (GitHub only)
-        if self.platform != "github":
-            raise Unsupported("edit-issue-body")
-        self._call(["gh", "api", "-X", "PATCH", "repos/%s/%s/issues/%s" % (self.owner, self.name, number),
-                    "-f", "body=%s" % body])
-
-    def comment_issue(self, number, body):    # verb: comment-issue
-        argv = (["gh", "issue", "comment", str(number), "--body", body] if self.platform == "github"
-                else ["glab", "issue", "note", str(number), "--message", body])
-        self._call(argv)
 
 
 # --- the decisions -----------------------------------------------------------------------------
@@ -191,7 +92,7 @@ def resolve(client, issue=None, branch=None, title=None, summary=None):
                 "branch": branch if on_it else branch_for(found["number"], found["title"])}
     if not title or not title.strip():
         return {"ok": False, "action": "missing", "reason": "no issue number and no title to find or create one"}
-    scored = sorted(((similarity(title, i["title"]), i) for i in client.list_issues(title)
+    scored = sorted(((similarity(title, i["title"]), i) for i in client.find_issues(title)
                      if i["state"] == "open"), key=lambda x: -x[0])
     best = [i for s, i in scored if s >= MATCH_AT and s == scored[0][0]]
     if len(best) == 1:
@@ -228,7 +129,7 @@ def mark_plan(client, number, link):
     try:
         client.edit_issue_body(number, new_body)
         return {"ok": True, "action": "body"}
-    except Unsupported:
+    except tracker.Unsupported:
         client.comment_issue(number, "Plan: %s" % link)
         return {"ok": True, "action": "comment"}
 
@@ -254,8 +155,8 @@ def main(argv, client=None):
     if args.cmd == "branch":
         print(json.dumps({"branch": branch_for(args.number, args.title)}))
         return 0
-    config = read_config(args.config)
-    client = client or AdapterClient(config)
+    config = tracker.read_config(args.config)
+    client = client or tracker.Tracker(config)
     if args.cmd == "resolve":
         result = resolve(client, args.issue, args.branch, args.title, args.summary)
     else:

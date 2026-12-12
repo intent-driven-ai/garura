@@ -1,165 +1,76 @@
 ---
 name: track-issue
-description: Read, create, close, comment, resolve, or list GitHub issues with optional sub-issue attachment
+description: Read, find, create, comment on, edit or close one issue on the project's tracker (GitHub or GitLab) through the shared tracker client, and hand back the issue in one shape whatever the host. Create sets the issue's type (Bug, Task, Feature) where the tracker has types and adds it as a label where it has none. Never deletes an issue and never decides what to do with one; the calling command decides. Used by commands that need an issue read or written and have no script of their own for it.
 user-invocable: false
-model: sonnet
+model: haiku
 allowed-tools: Bash, Read
 ---
 
 # track-issue
 
-Model-invocable skill for managing GitHub issues.
-
-## Purpose
-
-Read existing issues, create new ones, close issues, post comments, or resolve an issue reference (find existing or create new). Supports attaching issues as sub-issues to a parent.
-
-You DO the issue operations. You do NOT make decisions about what to do with the results.
+You run one issue action on the tracker and hand back what the tracker says. You do the call; the
+command that called you decides what it means. Every call goes through the shared tracker client,
+`.claude/skills/_shared/tracker.py`, which reads the platform from `.garura/core/config.yaml`
+(`trackers.work`, else `platform`) and runs `gh` or `glab`. Never call `gh` or `glab` yourself.
+This skill reads no context: it carries out an action the caller already decided.
 
 ## Input
 
-Receive from agent:
-- `action` — `read` | `create` | `close` | `comment` | `resolve_or_create` | `list`
-- `issue_number` — (required for `read`, `close`, and `comment`, optional for `resolve_or_create`)
-- `body` — (required for `comment`) The comment body to post to the issue
-- `description` — (required for `create`, optional for `resolve_or_create`)
-- `parent_issue_number` — (optional) If provided, attach created/resolved issue as sub-issue
-- `issue_template_path` — (required for `create`) the short-term copy of the memory template
-  `standards/templates/github-issue.md` that the agent got from template-manager
-- `platform` — `github` (from config)
-- `labels` — (optional) Comma-separated labels to apply on create
-- `reason` — (optional, `close` only) Close reason: `completed` (default) or `not_planned`
-- `comment` — (optional, `close` only) Comment to add when closing the issue
-- `filters` — (optional, `list` only) Object with optional fields:
-  - `state` — default: `open`
-  - `assignee` — default: `none` (unassigned issues only)
-  - `labels` — default: `["enhancement", "no-label"]` (enhancement label OR no label)
-  - `sort` — default: `updated_desc`
-  - `limit` — default: `5` (maximum: 5)
+| Field | Required | Meaning |
+|-------|----------|---------|
+| `action` | yes | `read`, `find`, `create`, `comment`, `edit_body` or `close` |
+| `issue_number` | for `read`, `comment`, `edit_body`, `close` | The issue's number |
+| `query` | for `find` | Words to search open issues by |
+| `title`, `body` | for `create` | A title of a few words; the body the caller wrote |
+| `kind` | no, `create` only | `Bug`, `Task` or `Feature`: the issue's type |
+| `labels` | no, `create` only | Labels to add |
+| `body` | for `comment`, `edit_body` | The comment, or the new body in full |
+| `comment`, `reason` | no, `close` only | A closing comment; `completed` (default) or `not_planned` |
 
 ## Process
 
-### Action: `read`
+Run the one command for the action, from the project's root. `T` is
+`python3 .claude/skills/_shared/tracker.py`:
 
-Invoke the `platform-adapter` skill with `verb: view-issue` and `args: {issue_number: {issue_number}}`.
+| Action | Command |
+|--------|---------|
+| `read` | `T view-issue --number <n>` |
+| `find` | `T find-issues --query "<query>"` |
+| `create` | `T create-issue --title "<title>" --body "<body>" [--kind <kind>] [--label <label> ...]` |
+| `comment` | `T comment-issue --number <n> --body "<body>"` |
+| `edit_body` | `T edit-issue-body --number <n> --body "<body>"` |
+| `close` | `T close-issue --number <n> [--comment "<comment>"] [--reason not_planned]` |
 
-Parse and return structured output. Map the adapter's fields into the output template:
+Before `comment`, `edit_body` or `close`, run `read`. An issue that does not exist stops the
+action; a `close` on an issue already closed does nothing and says so. After `create`, run `read`
+on the new number to confirm it exists.
 
-- `body` — the full body; `body_summary` — its first 200 characters.
-- `type` ← `issueType.name` (or `null`).
-- `parent` ← `parent` (`number`, `title`, `state`), or `null`; set `parent_issue` to the same number.
-- `sub_issues` ← `subIssues.nodes[]` (`number`, `title`, `state`), or `[]`.
-- `tree_available` ← `true` when the adapter returned those fields; `false` when it did not (GitLab, or gh older than 2.94.0 — the adapter then fetches the base fields only). Never report a missing tree as "no parent, no children".
-
-### Action: `create`
-
-1. Load the template at `issue_template_path`
-2. Construct issue body from description using template format
-3. Invoke the `platform-adapter` skill with `verb: create-issue` and `args: {title: {title}, body: {body}, labels: {labels}, assignee: "@me"}`.
-4. If `parent_issue_number` is provided, attach as sub-issue (see Sub-Issue Attachment below)
-
-### Action: `list`
-
-Return a filtered, sorted list of open issues for candidate selection. GitHub's CLI does not support `label:X OR no:label` in a single query, so this action runs two separate queries and merges the results.
-
-**Step 1 — Query labeled candidates:**
-
-Invoke the `platform-adapter` skill with `verb: list-issues` and `args: {state: "open", query: "no:assignee label:enhancement", limit: 10}`.
-
-**Step 2 — Query unlabeled candidates:**
-
-Invoke the `platform-adapter` skill with `verb: list-issues` and `args: {state: "open", query: "no:assignee no:label", limit: 10}`.
-
-**Step 3 — Merge and sort:**
-
-1. Combine both result sets
-2. Deduplicate by `number` (keep one entry per issue)
-3. Sort by `updatedAt` descending
-4. Take the top `limit` entries (default: 5, hard cap: 5)
-
-Apply any caller-provided overrides to `state`, `assignee`, `labels`, `sort`, or `limit` before running the queries. When `limit` exceeds 5, cap it at 5 silently.
-
-**Output** (written to the calling agent's designated STM path):
-
-```yaml
-candidates:
-  - number: 42
-    title: "Add OAuth login"
-    updated_at: "2026-04-28T10:30:00Z"
-    labels: ["enhancement"]
-    state: "open"
-  - number: 37
-    title: "Improve error messages"
-    updated_at: "2026-04-25T08:15:00Z"
-    labels: []
-    state: "open"
-candidate_count: 2
-query_filters:
-  state: open
-  assignee: none
-  labels: [enhancement, no-label]
-  sort: updated_desc
-  limit: 5
-```
-
-If both queries return zero results, `candidate_count` is `0` and `candidates` is an empty list.
-
----
-
-### Action: `resolve_or_create`
-
-1. If `issue_number` is provided → perform `read` action
-2. If only `description` is provided:
-   a. Search for matching issues: Invoke the `platform-adapter` skill with `verb: list-issues` and `args: {state: "open", query: "{description}", limit: 5}`.
-   b. If a matching open issue is found → return it
-   c. If no match → perform `create` action
-3. If `parent_issue_number` is provided, attach as sub-issue after resolve/create
-
-### Action: `comment`
-
-1. Invoke the `platform-adapter` skill with `verb: view-issue` and `args: {issue_number: {issue_number}}` to verify the issue exists and is open.
-2. If issue does not exist or is closed → return output with `commented: false` and reason.
-3. Invoke the `platform-adapter` skill with `verb: comment-issue` and `args: {issue_number: {issue_number}, body: {body}}`.
-4. Return output with `commented: true` and the comment URL.
-
-### Action: `close`
-
-1. Invoke the `platform-adapter` skill with `verb: view-issue` and `args: {issue_number: {issue_number}}` to verify the issue exists and is open.
-2. If issue is already closed → return output with `closed: false` (no action taken)
-3. Invoke the `platform-adapter` skill with `verb: close-issue` and `args: {issue_number: {issue_number}, reason: {reason}, comment: {comment}}`. Pass `comment` only when provided. Note: on GitLab, the `reason` argument is silently ignored by the adapter.
-4. Invoke the `platform-adapter` skill with `verb: view-issue` and `args: {issue_number: {issue_number}}` to verify closure.
-5. Return output with `closed: true`
-
-### Sub-Issue Attachment
-
-When `parent_issue_number` is provided and an issue is created or resolved:
-
-Invoke the `platform-adapter` skill with `verb: attach-sub-issue` and `args: {child_number: {child_number}, parent_number: {parent_number}}`.
-
-**Important:** On GitHub, the adapter uses the issue's internal numeric `id` (not the visible issue number) for the sub-issue attachment. On GitLab, parent/child hierarchy is not supported — the adapter falls back to a related-issues link, which creates a peer "relates to" link only. See `memory/tools/gitlab/adapter.md` for caveats.
+Each command prints one line of JSON. `"ok": false` carries the host's own words in `error`:
+hand them back unchanged. Exit 1 means the host refused; exit 2 means bad input.
 
 ## Output
 
-Produce output using template: `templates/issue-output.md`
+Hand back, as YAML:
 
-**IMPORTANT**: This skill produces operation results. The calling agent receives this output and decides what to do next. Do NOT instruct the agent to return or stop.
+```yaml
+action: read | find | create | comment | edit_body | close
+ok: true | false
+issue:                      # read, create, comment, edit_body, close
+  number: 42
+  title: "Patients book their own visits"
+  state: open | closed
+  type: Bug | Task | Feature | null   # null: no type, or the tracker has no types
+  labels: [bug]
+  url: "https://..."
+  body: "..."               # read only
+issues: [...]               # find only: number, title, state, labels
+created: true | false
+closed: true | false
+error: null | "the host's words"
+```
 
-## Reference
+## Never
 
-Platform-specific CLI and API reference: `reference/github-issue.md` (GitHub). The executable command translations live in `../platform-adapter/reference/<platform>/verbs.md`. Do NOT add a `gitlab-issue.md` sibling here; GitLab translations are in the adapter's reference layer.
-
-## Constraints
-
-- NEVER delete issues
-- NEVER close issues unless action is explicitly `close`
-- NEVER modify issue state unless explicitly requested in the action
-- NEVER assign to anyone other than `@me` on create
-- ALWAYS route all issue operations through the `platform-adapter` skill — never call `gh` or `glab` directly
-- ALWAYS verify issue exists after creation
-
-## Version
-
-| Field | Value |
-|-------|-------|
-| Version | 1.2.0 |
-| Category | operations |
+- Never delete an issue, and never close one unless the action is `close`.
+- Never assign anyone but the person running the command (`@me`, on create).
+- Never call `gh`, `glab` or the host's API directly; only the tracker client.

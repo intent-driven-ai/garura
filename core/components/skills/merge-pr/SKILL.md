@@ -1,112 +1,91 @@
 ---
 name: merge-pr
-description: Merge a pull request on the configured platform, switch to main, pull latest, and delete the feature branch (local and remote)
+description: Merge one pull request that its caller already found ready, through the shared tracker client, in the project's merge style and only while its head is the commit that was checked; recover from a host error by reading the pull request's state again; record the real merge commit id; then switch to the base, pull it, and delete the branch here and on the remote. Never force-pushes, never resolves a conflict and never decides whether the change may merge. Used by callers that land a pull request without the merge-work command's own scripts.
 user-invocable: false
+model: haiku
+allowed-tools: Bash, Read
 ---
 
 # merge-pr
 
-Model-invocable skill for merging pull requests and completing the branch lifecycle.
-
-## Purpose
-
-Merge a PR using the platform's default merge strategy, switch to the base branch, pull latest, and delete the feature branch (local and remote). This skill executes — it does not orchestrate.
+You land one pull request. Whether it may land was decided before you run: the caller checked
+the approval, the checks and the conflicts, and a person said yes where the project asks for one.
+You do the merge and the tidy-up, and report exactly what happened. Every host call goes through
+the shared tracker client, `.claude/skills/_shared/tracker.py`; never call `gh` or `glab`
+yourself.
 
 ## Input
 
-Receive from caller (agent):
-
-| Field | Required | Description |
-|-------|----------|-------------|
-| `pr_number` | No | PR number to merge (auto-detected from current branch if omitted) |
-| `delete_branch` | No | Delete feature branch after merge (default: true) |
-| `base_branch` | No | Base branch to switch to after merge (default: auto-detect from PR) |
-
-## Platform Dispatch
-
-This skill routes all platform operations through the `platform-adapter` skill. The adapter resolves the active platform from `.garura/core/config.yaml` and dispatches to the correct CLI.
-
-Supported platforms: `github` (via `gh`), `gitlab` (via `glab`). Bitbucket is not supported in this version — the adapter will return a structured failure if `platform=bitbucket` is configured.
+| Field | Required | Meaning |
+|-------|----------|---------|
+| `issue` | yes | The issue the run works on, for the context tool |
+| `pr` | yes | The pull request's number, or its branch |
+| `head_sha` | yes | The head commit the caller checked; nothing else is merged |
+| `style` | no | `squash`, `merge` or `rebase`; when absent, `merge-work.style` in the config, else `squash` |
 
 ## Process
 
-### 1. Identify PR
+### 1. Read the practice through the context tool
 
-If `pr_number` is not provided, detect the PR for the current branch:
+Read the branch rules through the context tool, never by their path (the guide is
+`.claude/rules/garura-context.md`):
 
-```bash
-# Get current branch
-branch=$(git branch --show-current)
+```
+python3 .garura/core/tools/context/context.py read --issue <issue> --path standards/rules/git.md
 ```
 
-Invoke the `platform-adapter` skill with `verb: view-pr` and `args: {pr_number: ""}` (omit pr_number to auto-detect from current branch, per adapter's platform CLI behaviour).
+### 2. Read the pull request
 
-### 2. Verify PR is Mergeable
+`T` is `python3 .claude/skills/_shared/tracker.py`. Run `T view-pr --ref <pr>`. Note its `head`,
+`base`, `state` and `head_sha`.
 
-Invoke the `platform-adapter` skill with `verb: view-pr` and `args: {pr_number: {pr_number}}` to check PR state. Access `state` and `mergeable` (GitHub) or equivalent fields from the raw output. The PR must be open and not have merge conflicts.
+- `state: merged`: do not merge again. Go to step 4.
+- `state: closed`, or `head_sha` not the one you were given: stop and say which.
 
-If the PR has merge conflicts, halt with structured failure (do not attempt resolution).
+### 3. Merge
 
-### 3. Merge PR
+`T merge-pr --number <number> --style <style> --sha <head_sha>`
 
-Invoke the `platform-adapter` skill with `verb: merge-pr` and `args: {pr_number: {pr_number}}`. The adapter uses the repository's default merge strategy — do not override.
+When it answers `"ok": false`, do not run it again. Read the state again with `T view-pr`, up to
+three times a few seconds apart. `merged`: say the merge happened and the host's error was
+recovered, and go on. Still `open`: stop, and hand back the host's words.
 
-### 4. Switch to Base Branch
+### 4. The merge commit id
 
-```bash
-# Switch to base branch (detected from PR or provided)
-git checkout {base_branch}
+Take `merge_id` from `T view-pr`. When it is empty, read again, up to three times. Never write an
+empty or guessed id: when the host never gives one, say so.
+
+### 5. Switch, pull and delete
+
+```
+git fetch origin <base>
+git checkout <base>
+git pull --ff-only origin <base>
+git branch -D <head>                        # only once the host said merged
+git push origin --delete <head>             # skip when the host already deleted it
+git ls-remote --exit-code --heads origin <head>   # exit 2 means it is gone
 ```
 
-### 5. Pull Latest
-
-```bash
-# Ensure local base is up to date
-git pull
-```
-
-### 6. Delete Feature Branch
-
-If `delete_branch` is true (default):
-
-```bash
-# Delete local feature branch
-git branch -d {branch}
-
-# Delete remote feature branch (if not already deleted by platform)
-git push origin --delete {branch} 2>/dev/null || true
-```
-
-The remote deletion is best-effort — some platforms auto-delete on merge.
+When `<base>` is checked out in another worktree (`git worktree list`), pull it there and leave
+this checkout on `origin/<base>` (`git checkout --detach origin/<base>`).
 
 ## Output
 
-Return structured result to caller:
+```yaml
+ok: true | false
+merged: true | false
+already_merged: true | false
+recovered: true | false        # a host error, then the state read merged
+host_error: null | "the host's words"
+merge_id: "<sha>" | null       # null only with a problem that says why
+base: main
+branch_deleted: {local: true, remote: true}
+problems: []
+```
 
-| Field | Description |
-|-------|-------------|
-| `status` | `merged`, `conflict`, or `failed` |
-| `pr_number` | PR that was merged |
-| `merge_sha` | Merge commit SHA (if available) |
-| `base_branch` | Branch switched to |
-| `branch_deleted` | Whether feature branch was deleted |
-| `error` | Error message (only on failure) |
+## Never
 
-**IMPORTANT**: This skill produces operation results. The calling agent receives this output and decides what to do next. Do NOT instruct the agent to return or stop.
-
-## Constraints
-
-- NEVER override merge strategy — always use repository default
-- NEVER resolve merge conflicts — halt on conflict
-- NEVER ask for user input — return result to caller
-- NEVER hardcode platform-specific CLI commands — always route through platform-adapter
-- ALWAYS read platform from project config (handled by platform-adapter)
-- ALWAYS verify PR is mergeable before attempting merge
-- ALWAYS switch to base branch and pull after merge
-
-## Version
-
-| Field | Value |
-|-------|-------|
-| Version | 1.0.0 |
-| Category | operations |
+- Never force-push, rebase a pushed branch or resolve a conflict.
+- Never merge a head other than `head_sha`, and never merge twice.
+- Never delete the branch before the host says the pull request is merged.
+- Never ask a person anything; hand the result back to the caller.
