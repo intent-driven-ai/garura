@@ -1,0 +1,25 @@
+# Tasks: Garura lite (#1084)
+
+Source spec: tasks/plan.md
+
+- [ ] 1 ADRs: lite only and the heavy version removed; the 11 command names; commands as hand-written skills with ice.md and a check (no compiler); the IDSD v4 model; memory renamed to context; Addy's practice with MIT attribution
+- [ ] 2 Remove the heavy version: every play, loop, skill, agent and tool the 11 do not use, and the compiler plays
+- [ ] 3 Shared base: command standard, check-command tool, engineering context from Addy, persona agents, settings, run records
+- [ ] Checkpoint 1: linters clean, removal leaves no dangling reference
+- [ ] 4 specify-product
+- [ ] 5 design-ux
+- [ ] 6 design-tech
+- [ ] Checkpoint 2: blind judging against Addy on both briefs
+- [ ] 7 shape-work
+- [ ] 8 build-work
+- [ ] 9 fix-work
+- [ ] Checkpoint 3: hidden tests and planted bugs against Addy
+- [ ] 10 review-work
+- [ ] 11 merge-work
+- [ ] 12 validate-work
+- [ ] Checkpoint 4: planted defects against Addy's review commands
+- [ ] 13 learn-work
+- [ ] 14 view-work
+- [ ] 15 Installer and docs
+- [ ] 16 End-to-end bake-off against Addy
+- [ ] 17 PR and merge to main
