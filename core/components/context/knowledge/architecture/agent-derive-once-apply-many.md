@@ -19,7 +19,7 @@ deterministic code **applies it N times**. The pattern came out of taking the co
 prototype to production on AWS Bedrock, but it holds for any high-volume agentic transform.
 
 ## Conditions
-Any `is_agent: true` slice whose work is "apply the same judgment to many items" — the
+Any `is_agent: true` feature whose work is "apply the same judgment to many items" — the
 expensive reasoning is per *kind* of input, not per *instance*. If every item genuinely needs
 fresh judgment, this pattern does not apply; see
 `architecture/agent-orchestration-patterns` instead.

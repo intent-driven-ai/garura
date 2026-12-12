@@ -3,7 +3,7 @@
   "request": {
     "issue": 613,
     "missing": "Which payment providers the shop must support at launch.",
-    "target_tier": "garura",
+    "target_tier": "project",
     "target_path": "product-os/decisions/payment-providers.md",
     "draft": "Launch with card payments only; add wallets after the first month.",
     "draft_source": "llm",
@@ -19,7 +19,7 @@
       "status": "waiting",
       "issue": 613,
       "missing": "Which payment providers the shop must support at launch.",
-      "target_tier": "garura",
+      "target_tier": "project",
       "target_path": "product-os/decisions/payment-providers.md",
       "draft": "Launch with card payments only; add wallets after the first month.",
       "draft_source": "person",

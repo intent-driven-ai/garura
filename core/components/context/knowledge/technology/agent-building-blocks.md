@@ -19,7 +19,7 @@ platform, an agent is the assembly of a small, fixed set of parts. Naming them m
 agentic lens concrete instead of hand-wavy.
 
 ## Conditions
-Any slice the agentic lens marks `is_agent: true` — a feature that offloads cognitive,
+Any feature marked `is_agent: true` — a feature that offloads cognitive,
 creative, or logistical load onto an LLM that takes actions, not just answers.
 
 ## Recommendation

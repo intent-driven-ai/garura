@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-updates.py — memory updates, kept in the issue's short-term memory (contract version 5).
+updates.py — context updates, kept in the issue's short-term context (contract version 5).
 
-A memory update is raised when no tier answers. It waits for a person. A person approves or
+A context update is raised when no tier answers. It waits for a person. A person approves or
 rejects it, one at a time, in the review tool. An approved update is written to the issue's
-own short-term memory. Every update lands in short-term memory; moving memory up is the
-/learn-memory and /promote-memory plays, not this file.
+own short-term context. Every update lands in short-term context; moving context up is the
+learn-work command and a person's promotion, not this file.
 
 Each update is one JSON file: <short-term root>/<issue>/<updates_dir>/<id>.json, holding the
 update as the contract shapes it, plus the fingerprint its target had when it was proposed
@@ -40,7 +40,7 @@ class UpdateStore:
         return os.path.join(self.root, str(issue), self.dir)
 
     def records(self):
-        """(path, record) for every update in short-term memory, oldest id first."""
+        """(path, record) for every update in short-term context, oldest id first."""
         found = []
         for issue in sorted(os.listdir(self.root)):
             folder = self.folder(issue)
@@ -57,7 +57,7 @@ class UpdateStore:
         for path, record in self.records():
             if record["update"]["id"] == uid:
                 return path, record
-        raise Refusal("not_found", f"No memory update {uid}.", "short-term")
+        raise Refusal("not_found", f"No context update {uid}.", "short-term")
 
     def save(self, path, record):
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -87,10 +87,10 @@ class UpdateStore:
     def propose(self, request):
         issue, target = request["issue"], request["target_path"]
         if not target.startswith(f"{issue}/"):
-            raise Refusal("bad_request", f"An update to short-term memory goes in its own issue: {target} "
+            raise Refusal("bad_request", f"An update to short-term context goes in its own issue: {target} "
                           f"is outside issue {issue}.", "short-term")
         if target.startswith(f"{issue}/{self.dir}/") or target == f"{issue}/{self.dir}":
-            raise Refusal("bad_request", f"{target} is where memory updates are kept, not where an answer "
+            raise Refusal("bad_request", f"{target} is where context updates are kept, not where an answer "
                           "is written.", "short-term")
         update = {
             "id": self.next_id(), "status": "waiting", "issue": issue, "missing": request["missing"],
@@ -111,7 +111,7 @@ class UpdateStore:
         path, record = self.find(request["id"])
         update = record["update"]
         if update["status"] != "waiting":
-            raise Refusal("wrong_state", f"Memory update {update['id']} is {update['status']}, not waiting: "
+            raise Refusal("wrong_state", f"Context update {update['id']} is {update['status']}, not waiting: "
                           "a person decides an update once.", "short-term")
         update.update({"status": "approved" if request["verdict"] == "approve" else "rejected",
                        "decided_by": request["by"], "reply": request["reply"], "decided_at": now(),
@@ -123,9 +123,9 @@ class UpdateStore:
         path, record = self.find(request["id"])
         update = record["update"]
         if update["status"] == "applied":
-            raise Refusal("wrong_state", f"Memory update {update['id']} is already applied.", "short-term")
+            raise Refusal("wrong_state", f"Context update {update['id']} is already applied.", "short-term")
         if update["status"] != "approved":
-            raise Refusal("not_approved", f"Memory update {update['id']} is {update['status']}: only an update "
+            raise Refusal("not_approved", f"Context update {update['id']} is {update['status']}: only an update "
                           "a person approved is written.", "short-term")
         if self.target_fingerprint(update) != record["target_fingerprint_at_propose"]:
             raise Refusal("changed", f"{update['target_path']} changed after the update was proposed; propose "

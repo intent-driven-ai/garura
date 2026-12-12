@@ -22,7 +22,7 @@ Backed by: `gh pr diff {pr_number}`
 
 ### comment-pr
 
-Posts a new comment on a PR. The comment body is passed as the `body` argument. Used by `review-pr` play (via repo-orchestrator) when posting a review comment for the first time.
+Posts a new comment on a PR. The comment body is passed as the `body` argument. Used by `review-work` when it posts a review comment for the first time.
 
 Backed by: `gh pr comment {pr_number} --body "{body}"`
 
@@ -103,7 +103,7 @@ Backed by: `gh api user --jq '.login'`
 
 ### update-comment
 
-Updates an existing PR or issue comment in place. Used by `review-pr` play when a `<!-- review-pr:marker -->` comment already exists and needs to be refreshed rather than creating a new one.
+Updates an existing PR or issue comment in place. Used by `review-work` when a `<!-- review-pr:marker -->` comment already exists and needs to be refreshed rather than creating a new one.
 
 Backed by: `gh api repos/{owner}/{repo}/issues/comments/{comment_id} -X PATCH -f body="{body}"`
 

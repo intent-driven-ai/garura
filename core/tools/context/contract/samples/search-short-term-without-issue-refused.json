@@ -10,7 +10,7 @@
     "command": "search",
     "error": {
       "code": "bad_request",
-      "message": "Short-term memory is one issue's memory: a lookup without an issue cannot ask for it.",
+      "message": "Short-term context is one issue's context: a lookup without an issue cannot ask for it.",
       "tier": "short-term"
     }
   }

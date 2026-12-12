@@ -1,78 +1,108 @@
 # rename-map.yaml — old component name -> new name (harness standard, #734, ADR 046; ADR 066, #1044).
-# Read by the old-name check (core/tools/naming/check_old_names.py) and by install-garura.
-# A name mapped to `null` was removed with no successor: the check still reports it.
+# Read by install-garura, which removes a part a past install laid under its old name once the new
+# name is laid. A name mapped to `null` was removed with no successor, so there is nothing to lay.
+# ADR 072 (#1084) removed the product-management version: every name whose new name went with it
+# now maps to `null`, and the removed plays and the loop are listed under their own names.
 plays:
-  intent: specify-intent
-  vision: specify-domains
-  understand: specify-capabilities
-  grill: design-slice
-  ux: design-surface
-  arch: design-architecture
-  quality: design-quality
-  measure: shape-measure-lens
-  run: design-env
-  agentic: design-agentic
-  marketing: shape-marketing-lens
+  intent: null   # its new name was removed by ADR 072 (#1084)
+  vision: null   # its new name was removed by ADR 072 (#1084)
+  understand: null   # its new name was removed by ADR 072 (#1084)
+  grill: null   # its new name was removed by ADR 072 (#1084)
+  ux: null   # its new name was removed by ADR 072 (#1084)
+  arch: null   # its new name was removed by ADR 072 (#1084)
+  quality: null   # its new name was removed by ADR 072 (#1084)
+  measure: null   # its new name was removed by ADR 072 (#1084)
+  run: null   # its new name was removed by ADR 072 (#1084)
+  agentic: null   # its new name was removed by ADR 072 (#1084)
+  marketing: null   # its new name was removed by ADR 072 (#1084)
   implement: build-work
-  validate: validate-slice
-  launch: validate-uat
-  deploy: release-increment
-  learn: learn-outcomes
+  validate: null   # its new name was removed by ADR 072 (#1084)
+  launch: null   # its new name was removed by ADR 072 (#1084)
+  deploy: null   # its new name was removed by ADR 072 (#1084)
+  learn: null   # its new name was removed by ADR 072 (#1084)
   review-change: validate-work
   refactor: null   # dropped by ADR 071 (#1078)
-  # Removed with no successor (ADR 059, #920): the knowledge step is a step of the loop, not a play.
-  # `null` keeps the old name caught by the old-name check; the install has no new name to lay.
+  # Removed with no successor (ADR 059, #920); the install has no new name to lay.
   # Removed with no successor (ADR 071, #1078): refactoring is the tidy step of /build-work and /fix-work.
   refactor-work: null
   build-knowledge: null
   review-knowledge: null
-  adr: design-adr
-  play-creator: build-play
-  play-editor: fix-play
-  loop-creator: build-loop
-  loop-editor: fix-loop
-  focus: list-issues
-  # #807: "feature" now means one thing a person can do (the old Functionality),
-  # so the delivery plays take the epic and slice names.
-  shape-features: design-slice
+  adr: null   # its new name was removed by ADR 072 (#1084)
+  play-creator: null   # its new name was removed by ADR 072 (#1084)
+  play-editor: null   # its new name was removed by ADR 072 (#1084)
+  loop-creator: null   # its new name was removed by ADR 072 (#1084)
+  loop-editor: null   # its new name was removed by ADR 072 (#1084)
+  focus: null   # its new name was removed by ADR 072 (#1084)
+  # #807: "feature" now means one thing a person can do (the old Functionality).
+  shape-features: null   # its new name was removed by ADR 072 (#1084)
   build-feature: build-work
-  validate-feature: validate-slice
-  release-feature: validate-uat
-  # ADR 066 (#1044): five roles own the play verbs — specifier, designer, builder, validator,
-  # orchestrator; the work plays have no role. /shape-plan, /list-plans, /learn-outcomes,
-  # /install-garura, /uninstall-garura and /release-increment keep their names.
-  discover-intent: specify-intent
-  discover-domains: specify-domains
-  discover-capabilities: specify-capabilities
-  edit-ontology: specify-ontology
-  shape-slice: design-slice
-  shape-eval: design-eval
-  record-decision: design-adr
-  shape-ux-lens: design-surface
-  shape-run-lens: design-env
-  shape-architecture-lens: design-architecture
-  shape-quality-lens: design-quality
-  shape-agentic-lens: design-agentic
+  validate-feature: null   # its new name was removed by ADR 072 (#1084)
+  release-feature: null   # its new name was removed by ADR 072 (#1084)
+  # ADR 066 (#1044): five roles own the verbs — specifier, designer, builder, validator,
+  # orchestrator. The renames it made:
+  discover-intent: null   # its new name was removed by ADR 072 (#1084)
+  discover-domains: null   # its new name was removed by ADR 072 (#1084)
+  discover-capabilities: null   # its new name was removed by ADR 072 (#1084)
+  edit-ontology: null   # its new name was removed by ADR 072 (#1084)
+  shape-slice: null   # its new name was removed by ADR 072 (#1084)
+  shape-eval: null   # its new name was removed by ADR 072 (#1084)
+  record-decision: null   # its new name was removed by ADR 072 (#1084)
+  shape-ux-lens: null   # its new name was removed by ADR 072 (#1084)
+  shape-run-lens: null   # its new name was removed by ADR 072 (#1084)
+  shape-architecture-lens: null   # its new name was removed by ADR 072 (#1084)
+  shape-quality-lens: null   # its new name was removed by ADR 072 (#1084)
+  shape-agentic-lens: null   # its new name was removed by ADR 072 (#1084)
   build-epic: build-work
   fix-bug: fix-work
   refactor-code: null   # dropped by ADR 071 (#1078)
-  create-play: build-play
-  edit-play: fix-play
-  create-loop: build-loop
-  edit-loop: fix-loop
+  create-play: null   # its new name was removed by ADR 072 (#1084)
+  edit-play: null   # its new name was removed by ADR 072 (#1084)
+  create-loop: null   # its new name was removed by ADR 072 (#1084)
+  edit-loop: null   # its new name was removed by ADR 072 (#1084)
   check-change: validate-work
-  validate-epic: validate-slice
-  release-epic: validate-uat
-  update-plan: reshape-plan
-  show-plan: view-plan
-  list-focus-issues: list-issues
-  start-change: start-work
-  commit-change: commit-work
+  validate-epic: null   # its new name was removed by ADR 072 (#1084)
+  release-epic: null   # its new name was removed by ADR 072 (#1084)
+  update-plan: null   # its new name was removed by ADR 072 (#1084)
+  show-plan: null   # its new name was removed by ADR 072 (#1084)
+  list-focus-issues: null   # its new name was removed by ADR 072 (#1084)
+  start-change: null   # its new name was removed by ADR 072 (#1084)
+  commit-change: null   # its new name was removed by ADR 072 (#1084)
   propose-change: review-work
   merge-change: merge-work
+  # Removed with no successor by ADR 072 (#1084): the product-management version.
+  build-loop: null   # removed by ADR 072 (#1084)
+  build-play: null   # removed by ADR 072 (#1084)
+  commit-work: null   # removed by ADR 072 (#1084)
+  design-adr: null   # removed by ADR 072 (#1084)
+  design-agentic: null   # removed by ADR 072 (#1084)
+  design-architecture: null   # removed by ADR 072 (#1084)
+  design-env: null   # removed by ADR 072 (#1084)
+  design-eval: null   # removed by ADR 072 (#1084)
+  design-quality: null   # removed by ADR 072 (#1084)
+  design-slice: null   # removed by ADR 072 (#1084)
+  design-surface: null   # removed by ADR 072 (#1084)
+  fix-loop: null   # removed by ADR 072 (#1084)
+  fix-play: null   # removed by ADR 072 (#1084)
+  learn-outcomes: null   # removed by ADR 072 (#1084)
+  list-issues: null   # removed by ADR 072 (#1084)
+  list-plans: null   # removed by ADR 072 (#1084)
+  release-increment: null   # removed by ADR 072 (#1084)
+  reshape-plan: null   # removed by ADR 072 (#1084)
+  shape-marketing-lens: null   # removed by ADR 072 (#1084)
+  shape-measure-lens: null   # removed by ADR 072 (#1084)
+  shape-plan: null   # removed by ADR 072 (#1084)
+  specify-capabilities: null   # removed by ADR 072 (#1084)
+  specify-domains: null   # removed by ADR 072 (#1084)
+  specify-intent: null   # removed by ADR 072 (#1084)
+  specify-ontology: null   # removed by ADR 072 (#1084)
+  start-work: null   # removed by ADR 072 (#1084)
+  validate-slice: null   # removed by ADR 072 (#1084)
+  validate-uat: null   # removed by ADR 072 (#1084)
+  view-plan: null   # removed by ADR 072 (#1084)
 loops:
-  discovery: loop-product-spec
-  complete-discovery: loop-product-spec
+  loop-product-spec: null   # removed by ADR 072 (#1084)
+  discovery: null   # its new name was removed by ADR 072 (#1084)
+  complete-discovery: null   # its new name was removed by ADR 072 (#1084)
 skills:
   # Removed with no successor (ADR 071, #1078): their last caller, /refactor-work, was dropped.
   derive-blast-radius: null
@@ -80,44 +110,44 @@ skills:
   scan-test-surface: null
   check-generated-tests: null
   author-regression-test: null
-  analyze-changes: assess-changes
+  analyze-changes: null   # its new name was removed by ADR 072 (#1084)
   analyze-pr: assess-pr
-  answer-from-source: find-answers-in-sources
+  answer-from-source: null   # its new name was removed by ADR 072 (#1084)
   author-adr: author-decision
-  author-hitl-scenarios: author-acceptance-scenarios
-  author-intent-yaml: author-play-ice
-  author-vision-seed: author-domains
-  build-product-ontology: author-product-ontology
-  close-model-gaps: link-model-gaps
+  author-hitl-scenarios: null   # its new name was removed by ADR 072 (#1084)
+  author-intent-yaml: null   # its new name was removed by ADR 072 (#1084)
+  author-vision-seed: null   # its new name was removed by ADR 072 (#1084)
+  build-product-ontology: null   # its new name was removed by ADR 072 (#1084)
+  close-model-gaps: null   # its new name was removed by ADR 072 (#1084)
   compute-blast-radius: null   # dropped by ADR 071 (#1078)
   create-commit: commit-files
-  deploy-to-cloud-env: deploy-cloud-environment
+  deploy-to-cloud-env: null   # its new name was removed by ADR 072 (#1084)
   detect-test-harness: null   # dropped by ADR 071 (#1078)
-  draft-fix-design: author-fix-design
-  draft-implementation-plan: author-implementation-plan
-  draft-knowledge-page: author-knowledge-page
-  draft-lld: author-lld
-  draft-rca: author-rca
-  draft-technical-approach: author-technical-approach
-  draft-verification-scenarios: author-verification-scenarios
-  generate-encrypted-evals: author-encrypted-evals
-  kb-search: find-architecture-learnings
+  draft-fix-design: null   # its new name was removed by ADR 072 (#1084)
+  draft-implementation-plan: null   # its new name was removed by ADR 072 (#1084)
+  draft-knowledge-page: null   # its new name was removed by ADR 072 (#1084)
+  draft-lld: null   # its new name was removed by ADR 072 (#1084)
+  draft-rca: null   # its new name was removed by ADR 072 (#1084)
+  draft-technical-approach: null   # its new name was removed by ADR 072 (#1084)
+  draft-verification-scenarios: null   # its new name was removed by ADR 072 (#1084)
+  generate-encrypted-evals: null   # its new name was removed by ADR 072 (#1084)
+  kb-search: null   # its new name was removed by ADR 072 (#1084)
   manage-issue: track-issue
-  manage-plan: author-plan-file
+  manage-plan: null   # its new name was removed by ADR 072 (#1084)
   map-test-surface: null   # dropped by ADR 071 (#1078)
-  plan-validation-checks: author-validation-checks
-  quality-check: check-quality
+  plan-validation-checks: null   # its new name was removed by ADR 072 (#1084)
+  quality-check: null   # its new name was removed by ADR 072 (#1084)
   quality-check-scoped: check-pr-quality
-  refine-quality-profile: enrich-quality-profile
-  resolve-issues: find-matching-issues
+  refine-quality-profile: null   # its new name was removed by ADR 072 (#1084)
+  resolve-issues: null   # its new name was removed by ADR 072 (#1084)
   run-generated-tests-isolated: null   # dropped by ADR 071 (#1078)
-  run-quality-gates: check-quality-gates
-  search-kb: find-work-placement
+  run-quality-gates: null   # its new name was removed by ADR 072 (#1084)
+  search-kb: null   # its new name was removed by ADR 072 (#1084)
   setup-branch: cut-branch
-  specify-baseline-tests: author-baseline-tests
-  stand-up-launch-env: deploy-local-environment
+  specify-baseline-tests: null   # its new name was removed by ADR 072 (#1084)
+  stand-up-launch-env: null   # its new name was removed by ADR 072 (#1084)
   submit-pr: open-pr
-  write-knowledge-brief: author-knowledge-brief
+  write-knowledge-brief: null   # its new name was removed by ADR 072 (#1084)
 agents:
-  env-operator: environment-operator
-  loop-checker: result-checker
+  env-operator: null   # its new name was removed by ADR 072 (#1084)
+  loop-checker: null   # its new name was removed by ADR 072 (#1084)

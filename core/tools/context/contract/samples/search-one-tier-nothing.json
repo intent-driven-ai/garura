@@ -3,14 +3,14 @@
   "request": {
     "issue": 613,
     "pattern": "refund window",
-    "tier": "garura"
+    "tier": "project"
   },
   "response": {
     "ok": true,
     "contract_version": "5",
     "command": "search",
     "looked_in": [
-      "garura"
+      "project"
     ],
     "answered_by": null,
     "hits": [],

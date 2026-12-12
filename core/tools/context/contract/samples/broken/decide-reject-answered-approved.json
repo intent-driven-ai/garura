@@ -3,7 +3,7 @@
   "request": {
     "id": "mu-20261018-001",
     "verdict": "reject",
-    "by": "Kapil Viren Ahuja",
+    "by": "the product owner",
     "reply": "reject — we have not chosen providers yet",
     "decided_in": "review-tool"
   },
@@ -23,7 +23,7 @@
       "sources": [],
       "requested_by": "product-os-keeper (/specify-domains)",
       "requested_at": "2026-10-18T09:12:00Z",
-      "decided_by": "Kapil Viren Ahuja",
+      "decided_by": "the product owner",
       "reply": "reject — we have not chosen providers yet",
       "decided_at": "2026-10-18T09:20:00Z",
       "applied_version": null,

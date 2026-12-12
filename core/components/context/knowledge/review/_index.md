@@ -1,67 +1,79 @@
-# Review knowledge — how each category of change is reviewed
+# Review knowledge — how each kind of change is reviewed, and what each lens checks
 
-This shelf is the durable knowledge `/validate-work` consults. The play itself holds **no**
-category list and **no** review treatment — it assesses, every run, what kinds of work a PR
-contains, then reads the matching playbook here to learn how that kind of work is reviewed.
+This shelf is what `review-work` and `validate-work` read, through the context tool, to learn how a
+change is reviewed. The commands hold no category list and no review treatment of their own: each
+run works out what kinds of work a PR holds, then reads the matching files here.
 
-Two things live on this shelf:
+Two kinds of file live on this shelf:
 
-- **The category playbooks** (one file per category) — for a kind of work, who reviews it,
-  which review layers apply, which linter runs, and whether design-grounding is required.
-- **Pointers to the linters** — each playbook names the actual mechanical linter for its
-  category (an existing script/skill, or an explicit gap to be built). The linters are
-  durable, committed artifacts; the playbook is the knowledge about *when and how* to use
-  them.
+- **Category playbooks** — for one kind of work (code, tests, docs, ADRs, harness, context,
+  config maps): who reviews it, which review layers apply, which linter runs, and whether
+  design-grounding is needed.
+- **Practice lenses** — the engineering practice a reviewer applies, adapted from
+  addyosmani/agent-skills@57d90c8 (MIT; see `THIRD_PARTY_NOTICES.md`): the five-axis code review,
+  security, performance, accessibility, observability, simplification, debugging, and the doubt
+  review. Each lens is run by a reviewer agent that works in a fresh context with a "Never
+  receives" list (command standard, rule 3).
 
 ## The two review layers
 
-Every category is reviewed through up to two layers. A playbook says which apply.
+A playbook says which of the two layers apply to its category.
 
-- **Layer 1 — linters.** Mechanical, objective checks that are true or false without
-  judgement (structure, schema, spelling, dead links, language lint, path existence). No
-  human grounding needed because the rules are objective and committed.
-- **Layer 2 — design-grounding + conformance.** For design-bearing categories only. The
-  reviewer reconstructs the design's principles **from committed/external sources** (base
-  ref, decision records, memory) — never from the branch's own new content — and then checks
-  the changed artifacts for conformance to those principles. This is what breaks the
-  circular "the branch agrees with itself" review.
+- **Layer 1 — linters.** Mechanical checks that are true or false without judgement: structure,
+  schema, spelling, dead links, language lint, paths that exist.
+- **Layer 2 — design-grounding and conformance.** For categories that carry design only. The
+  reviewer rebuilds the design's principles **from committed or outside sources** (the base branch,
+  ADRs, context), never from the branch's own new content, and then checks the changed files
+  against them. This breaks the circle of "the branch agrees with itself".
 
-## Applicability is universal
+A PR rarely holds every category, and a category rarely needs every layer. The review runs only
+what applies; a category that is absent is skipped, which is the normal path.
 
-A PR rarely contains every category, and a category rarely needs every layer. The assessor
-runs only what applies. A category that is absent has its playbook skipped — that is the
-expected path, not a failure.
+## Category playbooks
 
-## The category catalog (v1 — seeded #443)
-
-The assessor is not limited to this list; it derives categories from the actual diff and may
-find new ones (write a new playbook when it does). These are the seeded categories:
+The reviewer is not limited to this list: it works out categories from the actual diff, and a new
+category gets a new playbook.
 
 | Category | What it is | Playbook |
 |---|---|---|
-| Decision records | Architectural decisions (ADRs) | [adrs.md](adrs.md) |
-| Documentation | Human-facing prose | [docs.md](docs.md) |
-| Harness | The MD-defined "code": plays, skills, agents, grounding | [harness.md](harness.md) |
-| Memory | The knowledge base the agents read | [memory.md](memory.md) |
-| Executable code | Real source (py/js/ts/…) | [code.md](code.md) |
+| Decision records | ADRs | [adrs.md](adrs.md) |
+| Documentation | Prose for people | [docs.md](docs.md) |
+| Harness | Commands, skills, agents, grounding | [harness.md](harness.md) |
+| Context | The knowledge, standards, schemas and templates agents read | [context.md](context.md) |
+| Executable code | Real source (py, js, ts, …) | [code.md](code.md) |
 | Config maps | Files that wire the system together by path | [config-maps.md](config-maps.md) |
 | Tests | Automated tests | [tests.md](tests.md) |
 
+## Practice lenses
+
+| Lens | What a reviewer checks | File | Used by |
+|---|---|---|---|
+| Code review | correctness, readability, architecture, security and performance; findings labelled Critical, Required, Optional or Nit with file and line; the author's verification story | [code-review.md](code-review.md) | `review-work` |
+| Simplification | the same behaviour in simpler code; Chesterton's fence; one change at a time | [simplification.md](simplification.md) | `build-work`, `review-work` |
+| Doubt review | a claim tested by a reviewer who sees the work and its contract, never the reasoning | [doubt-review.md](doubt-review.md) | `specify-product`, `design-tech`, `review-work` |
+| Debugging | reproduce, find the cause, fix it, guard it with a test | [debugging.md](debugging.md) | `fix-work` |
+| Security | input, secrets, sign-in and access, dependencies, untrusted content | [security.md](security.md) | `review-work`, `validate-work` |
+| Performance | measure first; budgets for a web page, an API response, start-up time and a batch job | [performance.md](performance.md) | `validate-work` |
+| Accessibility | the review checklist on top of the accessibility floor | [accessibility.md](accessibility.md) | `validate-work` |
+| Observability | logs, metrics, traces and alerts a person can act on | [observability.md](observability.md) | `review-work`, `validate-work` |
+
 ## How a playbook is shaped
 
-Each file follows the knowledge-shelf template, with review-specific facets:
+Each playbook follows the knowledge-shelf template, with review facets:
 
-- **frontmatter `conditions`** — the signals that suggest this category is present (path and
-  content hints). These guide the assessor; they do **not** mechanically presume the
-  category — the assessor judges.
-- **Reviewer** — human, the tool, or both.
-- **Layers** — which of Layer 1 / Layer 2 run.
-- **Linter** — the concrete mechanical check (existing tool or a named gap).
-- **Design-grounding** — yes/no, and where the principles are grounded from when yes.
-- **Rubric** — what "right" means for this category.
+- **frontmatter `conditions`** — the signals that suggest the category is present (path and
+  content hints). They guide the reviewer; they never decide the category mechanically.
+- **Reviewer** — a person, the tool, or both.
+- **Layers** — which of Layer 1 and Layer 2 run.
+- **Linter** — the concrete mechanical check (an existing tool, or a named gap).
+- **Design-grounding** — yes or no, and where the principles come from when yes.
+- **Rubric** — what "right" means for the category.
+
+A practice lens starts with its `Adapted from …` line instead of frontmatter, then gives when it
+applies, the checklist, and how severe each kind of finding is.
 
 ## Provenance
 
-Seeded #443 (validate-work redesign). Categories adapted from the PR Review Approach spec to
-garura's own structure. The shelf grows as we learn — `/validate-work` and `/learn-outcomes` write
-new playbooks and sharpen existing ones.
+Category playbooks seeded #443 from the PR Review Approach spec, adapted to Garura's structure.
+Practice lenses added under #1084 (ADR 077). The shelf grows as the work teaches us something;
+`learn-work` proposes new files and sharper ones, and a person approves each.

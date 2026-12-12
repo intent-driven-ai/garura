@@ -1,23 +1,23 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Memory tool contract",
+  "title": "Context tool contract",
   "version": "5.1.0",
   "contract_version": "5",
-  "description": "The one agreement between agents and the memory tool: the commands to find memory and to update it, what each takes and gives back, and how each fails. A request is a JSON object; on the command line its fields are the flags, and on a server they are the request body. A response is always a JSON object with ok, contract_version and command. Plain-words guide: ../README.md. Version 2 (#657): a lookup of Garura or Phoenix memory works without an issue; a glob never steps outside its tier; Phoenix memory is read only at its approved version; a file read from Phoenix memory is saved into Garura memory. Version 3 (#658): every memory update lands in an issue's short-term memory — moving memory up is the /learn-memory and /promote-memory plays, not this tool; an update says whether it blocks the work; a person decides each update in the review tool; a used file is never saved over a different Garura file. Version 4 (#659): every decision is recorded with the memory it rests on — cite records the question, the answer, who decided, the play, and each source's tier, file, lines and fingerprint (or the approved memory update it came from); citations lists an issue's decision records and checks that each source still exists and still says the same thing; a waiting draft is never found by a lookup. Version 5 (#661, ADR 039): the tool never copies a Phoenix file — read writes nothing, and pull and pulled are gone; Garura memory is its folders in order, core/memory then the product model, product (part of Garura memory), and nothing else in its root; every write the tool makes goes to the issue's short-term memory, and moving memory up is a promotion a person makes. Version 5.1 (#662, additive — no request or answer valid in 5.0 stops being valid): decided_in may be session, a person typing the decision in a Claude Code session that records their exact reply, until the review tool's memory section is built (#664); cite names the applied update a decision rests on itself when a step's source is that update's written file. A minor version adds to a contract and keeps its contract_version; anything else is a new vN.json.",
+  "description": "The one agreement between agents and the context tool: the commands to find context and to update it, what each takes and gives back, and how each fails. A request is a JSON object; on the command line its fields are the flags, and on a server they are the request body. A response is always a JSON object with ok, contract_version and command. Plain-words guide: ../README.md. Version 2 (#657): a lookup of Garura or Phoenix context works without an issue; a glob never steps outside its tier; Phoenix context is read only at its approved version; a file read from Phoenix context is saved into project context. Version 3 (#658): every context update lands in an issue's short-term context — moving context up is the /learn-context and /promote-context plays, not this tool; an update says whether it blocks the work; a person decides each update in the review tool; a used file is never saved over a different Garura file. Version 4 (#659): every decision is recorded with the context it rests on — cite records the question, the answer, who decided, the play, and each source's tier, file, lines and fingerprint (or the approved context update it came from); citations lists an issue's decision records and checks that each source still exists and still says the same thing; a waiting draft is never found by a lookup. Version 5 (#661, ADR 039): the tool never copies a Phoenix file — read writes nothing, and pull and pulled are gone; project context is its folders in order, core/context then the product model, product (part of project context), and nothing else in its root; every write the tool makes goes to the issue's short-term context, and moving context up is a promotion a person makes. Version 5.1 (#662, additive — no request or answer valid in 5.0 stops being valid): decided_in may be session, a person typing the decision in a Claude Code session that records their exact reply, until the review tool's context section is built (#664); cite names the applied update a decision rests on itself when a step's source is that update's written file. A minor version adds to a contract and keeps its contract_version; anything else is a new vN.json.",
   "tiers": {
-    "short-term": "One issue's own memory: the plans, specs and context of the work on that issue. Root: the folder that holds one folder per issue. A lookup that names an issue reads short-term memory only in that issue's folder ('<issue>/'), never in another issue's; otherwise another issue's notes would answer first, and Garura and Phoenix memory would never be reached. A lookup with no issue has no short-term memory. Every memory update lands here.",
-    "garura": "Garura memory: the project's own memory. Its root is the project's Garura folder, and only its folders are read, in order: core/memory (garura_folders' first entry), then the product model, product — part of Garura memory, not all of it. Nothing else in that root is Garura memory. It is built from only the part of Phoenix memory the project needs (by initialize) and from what people promote; it never holds a copy the tool made (ADR 039).",
-    "phoenix": "Phoenix memory: the global memory and the superset. Its own git repository until Griffin serves it. Read only at its approved version: the commit the setting phoenix_ref names. A change reaches it when a person approves it outside Garura; until then (on a branch, or edited on disk) the tool does not read it."
+    "short-term": "One issue's own context: the plans, specs and context of the work on that issue. Root: the folder that holds one folder per issue. A lookup that names an issue reads short-term context only in that issue's folder ('<issue>/'), never in another issue's; otherwise another issue's notes would answer first, and Garura and Phoenix context would never be reached. A lookup with no issue has no short-term context. Every context update lands here.",
+    "project": "Project context: the project's own context. Its root is the project's Garura folder, and only its folders are read, in order: core/context (project_folders' first entry), then the product model, product — part of Project context, not all of it. Nothing else in that root is Project context. It is built from only the part of Phoenix context the project needs (by initialize) and from what people promote; it never holds a copy the tool made (ADR 039).",
+    "phoenix": "Phoenix context: the global context and the superset. Its own git repository until Griffin serves it. Read only at its approved version: the commit the setting phoenix_ref names. A change reaches it when a person approves it outside Garura; until then (on a branch, or edited on disk) the tool does not read it."
   },
   "lookup_order": [
     "short-term",
-    "garura",
+    "project",
     "phoenix"
   ],
-  "lookup_rule": "find and search look in lookup_order and stop at the first tier with at least one result. tier asks one tier only. every_tier looks in all three and does not stop. A lookup never skips a tier: one that reaches a tier with no setting, or one it cannot reach, fails with tier_missing. 'Never blocks a play' (ADR 035 §3) means a piece Garura memory does not hold is found a level up, not that a tier may be skipped. Short-term memory is only the request's issue: the tool looks in '<issue>/' under its root and nowhere else. A request that names no issue has no short-term memory: its lookup order is garura then phoenix, and asking for tier short-term without an issue is bad_request.",
+  "lookup_rule": "find and search look in lookup_order and stop at the first tier with at least one result. tier asks one tier only. every_tier looks in all three and does not stop. A lookup never skips a tier: one that reaches a tier with no setting, or one it cannot reach, fails with tier_missing. 'Never blocks a play' (ADR 035 §3) means a piece project context does not hold is found a level up, not that a tier may be skipped. Short-term context is only the request's issue: the tool looks in '<issue>/' under its root and nowhere else. A request that names no issue has no short-term context: its lookup order is garura then phoenix, and asking for tier short-term without an issue is bad_request.",
   "request_rules": {
-    "issue": "find, search and read name the issue the work is on when there is one. Short-term memory is read only in that issue's folder: a read of a short-term path outside it is bad_request. Without an issue, short-term memory is not part of the lookup (work can look things up before its issue exists); tier short-term without an issue is bad_request.",
-    "glob": "Shell-style: * matches within one folder, ** matches any depth, ? matches one character. A glob is a path pattern inside its tier: it never starts with a slash and never contains '..' (so '../613/**' is refused). In short-term memory it is matched inside the issue's folder.",
+    "issue": "find, search and read name the issue the work is on when there is one. Short-term context is read only in that issue's folder: a read of a short-term path outside it is bad_request. Without an issue, short-term context is not part of the lookup (work can look things up before its issue exists); tier short-term without an issue is bad_request.",
+    "glob": "Shell-style: * matches within one folder, ** matches any depth, ? matches one character. A glob is a path pattern inside its tier: it never starts with a slash and never contains '..' (so '../613/**' is refused). In short-term context it is matched inside the issue's folder.",
     "pattern": "An extended regular expression, as grep -E reads it, unless fixed is true; then it is plain text.",
     "tier_and_every_tier": "Asking for tier and every_tier together is bad_request.",
     "read_lines": "start defaults to 1 and end to the last line. end before start is bad_request. Lines outside the file are out_of_range.",
@@ -31,7 +31,7 @@
     "fingerprint_is_the_text": "A fingerprint is the sha256 of the exact text it travels with: read.text, a hit's text.",
     "short_term_is_this_issue": "Every short-term path in an answer (a match, a hit, a read, a trace step's source, where a cite is stored) starts with '<issue>/', the request's issue.",
     "update_matches_its_status": "waiting: no decision yet (decided_by, reply, decided_at, decided_in and applied_version are null). approved or rejected: decided_by, reply, decided_at and decided_in are set; applied_version is null. applied: the decision is set and applied_version is the version written (null for a folder).",
-    "short_term_update_names_its_issue": "An update to short-term memory names its issue, and its target_path starts with '<issue>/'.",
+    "short_term_update_names_its_issue": "An update to short-term context names its issue, and its target_path starts with '<issue>/'.",
     "propose_waits": "propose answers status waiting, with the request's issue, missing, target_tier, target_path, draft, draft_source, sources and requested_by as given, and blocking as given (false when not given).",
     "decide_records_the_person": "decide answers approve as approved and reject as rejected, for the update named, with decided_by, reply and decided_in exactly as given. A person decides each update on its own: in the review tool (decided_in review-tool), or, until it is built, by typing the decision in a session that records it (decided_in session); an agent never decides one.",
     "apply_writes_only_approved": "apply answers ok only with status applied, for the update named. written.tier and written.path are the update's target_tier and target_path, and applied_version is written.version. Any update a person has not approved is not_approved.",
@@ -40,15 +40,15 @@
     "every_tier_looks_everywhere": "With every_tier, looked_in is the request's whole lookup order, and answered_by is the first tier in it that has a result.",
     "read_answers_what_was_asked": "read answers the tier and path asked, the start and end asked (start 1 and the last line when not given), and end is never before start.",
     "refusals": "A request the contract refuses is answered with that error, never with ok: tier with every_tier, a read with end before start, and a read of a short-term path outside the issue are bad_request. So are, since version 2: tier short-term without an issue, and a glob or path that steps outside its tier.",
-    "researched_goes_to_short_term": "Every memory update targets the issue's short-term memory, whatever drafted it (Kapil, 2026-10-18: \"STM - always STM\"). Moving memory up — to Garura memory (/learn-memory) or Phoenix memory (/promote-memory) — is done by those plays, not by this tool.",
-    "blocking": "An update with blocking false lets the rest of the work go on while it waits; only the work that needs the answer waits. An update with blocking true stops the work until a person decides (Kapil, 2026-10-18).",
-    "waiting_drafts_are_hidden": "A lookup (find, search, read) never returns a memory update that waits for a person, however its path is spelled (the tool decides on the file a path reaches, and a path has one spelling): updates are kept apart in the issue's short-term memory, and only an applied update's written file can be found. Otherwise a draft from the web or the model would drive the work with no person in between (ADR 036). Decision records are not memory either: a lookup never returns them, so an agent never decides from its own earlier decision.",
+    "researched_goes_to_short_term": "Every context update targets the issue's short-term context, whatever drafted it. Moving context up — to project context (/learn-context) or Phoenix context (/promote-context) — is done by those plays, not by this tool.",
+    "blocking": "An update with blocking false lets the rest of the work go on while it waits; only the work that needs the answer waits. An update with blocking true stops the work until a person decides (the product owner, 2026-10-18).",
+    "waiting_drafts_are_hidden": "A lookup (find, search, read) never returns a context update that waits for a person, however its path is spelled (the tool decides on the file a path reaches, and a path has one spelling): updates are kept apart in the issue's short-term context, and only an applied update's written file can be found. Otherwise a draft from the web or the model would drive the work with no person in between (ADR 036). Decision records are not context either: a lookup never returns them, so an agent never decides from its own earlier decision.",
     "cite_reads_its_sources": "cite records nothing unless every step's source exists in its tier and the text of its lines still has its fingerprint.",
     "citations_problems": "Without check, problems is empty. With check, each record with no trace is no_source (step and source null); each step whose source file or lines are gone is source_missing; each step whose source text no longer matches its fingerprint is source_changed. A problem's step is the step's number in the trace, from 1. Every record and problem is of the request's issue. A problem's now is the text those lines hold now, and now_around the lines around them now; both are null when the lines are gone.",
     "cited_text_is_its_fingerprint": "In a decision record, each step's source fingerprint is the sha256 of its text — the exact lines the agent read when it decided.",
     "around_holds_the_text": "In a decision record, each source's around starts at most 3 lines before the source and ends at most 3 after it, and the source's own lines inside it are its text."
   },
-  "settings": "The tool reads where each tier lives from its settings (environment variables or a settings file), never from a fixed path. A tier with no setting, or one that cannot be reached, is the error tier_missing. The settings name each tier's place, Phoenix memory's approved version (phoenix_ref: the version a person approved outside Garura; a folder engine reads the commit it names), and which folders inside Garura memory's root are Garura memory, in lookup order (garura_folders; default core/memory, then product).",
+  "settings": "The tool reads where each tier lives from its settings (environment variables or a settings file), never from a fixed path. A tier with no setting, or one that cannot be reached, is the error tier_missing. The settings name each tier's place, Phoenix context's approved version (phoenix_ref: the version a person approved outside Garura; a folder engine reads the commit it names), and which folders inside project context's root are project context, in lookup order (project_folders; default core/context, then product).",
   "paths": "Every path in a request or response is relative to its tier's root, uses forward slashes, never starts or ends with a slash, and never contains '..', a '.' segment, an empty segment, or a control character. So a path has one spelling, and the tool decides what a lookup hides (find, search and read alike) on the file a path reaches, not on how it is written.",
   "fingerprint": "sha256 of the exact text returned or cited, as 'sha256:' and 64 lowercase hex characters. A citation whose fingerprint no longer matches the file has gone stale.",
   "every_result": "Every piece of text the tool returns carries its tier, file, lines and fingerprint (read, search hits, each trace step's source). A file list (find) carries tier, file and version.",
@@ -97,7 +97,7 @@
       }
     },
     "find": {
-      "summary": "Find files by name pattern, in lookup order. Short-term memory is the request's issue only.",
+      "summary": "Find files by name pattern, in lookup order. Short-term context is the request's issue only.",
       "request": {
         "type": "object",
         "properties": {
@@ -163,7 +163,7 @@
       }
     },
     "search": {
-      "summary": "Search the text of files, in lookup order. Short-term memory is the request's issue only. An empty answer (answered_by null, no hits) means no tier holds it: that is the cue for a memory update.",
+      "summary": "Search the text of files, in lookup order. Short-term context is the request's issue only. An empty answer (answered_by null, no hits) means no tier holds it: that is the cue for a context update.",
       "request": {
         "type": "object",
         "properties": {
@@ -334,7 +334,7 @@
       }
     },
     "cite": {
-      "summary": "Record a decision and the trace of memory it rests on, in the issue's short-term memory (ADR 035 §6, ADR 037, ADR 034 §4): the question, the answer, who decided, the play, and the trace — the steps the agent took, in order. Each step says what the agent looked for, what it found, and the memory lines that said so: a tier, file, lines and the fingerprint of that text. A sign-in decision, for example, reads the product's profile (who the users are, the security level, the compliance regimes), then the knowledge file whose rules those values select. When the answer came from an approved memory update, from_update names it, and the update's written file is the source of a step; when the agent leaves from_update out but a step's source is an applied update's written file, the tool names that update itself. Before it records anything, the tool reads each source: one that no longer exists is not_found, one whose text changed is changed. No source from the model or the web. The record keeps, for each step, the exact text the agent read, the version of memory it read it from, and the lines around it, so a person auditing the decision sees each step in its place.",
+      "summary": "Record a decision and the trace of context it rests on, in the issue's short-term context (ADR 035 §6, ADR 037, ADR 034 §4): the question, the answer, who decided, the play, and the trace — the steps the agent took, in order. Each step says what the agent looked for, what it found, and the context lines that said so: a tier, file, lines and the fingerprint of that text. A sign-in decision, for example, reads the product's profile (who the users are, the security level, the compliance regimes), then the knowledge file whose rules those values select. When the answer came from an approved context update, from_update names it, and the update's written file is the source of a step; when the agent leaves from_update out but a step's source is an applied update's written file, the tool names that update itself. Before it records anything, the tool reads each source: one that no longer exists is not_found, one whose text changed is changed. No source from the model or the web. The record keeps, for each step, the exact text the agent read, the version of context it read it from, and the lines around it, so a person auditing the decision sees each step in its place.",
       "request": {
         "type": "object",
         "properties": {
@@ -429,7 +429,7 @@
       }
     },
     "propose": {
-      "summary": "Raise a memory update when no tier answers (ADR 035 §5): what is missing, the issue it belongs to, a drafted entry, where the draft came from, and whether it blocks the work. Research may draft it (the web, the model). Nothing in it is used until a person approves it. Every update lands in the issue's own short-term memory; moving memory up is the /learn-memory and /promote-memory plays, not this command.",
+      "summary": "Raise a context update when no tier answers (ADR 035 §5): what is missing, the issue it belongs to, a drafted entry, where the draft came from, and whether it blocks the work. Research may draft it (the web, the model). Nothing in it is used until a person approves it. Every update lands in the issue's own short-term context; moving context up is the /learn-context and /promote-context plays, not this command.",
       "request": {
         "type": "object",
         "properties": {
@@ -512,7 +512,7 @@
       }
     },
     "updates": {
-      "summary": "List memory updates, optionally only those with one status.",
+      "summary": "List context updates, optionally only those with one status.",
       "request": {
         "type": "object",
         "properties": {
@@ -558,7 +558,7 @@
       }
     },
     "decide": {
-      "summary": "Record a person's word on one waiting memory update: approve or reject, who, their exact reply, and where they decided: review-tool, or session — the person typed it in a Claude Code session that records their exact reply, until the review tool's memory section is built (#664). Only a person decides, one update at a time. An update that is not waiting is the error wrong_state.",
+      "summary": "Record a person's word on one waiting context update: approve or reject, who, their exact reply, and where they decided: review-tool, or session — the person typed it in a Claude Code session that records their exact reply, until the review tool's context section is built (#664). Only a person decides, one update at a time. An update that is not waiting is the error wrong_state.",
       "request": {
         "type": "object",
         "properties": {
@@ -629,7 +629,7 @@
       }
     },
     "apply": {
-      "summary": "Write an approved memory update to the issue's short-term memory. An update a person has not approved is the error not_approved; one already applied is wrong_state; a target that changed since the update was raised is changed.",
+      "summary": "Write an approved context update to the issue's short-term context. An update a person has not approved is the error not_approved; one already applied is wrong_state; a target that changed since the update was raised is changed.",
       "request": {
         "type": "object",
         "properties": {
@@ -773,13 +773,13 @@
     "not_approved": "apply on an update no person approved: it is waiting or was rejected.",
     "changed": "The target changed after the update was proposed; propose again from the current text.",
     "wrong_state": "decide on an update that is not waiting, or apply on an update already applied.",
-    "unreadable": "A record file in the issue's short-term memory holds a line that is not a whole record (a write cut off, or a hand edit). The answer names the file and the line; nothing is read past it or written. Other issues are not stopped."
+    "unreadable": "A record file in the issue's short-term context holds a line that is not a whole record (a write cut off, or a hand edit). The answer names the file and the line; nothing is read past it or written. Other issues are not stopped."
   },
   "$defs": {
     "tier": {
       "enum": [
         "short-term",
-        "garura",
+        "project",
         "phoenix"
       ]
     },
@@ -829,7 +829,7 @@
         "person",
         "web",
         "model",
-        "memory"
+        "context"
       ]
     },
     "update_status": {
@@ -1310,7 +1310,7 @@
       "additionalProperties": false
     },
     "trace_step": {
-      "description": "One step of a decision's trace, as the agent asks for it to be recorded: what it looked for, what it found, and the memory lines that said so.",
+      "description": "One step of a decision's trace, as the agent asks for it to be recorded: what it looked for, what it found, and the context lines that said so.",
       "type": "object",
       "properties": {
         "asked": {
@@ -1333,7 +1333,7 @@
       "additionalProperties": false
     },
     "traced_step": {
-      "description": "One step of a recorded trace: what the agent looked for, what it found, and the memory it read — with the exact text, the version, and the lines around it.",
+      "description": "One step of a recorded trace: what the agent looked for, what it found, and the context it read — with the exact text, the version, and the lines around it.",
       "type": "object",
       "properties": {
         "asked": {
@@ -1356,5 +1356,5 @@
       "additionalProperties": false
     }
   },
-  "saving": "Nothing is copied (ADR 039): a read of Phoenix memory writes nothing, and the tool has no command that writes Garura or Phoenix memory. Every write the tool makes goes to the issue's short-term memory: memory updates (propose, decide, apply) and decision records (cite). Moving memory up to Garura or Phoenix memory is a promotion a person makes, outside this tool. A project's Garura memory is built from only the part of Phoenix memory it needs, by initialize and by promotion."
+  "saving": "Nothing is copied (ADR 039): a read of Phoenix context writes nothing, and the tool has no command that writes Garura or Phoenix context. Every write the tool makes goes to the issue's short-term context: context updates (propose, decide, apply) and decision records (cite). Moving context up to Garura or Phoenix context is a promotion a person makes, outside this tool. A project's project context is built from only the part of Phoenix context it needs, by initialize and by promotion."
 }

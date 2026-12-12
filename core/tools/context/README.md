@@ -1,11 +1,11 @@
-# Memory tool
+# Context tool
 
-The one way agents find memory and update it. Today it works on folders. Later it calls a
+The one way agents find context and update it. Today it works on folders. Later it calls a
 server in Griffin. Agents that call it do not change when that happens, because they only ever
 talk to this tool, through the contract in `contract/v5.json`.
 
 This folder holds the contract (version 5), sample answers, the check that keeps them in
-step, and the tool: `memory.py` (with `pull.py` for the Phoenix side, `updates.py` for memory
+step, and the tool: `context.py` (with `pull.py` for the Phoenix side, `updates.py` for context
 updates and `citations.py` for decision records). It answers every command in the contract:
 `health`, `find`, `search`, `read`, `propose`, `updates`, `decide`, `apply`, `cite` and
 `citations`.
@@ -13,57 +13,57 @@ updates and `citations.py` for decision records). It answers every command in th
 An install puts the tool in the project's Garura folder, in its tools folder, with its
 settings beside it. Agents run it from the project's root folder.
 
-`GUIDE.md` is the short memory guide every agent reads: the three tiers, how to find memory,
-raise a memory update and keep a decision's trace. An install puts it where the host tool
+`GUIDE.md` is the short context guide every agent reads: the three tiers, how to find context,
+raise a context update and keep a decision's trace. An install puts it where the host tool
 loads it for every agent, with `{tool}` replaced by the tool's path.
 
 ## Running the tool
 
 ```
-python3 memory.py health
-python3 memory.py search --issue 657 --pattern "reset link" --ignore-case --max 20
-python3 memory.py read --issue 657 --tier phoenix --path knowledge/domains/user-management.md --start 1 --end 5
-python3 memory.py find --request '{"issue": 657, "glob": "**/user-management.md"}'
+python3 context.py health
+python3 context.py search --issue 657 --pattern "reset link" --ignore-case --max 20
+python3 context.py read --issue 657 --tier phoenix --path knowledge/domains/user-management.md --start 1 --end 5
+python3 context.py find --request '{"issue": 657, "glob": "**/user-management.md"}'
 ```
 
 Each request field is a flag, or the whole request is one JSON object (`--request`). Each
 answer is one JSON object per line. A request the contract does not allow is refused with
-`bad_request` before any memory is read.
+`bad_request` before any context is read.
 
-The tool learns where each tier lives from one source: the JSON file `MEMORY_SETTINGS` names,
-else these environment variables, else `settings.json` beside `memory.py` (an install writes
+The tool learns where each tier lives from one source: the JSON file `CONTEXT_SETTINGS` names,
+else these environment variables, else `settings.json` beside `context.py` (an install writes
 it, so an agent in an installed project runs the tool with no settings of its own). Places in
 a settings file are relative to that file.
 
 | Setting | Environment | What |
 |---|---|---|
-| `short-term` | `MEMORY_SHORT_TERM_ROOT` | The folder that holds one folder per issue |
-| `garura` | `MEMORY_GARURA_ROOT` | Garura memory's root: the project's Garura folder. Only its `garura_folders` are Garura memory. If the short-term folder or the tool itself sits inside one of them, that part is still not Garura memory |
-| `garura_folders` | `MEMORY_GARURA_FOLDERS` | The folders inside that root that are Garura memory, in lookup order: a list in a settings file, a comma list in the environment (default `core/memory`, then `product` — the product model). Nothing else in the root is Garura memory |
-| `phoenix` | `MEMORY_PHOENIX_ROOT` | Phoenix memory's git repository: one place on the machine, shared by every project (an install names `~/.phoenix/core/memory`) |
-| `phoenix_source` | `MEMORY_PHOENIX_SOURCE` | Where Phoenix memory is downloaded from. When its place is empty, the first command that needs Phoenix memory downloads it there |
-| `phoenix_ref` | `MEMORY_PHOENIX_REF` | Phoenix memory's approved version (default `origin/main`) |
-| `updates_dir` | `MEMORY_UPDATES_DIR` | Where an issue's memory updates are kept, inside its short-term folder (default `review/memory-updates`). A lookup never reads them: a draft is used only once a person approved it and it was applied |
-| `citations_file` | `MEMORY_CITATIONS_FILE` | Where an issue's decision records are kept, inside its short-term folder (default `context/citations.jsonl`). A lookup never reads them: an agent never decides from its own earlier decision |
-| `engine` | `MEMORY_ENGINE` | `folder`, the only engine built. A server engine is one setting away |
+| `short-term` | `CONTEXT_SHORT_TERM_ROOT` | The folder that holds one folder per issue |
+| `project` | `CONTEXT_PROJECT_ROOT` | Project context's root: the project's Garura folder. Only its `project_folders` are Project context. If the short-term folder or the tool itself sits inside one of them, that part is still not Project context |
+| `project_folders` | `CONTEXT_PROJECT_FOLDERS` | The folders inside that root that are project context, in lookup order: a list in a settings file, a comma list in the environment (default `core/context`, then `product` — the product model). Nothing else in the root is project context |
+| `phoenix` | `CONTEXT_PHOENIX_ROOT` | Phoenix context's git repository: one place on the machine, shared by every project (an install names `~/.phoenix/core/memory`) |
+| `phoenix_source` | `CONTEXT_PHOENIX_SOURCE` | Where Phoenix context is downloaded from. When its place is empty, the first command that needs Phoenix context downloads it there |
+| `phoenix_ref` | `CONTEXT_PHOENIX_REF` | Phoenix context's approved version (default `origin/main`) |
+| `updates_dir` | `CONTEXT_UPDATES_DIR` | Where an issue's context updates are kept, inside its short-term folder (default `review/context-updates`). A lookup never reads them: a draft is used only once a person approved it and it was applied |
+| `citations_file` | `CONTEXT_CITATIONS_FILE` | Where an issue's decision records are kept, inside its short-term folder (default `context/citations.jsonl`). A lookup never reads them: an agent never decides from its own earlier decision |
+| `engine` | `CONTEXT_ENGINE` | `folder`, the only engine built. A server engine is one setting away |
 
 Three rules the folder engine keeps:
 
-- **Phoenix memory arrives on first use.** An install brings no memory. The first command
-  that needs Phoenix memory and finds its place empty downloads it from `phoenix_source`,
+- **Phoenix context arrives on first use.** An install brings no context. The first command
+  that needs Phoenix context and finds its place empty downloads it from `phoenix_source`,
   whole or not at all, and never waits for a password. If the download fails, the answer is
-  `tier_missing` for Phoenix memory, with the reason. `health` only reports; it never
+  `tier_missing` for Phoenix context, with the reason. `health` only reports; it never
   downloads.
-- **Phoenix memory is read only at its approved version**, the commit `phoenix_ref` names. A
-  change reaches Phoenix memory when a person approves it outside Garura; until then — on a
+- **Phoenix context is read only at its approved version**, the commit `phoenix_ref` names. A
+  change reaches Phoenix context when a person approves it outside Garura; until then — on a
   branch, or edited on disk — the tool does not read it.
-- **Nothing is copied.** The tool reads Phoenix memory and never copies a file from it into
+- **Nothing is copied.** The tool reads Phoenix context and never copies a file from it into
   the project (ADR 039). A project needs only the part that matters to it — checkout, not all
-  of commerce — so its Garura memory is built separately, by `initialize` and by promotion.
-  The next lookup for the same thing goes up to Phoenix memory again, until then.
-- **Every write goes to short-term memory.** The only files the tool writes are an issue's
-  memory updates and decision records, in that issue's short-term memory. No command writes
-  Garura or Phoenix memory.
+  of commerce — so its project context is built separately, by `initialize` and by promotion.
+  The next lookup for the same thing goes up to Phoenix context again, until then.
+- **Every write goes to short-term context.** The only files the tool writes are an issue's
+  context updates and decision records, in that issue's short-term context. No command writes
+  project or Phoenix context.
 
 `pull.py` holds the Phoenix side: the download on first use, the approved version, its files
 and their text. It has no command line of its own.
@@ -72,30 +72,30 @@ and their text. It has no command line of its own.
 
 | Tier | What it holds |
 |---|---|
-| `short-term` | One issue's own memory: its plans, specs and context, the questions asked of a person and the answers, memory updates and decision records. A lookup reads only the issue the work is on. Every write lands here. |
-| `garura` | **Garura memory** — the project's own memory, in two folders read in this order: `core/memory`, then the product model (`product`), which is part of Garura memory, not all of it. It holds what was built for this project from the part of Phoenix memory it needs, and what people promoted. |
-| `phoenix` | **Phoenix memory** — the global memory, holding everything. Its own git repository until Griffin serves it. |
+| `short-term` | One issue's own context: its plans, specs and context, the questions asked of a person and the answers, context updates and decision records. A lookup reads only the issue the work is on. Every write lands here. |
+| `project` | **project context** — the project's own context, in two folders read in this order: `core/context`, then the product model (`product`), which is part of project context, not all of it. It holds what was built for this project from the part of Phoenix context it needs, and what people promoted. |
+| `phoenix` | **Phoenix context** — the global context, holding everything. Its own git repository until Griffin serves it. |
 
 The tool learns where each tier lives from its settings, never from a fixed path. A tier with
 no setting, or one it cannot reach, is an error (`tier_missing`) — never "nothing found".
 
 ## The lookup order
 
-`find` and `search` look in **short-term**, then **Garura**, then **Phoenix** memory, and stop
+`find` and `search` look in **short-term**, then **project**, then **Phoenix** context, and stop
 at the first tier that has an answer. So the lowest tier answers whenever it can, and Phoenix
-memory is reached only when the lower tiers have nothing. Inside Garura memory, `core/memory`
-answers before the product model. A lookup never stops a piece of work because Garura memory
+context is reached only when the lower tiers have nothing. Inside project context, `core/context`
+answers before the product model. A lookup never stops a piece of work because project context
 does not hold something: the tool goes a level up and finds it.
 
-A lookup names the issue the work is on, when there is one. Short-term memory is read only in that issue's
+A lookup names the issue the work is on, when there is one. Short-term context is read only in that issue's
 folder (`<issue>/`), never in another issue's. Otherwise another issue's old notes would answer
-first, and Garura and Phoenix memory would never be reached. For example, an agent that searches
+first, and project and Phoenix context would never be reached. For example, an agent that searches
 for "commit message" must not stop at another issue's old fix notes; it goes on to the commit rule
-in Garura memory. A read of another issue's short-term path is refused (`bad_request`), and so
+in project context. A read of another issue's short-term path is refused (`bad_request`), and so
 is a glob or path that steps outside its tier (`../613/**`).
 
-A lookup with no issue has no short-term memory: it goes Garura, then Phoenix memory. This lets
-work look things up before its issue exists. Asking for short-term memory without an issue is
+A lookup with no issue has no short-term context: it goes Garura, then Phoenix context. This lets
+work look things up before its issue exists. Asking for short-term context without an issue is
 refused (`bad_request`).
 
 - `tier` asks one tier only.
@@ -104,11 +104,11 @@ refused (`bad_request`).
   together is an error (`bad_request`).
 
 A lookup never skips a tier. If it reaches a tier with no setting, or one it cannot reach, it
-fails with `tier_missing`. "Never stops a piece of work" means a piece Garura memory does not
+fails with `tier_missing`. "Never stops a piece of work" means a piece project context does not
 hold is found a level up — not that a tier may be passed over.
 
 An empty answer — `answered_by: null`, no hits — means no tier it looked in holds it (with no
-issue, short-term memory is not looked in). That is the cue to raise a memory update. Agents never fill the gap from the model or the web on their own.
+issue, short-term context is not looked in). That is the cue to raise a context update. Agents never fill the gap from the model or the web on their own.
 
 ## The commands
 
@@ -116,7 +116,7 @@ Every request is a JSON object. On the command line its fields are the flags (`s
 "checkout" --max 20`); on a server they are the request body. Every answer is a JSON object
 with `ok`, `contract_version` and `command`.
 
-**Finding memory**
+**Finding context**
 
 | Command | What it does |
 |---|---|
@@ -124,33 +124,33 @@ with `ok`, `contract_version` and `command`.
 | `find` | Finds files by name pattern, in the lookup order. |
 | `search` | Searches the text of files, in the lookup order, and returns each hit with its tier, file and line. |
 | `read` | Reads exact lines of one file and returns them with a fingerprint of the text. |
-| `cite` | Records a decision and its trace in the issue's short-term memory: the question, the answer, who decided, the play, and the steps the agent took, in order — each with what it looked for, what it found, and its source (tier, file, lines, fingerprint). It reads every source first: one that is gone is `not_found`, one whose text changed is `changed`. The record keeps each source's exact text, the memory version, and up to 3 lines around it. A decision from an approved memory update names it (`from_update`), and the update's written file is the source of a step. |
+| `cite` | Records a decision and its trace in the issue's short-term context: the question, the answer, who decided, the play, and the steps the agent took, in order — each with what it looked for, what it found, and its source (tier, file, lines, fingerprint). It reads every source first: one that is gone is `not_found`, one whose text changed is `changed`. The record keeps each source's exact text, the context version, and up to 3 lines around it. A decision from an approved context update names it (`from_update`), and the update's written file is the source of a step. |
 | `citations` | Lists an issue's decision records (optionally one play's). With `--check`, reads every step's source again: a record with no trace (`no_source`), a source that is gone (`source_missing`), and a source whose text changed (`source_changed`, with the lines now and the lines around them) are each a problem, named by its step. |
 
-**Updating memory**
+**Updating context**
 
 | Command | What it does |
 |---|---|
-| `propose` | Raises a memory update in the issue's short-term memory: what is missing, a drafted entry, where the draft came from (`person`, `web`, `model` or `memory`), and whether it blocks the work. Nothing in it is used until a person approves it. |
-| `updates` | Lists memory updates, optionally only those with one status. |
+| `propose` | Raises a context update in the issue's short-term context: what is missing, a drafted entry, where the draft came from (`person`, `web`, `model` or `context`), and whether it blocks the work. Nothing in it is used until a person approves it. |
+| `updates` | Lists context updates, optionally only those with one status. |
 | `decide` | Records a person's word on a waiting update: approve or reject, who, their exact reply, and where they decided (`review-tool`, or `session` — typed in a session that records it, until the review tool is built). Only a person decides, one update at a time. |
-| `apply` | Writes an approved update to the issue's short-term memory. An update no one approved is refused (`not_approved`). |
+| `apply` | Writes an approved update to the issue's short-term context. An update no one approved is refused (`not_approved`). |
 
-A memory update moves through `waiting` → `approved` or `rejected` → `applied`.
+A context update moves through `waiting` → `approved` or `rejected` → `applied`.
 
 ## When no tier answers
 
 1. The agent finds the answer by research — the web or the model may draft it — and raises it
-   with `propose`, in the issue's short-term memory. Every update lands there ("STM - always
+   with `propose`, in the issue's short-term context. Every update lands there ("STM - always
    STM"), whatever drafted it. It says whether it blocks the work: the rest of the work goes
    on unless it does.
 2. A person approves or rejects it, one update at a time, in the review tool (`decide`). Until
    that tool is built, the person types the decision in a Claude Code session that records
    their exact reply (`decided_in: session`). Nothing in it is used before that.
-3. The approved answer is written to the issue's own short-term memory (`apply`). The work then
-   decides from memory, and cites it.
-4. Moving memory up is not this tool's job. It is a promotion a person makes on purpose,
-   outside the work: from short-term memory to Garura memory, or to Phoenix memory. Until an
+3. The approved answer is written to the issue's own short-term context (`apply`). The work then
+   decides from context, and cites it.
+4. Moving context up is not this tool's job. It is a promotion a person makes on purpose,
+   outside the work: from short-term context to project context, or to Phoenix context. Until an
    answer is promoted, another issue does not find it, and may ask again. That is expected.
 
 ## What every answer carries
@@ -161,12 +161,12 @@ A memory update moves through `waiting` → `approved` or `rejected` → `applie
 - **Paths** are relative to the tier's root and use forward slashes. A path never starts or ends
   with a slash, and never holds `..`, a `.` segment, an empty segment or a control character, so
   one file has one spelling. What a lookup hides (waiting drafts, decision records, and an
-  issue's short-term memory inside Garura memory) is decided on the file a path reaches, so
+  issue's short-term context inside project context) is decided on the file a path reaches, so
   another letter case or a link reaches nothing hidden.
 - **Fingerprint** — `sha256:` and 64 hex characters, taken over the exact text returned or
   cited. When a file changes, an old citation's fingerprint no longer matches, so a stale
   answer can be seen.
-- **Version** — for Phoenix memory, the repository's commit. For the other tiers it may be
+- **Version** — for Phoenix context, the repository's commit. For the other tiers it may be
   empty.
 
 ## How a request reads
@@ -194,11 +194,11 @@ The check holds every sample to these, beyond its shape:
 - Every short-term path in an answer starts with `<issue>/`, the issue the request named.
 - `read` answers the tier, file and lines asked (from line 1 to the last line when not given).
 - A fingerprint is the sha256 of the exact text it travels with.
-- A memory update agrees with its status. `waiting` has no decision yet. `approved`, `rejected`
-  and `applied` carry the person, their reply and the time. An update applied to Phoenix memory
+- A context update agrees with its status. `waiting` has no decision yet. `approved`, `rejected`
+  and `applied` carry the person, their reply and the time. An update applied to Phoenix context
   carries its commit.
-- An update to short-term memory names its issue, and its path is in that issue's folder.
-- An update drafted from the web or the model goes to short-term memory.
+- An update to short-term context names its issue, and its path is in that issue's folder.
+- An update drafted from the web or the model goes to short-term context.
 - `propose` answers `waiting`, with what was asked exactly as given.
 - `decide` answers `approve` as `approved` and `reject` as `rejected`, with the person and their
   reply exactly as given.
@@ -219,15 +219,15 @@ The check holds every sample to these, beyond its shape:
 | `changed` | The target changed after the update was proposed, or a source `cite` was given no longer says what its fingerprint says. |
 | `unreadable` | An issue's decision records hold a line that is not a whole record (a cut-off write or a hand edit). The answer names the file and line; other issues are not stopped. |
 
-## What is not memory
+## What is not context
 
 - **Learned checkpoint answers.** The record of past checkpoint approvals is a checkpoint
-  tool, not memory. It holds "approved or not" for a kind of change and cannot answer a
-  question. A person's answers to questions are kept in the issue's short-term memory, and
+  tool, not context. It holds "approved or not" for a kind of change and cannot answer a
+  question. A person's answers to questions are kept in the issue's short-term context, and
   move up only by promotion (ADR 039).
 - **A play's own working files.** The files a play hands from one of its steps to the next,
-  inside one run, are read and written directly. Only memory lookups go through the tool. The
-  tool can still find those files later, as short-term memory.
+  inside one run, are read and written directly. Only context lookups go through the tool. The
+  tool can still find those files later, as short-term context.
 
 ## Rules for this folder
 
@@ -239,16 +239,16 @@ The check holds every sample to these, beyond its shape:
   anything else is a new `vN.json`. Version 5.1 (#662) adds `decided_in: session` and lets `cite`
   name the applied update a decision rests on. Version 5 is `contract/v5.json` (#661, ADR 039:
   the tool never copies a Phoenix file — `read` writes nothing, and `pull` and `pulled` are
-  gone; Garura memory is its folders, `core/memory` then the product model; every write goes to
-  short-term memory). Version 4 (#659: `cite`
+  gone; project context is its folders, `core/context` then the product model; every write goes to
+  short-term context). Version 4 (#659: `cite`
   records a decision with its trace — steps in order, each source read first and kept with its
   text, version and the lines around it; `citations` lists an issue's decision records and checks
   every step's source again, naming the step; decision records and waiting drafts are never
   found by a lookup). Version 3 (#658: every
-  memory update lands in short-term memory, an update says whether it blocks, a person decides
-  each one in the review tool, and a used file is never saved over a different Garura file).
+  context update lands in short-term context, an update says whether it blocks, a person decides
+  each one in the review tool, and a used file is never saved over a different project file).
   Version 2 (#657: lookups without an issue, globs that never step outside their tier, Phoenix
-  memory read only at its approved version, memory that is used is saved) and version 1 are
+  context read only at its approved version, context that is used is saved) and version 1 are
   kept as they were, as history.
 
 ## Checking the contract
@@ -258,7 +258,7 @@ From this folder:
 ```
 python3 contract/check_contract.py
 python3 contract/test_check_contract.py
-python3 test_memory.py
+python3 test_context.py
 python3 test_pull.py
 ```
 
@@ -266,7 +266,7 @@ The first checks every sample in `contract/samples/` against the contract's shap
 answer rules, checks that every sample in `contract/samples/broken/` fails, and checks the
 folder's boundary: no path into a project, the framework's source or a home folder, and no
 import from outside the standard library or the folder. It prints a JSON report and exits 0
-when all hold. The second tests the check itself. `test_memory.py` tests the tool, and puts
+when all hold. The second tests the check itself. `test_context.py` tests the tool, and puts
 every answer it gives through the same contract check. `test_pull.py` tests the Phoenix side.
 None of them needs the network.
 All need Python 3.10 or newer.

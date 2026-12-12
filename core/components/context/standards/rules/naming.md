@@ -1,8 +1,9 @@
 # Naming — how every harness part is named
 
-The single source for naming plays, loops, skills and agents (ADR 046, #736; ADR 066, #1044). The
-machine half is `naming.yaml` beside this file: `lint-components` reads it, so a name that breaks a
-rule cannot land. `rename-map.yaml` lists every name changed when a rule changed.
+The single source for naming commands, skills and agents (ADR 046, ADR 066, ADR 073). The machine
+half is `naming.yaml` beside this file: `lint-components` reads it, so a name that breaks a rule
+cannot land. `rename-map.yaml` lists every name that changed when a rule changed, and every name
+that was removed.
 
 ## Why one rule
 
@@ -19,55 +20,45 @@ their own harness.
    words (`arch`, `impl`). Only the fixed short words in `naming.yaml` may stay short:
    `pr`, `mvp`, `nfr`, `rca`, `lld`, `kb`, `ice`, `ux`, `tech`, `ci`, `yaml`, `adr`, `env`, `perf`, `uat`.
 2. **The verb comes first, then the object.** The verb says who does the work and what they do; the
-   object is the thing it works on (`slice`, `plan`, `work`, `env`).
+   object is the thing it works on (`product`, `work`, `ux`, `tech`).
 3. **One verb, one meaning.** Every verb is listed in `naming.yaml` with its one meaning. A new
    verb is added there first, with its meaning, or it cannot be used.
 4. **Never exactly a tool's own command.** No name is a built-in command of Claude Code or Codex
-   (`plan`, `review`, `design`, `run`, `focus`, `init`, …; the full list is in `naming.yaml`). A person
-   typing `/review` must not have to choose between theirs and ours. A name may start with one:
-   `design-slice` and `review-work` are allowed.
-5. **Every name is used once**, across plays, loops, skills and agents.
+   (`plan`, `review`, `design`, `ship`, `run`, `focus`, `init`, …; the full list is in `naming.yaml`).
+   A person typing `/review` must not have to choose between theirs and ours. A name may start with
+   one: `design-ux` and `review-work` are allowed.
+5. **Every name is used once**, across commands, skills and agents.
 
 ## By kind
 
-**Plays** — `<verb>-<object>`. Five roles own the play verbs (ADR 066). A verb belongs to one role,
-and a role can have several verbs; the verb says who does the work.
+**Commands** — `<verb>-<object>`. Five roles own the command verbs (ADR 066). A verb belongs to one
+role, and a role can have several verbs; the verb says who does the work. `naming.yaml` keeps these
+verbs under its `play` key.
 
-| Role | Verbs | Examples |
-|------|-------|----------|
-| Specifier | `specify`, `learn` | `specify-intent`, `specify-domains`, `learn-outcomes` |
-| Designer | `design` | `design-slice`, `design-eval`, `design-adr` |
-| Builder | `build`, `fix`, `refactor` | `build-work`, `fix-work`, `build-play`, `fix-play` |
-| Validator | `validate` | `validate-work`, `validate-slice`, `validate-uat` |
-| Orchestrator | `shape`, `reshape`, `view`, `list` | `shape-plan`, `reshape-plan`, `view-plan`, `list-plans` |
+| Role | Verbs | Commands (ADR 073) |
+|------|-------|--------------------|
+| Specifier | `specify`, `learn` | `specify-product`, `learn-work` |
+| Designer | `design` | `design-ux`, `design-tech` |
+| Builder | `build`, `fix`, `refactor` | `build-work`, `fix-work` |
+| Validator | `validate` | `validate-work` |
+| Orchestrator | `shape`, `reshape`, `view`, `list` | `shape-work`, `view-work` |
 
-`view` means one thing; `list` means more than one. Some plays have no role: the work plays
-(`start`, `commit`, `review`, `merge` — anyone can run them: `start-work`, `review-work`), the product
-plays (`install`, `uninstall`), and `release`, which has no role until the name of
-`release-increment` is settled.
-
-**Loops** — `loop-<from>-<to>`: a loop runs the plays of one transition between two of the six
-phases (Product, Spec, Design, Code, Validation, Run), in rounds, until it is done. A loop has no
-role. Only a loop's name starts with `loop`, so a loop is told apart from a play at a glance, and a
-loop's full name is its command.
-
-| Transition | Loop |
-|------------|------|
-| Product → Spec | `loop-product-spec` |
-| Spec → Design | `loop-spec-design` |
-| Design → Code | `loop-design-code` |
-| Code → Validation | `loop-code-validation` |
-| Validation → Run | `loop-validation-run` |
-| Run → Product | `loop-run-product` |
+`view` means one thing; `list` means more than one. Some commands have no role: `review-work` and
+`merge-work`, which anyone can run, and the admin tools `install-garura` and `uninstall-garura`.
+`release` has no role and no command; it is parked with deploy. The verbs `refactor`, `reshape`,
+`list`, `start` and `commit` stay listed but no command uses them now.
 
 **Skills** — `<verb>-<object>`, the verb from the skill verbs (`author`, `infer`, `derive`, `scan`,
 `check`, `judge`, `assess`, `find`, `link`, `enrich`, `propose`, `research`, `rank`, `recommend`,
-`collect`, `walk`, `deploy`, `track`, `remove`, and the git verbs `commit`, `open`, `merge`, `cut`). A verb
-that already says where its input comes from is not repeated: `find-model-gaps`, not
+`collect`, `walk`, `deploy`, `track`, `remove`, and the git verbs `commit`, `open`, `merge`, `cut`).
+A verb that already says where its input comes from is not repeated: `find-model-gaps`, not
 `find-model-gaps-in-model`. One named exception: `platform-adapter`, the tool every script calls.
-Skills keep these verbs until a later decision gives them their own roles (ADR 066).
 
-**Agents** — `<domain>-<role>`, ending in a role noun (`adr-keeper`, `quality-auditor`; ADR 004).
+**Agents** — `<domain>-<role>`, ending in a role noun (`code-reviewer`, `test-engineer`; ADR 004).
+
+**Tools** under `core/tools/` are folders, not commands, and the naming linter does not check them.
+That is why the context tool may live in `core/tools/context/` although `context` is a reserved
+command name (ADR 076).
 
 ## Adding a name
 

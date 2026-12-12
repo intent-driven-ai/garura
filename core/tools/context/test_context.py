@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for memory.py. Run from the tool's folder: python3 test_memory.py
+"""Tests for context.py. Run from the tool's folder: python3 test_context.py
 
 Every answer the tool gives is also put through the contract check (shape and answer
 rules), so the tool cannot drift from contract/v5.json.
@@ -18,14 +18,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "contract"))
 import check_contract as cc  # noqa: E402
-import memory  # noqa: E402
+import context  # noqa: E402
 import test_pull  # noqa: E402
 from test_pull import git, scratch, write  # noqa: E402
 
 
 class Tiers(test_pull.Tiers):
     """The Phoenix side's throwaway repository, plus a project whose short-term folder sits
-    inside Garura memory's root (as the project's own Garura folder holds both)."""
+    inside project context's root (as the project's own Garura folder holds both)."""
 
     def setUp(self):
         super().setUp()
@@ -37,20 +37,20 @@ class Tiers(test_pull.Tiers):
         self.garura = os.path.join(self.project, "g")
         self.short = os.path.join(self.garura, "issues")
         os.makedirs(self.short)
-        self.env = {"MEMORY_SHORT_TERM_ROOT": self.short, "MEMORY_GARURA_ROOT": self.garura,
-                    "MEMORY_PHOENIX_ROOT": self.phoenix, "MEMORY_PHOENIX_REF": "main"}
+        self.env = {"CONTEXT_SHORT_TERM_ROOT": self.short, "CONTEXT_PROJECT_ROOT": self.garura,
+                    "CONTEXT_PHOENIX_ROOT": self.phoenix, "CONTEXT_PHOENIX_REF": "main"}
 
     def ask(self, command, request, env=None):
         """One answer, checked against the contract before the test sees it."""
-        answers = memory.run(command, request, self.env if env is None else env)
-        spec = memory.CONTRACT["commands"][command]
+        answers = context.run(command, request, self.env if env is None else env)
+        spec = context.CONTRACT["commands"][command]
         for a in answers:
-            if cc.validate(request, spec["request"], memory.CONTRACT):
+            if cc.validate(request, spec["request"], context.CONTRACT):
                 # a request the contract refuses: the answer must be that refusal
-                self.assertEqual(cc.validate(a, spec["response"], memory.CONTRACT), [], a)
+                self.assertEqual(cc.validate(a, spec["response"], context.CONTRACT), [], a)
                 self.assertEqual(a["error"]["code"], "bad_request", a)
                 continue
-            problems = cc.check_sample({"command": command, "request": request, "response": a}, memory.CONTRACT)
+            problems = cc.check_sample({"command": command, "request": request, "response": a}, context.CONTRACT)
             self.assertEqual(problems, [], (command, request, a))
         return answers[0]
 
@@ -59,7 +59,7 @@ class LookupOrder(Tiers):
     def test_nothing_anywhere_looks_in_every_tier(self):
         a = self.ask("search", {"issue": 7, "pattern": "checkout"})
         self.assertEqual((a["looked_in"], a["answered_by"], a["hits"]),
-                         (["short-term", "garura", "phoenix"], None, []))
+                         (["short-term", "project", "phoenix"], None, []))
 
     def test_goes_up_to_phoenix(self):
         a = self.ask("search", {"issue": 7, "pattern": "reset link"})
@@ -68,24 +68,24 @@ class LookupOrder(Tiers):
         self.assertEqual(a["hits"][0]["line"], 5)
 
     def test_the_lowest_tier_answers_first(self):
-        write(self.garura, "core/memory/decisions/auth.md", "Reset link expires after 30 minutes here.\n")
+        write(self.garura, "core/context/decisions/auth.md", "Reset link expires after 30 minutes here.\n")
         write(self.short, "7/notes.md", "reset link: ask the person\n")
         a = self.ask("search", {"issue": 7, "pattern": "reset link", "ignore_case": True})
         self.assertEqual((a["looked_in"], a["answered_by"]), (["short-term"], "short-term"))
         self.assertEqual(a["hits"][0]["path"], "7/notes.md")
 
     def test_every_tier_does_not_stop(self):
-        write(self.garura, "core/memory/decisions/auth.md", "Reset link expires after 30 minutes here.\n")
+        write(self.garura, "core/context/decisions/auth.md", "Reset link expires after 30 minutes here.\n")
         a = self.ask("search", {"issue": 7, "pattern": "reset link", "ignore_case": True, "every_tier": True})
-        self.assertEqual(a["answered_by"], "garura")
-        self.assertEqual([h["tier"] for h in a["hits"]], ["garura", "phoenix"])
+        self.assertEqual(a["answered_by"], "project")
+        self.assertEqual([h["tier"] for h in a["hits"]], ["project", "phoenix"])
 
     def test_one_tier_only(self):
-        a = self.ask("search", {"issue": 7, "pattern": "reset link", "tier": "garura"})
-        self.assertEqual((a["looked_in"], a["answered_by"]), (["garura"], None))
+        a = self.ask("search", {"issue": 7, "pattern": "reset link", "tier": "project"})
+        self.assertEqual((a["looked_in"], a["answered_by"]), (["project"], None))
 
     def test_tier_and_every_tier_is_refused(self):
-        a = self.ask("search", {"issue": 7, "pattern": "x", "tier": "garura", "every_tier": True})
+        a = self.ask("search", {"issue": 7, "pattern": "x", "tier": "project", "every_tier": True})
         self.assertEqual(a["error"]["code"], "bad_request")
 
     def test_find_by_glob(self):
@@ -111,8 +111,8 @@ class ShortTerm(Tiers):
         a = self.ask("search", {"issue": 7, "pattern": "reset link"})
         self.assertEqual(a["answered_by"], "phoenix")
 
-    def test_short_term_is_not_garura_memory(self):
-        a = self.ask("find", {"issue": 7, "glob": "**/plan.md", "tier": "garura"})
+    def test_short_term_is_not_garura_context(self):
+        a = self.ask("find", {"issue": 7, "glob": "**/plan.md", "tier": "project"})
         self.assertEqual(a["matches"], [])
 
     def test_reading_another_issue_is_refused(self):
@@ -122,7 +122,7 @@ class ShortTerm(Tiers):
     def test_paths_that_step_outside_are_refused(self):
         for command, request in (("find", {"issue": 7, "glob": "../613/**"}),
                                  ("search", {"issue": 7, "pattern": "x", "glob": "../613/**"}),
-                                 ("read", {"issue": 7, "tier": "garura", "path": "../x.md"})):
+                                 ("read", {"issue": 7, "tier": "project", "path": "../x.md"})):
             self.assertEqual(self.ask(command, request)["error"]["code"], "bad_request", command)
 
     def test_own_issue_paths_carry_the_issue(self):
@@ -134,14 +134,14 @@ class ShortTerm(Tiers):
 class WithoutAnIssue(Tiers):
     """Version 2: work can look things up before its issue exists."""
 
-    def test_the_lookup_starts_at_garura_memory(self):
+    def test_the_lookup_starts_at_garura_context(self):
         write(self.short, "7/notes.md", "reset link: ask the person\n")
         a = self.ask("search", {"pattern": "reset link"})
-        self.assertEqual((a["looked_in"], a["answered_by"]), (["garura", "phoenix"], "phoenix"))
+        self.assertEqual((a["looked_in"], a["answered_by"]), (["project", "phoenix"], "phoenix"))
 
     def test_nothing_found_looks_in_garura_and_phoenix(self):
         a = self.ask("find", {"glob": "**/nothing.md"})
-        self.assertEqual((a["looked_in"], a["answered_by"]), (["garura", "phoenix"], None))
+        self.assertEqual((a["looked_in"], a["answered_by"]), (["project", "phoenix"], None))
 
     def test_short_term_needs_an_issue(self):
         self.assertEqual(self.ask("search", {"pattern": "x", "tier": "short-term"})["error"]["code"], "bad_request")
@@ -178,9 +178,9 @@ def tree(root):
 
 
 class NothingIsCopied(Tiers):
-    """The tool reads Phoenix memory and never copies a file from it (ADR 039)."""
+    """The tool reads Phoenix context and never copies a file from it (ADR 039)."""
 
-    def test_a_phoenix_read_writes_nothing_into_garura_memory(self):
+    def test_a_phoenix_read_writes_nothing_into_garura_context(self):
         before = tree(self.garura)
         a = self.ask("read", {"issue": 7, "tier": "phoenix", "path": "knowledge/domains/user-management.md"})
         self.assertTrue(a["ok"])
@@ -193,61 +193,61 @@ class NothingIsCopied(Tiers):
         self.assertEqual(self.ask("search", {"issue": 7, "pattern": "reset link"})["answered_by"], "phoenix")
 
     def test_there_is_no_pull_command(self):
-        self.assertNotIn("pull", memory.COMMANDS)
-        self.assertNotIn("pulled", memory.COMMANDS)
+        self.assertNotIn("pull", context.COMMANDS)
+        self.assertNotIn("pulled", context.COMMANDS)
 
 
 class GaruraFolders(Tiers):
-    """Garura memory is its folders, in order: core/memory, then the product model (product).
-    Nothing else in its root is Garura memory."""
+    """Project context is its folders, in order: core/context, then the product model (product).
+    Nothing else in its root is project context."""
 
     def setUp(self):
         super().setUp()
-        write(self.garura, "core/memory/decisions/auth.md", "Reset link: 30 minutes, the project's rule.\n")
+        write(self.garura, "core/context/decisions/auth.md", "Reset link: 30 minutes, the project's rule.\n")
         write(self.garura, "product/product-os/intents/reset.md", "Reset link: the intent says one hour.\n")
         write(self.garura, "user-provided/notes.md", "Reset link: what a person typed in as evidence.\n")
         write(self.garura, "defect-report/body.md", "Reset link: a defect report.\n")
-        write(self.garura, "core/config.yaml", "reset link: a setting, not memory\n")
+        write(self.garura, "core/config.yaml", "reset link: a setting, not context\n")
 
-    def test_core_memory_answers_before_the_product_model(self):
-        a = self.ask("search", {"issue": 7, "pattern": "reset link", "ignore_case": True, "tier": "garura"})
+    def test_core_context_answers_before_the_product_model(self):
+        a = self.ask("search", {"issue": 7, "pattern": "reset link", "ignore_case": True, "tier": "project"})
         self.assertEqual([h["path"] for h in a["hits"]],
-                         ["core/memory/decisions/auth.md", "product/product-os/intents/reset.md"])
-        found = self.ask("find", {"glob": "**/*.md", "tier": "garura"})["matches"]
+                         ["core/context/decisions/auth.md", "product/product-os/intents/reset.md"])
+        found = self.ask("find", {"glob": "**/*.md", "tier": "project"})["matches"]
         self.assertEqual([m["path"] for m in found],
-                         ["core/memory/decisions/auth.md", "product/product-os/intents/reset.md"])
+                         ["core/context/decisions/auth.md", "product/product-os/intents/reset.md"])
 
-    def test_nothing_else_in_the_root_is_garura_memory(self):
-        a = self.ask("search", {"issue": 7, "pattern": "reset link", "ignore_case": True, "tier": "garura"})
+    def test_nothing_else_in_the_root_is_garura_context(self):
+        a = self.ask("search", {"issue": 7, "pattern": "reset link", "ignore_case": True, "tier": "project"})
         self.assertFalse(any(h["path"].startswith(("user-provided/", "defect-report/", "core/config"))
                              for h in a["hits"]))
         for path in ("user-provided/notes.md", "defect-report/body.md", "core/config.yaml"):
-            self.assertEqual(self.ask("read", {"tier": "garura", "path": path})["error"]["code"], "not_found", path)
-        self.assertEqual(self.ask("read", {"tier": "garura", "path": "product/product-os/intents/reset.md"})["text"],
+            self.assertEqual(self.ask("read", {"tier": "project", "path": path})["error"]["code"], "not_found", path)
+        self.assertEqual(self.ask("read", {"tier": "project", "path": "product/product-os/intents/reset.md"})["text"],
                          "Reset link: the intent says one hour.")
 
     def test_the_folders_are_a_setting(self):
-        env = dict(self.env, MEMORY_GARURA_FOLDERS="product, user-provided")
-        a = self.ask("search", {"issue": 7, "pattern": "reset link", "ignore_case": True, "tier": "garura"}, env)
+        env = dict(self.env, CONTEXT_PROJECT_FOLDERS="product, user-provided")
+        a = self.ask("search", {"issue": 7, "pattern": "reset link", "ignore_case": True, "tier": "project"}, env)
         self.assertEqual([h["path"] for h in a["hits"]],
                          ["product/product-os/intents/reset.md", "user-provided/notes.md"])
 
     def test_the_folders_in_a_settings_file(self):
-        write(self.project, "memory-settings.json",
-              '{"short-term": "g/issues", "garura": "g", "garura_folders": ["product"], "phoenix": "%s", '
+        write(self.project, "context-settings.json",
+              '{"short-term": "g/issues", "project": "g", "project_folders": ["product"], "phoenix": "%s", '
               '"phoenix_ref": "main"}' % self.phoenix)
-        env = {"MEMORY_SETTINGS": os.path.join(self.project, "memory-settings.json")}
-        a = self.ask("find", {"glob": "**/*.md", "tier": "garura"}, env)
+        env = {"CONTEXT_SETTINGS": os.path.join(self.project, "context-settings.json")}
+        a = self.ask("find", {"glob": "**/*.md", "tier": "project"}, env)
         self.assertEqual([m["path"] for m in a["matches"]], ["product/product-os/intents/reset.md"])
 
     def test_a_folder_outside_the_root_is_refused(self):
-        for folders in ("../elsewhere", "core/./memory", "/abs"):
-            env = dict(self.env, MEMORY_GARURA_FOLDERS=folders)
+        for folders in ("../elsewhere", "core/./context", "/abs"):
+            env = dict(self.env, CONTEXT_PROJECT_FOLDERS=folders)
             self.assertEqual(self.ask("health", {}, env)["error"]["code"], "settings_missing", folders)
 
     def test_a_link_out_of_a_folder_reaches_nothing(self):
         os.symlink(os.path.join(self.garura, "user-provided"), os.path.join(self.garura, "product", "evidence"))
-        self.assertFalse(self.ask("read", {"tier": "garura", "path": "product/evidence/notes.md"}).get("ok"))
+        self.assertFalse(self.ask("read", {"tier": "project", "path": "product/evidence/notes.md"}).get("ok"))
 
 
 class ApprovedPhoenixOnly(Tiers):
@@ -270,62 +270,62 @@ class Settings(Tiers):
 
     def test_a_missing_tier_is_an_error_not_nothing(self):
         env = dict(self.env)
-        del env["MEMORY_PHOENIX_ROOT"]
+        del env["CONTEXT_PHOENIX_ROOT"]
         a = self.ask("search", {"issue": 7, "pattern": "nothing here"}, env)
         self.assertEqual((a["error"]["code"], a["error"]["tier"]), ("tier_missing", "phoenix"))
 
     def test_health_reports_an_unreachable_tier(self):
-        env = dict(self.env, MEMORY_GARURA_ROOT=os.path.join(self.project, "missing"))
+        env = dict(self.env, CONTEXT_PROJECT_ROOT=os.path.join(self.project, "missing"))
         tiers = {t["tier"]: t["reachable"] for t in self.ask("health", {}, env)["tiers"]}
-        self.assertEqual(tiers, {"short-term": True, "garura": False, "phoenix": True})
+        self.assertEqual(tiers, {"short-term": True, "project": False, "phoenix": True})
 
     def test_no_approved_version(self):
-        env = dict(self.env, MEMORY_PHOENIX_REF="origin/main")
+        env = dict(self.env, CONTEXT_PHOENIX_REF="origin/main")
         a = self.ask("search", {"issue": 7, "pattern": "reset link"}, env)
         self.assertEqual((a["error"]["code"], a["error"]["tier"]), ("tier_missing", "phoenix"))
 
     def test_a_settings_file(self):
-        write(self.project, "memory-settings.json",
-              '{"short-term": "g/issues", "garura": "g", "phoenix": "%s", "phoenix_ref": "main"}' % self.phoenix)
-        env = {"MEMORY_SETTINGS": os.path.join(self.project, "memory-settings.json")}
+        write(self.project, "context-settings.json",
+              '{"short-term": "g/issues", "project": "g", "phoenix": "%s", "phoenix_ref": "main"}' % self.phoenix)
+        env = {"CONTEXT_SETTINGS": os.path.join(self.project, "context-settings.json")}
         self.assertEqual(self.ask("search", {"issue": 7, "pattern": "reset link"}, env)["answered_by"], "phoenix")
 
     def test_another_engine_is_one_setting_away(self):
-        env = dict(self.env, MEMORY_ENGINE="server")
+        env = dict(self.env, CONTEXT_ENGINE="server")
         self.assertEqual(self.ask("health", {}, env)["error"]["code"], "settings_missing")
 
     def test_a_request_the_contract_refuses(self):
         self.assertEqual(self.ask("search", {"issue": 7})["error"]["code"], "bad_request")
-        self.assertEqual(memory.run("find", {"issue": 7, "glob": "*", "extra": 1}, self.env)[0]["error"]["code"],
+        self.assertEqual(context.run("find", {"issue": 7, "glob": "*", "extra": 1}, self.env)[0]["error"]["code"],
                          "bad_request")
 
 
 class AfterAnInstall(Tiers):
-    """An install writes the settings beside the tool and brings no memory: Phoenix memory is
-    downloaded the first time a command needs it, and the tool's own folder is not memory."""
+    """An install writes the settings beside the tool and brings no context: Phoenix context is
+    downloaded the first time a command needs it, and the tool's own folder is not context."""
 
     def beside(self, text):
         write(self.project, "tool/settings.json", text)
-        path, old = os.path.join(self.project, "tool", "settings.json"), memory.SETTINGS_BESIDE
-        memory.SETTINGS_BESIDE = path
-        self.addCleanup(setattr, memory, "SETTINGS_BESIDE", old)
+        path, old = os.path.join(self.project, "tool", "settings.json"), context.SETTINGS_BESIDE
+        context.SETTINGS_BESIDE = path
+        self.addCleanup(setattr, context, "SETTINGS_BESIDE", old)
 
     def first_use_env(self, source):
-        self.place = os.path.join(scratch(self), "machine", "phoenix-memory")
-        return dict(self.env, MEMORY_PHOENIX_ROOT=self.place, MEMORY_PHOENIX_SOURCE=source,
-                    MEMORY_PHOENIX_REF="origin/main")
+        self.place = os.path.join(scratch(self), "machine", "phoenix-context")
+        return dict(self.env, CONTEXT_PHOENIX_ROOT=self.place, CONTEXT_PHOENIX_SOURCE=source,
+                    CONTEXT_PHOENIX_REF="origin/main")
 
     def test_the_settings_file_beside_the_tool(self):
-        self.beside('{"short-term": "../g/issues", "garura": "../g", "phoenix": "%s", "phoenix_ref": "main"}'
+        self.beside('{"short-term": "../g/issues", "project": "../g", "phoenix": "%s", "phoenix_ref": "main"}'
                     % self.phoenix)
         self.assertEqual(self.ask("search", {"issue": 7, "pattern": "reset link"}, env={})["answered_by"], "phoenix")
 
     def test_the_environment_comes_before_the_file_beside_the_tool(self):
-        self.beside('{"garura": "nowhere"}')
+        self.beside('{"project": "nowhere"}')
         tiers = {t["tier"]: t["reachable"] for t in self.ask("health", {})["tiers"]}
-        self.assertEqual(tiers, {"short-term": True, "garura": True, "phoenix": True})
+        self.assertEqual(tiers, {"short-term": True, "project": True, "phoenix": True})
 
-    def test_phoenix_memory_is_downloaded_the_first_time_it_is_needed(self):
+    def test_phoenix_context_is_downloaded_the_first_time_it_is_needed(self):
         env = self.first_use_env(self.phoenix)
         tiers = {t["tier"]: t["reachable"] for t in self.ask("health", {}, env)["tiers"]}
         self.assertEqual((tiers["phoenix"], os.path.exists(self.place)), (False, False))  # health only reports
@@ -333,7 +333,7 @@ class AfterAnInstall(Tiers):
         self.assertTrue(os.path.isdir(os.path.join(self.place, ".git")))
         self.assertTrue(self.ask("health", {}, env)["tiers"][2]["reachable"])
 
-    def test_a_failed_download_names_phoenix_memory_and_leaves_nothing(self):
+    def test_a_failed_download_names_phoenix_context_and_leaves_nothing(self):
         env = self.first_use_env(os.path.join(self.project, "no-such-repository"))
         a = self.ask("search", {"issue": 7, "pattern": "reset link"}, env)
         self.assertEqual((a["error"]["code"], a["error"]["tier"]), ("tier_missing", "phoenix"))
@@ -348,7 +348,7 @@ class AfterAnInstall(Tiers):
                      f'exec {shutil.which("git")} "$@"\n')
         os.chmod(os.path.join(bin_dir, "git"), 0o755)
         path = bin_dir + os.pathsep + os.environ["PATH"]
-        with mock.patch.dict(os.environ, {"PATH": path}), mock.patch.object(memory.phoenix_git, "DOWNLOAD_SECONDS", 1):
+        with mock.patch.dict(os.environ, {"PATH": path}), mock.patch.object(context.phoenix_git, "DOWNLOAD_SECONDS", 1):
             a = self.ask("search", {"issue": 7, "pattern": "reset link"}, env)
         self.assertEqual((a["error"]["code"], a["error"]["tier"]), ("tier_missing", "phoenix"))
         self.assertIn("no answer from", a["error"]["message"])
@@ -360,12 +360,12 @@ class AfterAnInstall(Tiers):
 
     def test_a_source_that_looks_like_an_option_is_not_read_as_one(self):
         env, seen = self.first_use_env("--upload-pack=touch here"), []
-        real = memory.phoenix_git.subprocess.Popen
+        real = context.phoenix_git.subprocess.Popen
 
         def record(cmd, *a, **kw):
             seen.append(cmd)
             return real(cmd, *a, **kw)
-        with mock.patch.object(memory.phoenix_git.subprocess, "Popen", record):
+        with mock.patch.object(context.phoenix_git.subprocess, "Popen", record):
             a = self.ask("search", {"issue": 7, "pattern": "reset link"}, env)
         self.assertEqual((a["error"]["code"], a["error"]["tier"]), ("tier_missing", "phoenix"))
         clone = next(c for c in seen if c[:2] == ["git", "clone"])
@@ -374,28 +374,28 @@ class AfterAnInstall(Tiers):
 
     def test_a_download_that_cannot_be_put_in_its_place_says_why(self):
         env = self.first_use_env(self.phoenix)
-        with mock.patch.object(memory.phoenix_git.os, "rename", side_effect=PermissionError("not allowed")):
+        with mock.patch.object(context.phoenix_git.os, "rename", side_effect=PermissionError("not allowed")):
             a = self.ask("search", {"issue": 7, "pattern": "reset link"}, env)
         self.assertEqual(a["error"]["code"], "tier_missing")
         self.assertIn("could not be put in its place", a["error"]["message"])
         self.assertEqual(os.listdir(os.path.dirname(self.place)), [])
 
-    def test_the_tools_own_folder_is_not_garura_memory(self):
-        tool = os.path.join(self.garura, "core", "tools", "memory")
-        write(tool, "README.md", "Reset link: the tool's own words, not memory.\n")
-        old = memory.TOOL_FOLDER
-        memory.TOOL_FOLDER = tool
-        self.addCleanup(setattr, memory, "TOOL_FOLDER", old)
-        for env in (self.env, dict(self.env, MEMORY_GARURA_FOLDERS="core")):  # even inside a folder setting
-            a = self.ask("search", {"issue": 7, "pattern": "reset link", "ignore_case": True, "tier": "garura"}, env)
+    def test_the_tools_own_folder_is_not_garura_context(self):
+        tool = os.path.join(self.garura, "core", "tools", "context")
+        write(tool, "README.md", "Reset link: the tool's own words, not context.\n")
+        old = context.TOOL_FOLDER
+        context.TOOL_FOLDER = tool
+        self.addCleanup(setattr, context, "TOOL_FOLDER", old)
+        for env in (self.env, dict(self.env, CONTEXT_PROJECT_FOLDERS="core")):  # even inside a folder setting
+            a = self.ask("search", {"issue": 7, "pattern": "reset link", "ignore_case": True, "tier": "project"}, env)
             self.assertEqual(a["hits"], [])
-            self.assertEqual(self.ask("find", {"glob": "**", "tier": "garura"}, env)["matches"], [])
-            self.assertEqual(self.ask("read", {"tier": "garura", "path": "core/tools/memory/README.md"}, env)
+            self.assertEqual(self.ask("find", {"glob": "**", "tier": "project"}, env)["matches"], [])
+            self.assertEqual(self.ask("read", {"tier": "project", "path": "core/tools/context/README.md"}, env)
                              ["error"]["code"], "not_found")
 
 
 class Updates(Tiers):
-    """A gap, a memory update, a person's word, the write — all in the issue's short-term memory."""
+    """A gap, a context update, a person's word, the write — all in the issue's short-term context."""
 
     def raise_update(self, **extra):
         request = {"issue": 7, "missing": "How long a reset link lasts in this product.",
@@ -414,7 +414,7 @@ class Updates(Tiers):
         answer = self.ask("decide", {"id": uid, "verdict": "approve", "by": "a person", "reply": "approve",
                                      "decided_in": "session"})
         self.assertEqual((answer["update"]["status"], answer["update"]["decided_in"]), ("approved", "session"))
-        refused = memory.run("decide", {"id": uid, "verdict": "approve", "by": "a person", "reply": "approve",
+        refused = context.run("decide", {"id": uid, "verdict": "approve", "by": "a person", "reply": "approve",
                                         "decided_in": "chat"}, self.env)[0]
         self.assertEqual(refused["error"]["code"], "bad_request")
 
@@ -436,7 +436,7 @@ class Updates(Tiers):
         update = self.raise_update()
         self.assertEqual(self.ask("search", {"issue": 7, "pattern": "30 minutes"})["answered_by"], None)
         self.assertEqual(self.ask("find", {"issue": 7, "glob": "**/mu-*.json"})["matches"], [])
-        stored = f"7/review/memory-updates/{update['id']}.json"
+        stored = f"7/review/context-updates/{update['id']}.json"
         self.assertEqual(self.ask("read", {"issue": 7, "tier": "short-term", "path": stored})["error"]["code"],
                          "not_found")
 
@@ -471,12 +471,12 @@ class Updates(Tiers):
 
     def test_an_update_never_writes_into_the_updates_folder(self):
         a = self.ask("propose", {"issue": 7, "missing": "x", "target_tier": "short-term",
-                                 "target_path": "7/review/memory-updates/mu-20261018-001.json", "draft": "x",
+                                 "target_path": "7/review/context-updates/mu-20261018-001.json", "draft": "x",
                                  "draft_source": "person", "sources": [], "requested_by": "test agent"})
         self.assertEqual(a["error"]["code"], "bad_request")
 
     def test_an_update_never_targets_garura_or_phoenix(self):
-        for tier in ("garura", "phoenix"):
+        for tier in ("project", "phoenix"):
             a = self.ask("propose", {"issue": 7, "missing": "x", "target_tier": tier, "target_path": "7/x.md",
                                      "draft": "x", "draft_source": "person", "sources": [],
                                      "requested_by": "test agent"})
@@ -496,10 +496,10 @@ class Updates(Tiers):
 
 
 class Citations(Tiers):
-    """Every decision names the memory it came from, as a trace of steps, and a check reads each
+    """Every decision names the context it came from, as a trace of steps, and a check reads each
     step's source again."""
 
-    def step(self, tier, path, start, end, asked="What does memory say?", found="It says so."):
+    def step(self, tier, path, start, end, asked="What does context say?", found="It says so."):
         text = self.ask("read", {"issue": 7, "tier": tier, "path": path, "start": start, "end": end})["text"]
         return {"asked": asked, "found": found,
                 "source": {"tier": tier, "path": path, "start": start, "end": end, "fingerprint": cc.fingerprint(text)}}
@@ -531,7 +531,7 @@ class Citations(Tiers):
         self.cite([self.step("phoenix", "standards/rules/commits.md", 2, 2)])
         write(self.phoenix, "knowledge/domains/user-management.md", "# User management\n\n\n\n- Links last 30 minutes.\n")
         git(self.phoenix, "rm", "-q", "standards/rules/commits.md")
-        self.commit("memory moved on")
+        self.commit("context moved on")
         problems = self.ask("citations", {"issue": 7, "check": True})["problems"]
         self.assertEqual(sorted((p["problem"], p["step"]) for p in problems),
                          [("source_changed", 2), ("source_missing", 1), ("source_missing", 1)])
@@ -548,7 +548,7 @@ class Citations(Tiers):
                    self.step("phoenix", "knowledge/domains/user-management.md", 5, 5)])
         trace = self.ask("citations", {"issue": 7})["records"][0]["trace"]
         self.assertEqual([(st["asked"], st["found"]) for st in trace],
-                         [("What is the subject limit?", "72 characters."), ("What does memory say?", "It says so.")])
+                         [("What is the subject limit?", "72 characters."), ("What does context say?", "It says so.")])
         src = trace[1]["source"]
         self.assertEqual(src["text"], "- A reset link expires after one hour.")
         self.assertEqual(src["around"], {"start": 2, "end": 5, "text": "## Sign-in\n- Lock the account after five "
@@ -584,7 +584,7 @@ class Citations(Tiers):
         records = self.ask("citations", {"issue": 7})["records"]
         self.assertEqual(records[-1]["from_update"], u["id"])
         # it reads only this issue's updates, and an unreadable update file never stops a cite
-        folder = os.path.join(self.short, "7", "review", "memory-updates")
+        folder = os.path.join(self.short, "7", "review", "context-updates")
         for name, text in (("mu-20260101-901.json", '{"update": "not an object"}'), ("mu-20260101-902.json", "{cut")):
             with open(os.path.join(folder, name), "w") as fh:
                 fh.write(text)
@@ -616,16 +616,16 @@ class Citations(Tiers):
                 fh.write(line + "\n")
             self.assertEqual(self.ask("citations", {"issue": 8, "check": True})["error"]["code"], "unreadable", line)
 
-    def test_a_failed_write_names_short_term_memory(self):
+    def test_a_failed_write_names_short_term_context(self):
         folder = os.path.join(self.short, "7")
         os.makedirs(folder)
         os.chmod(folder, 0o500)
         self.addCleanup(os.chmod, folder, 0o700)
         a = self.cite([self.step("phoenix", "standards/rules/commits.md", 1, 1)])
         self.assertEqual((a["error"]["code"], a["error"]["tier"]), ("tier_missing", "short-term"))
-        self.assertTrue(a["error"]["message"].startswith("Short-term memory cannot be written"))
+        self.assertTrue(a["error"]["message"].startswith("Short-term context cannot be written"))
 
-    def test_a_decision_is_not_memory(self):
+    def test_a_decision_is_not_context(self):
         self.cite([self.step("phoenix", "knowledge/domains/user-management.md", 5, 5)],
                   answer="A remembered answer, only in the decision record.")
         self.assertEqual(self.ask("search", {"issue": 7, "pattern": "remembered answer"})["answered_by"], None)
@@ -638,8 +638,8 @@ class Citations(Tiers):
 
 
 class HiddenWhateverTheSpelling(Tiers):
-    """A waiting draft and a decision record are never read, and an issue's short-term memory is
-    never read through Garura memory, however the path is spelled (the #676 review)."""
+    """A waiting draft and a decision record are never read, and an issue's short-term context is
+    never read through project context, however the path is spelled (the #676 review)."""
 
     def setUp(self):
         super().setUp()
@@ -657,19 +657,19 @@ class HiddenWhateverTheSpelling(Tiers):
 
     def test_odd_spellings_are_refused(self):
         name = self.draft["id"] + ".json"
-        for path in (f"7/review/./memory-updates/{name}", f"7/review//memory-updates/{name}",
+        for path in (f"7/review/./context-updates/{name}", f"7/review//context-updates/{name}",
                      "7/context/./citations.jsonl", "7/notes.md/"):
             self.assertEqual(self.read("short-term", path)["error"]["code"], "bad_request", path)
-        self.assertEqual(self.read("garura", "./issues/7/notes.md")["error"]["code"], "bad_request")
+        self.assertEqual(self.read("project", "./issues/7/notes.md")["error"]["code"], "bad_request")
 
     def test_other_letter_case_and_links_reach_nothing_hidden(self):
         name = self.draft["id"] + ".json"
-        for path in (f"7/Review/memory-updates/{name}", f"7/review/Memory-Updates/{name}", "7/Context/citations.jsonl"):
+        for path in (f"7/Review/context-updates/{name}", f"7/review/Context-Updates/{name}", "7/Context/citations.jsonl"):
             self.assertFalse(self.read("short-term", path).get("ok"), path)
         os.symlink(os.path.join(self.short, "7", "review"), os.path.join(self.short, "7", "drafts"))
-        self.assertFalse(self.read("short-term", f"7/drafts/memory-updates/{name}").get("ok"))
-        self.assertFalse(self.read("garura", "issues/7/notes.md").get("ok"))
-        self.assertFalse(self.read("garura", "Issues/7/notes.md").get("ok"))
+        self.assertFalse(self.read("short-term", f"7/drafts/context-updates/{name}").get("ok"))
+        self.assertFalse(self.read("project", "issues/7/notes.md").get("ok"))
+        self.assertFalse(self.read("project", "Issues/7/notes.md").get("ok"))
         self.assertEqual(self.read("short-term", "7/notes.md")["text"], "a short-term note")
 
     def test_a_path_with_a_control_character_is_refused(self):
@@ -677,7 +677,7 @@ class HiddenWhateverTheSpelling(Tiers):
             self.assertEqual(self.read("short-term", path)["error"]["code"], "bad_request", repr(path))
 
     def test_find_and_search_never_list_a_draft_in_another_letter_case(self):
-        os.makedirs(os.path.join(self.short, "9", "Review", "memory-updates"))
+        os.makedirs(os.path.join(self.short, "9", "Review", "context-updates"))
         self.ask("propose", {"issue": 9, "missing": "Gift cards.", "target_tier": "short-term",
                              "target_path": "9/context/answers/gift.md", "draft": "A secret draft line.",
                              "draft_source": "model", "sources": [], "requested_by": "test agent"})
@@ -685,16 +685,16 @@ class HiddenWhateverTheSpelling(Tiers):
         files = self.ask("find", {"issue": 9, "glob": "**", "tier": "short-term"})["matches"]
         self.assertEqual(([h["path"] for h in hits], [m["path"] for m in files if "emory-updates" in m["path"]]), ([], []))
 
-    def test_short_term_memory_given_through_a_link_is_still_not_garura_memory(self):
+    def test_short_term_context_given_through_a_link_is_still_not_garura_context(self):
         link = os.path.join(self.project, "short-term-link")
         os.symlink(self.short, link)
-        env = dict(self.env, MEMORY_SHORT_TERM_ROOT=link)
-        self.assertFalse(self.ask("read", {"issue": 7, "tier": "garura", "path": "issues/7/notes.md"}, env=env).get("ok"))
-        self.assertEqual(self.ask("find", {"issue": 7, "glob": "issues/**", "tier": "garura"}, env=env)["matches"], [])
+        env = dict(self.env, CONTEXT_SHORT_TERM_ROOT=link)
+        self.assertFalse(self.ask("read", {"issue": 7, "tier": "project", "path": "issues/7/notes.md"}, env=env).get("ok"))
+        self.assertEqual(self.ask("find", {"issue": 7, "glob": "issues/**", "tier": "project"}, env=env)["matches"], [])
 
     def test_a_decision_never_rests_on_a_draft_or_a_decision(self):
-        for path in (f"7/review/memory-updates/{self.draft['id']}.json", "7/context/citations.jsonl",
-                     f"7/Review/memory-updates/{self.draft['id']}.json"):
+        for path in (f"7/review/context-updates/{self.draft['id']}.json", "7/context/citations.jsonl",
+                     f"7/Review/context-updates/{self.draft['id']}.json"):
             step = {"asked": "q", "found": "f", "source": {"tier": "short-term", "path": path, "start": 1, "end": 1,
                                                          "fingerprint": cc.fingerprint("x")}}
             a = self.ask("cite", {"issue": 7, "question": "q", "answer": "a", "decided_by": "test agent", "trace": [step]})
@@ -709,7 +709,7 @@ class CommandLine(Tiers):
         os.environ.update(self.env)
         try:
             with contextlib.redirect_stdout(io.StringIO()) as out:
-                code = memory.main(argv)
+                code = context.main(argv)
         finally:
             os.environ.clear()
             os.environ.update(old)
@@ -728,10 +728,25 @@ class CommandLine(Tiers):
         self.assertEqual(by_flags[0]["answered_by"], "phoenix")
 
     def test_what_the_tool_cannot_read_is_bad_request(self):
-        for argv in (["search", "--issue", "7", "--max", "many"], ["search", "--issue", "7", "--pattern", "x", "--tier", "project"],
+        for argv in (["search", "--issue", "7", "--max", "many"], ["search", "--issue", "7", "--pattern", "x", "--tier", "nowhere"],
                      ["find", "--request", "{bad"], ["find", "--request", "[1]"], ["read", "--issue", "abc"]):
             code, answers = self.main(argv)
             self.assertEqual((code, answers[0]["error"]["code"]), (1, "bad_request"), argv)
+
+
+class OldNames(unittest.TestCase):
+    """The names an earlier install used still work."""
+
+    def test_the_old_tier_name_is_an_alias_for_project(self):
+        request = {"issue": 7, "pattern": "x", "tier": "garura"}
+        context.check_request("search", request)
+        self.assertEqual(request["tier"], "project")
+
+    def test_the_old_environment_names_are_read_when_the_new_ones_are_not_set(self):
+        env = {"MEMORY_GARURA_ROOT": "/tmp/p", "MEMORY_GARURA_FOLDERS": "core/context"}
+        self.assertEqual(context.env_value(env, "CONTEXT_PROJECT_ROOT"), "/tmp/p")
+        self.assertEqual(context.env_value(env, "CONTEXT_PROJECT_FOLDERS"), "core/context")
+        self.assertEqual(context.env_value({**env, "CONTEXT_PROJECT_ROOT": "/new"}, "CONTEXT_PROJECT_ROOT"), "/new")
 
 
 class Boundary(unittest.TestCase):

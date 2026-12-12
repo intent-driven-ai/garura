@@ -3,7 +3,7 @@
   "request": {
     "issue": 613,
     "pattern": "checkout",
-    "tier": "garura",
+    "tier": "project",
     "every_tier": true
   },
   "response": {
@@ -11,7 +11,7 @@
     "contract_version": "5",
     "command": "search",
     "looked_in": [
-      "garura"
+      "project"
     ],
     "answered_by": null,
     "hits": [],

@@ -4,21 +4,17 @@ Canonical rule for how the system addresses the user — in any checkpoint,
 summary, status update, close report, or ad-hoc conversation. It standardizes
 the register; it does not standardize the content.
 
-This rule is guidance, not compiled scaffolding. It is loaded on every
-session in this repo via project `CLAUDE.md` Section 5 — that is the active
-enforcement surface. (Earlier the rule was also pasted into every compiled
-play with lint anchors and a `/build-play` compiler gate; that paste-block
-mechanism was reverted under #386 — see History.)
+This rule is guidance. It is loaded on every session in this repo through the project
+`CLAUDE.md`, and command standard rule 10 states its short form for every command.
 
 ## Scope
 
-This rule covers **every reply the system makes to the user** — checkpoint
-prompts, status updates, summaries, close reports, and ad-hoc conversation
-between plays. It does **not** cover artifact templates the play instructs
-its sub-agents to produce internally (e.g. a planning `spec.md` template, a
-brief produced by `assess-pr`, or similar). Those templates are downstream
-machine-language artifacts; extending the voice rule to them was explored
-under #386 and dropped.
+This rule covers **every reply the system makes to the user** — the stops
+where a command waits for a person, status updates, summaries, close reports,
+and ad-hoc conversation between commands. It does **not** cover files a
+command's skills or agents write for other machines (a findings file, a brief
+produced by `assess-pr`, or similar). Extending the voice rule to them was
+explored under #386 and dropped.
 
 ## The rule
 
@@ -40,7 +36,7 @@ job, not the user's.
   a line number.
 - The user has to read a table of files to learn what the work is *about*.
 - A status update enumerates components touched before stating the outcome.
-- A checkpoint asks the user to approve "changes to X.yaml" instead of "the
+- A stop asks the user to approve "changes to X.yaml" instead of "the
   decision that Y".
 
 When any of these signals appear in a draft reply, rewrite before showing the
@@ -48,7 +44,7 @@ user.
 
 ## What stays in machine-language
 
-Downstream agents (code-builder, test-engineer, judge, others) still need
+Downstream agents (the builder, the test writer, the reviewers) still need
 file-level detail to do their work. So a reply may carry two registers:
 
 - **User-facing lead** — product, feature, capability, technology, outcome.
@@ -64,29 +60,12 @@ when traceability matters. Two registers, in that order.
 
 ## History
 
-- **#385** shipped the rule as a paste-the-block mechanism: a
-  `## User-Facing Voice` section between `## Role` and the next section in
-  every compiled play, HTML-comment lint anchors enforced by
-  `core/tools/lint-components/lib/rules/structural.js` (rule IDs
-  `structural/missing-user-facing-voice` and
-  `structural/user-facing-voice-order`), plus `/build-play` gate
-  `G13 — User-Facing Voice`. Scope was orchestrator-to-user surfaces only.
-- **#386** was the open follow-on to extend the same paste-the-block
-  mechanism to artifact templates inside each play. The user dropped the
-  experiment — the block-paste wasn't materially changing how the system
-  talks to the user.
-- **Revert (#386, commits `70fa56a` + `a82aabd`).** Stripped the block from
-  all 26 compiled plays, removed gate G13 and the required-section row from
-  `/build-play`, removed the lint anchor checks from `structural.js`.
-- The rule file itself was kept. Project `CLAUDE.md` Section 5 inlines the
-  short version and points here for the long form — that became the active
-  enforcement surface in place of the play-block mechanism.
+- **#385** pasted the rule into every compiled play as a section with lint
+  anchors. **#386** dropped the paste: it did not change how the system
+  talked to the user. The rule file was kept, and the project `CLAUDE.md`
+  became where it is enforced. Compiled plays are gone (ADR 074).
 
 ## Related
 
-- `core/components/plays/_shared/play-close.md` — Standard Play Close uses the same
-  paste-the-block + lint-anchor pattern, still active (the part of the
-  pattern that earned its keep).
-- `feedback_human_speech_self_correction` — the user feedback this rule
-  codifies.
-- `feedback_issue_writing_plain_english` — adjacent rule for issue prose.
+- `user-questions.md` — how a question is asked and what counts as a yes.
+- `no-unbacked-recommendation.md` — how a gap is shown instead of a guess.

@@ -1,0 +1,110 @@
+Adapted from addyosmani/agent-skills@57d90c8 skills/planning-and-task-breakdown/SKILL.md (MIT)
+
+# Task Sizing
+
+How `shape-work` cuts the work of one issue into tasks, and how big each task may be. Every task
+must be small enough to make, test and check in one focused session. `shape-work` writes the plan to
+`tasks/plan.md` and the task list to `tasks/todo.md` on the issue's branch (command standard,
+rule 5); `build-work` and `fix-work` tick tasks as they finish them.
+
+Plan before any code: read the feature pages, the technical design and the code; find the patterns
+the code already uses; map what depends on what; note the risks and the unknowns. Planning writes
+no code.
+
+## Sizes
+
+| Size | Files | Scope | Example |
+|------|-------|-------|---------|
+| XS | 1 | one function or one setting | add a validation rule |
+| S | 1–2 | one component or one endpoint | add an endpoint |
+| M | 3–5 | one feature path | a sign-up flow |
+| L | 5–8 | a feature across several parts | search with filters and pages |
+| XL | 8+ | too large: split it | — |
+
+An agent does best on S and M tasks. Split an L where you can, and always split an XL.
+
+## When to split
+
+Split a task when any one of these holds:
+
+- it would take more than one focused session (about two hours of agent work);
+- its title has "and" in it: that is two tasks;
+- it needs more than three acceptance criteria;
+- it touches two or more parts that do not depend on each other (for example sign-in and billing).
+
+## Order
+
+1. **Slice vertically.** Each task delivers one complete path a person or a test can see ("a
+   patient can book a visit": store, interface and screen), not one layer of the whole system ("all
+   the tables", then "all the endpoints").
+2. **Follow the dependencies.** Build what others depend on first: the data shape, then the
+   interface (`knowledge/architecture/interface-contracts.md`), then what calls it.
+3. **Riskiest first.** Put the most uncertain task early, so a failure is found before other work
+   rests on it.
+4. **Each task leaves the system working.** No task ends with a broken build (`increments.md`).
+5. **A checkpoint every 2 to 3 tasks.** The tests pass, the build is clean, the main flow works end to
+   end. A checkpoint can also be a stop for a person, by its setting (command standard, rule 7).
+
+Independent paths, tests for finished work and documentation can run in parallel. Schema changes,
+shared state and chains of dependent tasks run in order. Work that shares an interface waits for the
+interface to be committed first.
+
+## Never overwrite an open plan
+
+Before writing `tasks/plan.md` or `tasks/todo.md`, check whether they exist and still hold
+unticked tasks.
+
+- **The same work is being re-planned** (the person asked to revise or extend it): update the files
+  in place.
+- **Different work:** stop and ask. The unticked tasks may be in progress in another session. Never
+  delete, overwrite or rename the files yourself; show the conflict and let the person choose: finish
+  the old plan, drop it on purpose, or put the new one elsewhere.
+
+## The task template
+
+```markdown
+## Task <n>: <short title, no "and">
+
+**What it does:** <one paragraph: what this task achieves, for which feature page>
+
+**Acceptance criteria:**
+- [ ] <a specific, testable condition>
+- [ ] <at most three>
+
+**Check:**
+- [ ] Tests pass: <the project's focused test command>
+- [ ] Build succeeds: <the project's build command>
+- [ ] By hand: <what a person would look at, if anything>
+
+**Depends on:** <task numbers, or "none">
+**Files likely touched:** <paths>
+**Size:** <XS | S | M | L>
+```
+
+The commands are the project's own, found as `test-first.md` says, never assumed.
+
+## The plan file
+
+`tasks/plan.md` holds: the issue and the feature pages it serves, a one-paragraph overview, the
+technical decisions it rests on (each pointing to its ADR or design), the ordered task list with
+its checkpoints, the risks with their impact and what reduces them, and the open questions for a
+person. `tasks/todo.md` holds the tasks as a checklist, in the same order.
+
+## Red flags
+
+- Building starts with no written task list.
+- An open plan for different work was overwritten without asking.
+- A task says "build the feature" with no acceptance criteria.
+- A task with no check step.
+- Every task is L or XL.
+- No checkpoints between tasks.
+- The order ignores what depends on what.
+
+## Before building starts
+
+- [ ] Every task has acceptance criteria and a check step.
+- [ ] The dependencies are found and the order follows them; the riskiest task is early.
+- [ ] No task touches more than about five files.
+- [ ] Checkpoints sit every 2 to 3 tasks.
+- [ ] No open plan was overwritten without the person's word.
+- [ ] The person approved the plan, or the stop was turned off and the skip was recorded.

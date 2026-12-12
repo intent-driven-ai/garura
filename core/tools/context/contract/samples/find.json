@@ -10,12 +10,12 @@
     "command": "find",
     "looked_in": [
       "short-term",
-      "garura"
+      "project"
     ],
-    "answered_by": "garura",
+    "answered_by": "project",
     "matches": [
       {
-        "tier": "garura",
+        "tier": "project",
         "path": "product/product-os/checkout/checkout/capability.md",
         "version": null
       }

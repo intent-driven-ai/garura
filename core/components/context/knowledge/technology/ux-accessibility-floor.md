@@ -12,9 +12,9 @@ provenance: "seeded (assistant, #434 — accepted)"
 
 ## Topic
 The accessibility floor every user-facing surface clears. Accessibility is a quality gate
-the build must pass, not a feature to schedule — which is why on the ProductOS model the a11y
-bar lives in the **product profile** (a governed NFR), and this learning is what grounds that
-bar.
+the build must pass, not a feature to schedule — which is why the a11y bar lives in the
+project's `CONSTRAINTS.md` (`standards/rules/quality-floor.md`), set by `design-tech`, and this
+learning is what grounds that bar.
 
 ## Conditions
 Any public or user-facing UI. The floor doesn't depend on stage or audience — it's the
@@ -40,7 +40,7 @@ Accessibility retrofitted after launch costs far more than building it in, and "
 a11y later" reliably means never. Treating it as a gate — the build doesn't ship if it
 fails the floor — is the only thing that holds. Semantic-HTML-first is the highest-leverage
 rule: it makes most of AA fall out for free and keeps ARIA (which is easy to get wrong) to a
-minimum. Keeping the bar in the profile as a governed NFR means every slice inherits it
+minimum. Keeping the bar in `CONSTRAINTS.md` means every change inherits it
 instead of re-deciding it.
 
 ## Evolve when

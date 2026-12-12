@@ -1,14 +1,12 @@
 # Asking a Person
 
-The rule for how a play, a skill or an agent asks a person a question — at a checkpoint, in a
-draft the person approves, or in a brief that ends with questions. It does not say *what* to
-ask; it says how each question is shown.
+The rule for how a command asks a person a question: at a stop for the person, in a draft
+the person approves, or in a brief that ends with questions. It does not say *what* to ask;
+it says how each question is shown. Only commands ask; skills and agents hand their open
+questions back to the command (command standard, rule 6).
 
-This file is not memory. The install lays it beside the installed skills, at
-`_shared/asking-a-person.md`, and each part that asks a person reads it there: the plays
-`specify-ontology`, `design-slice` and `reshape-plan` (its `place_feature.py` writes its questions in
-these four parts), the skills `author-product-ontology`, `find-slice-gaps`, `author-slice-brief`
-and `author-plan-changes`, and the `product-os-keeper` agent.
+This file is not context. The install lays it beside the installed skills, at
+`_shared/asking-a-person.md`, and every command that asks a person reads it there.
 
 ## The opening
 
@@ -40,12 +38,13 @@ files. Ask it only when a stranger could answer it. If a stranger could not, rew
 - Plain English, in the style of ASD-STE100: short sentences, one idea each, common words.
 - Personas only (for example "the clinic manager"). Never a real person's name.
 
-## Checkpoints
+## Stops for a person
 
-A play's checkpoint shows its draft in this format. A draft that does not follow this rule is
+A command's stop shows its draft in this format, and asks every question at once (the
+exception is `specify-product`'s interview mode, which asks one at a time, each with a guess). A draft that does not follow this rule is
 not ready to show.
 
 ## Related
 
-- `standards/rules/user-facing-voice.md` (memory) — the register of every reply to the user
-- `standards/templates/approval-prompt.md` (memory) — the checkpoint rendering
+- `standards/rules/user-facing-voice.md` (context) — the register of every reply to the user
+- `standards/rules/user-questions.md` (context) — when to ask, interview mode, and what counts as a yes

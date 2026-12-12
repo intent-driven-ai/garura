@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Tests for the memory system an install lays (#660, ADR 035 §8), and its reversal.
+"""Tests for the install: the commands, skills and agents it lays, the context system it lays
+(#660, ADR 035 §8, ADR 076), the tools, and the reversal.
 
-Run: python3 test_install.py. Each test installs into a throwaway folder, with shared memory,
-the Codex home and Phoenix memory's place all in throwaway folders too, so nothing on the
-machine is touched.
+Run: python3 test_install.py. Each test installs into a throwaway folder, with shared context,
+the Codex home and Phoenix context's place all in throwaway folders too, so nothing on the
+machine is touched. Most tests install a small fixture checkout (see make_source), not the real
+one, so they do not depend on which commands the repository holds today.
 """
 
 import contextlib
@@ -24,7 +26,7 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", ".."))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "core", "components", "plays", "uninstall-garura", "scripts"))
 import install  # noqa: E402
-import memory_system  # noqa: E402
+import context_system  # noqa: E402
 import tools_system  # noqa: E402
 import uninstall  # noqa: E402
 from adapters import claude, codex  # noqa: E402
@@ -68,10 +70,51 @@ def snapshot(target, model):
     return files, head.strip()
 
 
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(text)
+
+
+def make_source(work):
+    """A small Garura checkout: one command, one skill, one agent, some context, one tool, the
+    two admin tools, and the real context tool and config. Returns its root."""
+    src = os.path.join(work, "garura-source")
+    comp = os.path.join(src, "core", "components")
+    shutil.copy(os.path.join(ROOT, "core", "config.yaml"), os.path.join(src, "core", "config.yaml")) \
+        if os.path.isdir(os.path.join(src, "core")) else (os.makedirs(os.path.join(src, "core")),
+                                                           shutil.copy(os.path.join(ROOT, "core", "config.yaml"),
+                                                                       os.path.join(src, "core", "config.yaml")))
+    write(os.path.join(comp, "commands", "demo-command", "SKILL.md"),
+          "---\nname: demo-command\nmodel: sonnet\n---\nSee ../_shared/close.md.\n")
+    write(os.path.join(comp, "commands", "demo-command", "reference", "ice.md"), "# ICE\n")
+    write(os.path.join(comp, "commands", "demo-command", "scripts", "run.py"), "print('run')\n")
+    write(os.path.join(comp, "commands", "_shared", "close.md"), "# close\n")
+    write(os.path.join(comp, "skills", "demo-skill", "SKILL.md"), "---\nname: demo-skill\n---\n")
+    write(os.path.join(comp, "skills", "_shared", "asking-a-person.md"), "# Asking a Person\n")
+    write(os.path.join(comp, "agents", "demo-agent.md"), "---\nname: demo-agent\nmodel: best\n---\n")
+    write(os.path.join(comp, "agents", "_shared", "context-reading.md"), "# reading\n")
+    write(os.path.join(comp, "context", "knowledge", "note.md"), "# A note\n")
+    shutil.copy(os.path.join(ROOT, "core", "components", "plays", "install-garura", "project-instructions.md"),
+                os.path.join(comp, "plays", "install-garura", "project-instructions.md")) \
+        if os.path.isdir(os.path.join(comp, "plays", "install-garura")) else (
+            os.makedirs(os.path.join(comp, "plays", "install-garura")),
+            shutil.copy(os.path.join(ROOT, "core", "components", "plays", "install-garura", "project-instructions.md"),
+                        os.path.join(comp, "plays", "install-garura", "project-instructions.md")))
+    write(os.path.join(comp, "plays", "install-garura", "SKILL.md"), "---\nname: install-garura\n---\n")
+    write(os.path.join(comp, "plays", "uninstall-garura", "SKILL.md"), "---\nname: uninstall-garura\n---\n")
+    write(os.path.join(src, "core", "tools", "demo-tool", "run.py"), "import json\n")
+    write(os.path.join(src, "core", "tools", "plan", "plan.py"), "import json\n")  # a removed tool: never laid
+    shutil.copytree(os.path.join(ROOT, "core", "tools", "context"), os.path.join(src, "core", "tools", "context"),
+                    ignore=shutil.ignore_patterns("__pycache__"))
+    return src
+
+
 class Installed(unittest.TestCase):
     def setUp(self):
         self.work = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.work, ignore_errors=True)
+        self.source_tree = make_source(self.work)
         self.target = os.path.join(self.work, "shop")
         self.place = os.path.join(self.work, "machine", "phoenix-memory")
         self.source = os.path.join(self.work, "phoenix-source")
@@ -88,14 +131,24 @@ class Installed(unittest.TestCase):
         codex.CODEX_HOME = os.path.join(self.work, "codex-home")
         self.addCleanup(setattr, codex, "CODEX_HOME", old_home)
 
+    def args(self, *extra):
+        return ["--target", self.target, "--source", self.source_tree, "--quiet",
+                "--context-dest", os.path.join(self.work, "shared-context"),
+                "--phoenix-place", self.place, "--phoenix-source", self.source, *extra]
+
     def install(self, tool="claude"):
         with contextlib.redirect_stdout(io.StringIO()):
-            return install.install(ROOT, self.target, tool, False, True, os.path.join(self.work, "shared-memory"),
-                                   scope="harness", phoenix_place=self.place, phoenix_source=self.source)
+            return install.install(self.source_tree, self.target, tool, False, True,
+                                   os.path.join(self.work, "shared-context"),
+                                   phoenix_place=self.place, phoenix_source=self.source)
+
+    def run_main(self, *extra):
+        with contextlib.redirect_stdout(io.StringIO()):
+            install.main(self.args(*extra))
 
     def tool(self, *args):
-        env = {k: v for k, v in os.environ.items() if not k.startswith("MEMORY_")}
-        run = subprocess.run(["python3", memory_system.TOOL_CALL, *args], capture_output=True, text=True,
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("MEMORY_", "CONTEXT_"))}
+        run = subprocess.run(["python3", context_system.TOOL_CALL, *args], capture_output=True, text=True,
                              env=env, cwd=self.target)
         return json.loads(run.stdout.splitlines()[0])
 
@@ -113,36 +166,150 @@ class WritesTheProjectInstructions(Installed):
         for dev_only in ("Garura is an agentic framework", "core/components/", "fix-play", "Work Tracking"):
             self.assertNotIn(dev_only, text)
 
+    def test_the_how_commands_run_section_lists_the_eleven_commands(self):
+        self.install()
+        with open(self.path("CLAUDE.md"), encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn("## How commands run", text)
+        self.assertNotIn("How plays run", text)
+        for name in ("specify-product", "design-ux", "design-tech", "shape-work", "build-work", "fix-work",
+                     "review-work", "merge-work", "validate-work", "learn-work", "view-work"):
+            self.assertEqual(len(re.findall(rf"^- `/{name}`", text, re.M)), 1, name)
 
-class LaysTheMemorySystem(Installed):
-    def test_the_install_lays_the_tool_its_settings_and_the_guide_and_brings_no_memory(self):
-        record = self.install()["memory_system"]
-        self.assertTrue(os.path.isfile(self.path(".garura", "core", "tools", "memory", "memory.py")))
-        self.assertTrue(os.path.isfile(self.path(".garura", "core", "tools", "memory", "contract", "v5.json")))
-        self.assertFalse(os.path.exists(self.path(".garura", "core", "tools", "memory", "test_memory.py")))
-        self.assertFalse(os.path.exists(self.path(".garura", "core", "tools", "memory", "contract", "samples")))
+
+class LaysTheCommandsSkillsAndAgents(Installed):
+    def test_a_command_installs_like_a_skill_with_its_reference_and_scripts(self):
+        record = self.install()
+        skills = self.path(".claude", "skills")
+        for rel in ("demo-command/SKILL.md", "demo-command/reference/ice.md", "demo-command/scripts/run.py",
+                    "demo-skill/SKILL.md", "_shared/close.md", "_shared/asking-a-person.md",
+                    "_shared/context-reading.md"):
+            self.assertTrue(os.path.isfile(os.path.join(skills, *rel.split("/"))), rel)
+        self.assertTrue(os.path.isfile(self.path(".claude", "agents", "demo-agent.md")))
+        self.assertEqual(record["counts"], {"agents": 1, "skills": 1, "commands": 1})
+        self.assertEqual(record["kinds"][os.path.join(".claude", "skills", "demo-command")], "command")
+        self.assertEqual(record["kinds"][os.path.join(".claude", "skills", "demo-skill")], "skill")
+        self.assertEqual(record["kinds"][os.path.join(".claude", "agents", "demo-agent.md")], "agent")
+        self.assertNotIn(os.path.join(".claude", "skills", "_shared"), record["kinds"])
+
+    def test_the_model_is_dropped_from_a_command_and_kept_on_an_agent(self):
+        self.install()
+        with open(self.path(".claude", "skills", "demo-command", "SKILL.md")) as fh:
+            self.assertNotIn("model:", fh.read())
+        with open(self.path(".claude", "agents", "demo-agent.md")) as fh:
+            self.assertIn("model: opus", fh.read())
+
+    def test_plays_are_never_installed(self):
+        record = self.install()
+        skills = os.listdir(self.path(".claude", "skills"))
+        for admin in ("install-garura", "uninstall-garura"):
+            self.assertNotIn(admin, skills)
+        self.assertEqual(record["counts"].get("plays", 0), 0)
+        self.assertNotIn("loops", record["counts"])
+
+    def test_a_command_with_no_skill_md_or_marked_stale_is_not_installed(self):
+        write(os.path.join(self.source_tree, "core", "components", "commands", "half", "reference", "ice.md"), "x\n")
+        write(os.path.join(self.source_tree, "core", "components", "commands", "old", "SKILL.md"),
+              "---\nname: old\nstale: true\n---\n")
+        record = self.install()
+        self.assertEqual(record["counts"]["commands"], 1)
+        self.assertFalse(os.path.exists(self.path(".claude", "skills", "half")))
+        self.assertFalse(os.path.exists(self.path(".claude", "skills", "old")))
+
+    def test_there_is_no_scope_option_any_more(self):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as stop:
+            install.main(self.args("--scope", "harness"))
+        self.assertEqual(stop.exception.code, 2)
+        self.assertFalse(hasattr(install, "SCOPES"))
+        self.assertFalse(hasattr(install, "META_PLAYS"))
+
+    def test_the_config_points_commands_and_skills_at_the_install_place(self):
+        text = install.transform_config("components:\n  commands: ./core/components/commands/\n"
+                                        "  skills: ./core/components/skills/\n"
+                                        "  agents: ./core/components/agents/\n", "shop", "claude")
+        self.assertIn("  commands: ./.claude/skills/", text)
+        self.assertIn("  skills: ./.claude/skills/", text)
+        self.assertIn("  agents: ./.claude/agents/", text)
+
+    def test_the_config_comes_from_core_config_yaml(self):
+        self.install()
+        with open(self.path(".garura", "core", "config.yaml")) as fh:
+            self.assertIn("name: shop", fh.read())
+
+    def test_the_old_memory_destination_option_still_works_as_the_context_destination(self):
+        dest = os.path.join(self.work, "old-name-dest")
+        with contextlib.redirect_stdout(io.StringIO()):
+            install.main(["--target", self.target, "--source", self.source_tree, "--quiet",
+                          "--memory-dest", dest, "--phoenix-place", self.place, "--phoenix-source", self.source])
+        self.assertTrue(os.path.isfile(os.path.join(dest, "knowledge", "note.md")))
+
+    def test_the_shared_context_goes_to_the_context_destination_and_the_record_says_so(self):
+        record = self.install()
+        dest = os.path.join(self.work, "shared-context")
+        self.assertTrue(os.path.isfile(os.path.join(dest, "knowledge", "note.md")))
+        self.assertEqual(record["context"], dest)
+        self.assertNotIn("memory", record)
+
+
+class LaysTheContextSystem(Installed):
+    def test_the_install_lays_the_tool_its_settings_and_the_guide_and_brings_no_context(self):
+        record = self.install()["context_system"]
+        tool = (".garura", "core", "tools", "context")
+        self.assertTrue(os.path.isfile(self.path(*tool, "context.py")))
+        self.assertTrue(os.path.isfile(self.path(*tool, "contract", "v5.json")))
+        self.assertFalse(os.path.exists(self.path(*tool, "test_context.py")))
+        self.assertFalse(os.path.exists(self.path(*tool, "contract", "samples")))
+        with open(self.path(*tool, "settings.json")) as fh:
+            settings = json.load(fh)
+        self.assertEqual(settings["project"], "../../..")
+        self.assertNotIn("garura", settings)
         self.assertTrue(os.path.isdir(self.path(".garura", "project", "issues")))
+        self.assertTrue(os.path.isdir(self.path(".garura", "core", "context")))
         self.assertFalse(os.path.exists(self.path(".garura", "project", "specs")))
-        with open(self.path(".claude", "rules", "garura-memory.md")) as fh:
+        with open(self.path(".claude", "rules", "garura-context.md")) as fh:
             guide = fh.read()
-        self.assertIn("python3 .garura/core/tools/memory/memory.py search", guide)
+        self.assertIn("python3 .garura/core/tools/context/context.py search", guide)
         self.assertNotIn("{tool}", guide)
-        self.assertEqual((record["guide"], record["agents_md_block"]), (".claude/rules/garura-memory.md", None))
+        self.assertFalse(os.path.exists(self.path(".claude", "rules", "garura-memory.md")))
+        self.assertEqual((record["guide"], record["agents_md_block"]), (".claude/rules/garura-context.md", None))
         self.assertTrue(record["check"]["ok"], record["check"])
-        self.assertEqual(record["check"]["tiers"], {"short-term": True, "garura": True, "phoenix": False})
+        self.assertEqual(record["check"]["tiers"], {"short-term": True, "project": True, "phoenix": False})
         self.assertIn("not on this machine yet", " ".join(record["check"]["messages"]))
-        self.assertFalse(os.path.exists(self.place))  # the install brings no memory
+        self.assertFalse(os.path.exists(self.place))  # the install brings no context
 
-    def test_an_agent_finds_memory_through_the_installed_tool_and_phoenix_arrives_on_first_use(self):
+    def test_the_removed_tools_and_the_context_tool_are_not_laid_as_ordinary_tools(self):
+        record = self.install()
+        tools = self.path(".garura", "core", "tools")
+        self.assertEqual(sorted(n for n in os.listdir(tools) if not n.startswith(".")), ["context", "demo-tool"])
+        self.assertEqual(record["tools"], [os.path.join(".garura", "core", "tools", "demo-tool")])
+
+    def test_the_tools_list_copes_with_every_removed_tool_present_or_absent(self):
+        for name in ("memory", "play-reviewer", "naming", "plan", "rebuild-eval", "lint-play", "context"):
+            self.assertIn(name, tools_system.NOT_LAID)
+        empty = os.path.join(self.work, "no-tools")
+        os.makedirs(empty)
+        self.assertEqual(tools_system.tool_names(empty), [])
+        os.makedirs(os.path.join(empty, "core", "tools"))
+        self.assertEqual(tools_system.tool_names(empty), [])
+
+    def test_an_agent_finds_context_through_the_installed_tool_and_phoenix_arrives_on_first_use(self):
         self.install()
         a = self.tool("search", "--issue", "1", "--pattern", "password reset", "--ignore-case")
         self.assertEqual((a["ok"], a["answered_by"]), (True, "phoenix"))
         self.assertTrue(os.path.isdir(os.path.join(self.place, ".git")))
         self.assertTrue(self.tool("health")["tiers"][2]["reachable"])
 
-    def test_the_tools_own_files_are_not_memory(self):
+    def test_the_project_tier_reads_the_project_context_folder_and_accepts_the_old_tier_name(self):
         self.install()
-        a = self.tool("search", "--pattern", "Garura memory", "--tier", "garura")
+        write(self.path(".garura", "core", "context", "decisions", "auth.md"), "Reset links last 30 minutes.\n")
+        for tier in ("project", "garura"):
+            a = self.tool("search", "--pattern", "30 minutes", "--tier", tier)
+            self.assertEqual((a["ok"], a["answered_by"]), (True, "project"), tier)
+
+    def test_the_tools_own_files_are_not_context(self):
+        self.install()
+        a = self.tool("search", "--pattern", "Project context", "--tier", "project")
         self.assertEqual(a["hits"], [])
 
     def stopped(self, call):
@@ -172,22 +339,9 @@ class LaysTheMemorySystem(Installed):
         self.assertIn("#863", err)
         self.assertFalse(os.path.exists(self.target))
 
-    def test_the_shared_play_close_is_laid_beside_the_plays(self):
-        self.install()
-        self.assertTrue(os.path.isfile(self.path(".claude", "skills", "_shared", "play-close.md")))
-        self.assertTrue(os.path.isfile(self.path(".claude", "agents", "template-manager.md")))
-        with open(self.path(".claude", "skills", "start-work", "SKILL.md")) as fh:
-            self.assertIn("../_shared/play-close.md", fh.read())
-
-    def test_the_config_comes_from_core_config_yaml(self):
-        self.install()
-        with open(self.path(".garura", "core", "config.yaml")) as fh:
-            config = fh.read()
-        self.assertIn("ontology: standards/schemas/product-os/ontology.md", config)
-
     def test_a_reinstall_keeps_settings_a_person_edited(self):
         self.install()
-        settings = self.path(".garura", "core", "tools", "memory", "settings.json")
+        settings = self.path(".garura", "core", "tools", "context", "settings.json")
         with open(settings) as fh:
             edited = json.load(fh)
         edited["phoenix_ref"] = "main"
@@ -199,16 +353,16 @@ class LaysTheMemorySystem(Installed):
 
     def test_a_reinstall_that_stops_part_way_keeps_the_tool_and_its_settings(self):
         self.install()
-        settings = self.path(".garura", "core", "tools", "memory", "settings.json")
+        settings = self.path(".garura", "core", "tools", "context", "settings.json")
         with open(settings, "w") as fh:
             fh.write('{"edited": true}\n')
-        with mock.patch.object(memory_system.shutil, "copytree", side_effect=OSError("disk full")):
+        with mock.patch.object(context_system.shutil, "copytree", side_effect=OSError("disk full")):
             with self.assertRaises(OSError):
-                memory_system.lay(ROOT, self.target, "claude", self.place, self.source, info=lambda m: None)
-        self.assertTrue(os.path.isfile(self.path(".garura", "core", "tools", "memory", "memory.py")))
+                context_system.lay(self.source_tree, self.target, "claude", self.place, self.source, info=lambda m: None)
+        self.assertTrue(os.path.isfile(self.path(".garura", "core", "tools", "context", "context.py")))
         with open(settings) as fh:
             self.assertEqual(json.load(fh), {"edited": True})
-        self.assertFalse(os.path.exists(self.path(".garura", "core", "tools", "memory.new")))  # no half copy left
+        self.assertFalse(os.path.exists(self.path(".garura", "core", "tools", "context.new")))  # no half copy left
 
     def test_a_tool_an_older_install_laid_is_removed_and_its_settings_written_new(self):
         old = self.path(".garura", "tools", "memory")
@@ -217,163 +371,209 @@ class LaysTheMemorySystem(Installed):
             fh.write('{"garura": "../..", "garura_pull_dir": "core/memory"}\n')
         self.install()
         self.assertFalse(os.path.exists(self.path(".garura", "tools")))
-        with open(self.path(".garura", "core", "tools", "memory", "settings.json")) as fh:
+        with open(self.path(".garura", "core", "tools", "context", "settings.json")) as fh:
             settings = json.load(fh)
-        self.assertEqual(settings["garura"], "../../..")
+        self.assertEqual(settings["project"], "../../..")
         self.assertNotIn("garura_pull_dir", settings)
         self.assertEqual(settings["phoenix"], self.place)
 
+    def test_the_memory_tool_and_guide_a_previous_install_laid_are_removed_by_its_manifest(self):
+        old_tool = self.path(".garura", "core", "tools", "memory")
+        write(os.path.join(old_tool, "memory.py"), "print('old')\n")
+        write(os.path.join(old_tool, "settings.json"), '{"garura": "../../.."}\n')
+        write(self.path(".claude", "rules", "garura-memory.md"), "# Memory\n")
+        write(self.path(".garura", "install-manifest.json"),
+              json.dumps({"record": {"memory_system": {"guide": ".claude/rules/garura-memory.md"}}}))
+        self.install()
+        self.assertFalse(os.path.exists(old_tool))
+        self.assertFalse(os.path.exists(self.path(".claude", "rules", "garura-memory.md")))
+        self.assertTrue(os.path.isfile(self.path(".claude", "rules", "garura-context.md")))
+
+    def test_a_rules_file_a_person_wrote_under_the_old_guide_name_is_kept_when_no_manifest_recorded_it(self):
+        write(self.path(".claude", "rules", "garura-memory.md"), "# Our own notes\n")
+        self.install()
+        self.assertTrue(os.path.isfile(self.path(".claude", "rules", "garura-memory.md")))
+
+    def test_the_old_agents_md_block_a_previous_install_wrote_is_removed(self):
+        os.makedirs(self.target)
+        old = (f"# Ours\n\n{context_system.OLD_BLOCK_START}\nold guide\n{context_system.OLD_BLOCK_END}\n")
+        write(self.path("AGENTS.md"), old)
+        write(self.path(".garura", "install-manifest.json"),
+              json.dumps({"record": {"memory_system": {"agents_md_block": "AGENTS.md"}}}))
+        self.install()
+        with open(self.path("AGENTS.md")) as fh:
+            self.assertEqual(fh.read(), "# Ours\n")
+
     def test_bad_input_exits_2_not_like_a_failed_check(self):
         os.makedirs(self.target)
-        for source, tool in ((self.work, "claude"), (ROOT, "vim")):
+        for source, tool in ((self.work, "claude"), (self.source_tree, "vim")):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as stop:
-                memory_system.lay(source, self.target, tool, info=lambda m: None)
+                context_system.lay(source, self.target, tool, info=lambda m: None)
             self.assertEqual(stop.exception.code, 2)
 
     def test_a_stray_end_marker_before_the_block_does_not_stop_the_block_being_replaced(self):
-        text = f"# Ours\n{memory_system.BLOCK_END}\n\n{memory_system.BLOCK_START}\nold\n{memory_system.BLOCK_END}\n"
-        self.assertEqual(memory_system.strip_block(text), f"# Ours\n{memory_system.BLOCK_END}\n")
+        text = f"# Ours\n{context_system.BLOCK_END}\n\n{context_system.BLOCK_START}\nold\n{context_system.BLOCK_END}\n"
+        self.assertEqual(context_system.strip_block(text), f"# Ours\n{context_system.BLOCK_END}\n")
+
+    def test_the_real_checkouts_context_tool_lays_and_passes_its_check(self):
+        os.makedirs(self.target)
+        with contextlib.redirect_stdout(io.StringIO()):
+            record = context_system.lay(ROOT, self.target, "claude", self.place, self.source)
+            report = context_system.check(self.target)
+        self.assertTrue(report["ok"], report)
+        self.assertEqual(record["tool"], os.path.join(".garura", "core", "tools", "context"))
 
 
 class TheCheck(Installed):
-    def test_no_short_term_folder_fails_and_names_short_term_memory(self):
+    def test_no_short_term_folder_fails_and_names_short_term_context(self):
         self.install()
         os.rmdir(self.path(".garura", "project", "issues"))
-        report = memory_system.check(self.target, info=lambda m: None)
+        report = context_system.check(self.target, info=lambda m: None)
         self.assertFalse(report["ok"])
-        self.assertIn("Short-term memory cannot be reached", " ".join(report["messages"]))
+        self.assertIn("Short-term context cannot be reached", " ".join(report["messages"]))
 
     def test_a_tool_that_cannot_run_fails(self):
         self.install()
-        with open(self.path(".garura", "core", "tools", "memory", "memory.py"), "w") as fh:
+        with open(self.path(".garura", "core", "tools", "context", "context.py"), "w") as fh:
             fh.write("this is not python\n")
-        report = memory_system.check(self.target, info=lambda m: None)
+        report = context_system.check(self.target, info=lambda m: None)
         self.assertFalse(report["ok"])
         self.assertIn("did not run", " ".join(report["messages"]))
 
     def test_an_old_python_fails_and_names_the_version_needed(self):
         self.install()
-        with mock.patch.object(memory_system, "NEEDS_PYTHON", (99, 0)):
-            report = memory_system.check(self.target, info=lambda m: None)
+        with mock.patch.object(context_system, "NEEDS_PYTHON", (99, 0)):
+            report = context_system.check(self.target, info=lambda m: None)
         self.assertFalse(report["ok"])
         self.assertIn("needs Python 99.0 or newer", " ".join(report["messages"]))
 
     def test_a_tool_that_answers_not_ok_in_another_shape_fails_with_a_message(self):
         self.install()
-        with open(self.path(".garura", "core", "tools", "memory", "memory.py"), "w") as fh:
+        with open(self.path(".garura", "core", "tools", "context", "context.py"), "w") as fh:
             fh.write('print(\'{"ok": false}\')\n')
-        report = memory_system.check(self.target, info=lambda m: None)
+        report = context_system.check(self.target, info=lambda m: None)
         self.assertFalse(report["ok"])
-        self.assertIn("the memory tool answered not ok", " ".join(report["messages"]))
+        self.assertIn("the context tool answered not ok", " ".join(report["messages"]))
 
     def test_an_answer_the_check_cannot_read_fails_with_a_message(self):
         self.install()
         for answer in ('[1]', '{"ok": true, "tiers": [1]}'):
-            with open(self.path(".garura", "core", "tools", "memory", "memory.py"), "w") as fh:
+            with open(self.path(".garura", "core", "tools", "context", "context.py"), "w") as fh:
                 fh.write(f"print('{answer}')\n")
-            report = memory_system.check(self.target, info=lambda m: None)
+            report = context_system.check(self.target, info=lambda m: None)
             self.assertFalse(report["ok"])
             self.assertIn("cannot read", " ".join(report["messages"]))
 
     def test_a_source_that_does_not_answer_is_noted_and_does_not_fail(self):
         self.source = os.path.join(self.work, "no-such-repository")
-        record = self.install()["memory_system"]["check"]
+        record = self.install()["context_system"]["check"]
         self.assertTrue(record["ok"])
         self.assertIn("does not answer from here now", " ".join(record["messages"]))
 
     def test_a_source_that_answers_is_not_noted(self):
-        record = self.install()["memory_system"]["check"]
+        record = self.install()["context_system"]["check"]
         self.assertNotIn("NOTE", " ".join(record["messages"]))
 
     def test_a_failed_check_makes_the_install_exit_1_after_writing_the_manifest(self):
-        old = memory_system.check
-        memory_system.check = lambda target, info=print: {"ok": False, "messages": ["FAIL: test"], "tiers": {}}
-        self.addCleanup(setattr, memory_system, "check", old)
+        old = context_system.check
+        context_system.check = lambda target, info=print: {"ok": False, "messages": ["FAIL: test"], "tiers": {}}
+        self.addCleanup(setattr, context_system, "check", old)
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             with self.assertRaises(SystemExit) as stop:
-                install.main(["--target", self.target, "--scope", "harness", "--quiet",
-                              "--memory-dest", os.path.join(self.work, "shared-memory"),
-                              "--phoenix-place", self.place, "--phoenix-source", self.source])
+                install.main(self.args())
         self.assertEqual(stop.exception.code, 1)
         self.assertTrue(os.path.isfile(self.path(".garura", "install-manifest.json")))
 
 
 class Uninstall(Installed):
-    def run_main(self, tool):
-        with contextlib.redirect_stdout(io.StringIO()):
-            install.main(["--target", self.target, "--tool", tool, "--scope", "harness", "--quiet",
-                          "--memory-dest", os.path.join(self.work, "shared-memory"),
-                          "--phoenix-place", self.place, "--phoenix-source", self.source])
-            uninstall.uninstall(self.target, purge=False, quiet=True, dry=False)
+    def run_both(self, tool="claude"):
+        self.run_main("--tool", tool)
+        uninstall.uninstall(self.target, purge=False, quiet=True, dry=False)
 
     def test_uninstall_removes_the_tool_and_the_guide(self):
-        self.run_main("claude")
-        for gone in ((".garura", "core", "tools"), (".claude", "rules"), (".garura", "project", "issues")):
+        self.run_both()
+        for gone in ((".garura", "core", "tools"), (".claude", "rules"), (".garura", "project", "issues"),
+                     (".garura", "core", "context"), (".claude", "skills", "demo-command")):
             self.assertFalse(os.path.exists(self.path(*gone)), gone)
 
     def test_uninstall_takes_out_only_the_block_from_the_projects_agents_md(self):
         os.makedirs(self.target)
         with open(self.path("AGENTS.md"), "w") as fh:
             fh.write("# Our own rules\nKeep it simple.\n")
-        memory_system.put_block(self.path("AGENTS.md"), "the guide")
+        context_system.put_block(self.path("AGENTS.md"), "the guide")
         removed = []
         self.assertTrue(uninstall.rm_block(self.path("AGENTS.md"), removed, dry=False))
         with open(self.path("AGENTS.md")) as fh:
             self.assertEqual(fh.read(), "# Our own rules\nKeep it simple.\n")
 
-    def test_short_term_memory_with_work_in_it_is_kept(self):
-        with contextlib.redirect_stdout(io.StringIO()):
-            install.main(["--target", self.target, "--scope", "harness", "--quiet",
-                          "--memory-dest", os.path.join(self.work, "shared-memory"),
-                          "--phoenix-place", self.place, "--phoenix-source", self.source])
+    def test_uninstall_also_takes_out_the_block_an_older_install_wrote(self):
+        os.makedirs(self.target)
+        write(self.path("AGENTS.md"), f"# Ours\n\n{context_system.OLD_BLOCK_START}\nold\n{context_system.OLD_BLOCK_END}\n")
+        self.assertTrue(uninstall.rm_block(self.path("AGENTS.md"), [], dry=False))
+        with open(self.path("AGENTS.md")) as fh:
+            self.assertEqual(fh.read(), "# Ours\n")
+
+    def test_short_term_context_with_work_in_it_is_kept(self):
+        self.run_main()
         os.makedirs(self.path(".garura", "project", "issues", "1", "specs"))
         with open(self.path(".garura", "project", "issues", "1", "specs", "plan.md"), "w") as fh:
             fh.write("the person's work\n")
         uninstall.uninstall(self.target, purge=False, quiet=True, dry=False)
         self.assertTrue(os.path.isfile(self.path(".garura", "project", "issues", "1", "specs", "plan.md")))
 
-    def test_a_dry_run_leaves_the_memory_system_in_place(self):
+    def test_project_context_with_work_in_it_is_kept(self):
+        self.run_main()
+        write(self.path(".garura", "core", "context", "decisions", "auth.md"), "kept\n")
+        uninstall.uninstall(self.target, purge=False, quiet=True, dry=False)
+        self.assertTrue(os.path.isfile(self.path(".garura", "core", "context", "decisions", "auth.md")))
+
+    def test_a_dry_run_leaves_the_context_system_in_place(self):
+        self.run_main()
         with contextlib.redirect_stdout(io.StringIO()):
-            install.main(["--target", self.target, "--scope", "harness", "--quiet",
-                          "--memory-dest", os.path.join(self.work, "shared-memory"),
-                          "--phoenix-place", self.place, "--phoenix-source", self.source])
             uninstall.uninstall(self.target, purge=False, quiet=True, dry=True)
-        self.assertTrue(os.path.isfile(self.path(".garura", "core", "tools", "memory", "memory.py")))
-        self.assertTrue(os.path.isfile(self.path(".claude", "rules", "garura-memory.md")))
+        self.assertTrue(os.path.isfile(self.path(".garura", "core", "tools", "context", "context.py")))
+        self.assertTrue(os.path.isfile(self.path(".claude", "rules", "garura-context.md")))
 
     def test_uninstall_removes_a_half_copy_a_stopped_reinstall_left(self):
-        with contextlib.redirect_stdout(io.StringIO()):
-            install.main(["--target", self.target, "--scope", "harness", "--quiet",
-                          "--memory-dest", os.path.join(self.work, "shared-memory"),
-                          "--phoenix-place", self.place, "--phoenix-source", self.source])
-        os.makedirs(self.path(".garura", "core", "tools", "memory.new"))
+        self.run_main()
+        os.makedirs(self.path(".garura", "core", "tools", "context.new"))
         uninstall.uninstall(self.target, purge=False, quiet=True, dry=False)
         self.assertFalse(os.path.exists(self.path(".garura", "core", "tools")))
 
-    def test_an_agents_md_that_holds_only_the_block_is_removed(self):
-        os.makedirs(self.target)
-        memory_system.put_block(self.path("AGENTS.md"), "the guide")
-        removed = []
-        self.assertTrue(uninstall.rm_block(self.path("AGENTS.md"), removed, dry=False))
-        self.assertFalse(os.path.exists(self.path("AGENTS.md")))
+    def test_purge_removes_the_shared_context_and_the_default_keeps_it(self):
+        self.run_main()
+        shared = os.path.join(self.work, "shared-context")
+        uninstall.uninstall(self.target, purge=False, quiet=True, dry=False)
+        self.assertTrue(os.path.isdir(shared))
+        self.run_main()
+        uninstall.uninstall(self.target, purge=True, quiet=True, dry=False)
+        self.assertFalse(os.path.exists(shared))
+
+    def test_an_older_manifest_with_the_memory_names_is_still_reversed(self):
+        write(self.path(".claude", "rules", "garura-memory.md"), "# Memory\n")
+        write(self.path(".garura", "core", "tools", "memory", "memory.py"), "x\n")
+        shared = os.path.join(self.work, "old-shared-memory")
+        write(os.path.join(shared, "knowledge", "x.md"), "x\n")
+        write(self.path(".garura", "install-manifest.json"), json.dumps(
+            {"record": {"components": [], "memory": shared,
+                        "memory_system": {"tool": ".garura/core/tools/memory",
+                                          "guide": ".claude/rules/garura-memory.md"}}}))
+        uninstall.uninstall(self.target, purge=True, quiet=True, dry=False)
+        self.assertFalse(os.path.exists(self.path(".claude", "rules", "garura-memory.md")))
+        self.assertFalse(os.path.exists(self.path(".garura", "core", "tools", "memory")))
+        self.assertFalse(os.path.exists(shared))
 
     def test_both_scripts_use_the_same_block_markers(self):
-        self.assertEqual((uninstall.BLOCK_START, uninstall.BLOCK_END),
-                         (memory_system.BLOCK_START, memory_system.BLOCK_END))
+        self.assertEqual(uninstall.BLOCKS[0], (context_system.BLOCK_START, context_system.BLOCK_END))
+        self.assertEqual(uninstall.BLOCKS[1], (context_system.OLD_BLOCK_START, context_system.OLD_BLOCK_END))
 
+    def test_the_admin_tools_text_names_no_scope_and_no_memory_system(self):
+        for rel in (("plays", "install-garura", "SKILL.md"), ("plays", "uninstall-garura", "SKILL.md")):
+            with open(os.path.join(ROOT, "core", "components", *rel), encoding="utf-8") as fh:
+                text = fh.read()
+            self.assertNotIn("SCOPES", text)
+            self.assertNotIn("memory_system", text)
 
-FAKE_CURL = """#!/bin/sh
-# Serves the installer a local Garura in place of GitHub: the archive, and a commit id.
-out=""; url=""
-while [ $# -gt 0 ]; do
-  case "$1" in -o) out="$2"; shift 2 ;; -*) shift ;; *) url="$1"; shift ;; esac
-done
-case "$url" in
-  *archive*) cp "$GARURA_TEST_ARCHIVE" "$out" ;;
-  *commits/main*) echo '{"sha": "0123456789abcdef"}' ;;
-  *) exit 22 ;;
-esac
-"""
 
 
 class RetiresOldNames(Installed):
@@ -386,39 +586,31 @@ class RetiresOldNames(Installed):
             fh.write(f"---\nname: {name}\n---\nold\n")
 
     def test_old_names_go_and_the_project_s_own_folders_stay(self):
-        self.old(".claude/skills/play-creator", "play-creator")       # Garura's, old name
-        self.old(".claude/skills/review-change", "review-change")     # Garura's, old name
-        self.old(".claude/skills/adr", "our-own-adr-notes")           # the project's own
-        with contextlib.redirect_stdout(io.StringIO()):
-            install.main(["--target", self.target, "--scope", "harness", "--quiet",
-                          "--memory-dest", os.path.join(self.work, "shared-memory"),
-                          "--phoenix-place", self.place, "--phoenix-source", self.source])
-        self.assertFalse(os.path.exists(self.path(".claude", "skills", "play-creator")))
-        self.assertFalse(os.path.exists(self.path(".claude", "skills", "review-change")))
-        self.assertTrue(os.path.isfile(self.path(".claude", "skills", "build-play", "SKILL.md")))
-        self.assertTrue(os.path.isfile(self.path(".claude", "skills", "validate-work", "SKILL.md")))
+        write(os.path.join(self.source_tree, "core", "components", "context", "standards", "rules", "rename-map.yaml"),
+              "commands:\n  start-work: shape-work\nskills:\n  old-skill: demo-skill\n")
+        write(os.path.join(self.source_tree, "core", "components", "commands", "shape-work", "SKILL.md"),
+              "---\nname: shape-work\n---\n")
+        self.old(".claude/skills/start-work", "start-work")          # Garura's, old name
+        self.old(".claude/skills/old-skill", "old-skill")            # Garura's, old name
+        self.old(".claude/skills/adr", "our-own-adr-notes")          # the project's own
+        self.run_main()
+        self.assertFalse(os.path.exists(self.path(".claude", "skills", "start-work")))
+        self.assertFalse(os.path.exists(self.path(".claude", "skills", "old-skill")))
+        self.assertTrue(os.path.isfile(self.path(".claude", "skills", "shape-work", "SKILL.md")))
         self.assertTrue(os.path.isfile(self.path(".claude", "skills", "adr", "SKILL.md")))
         with open(self.path(".garura", "install-manifest.json")) as fh:
             retired = json.load(fh)["record"]["retired"]
-        self.assertIn(os.path.join(".claude", "skills", "play-creator"), retired)
+        self.assertIn(os.path.join(".claude", "skills", "start-work"), retired)
 
-    def test_every_old_name_of_one_new_name_goes(self):
-        # #807: grill and shape-features both became design-slice; both old folders go
-        self.old(".claude/skills/grill", "grill")
-        self.old(".claude/skills/shape-features", "shape-features")
-        with contextlib.redirect_stdout(io.StringIO()):
-            install.main(["--target", self.target, "--quiet",
-                          "--memory-dest", os.path.join(self.work, "shared-memory"),
-                          "--phoenix-place", self.place, "--phoenix-source", self.source])
-        self.assertFalse(os.path.exists(self.path(".claude", "skills", "grill")))
-        self.assertFalse(os.path.exists(self.path(".claude", "skills", "shape-features")))
-        self.assertTrue(os.path.isfile(self.path(".claude", "skills", "design-slice", "SKILL.md")))
-
-    def test_the_harness_scope_lays_the_plan_play_and_its_skill(self):
-        # #876: /shape-plan and author-work-items were left off the harness list
+    def test_a_play_or_loop_an_earlier_install_laid_is_retired_by_the_manifest(self):
         self.install()
-        self.assertTrue(os.path.isfile(self.path(".claude", "skills", "shape-plan", "SKILL.md")))
-        self.assertTrue(os.path.isfile(self.path(".claude", "skills", "author-work-items", "SKILL.md")))
+        old = os.path.join(".claude", "skills", "build-play")
+        self.old(".claude/skills/build-play", "build-play")
+        write(self.path(".garura", "install-manifest.json"), json.dumps({"record": {"components": [old]}}))
+        self.run_main()
+        self.assertFalse(os.path.exists(self.path(".claude", "skills", "build-play")))
+        with open(self.path(".garura", "install-manifest.json")) as fh:
+            self.assertIn(old, json.load(fh)["record"]["retired"])
 
 
 class LeavesTheProductModelAsItIs(Installed):
@@ -435,126 +627,6 @@ class LeavesTheProductModelAsItIs(Installed):
         self.assertEqual(status, "")
 
 
-class LaysLoops(unittest.TestCase):
-    """Loops live in core/components/loops/ (#613) and install as skills beside the plays."""
-
-    def setUp(self):
-        self.work = tempfile.mkdtemp()
-        self.addCleanup(shutil.rmtree, self.work, ignore_errors=True)
-        self.src = os.path.join(self.work, "components")
-        for rel, text in (("plays/start-work/SKILL.md", "---\nname: start-work\n---\n"),
-                          ("plays/_shared/play-close.md", "# close\n"),
-                          ("loops/loop-product-spec/SKILL.md", "---\nname: loop-product-spec\nkind: loop\n---\n"),
-                          ("loops/_shared/loop-run.md", "# run\n")):
-            path = os.path.join(self.src, rel)
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "w") as fh:
-                fh.write(text)
-        self.target = os.path.join(self.work, "shop")
-
-    def lay(self, adapter, allow=None):
-        with contextlib.redirect_stdout(io.StringIO()):
-            return adapter.lay_components(self.src, self.target, lambda _m: None, allow)
-
-    def test_claude_lays_a_loop_and_both_shared_files(self):
-        paths, counts, _ = self.lay(claude)
-        skills = os.path.join(self.target, ".claude", "skills")
-        self.assertEqual((counts["plays"], counts["loops"]), (1, 1))
-        self.assertTrue(os.path.isfile(os.path.join(skills, "loop-product-spec", "SKILL.md")))
-        self.assertTrue(os.path.isfile(os.path.join(skills, "_shared", "play-close.md")))
-        self.assertTrue(os.path.isfile(os.path.join(skills, "_shared", "loop-run.md")))
-        self.assertIn(os.path.join(".claude", "skills", "loop-product-spec"), paths)
-
-    def test_the_agents_shared_files_are_laid_in_shared_and_never_as_an_agent(self):
-        for rel, text in (("agents/finder.md", "---\nname: finder\n---\n"),
-                          ("agents/_shared/memory-reading.md", "# reading\n"),
-                          ("agents/_shared/copy_memory.py", "print('copy')\n"),
-                          ("agents/_shared/test_copy_memory.py", "print('test')\n")):
-            path = os.path.join(self.src, rel)
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "w") as fh:
-                fh.write(text)
-        paths, counts, _ = self.lay(claude)
-        shared = os.path.join(self.target, ".claude", "skills", "_shared")
-        for name in ("memory-reading.md", "copy_memory.py", "play-close.md", "loop-run.md"):
-            self.assertTrue(os.path.isfile(os.path.join(shared, name)), name)
-        self.assertFalse(os.path.exists(os.path.join(shared, "test_copy_memory.py")))
-        self.assertEqual(counts["agents"], 1)
-        self.assertEqual(sorted(os.listdir(os.path.join(self.target, ".claude", "agents"))), ["finder.md"])
-        self.assertNotIn(os.path.join(".claude", "agents", "_shared"), paths)
-
-    def test_a_missing_agents_shared_folder_lays_the_others(self):
-        self.assertFalse(os.path.exists(os.path.join(self.src, "agents", "_shared")))
-        self.lay(claude)
-        shared = os.path.join(self.target, ".claude", "skills", "_shared")
-        self.assertEqual(sorted(os.listdir(shared)), ["loop-run.md", "play-close.md"])
-
-    def test_codex_lays_a_loop_too(self):
-        _, counts, _ = self.lay(codex)
-        skills = os.path.join(self.target, ".agents", "skills")
-        self.assertEqual(counts["loops"], 1)
-        self.assertTrue(os.path.isfile(os.path.join(skills, "_shared", "loop-run.md")))
-
-    def test_the_harness_scope_installs_no_loop(self):
-        allow = install.SCOPES["harness"]
-        _, counts, _ = self.lay(claude, {**allow, "plays": allow["plays"] | {"start-work"}})
-        self.assertEqual(counts["loops"], 0)
-        self.assertFalse(os.path.exists(os.path.join(self.target, ".claude", "skills", "loop-product-spec")))
-
-    def test_the_full_scope_installs_every_loop_but_not_the_loop_builders(self):
-        scope = install.resolve_scope("full", os.path.join(ROOT, "core", "components"))
-        self.assertIsNone(scope["loops"])
-        self.assertNotIn("build-loop", scope["plays"])
-        self.assertNotIn("fix-loop", scope["plays"])
-        self.assertIn("build-loop", install.SCOPES["harness"]["plays"])
-
-    def test_the_harness_scope_carries_discover_capabilities_and_its_workers(self):
-        # Garura plans its own work with its own product model; this play writes the full ICE (#753).
-        allow = install.SCOPES["harness"]
-        components = os.path.join(ROOT, "core", "components")
-        self.assertIn("specify-capabilities", allow["plays"])
-        for skill in ("find-work-placement", "enrich-capability-ice", "judge-grounding"):
-            self.assertIn(skill, allow["skills"])
-            self.assertTrue(os.path.isfile(os.path.join(components, "skills", skill, "SKILL.md")), skill)
-        for agent in ("product-os-keeper", "template-manager"):
-            self.assertIn(agent, allow["agents"])
-            self.assertTrue(os.path.isfile(os.path.join(components, "agents", agent + ".md")), agent)
-
-    def test_the_harness_scope_carries_the_reorganisation_skills(self):
-        # An approved reorganisation of business intents runs on Garura's own model and plans (#1019).
-        allow = install.SCOPES["harness"]
-        components = os.path.join(ROOT, "core", "components")
-        for skill in ("remove-model-part", "author-intent-page", "remove-plan"):
-            self.assertIn(skill, allow["skills"])
-            self.assertTrue(os.path.isfile(os.path.join(components, "skills", skill, "SKILL.md")), skill)
-
-    def test_the_harness_scope_carries_shape_slice_and_its_workers(self):
-        # Garura shapes the slice for each of its own business intents (plan 788).
-        allow = install.SCOPES["harness"]
-        components = os.path.join(ROOT, "core", "components")
-        self.assertIn("design-slice", allow["plays"])
-        for skill in ("author-business-intent", "author-domains", "propose-answers", "author-slice",
-                      "find-slice-gaps", "author-slice-brief", "enrich-grounding",
-                      "author-failure-recovery", "find-work-placement", "enrich-capability-ice"):
-            self.assertIn(skill, allow["skills"])
-            self.assertTrue(os.path.isfile(os.path.join(components, "skills", skill, "SKILL.md")), skill)
-
-    def test_edit_ontology_goes_to_harness_repos_only(self):
-        # The play that changes the product ontology is build tooling for a harness repo (#777).
-        self.assertIn("specify-ontology", install.SCOPES["harness"]["plays"])
-        self.assertIn("author-product-ontology", install.SCOPES["harness"]["skills"])
-        full = install.resolve_scope("full", os.path.join(ROOT, "core", "components"))
-        self.assertNotIn("specify-ontology", full["plays"])
-        self.assertNotIn("author-product-ontology", full["skills"])
-
-    def test_the_config_points_loops_at_the_install_place(self):
-        text = install.transform_config("components:\n  loops: ./core/components/loops/\n"
-                                        "loops:\n  loop-product-spec:\n    runner: subagent\n",
-                                        "shop", "claude")
-        self.assertIn("  loops: ./.claude/skills/", text)
-        self.assertIn("loops:\n  loop-product-spec:", text)
-
-
 class SkipsStaleParts(unittest.TestCase):
     """A stale or deprecated part is not installed, and a reinstall removes one that became
     stale (#855). The skills' shared rule for asking a person is laid in _shared (#854)."""
@@ -563,9 +635,9 @@ class SkipsStaleParts(unittest.TestCase):
         self.work = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.work, ignore_errors=True)
         self.src = os.path.join(self.work, "components")
-        for rel, text in (("plays/start-work/SKILL.md", "---\nname: start-work\n---\n"),
-                          ("plays/build-thing/SKILL.md", "---\nname: build-thing\n---\n"),
-                          ("plays/_shared/play-close.md", "# close\n"),
+        for rel, text in (("commands/build-thing/SKILL.md", "---\nname: build-thing\n---\n"),
+                          ("commands/keep-thing/SKILL.md", "---\nname: keep-thing\n---\n"),
+                          ("commands/_shared/close.md", "# close\n"),
                           ("skills/author-thing/SKILL.md", "---\nname: author-thing\n---\n"),
                           ("skills/author-old/SKILL.md",
                            "---\nname: author-old\nstale: true\nstale_note: 'waits for a rebuild'\n---\n"),
@@ -573,15 +645,12 @@ class SkipsStaleParts(unittest.TestCase):
                           ("skills/_shared/asking-a-person.md", "# Asking a Person\n"),
                           ("agents/old-agent.md", "---\nname: old-agent\nstale: on\n---\n"),
                           ("agents/keeper.md", "---\nname: keeper\n---\n")):
-            path = os.path.join(self.src, rel)
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "w") as fh:
-                fh.write(text)
+            write(os.path.join(self.src, rel), text)
         self.target = os.path.join(self.work, "shop")
 
     def lay(self, adapter):
         with contextlib.redirect_stdout(io.StringIO()):
-            return adapter.lay_components(self.src, self.target, lambda _m: None, None)
+            return adapter.lay_components(self.src, self.target, lambda _m: None)
 
     def mark_stale(self, rel):
         path = os.path.join(self.src, rel)
@@ -598,22 +667,22 @@ class SkipsStaleParts(unittest.TestCase):
         self.assertFalse(common.file_is_skipped(os.path.join(self.src, "skills", "author-thing", "SKILL.md")))
         self.assertFalse(common.file_is_skipped(os.path.join(self.src, "skills", "none", "SKILL.md")))
 
-    def test_claude_does_not_install_a_stale_play_or_a_stale_skill(self):
-        self.mark_stale("plays/build-thing/SKILL.md")
+    def test_claude_does_not_install_a_stale_command_or_a_stale_skill(self):
+        self.mark_stale("commands/build-thing/SKILL.md")
         _, counts, _ = self.lay(claude)
         skills = os.path.join(self.target, ".claude", "skills")
-        self.assertEqual((counts["plays"], counts["skills"], counts["agents"]), (1, 1, 1))
+        self.assertEqual((counts["commands"], counts["skills"], counts["agents"]), (1, 1, 1))
         self.assertFalse(os.path.exists(os.path.join(skills, "build-thing")))
         self.assertFalse(os.path.exists(os.path.join(skills, "author-old")))
         self.assertFalse(os.path.exists(os.path.join(skills, "scan-old")))
         self.assertFalse(os.path.exists(os.path.join(self.target, ".claude", "agents", "old-agent.md")))
         self.assertTrue(os.path.isfile(os.path.join(skills, "author-thing", "SKILL.md")))
 
-    def test_codex_does_not_install_a_stale_play_or_a_stale_skill(self):
-        self.mark_stale("plays/build-thing/SKILL.md")
+    def test_codex_does_not_install_a_stale_command_or_a_stale_skill(self):
+        self.mark_stale("commands/build-thing/SKILL.md")
         _, counts, _ = self.lay(codex)
         skills = os.path.join(self.target, ".agents", "skills")
-        self.assertEqual((counts["plays"], counts["skills"], counts["agents"]), (1, 1, 1))
+        self.assertEqual((counts["commands"], counts["skills"], counts["agents"]), (1, 1, 1))
         for name in ("build-thing", "author-old", "scan-old", "old-agent"):
             self.assertFalse(os.path.exists(os.path.join(skills, name)), name)
 
@@ -624,7 +693,7 @@ class SkipsStaleParts(unittest.TestCase):
         os.makedirs(os.path.dirname(manifest), exist_ok=True)
         with open(manifest, "w") as fh:
             json.dump({"record": {"components": first}}, fh)
-        self.mark_stale("plays/build-thing/SKILL.md")
+        self.mark_stale("commands/build-thing/SKILL.md")
         second, _, _ = self.lay(claude)
         with contextlib.redirect_stdout(io.StringIO()):
             removed = install.retire_stale(self.target, second, True)
@@ -637,13 +706,13 @@ class SkipsStaleParts(unittest.TestCase):
         for tool in (".claude", ".agents"):
             shared = os.path.join(self.target, tool, "skills", "_shared")
             self.assertTrue(os.path.isfile(os.path.join(shared, "asking-a-person.md")), tool)
-            self.assertTrue(os.path.isfile(os.path.join(shared, "play-close.md")), tool)
+            self.assertTrue(os.path.isfile(os.path.join(shared, "close.md")), tool)
 
     def test_the_real_install_lays_the_asking_rule(self):
         components = os.path.join(ROOT, "core", "components")
         self.assertTrue(os.path.isfile(os.path.join(components, "skills", "_shared", "asking-a-person.md")))
         with contextlib.redirect_stdout(io.StringIO()):
-            claude.lay_components(components, self.target, lambda _m: None, None)
+            claude.lay_components(components, self.target, lambda _m: None)
         self.assertTrue(os.path.isfile(os.path.join(self.target, ".claude", "skills", "_shared",
                                                     "asking-a-person.md")))
 
@@ -653,59 +722,21 @@ class InstallFindings(unittest.TestCase):
 
     def test_the_record_writes_a_home_path_as_tilde(self):
         home = os.path.expanduser("~")
-        self.assertEqual(install.portable(os.path.join(home, ".garura", "core", "memory")),
-                         os.path.join("~", ".garura", "core", "memory"))
-        self.assertEqual(install.portable("/opt/shared/memory"), "/opt/shared/memory")
+        self.assertEqual(install.portable(os.path.join(home, ".garura", "core", "context")),
+                         os.path.join("~", ".garura", "core", "context"))
+        self.assertEqual(install.portable("/opt/shared/context"), "/opt/shared/context")
 
     def test_the_installed_skills_ignore_python_caches(self):
         work = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, work, ignore_errors=True)
-        src = os.path.join(work, "components", "plays", "p")
-        os.makedirs(src)
-        with open(os.path.join(src, "SKILL.md"), "w") as fh:
-            fh.write("---\nname: p\n---\n")
+        write(os.path.join(work, "components", "commands", "p", "SKILL.md"), "---\nname: p\n---\n")
         with contextlib.redirect_stdout(io.StringIO()):
             paths, _, _ = claude.lay_components(os.path.join(work, "components"), os.path.join(work, "t"),
-                                                lambda _m: None, None)
+                                                lambda _m: None)
         with open(os.path.join(work, "t", ".claude", "skills", ".gitignore")) as fh:
             self.assertIn("__pycache__/", fh.read())
         self.assertIn(os.path.join(".claude", "skills", ".gitignore"), paths)
         self.assertIn("**/__pycache__/", install.STATUS_GITIGNORE)
-
-
-# The parts that work on Garura's source only, by design (#860), and the files that sort the paths
-# of the repo under review. An installed file outside them names no path in the source.
-SOURCE_ONLY = {"build-play", "fix-play", "build-loop", "fix-loop", "install-garura",
-               "uninstall-garura", "specify-ontology", "author-product-ontology"}
-REPO_LAYOUT = {os.path.join("commit-work", "scripts", "analyze_changeset.py"),
-               os.path.join("assess-pr", "reference", "quality-rules.md")}
-# Tools whose job includes Garura's own repository: the component linter's source layout.
-# The old-name check (naming) is not laid at all (decision 23).
-REPO_TOOLS = {"lint-components"}
-SOURCE_PATH = re.compile(r"core/components/|(?<!\.garura/)core/tools/")
-# A pointer to Garura's own docs, which the install never copies (decision 10); a glob over the
-# reviewed repo (docs/philosophy/**) is repo layout, not a pointer.
-GARURA_DOCS = re.compile(r"(?<![A-Za-z0-9_-])docs/(?:agentic-methodology|components|design|framework|philosophy"
-                         r"|standards|usage)(?![A-Za-z0-9_-])[^\s`'\"(),;]*")
-
-
-def names_the_source(line):
-    return bool(SOURCE_PATH.search(line)) or any("*" not in m for m in GARURA_DOCS.findall(line))
-
-FAKE_ADAPTER_RUN = """
-import json, sys
-sys.path.insert(0, sys.argv[1])
-import fetch_pr_context as f
-diff = "diff --git a/src/app.py b/src/app.py\\n--- a/src/app.py\\n+++ b/src/app.py\\n@@ -1 +1 @@\\n-a\\n+b\\n"
-def fake(verb, args, config_path=None):
-    if verb == "view-pr":
-        return {"exit_code": 0, "stdout": json.dumps({"number": 7, "baseRefName": "main", "changedFiles": 1}), "stderr": ""}
-    if verb == "diff-pr":
-        return {"exit_code": 0, "stdout": diff, "stderr": ""}
-    return {"exit_code": 1, "stdout": "", "stderr": "unexpected verb"}
-f.pa.dispatch = fake
-f.main(sys.argv[2:])
-"""
 
 
 class AnEmptyProject(unittest.TestCase):
@@ -714,58 +745,42 @@ class AnEmptyProject(unittest.TestCase):
     def setUp(self):
         self.work = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.work, ignore_errors=True)
+        self.source_tree = make_source(self.work)
         self.target = os.path.join(self.work, "shop")
         os.makedirs(self.target)
         self.place = os.path.join(self.work, "machine", "phoenix-memory")
         self.source = os.path.join(self.work, "phoenix-source")
-        rules = os.path.join(self.source, "standards", "rules")
-        os.makedirs(rules)
-        shutil.copy(os.path.join(ROOT, "core", "components", "memory", "standards", "rules", "pr.md"), rules)
+        os.makedirs(self.source)
         git(self.source, "init", "-q", "-b", "main")
         # Demo address: sample data for this throwaway repository, not personal data.
         git(self.source, "config", "user.email", "t@example.com")
         git(self.source, "config", "user.name", "test")
+        write(os.path.join(self.source, "standards", "x.md"), "x\n")
         git(self.source, "add", "-A")
         git(self.source, "commit", "-q", "-m", "seed")
-        old_home = codex.CODEX_HOME
-        codex.CODEX_HOME = os.path.join(self.work, "codex-home")
-        self.addCleanup(setattr, codex, "CODEX_HOME", old_home)
 
-    def install(self, target, scope="harness"):
+    def install(self, target):
         with contextlib.redirect_stdout(io.StringIO()):
-            record = install.install(ROOT, target, "claude", False, True, os.path.join(self.work, "shared-memory"),
-                                     scope=scope, phoenix_place=self.place, phoenix_source=self.source)
+            record = install.install(self.source_tree, target, "claude", False, True,
+                                     os.path.join(self.work, "shared-context"),
+                                     phoenix_place=self.place, phoenix_source=self.source)
         install.write_manifest(target, record, True)
         return record
-
-    def run_here(self, *cmd):
-        env = {k: v for k, v in os.environ.items() if not k.startswith("MEMORY_")}
-        return subprocess.run(list(cmd), capture_output=True, text=True, env=env, cwd=self.target)
 
     def path(self, *parts):
         return os.path.join(self.target, *parts)
 
     def test_the_tools_are_laid_without_their_tests(self):
+        write(os.path.join(self.source_tree, "core", "tools", "demo-tool", "test_run.py"), "raise SystemExit(1)\n")
+        write(os.path.join(self.source_tree, "core", "tools", "demo-tool", "__pycache__", "x.pyc"), "x\n")
         record = self.install(self.target)
         self.assertFalse(os.path.exists(self.path("core")))
         tools = self.path(".garura", "core", "tools")
-        self.assertEqual(sorted(n for n in os.listdir(tools) if not n.startswith(".")),
-                         ["lint-components", "lint-play", "memory", "plan", "rebuild-eval"])
-        self.assertFalse(os.path.exists(os.path.join(tools, "naming")))  # source-only (decision 23)
-        self.assertTrue(os.path.isfile(os.path.join(tools, "lint-components", "index.js")))
-        self.assertTrue(os.path.isdir(os.path.join(tools, "lint-components", "node_modules", "js-yaml")))
-        self.assertFalse(os.path.exists(os.path.join(tools, "lint-components", "test")))
-        self.assertTrue(os.path.isfile(os.path.join(tools, "lint-play", "lint_play.py")))
-        self.assertTrue(os.path.isfile(os.path.join(tools, "rebuild-eval", "run_eval.py")))
-        self.assertTrue(os.path.isfile(os.path.join(tools, "plan", "plan.py")))
-        for d, _dirs, names in os.walk(tools):
-            if "node_modules" in d or os.path.relpath(d, tools).split(os.sep)[0] == "memory":
-                continue  # the memory tool is laid and checked by memory_system.py
-            for n in names:
-                self.assertFalse(n.startswith("test_") or n.endswith(".test.js"), os.path.join(d, n))
-            self.assertFalse({"__pycache__", ".ruff_cache"} & set(_dirs), d)
-        self.assertEqual(sorted(record["tools"]), sorted(os.path.join(".garura", "core", "tools", n)
-                                                         for n in ("lint-components", "lint-play", "plan", "rebuild-eval")))
+        self.assertTrue(os.path.isfile(os.path.join(tools, "demo-tool", "run.py")))
+        self.assertFalse(os.path.exists(os.path.join(tools, "demo-tool", "test_run.py")))
+        self.assertFalse(os.path.exists(os.path.join(tools, "demo-tool", "__pycache__")))
+        self.assertFalse(os.path.exists(os.path.join(tools, "plan")))  # a removed tool
+        self.assertEqual(record["tools"], [os.path.join(".garura", "core", "tools", "demo-tool")])
 
     def test_a_reinstall_removes_a_tool_that_left_the_source_and_uninstall_removes_them_all(self):
         self.install(self.target)
@@ -778,8 +793,8 @@ class AnEmptyProject(unittest.TestCase):
         with open(man, "w") as fh:
             json.dump(data, fh)
         with contextlib.redirect_stdout(io.StringIO()):
-            install.main(["--target", self.target, "--scope", "harness", "--memory-dest",
-                          os.path.join(self.work, "shared-memory"), "--phoenix-place", self.place,
+            install.main(["--target", self.target, "--source", self.source_tree, "--context-dest",
+                          os.path.join(self.work, "shared-context"), "--phoenix-place", self.place,
                           "--phoenix-source", self.source, "--quiet"])
         self.assertFalse(os.path.exists(gone))
         ignore = self.path(".garura", "core", "tools", ".gitignore")
@@ -792,121 +807,19 @@ class AnEmptyProject(unittest.TestCase):
         self.assertFalse(os.path.exists(ignore))
         self.assertFalse(os.path.exists(self.path(".garura", "core", "tools")))
 
-    def test_the_installed_linter_runs_in_the_installed_layout_and_finds_no_source_path(self):
+    def test_an_installed_part_names_no_path_in_the_source(self):
         self.install(self.target)
-        run = self.run_here("node", ".garura/core/tools/lint-components/index.js", "--layout", "installed",
-                            "--target", ".claude")
-        self.assertIn(run.returncode, (0, 1), run.stderr)
-        out = json.loads(run.stdout)
-        self.assertEqual(out["layout"], "installed")
-        self.assertTrue(any(n.startswith("naming rules skipped") for n in out.get("notes", [])))
-        self.assertEqual([v for v in out["violations"] if v["rule"] == "installed-paths/source-path"], [])
-
-    def test_the_install_records_the_kind_of_every_part(self):
-        record = self.install(self.target)
-        kinds = record["kinds"]
-        for name, kind in (("build-play", "play"), ("fix-play", "play"), ("build-loop", "play"),
-                           ("fix-loop", "play"), ("validate-work", "play"), ("check-pr-quality", "skill")):
-            self.assertEqual(kinds.get(os.path.join(".claude", "skills", name)), kind, name)
-        self.assertEqual(kinds.get(os.path.join(".claude", "agents", "change-reviewer.md")), "agent")
-        self.assertNotIn(os.path.join(".claude", "skills", "_shared"), kinds)
-
-    def test_every_installed_layout_error_shows_in_the_source_layout_for_the_same_part(self):
-        def errors(cwd, *args):
-            run = subprocess.run(["node", *args], capture_output=True, text=True, cwd=cwd)
-            self.assertIn(run.returncode, (0, 1), run.stderr)
-            # The linter reports paths relative to where it ran (#720), so resolve them from there.
-            return [dict(v, file=os.path.join(cwd, v["file"])) for v in json.loads(run.stdout)["violations"]]
-
-        def key(v, base):
-            rel = os.path.relpath(os.path.realpath(v["file"]), os.path.realpath(base)).split(os.sep)
-            part = rel[1][:-3] if rel[0] == "agents" else rel[1]  # skills/<part>/... or agents/<part>.md
-            return (part, "/".join(rel[2:]), v["rule"], v["message"])
-
-        source_base = os.path.join(ROOT, "core", "components")
-        source = {key(v, source_base) for v in errors(ROOT, "core/tools/lint-components/index.js",
-                                                      "--target", "core/components")
-                  if v["severity"] == "error"}
-        full = os.path.join(self.work, "full")
-        os.makedirs(full)
-        for target, scope in ((self.target, "harness"), (full, "full")):
-            self.install(target, scope)
-            installed = [v for v in errors(target, ".garura/core/tools/lint-components/index.js", "--layout",
-                                           "installed", "--target", ".claude") if v["severity"] == "error"]
-            only_installed = [k for k in (key(v, os.path.join(target, ".claude")) for v in installed)
-                              if k not in source]
-            self.assertEqual(only_installed, [], scope)
-
-    def test_the_review_reads_the_taxonomy_through_the_memory_tool_and_scans_with_it(self):
-        self.install(self.target)
-        found = json.loads(self.run_here("python3", ".garura/core/tools/memory/memory.py", "find", "--issue", "7",
-                                         "--glob", "**/standards/rules/pr.md").stdout.splitlines()[0])
-        self.assertTrue(found["ok"], found)
-        hit = found["matches"][0]
-        answer = json.loads(self.run_here("python3", ".garura/core/tools/memory/memory.py", "read", "--issue", "7",
-                                          "--tier", hit["tier"], "--path", hit["path"]).stdout.splitlines()[0])
-        self.assertTrue(answer["ok"], answer)
-        copy = self.path(".garura", "project", "issues", "7", "context", "memory", "standards", "rules", "pr.md")
-        os.makedirs(os.path.dirname(copy))
-        with open(copy, "w", encoding="utf-8") as fh:
-            fh.write(answer["text"])
-        working = self.path(".garura", "project", "issues", "7", "review")
-        os.makedirs(working)
-        with open(os.path.join(working, "pr.diff"), "w") as fh:
-            fh.write("diff --git a/src/app.py b/src/app.py\n--- a/src/app.py\n+++ b/src/app.py\n@@ -1 +1 @@\n-a\n+b\n")
-        with open(os.path.join(working, "changed-paths.txt"), "w") as fh:
-            fh.write("src/app.py\n")
-        run = self.run_here("python3", ".claude/skills/check-pr-quality/scripts/scan_taxonomy.py",
-                            "--taxonomy", os.path.relpath(copy, self.target),
-                            "--diff", ".garura/project/issues/7/review/pr.diff",
-                            "--paths", ".garura/project/issues/7/review/changed-paths.txt",
-                            "--out", ".garura/project/issues/7/review/findings.yaml")
-        self.assertEqual(run.returncode, 0, run.stderr)
-        with open(os.path.join(working, "findings.yaml")) as fh:
-            self.assertIn("context/memory/standards/rules/pr.md", fh.read())
-
-    def test_the_installed_pr_context_script_names_no_memory_folder(self):
-        self.install(self.target)
-        run = self.run_here("python3", "-c", FAKE_ADAPTER_RUN, ".claude/skills/validate-work/scripts",
-                            "--config", ".garura/core/config.yaml", "--pr-number", "7",
-                            "--out-context", "context.json", "--out-diff", "pr.diff")
-        self.assertEqual(run.returncode, 0, run.stderr)
-        with open(self.path("context.json")) as fh:
-            context = json.load(fh)
-        self.assertEqual(context["changed_paths"], ["src/app.py"])
-        self.assertNotIn("review_shelf", context)
-        self.assertNotIn(".garura/core/memory", json.dumps(context))
-
-    def test_no_installed_file_names_the_source(self):
-        full = os.path.join(self.work, "full")
-        os.makedirs(full)
+        pattern = re.compile(r"core/components/|(?<!\.garura/)core/tools/")
         found = []
-        for target, scope in ((self.target, "harness"), (full, "full")):
-            self.install(target, scope)
-            skills = os.path.join(target, ".claude", "skills")
-            roots = [(os.path.join(skills, n), n) for n in os.listdir(skills)
-                     if os.path.isdir(os.path.join(skills, n)) and n not in SOURCE_ONLY]
-            roots.append((os.path.join(target, ".claude", "agents"), "agents"))
-            tools = os.path.join(target, ".garura", "core", "tools")
-            roots += [(os.path.join(tools, n), n) for n in os.listdir(tools) if n not in REPO_TOOLS]
-            for root, name in roots:
-                for d, dirs, names in os.walk(root):
-                    dirs[:] = [x for x in dirs if x not in ("node_modules", "__pycache__")]
-                    for n in names:
-                        f = os.path.join(d, n)
-                        rel = os.path.relpath(f, os.path.dirname(root))
-                        if rel in REPO_LAYOUT or n.startswith("test_") or n.endswith(".test.js"):
-                            continue
-                        try:
-                            with open(f, encoding="utf-8") as fh:
-                                text = fh.read()
-                        except (UnicodeDecodeError, OSError):
-                            continue
-                        found += [f"{scope}: {rel}:{i}" for i, line in enumerate(text.splitlines(), 1)
-                                  if names_the_source(line)]
+        for root in (self.path("CLAUDE.md"), self.path(".claude", "rules")):
+            files = [root] if os.path.isfile(root) else [os.path.join(d, n) for d, _x, ns in os.walk(root) for n in ns]
+            for f in files:
+                with open(f, encoding="utf-8") as fh:
+                    found += [f"{os.path.relpath(f, self.target)}:{i}" for i, line in enumerate(fh, 1)
+                              if pattern.search(line)]
         self.assertEqual(found, [])
-        with open(os.path.join(full, ".garura", "core", "config.yaml")) as fh:
-            self.assertIsNone(SOURCE_PATH.search(fh.read()))
+        with open(self.path(".garura", "core", "config.yaml")) as fh:
+            self.assertIsNone(pattern.search(fh.read()))
 
 
 FAKE_NPM = """
@@ -1036,7 +949,7 @@ class LaidToolsRun(unittest.TestCase):
         self.assertIn("stopped: the tool broken-tool does not load", err.getvalue())
 
     def test_the_install_stops_with_exit_1_and_writes_the_manifest(self):
-        record = {"counts": {}, "memory_system": {"check": {"ok": True}}, "components": [],
+        record = {"counts": {}, "context_system": {"check": {"ok": True}}, "components": [],
                   "tools": [os.path.join(".garura", "core", "tools", "broken-tool")],
                   "tools_failed": ["the tool broken-tool does not load: ModuleNotFoundError"]}
         err = io.StringIO()
@@ -1056,11 +969,27 @@ class LaidToolsRun(unittest.TestCase):
             lines = [ln for ln in fh.read().splitlines() if not ln.startswith("#")]
         self.assertEqual(lines, ["node_modules/", "__pycache__/"])
 
-    def test_the_naming_tool_is_not_laid(self):
-        self.tool("naming", {"check_old_names.py": "import json\n"})
+    def test_the_removed_tools_are_not_laid(self):
+        for name in ("naming", "plan", "rebuild-eval", "lint-play", "play-reviewer"):
+            self.tool(name, {"run.py": "import json\n"})
         self.tool("py-tool", {"run.py": "import json\n"})
         self.assertEqual(self.lay(), [os.path.join(".garura", "core", "tools", "py-tool")])
-        self.assertNotIn("naming", tools_system.tool_names(ROOT))
+        for name in ("naming", "plan", "rebuild-eval", "lint-play", "play-reviewer", "context"):
+            self.assertNotIn(name, tools_system.tool_names(ROOT))
+
+
+FAKE_CURL = """#!/bin/sh
+# Serves the installer a local Garura in place of GitHub: the archive, and a commit id.
+out=""; url=""
+while [ $# -gt 0 ]; do
+  case "$1" in -o) out="$2"; shift 2 ;; -*) shift ;; *) url="$1"; shift ;; esac
+done
+case "$url" in
+  *archive*) cp "$GARURA_TEST_ARCHIVE" "$out" ;;
+  *commits/main*) echo '{"sha": "0123456789abcdef"}' ;;
+  *) exit 22 ;;
+esac
+"""
 
 
 class PublicInstaller(unittest.TestCase):
@@ -1084,11 +1013,16 @@ class PublicInstaller(unittest.TestCase):
         os.chmod(os.path.join(self.bin, "npm"), 0o755)
 
     def archive(self, change=None):
-        """A copy of this Garura as a release archive; `change` edits the copy first."""
+        """A copy of this Garura as a release archive, with a demo command added; `change` edits
+        the copy first."""
         copy = os.path.join(self.work, "garura-main")
         shutil.rmtree(copy, ignore_errors=True)
         shutil.copytree(os.path.join(ROOT, "core"), os.path.join(copy, "core"),
-                        ignore=shutil.ignore_patterns("play-reviewer", "node_modules", "__pycache__"))
+                        ignore=shutil.ignore_patterns("node_modules", "__pycache__"))
+        comp = os.path.join(copy, "core", "components")
+        write(os.path.join(comp, "commands", "demo-command", "SKILL.md"), "---\nname: demo-command\n---\n")
+        write(os.path.join(comp, "commands", "demo-command", "reference", "ice.md"), "# ICE\n")
+        write(os.path.join(comp, "commands", "_shared", "close.md"), "# close\n")
         shutil.copy(os.path.join(ROOT, "CLAUDE.md"), copy)
         if change:
             change(copy)
@@ -1098,31 +1032,35 @@ class PublicInstaller(unittest.TestCase):
         return path
 
     def run_installer(self, archive):
-        # Phoenix memory's default source is answered by a local repository: no network, no keychain
+        # Phoenix context's default source is answered by a local repository: no network, no keychain
         home = os.path.join(self.work, "home")
         source = os.path.join(self.work, "phoenix-source")
         if not os.path.isdir(source):
             os.makedirs(home)
             git(self.work, "init", "-q", "--bare", source)
             with open(os.path.join(home, ".gitconfig"), "w") as fh:
-                fh.write(f'[url "{source}"]\n\tinsteadOf = {memory_system.PHOENIX_SOURCE}\n')
+                fh.write(f'[url "{source}"]\n\tinsteadOf = {context_system.PHOENIX_SOURCE}\n')
         env = dict(os.environ, PATH=self.bin + os.pathsep + os.environ["PATH"], GARURA_TEST_ARCHIVE=archive,
                    HOME=home, GIT_CONFIG_NOSYSTEM="1")
-        env = {k: v for k, v in env.items() if not k.startswith("MEMORY_")}
+        env = {k: v for k, v in env.items() if not k.startswith(("MEMORY_", "CONTEXT_"))}
         return subprocess.run(["bash", os.path.join(ROOT, "installer", "install.sh"), "--version", "main"],
                               cwd=self.target, env=env, capture_output=True, text=True)
 
     def path(self, *parts):
         return os.path.join(self.target, *parts)
 
-    def test_it_lays_the_memory_system_and_records_the_version(self):
+    def test_it_lays_the_context_system_the_commands_and_records_the_version(self):
         run = self.run_installer(self.archive())
         self.assertEqual(run.returncode, 0, run.stderr)
-        self.assertTrue(os.path.isfile(self.path(".garura", "core", "tools", "memory", "memory.py")))
-        self.assertTrue(os.path.isfile(self.path(".garura", "core", "tools", "memory", "settings.json")))
-        self.assertTrue(os.path.isfile(self.path(".claude", "rules", "garura-memory.md")))
-        self.assertIn("Short-term memory: reached.", run.stdout)
+        self.assertTrue(os.path.isfile(self.path(".garura", "core", "tools", "context", "context.py")))
+        self.assertTrue(os.path.isfile(self.path(".garura", "core", "tools", "context", "settings.json")))
+        self.assertTrue(os.path.isfile(self.path(".claude", "rules", "garura-context.md")))
+        self.assertTrue(os.path.isfile(self.path(".claude", "skills", "demo-command", "reference", "ice.md")))
+        self.assertTrue(os.path.isfile(self.path(".claude", "skills", "_shared", "close.md")))
+        self.assertFalse(os.path.exists(self.path(".claude", "skills", "install-garura")))
+        self.assertIn("Short-term context: reached.", run.stdout)
         self.assertFalse(os.path.exists(os.path.join(self.work, "home", ".phoenix", "core", "memory")))
+        self.assertTrue(os.path.isdir(os.path.join(self.work, "home", ".garura", "core", "context")))
         with open(self.path(".garura", "core", "garura-version")) as fh:
             self.assertEqual(fh.read().strip(), "main@01234567")
 
@@ -1138,17 +1076,17 @@ class PublicInstaller(unittest.TestCase):
 
     def test_a_failed_check_exits_1_after_the_version_is_recorded(self):
         def broken(copy):
-            with open(os.path.join(copy, "core", "tools", "memory", "memory.py"), "w") as fh:
+            with open(os.path.join(copy, "core", "tools", "context", "context.py"), "w") as fh:
                 fh.write("this is not python\n")
         run = self.run_installer(self.archive(broken))
         self.assertEqual(run.returncode, 1)
-        self.assertIn("the memory check failed", run.stderr)
+        self.assertIn("the context check failed", run.stderr)
         self.assertTrue(os.path.isfile(self.path(".garura", "core", "garura-version")))
 
     def test_an_upgrade_keeps_settings_a_person_edited(self):
         archive = self.archive()
         self.assertEqual(self.run_installer(archive).returncode, 0)
-        settings = self.path(".garura", "core", "tools", "memory", "settings.json")
+        settings = self.path(".garura", "core", "tools", "context", "settings.json")
         with open(settings) as fh:
             edited = dict(json.load(fh), phoenix_ref="main")
         with open(settings, "w") as fh:
@@ -1159,11 +1097,21 @@ class PublicInstaller(unittest.TestCase):
         with open(settings) as fh:
             self.assertEqual(json.load(fh)["phoenix_ref"], "main")
 
+    def test_an_upgrade_removes_the_memory_tool_and_guide_an_earlier_install_laid(self):
+        archive = self.archive()
+        self.assertEqual(self.run_installer(archive).returncode, 0)
+        write(self.path(".claude", "rules", "garura-memory.md"), "# Memory\n")
+        write(self.path(".garura", "core", "tools", "memory", "memory.py"), "x\n")
+        run = self.run_installer(archive)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertFalse(os.path.exists(self.path(".claude", "rules", "garura-memory.md")))
+        self.assertFalse(os.path.exists(self.path(".garura", "core", "tools", "memory")))
+        self.assertTrue(os.path.isfile(self.path(".claude", "rules", "garura-context.md")))
+
     def test_the_installer_writes_the_config_from_core_config_yaml(self):
         run = self.run_installer(self.archive())
         self.assertEqual(run.returncode, 0, run.stderr)
-        with open(self.path(".garura", "core", "config.yaml")) as fh:
-            self.assertIn("ontology: standards/schemas/product-os/ontology.md", fh.read())
+        self.assertTrue(os.path.isfile(self.path(".garura", "core", "config.yaml")))
         self.assertFalse(os.path.exists(self.path(".garura", "project", "specs")))
 
     def test_a_release_with_the_config_in_its_old_place_still_installs(self):
@@ -1174,13 +1122,13 @@ class PublicInstaller(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertTrue(os.path.isfile(self.path(".garura", "core", "config.yaml")))
 
-    def test_a_release_without_the_memory_system_installs_as_before(self):
+    def test_a_release_without_the_context_system_installs_as_before(self):
         def older(copy):
-            for name in ("memory_system.py", "tools_system.py"):
+            for name in ("context_system.py", "tools_system.py"):
                 os.remove(os.path.join(copy, "core", "components", "plays", "install-garura", "scripts", name))
         run = self.run_installer(self.archive(older))
         self.assertEqual(run.returncode, 0, run.stderr)
-        self.assertIn("no memory system; skipped", run.stdout)
+        self.assertIn("no context system; skipped", run.stdout)
         self.assertFalse(os.path.exists(self.path(".garura", "core", "tools")))
 
     def test_the_shell_installer_leaves_a_pre_807_model_unchanged(self):

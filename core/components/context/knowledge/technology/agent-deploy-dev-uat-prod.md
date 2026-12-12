@@ -15,11 +15,10 @@ provenance: "seeded (#434 — agentic seed)"
 ## Topic
 How an agent moves from build to users. The environment path is the familiar dev → uat →
 prod, but the **promotion gate is different**: because an agent is non-deterministic, you
-gate on an **eval suite**, not just pass/fail tests. This is the operational (`/design-env`) lens
-for an agentic slice.
+gate on an **eval suite**, not just pass/fail tests. This is the operational lens for an agentic feature, set by `design-tech`.
 
 ## Conditions
-Any `is_agent: true` slice on Bedrock or Vertex (see `technology/agent-platform-bedrock-gcp`).
+Any `is_agent: true` feature on Bedrock or Vertex (see `technology/agent-platform-bedrock-gcp`).
 
 ## Recommendation
 - **Three environments.**

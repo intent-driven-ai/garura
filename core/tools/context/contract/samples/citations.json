@@ -22,7 +22,7 @@
             "asked": "Who are the shop's users, and where do they use it?",
             "found": "The public, on web and mobile.",
             "source": {
-              "tier": "garura",
+              "tier": "project",
               "path": "product/product-os/profile.yaml",
               "start": 6,
               "end": 8,
@@ -40,7 +40,7 @@
             "asked": "What security level and compliance does the profile set?",
             "found": "Security high; PCI-DSS and GDPR are in force.",
             "source": {
-              "tier": "garura",
+              "tier": "project",
               "path": "product/product-os/profile.yaml",
               "start": 11,
               "end": 14,

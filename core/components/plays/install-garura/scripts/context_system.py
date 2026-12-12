@@ -1,31 +1,35 @@
 #!/usr/bin/env python3
 """
-memory_system.py — lay Garura's memory system into a project, and check it (ADR 035 §8,
-ADR 038, ADR 039).
+context_system.py — lay Garura's context system into a project, and check it (ADR 035 §8,
+ADR 038, ADR 039, ADR 076).
 
 Both install paths call this: the install-garura play (install.py) and the public installer
 (installer/install.sh). It lays:
 
-  .garura/core/tools/memory/  the memory tool, copied from core/tools/memory without its
+  .garura/core/tools/context/ the context tool, copied from core/tools/context without its
                               tests and samples, with settings.json beside it
-  .garura/project/issues/   short-term memory: one folder per issue
-  the memory guide, where the host tool loads it for every agent:
-    claude  .claude/rules/garura-memory.md — a rules file with no paths field loads at
+  .garura/core/context/       the project's own context folder (the tool's project tier)
+  .garura/project/issues/   short-term context: one folder per issue
+  the context guide, where the host tool loads it for every agent:
+    claude  .claude/rules/garura-context.md — a rules file with no paths field loads at
             launch, for every session and every custom sub-agent
     codex   one marked block in AGENTS.md — Codex reads AGENTS.md at the start of every
             session; a project's own AGENTS.md keeps its text, and gains only the block
 
-The install brings no memory. Phoenix memory has one place per machine; the tool downloads
-it there from its source the first time a command needs it. A re-install replaces the tool
-and the guide, and keeps settings a person edited. A tool laid by an older install at
-.garura/tools/memory/ is removed, and its settings are written new: they point at the old places.
+The install brings no context. Phoenix context has one place per machine (still the folder
+named memory under ~/.phoenix/core, until a person promotes the rename, ADR 076); the tool
+downloads it there from its source the first time a command needs it. A re-install replaces the
+tool and the guide, and keeps settings a person edited. What an older install laid is removed
+when its manifest recorded it: the memory tool (.garura/core/tools/memory/, or the older
+.garura/tools/memory/) and the guide .claude/rules/garura-memory.md. The new settings are
+written new: the old ones name tiers and places that no longer exist.
 
-The check runs the tool's health command the way an agent runs it: with no MEMORY_* settings,
+The check runs the tool's health command the way an agent runs it: with no CONTEXT_* settings,
 so the tool reads the settings beside it. It fails when the tool cannot run, or when short-term
-or Garura memory cannot be reached. Phoenix memory not downloaded yet is reported, not failed;
-the check then asks Phoenix memory's source whether it answers, and notes it when it does not.
+or project context cannot be reached. Phoenix context not downloaded yet is reported, not failed;
+the check then asks Phoenix context's source whether it answers, and notes it when it does not.
 
-    python3 memory_system.py --target <project> --tool claude|codex [--source <garura checkout>]
+    python3 context_system.py --target <project> --tool claude|codex [--source <garura checkout>]
                              [--phoenix-place PATH] [--phoenix-source URL] [--check-only]
 
 Exit: 0 = laid and checked, 1 = the check failed, 2 = bad input. Standard library only.
@@ -39,24 +43,30 @@ import signal
 import subprocess
 import sys
 
-TOOL_DEST = os.path.join(".garura", "core", "tools", "memory")
+TOOL_DEST = os.path.join(".garura", "core", "tools", "context")
 OLD_TOOL_DEST = os.path.join(".garura", "tools", "memory")  # where installs before ADR 039 laid it
-TOOL_CALL = ".garura/core/tools/memory/memory.py"  # how the guide tells an agent to run the tool
+PREVIOUS_TOOL_DEST = os.path.join(".garura", "core", "tools", "memory")  # laid before ADR 076
+TOOL_CALL = ".garura/core/tools/context/context.py"  # how the guide tells an agent to run the tool
 SHORT_TERM = os.path.join(".garura", "project", "issues")
-GUIDE_CLAUDE = os.path.join(".claude", "rules", "garura-memory.md")
+PROJECT_CONTEXT = os.path.join(".garura", "core", "context")
+GUIDE_CLAUDE = os.path.join(".claude", "rules", "garura-context.md")
+PREVIOUS_GUIDE_CLAUDE = os.path.join(".claude", "rules", "garura-memory.md")  # laid before ADR 076
 AGENTS_MD = "AGENTS.md"
-BLOCK_START = ("<!-- garura-memory:start — written by the Garura install; "
+BLOCK_START = ("<!-- garura-context:start — written by the Garura install; "
                "a re-install replaces this block, uninstall removes it -->")
-BLOCK_END = "<!-- garura-memory:end -->"
-PHOENIX_PLACE = "~/.phoenix/core/memory"
+BLOCK_END = "<!-- garura-context:end -->"
+OLD_BLOCK_START = ("<!-- garura-memory:start — written by the Garura install; "
+                   "a re-install replaces this block, uninstall removes it -->")
+OLD_BLOCK_END = "<!-- garura-memory:end -->"
+PHOENIX_PLACE = "~/.phoenix/core/memory"  # keeps the old name until a person promotes the rename (ADR 076)
 PHOENIX_SOURCE = "https://github.com/intent-driven-ai/phoenix-memory.git"
 NEEDS_PYTHON = (3, 10)
-REACH_SECONDS = 30  # how long the check waits to learn whether Phoenix memory's source answers
+REACH_SECONDS = 30  # how long the check waits to learn whether Phoenix context's source answers
 
 
 def _bad(msg):
     """Bad input: say so and stop with exit 2, never the check's exit 1."""
-    print(f"memory_system.py: {msg}", file=sys.stderr)
+    print(f"context_system.py: {msg}", file=sys.stderr)
     raise SystemExit(2)
 
 
@@ -70,10 +80,10 @@ def _skip(folder, names):
 
 
 def settings_for(phoenix_place, phoenix_source):
-    """The tool's settings, relative to the settings file in .garura/core/tools/memory/. Garura
-    memory is read inside .garura/ — .garura/core/memory/, then the product model — by the
-    tool's own default (ADR 039)."""
-    return {"short-term": "../../../project/issues", "garura": "../../..", "phoenix": phoenix_place,
+    """The tool's settings, relative to the settings file in .garura/core/tools/context/. Project
+    context is read inside .garura/ — .garura/core/context/, then the product folder — by the
+    tool's own default (ADR 039, ADR 076)."""
+    return {"short-term": "../../../project/issues", "project": "../../..", "phoenix": phoenix_place,
             "phoenix_source": phoenix_source}
 
 
@@ -90,23 +100,49 @@ def put_block(path, text):
         fh.write((rest + "\n\n" if rest else "") + block)
 
 
-def strip_block(text):
+def strip_block(text, block_start=BLOCK_START, block_end=BLOCK_END):
     """The text without the guide's block."""
-    start = text.find(BLOCK_START)
-    end = text.find(BLOCK_END, start) if start >= 0 else -1
+    start = text.find(block_start)
+    end = text.find(block_end, start) if start >= 0 else -1
     if end < 0:
         return text
-    before, after = text[:start].rstrip("\n"), text[end + len(BLOCK_END):].lstrip("\n")
+    before, after = text[:start].rstrip("\n"), text[end + len(block_end):].lstrip("\n")
     kept = "\n\n".join(p for p in (before, after.rstrip("\n")) if p)
     return kept + "\n" if kept else ""
+
+
+def retire_previous_guide(target, info=print):
+    """Remove the guide an earlier install laid as .claude/rules/garura-memory.md, and its
+    marked block in AGENTS.md. Only a guide the previous install manifest recorded is removed:
+    a rules file a person wrote under that name is never touched."""
+    path = os.path.join(target, ".garura", "install-manifest.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            prior = (json.load(fh).get("record") or {}).get("memory_system") or {}
+    except (OSError, ValueError):
+        return
+    if prior.get("guide") == PREVIOUS_GUIDE_CLAUDE:
+        old = os.path.join(target, PREVIOUS_GUIDE_CLAUDE)
+        if os.path.isfile(old):
+            os.remove(old)
+            info(f"  removed the memory guide an older install laid at {PREVIOUS_GUIDE_CLAUDE}")
+    if prior.get("agents_md_block"):
+        agents = os.path.join(target, prior["agents_md_block"])
+        if os.path.isfile(agents):
+            with open(agents, encoding="utf-8") as fh:
+                text = fh.read()
+            old_start = OLD_BLOCK_START
+            if old_start in text:
+                with open(agents, "w", encoding="utf-8") as fh:
+                    fh.write(strip_block(text, old_start, OLD_BLOCK_END))
 
 
 def lay(source, target, tool, phoenix_place=PHOENIX_PLACE, phoenix_source=PHOENIX_SOURCE, info=print):
     """Lay the tool, its settings, the short-term folder and the guide. Returns the record the
     install manifest keeps, so uninstall can reverse it."""
-    src = os.path.join(source, "core", "tools", "memory")
-    if not os.path.isfile(os.path.join(src, "memory.py")):
-        _bad(f"{source} has no memory tool (core/tools/memory/memory.py)")
+    src = os.path.join(source, "core", "tools", "context")
+    if not os.path.isfile(os.path.join(src, "context.py")):
+        _bad(f"{source} has no context tool (core/tools/context/context.py)")
     dest = os.path.join(target, TOOL_DEST)
     settings_path = os.path.join(dest, "settings.json")
     kept = None
@@ -128,32 +164,35 @@ def lay(source, target, tool, phoenix_place=PHOENIX_PLACE, phoenix_source=PHOENI
     if os.path.isdir(dest):
         shutil.rmtree(dest)
     os.rename(new, dest)
-    # only once the new tool is in place: a tool an older install laid where it used to go
+    # only once the new tool is in place: what an older install laid where it used to go
     old = os.path.join(target, OLD_TOOL_DEST)
-    for leftover in (old, old + ".new"):
+    previous = os.path.join(target, PREVIOUS_TOOL_DEST)
+    for leftover in (old, old + ".new", previous, previous + ".new"):
         if os.path.isdir(leftover):
             shutil.rmtree(leftover)
             info(f"  removed the memory tool an older install laid at {os.path.relpath(leftover, target)}")
+    retire_previous_guide(target, info)
     old_parent = os.path.dirname(old)
     if os.path.isdir(old_parent) and not os.listdir(old_parent):
         os.rmdir(old_parent)
-    info(f"  memory tool: {TOOL_DEST} (settings {'kept' if kept is not None else 'written'})")
+    info(f"  context tool: {TOOL_DEST} (settings {'kept' if kept is not None else 'written'})")
     os.makedirs(os.path.join(target, SHORT_TERM), exist_ok=True)
+    os.makedirs(os.path.join(target, PROJECT_CONTEXT), exist_ok=True)
 
     with open(os.path.join(src, "GUIDE.md"), encoding="utf-8") as fh:
         guide = fh.read().replace("{tool}", TOOL_CALL)
-    record = {"tool": TOOL_DEST, "short_term": SHORT_TERM, "guide": None, "agents_md_block": None}
+    record = {"tool": TOOL_DEST, "short_term": SHORT_TERM, "project_context": PROJECT_CONTEXT, "guide": None, "agents_md_block": None}
     if tool == "claude":
         path = os.path.join(target, GUIDE_CLAUDE)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(guide)
         record["guide"] = GUIDE_CLAUDE
-        info(f"  memory guide: {GUIDE_CLAUDE}")
+        info(f"  context guide: {GUIDE_CLAUDE}")
     elif tool == "codex":
         put_block(os.path.join(target, AGENTS_MD), guide)
         record["agents_md_block"] = AGENTS_MD
-        info(f"  memory guide: a marked block in {AGENTS_MD}")
+        info(f"  context guide: a marked block in {AGENTS_MD}")
     else:
         _bad(f"unknown tool {tool!r}")
     return record
@@ -162,27 +201,27 @@ def lay(source, target, tool, phoenix_place=PHOENIX_PLACE, phoenix_source=PHOENI
 def check(target, info=print):
     """Run the installed tool the way an agent does and say what it reaches."""
     report = {"ok": True, "python": None, "tiers": {}, "messages": []}
-    env = {k: v for k, v in os.environ.items() if not k.startswith("MEMORY_")}
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("MEMORY_", "CONTEXT_"))}
     if not _python_ok(report, env):
         return _say(report, info)
     run = subprocess.run(["python3", TOOL_CALL, "health"], capture_output=True, text=True, env=env, cwd=target)
     try:
         answer = json.loads(run.stdout.splitlines()[0])
     except (IndexError, ValueError):
-        _fail(report, f"the memory tool did not run: {(run.stderr.strip().splitlines() or ['no answer'])[-1]}")
+        _fail(report, f"the context tool did not run: {(run.stderr.strip().splitlines() or ['no answer'])[-1]}")
         return _say(report, info)
     try:
         if not answer.get("ok"):
             err = answer.get("error") or {}
-            _fail(report, f"the memory tool answered {err.get('code', 'not ok')}: "
+            _fail(report, f"the context tool answered {err.get('code', 'not ok')}: "
                           f"{err.get('message', run.stdout.strip())}")
             return _say(report, info)
         tiers = answer.get("tiers", [])
         report["tiers"] = {t["tier"]: t["reachable"] for t in tiers}
     except (AttributeError, KeyError, TypeError):
-        _fail(report, f"the memory tool gave an answer the check cannot read: {run.stdout.strip()[:200]}")
+        _fail(report, f"the context tool gave an answer the check cannot read: {run.stdout.strip()[:200]}")
         return _say(report, info)
-    for tier, name in (("short-term", "Short-term memory"), ("garura", "Garura memory")):
+    for tier, name in (("short-term", "Short-term context"), ("project", "Project context")):
         if report["tiers"].get(tier):
             report["messages"].append(f"{name}: reached.")
         else:
@@ -203,7 +242,7 @@ def _python_ok(report, env):
         ver = subprocess.run(["python3", "-c", "import sys; print('%d.%d' % sys.version_info[:2])"],
                              capture_output=True, text=True, env=env)
     except OSError as exc:
-        _fail(report, f"the memory tool needs python3, and it cannot be run here: {exc}.")
+        _fail(report, f"the context tool needs python3, and it cannot be run here: {exc}.")
         return False
     report["python"] = ver.stdout.strip()
     try:
@@ -211,29 +250,29 @@ def _python_ok(report, env):
     except ValueError:
         found = (0, 0)
     if found < NEEDS_PYTHON:
-        _fail(report, f"the memory tool needs Python {'.'.join(map(str, NEEDS_PYTHON))} or newer; "
+        _fail(report, f"the context tool needs Python {'.'.join(map(str, NEEDS_PYTHON))} or newer; "
                       f"python3 here is {report['python']}.")
         return False
     return True
 
 
 def _phoenix_lines(target, phoenix, env):
-    """What the check says about Phoenix memory. Never a failure: the tool downloads it the
+    """What the check says about Phoenix context. Never a failure: the tool downloads it the
     first time it is needed. When it is not here yet, the check asks its source whether it
     answers, so a machine that cannot reach it hears so now, not at an agent's first lookup."""
     with open(os.path.join(target, TOOL_DEST, "settings.json"), encoding="utf-8") as fh:
         settings = json.load(fh)
     place = settings.get("phoenix") or "(no setting)"
     if phoenix.get("reachable"):
-        return [f"Phoenix memory: on this machine, at version {phoenix['version']}."]
+        return [f"Phoenix context: on this machine, at version {phoenix['version']}."]
     if os.path.exists(os.path.join(target, TOOL_DEST, os.path.expanduser(place))):
-        return [f"NOTE: Phoenix memory's place, {place}, holds something the tool cannot read. "
-                "Move it away, and the tool downloads Phoenix memory again."]
-    lines = [f"Phoenix memory: not on this machine yet. The tool downloads it to {place} the first "
+        return [f"NOTE: Phoenix context's place, {place}, holds something the tool cannot read. "
+                "Move it away, and the tool downloads Phoenix context again."]
+    lines = [f"Phoenix context: not on this machine yet. The tool downloads it to {place} the first "
              "time it is needed."]
     source = settings.get("phoenix_source")
     if not source:
-        return lines + ["NOTE: the tool's settings name no source for Phoenix memory (phoenix_source), "
+        return lines + ["NOTE: the tool's settings name no source for Phoenix context (phoenix_source), "
                         "so it cannot download it."]
     try:
         code, err = _run_limited(["git", "ls-remote", "--exit-code", "--", source, "HEAD"], REACH_SECONDS,
@@ -245,8 +284,8 @@ def _phoenix_lines(target, phoenix, env):
     except OSError as exc:
         why = str(exc)
     if why:
-        lines.append(f"NOTE: Phoenix memory's source, {source}, does not answer from here now ({why}). "
-                     "The first memory command that needs Phoenix memory fails until it does.")
+        lines.append(f"NOTE: Phoenix context's source, {source}, does not answer from here now ({why}). "
+                     "The first context command that needs Phoenix context fails until it does.")
     return lines
 
 
@@ -274,7 +313,7 @@ def _say(report, info):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Lay Garura's memory system into a project, and check it.")
+    ap = argparse.ArgumentParser(description="Lay Garura's context system into a project, and check it.")
     ap.add_argument("--target", required=True)
     ap.add_argument("--tool", default="claude", choices=["claude", "codex"])
     ap.add_argument("--source", default=os.path.abspath(os.path.join(os.path.dirname(__file__),
@@ -285,13 +324,13 @@ def main(argv=None):
     args = ap.parse_args(argv)
     target = os.path.abspath(args.target)
     if not os.path.isdir(target):
-        print(f"memory_system.py: target is not a folder: {target}", file=sys.stderr)
+        print(f"context_system.py: target is not a folder: {target}", file=sys.stderr)
         return 2
     if not args.check_only:
         lay(os.path.abspath(args.source), target, args.tool, args.phoenix_place, args.phoenix_source)
     report = check(target)
     if not report["ok"]:
-        print("memory_system.py: the memory check failed (see above).", file=sys.stderr)
+        print("context_system.py: the context check failed (see above).", file=sys.stderr)
     return 0 if report["ok"] else 1
 
 

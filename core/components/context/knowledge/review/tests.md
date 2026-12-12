@@ -3,7 +3,7 @@ id: review/tests
 title: "Reviewing tests"
 conditions:
   recognises: "the PR changes automated tests"
-  signals: ["**/{test,tests,__tests__,spec,e2e,integration,cypress,playwright}/**", "**/*.{test,spec}.*", "core/components/plays/validate-slice/scripts/runners/**"]
+  signals: ["**/{test,tests,__tests__,spec,e2e,integration,cypress,playwright}/**", "**/*.{test,spec}.*"]
 provenance: "seeded:#443"
 ---
 
@@ -14,8 +14,9 @@ How to review automated tests — both the quality of the test code and whether 
 actually passes.
 
 ## Recognise
-The diff changes test files or test runners. In garura this includes the validate play's
-runners and any `tests/` tree in a target repo.
+The diff changes test files or test runners: the `test_*.py` scripts beside commands, skills and
+tools in garura, and any `tests/` tree in a target repo. How a good test is written is in
+`standards/rules/test-first.md`.
 
 ## Treatment
 - **Reviewer:** the tool.

@@ -6,12 +6,12 @@ const path = require('path');
 const discover = require('./lib/discover');
 const structural = require('./lib/rules/structural');
 const semantic = require('./lib/rules/semantic');
-const crossReference = require('./lib/rules/cross-reference');
 const naming = require('./lib/rules/naming');
 const askingAPerson = require('./lib/rules/asking-a-person');
-const sharedScripts = require('./lib/rules/shared-scripts');
 const installedPaths = require('./lib/rules/installed-paths');
-const memoryReading = require('./lib/rules/memory-reading');
+const contextReading = require('./lib/rules/context-reading');
+const command = require('./lib/rules/command');
+const adapted = require('./lib/rules/adapted');
 const reporter = require('./lib/reporter');
 
 function parseArgs(argv) {
@@ -59,9 +59,9 @@ async function main() {
     process.exit(2);
   }
 
-  // Step 1: Discover all components. The source layout is a components folder
-  // (plays/, loops/, skills/, agents/); the installed layout is .claude or .agents
-  // (skills/<name>/SKILL.md for plays, loops and skills, and agents/*.md).
+  // Step 1: Discover all parts. The source layout is a components folder (commands/, skills/,
+  // agents/, and plays/ for the two admin tools); the installed layout is .claude or .agents
+  // (skills/<name>/SKILL.md for commands and skills, and agents/*.md).
   const components = discover(targetDir, args.layout);
   const notes = [];
   const namingFile = naming.standardFile(targetDir, { layout: args.layout, naming: args.naming });
@@ -71,17 +71,21 @@ async function main() {
     notes.push(`naming rules skipped: no naming standard at ${namingFile}`);
   }
 
+  if (!askingAPerson.ruleFileIn(targetDir)) {
+    notes.push(`asking-a-person rule skipped: no skills/${askingAPerson.RULE_FILE} to point to`);
+  }
+
   // Steps 2-4: Run rule sets, collect violations
   let violations = [];
 
   violations = violations.concat(structural.check(components));
   violations = violations.concat(semantic.check(components));
-  violations = violations.concat(crossReference.check(components));
+  violations = violations.concat(command.check(components));
   violations = violations.concat(naming.check(components, targetDir, { layout: args.layout, naming: args.naming }));
-  violations = violations.concat(askingAPerson.check(components));
-  violations = violations.concat(sharedScripts.check(targetDir));
+  violations = violations.concat(askingAPerson.check(components, targetDir));
   violations = violations.concat(installedPaths.check(targetDir, args.layout));
-  violations = violations.concat(memoryReading.check(components));
+  violations = violations.concat(contextReading.check(components));
+  violations = violations.concat(adapted.check(targetDir));
 
   // Step 5: Build summary
   const summary = {

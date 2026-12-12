@@ -1,37 +1,41 @@
 # Standards
 
-Rules, YAML schemas, and output templates that define "how we do things" and "what outputs must look like."
-
-Agents and skills query this category when they need to know: **"What are the rules, what is the shape, what is the output template?"**
+Rules, YAML schemas and output templates that say how work is done and what its outputs look like.
+Agents and skills read them through the context tool when they need to know: **"What are the
+rules, what is the shape, what is the output template?"**
 
 ## Contents
 
 | Path | Purpose | See |
 |------|---------|-----|
-| `rules/` | Canonical per-domain rule files. Rules for naming, asking a person, play building, plans and loops, plus operational rules for commits, git, pr and the resolution protocol. Skills load these to enforce rules on their outputs. | `rules/_index.md` |
-| `schemas/` | YAML schemas that drive artifact shape. Every skill that writes a YAML artifact conforms to a schema here; every validator uses the schema as source of truth. Currently: intent, pr-findings, and the product model (`product-os/`). | `schemas/_index.md` |
-| `templates/` | Output-shape templates for user-visible artifacts — GitHub issues, approval prompts, checkpoint files, evidence files, knowledge files. Replaces the former `memory/formats/` directory. | `templates/_index.md` |
+| `rules/` | One file per rule: naming, asking a person, decision traces, who sees what, the feature page, engineering practice (test first, increments, task sizing, the quality floor), and the operational rules for commits, git, pull requests and self-review. | `rules/_index.md` |
+| `schemas/` | YAML schemas that fix the shape of a machine-read file: the PR findings, and the step libraries of the hidden eval. | `schemas/_index.md` |
+| `templates/` | Output shapes for files people read: ADRs, GitHub issues, commit messages, pull request bodies, the hidden eval file. | `templates/_index.md` |
 
 ## Layout principle
 
-- **rules/** = "how must this artifact / surface be structured and enforced"
-- **schemas/** = "what is the canonical YAML shape" (machine-readable contract)
-- **templates/** = "what does the final output look like" (human-readable shape)
+- **rules/** = how a file or a piece of work must be done, and what is checked
+- **schemas/** = the YAML shape a machine reads (a contract)
+- **templates/** = what the finished output looks like to a person
 
-A single concept can show up in all three categories: a play has a schema (`schemas/intent.yaml`), rules about how it must be built (`rules/pipeline-position.md`, `rules/evidence-recording.md`), and templates for what it shows a person (`templates/approval-prompt.md`). A GitHub issue has no schema, no rule file yet, and one template (`templates/github-issue.md`). A commit has no schema, a rule file (`rules/commits.md`), and no dedicated template — the git commit subject line IS the output surface.
+One idea can appear in all three. The hidden eval has rules (`rules/eval-format.md`), a schema for
+its steps (`schemas/eval/steps-command-line.yaml`) and a template (`templates/eval-feature.feature.md`).
+A commit has a rule file (`rules/commits.md`) and a template (`templates/commit-message.md`), and no
+schema.
 
-## When to Add Here
+## When to add here
 
-A file belongs under `standards/` if:
-- It defines rules that agents must follow (goes in `rules/`)
-- It defines the YAML shape of an artifact (goes in `schemas/`)
-- It defines the user-visible shape of an output (goes in `templates/`)
-- It would be customized by an adopter to match their team conventions
+A file belongs under `standards/` when:
+
+- it states rules that agents must follow (`rules/`);
+- it fixes the YAML shape of a file a machine reads (`schemas/`);
+- it fixes the shape of an output a person reads (`templates/`);
+- an adopting team would change it to match its own conventions.
+
+The command standard itself (`docs/standards/command-standard.md`) says how a command is built; it
+is a Garura design document, not context, and is not installed.
 
 ## Related
 
-- `knowledge/` — factual claims, domain models, research (what's true, not what's allowed)
-- `workflows/` — play-level recipe orchestration
-
-> **Note:** The `agent-contract.md` JSON schema previously in this directory is now **ADR 016** (`docs/adr/016-agent-json-contract.md`) — it is foundational architecture, not organizational standards.
-> Brief presentation rules previously in `brief-principles.md` are now `docs/design/briefs.md`. Brief HTML/CSS/JS templates live with the `doc-builder` agent at `core/components/agents/doc-builder/templates/`.
+- `knowledge/` — what is true and what has worked (learnings and practice), not what is allowed.
+- `tools/` — how each code host's commands map to the platform adapter's verbs.

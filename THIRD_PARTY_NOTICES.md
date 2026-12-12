@@ -1,0 +1,65 @@
+# Third-Party Notices
+
+Garura is licensed under the GNU General Public License, version 3 (`LICENSE`). Some of its files
+are adapted from the third-party work below, which is under its own licence. Each adapted file
+starts with a line naming its source:
+
+`Adapted from addyosmani/agent-skills@57d90c8 <path> (MIT)`
+
+## addyosmani/agent-skills
+
+- **Source:** https://github.com/addyosmani/agent-skills
+- **Commit:** `57d90c8`
+- **Licence:** MIT (full text below)
+- **How it is used:** engineering practice (rules and checklists) is rewritten in Garura's words and
+  kept as context (ADR 077). Nothing is copied whole. A later commit of the source is adopted only
+  by a change that names it.
+
+### Files adapted from it
+
+| Garura file | Adapted from (path in addyosmani/agent-skills) |
+|-------------|-----------------------------------------------|
+| `core/components/context/knowledge/architecture/interface-contracts.md` | `skills/api-and-interface-design/SKILL.md` |
+| `core/components/context/knowledge/technology/source-grounding.md` | `skills/source-driven-development/SKILL.md` |
+| `core/components/context/standards/rules/quality-floor.md` | `skills/constraint-driven-development/SKILL.md`, `skills/constraint-driven-development/references/floor-guard.md` |
+| `core/components/context/standards/rules/test-first.md` | `skills/test-driven-development/SKILL.md` |
+| `core/components/context/standards/rules/increments.md` | `skills/incremental-implementation/SKILL.md` |
+| `core/components/context/standards/rules/task-sizing.md` | `skills/planning-and-task-breakdown/SKILL.md` |
+| `core/components/context/standards/rules/user-questions.md` (the "want versus should want" and explicit-yes sections only) | `skills/interview-me/SKILL.md` |
+| `core/components/context/knowledge/review/code-review.md` | `skills/code-review-and-quality/SKILL.md`, `agents/code-reviewer.md` |
+| `core/components/context/knowledge/review/simplification.md` | `skills/code-simplification/SKILL.md` |
+| `core/components/context/knowledge/review/doubt-review.md` | `skills/doubt-driven-development/SKILL.md` |
+| `core/components/context/knowledge/review/debugging.md` | `skills/debugging-and-error-recovery/SKILL.md`, `skills/test-driven-development/SKILL.md` |
+| `core/components/context/knowledge/review/security.md` | `skills/security-and-hardening/SKILL.md`, `references/security-checklist.md`, `agents/security-auditor.md` |
+| `core/components/context/knowledge/review/performance.md` | `skills/performance-optimization/SKILL.md`, `references/performance-checklist.md`, `agents/web-performance-auditor.md` |
+| `core/components/context/knowledge/review/accessibility.md` | `skills/accessibility-engineering/SKILL.md`, `references/accessibility-checklist.md`, `agents/accessibility-auditor.md` |
+| `core/components/context/knowledge/review/observability.md` | `skills/observability-and-instrumentation/SKILL.md`, `references/observability-checklist.md` |
+
+When a command, skill or agent is adapted from this work, its file carries the same line and is
+added to this table in the same commit.
+
+### Licence text
+
+```
+MIT License
+
+Copyright (c) 2025 Addy Osmani
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

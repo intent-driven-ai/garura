@@ -2,23 +2,24 @@
 """
 uninstall.py — remove Garura from a target project.
 
-The mechanical hand of the `uninstall-garura` play, and the exact reverse of
-`sud:install-garura`. It reads the target's `.garura/install-manifest.json` — which
-records every skill/agent/play/config/CLAUDE.md/memory path install placed — and
-removes precisely that set. It never guesses and never deletes a file it cannot
+The mechanical hand of the `uninstall-garura` admin tool, and the exact reverse of
+`install-garura`. It reads the target's `.garura/install-manifest.json` — which
+records every command/skill/agent/config/CLAUDE.md/context path install placed — and
+removes precisely that set. A manifest an older install wrote (it says "memory" where a
+new one says "context") is read too. It never guesses and never deletes a file it cannot
 prove the installer created.
 
     python3 uninstall.py --target <path> [--purge] [--dry-run] [--quiet]
 
   --target    the project directory to uninstall from (a path)
-  --purge     also remove the SHARED memory recorded in the manifest
+  --purge     also remove the SHARED context recorded in the manifest
   --dry-run   report what would be removed; change nothing
   --quiet     less output
 
 Two safety rules shape the default:
 
-1. **Shared memory is left alone.** install writes memory to a machine-global
-   path (default ~/.garura/core/memory), shared across every project on the
+1. **Shared context is left alone.** install writes context to a machine-global
+   path (default ~/.garura/core/context), shared across every project on the
    machine. Deleting it on one project's uninstall would yank it from the others.
    The default keeps it; `--purge` is the explicit opt-in to remove exactly the
    path the manifest recorded.
@@ -74,46 +75,56 @@ def prune_empty(path, dry):
     return False
 
 
-# The memory guide's block in AGENTS.md; the same markers as install-garura's memory_system.py.
-BLOCK_START = ("<!-- garura-memory:start — written by the Garura install; "
-               "a re-install replaces this block, uninstall removes it -->")
-BLOCK_END = "<!-- garura-memory:end -->"
+# The context guide's block in AGENTS.md; the same markers as install-garura's context_system.py,
+# and the markers an install before ADR 076 wrote.
+BLOCKS = (
+    ("<!-- garura-context:start — written by the Garura install; "
+     "a re-install replaces this block, uninstall removes it -->", "<!-- garura-context:end -->"),
+    ("<!-- garura-memory:start — written by the Garura install; "
+     "a re-install replaces this block, uninstall removes it -->", "<!-- garura-memory:end -->"),
+)
 
 
 def rm_block(path, removed, dry):
-    """Take the memory guide's block out of a file the person owns, keeping the rest. A file
+    """Take the context guide's block out of a file the person owns, keeping the rest. A file
     left with nothing in it is removed."""
     if not os.path.isfile(path):
         return False
     with open(path, encoding="utf-8") as fh:
         text = fh.read()
-    start = text.find(BLOCK_START)
-    end = text.find(BLOCK_END, start) if start >= 0 else -1
-    if end < 0:
+    found = False
+    for block_start, block_end in BLOCKS:
+        start = text.find(block_start)
+        end = text.find(block_end, start) if start >= 0 else -1
+        if end < 0:
+            continue
+        before, after = text[:start].rstrip("\n"), text[end + len(block_end):].strip("\n")
+        text = "\n\n".join(p for p in (before, after) if p)
+        found = True
+    if not found:
         return False
-    before, after = text[:start].rstrip("\n"), text[end + len(BLOCK_END):].strip("\n")
-    kept = "\n\n".join(p for p in (before, after) if p)
     if not dry:
-        if kept:
+        if text:
             with open(path, "w", encoding="utf-8") as fh:
-                fh.write(kept + "\n")
+                fh.write(text + "\n")
         else:
             os.remove(path)
-    removed.append(f"{path} (memory guide block)")
+    removed.append(f"{path} (context guide block)")
     return True
 
 
-def rm_memory_system(target, ms, removed, dry):
-    """The memory system (ADR 035 §8): the tool with its settings, and the guide. Short-term
-    memory's folder is the person's work: it is only pruned when empty."""
-    if ms.get("tool"):
-        rm_dir(os.path.join(target, ms["tool"]), removed, dry)
-        if os.path.isdir(os.path.join(target, ms["tool"] + ".new")):  # a re-install that stopped part way
-            rm_dir(os.path.join(target, ms["tool"] + ".new"), removed, dry)
-    if ms.get("guide"):
-        rm_file(os.path.join(target, ms["guide"]), removed, dry)
-    if ms.get("agents_md_block"):
-        rm_block(os.path.join(target, ms["agents_md_block"]), removed, dry)
+def rm_context_system(target, cs, removed, dry):
+    """The context system (ADR 035 §8, ADR 076): the tool with its settings, and the guide.
+    Short-term context's folder and the project's context folder are the person's work: they
+    are only pruned when empty."""
+    if cs.get("tool"):
+        rm_dir(os.path.join(target, cs["tool"]), removed, dry)
+        if os.path.isdir(os.path.join(target, cs["tool"] + ".new")):  # a re-install that stopped part way
+            rm_dir(os.path.join(target, cs["tool"] + ".new"), removed, dry)
+    if cs.get("guide"):
+        rm_file(os.path.join(target, cs["guide"]), removed, dry)
+    if cs.get("agents_md_block"):
+        rm_block(os.path.join(target, cs["agents_md_block"]), removed, dry)
 
 
 def uninstall(target, *, purge, quiet, dry):
@@ -148,7 +159,7 @@ def uninstall(target, *, purge, quiet, dry):
         if surface and surface.endswith(".new"):
             rm_file(os.path.join(target, surface), removed, dry)
         # machine-global host config (Codex model/sandbox profiles): purge-only,
-        # exact paths, same rule as shared memory
+        # exact paths, same rule as shared context
         for g in rec.get("global_files", []):
             if purge:
                 rm_file(g, removed, dry)
@@ -157,7 +168,7 @@ def uninstall(target, *, purge, quiet, dry):
                 info(quiet, f"  kept host config {g} (use --purge to remove)")
     else:
         # v1 manifest — legacy flat copier (skills/plays/agents under .claude)
-        for name in rec.get("skills", []) + rec.get("plays", []):
+        for name in rec.get("skills", []) + rec.get("plays", []) + rec.get("commands", []):
             rm_dir(os.path.join(claude, "skills", name), removed, dry)
         for name in rec.get("agents", []):
             rm_file(os.path.join(claude, "agents", name), removed, dry)
@@ -170,20 +181,22 @@ def uninstall(target, *, purge, quiet, dry):
     # status-marker ignore rule the installer wrote (ADR 021)
     if rec.get("status_gitignore"):
         rm_file(os.path.join(target, rec["status_gitignore"]), removed, dry)
-    rm_memory_system(target, rec.get("memory_system") or {}, removed, dry)
+    rm_context_system(target, rec.get("context_system") or rec.get("memory_system") or {}, removed, dry)
     # the other tools the installer laid in .garura/core/tools/ (#860)
     for rel in rec.get("tools", []):
         rm_dir(os.path.join(target, rel), removed, dry)
     # the tools' ignore file (node_modules/, __pycache__/) the installer wrote (#860)
     if rec.get("tools_gitignore"):
         rm_file(os.path.join(target, rec["tools_gitignore"]), removed, dry)
-    # shared memory: only on explicit purge, and only the exact recorded path
-    if rec.get("memory"):
+    # shared context: only on explicit purge, and only the exact recorded path (an install before
+    # ADR 076 recorded it as "memory")
+    shared = rec.get("context") or rec.get("memory")
+    if shared:
         if purge:  # the record keeps `~/…` (install's portable path); expand it here
-            rm_dir(os.path.expanduser(rec["memory"]), removed, dry)
-            info(quiet, f"  purged shared memory {rec['memory']}")
+            rm_dir(os.path.expanduser(shared), removed, dry)
+            info(quiet, f"  purged shared context {shared}")
         else:
-            info(quiet, f"  kept shared memory {rec['memory']} (use --purge to remove)")
+            info(quiet, f"  kept shared context {shared} (use --purge to remove)")
 
     # remove the manifest itself
     rm_file(man_path, removed, dry)
@@ -197,6 +210,7 @@ def uninstall(target, *, purge, quiet, dry):
         os.path.join(agents_dir, "skills"),
         agents_dir,
         os.path.join(target, ".garura", "core", "tools"),
+        os.path.join(target, ".garura", "core", "context"),
         os.path.join(target, ".garura", "core"),
         os.path.join(target, ".garura", "tools"),  # where installs before ADR 039 laid the tool
         os.path.join(target, ".garura", "project", "issues"),
@@ -213,7 +227,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Remove Garura from a target project.")
     ap.add_argument("--target", required=True, help="project directory to uninstall from")
     ap.add_argument("--purge", action="store_true",
-                    help="also remove the shared memory recorded in the manifest")
+                    help="also remove the shared context recorded in the manifest")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args(argv)

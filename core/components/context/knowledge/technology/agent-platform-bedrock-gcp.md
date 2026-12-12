@@ -19,7 +19,7 @@ or the retrieval plumbing — use a managed agent platform. The two we build on 
 Bedrock** and **GCP Vertex AI**.
 
 ## Conditions
-Any `is_agent: true` slice. Platform choice usually follows where the rest of the product
+Any `is_agent: true` feature. Platform choice usually follows where the rest of the product
 already runs (the modular monolith on GCP → Vertex is the path of least resistance; an
 AWS-centric product → Bedrock), or which models/features one offers that the task needs.
 

@@ -17,7 +17,7 @@ structure only when the task genuinely needs it. Most "multi-agent" systems shou
 one well-prompted agent with good tools.
 
 ## Conditions
-Any `is_agent: true` slice. The right pattern is set by task complexity, not ambition.
+Any `is_agent: true` feature. The right pattern is set by task complexity, not ambition.
 
 ## Recommendation
 Climb this ladder only as far as the task forces you:

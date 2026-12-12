@@ -4,7 +4,7 @@ KB narrative for agents and contributors. Describes how the `platform-adapter` s
 
 ## Overview
 
-When `platform=gitlab` in `.garura/core/config.yaml`, the adapter routes all verbs through the `glab` CLI. The adapter pre-flights `which glab` before any operation — if `glab` is not installed, the play halts with an install hint.
+When `platform=gitlab` in `.garura/core/config.yaml`, the adapter routes all verbs through the `glab` CLI. The adapter pre-flights `which glab` before any operation — if `glab` is not installed, the command stops with an install hint.
 
 GitLab calls pull requests "merge requests" (MRs). Verb names in the adapter are platform-neutral (`view-pr`, `diff-pr`, etc.) but the backing commands use `glab mr ...` terminology.
 

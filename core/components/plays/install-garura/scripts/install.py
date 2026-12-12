@@ -2,29 +2,31 @@
 """
 install.py — install Garura into a target project, for a chosen host tool.
 
-The mechanical hand of the `install-garura` play. The play decides and
+The mechanical hand of the `install-garura` admin tool. The tool decides and
 reports; this script does the deterministic file work.
 
 Model
 -----
 This installs THIS garura checkout into a **target** project — a directory the
-user names. It reads garura's `core/components/` (agents, skills, plays, memory)
+user names. It reads garura's `core/components/` (commands, skills, agents, context)
 and the source `core/config.yaml` + the project instructions, and lays them down so a
 host coding tool can discover them in the target.
 
-    python3 install.py --target <path> [--tool claude] [--scope full|harness]
+    python3 install.py --target <path> [--tool claude]
 
   --target        the project directory to install into (a path, created if absent)
   --tool          which host tool to target: claude (default). codex is deprecated (#863):
                   it stops at once with a plain message and changes nothing
-  --scope         which component set to install: full (default, every
-                  component except the meta harness plays and the harness-only
-                  skills) or harness (meta plays + harness-only skills + change
-                  chain + specify-capabilities + their workers only)
   --source        the garura checkout to install FROM (auto-derived if omitted)
-  --memory-dest   where shared memory goes (default ~/.garura/core/memory)
+  --context-dest  where shared context goes (default ~/.garura/core/context);
+                  --memory-dest is the same option under its old name
   --force-config  overwrite an existing target .garura/core/config.yaml
   --quiet         less output
+
+What it lays: the commands (`core/components/commands/<name>/`: SKILL.md, reference/,
+scripts/) and the skills into `.claude/skills/`, the agents into `.claude/agents/`.
+`core/components/plays/` holds only install-garura and uninstall-garura, which are admin
+tools: they are never installed into a target.
 
 Adapters
 --------
@@ -33,26 +35,25 @@ orchestrator selects one by `--tool` and delegates the host surface to it:
 
   - claude: resolves model tiers to Claude models, lays `.claude/skills` +
     `.claude/agents`, writes CLAUDE.md.
-  - codex: lays `.agents/skills` (skills, plays, AND agents — Codex has no agent
-    type), writes AGENTS.md, and writes model/sandbox/approval profiles into the
-    Codex home so the tier the user wanted is actually selectable.
+  - codex: stopped for now (#863).
 
-The orchestrator owns the tool-agnostic work: shared memory, garura's own
+The orchestrator owns the tool-agnostic work: shared context, garura's own
 `.garura/core/config.yaml`, the STM scaffold, and the install manifest.
 
-The orchestrator also lays the memory system (`memory_system.py`, shared with the public
-installer): the memory tool in `.garura/core/tools/memory/` with its settings, short-term
-memory's folder, and the memory guide where the host tool loads it for every agent. It then
-checks the tool runs and reaches the project's tiers. The install brings no memory.
+The orchestrator also lays the context system (`context_system.py`, shared with the public
+installer): the context tool in `.garura/core/tools/context/` with its settings, the project's
+context folder `.garura/core/context/`, short-term context's folder, and the context guide
+where the host tool loads it for every agent. It then checks the tool runs and reaches the
+project's tiers. The install brings no context.
 
-It also lays every other tool but the naming tool (`tools_system.py`, shared with the public
-installer) in `.garura/core/tools/<name>/`, because plays and skills run them after the
-install. It gets each tool's packages, runs each tool's smoke check, and writes
-`.garura/core/tools/.gitignore`.
+It also lays every other tool (`tools_system.py`, shared with the public installer) in
+`.garura/core/tools/<name>/`, because commands and skills run them after the install. Today
+that is lint-components. It gets each tool's packages, runs each tool's smoke check, and
+writes `.garura/core/tools/.gitignore`.
 
 The install never changes a product model the project already has (#813).
 
-Exit: 0 = installed, 1 = installed but the memory check failed or a tool does not load
+Exit: 0 = installed, 1 = installed but the context check failed or a tool does not load
 (the message names the tool), 2 = bad input / prerequisite missing.
 Idempotent: re-running re-lays garura in place; it never duplicates.
 """
@@ -65,7 +66,7 @@ import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import memory_system  # noqa: E402
+import context_system  # noqa: E402
 import tools_system  # noqa: E402
 from adapters import common, get_adapter, known  # noqa: E402
 
@@ -135,10 +136,8 @@ def derive_source_root(explicit):
 
 # where each host tool installs components, for garura's own config.yaml pointers
 _COMPONENT_PATHS = {
-    "claude": {"skills": "./.claude/skills/", "plays": "./.claude/skills/",
-               "loops": "./.claude/skills/", "agents": "./.claude/agents/"},
-    "codex": {"skills": "./.agents/skills/", "plays": "./.agents/skills/",
-              "loops": "./.agents/skills/", "agents": "./.agents/skills/"},
+    "claude": {"skills": "./.claude/skills/", "commands": "./.claude/skills/", "agents": "./.claude/agents/"},
+    "codex": {"skills": "./.agents/skills/", "commands": "./.agents/skills/", "agents": "./.agents/skills/"},
 }
 
 
@@ -164,8 +163,10 @@ def transform_config(content, project_name, tool):
         line = re.sub(r"^(\s*name:\s*).+$", r"\1" + project_name, line)
         line = re.sub(r"^(\s*type:\s*).+$", r"\1Project", line)
         line = re.sub(r"^(\s*skills:\s*).+$", r"\1" + cp["skills"], line)
-        line = re.sub(r"^(\s*plays:\s*).+$", r"\1" + cp["plays"], line)
-        line = re.sub(r"^(\s*loops:\s*).+$", r"\1" + cp["loops"], line)
+        line = re.sub(r"^(\s*commands:\s*).+$", r"\1" + cp["commands"], line)
+        # a config written before the rewrite still names plays and loops: point those at the
+        # install place too, so no installed config names a path in the source
+        line = re.sub(r"^(\s*(?:plays|loops):\s*)\./core/components/.+$", r"\1" + cp["commands"], line)
         line = re.sub(r"^(\s*agents:\s*).+$", r"\1" + cp["agents"], line)
         out_lines.append(line)
     text = "\n".join(out_lines)
@@ -178,7 +179,7 @@ def transform_config(content, project_name, tool):
 # covering every status location under it (issue, realize, shaping, product _status).
 STATUS_GITIGNORE = (
     "# Status / resume markers — machine-local, never committed (ADR 021).\n"
-    "# Plays write these to resume; they sit locally and are never shared via git.\n"
+    "# Commands write these to resume; they sit locally and are never shared via git.\n"
     "# The durable record is the evidence system (_evidence/), never these.\n"
     "**/status/\n"
     "**/_status/\n"
@@ -196,135 +197,11 @@ def portable(path):
     return path
 
 
-# --- install scopes -----------------------------------------------------------
-
-# A scope names WHICH components a target receives; everything else about the
-# install (shared memory, config, STM scaffold, manifest) is unchanged. `full`
-# is the default and installs every component EXCEPT the meta harness plays and the
-# harness-only skills — a product project's ADLC has no use for garura's own build tooling. `harness`
-# is for garura-style harness repos that must carry only the meta plays, the
-# change chain, and the workers those plays dispatch — nothing product-facing.
-# Membership is explicit and deterministic: when a kept play gains a new
-# worker skill or agent, add it here in the same change.
-
-# The meta harness plays are garura's own build tooling — they compile and deploy
-# garura itself. A product project's ADLC has no use for them, so no target ever
-# receives them under `full`. (`harness` is an explicit allow-list and names the
-# two it does want.)
-META_PLAYS = {"build-play", "fix-play", "build-loop", "fix-loop",
-              "install-garura", "uninstall-garura", "specify-ontology"}
-# Harness-only skills are the workers of the meta plays (specify-ontology runs
-# author-product-ontology, #777). Plays run them; no person does (#778). Never installed under `full`.
-META_SKILLS = {"author-product-ontology"}
-
-SCOPES = {
-    "full": None,  # marker only — resolved at run time by resolve_scope()
-    "harness": {
-        "plays": {
-            "build-play", "fix-play",
-            # loops are built and changed the same way as plays (#613)
-            "build-loop", "fix-loop",
-            "start-work", "commit-work", "review-work",
-            "validate-work", "merge-work",
-            # list-issues is harness-class: it reads the HOST REPO's issue tracker, so it
-            # works in a harness repo exactly as it does in a product one. Its only
-            # workers are platform-adapter + project-orchestrator, both already kept.
-            "list-issues",
-            # design-adr manages a repo's decision records — a harness repo's own ADRs too (#632).
-            # Its workers: adr-keeper + author-decision, and the change chain already kept.
-            "design-adr",
-            # specify-capabilities writes the full ICE for Garura's own capabilities and
-            # features, now that Garura plans its work with its product model (#753).
-            # Its workers: product-os-keeper + find-work-placement, enrich-capability-ice,
-            # judge-grounding; template-manager is already kept.
-            "specify-capabilities",
-            # specify-ontology changes the product ontology with the product owner (#777).
-            # Its workers: product-os-keeper + author-product-ontology, both already kept.
-            "specify-ontology",
-            # design-slice shapes the slice for each of Garura's own business intents (plan 788).
-            # Its workers: product-os-keeper + the skills listed below; template-manager is kept.
-            "design-slice",
-            # shape-plan makes the plan, and its work items, for each of Garura's own business
-            # intents (#818). Its workers: product-os-keeper + author-work-items; template-manager is kept.
-            "shape-plan",
-            # design-eval writes each slice's eval for Garura's own business intents (#798).
-            # Its workers: evals-engineer + author-slice-eval; template-manager is kept.
-            "design-eval",
-            # specify-intent writes and changes Garura's own business intents (plan 788, #798).
-            # Its workers: business-intent-keeper + author-business-intent, prototype-reader +
-            # walk-prototype; template-manager is kept.
-            "specify-intent",
-            # list-plans and view-plan show Garura's own plans from its plan files (#719);
-            # their only worker is template-manager, already kept; the plan tool is laid for every scope.
-            "list-plans", "view-plan",
-            # reshape-plan manages one of Garura's own plans in a session (#730, #931). Its workers:
-            # project-orchestrator + author-plan-changes, track-plan-changes; product-os-keeper +
-            # find-work-placement, enrich-grounding, link-model-part; template-manager is kept.
-            "reshape-plan",
-        },
-        # a harness repo builds loops but runs none: no product loop installs there
-        "loops": set(),
-        "skills": {
-            "assess-changes", "assess-pr", "commit-files", "track-issue",
-            "merge-pr", "platform-adapter", "check-pr-quality",
-            "find-matching-issues", "cut-branch", "open-pr",
-            "author-product-ontology", "author-decision",
-            "find-work-placement", "enrich-capability-ice", "judge-grounding",
-            # the skills design-slice calls (#842)
-            "author-business-intent", "author-domains", "propose-answers", "author-slice",
-            "find-slice-gaps", "author-slice-brief", "enrich-grounding", "author-failure-recovery",
-            # the skill shape-plan calls (#818)
-            "author-work-items",
-            # the skill design-eval calls (#798)
-            "author-slice-eval",
-            # the skill specify-intent's prototype walk calls
-            "walk-prototype",
-            # product-os-keeper puts a part found during work into the spine (#979)
-            "link-model-part",
-            # the skills reshape-plan's sub-agents call (#730)
-            "author-plan-changes", "track-plan-changes",
-            # product-os-keeper and project-orchestrator carry out an approved reorganisation of
-            # business intents (#1019)
-            "remove-model-part", "author-intent-page", "remove-plan",
-        },
-        "agents": {
-            "change-reviewer", "project-orchestrator",
-            "quality-auditor", "repo-orchestrator", "adr-keeper",
-            # every play's close asks template-manager for its templates (ADR 039 §8–9)
-            "template-manager",
-            "product-os-keeper",
-            # the agent design-eval dispatches (#798)
-            "evals-engineer",
-            # the agents specify-intent dispatches
-            "business-intent-keeper", "prototype-reader",
-        },
-    },
-}
-
-
-def resolve_scope(scope, components):
-    """Per-kind allow sets for an install scope.
-
-    A value of None for a kind means "install every component of that kind".
-    `harness` is a fixed allow-list. `full` is everything on disk EXCEPT the
-    meta harness plays and the harness-only skills, so it is resolved against the
-    source tree at run time.
-    """
-    if scope != "full":
-        return SCOPES[scope]
-    plays_dir = os.path.join(components, "plays")
-    plays = set(os.listdir(plays_dir)) if os.path.isdir(plays_dir) else set()
-    skills_dir = os.path.join(components, "skills")
-    skills = set(os.listdir(skills_dir)) if os.path.isdir(skills_dir) else set()
-    return {"plays": plays - META_PLAYS, "loops": None,
-            "skills": skills - META_SKILLS, "agents": None}
-
-
 # --- the install --------------------------------------------------------------
 
 def component_kinds(components, paths):
-    """The kind of each component laid (play, loop, skill or agent), by where it sits in the
-    source. Plays, loops and skills share one installed folder, so the folder alone cannot tell
+    """The kind of each component laid (command, skill or agent), by where it sits in the
+    source. Commands and skills share one installed folder, so the folder alone cannot tell
     them apart; the linter's installed layout reads this record (#860)."""
     kinds = {}
     for rel in paths:
@@ -334,7 +211,7 @@ def component_kinds(components, paths):
         if os.path.basename(head) == "agents" and name.endswith(".md"):
             kinds[rel] = "agent"
             continue
-        for kind, folder in (("play", "plays"), ("loop", "loops"), ("skill", "skills"), ("agent", "agents")):
+        for kind, folder in (("command", "commands"), ("skill", "skills"), ("agent", "agents")):
             if os.path.isdir(os.path.join(components, folder, name)) or \
                     os.path.isfile(os.path.join(components, folder, name + ".md")):
                 kinds[rel] = kind
@@ -342,8 +219,8 @@ def component_kinds(components, paths):
     return kinds
 
 
-def install(source, target, tool, force, quiet, memory_dest, scope="full",
-            phoenix_place=memory_system.PHOENIX_PLACE, phoenix_source=memory_system.PHOENIX_SOURCE):
+def install(source, target, tool, force, quiet, context_dest,
+            phoenix_place=context_system.PHOENIX_PLACE, phoenix_source=context_system.PHOENIX_SOURCE):
     stop_if_deprecated(tool)
     adapter = get_adapter(tool)
     components = os.path.join(source, "core", "components")
@@ -355,20 +232,17 @@ def install(source, target, tool, force, quiet, memory_dest, scope="full",
 
     record = {
         "tool": tool,
-        "scope": scope,
         "components": [],
         "counts": {},
         "instruction_surface": None,
         "config": None,
-        "memory": None,
+        "context": None,
         "global_files": [],
         "tools": [],
     }
 
-    # 1. components — the host surface, owned by the adapter; the scope filter
-    #    decides which components the adapter may lay down
-    allow = resolve_scope(scope, components)
-    paths, counts, _ = adapter.lay_components(components, target, _info, allow=allow)
+    # 1. components — the host surface, owned by the adapter
+    paths, counts, _ = adapter.lay_components(components, target, _info)
     record["components"] = paths
     record["counts"] = counts
     record["kinds"] = component_kinds(components, paths)
@@ -376,13 +250,13 @@ def install(source, target, tool, force, quiet, memory_dest, scope="full",
     # 2. machine-global host config (Codex profiles; Claude: none)
     record["global_files"] = adapter.write_global_config(_info)
 
-    # 3. shared memory — machine-global, tool-agnostic
-    src = os.path.join(components, "memory")
+    # 3. shared context — machine-global, tool-agnostic
+    src = os.path.join(components, "context")
     if os.path.isdir(src):
-        mem_dest = os.path.abspath(os.path.expanduser(memory_dest))
-        common.copy_tree_merge(src, mem_dest)
-        record["memory"] = portable(mem_dest)
-        _info(f"  memory: {mem_dest}")
+        ctx_dest = os.path.abspath(os.path.expanduser(context_dest))
+        common.copy_tree_merge(src, ctx_dest)
+        record["context"] = portable(ctx_dest)
+        _info(f"  context: {ctx_dest}")
 
     # 4. target-local garura config.yaml (transformed from the source core/config.yaml, ADR 040);
     #    keep existing unless forced
@@ -400,8 +274,8 @@ def install(source, target, tool, force, quiet, memory_dest, scope="full",
             _info("  config: wrote .garura/core/config.yaml")
         record["config"] = ".garura/core/config.yaml"
 
-    # 5. target STM scaffold: the memory system lays short-term memory, .garura/project/issues/
-    #    (memory_system.py); .garura/project/specs/ is not part of the layout (ADR 039 §5)
+    # 5. target STM scaffold: the context system lays short-term context, .garura/project/issues/
+    #    (context_system.py); .garura/project/specs/ is not part of the layout (ADR 039 §5)
 
     # 5b. status-marker ignore rule — keeps machine-local resume files out of git
     #     (ADR 021). Idempotent; overwritten on re-run to stay current with source.
@@ -417,16 +291,16 @@ def install(source, target, tool, force, quiet, memory_dest, scope="full",
         record["instruction_surface"] = adapter.write_instruction_surface(
             common.read_text(src_md), project_name, target, _info)
 
-    # 7. the memory system (ADR 035 §8): the tool, its settings, short-term memory's folder
-    #    and the guide every agent reads — then a check that the tool runs and reaches the
-    #    project's tiers. The install brings no memory: the tool downloads Phoenix memory
-    #    the first time it needs it.
-    record["memory_system"] = memory_system.lay(source, target, tool, phoenix_place, phoenix_source, _info)
-    record["memory_system"]["check"] = memory_system.check(target, _info)
+    # 7. the context system (ADR 035 §8, ADR 076): the tool, its settings, the project's
+    #    context folder, short-term context's folder and the guide every agent reads — then a
+    #    check that the tool runs and reaches the project's tiers. The install brings no
+    #    context: the tool downloads Phoenix context the first time it needs it.
+    record["context_system"] = context_system.lay(source, target, tool, phoenix_place, phoenix_source, _info)
+    record["context_system"]["check"] = context_system.check(target, _info)
 
-    # 8. the tools (decision 6 of #860): every tool but the memory tool (laid above), the
-    #    naming tool and the play-reviewer prototype, in .garura/core/tools/<name>/, each with
-    #    its packages and a smoke check, and the tools' ignore file (decisions 20, 23, 24)
+    # 8. the tools (decision 6 of #860): every tool but the context tool (laid above), in
+    #    .garura/core/tools/<name>/, each with its packages and a smoke check, and the tools'
+    #    ignore file (decisions 20, 23, 24)
     try:
         record["tools"] = tools_system.lay(source, target, _info)
     except tools_system.ToolFailed as exc:
@@ -477,14 +351,14 @@ def retire_renamed(source, target, new_paths, quiet):
     installed before the install manifest existed, which retire_stale cannot see. A path is
     removed only when its file still says `name: <old name>` — proof Garura placed it; a
     folder the project wrote itself never carries Garura's old name line."""
-    map_path = os.path.join(source, "core", "components", "memory", "standards", "rules", "rename-map.yaml")
+    map_path = os.path.join(source, "core", "components", "context", "standards", "rules", "rename-map.yaml")
     if not os.path.isfile(map_path):
         return []
     import yaml
     with open(map_path, encoding="utf-8") as fh:
         data = yaml.safe_load(fh) or {}
     new_to_old = {}  # one new name can have several old ones (two old play names lead to design-slice)
-    for kind in ("plays", "loops", "skills", "agents"):
+    for kind in ("commands", "plays", "loops", "skills", "agents"):
         for old, new in (data.get(kind) or {}).items():
             new_to_old.setdefault(new, []).append(old)
     base = os.path.abspath(target)
@@ -499,7 +373,8 @@ def retire_renamed(source, target, new_paths, quiet):
                 continue
             marker = full if ext else os.path.join(full, "SKILL.md")
             try:
-                text = open(marker, encoding="utf-8").read()
+                with open(marker, encoding="utf-8") as fh:
+                    text = fh.read()
             except OSError:
                 continue
             if not re.search(rf"^name:\s*(?:garura:)?{re.escape(old)}\s*$", text, re.M):
@@ -528,20 +403,18 @@ def main(argv=None):
     ap.add_argument("--target", required=True, help="project directory to install into (a path)")
     ap.add_argument("--tool", default="claude", choices=known(),
                     help="host tool to target (default: claude; codex is deprecated, #863)")
-    ap.add_argument("--scope", default="full", choices=sorted(SCOPES),
-                    help="component set to install: full (default, every component "
-                         "except the meta harness plays and harness-only skills) or harness "
-                         "(meta plays + harness-only skills + change chain + their workers)")
     ap.add_argument("--source", help="garura checkout to install from (auto-derived if omitted)")
-    ap.add_argument("--memory-dest", default="~/.garura/core/memory",
-                    help="where shared memory goes (default ~/.garura/core/memory)")
+    ap.add_argument("--context-dest", "--memory-dest", dest="context_dest", default="~/.garura/core/context",
+                    help="where shared context goes (default ~/.garura/core/context); "
+                         "--memory-dest is the old name of this option")
     ap.add_argument("--force-config", action="store_true",
                     help="overwrite an existing target .garura/core/config.yaml")
-    ap.add_argument("--phoenix-place", default=memory_system.PHOENIX_PLACE,
-                    help="where Phoenix memory lives on this machine (default ~/.phoenix/core/memory); "
-                         "the memory tool downloads it there the first time it is needed")
-    ap.add_argument("--phoenix-source", default=memory_system.PHOENIX_SOURCE,
-                    help="where the memory tool downloads Phoenix memory from")
+    ap.add_argument("--phoenix-place", default=context_system.PHOENIX_PLACE,
+                    help="where Phoenix context lives on this machine (default ~/.phoenix/core/memory, "
+                         "which keeps its old name for now); the context tool downloads it there "
+                         "the first time it is needed")
+    ap.add_argument("--phoenix-source", default=context_system.PHOENIX_SOURCE,
+                    help="where the context tool downloads Phoenix context from")
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args(argv)
     stop_if_deprecated(args.tool)
@@ -550,10 +423,9 @@ def main(argv=None):
     target = os.path.abspath(args.target)
     os.makedirs(target, exist_ok=True)
 
-    scoped = "" if args.scope == "full" else f" (scope: {args.scope})"
-    info(args.quiet, f"installing garura ({source}) into {target} for {args.tool}{scoped}")
+    info(args.quiet, f"installing garura ({source}) into {target} for {args.tool}")
     record = install(source, target, args.tool, args.force_config, args.quiet,
-                     args.memory_dest, scope=args.scope,
+                     args.context_dest,
                      phoenix_place=args.phoenix_place, phoenix_source=args.phoenix_source)
     record["retired"] = retire_stale(target, record["components"] + record["tools"], args.quiet)
     record["retired"] += [r for r in retire_renamed(source, target, record["components"], args.quiet)
@@ -561,18 +433,18 @@ def main(argv=None):
     write_manifest(target, record, args.quiet)
 
     c = record["counts"]
-    n = c.get("skills", 0) + c.get("plays", 0) + c.get("loops", 0)
+    n = c.get("skills", 0) + c.get("commands", 0)
     retired = f", retired {len(record['retired'])} stale" if record["retired"] else ""
     for why in record.get("tools_failed") or []:
-        sys.stderr.write(f"install.py: stopped: {why}. Plays that run it cannot use it until it is fixed\n")
+        sys.stderr.write(f"install.py: stopped: {why}. Commands that run it cannot use it until it is fixed\n")
     if record.get("tools_failed"):
         sys.exit(1)
-    if not record["memory_system"]["check"]["ok"]:
-        sys.stderr.write("install.py: installed, but the memory check failed (see above) — "
-                         "the project's agents cannot use memory until it is fixed\n")
+    if not record["context_system"]["check"]["ok"]:
+        sys.stderr.write("install.py: installed, but the context check failed (see above) — "
+                         "the project's agents cannot use context until it is fixed\n")
         sys.exit(1)
     info(args.quiet, f"\ndone — installed {c.get('agents', 0)} agent(s) and "
-                     f"{n} skill/play/loop(s){retired} into {target} for {args.tool}")
+                     f"{n} command/skill(s){retired} into {target} for {args.tool}")
 
 
 if __name__ == "__main__":

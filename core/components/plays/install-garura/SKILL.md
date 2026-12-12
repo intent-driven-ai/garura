@@ -1,224 +1,165 @@
 ---
 name: install-garura
-description: 'Install Garura into a target project or repository so its skills, agents, and plays become discoverable by Claude Code (the Codex installer is deprecated, #863: --tool codex stops with a plain message and changes nothing). Reads this garura checkout''s core/components and runs a per-tool ADAPTER that lays them down in the host''s native shape: for claude, .claude/ skills + agents with model tiers resolved to Claude models. Always writes a .garura/ tooling tree (config + STM scaffold) and copies shared memory to the machine-global ~/.garura, and records an install manifest so uninstall-garura can reverse exactly what was placed. Use when the user wants to install, set up, bootstrap, add, or enable Garura in another folder or repo — "install garura into X", "set up garura in this repo", "bootstrap garura". Takes the target path, an optional --tool, and an optional --scope (full = every component except the meta harness plays and the harness-only skills, the default; harness = meta plays + harness-only skills + change chain + specify-capabilities + their workers only). For the reverse, see uninstall-garura.'
+description: 'Install Garura into a target project or repository so its eleven commands, skills and agents become discoverable by Claude Code (the Codex installer is deprecated, #863: --tool codex stops with a plain message and changes nothing). Reads this garura checkout''s core/components and runs a per-tool adapter that lays them down in the host''s native shape: for claude, .claude/ skills (commands and skills) and agents with model tiers resolved to Claude models. Also writes a .garura/ tree (config, short-term folders, the context tool and its folders), copies the shared context to the machine-wide ~/.garura, and records an install manifest so uninstall-garura can reverse exactly what was placed. Use when the user wants to install, set up, bootstrap, add, or enable Garura in another folder or repo — "install garura into X", "set up garura in this repo". Takes the target path and an optional --tool. For the reverse, see uninstall-garura.'
 user-invocable: true
 ---
 
 # install-garura
 
-Install **this** garura checkout into a **target** project so a host coding tool can discover
-and run its skills, agents, and plays there. You run this from the garura repo (where the
-source lives); the target is some other folder or repo the user names. The host tool is
-chosen with `--tool`: **claude** (Claude Code, the default). The Codex installer is
-deprecated (#863): it is to be redesigned completely, and `--tool codex` stops at once with a
-plain message that names #863 and changes nothing in the target.
+Install **this** garura checkout into a **target** project so a host coding tool can find and
+run its commands, skills and agents there. You run this from the garura repo, where the source
+lives. The target is some other folder or repo the user names. The host tool is chosen with
+`--tool`: **claude** (Claude Code, the default). The Codex installer is deprecated (#863):
+`--tool codex` stops at once with a plain message that names #863 and changes nothing in the
+target.
 
-After a successful install the target has a `.garura/` tooling tree (config + an STM scaffold)
-and a `.claude/` tree (Claude Code). Shared memory (the standards/KB) always goes to the
-machine-global `~/.garura`.
+This is an admin tool, not one of the eleven commands. It is never installed into a target.
+`core/components/plays/` holds only this tool and `uninstall-garura`.
 
-## How this play is built (read this first)
+## How this tool is built
 
-This is a **bootstrap meta-play** — like build-play, it is hand-authored, not compiled from
-an ICE source, and it is **harness-led**: the play decides and reports, a bundled script does
-the deterministic file work. The orchestrator [`scripts/install.py`](scripts/install.py)
-walks the source, handles the tool-agnostic work (shared memory, garura's own config, the STM
-scaffold, the manifest), and **delegates the host surface to a per-tool adapter** under
-[`scripts/adapters/`](scripts/adapters/). Don't re-implement that work in prose; call the
-script and reason about its result.
+It is hand-written and harness-led: the tool decides and reports, and a bundled script does the
+file work. [`scripts/install.py`](scripts/install.py) walks the source, does the work that is the
+same for every host tool (shared context, garura's own config, the short-term folders, the
+manifest) and **hands the host surface to a per-tool adapter** under
+[`scripts/adapters/`](scripts/adapters/). Do not redo that work in prose. Run the script and
+report what it says.
 
-**The adapter is the seam.** Garura's components carry a `model:` hint (best / opus / sonnet /
-haiku). That value is a *tier* signal, not a literal host model id. `adapters/common.py` folds
-it to a neutral tier (deep / standard / fast), and each adapter maps the tier onto its host's
-real model selection. If you find yourself special-casing a host's model names or file layout
-in the orchestrator, stop — that belongs in the adapter.
+**The adapter is the seam.** Garura's components carry a `model:` hint (best, opus, sonnet,
+haiku). That value is a tier, not a literal model id. `adapters/common.py` folds it to a neutral
+tier (deep, standard, fast), and each adapter maps the tier onto its host's real model choice. A
+host's model names or file layout belong in its adapter, never in the orchestrator.
 
 ## What "installed" means
 
-`install.py --tool claude` produces, in the target:
+`install.py --tool claude` puts these in the target:
 
-- `.claude/agents/<id>.md` — one per garura agent, with its **model tier resolved and kept**
-  (`best` → `opus`; the `opus`/`sonnet`/`haiku` shorthands pass through) so the agent runs on
-  the intended tier.
-- `.claude/skills/<id>/` — one per garura skill, and one per garura **play** (Claude Code has
-  no separate play type), copied whole with their own `references/`/`scripts/`. The `model:`
-  line is dropped on skills (a Claude skill has no model field).
-- `.claude/skills/_shared/` — the shared files the plays point to (for example
-  `play-close.md`), and the agents' shared files from `core/components/agents/_shared/` (the
-  Memory Reading Protocol, the Structured Failure Format and the script that writes a
-  short-term copy), laid in the same `_shared/` folder.
+- `.claude/agents/<id>.md`: one per agent, with its model tier resolved and kept (`best` becomes
+  `opus`; the `opus`, `sonnet` and `haiku` shorthands pass through).
+- `.claude/skills/<id>/`: one per skill and one per command. A command comes from
+  `core/components/commands/<name>/` and is copied whole: its `SKILL.md`, its `reference/ice.md`
+  and its `scripts/`. Claude Code has no separate command type, so a command installs like a
+  skill. The `model:` line is dropped (a Claude skill has no model field).
+- `.claude/skills/_shared/`: the files the commands, skills and agents share, from the
+  `_shared/` folders of `commands/`, `skills/` and `agents/`.
 
-`install.py --tool codex` is deprecated (#863). It stops before it writes anything, with a
-plain message that names #863. The Codex adapter (`scripts/adapters/codex.py`) stays in the
-source, marked deprecated, until the redesign replaces it.
+`core/components/plays/` is never installed. The linters and tests of the repo are not either.
 
 The install also lays:
 
-- `.garura/core/config.yaml` — garura's config (source: `core/config.yaml`) transformed for the target (name, type
-  `Project`, component paths pointed at the tool's install location, memory at
-  `~/.garura/core/memory/`, the `platform`/`github` lines dropped). Kept on re-run unless
-  `--force-config`.
-- `.garura/project/specs/` — an empty STM scaffold.
-- `.garura/.gitignore` — keeps status/resume markers (`**/status/`, `**/_status/`) machine-local
-  and out of git; they sit on disk for resume and are never committed (ADR 021).
-- `.garura/install-manifest.json` — the exact list of what was placed (including the tool and
-  any machine-global files), so `uninstall-garura` can reverse precisely this set. Its `tools`
-  record lists each laid tool's folder; its `kinds` record names the kind of each component
-  laid (play, loop, skill or agent), because plays, loops and skills share `.claude/skills/`
-  and the installed layout of `lint-components` reads the kind from there.
-- **The tools** (decision 6 of #860), laid by `scripts/tools_system.py`, which the public
-  installer runs too: every folder under `core/tools/` goes to `.garura/core/tools/<name>/`
-  (today `lint-components`, `lint-play` and `rebuild-eval`), except the memory tool (laid by
-  the memory system, below), the `play-reviewer` prototype and the `naming` tool, which is
-  source-only. Test files and caches are not laid. Installed parts run a tool only from its
-  laid folder.
-  - **Packages.** A tool with a `package.json` gets its packages in the laid folder: the
-    install keeps the source's `node_modules` when it is there, else it runs
-    `npm ci --omit=dev` (or `npm install --omit=dev` when there is no lock file).
-  - **Smoke checks.** After it lays the tools, the install runs each tool's smoke check (a
-    short command that exits 0 when the tool loads). When one fails, the install stops with a
-    plain message that names the tool.
-  - **The tools ignore file.** `.garura/core/tools/.gitignore` (`node_modules/`,
-    `__pycache__/`) keeps the tools' packages and caches out of the project's git.
-  - A re-install replaces each tool whole and removes a tool that left the source (it is in
-    the old manifest's `tools` record but not laid again).
-- **The memory system** (ADR 035 §8), laid by `scripts/memory_system.py`, which the public
-  installer (`installer/install.sh`) runs too:
-  - `.garura/core/tools/memory/` — the memory tool (from `core/tools/memory/`, without its
-    tests and samples) with `settings.json` beside it. The settings name short-term memory
-    (`.garura/project/issues/`, made by the install), Garura memory (read inside `.garura/`:
-    `core/memory/`, then the product model `product/`), Phoenix memory's place on the machine
-    (`~/.phoenix/core/memory`) and where it is downloaded from (ADR 039). A re-install
-    replaces the tool and keeps settings a person edited; a tool an older install laid at
-    `.garura/tools/memory/` is removed, and its settings are written new.
-  - The memory guide every agent reads (`core/tools/memory/GUIDE.md`): for Claude Code,
-    `.claude/rules/garura-memory.md`, which loads for every session and every sub-agent.
-  - **The install brings no memory into the project.** The tool downloads Phoenix memory to
-    its place the first time a command needs it. A play run after the install, `initialize`
-    (not built yet), will set up the project's own memory. The old machine-wide copy of all
-    memory (below, `--memory-dest`) is still laid until it is retired.
-  - **The check.** The install runs the tool's `health` command the way an agent does. It
-    fails (exit 1, after writing the manifest) when the tool cannot run or short-term or
-    Garura memory cannot be reached. Phoenix memory not downloaded yet is reported, not
-    failed; the check asks its source whether it answers, and notes it when it does not.
+- `.garura/core/config.yaml`: garura's config, changed for the target (name, type `Project`,
+  component paths pointed at where the host tool finds them, the `platform` and `github` lines
+  dropped). It is kept on a re-run unless `--force-config`.
+- `.garura/.gitignore`: keeps status and resume markers (`**/status/`, `**/_status/`) out of git.
+- `.garura/install-manifest.json`: the exact list of what was placed, so `uninstall-garura`
+  can reverse precisely that. Its `tools` record lists each laid tool's folder; its `kinds`
+  record names the kind of each component (command, skill or agent), because commands and
+  skills share `.claude/skills/`.
+- **The tools**, laid by `scripts/tools_system.py` (the public installer runs it too): each
+  folder under `core/tools/` goes to `.garura/core/tools/<name>/`. Today that is
+  `lint-components`. The context tool is laid by the context system (below). A tool the rewrite
+  removed (plan, rebuild-eval, lint-play, play-reviewer, naming) is never laid, even if an older
+  checkout still holds it. Test files and caches are not laid.
+  - **Packages.** A tool with a `package.json` gets its packages in the laid folder: the install
+    keeps the source's `node_modules` when it is there, else it runs `npm ci --omit=dev` (or
+    `npm install --omit=dev` when there is no lock file).
+  - **Smoke checks.** The install runs each tool's smoke check (a short command that exits 0
+    when the tool loads). When one fails, the install stops with a message that names the tool.
+  - **The tools ignore file.** `.garura/core/tools/.gitignore` keeps the tools' packages and
+    caches out of the project's git.
+  - A re-install replaces each tool whole and removes a tool that left the source.
+- **The context system** (ADR 035 §8, ADR 076), laid by `scripts/context_system.py` (the public
+  installer runs it too):
+  - `.garura/core/tools/context/`: the context tool (from `core/tools/context/`, without its
+    tests and samples) with `settings.json` beside it. The settings name short-term context
+    (`.garura/project/issues/`), project context (read inside `.garura/`: `core/context/`, then
+    the product folder `product/`), Phoenix context's place on the machine
+    (`~/.phoenix/core/memory`, which keeps its old name until a person promotes the rename) and
+    where it is downloaded from. A re-install replaces the tool and keeps settings a person
+    edited.
+  - `.garura/core/context/`: the project's own context folder, made empty.
+  - The guide every agent reads (`core/tools/context/GUIDE.md`): for Claude Code,
+    `.claude/rules/garura-context.md`, which loads for every session and every sub-agent.
+  - **An older install is cleaned up.** When the previous manifest recorded the memory tool,
+    the guide `.claude/rules/garura-memory.md` or its `AGENTS.md` block, the install removes
+    them. A file a person wrote under those names is never touched, because only recorded
+    paths are candidates.
+  - **The install brings no context into the project.** The tool downloads Phoenix context to
+    its place the first time a command needs it.
+  - **The check.** The install runs the tool's `health` command the way an agent does. It fails
+    (exit 1, after writing the manifest) when the tool cannot run or when short-term or
+    project context cannot be reached. Phoenix context not downloaded yet is reported, not
+    failed. The check asks its source whether it answers, and notes it when it does not.
 
-**Direct-edit deviation note (#441/ADR 021):** the `.garura/.gitignore` scaffold artifact and
-its manifest record were added directly to `scripts/install.py` (and its reversal to
-`uninstall-garura/scripts/uninstall.py`) as a mechanical scaffold detail within the play's
-existing "writes the `.garura` tooling tree" intent — no ICE guarantee, eval, or decision
-changed, so this was not routed through a recompile.
+**Shared context** goes to `--context-dest` (default `~/.garura/core/context`). It is
+machine-wide, shared across projects, and the manifest records the path it resolved to. Source
+folders whose name starts with `_` or `.`, and folders with no `SKILL.md`, are skipped.
 
-**Shared memory** goes to `--memory-dest` (default `~/.garura/core/memory`), machine-global and
-shared across projects; the manifest records the resolved path. Source artifacts whose name
-starts with `_` or `.`, and folders with no `SKILL.md`, are skipped.
+## Before running
 
-## Pre-flight
+1. **A target is named.** The user must say which folder to install into. If they did not, ask.
+   The target is created if it does not exist.
+2. **The tool is known.** The tool is `claude`. For Codex, say that the installer is deprecated
+   (#863) and stop.
+3. **You are in, or can point at, the garura checkout.** The script finds the source by walking
+   up until it finds `core/components/` and `core/config.yaml`. When run away from the source,
+   pass `--source <garura-checkout>`.
+4. **Python 3 is available.** The script is Python 3 with no third-party packages.
 
-Before running, confirm:
-
-1. **A target is named.** The user must say which folder/repo to install into. If they didn't,
-   ask — don't guess. The target is created if absent.
-2. **The tool is known.** The tool is `claude`. The Codex installer is deprecated (#863):
-   `--tool codex` stops at once with a plain message that names #863 and changes nothing. If
-   the user asks for Codex, say so and stop.
-3. **You're in (or can point at) the garura checkout.** The script auto-derives the source by
-   walking up until it finds `core/components/` and `core/config.yaml` (the config's source,
-   ADR 040; an older checkout keeps it at `.garura/core/config.yaml`). When run
-   detached from source, pass `--source <garura-checkout>`.
-4. **Python 3 is available.** The script is Python 3, no third-party packages.
-
-If a pre-flight fails, say what's missing in plain words and stop.
+If one of these fails, say what is missing in plain words and stop.
 
 ## Run it
 
-From the garura repo root the source is auto-derived; you normally only pass `--target`:
+From the garura repo root the source is found for you; normally you pass only `--target`:
 
 ```
 python3 core/components/plays/install-garura/scripts/install.py --target <path> [--tool claude]
 ```
 
 Options:
-- `--tool claude` — which host tool to target (default `claude`). `codex` is deprecated (#863)
-  and stops with a plain message.
-- `--scope full|harness` — which component set the target receives (default `full`, every
-  component except the meta harness plays and the harness-only skills). `harness` installs
-  only the meta plays (build-play, fix-play), the harness-only skills
-  (author-product-ontology), the five *change plays, `/specify-capabilities` (it writes the
-  full ICE for a harness repo's own capabilities and features, #753), and the worker
-  skills/agents those plays dispatch — for harness-type repos (garura itself) that must not
-  carry the other product plays. The scope filters **components only**;
-  shared memory, config, the STM scaffold, and the manifest are written the same either way.
-  The manifest records the scope, and since retirement is manifest-driven, re-running with
-  `--scope harness` over a previously full install retires the out-of-scope components
-  cleanly. The `harness` membership list lives in `scripts/install.py` (`SCOPES`) — when a
-  kept play gains a new worker, add it there in the same change.
-- `--source <garura-checkout>` — point at the garura checkout explicitly (needed only when the
-  script can't sit beside the source).
-- `--memory-dest <path>` — where shared memory goes (default `~/.garura/core/memory`). Point it
-  at a temp dir for a dry test so you never touch the real machine KB.
-- `--force-config` — overwrite an existing target `.garura/core/config.yaml` instead of keeping
-  it.
-- `--phoenix-place <path>` / `--phoenix-source <address>` — where Phoenix memory lives on this
-  machine (default `~/.phoenix/core/memory`) and where the memory tool downloads it from.
-  Point the place at a temp dir for a dry test.
-- `--quiet` — less output.
+- `--tool claude` picks the host tool (default `claude`). `codex` is deprecated (#863).
+- `--source <garura-checkout>` points at the checkout when the script is not beside the source.
+- `--context-dest <path>` says where the shared context goes (default `~/.garura/core/context`).
+  `--memory-dest` is the same option under its old name. For a dry test, point it at a temp
+  folder so you never touch the real machine-wide copy.
+- `--force-config` overwrites an existing `.garura/core/config.yaml` instead of keeping it.
+- `--phoenix-place <path>` and `--phoenix-source <address>` say where Phoenix context lives on
+  this machine (default `~/.phoenix/core/memory`) and where the tool downloads it from. Point
+  the place at a temp folder for a dry test.
+- `--quiet` prints less.
 
-The script is **idempotent**: re-running re-lays the components in place and refreshes shared
-memory, but preserves an existing config unless forced. Re-running never produces duplicates.
+The old `--scope` option is gone. There is one set of components: every command, skill and
+agent in the source.
 
-Re-running also **retires**: any component the previous install's manifest placed that this
-install did not re-place (renamed or retired in source) is removed from the target and
-reported as `retired:`. Only manifest-recorded paths are candidates — the user's own
-skills/files are never touched. So a rename like `sud-install-garura` → `install-garura`, or
-a play retirement, cleans itself up on the next install instead of leaving a stale copy.
+The script is **idempotent**: a re-run lays the components again in place and refreshes the
+shared context, and keeps an existing config unless forced. It never makes duplicates.
+
+A re-run also **retires**: any component the previous manifest recorded that this install did
+not place again (renamed or removed in source) is deleted from the target and reported as
+`retired:`. Only recorded paths are candidates, so the user's own files are never touched.
 
 ## Report back
 
-After the script returns, read the printed summary and the written
-`.garura/install-manifest.json`, then tell the user in plain language:
+After the script returns, read its summary and `.garura/install-manifest.json`, then tell the
+user in plain words:
 
-- which target it installed into and **for which tool**,
-- how many agents and skills/plays were installed,
-- whether a config was written fresh or an existing one was kept,
-- where the shared memory went,
-- what the memory check said: each tier reached or not, and that Phoenix memory arrives on
+- which target it installed into and for which tool,
+- how many agents, commands and skills it placed,
+- whether a config was written new or an existing one was kept,
+- where the shared context went,
+- what the context check said: which tiers it reached, and that Phoenix context arrives on
   first use when it is not on the machine yet; on exit 1, what failed and what to fix,
-- the one next step: open the target in the host tool and the garura skills/agents are now
-  discoverable.
+- the one next step: open the target in the host tool, and the commands and agents are there.
 
-Keep it short. The detail lives in the manifest; your job is the human summary.
+Keep it short. The detail lives in the manifest.
 
 ## Boundaries
 
-- **Never hand-edit an installed copy** under a target's `.claude/` or `.agents/`. It is
-  generated — edit the garura source and re-install.
-- **Don't delete the user's own files.** Install only writes the Garura artifacts named above
-  (and never clobbers an existing CLAUDE.md / AGENTS.md / ~/.codex config; into an existing
-  `AGENTS.md` it adds only the memory guide's marked block, which the manifest records and
-  uninstall removes, keeping the rest). Removing install
-  artifacts is `uninstall-garura`'s job, and even that reverses only what the manifest records.
-- **Protect the shared memory.** `~/.garura/core/memory` is machine-global and merged into,
-  never wiped, on install. When testing, redirect `--memory-dest` to a temp dir.
-
-**Direct-edit deviation note (#434):** this bootstrap meta-play is hand-authored (no
-`intent.yaml`); the adapter split, the `--tool` parameter, and the Codex adapter were added by
-direct edit to this SKILL.md and `scripts/`.
-
-**Direct-edit deviation note (#478):** the `--scope` option (named component subsets: `full`
-default, `harness` = meta plays + change chain + their workers) was added by direct edit to
-this SKILL.md, `scripts/install.py` (the `SCOPES` table, the manifest `scope` field), and both
-adapters' `lay_components` (an `allow` filter) — same bootstrap-meta-play path as #434; no ICE
-source exists to recompile. Uninstall needs no change: it reverses what the manifest records,
-and a scoped manifest records exactly what was placed.
-
-**Direct-edit deviation note (#546):** `full` no longer means *everything*. The four meta
-harness plays (build-play, fix-play, install-garura, uninstall-garura) are garura's own
-build tooling and are excluded from every target install; `full` is now resolved against the
-source tree at run time (`META_PLAYS` + `resolve_scope` in `scripts/install.py`), and both
-adapters' `allow` filter learned a per-kind `None` ("install all of this kind"). `harness` is
-unchanged — it is an explicit allow-list and still names build-play and fix-play, which
-is how garura installs its own build tooling into itself.
-
-Level 3 note (#466): bootstrap meta-play — exempt from the goal-loop recompile (no ICE
-source, like build-play); runs are session-stamped by the host play when invoked through
-the pipeline.
+- **Never edit an installed copy** under a target's `.claude/`. It is generated. Edit the garura
+  source and install again.
+- **Do not delete the user's own files.** Install writes only the artifacts named above. It
+  never overwrites an existing `CLAUDE.md` (it writes `CLAUDE.md.new` instead), and into an
+  existing `AGENTS.md` it adds only the context guide's marked block. Removing them is
+  `uninstall-garura`'s job, and it reverses only what the manifest records.
+- **Protect the shared context.** `~/.garura/core/context` is machine-wide and merged into,
+  never wiped. When testing, point `--context-dest` at a temp folder.

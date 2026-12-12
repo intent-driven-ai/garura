@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-citations.py — decision records: every decision names the memory it came from (contract
+citations.py — decision records: every decision names the context it came from (contract
 version 4, ADR 035 §6, ADR 037).
 
-cite records a decision in the issue's short-term memory — the question, the answer, who
+cite records a decision in the issue's short-term context — the question, the answer, who
 decided, the play, and its trace: the steps the agent took, in order, each with what it looked
-for, what it found, and the memory lines that said so (tier, file, lines, fingerprint). It reads
+for, what it found, and the context lines that said so (tier, file, lines, fingerprint). It reads
 each source first, to make sure it still says what the fingerprint says, and keeps the exact
 text, the version and the lines around it. citations lists an issue's records and, with check,
 reads every step's source again: no trace, a source that is gone, and a source whose text
@@ -26,7 +26,7 @@ from pull import Refusal
 ID = re.compile(r"^cite-(\d{8})-(\d{3,})$")
 TAKEN = re.compile(r'"citation_id":\s*"cite-(\d{8})-(\d{3,})"')
 AROUND = 3  # lines kept before and after each source, so a person sees it in its place
-TIER_NAMES = {"short-term": "Short-term memory", "garura": "Garura memory", "phoenix": "Phoenix memory"}
+TIER_NAMES = {"short-term": "Short-term context", "project": "Project context", "phoenix": "Phoenix context"}
 
 
 def fingerprint(text):
@@ -90,7 +90,7 @@ class CitationStore:
                 except ValueError:
                     record = None
                 if not whole(record):
-                    raise Refusal("unreadable", f"Short-term memory {issue}/{self.file} line {n} is not a whole "
+                    raise Refusal("unreadable", f"Short-term context {issue}/{self.file} line {n} is not a whole "
                                   "decision record (a write cut off, or a hand edit). Fix or remove that line.",
                                   "short-term")
                 found.append(record)
@@ -127,7 +127,7 @@ class CitationStore:
 
     @staticmethod
     def update_behind(request, updates):
-        """The applied memory update a decision rests on, when a step's source is its written file
+        """The applied context update a decision rests on, when a step's source is its written file
         and the agent did not name it: the record names it anyway, so the link from a decision to
         the person's approval is never lost (#662)."""
         sources = {st["source"]["path"] for st in request["trace"] if st["source"]["tier"] == "short-term"}
@@ -159,20 +159,20 @@ class CitationStore:
             if problem:
                 code = "not_found" if problem == "source_missing" else "changed"
                 raise Refusal(code, detail + " Nothing was recorded.", source["tier"])
-            # the exact text the agent read, from which version of memory, and the lines around it
+            # the exact text the agent read, from which version of context, and the lines around it
             trace.append({"asked": step["asked"], "found": step["found"],
                           "source": source | {"text": text, "version": engine.version(source["tier"]), "around": near}})
         from_update = request.get("from_update") or self.update_behind(request, updates)
         if request.get("from_update"):
             update = next((u for u in updates.list() if u["id"] == request["from_update"]), None)
             if update is None:
-                raise Refusal("not_found", f"No memory update {request['from_update']}.", "short-term")
+                raise Refusal("not_found", f"No context update {request['from_update']}.", "short-term")
             if update["status"] != "applied":
-                raise Refusal("not_approved", f"Memory update {update['id']} is {update['status']}: only an "
+                raise Refusal("not_approved", f"Context update {update['id']} is {update['status']}: only an "
                               "applied update can be what a decision rests on.", "short-term")
             if not any(st["source"]["tier"] == "short-term" and st["source"]["path"] == update["target_path"]
                        for st in request["trace"]):
-                raise Refusal("bad_request", f"A decision from memory update {update['id']} names its written "
+                raise Refusal("bad_request", f"A decision from context update {update['id']} names its written "
                               f"file, {update['target_path']}, as the source of a step.", "short-term")
         record = {
             "citation_id": self.next_id(), "issue": issue, "play": request.get("play"),
@@ -194,7 +194,7 @@ class CitationStore:
             for r in records:
                 if not r.get("trace"):
                     problems.append({"citation_id": r["citation_id"], "problem": "no_source", "step": None,
-                                     "source": None, "detail": "The decision names no memory.", "now": None,
+                                     "source": None, "detail": "The decision names no context.", "now": None,
                                      "now_around": None})
                 for n, step in enumerate(r.get("trace") or [], 1):
                     problem, detail, now, near = self.source_problem(engine, step["source"])

@@ -1,40 +1,36 @@
 'use strict';
 
-// installed-paths/source-path (#860). An installed part reads only installed files. A play,
-// loop, agent or skill, every file in its folder (its reference files and scripts), and the
-// shared files must not name Garura's source (core/components/, core/tools/), a memory
-// folder (~/.garura/core/memory, .garura/core/memory/) or Garura's own documentation (docs/). The memory tool's place,
-// .garura/core/tools/memory/, is an installed place and passes. It runs in both layouts. In the
-// installed layout it also scans the tools the install lays beside the target
-// (<project>/.garura/core/tools/<tool>/, not node_modules or caches).
+// installed-paths/source-path (#860; command standard, rule 11). An installed part reads only
+// installed files. A command, skill or agent, every file in its folder (its reference files and
+// scripts), and the shared files must not name Garura's source (core/components/, core/tools/), a
+// context folder (~/.garura/core/context, .garura/core/context/, or the old memory folders) or
+// Garura's own documentation (docs/). The context tool's place, .garura/core/tools/context/, is an
+// installed place and passes. It runs in both layouts. In the installed layout it also scans the
+// tools the install lays beside the target (<project>/.garura/core/tools/<tool>/, not
+// node_modules or caches).
 //
-// Named exceptions, which work on the source only by design: the meta plays and the skill
-// they run, dev tests, and the repo-layout text that sorts the paths of the repo under review.
+// Named exceptions, which work on the source only by design: the two admin tools
+// (install-garura, uninstall-garura), dev tests, and the repo-layout text that sorts the paths
+// of the repo under review.
 const fs = require('fs');
 const path = require('path');
 
 const RULE_ID = 'installed-paths/source-path';
 
-const SOURCE_ONLY_PARTS = new Set([
-  'build-play', 'fix-play', 'build-loop', 'fix-loop',
-  'install-garura', 'uninstall-garura', 'specify-ontology', 'author-product-ontology',
-]);
+const SOURCE_ONLY_PARTS = new Set(['install-garura', 'uninstall-garura']);
 
 // Files, by their path inside a part's folder, that sort the paths of the repo under review.
 const REPO_LAYOUT_FILES = new Set([
-  'commit-work/scripts/analyze_changeset.py',
   'assess-pr/reference/quality-rules.md',
-  // the component linter's own rules: this rule's patterns, and where the source layout keeps
-  // the lint_play.py tool (the linter checks Garura's source layout too)
+  // the component linter's own rule: this rule's patterns
   'lint-components/lib/rules/installed-paths.js',
-  'lint-components/lib/rules/shared-scripts.js',
 ]);
 
 const PATTERNS = [
   { re: /core\/components\//, what: 'core/components/' },
   { re: /(?<!\.garura\/)core\/tools\//, what: 'core/tools/' },
-  { re: /~\/\.garura\/core\/memory/, what: '~/.garura/core/memory' },
-  { re: /\.garura\/core\/memory\//, what: '.garura/core/memory/' },
+  { re: /~\/\.garura\/core\/(?:context|memory)/, what: 'a context folder in ~/.garura/core/' },
+  { re: /\.garura\/core\/(?:context|memory)\//, what: 'a context folder in .garura/core/' },
 ];
 
 // Garura's own documentation (docs/ in Garura's repository). The install never copies it, so an
@@ -92,8 +88,8 @@ function scanFile(file, partLabel) {
           rule: RULE_ID,
           severity: 'error',
           message: `${partLabel} names ${p.what}. An installed part reads only installed files: name the ` +
-            'installed place (.claude/skills/, .claude/agents/, .garura/core/tools/), or read memory ' +
-            'through the memory tool. A note of origin is deleted.',
+            'installed place (.claude/skills/, .claude/agents/, .garura/core/tools/), or read context ' +
+            'through the context tool. A note of origin is deleted.',
           line: i + 1,
         });
         break;
@@ -109,7 +105,7 @@ function scanFile(file, partLabel) {
  */
 function partsOf(targetDir, layout) {
   const parts = [];
-  const folderKinds = layout === 'installed' ? ['skills'] : ['plays', 'loops', 'skills'];
+  const folderKinds = layout === 'installed' ? ['skills'] : ['commands', 'plays', 'skills'];
   for (const kind of folderKinds) {
     const dir = path.join(targetDir, kind);
     if (!fs.existsSync(dir)) continue;

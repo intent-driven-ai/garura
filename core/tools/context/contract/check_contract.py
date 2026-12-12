@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-check_contract.py — keep the memory tool's contract, its samples and its folder in step.
+check_contract.py — keep the context tool's contract, its samples and its folder in step.
 
     python3 contract/check_contract.py [--contract contract/v5.json]
 
@@ -9,7 +9,7 @@ Four checks, all from this folder alone (standard library only, Python 3.10 or n
      command's request shape, its response against the command's response shape;
   2. every sample also keeps the contract's answer rules (answer_rules): no tier
      is skipped silently, the first answer stops the lookup, results come from
-     tiers looked in, short-term memory is the request's issue only, a memory
+     tiers looked in, short-term context is the request's issue only, a context
      update moves waiting -> approved or rejected -> applied with a person's word,
      and a fingerprint is the sha256 of the text it travels with;
   3. every sample in samples/broken/ fails at least one of those;
@@ -129,7 +129,7 @@ def in_issue(path, issue):
 
 
 def check_scope(request, response):
-    """Short-term memory is only the request's issue (answer rule short_term_is_this_issue)."""
+    """Short-term context is only the request's issue (answer rule short_term_is_this_issue)."""
     problems = []
     issue, command = request.get("issue"), response.get("command")
     found = response.get("hits", response.get("matches", [])) if command in ("find", "search") else []
@@ -144,7 +144,7 @@ def check_scope(request, response):
                 problems.append(f"citations answered a record of issue {r.get('issue')}, not {issue}")
     for r in found:
         if r.get("tier") == "short-term" and not in_issue(r.get("path"), issue):
-            problems.append(f"short-term path {r.get('path')!r} is outside issue {issue}: short-term memory is that issue only")
+            problems.append(f"short-term path {r.get('path')!r} is outside issue {issue}: short-term context is that issue only")
     return problems
 
 
@@ -160,16 +160,16 @@ def check_update(u):
     if status in ("approved", "rejected") and u.get("applied_version") is not None:
         problems.append(f"update {uid} is {status} but has an applied_version")
     if status == "applied" and u.get("target_tier") == "phoenix" and u.get("applied_version") is None:
-        problems.append(f"update {uid} was applied to Phoenix memory with no commit")
+        problems.append(f"update {uid} was applied to Phoenix context with no commit")
     if u.get("target_tier") == "short-term" and not in_issue(u.get("target_path"), u.get("issue")):
-        problems.append(f"update {uid} goes to short-term memory but its path is not in its issue {u.get('issue')}")
+        problems.append(f"update {uid} goes to short-term context but its path is not in its issue {u.get('issue')}")
     if u.get("draft_source") in ("web", "model") and u.get("target_tier") != "short-term":
-        problems.append(f"update {uid} was drafted by research but targets {u.get('target_tier')!r}: it goes to short-term memory first")
+        problems.append(f"update {uid} was drafted by research but targets {u.get('target_tier')!r}: it goes to short-term context first")
     return problems
 
 
 def check_lifecycle(request, response):
-    """The steps of a memory update: propose waits, decide records the person, apply writes only approved."""
+    """The steps of a context update: propose waits, decide records the person, apply writes only approved."""
     command = response.get("command")
     updates = response.get("updates", []) if command == "updates" else [response.get("update", {})]
     if command not in ("propose", "decide", "apply", "updates"):
@@ -258,7 +258,7 @@ def check_meaning(sample, contract):
     problems = check_scope(request, response) + check_lifecycle(request, response)
     order = contract["lookup_order"]
     if request.get("issue") is None:
-        # no issue, no short-term memory: the lookup order starts at Garura memory
+        # no issue, no short-term context: the lookup order starts at project context
         order = [t for t in order if t != "short-term"]
     if response.get("command") in ("find", "search"):
         looked, answered = response.get("looked_in", []), response.get("answered_by")
@@ -266,7 +266,7 @@ def check_meaning(sample, contract):
         expected_all = [asked] if asked else order
         if [t for t in order if t in looked] != looked:
             problems.append("looked_in is not in lookup order" if all(t in order for t in looked)
-                            else "looked_in has short-term memory, but the request names no issue")
+                            else "looked_in has short-term context, but the request names no issue")
         if answered is None and looked != expected_all:
             problems.append(f"nothing found after looking in {looked}, not {expected_all}: a tier was skipped")
         if every and looked != order:

@@ -8,12 +8,12 @@
     "contract_version": "5",
     "command": "find",
     "looked_in": [
-      "garura"
+      "project"
     ],
-    "answered_by": "garura",
+    "answered_by": "project",
     "matches": [
       {
-        "tier": "garura",
+        "tier": "project",
         "path": "product/product-os/checkout/checkout/capability.md",
         "version": null
       }

@@ -97,7 +97,7 @@ sort_order:
 rejection_rules:
   - condition: "missing standard_id"
     action: "drop finding"
-    log: "error to STM evidence (F3)"
+    log: "error to the run record (F3)"
   - condition: "missing evidence"
     action: "drop finding"
     log: "warning"

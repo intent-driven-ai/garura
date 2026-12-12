@@ -3,7 +3,7 @@ id: review/docs
 title: "Reviewing documentation"
 conditions:
   recognises: "the PR changes human-facing prose that is not a decision record"
-  signals: ["docs/**", "README*", "CONTRIBUTING*", "CHANGELOG*", "**/*.md prose that is not a play/skill/agent/ADR/memory file"]
+  signals: ["docs/**", "README*", "CONTRIBUTING*", "CHANGELOG*", "**/*.md prose that is not a command/skill/agent/ADR/context file"]
 provenance: "seeded:#443"
 ---
 
@@ -15,8 +15,8 @@ people.
 
 ## Recognise
 The diff changes prose meant for a human reader, and it is **not** a decision record, a
-harness file (play/skill/agent), or a memory file. If the markdown is the framework's own
-"code" or knowledge, it belongs to the harness or memory category, not here.
+harness file (command, skill or agent), or a context file. If the markdown is the framework's own
+"code" or knowledge, it belongs to the harness or context category, not here.
 
 ## Treatment
 - **Reviewer:** the tool. The human opts out unless they choose to read it.

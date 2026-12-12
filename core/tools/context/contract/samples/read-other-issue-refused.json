@@ -13,7 +13,7 @@
     "command": "read",
     "error": {
       "code": "bad_request",
-      "message": "Short-term path 613/specs/plan.md is outside issue 655; short-term memory is that issue only.",
+      "message": "Short-term path 613/specs/plan.md is outside issue 655; short-term context is that issue only.",
       "tier": "short-term"
     }
   }

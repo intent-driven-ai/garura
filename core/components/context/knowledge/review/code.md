@@ -15,8 +15,9 @@ best practice.
 
 ## Recognise
 The diff changes code the runtime actually executes (a bundled script, a CLI, a library). In
-garura this is mostly the python scripts inside plays/skills (`lint_play.py`, `preflight.py`,
-`compute_verdict.py`, search scripts) plus any real source in a target repo.
+garura this is mostly the Python scripts beside commands and skills (checks, the context tool,
+the installer) plus any real source in a target repo. The reviewer's own judgment on the change is
+in `code-review.md`; this file covers the mechanical layer.
 
 ## Treatment
 - **Reviewer:** the tool, against industry best practice.

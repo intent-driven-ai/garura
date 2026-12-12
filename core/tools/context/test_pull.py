@@ -52,7 +52,7 @@ class Tiers(unittest.TestCase):
 
 
 class PhoenixSide(Tiers):
-    """Phoenix memory is read at its approved version only, and nothing here writes."""
+    """Phoenix context is read at its approved version only, and nothing here writes."""
 
     def test_version_is_the_approved_commit(self):
         run = subprocess.run(["git", "-C", self.phoenix, "rev-parse", "--short=12", "HEAD"],

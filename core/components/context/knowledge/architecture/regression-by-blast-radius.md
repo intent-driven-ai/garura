@@ -18,7 +18,7 @@ suite by default. And the scope is round-aware: it narrows as the find-fix loop
 converges.
 
 ## Conditions
-Agent-led delivery where a builder play and a validator gate run in an expected
+Agent-led delivery where a builder command and a validator gate run in an expected
 loop (find → fix → re-verify), and the builder records its change claims
 (which files/pieces it touched) as part of its run.
 
@@ -43,7 +43,7 @@ the scope is mechanical, auditable, and exactly as wide as the change.
 ## Evolve when
 A delivered defect escapes through a scoped regression (the blast radius missed
 a real dependency) → widen the scope derivation (e.g. add dependency-graph
-expansion) via /learn-outcomes, don't fall back to full-suite.
+expansion) via `learn-work`, don't fall back to full-suite.
 
 ## Provenance
 documented (#434 — validate interview, 2026-06-12).

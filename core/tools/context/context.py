@@ -1,60 +1,60 @@
 #!/usr/bin/env python3
 """
-memory.py — the memory tool: the one way agents find memory (contract version 5).
+context.py — the context tool: the one way agents find context (contract version 5).
 
-    python3 memory.py health
-    python3 memory.py find   --issue N --glob GLOB [--tier T | --every-tier]
-    python3 memory.py search --issue N --pattern P [--fixed] [--ignore-case] [--glob GLOB]
+    python3 context.py health
+    python3 context.py find   --issue N --glob GLOB [--tier T | --every-tier]
+    python3 context.py search --issue N --pattern P [--fixed] [--ignore-case] [--glob GLOB]
                              [--tier T | --every-tier] [--max M]
-    python3 memory.py read   --issue N --tier T --path PATH [--start S] [--end E]
-    python3 memory.py propose --request '{"issue": 658, "missing": ..., "target_path": "658/...", ...}'
-    python3 memory.py updates [--status waiting]
-    python3 memory.py decide  --request '{"id": "mu-...", "verdict": "approve", "by": ..., "reply": ..., "decided_in": "review-tool" | "session"}'
-    python3 memory.py apply   --id mu-...
-    python3 memory.py cite    --request '{"issue": 659, "question": ..., "answer": ..., "trace": [{"asked", "found", "source"}...], ...}'
-    python3 memory.py citations --issue 659 [--play /specify-domains] [--check]
-    python3 memory.py <command> --request '{"issue": 657, ...}'
+    python3 context.py read   --issue N --tier T --path PATH [--start S] [--end E]
+    python3 context.py propose --request '{"issue": 658, "missing": ..., "target_path": "658/...", ...}'
+    python3 context.py updates [--status waiting]
+    python3 context.py decide  --request '{"id": "mu-...", "verdict": "approve", "by": ..., "reply": ..., "decided_in": "review-tool" | "session"}'
+    python3 context.py apply   --id mu-...
+    python3 context.py cite    --request '{"issue": 659, "question": ..., "answer": ..., "trace": [{"asked", "found", "source"}...], ...}'
+    python3 context.py citations --issue 659 [--play /specify-domains] [--check]
+    python3 context.py <command> --request '{"issue": 657, ...}'
 
 Each request field is a flag, or the whole request is one JSON object (--request). Every
 answer is one JSON object per line, in the contract's shapes (contract/v5.json). A request
 that does not match the contract is refused with bad_request.
 
-Lookups go short-term -> garura -> phoenix and stop at the first tier that answers.
-Short-term memory is read only in the request's issue folder; a request with no issue has
-no short-term memory and starts at Garura memory. Garura memory is read only in its folders,
-in order: core/memory, then the product model (product) — nothing else in Garura memory's
-root is Garura memory. Phoenix memory is read only at its approved version (phoenix_ref).
+Lookups go short-term -> project -> phoenix and stop at the first tier that answers.
+Short-term context is read only in the request's issue folder; a request with no issue has
+no short-term context and starts at Project context. Project context is read only in its folders,
+in order: core/context, then the product model (product) — nothing else in project context's
+root is project context. Phoenix context is read only at its approved version (phoenix_ref).
 
 The tool never copies a Phoenix file into the project (ADR 039). Every write it makes goes to
-the issue's short-term memory: memory updates and decision records. Moving memory up to
-Garura or Phoenix memory is a promotion a person makes, outside this tool.
+the issue's short-term context: context updates and decision records. Moving context up to
+Garura or Phoenix context is a promotion a person makes, outside this tool.
 
-Settings — where each tier lives — come from one source: the JSON file MEMORY_SETTINGS
+Settings — where each tier lives — come from one source: the JSON file CONTEXT_SETTINGS
 names, else the environment, else settings.json beside this file (an install writes it).
 Relative places in a file are relative to the file.
 
     key              environment               what
-    engine           MEMORY_ENGINE             "folder" (the only engine built; a server
+    engine           CONTEXT_ENGINE             "folder" (the only engine built; a server
                                                engine is one setting away)
-    short-term       MEMORY_SHORT_TERM_ROOT    folder holding one folder per issue
-    garura           MEMORY_GARURA_ROOT        Garura memory's root: the project's Garura
+    short-term       CONTEXT_SHORT_TERM_ROOT    folder holding one folder per issue
+    project          CONTEXT_PROJECT_ROOT        project context's root: the project's Garura
                                                folder
-    garura_folders   MEMORY_GARURA_FOLDERS     the folders inside that root that are Garura
-                                               memory, in lookup order (a comma list in the
+    project_folders   CONTEXT_PROJECT_FOLDERS     the folders inside that root that are Garura
+                                               context, in lookup order (a comma list in the
                                                environment, a list in a file; default
-                                               core/memory, product)
-    phoenix          MEMORY_PHOENIX_ROOT       Phoenix memory's git repository: a place on
+                                               core/context, product)
+    phoenix          CONTEXT_PHOENIX_ROOT       Phoenix context's git repository: a place on
                                                this machine, shared by every project
-    phoenix_source   MEMORY_PHOENIX_SOURCE     where Phoenix memory is downloaded from. When
+    phoenix_source   CONTEXT_PHOENIX_SOURCE     where Phoenix context is downloaded from. When
                                                its place is empty, the first command that
-                                               needs Phoenix memory downloads it there;
+                                               needs Phoenix context downloads it there;
                                                health only reports
-    phoenix_ref      MEMORY_PHOENIX_REF        Phoenix memory's approved version
+    phoenix_ref      CONTEXT_PHOENIX_REF        Phoenix context's approved version
                                                (default origin/main)
-    updates_dir      MEMORY_UPDATES_DIR        where an issue's memory updates are kept,
+    updates_dir      CONTEXT_UPDATES_DIR        where an issue's context updates are kept,
                                                inside its short-term folder
-                                               (default: review/memory-updates)
-    citations_file   MEMORY_CITATIONS_FILE     where an issue's decision records are kept,
+                                               (default: review/context-updates)
+    citations_file   CONTEXT_CITATIONS_FILE     where an issue's decision records are kept,
                                                inside its short-term folder
                                                (default: context/citations.jsonl)
 
@@ -80,14 +80,18 @@ from updates import UpdateStore  # noqa: E402
 
 CONTRACT = check_contract.load(os.path.join(HERE, "contract", "v5.json"))
 ORDER = CONTRACT["lookup_order"]
-KEYS = {"engine": "MEMORY_ENGINE", "short-term": "MEMORY_SHORT_TERM_ROOT",
-        "garura": "MEMORY_GARURA_ROOT", "phoenix": "MEMORY_PHOENIX_ROOT",
-        "phoenix_source": "MEMORY_PHOENIX_SOURCE",
-        "phoenix_ref": "MEMORY_PHOENIX_REF", "garura_folders": "MEMORY_GARURA_FOLDERS",
-        "updates_dir": "MEMORY_UPDATES_DIR", "citations_file": "MEMORY_CITATIONS_FILE"}
+KEYS = {"engine": "CONTEXT_ENGINE", "short-term": "CONTEXT_SHORT_TERM_ROOT",
+        "project": "CONTEXT_PROJECT_ROOT", "phoenix": "CONTEXT_PHOENIX_ROOT",
+        "phoenix_source": "CONTEXT_PHOENIX_SOURCE",
+        "phoenix_ref": "CONTEXT_PHOENIX_REF", "project_folders": "CONTEXT_PROJECT_FOLDERS",
+        "updates_dir": "CONTEXT_UPDATES_DIR", "citations_file": "CONTEXT_CITATIONS_FILE"}
+# Names an earlier install used, still read when the new name is not set.
+OLD_KEYS = {"CONTEXT_PROJECT_ROOT": "MEMORY_GARURA_ROOT", "CONTEXT_PROJECT_FOLDERS": "MEMORY_GARURA_FOLDERS"}
+OLD_SETTINGS_KEYS = {"project": "garura", "project_folders": "garura_folders"}
+TIER_ALIASES = {"garura": "project"}  # "garura" is still accepted as a tier name in a request
 SETTINGS_BESIDE = os.path.join(HERE, "settings.json")  # what an install writes
-TOOL_FOLDER = HERE  # the tool's own files are never memory, wherever it is installed
-GARURA_FOLDERS = ["core/memory", "product"]  # Garura memory inside its root, in lookup order
+TOOL_FOLDER = HERE  # the tool's own files are never context, wherever it is installed
+PROJECT_FOLDERS = ["core/context", "product"]  # project context inside its root, in lookup order
 
 
 def fingerprint(text):
@@ -100,12 +104,17 @@ def ok(command, **fields):
 
 # --- settings ------------------------------------------------------------------------
 
+def env_value(env, name):
+    """An environment setting by its CONTEXT_ name, else by the MEMORY_ name an earlier install used."""
+    return env.get(name) or env.get(OLD_KEYS.get(name, name.replace("CONTEXT_", "MEMORY_", 1)))
+
+
 def load_settings(env=None):
-    """The tool's settings from one source: the MEMORY_SETTINGS file, else the environment,
+    """The tool's settings from one source: the CONTEXT_SETTINGS file, else the environment,
     else the settings file beside the tool."""
     env = os.environ if env is None else env
-    path = env.get("MEMORY_SETTINGS")
-    if not path and not any(env.get(KEYS[t]) for t in ORDER) and os.path.isfile(SETTINGS_BESIDE):
+    path = env_value(env, "CONTEXT_SETTINGS")
+    if not path and not any(env_value(env, KEYS[t]) for t in ORDER) and os.path.isfile(SETTINGS_BESIDE):
         path = SETTINGS_BESIDE
     if path:
         try:
@@ -114,22 +123,22 @@ def load_settings(env=None):
         except (OSError, ValueError) as exc:
             raise Refusal("settings_missing", f"The settings file cannot be read: {exc}.")
         base = os.path.dirname(os.path.abspath(os.path.expanduser(path)))
-        settings = {k: raw.get(k) for k in KEYS}
+        settings = {k: raw.get(k) or raw.get(OLD_SETTINGS_KEYS.get(k, k)) for k in KEYS}
         for tier in ORDER:
             if settings[tier]:
                 settings[tier] = os.path.join(base, os.path.expanduser(settings[tier]))
     else:
-        settings = {k: env.get(v) for k, v in KEYS.items()}
+        settings = {k: env_value(env, v) for k, v in KEYS.items()}
         for tier in ORDER:
             if settings[tier]:
                 settings[tier] = os.path.abspath(os.path.expanduser(settings[tier]))
     if not any(settings[t] for t in ORDER):
-        raise Refusal("settings_missing", "The memory tool has no settings: set MEMORY_SETTINGS, "
-                      "or MEMORY_SHORT_TERM_ROOT, MEMORY_GARURA_ROOT and MEMORY_PHOENIX_ROOT.")
+        raise Refusal("settings_missing", "The context tool has no settings: set CONTEXT_SETTINGS, "
+                      "or CONTEXT_SHORT_TERM_ROOT, CONTEXT_PROJECT_ROOT and CONTEXT_PHOENIX_ROOT.")
     settings["engine"] = settings["engine"] or "folder"
     settings["phoenix_ref"] = settings["phoenix_ref"] or "origin/main"
-    settings["garura_folders"] = garura_folders(settings["garura_folders"])
-    settings["updates_dir"] = settings["updates_dir"] or "review/memory-updates"
+    settings["project_folders"] = project_folders(settings["project_folders"])
+    settings["updates_dir"] = settings["updates_dir"] or "review/context-updates"
     settings["citations_file"] = settings["citations_file"] or "context/citations.jsonl"
     if settings["engine"] != "folder":
         raise Refusal("settings_missing", f"Engine {settings['engine']!r} is not built; "
@@ -137,19 +146,19 @@ def load_settings(env=None):
     return settings
 
 
-def garura_folders(value):
-    """The folders inside Garura memory's root that are Garura memory, in lookup order."""
+def project_folders(value):
+    """The folders inside project context's root that are project context, in lookup order."""
     if value is None or value == "" or value == []:
-        return list(GARURA_FOLDERS)
+        return list(PROJECT_FOLDERS)
     folders = value.split(",") if isinstance(value, str) else value
     if not isinstance(folders, list) or not all(isinstance(f, str) for f in folders):
-        raise Refusal("settings_missing", "garura_folders is not a list of folders.")
+        raise Refusal("settings_missing", "project_folders is not a list of folders.")
     out = []
     for folder in folders:
         folder = folder.strip().rstrip("/")
         if not folder or not SAFE_PATH.match(folder) or any(p in ("", ".") for p in folder.split("/")):
-            raise Refusal("settings_missing", f"garura_folders names {folder!r}, which is not a folder "
-                          "inside Garura memory's root.")
+            raise Refusal("settings_missing", f"project_folders names {folder!r}, which is not a folder "
+                          "inside project context's root.")
         out.append(folder)
     return out
 
@@ -157,7 +166,7 @@ def garura_folders(value):
 # --- the folder engine ---------------------------------------------------------------
 
 class FolderEngine:
-    """Short-term and Garura memory are folders; Phoenix memory is a git repository read at
+    """Short-term and project context are folders; Phoenix context is a git repository read at
     its approved ref. Every method takes and returns paths relative to the tier's root."""
 
     def __init__(self, settings):
@@ -165,16 +174,16 @@ class FolderEngine:
 
     # where things are
     def root(self, tier, download=True):
-        """A tier's folder. Phoenix memory not yet on this machine is downloaded from its
+        """A tier's folder. Phoenix context not yet on this machine is downloaded from its
         source the first time a command needs it — never when download is False (health)."""
         path = self.s.get(tier)
         if not path:
-            raise Refusal("tier_missing", f"{tier} memory has no setting: no folder or server "
+            raise Refusal("tier_missing", f"{tier} context has no setting: no folder or server "
                           "is configured for it.", tier)
         if tier == "phoenix" and download and not os.path.exists(path) and self.s.get("phoenix_source"):
             phoenix_git.download(self.s["phoenix_source"], path)
         if not os.path.isdir(path):
-            raise Refusal("tier_missing", f"{tier} memory cannot be reached at its setting.", tier)
+            raise Refusal("tier_missing", f"{tier} context cannot be reached at its setting.", tier)
         if tier == "phoenix":
             phoenix_git.version(path, self.s["phoenix_ref"])
         return path
@@ -188,19 +197,19 @@ class FolderEngine:
     def excluded(self, tier):
         """What a lookup in this tier never reads, as prefixes of the folder it scans.
 
-        Inside Garura memory, the short-term folder is short-term memory, not Garura memory,
-        and the tool's own folder (an install puts it there) is not memory at all.
-        Inside an issue's short-term memory, the memory updates are drafts waiting for a
+        Inside project context, the short-term folder is short-term context, not project context,
+        and the tool's own folder (an install puts it there) is not context at all.
+        Inside an issue's short-term context, the context updates are drafts waiting for a
         person (nothing in them is used until one is approved and applied), and the decision
-        records are not memory (an agent never decides from its own earlier decision)."""
+        records are not context (an agent never decides from its own earlier decision)."""
         if tier == "short-term":
             return (self.s["updates_dir"].strip("/") + "/", self.s["citations_file"].strip("/"))
-        if tier != "garura" or not self.s.get("garura"):
+        if tier != "project" or not self.s.get("project"):
             return ()
         # on the folders the settings reach, so a link or another spelling of a root changes nothing
-        garura, inside = os.path.realpath(self.s["garura"]), []
+        project_root, inside = os.path.realpath(self.s["project"]), []
         for folder in (self.s.get("short-term"), TOOL_FOLDER):
-            rel = os.path.relpath(os.path.realpath(folder), garura) if folder else ".."
+            rel = os.path.relpath(os.path.realpath(folder), project_root) if folder else ".."
             if rel != "." and not rel.startswith(".."):
                 inside.append(rel.replace(os.sep, "/").rstrip("/") + "/")
         return tuple(inside)
@@ -216,23 +225,23 @@ class FolderEngine:
             return True
         if real != root and not real.startswith(root + os.sep):
             return True
-        if tier == "garura" and not any(real == f or real.startswith(f + os.sep) for f in self.garura_reals()):
-            return True  # only Garura memory's folders are Garura memory
+        if tier == "project" and not any(real == f or real.startswith(f + os.sep) for f in self.project_reals()):
+            return True  # only project context's folders are project context
         rel = os.path.relpath(real, root).replace(os.sep, "/")
         if tier == "short-term":
             rel = rel.split("/", 1)[1] if "/" in rel else ""
         return rel.lower().startswith(tuple(p.lower() for p in self.excluded(tier)))
 
-    def garura_reals(self):
-        """Garura memory's folders, as the folders they reach, in lookup order."""
-        root = os.path.realpath(self.root("garura"))
-        return [os.path.realpath(os.path.join(root, f)) for f in self.s["garura_folders"]]
+    def project_reals(self):
+        """Project context's folders, as the folders they reach, in lookup order."""
+        root = os.path.realpath(self.root("project"))
+        return [os.path.realpath(os.path.join(root, f)) for f in self.s["project_folders"]]
 
     def folders(self, tier, issue):
         """The folders a lookup reads in this tier, in order, each with the prefix its paths carry."""
-        if tier == "garura":
+        if tier == "project":
             root = self.root(tier)
-            return [(os.path.join(root, f), f + "/") for f in self.s["garura_folders"]]
+            return [(os.path.join(root, f), f + "/") for f in self.s["project_folders"]]
         return [self.scope(tier, issue)]
 
     def scope(self, tier, issue):
@@ -316,7 +325,7 @@ def tiers_for(request):
     if request.get("tier") and request.get("every_tier"):
         raise Refusal("bad_request", "Ask for tier or every_tier, not both.")
     if request.get("issue") is None and request.get("tier") == "short-term":
-        raise Refusal("bad_request", "Short-term memory is one issue's memory: a lookup without an "
+        raise Refusal("bad_request", "Short-term context is one issue's context: a lookup without an "
                       "issue cannot ask for it.", "short-term")
     if request.get("tier"):
         return [request["tier"]], True
@@ -355,7 +364,7 @@ def lookup(engine, request, results_of):
 def cmd_health(engine, request):
     tiers = []
     for tier in ORDER:
-        try:  # health only reports: it never downloads Phoenix memory
+        try:  # health only reports: it never downloads Phoenix context
             tiers.append({"tier": tier, "reachable": True, "kind": "folder",
                           "version": engine.version(tier, download=False)})
         except Refusal:
@@ -396,13 +405,13 @@ def cmd_read(engine, request):
     issue, tier, path = request.get("issue"), request["tier"], request["path"]
     if tier == "short-term" and not path.startswith(f"{issue}/"):
         raise Refusal("bad_request", f"Short-term path {path} is outside issue {issue}; "
-                      "short-term memory is that issue only.", tier)
+                      "short-term context is that issue only.", tier)
     start, end = request.get("start", 1), request.get("end")
     if end is not None and end < start:
         raise Refusal("bad_request", f"end {end} is before start {start}.", tier)
     text = engine.read(tier, path)
     if text is None:
-        raise Refusal("not_found", f"{tier} memory has no file {path}.", tier)
+        raise Refusal("not_found", f"{tier} context has no file {path}.", tier)
     lines = text.split("\n")
     if lines and lines[-1] == "" and text.endswith("\n"):
         lines.pop()
@@ -410,7 +419,7 @@ def cmd_read(engine, request):
     if start > len(lines) or end > len(lines):
         raise Refusal("out_of_range", f"{path} has {len(lines)} lines; asked {start} to {end}.", tier)
     chunk = "\n".join(lines[start - 1:end])
-    # a read of Phoenix memory writes nothing: the tool never copies a Phoenix file (ADR 039)
+    # a read of Phoenix context writes nothing: the tool never copies a Phoenix file (ADR 039)
     return ok("read", tier=tier, path=path, start=start, end=end, text=chunk,
               fingerprint=fingerprint(chunk), version=engine.version(tier))
 
@@ -448,8 +457,15 @@ COMMANDS = {"health": cmd_health, "find": cmd_find, "search": cmd_search, "read"
 
 
 def check_request(command, request):
-    """Refuse any request the contract would refuse, before the tool touches memory."""
+    """Refuse any request the contract would refuse, before the tool touches context."""
     schema = CONTRACT["commands"][command]["request"]
+    for field in ("tier", "target_tier"):
+        if request.get(field) in TIER_ALIASES:
+            request[field] = TIER_ALIASES[request[field]]
+    for step in request.get("trace") or []:
+        source = step.get("source") if isinstance(step, dict) else None
+        if isinstance(source, dict) and source.get("tier") in TIER_ALIASES:
+            source["tier"] = TIER_ALIASES[source["tier"]]
     problems = check_contract.validate(request, schema, CONTRACT)
     if problems:
         raise Refusal("bad_request", "The request does not match the contract: " + "; ".join(problems))
@@ -464,12 +480,12 @@ def run(command, request, env=None):
     except Refusal as r:
         answers = error(command, r)
     except OSError as exc:
-        # every write the tool makes is to short-term memory: decisions and memory updates
+        # every write the tool makes is to short-term context: decisions and context updates
         if command in ("cite", "citations", "propose", "updates", "decide", "apply"):
             verb = "read" if command in ("citations", "updates") else "written"
-            refusal = Refusal("tier_missing", f"Short-term memory cannot be {verb}: {exc}.", "short-term")
+            refusal = Refusal("tier_missing", f"Short-term context cannot be {verb}: {exc}.", "short-term")
         else:
-            refusal = Refusal("tier_missing", f"Memory cannot be read: {exc}.", request.get("tier"))
+            refusal = Refusal("tier_missing", f"Context cannot be read: {exc}.", request.get("tier"))
         answers = error(command, refusal)
     return answers if isinstance(answers, list) else [answers]
 
@@ -537,7 +553,7 @@ def main(argv=None):
     except BadFlags as exc:
         command = argv[0] if argv and argv[0] in COMMANDS else None
         if command is None:
-            print(f"memory.py: {exc}. Commands: {', '.join(COMMANDS)}.", file=sys.stderr)
+            print(f"context.py: {exc}. Commands: {', '.join(COMMANDS)}.", file=sys.stderr)
             return 2
         print(json.dumps(error(command, Refusal("bad_request", str(exc)))))
         return 1

@@ -1,60 +1,52 @@
-# Knowledge Base — empirical learnings bank
+# Knowledge — learnings and engineering practice
 
-The KB is a bank of **empirical learnings**, not a catalog. Each learning is one
-markdown file following `_TEMPLATE.md`. It answers a conditional question:
-*given the conditions a product is in, what capabilities and what architecture
-work best — and when should that evolve?* Agents search it while building
-context; it is the beacon that turns intent into a productive build, and it
-grows as we learn what actually worked.
+The knowledge shelves hold what is true and what has worked, not what is allowed (that is
+`standards/`). They hold two kinds of file (`_DESIGN.md`, "Two kinds of file"):
+
+- **Learnings** — empirical and conditional, one per file, shaped by `_TEMPLATE.md`. Each answers:
+  *given the conditions a product is in, what architecture or technology works best, and when
+  should that change?*
+- **Practice** — engineering practice adapted from addyosmani/agent-skills@57d90c8 (MIT): stable
+  checklists that hold whatever the product's conditions are. Each starts with its
+  `Adapted from …` line and is listed in `THIRD_PARTY_NOTICES.md`.
 
 ## How it is searched
 
-A skill calls a search script. The search engine evolves; the skill interface
-does not.
+Agents and skills search the shelves only through the context tool
+(`.garura/core/tools/context/context.py`: `search`, `find`, `read`). The tool retrieves text; the
+model judges relevance by reading each candidate's **Conditions** and follows **Evolve when** links
+to the next rung. A decision drawn from a shelf cites it through the tool's `cite`
+(`standards/rules/resolution.md`).
 
-**V1 (now) — script over grep'd files.** The script uses grep/cat as plumbing:
-fetch the index, fetch candidate learnings. The *matching* is the model's job —
-it reasons over each candidate's **Conditions** section to find the learning
-that fits the product's situation, and follows **Evolve when** links to the next
-rung. Grep retrieves text; the model decides relevance. This keeps V1 simple and
-lets us move fast.
+Later, a server behind a `kb` command-line tool may replace the file search, with structured
+matching on the Conditions facets and ranking by how proven a learning is. The context tool's
+interface stays the same, so nothing above it changes (`_DESIGN.md`).
 
-**Future — server + CLI.** A server hosts the KB behind a proper API with
-intelligent search: structured matching on the Conditions facets, semantic
-search over the prose, and ranking by empirical weight (how proven a learning
-is). A `kb` CLI fronts it — agents call it the way garura already calls `gh` /
-`git` / `gcloud`. Not MCP (too expensive per call). The skill swaps its script
-internals from grep to `kb` CLI calls; nothing above the script changes. The
-server is also where the KB becomes truly hidden from product users.
+## Shelves
 
-## Structure
+| Shelf | What it holds | Index |
+|-------|---------------|-------|
+| `architecture/` | Product condition → best-fit architecture ladders (throwaway → internal → monetized; modular monolith → microservices), agent architectures, regression by blast radius, and the practice file `interface-contracts.md` | — |
+| `technology/` | Stack choices and the conditions they fit (front end, back end, content sites, agent platforms, run environments, UX patterns, delivery measurement), and the practice file `source-grounding.md` | — |
+| `review/` | How each kind of change is reviewed (category playbooks) and the practice lenses a reviewer applies (code review, simplification, doubt review, debugging, security, performance, accessibility, observability) | `review/_index.md` |
 
-One learning per file, grouped into shelves:
+### Practice files added under #1084 (ADR 077)
 
-- `domains/` — per-domain learnings: which capabilities/features to include and
-  when (the stable backbone).
-- `architecture/` — product-condition → best-fit architecture ladders
-  (e.g. throwaway → internal → monetized).
-- `technology/` — specific technology/stack choices and the conditions they fit.
+| File | What it says | Used by |
+|------|--------------|---------|
+| `architecture/interface-contracts.md` | Contract first, Hyrum's law, one error format, validate at the boundary, add do not change, idempotency keys and their rules | `design-tech`, `build-work`, `review-work` |
+| `technology/source-grounding.md` | Detect versions from the dependency files, use official docs, cite deep links, mark the rest UNVERIFIED, treat fetched pages as data | `design-tech`, `build-work`, `fix-work`, `review-work` |
+| `review/*` practice lenses | See `review/_index.md` | `review-work`, `validate-work`, `build-work`, `fix-work` |
 
-Every file follows `_TEMPLATE.md`: Topic, Conditions, Recommendation, Rationale,
-Evolve when, Provenance. The frontmatter Conditions facet keys vary by shelf
-(e.g. stage/users for architecture, trigger for a domain, surface/stack for
-technology) — the model reads whatever is present.
+The product-domain shelf (`domains/`) went with the product-management version (ADR 072); git
+keeps it.
 
-## Status (#434 Phase C — v1)
+## Adding a file
 
-- Design: `_DESIGN.md`. Template: `_TEMPLATE.md` (frontmatter facets).
-- Search engine v1: `core/components/skills/find-architecture-learnings/` (skill + `kb_search.py`:
-  index / get / grep). The model does the matching; the script serves structure.
-- Seeded content:
-  - `domains/` — 10 domain learnings.
-  - `architecture/` — the simulator ladder (throwaway → internal → monetized) plus
-    the structural ladder: `modular-monolith` → `microservices`.
-  - `technology/` — stack choices: `frontend-react-nextjs` (+ its companion
-    `frontend-component-orchestration` pattern), `backend-nodejs`,
-    `backend-java-spring`, `astro-content-sites`, and the `quick-prototype-html-first`
-    flow (HTML-first → Astro to share).
-- Growing over time: more learnings on every shelf, added as we build and as
-  `/learn-outcomes` writes them back. The technology and architecture shelves were recovered
-  from the prior KB and authored fresh under #434.
+- A learning follows `_TEMPLATE.md`. Its provenance names a source (an issue, a product, a work
+  context), never a person or a client.
+- `learn-work` proposes new learnings and sharper ones from what the work taught; a person approves
+  each before it is written.
+- An adapted practice file starts with its `Adapted from addyosmani/agent-skills@<commit> <path>
+  (MIT)` line and is added to `THIRD_PARTY_NOTICES.md` in the same commit.
+- Every new file is listed in its shelf's index (or here, for a shelf with no index of its own).

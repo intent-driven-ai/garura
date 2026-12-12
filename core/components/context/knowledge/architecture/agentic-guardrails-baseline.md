@@ -18,7 +18,7 @@ what's always true regardless. It's what the agentic lens's `guardrails` and `ha
 ground in.
 
 ## Conditions
-Every `is_agent: true` slice. Applies at every autonomy level — the floor doesn't move; only
+Every `is_agent: true` feature. Applies at every autonomy level — the floor doesn't move; only
 what's built on top of it does.
 
 ## Recommendation

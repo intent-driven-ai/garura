@@ -21,7 +21,7 @@ The winning IDSD v4 skill (`docs/evals/bakeoff/drafts/specify-v4/SKILL.md`, 231 
 
 ### 1. A command is a hand-written skill
 
-Each command is a `SKILL.md` of at most about 250 lines, written and edited by hand. There is no compiler: `build-play`, `fix-play`, `build-loop` and `fix-loop` are removed, and so are the hash lock, the step skeleton and the shared play close.
+Each command is a `SKILL.md` of at most 150 lines that orchestrates the work, and the practice it uses sits in worker skills of at most 250 lines each (`docs/standards/command-standard.md`); both are written and edited by hand. There is no compiler: `build-play`, `fix-play`, `build-loop` and `fix-loop` are removed, and so are the hash lock, the step skeleton and the shared play close.
 
 ### 2. Each command keeps its own ICE
 

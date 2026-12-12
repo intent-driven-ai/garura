@@ -1,41 +1,38 @@
 # naming.yaml — the machine half of the naming standard (standards/rules/naming.md, ADR 046, #736;
-# ADR 066, #1044). lint-components reads this file; it holds no naming rule of its own.
+# ADR 066, #1044; ADR 073, #1084). lint-components reads this file; it holds no naming rule of its own.
+# The `play` key holds the command verbs: a command is named the way a play was (ADR 073).
 industry_terms: [pr, mvp, nfr, rca, lld, kb, ice, ux, tech, ci, yaml, adr, env, perf, uat]
 play:
-  # Five roles own the play verbs (ADR 066). A verb belongs to one role; a role can have several.
+  # Five roles own the command verbs (ADR 066). A verb belongs to one role; a role can have several.
   roles:
     specifier: [specify, learn]
     designer: [design]
     builder: [build, fix, refactor]
     validator: [validate]
     orchestrator: [shape, reshape, view, list]
-  # Verbs no role owns: the work plays, which anyone can run, the product plays, and release,
-  # whose name and role are still open (ADR 066).
+  # Verbs no role owns: the work commands, which anyone can run, the admin tools, and release,
+  # which is parked with deploy (ADR 073 §2).
   no_role: [start, commit, review, merge, install, uninstall, release]
   verbs:
-    specify: Specifier. Turn what a person gives into a spec — intents, domains, capabilities, the ontology.
-    learn: Specifier. Read what happened in the run and correct the spec.
+    specify: Specifier. Turn what a person gives into a spec — business intents, capabilities and features.
+    learn: Specifier. Read what the work taught, correct the spec and context, and record the person's sign-off.
     design: Designer. Decide how a piece will be built.
-    build: Builder. Make something new — code, a play, a loop.
-    fix: Builder. Fix a defect, or change what a play or loop does.
+    build: Builder. Make something new — code, or a command.
+    fix: Builder. Fix a defect, or change what a command does.
     refactor: Builder. Improve code without changing what it does.
     validate: Validator. Prove a piece works.
-    shape: Orchestrator. Make the plan that orders the work.
-    reshape: Orchestrator. Change a plan, in its file and the tracker together.
+    shape: Orchestrator. Cut the work into tasks and write the plan that orders them.
+    reshape: Orchestrator. Change a plan that exists. No command uses it now.
     view: Orchestrator. Show one thing.
     list: Orchestrator. Show more than one thing.
-    start: No role. Open a unit of work.
-    commit: No role. Commit the work.
-    review: No role. Raise the work for review.
+    start: No role. Open a unit of work. No command uses it now.
+    commit: No role. Commit the work. No command uses it now.
+    review: No role. Review the work and raise it for a person.
     merge: No role. Land it.
     install: No role. Put Garura into a project.
     uninstall: No role. Take Garura out of a project.
-    release: No role yet. Put it where people use it.
+    release: No role yet. Put it where people use it. Parked (ADR 073 §2).
   one_word: []
-loop:
-  verb: loop
-  phases: [product, spec, design, code, validation, run]
-  meaning: A loop runs the plays of one transition between two phases in rounds until it is done, named loop-<from>-<to>. No play or skill starts with this verb.
 skill:
   verbs:
     author: Write a document from inputs.
@@ -45,7 +42,7 @@ skill:
     check: Test against rules, pass or fail.
     judge: Give a verdict with reasons.
     assess: Rate risk or quality, with no verdict.
-    find: Locate a thing in the model, memory or sources.
+    find: Locate a thing in the model, the context or the sources.
     link: Make links in the model.
     enrich: Add detail to a piece that exists.
     propose: Put forward something a person approves.
@@ -60,13 +57,13 @@ skill:
     open: Git — open a pull request.
     merge: Git — merge a pull request.
     cut: Git — cut a branch.
-    remove: Take a part out of the model or a plan out of the plans folder, and repoint what named it.
+    remove: Take a part out of the model, and repoint what named it.
   exceptions: [platform-adapter]
 agent:
   roles: [keeper, reviewer, builder, operator, crafter, engineer, steward, resolver, checker, analyst, orchestrator, reader, auditor, scriber, architect, designer, manager, runner]
 # Built-in commands of Claude Code and Codex (read 2026-10-22 from https://code.claude.com/docs/en/commands.md
 # and https://github.com/openai/codex/blob/main/codex-rs/tui/src/slash_command.rs). No name may be exactly
-# one of these; a name may start with one (ADR 066).
+# one of these; a name may start with one (ADR 066). `ship` was added on 2026-12-12 (ADR 073 §3).
 reserved:
   - add-dir
   - adddir
@@ -201,6 +198,7 @@ reserved:
   - setup-bedrock
   - setup-vertex
   - share
+  - ship
   - side
   - simplify
   - skill-a

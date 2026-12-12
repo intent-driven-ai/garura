@@ -12,7 +12,7 @@ Garura's architecture stays underneath every command:
 - IDSD: the product model holds business intents and features written as Intent / Context /
   Expectation, with DATA and Actions (the v4 model that won the blind tests).
 - Each command has its own `ice.md` (what it must do and never do, with scenarios) and a
-  hand-written `SKILL.md` of at most about 250 lines. A check confirms the skill still meets its
+  hand-written `SKILL.md` of at most 150 lines, with its practice in worker skills of at most 250. A check confirms the skill still meets its
   `ice.md`. There is no compiler.
 - Mechanical work is a script; judgment is a model.
 - Sub-agents only where something must stay unseen: the fresh-eyes reviewer, the test writer,

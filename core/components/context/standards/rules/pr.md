@@ -87,7 +87,7 @@ legitimately review documentation still fire.
   business-intent check, the person's approval). A finding on a changed ADR only says that an
   ADR changed. A path whose artifact type is `stm-evidence` (`.garura/project/**`,
   `.garura/core/**`) gets no finding: these are run records and installed copies that the
-  plays write. They are evidence of a run, not work to review, and the source of an installed
+  commands write. They are evidence of a run, not work to review, and the source of an installed
   copy is reviewed where it lives. The rows that name `docs/adr/**` (ARCH-23, DOC-04, DOC-05)
   stay for the review layers that read the taxonomy; the scan does not fire them.
 - Every finding carries `artifact_type` (the matched file's classification) so a

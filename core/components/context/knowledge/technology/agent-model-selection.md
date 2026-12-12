@@ -18,7 +18,7 @@ one-model-for-everything default — the wrong split is the top driver of both c
 latency complaints.
 
 ## Conditions
-Any `is_agent: true` slice, built on a platform that offers a range of models (AWS Bedrock,
+Any `is_agent: true` feature, built on a platform that offers a range of models (AWS Bedrock,
 GCP Vertex AI — see `technology/agent-platform-bedrock-gcp`).
 
 ## Recommendation

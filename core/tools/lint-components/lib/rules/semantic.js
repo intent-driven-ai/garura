@@ -1,211 +1,135 @@
 'use strict';
 
+// A command or a skill that names a skill or an agent that does not exist
+// (semantic/skill-not-found, semantic/agent-not-found).
+//
+// A name counts as a reference only where the text plainly says what kind of part it is, so a
+// word in passing is never taken for a part:
+//   skill: "Skill: <name>", "`<name>` skill", "skills/<name>/SKILL.md", a row of a "Skill Pool" table
+//   agent: "Agent: <name>", "`<name>` agent", "agents/<name>.md", subagent_type "<name>",
+//          a row of an "Agent boundaries" table
+// Only hyphenated names (<verb>-<object>, <domain>-<role>) are taken, and text inside code
+// fences is read too, since a command often shows its own calls there. The attribution line of an
+// adapted file ("Adapted from addyosmani/agent-skills@...") is skipped.
 const fs = require('fs');
+const { bodyOf } = require('./structural');
 
-/**
- * Extract skill references from a play SKILL.md body.
- * Conservative: only match clearly structured contexts.
- *
- * @param {string} body - Play SKILL.md body text (after frontmatter)
- * @returns {Array<{name: string, line: number}>}
- */
+const NAME = '[a-z][a-z0-9]*(?:-[a-z0-9]+)+';
+
+const SKILL_PATTERNS = [
+  new RegExp(`^\\s*[-*]?\\s*Skill:\\s*\`?(${NAME})\`?`, 'g'),
+  new RegExp(`\`(${NAME})\`\\s+skill\\b`, 'g'),
+  new RegExp(`(?<![\\w.-])skills/(${NAME})/SKILL\\.md`, 'g'),
+];
+const AGENT_PATTERNS = [
+  new RegExp(`^\\s*[-*]?\\s*Agent:\\s*\`?(${NAME})\`?`, 'g'),
+  new RegExp(`\`(${NAME})\`\\s+(?:sub-?)?agent\\b`, 'g'),
+  new RegExp(`(?<![\\w.-])agents/(${NAME})\\.md`, 'g'),
+  new RegExp(`subagent_type["']?\\s*[:=]\\s*["']?(${NAME})`, 'g'),
+];
+
+// Rows of a table under a heading or bold label: the first cell's `name`.
+function tableRefs(lines, startRe, headerRe) {
+  const refs = [];
+  let inSection = false;
+  let headerSeen = false;
+  lines.forEach((line, i) => {
+    if (startRe.test(line)) { inSection = true; headerSeen = false; return; }
+    if (!inSection) return;
+    if (!headerSeen) {
+      if (headerRe.test(line)) headerSeen = true;
+      else if (/^##\s/.test(line)) inSection = false;
+      return;
+    }
+    if (/^\|[-| :]+\|\s*$/.test(line)) return;
+    if (line.startsWith('|')) {
+      const m = line.match(new RegExp(`^\\|\\s*\`(${NAME})\``));
+      if (m) refs.push({ name: m[1], line: i + 1 });
+      return;
+    }
+    inSection = false;
+    headerSeen = false;
+  });
+  return refs;
+}
+
+// The attribution line of an adapted file names a path in agent-skills, not a part here.
+const ATTRIBUTION = /Adapted from addyosmani\/agent-skills@/;
+
+function patternRefs(lines, patterns) {
+  const refs = [];
+  lines.forEach((line, i) => {
+    if (ATTRIBUTION.test(line)) return;
+    for (const re of patterns) {
+      re.lastIndex = 0;
+      let m;
+      while ((m = re.exec(line)) !== null) refs.push({ name: m[1], line: i + 1 });
+    }
+  });
+  return refs;
+}
+
 function extractSkillRefs(body) {
-  const refs = [];
   const lines = body.split('\n');
-
-  // Track whether we're inside a Skill Pool table
-  let inSkillPoolTable = false;
-  let skillPoolHeaderSeen = false;
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const lineNum = i + 1;
-
-    // Detect Skill Pool table header section
-    if (/^##\s+Skill Pool/.test(line)) {
-      inSkillPoolTable = true;
-      skillPoolHeaderSeen = false;
-      continue;
-    }
-
-    // Once inside Skill Pool, detect the table header row
-    if (inSkillPoolTable) {
-      if (/^\|[^|]*Skill[^|]*\|/.test(line)) {
-        skillPoolHeaderSeen = true;
-        continue;
-      }
-      // Table separator row
-      if (/^\|[-| ]+\|/.test(line)) {
-        continue;
-      }
-      // Table data row in Skill Pool
-      if (skillPoolHeaderSeen && line.startsWith('|')) {
-        // Extract first column value: | `skill-name` | ...
-        const match = line.match(/^\|\s*`([^`]+)`\s*\|/);
-        if (match) {
-          refs.push({ name: match[1], line: lineNum });
-        }
-        continue;
-      }
-      // Exiting Skill Pool table on non-table line (after header seen)
-      if (skillPoolHeaderSeen && !line.startsWith('|')) {
-        inSkillPoolTable = false;
-        skillPoolHeaderSeen = false;
-      }
-      // Also exit if new section header
-      if (/^##\s/.test(line)) {
-        inSkillPoolTable = false;
-        skillPoolHeaderSeen = false;
-      }
-    }
-
-    // Pattern: "Skill: <name>" or "Skill: `<name>`" at start of line
-    const skillLineMatch = line.match(/^Skill:\s*`?([a-z][a-z0-9-]+)`?/);
-    if (skillLineMatch) {
-      refs.push({ name: skillLineMatch[1], line: lineNum });
-      continue;
-    }
-
-    // Pattern: invokes/invoke `<skill-name>` skill
-    // Match: Agent invokes `<skill-name>` skill, Invoke `<skill-name>` skill
-    const invokesMatch = line.match(/[Ii]nvokes?\s+`([a-z][a-z0-9-]+)`\s+skill/g);
-    if (invokesMatch) {
-      for (const m of invokesMatch) {
-        const nameMatch = m.match(/`([a-z][a-z0-9-]+)`/);
-        if (nameMatch) {
-          refs.push({ name: nameMatch[1], line: lineNum });
-        }
-      }
-      continue;
-    }
-
-    // Pattern: subagent_type in JSON-like blocks — these are agent names, not skill names
-    // (skip — handled by agent extraction)
-  }
-
-  return refs;
+  return patternRefs(lines, SKILL_PATTERNS)
+    .concat(tableRefs(lines, /^##\s+Skill Pool/, /^\|[^|]*Skill[^|]*\|/));
 }
 
-/**
- * Extract agent references from play SKILL.md body.
- * Looks for Agent Boundaries table rows: | `agent-name` | type | ... |
- *
- * @param {string} body
- * @returns {Array<{name: string, line: number}>}
- */
 function extractAgentRefs(body) {
-  const refs = [];
   const lines = body.split('\n');
+  return patternRefs(lines, AGENT_PATTERNS)
+    .concat(tableRefs(lines, /\*\*Agent boundaries:\*\*|^##\s+Agent Boundaries|Agent boundaries:/i, /^\|\s*Agent\s*\|/i));
+}
 
-  let inBoundariesTable = false;
-  let boundariesHeaderSeen = false;
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const lineNum = i + 1;
-
-    // Detect Agent Boundaries section header text (inline in play body)
-    if (/\*\*Agent boundaries:\*\*|## Agent Boundaries|Agent boundaries:/i.test(line)) {
-      inBoundariesTable = true;
-      boundariesHeaderSeen = false;
-      continue;
-    }
-
-    if (inBoundariesTable) {
-      // Detect table header row: | Agent | Type | ... |
-      if (/^\|\s*Agent\s*\|/i.test(line)) {
-        boundariesHeaderSeen = true;
-        continue;
-      }
-      // Table separator
-      if (/^\|[-| ]+\|/.test(line)) {
-        continue;
-      }
-      // Table data rows
-      if (boundariesHeaderSeen && line.startsWith('|')) {
-        // Extract agent name from first column: | `agent-name` | or | `agent-name` (role) |
-        const match = line.match(/^\|\s*`([a-z][a-z0-9-]+)`/);
-        if (match) {
-          // Strip any parenthetical role suffix from the name
-          refs.push({ name: match[1], line: lineNum });
-        }
-        continue;
-      }
-      // Exit on new section
-      if (/^##\s/.test(line) && boundariesHeaderSeen) {
-        inBoundariesTable = false;
-        boundariesHeaderSeen = false;
-      }
-      // Exit on blank line after table
-      if (boundariesHeaderSeen && line.trim() === '') {
-        inBoundariesTable = false;
-        boundariesHeaderSeen = false;
-      }
-    }
-  }
-
-  return refs;
+function uniqueByNameLine(refs) {
+  const seen = new Set();
+  return refs.filter((r) => {
+    const key = `${r.name}:${r.line}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 /**
- * Run semantic checks across all components.
- *
- * @param {{ skills, plays, agents, intents }} components
- * @returns {Array<{file, rule, severity, message, line}>}
+ * @param {ReturnType<import('../discover')>} components
  */
 function check(components) {
   const violations = [];
+  const knownSkills = new Set((components.skills || []).map((s) => s.name));
+  const knownAgents = new Set((components.agents || []).map((a) => a.name));
+  const readers = [].concat(components.commands || [], components.skills || []);
 
-  // Build global index of known skill names (directory names under skills/)
-  const knownSkills = new Set(components.skills.map((s) => s.name));
+  for (const part of readers) {
+    const content = fs.readFileSync(part.file, 'utf8');
+    const body = bodyOf(content);
+    // Line numbers count from the top of the file, front matter included.
+    const offset = content.slice(0, content.length - body.length).split('\n').length - 1;
 
-  // Build global index of known agent names (filenames without .md)
-  const knownAgents = new Set(components.agents.map((a) => a.name));
-
-  // Check each play
-  for (const play of components.plays) {
-    const content = fs.readFileSync(play.file, 'utf8');
-
-    // Strip frontmatter to get body
-    let body = content;
-    if (content.startsWith('---')) {
-      const afterFirst = content.slice(3);
-      const closeIdx = afterFirst.indexOf('\n---');
-      if (closeIdx !== -1) {
-        body = afterFirst.slice(closeIdx + 4);
-      }
-    }
-
-    // Check skill references
-    const skillRefs = extractSkillRefs(body);
-    for (const ref of skillRefs) {
+    for (const ref of uniqueByNameLine(extractSkillRefs(body))) {
       if (!knownSkills.has(ref.name)) {
         violations.push({
-          file: play.file,
+          file: part.file,
           rule: 'semantic/skill-not-found',
           severity: 'error',
-          message: `Skill reference '${ref.name}' not found among the skills`,
-          line: ref.line,
+          message: `The ${part.type} names the skill '${ref.name}', which is not among the skills`,
+          line: ref.line + offset,
         });
       }
     }
-
-    // Check agent references
-    const agentRefs = extractAgentRefs(body);
-    for (const ref of agentRefs) {
+    for (const ref of uniqueByNameLine(extractAgentRefs(body))) {
       if (!knownAgents.has(ref.name)) {
         violations.push({
-          file: play.file,
+          file: part.file,
           rule: 'semantic/agent-not-found',
           severity: 'error',
-          message: `Agent reference '${ref.name}' not found among the agents`,
-          line: ref.line,
+          message: `The ${part.type} names the agent '${ref.name}', which is not among the agents`,
+          line: ref.line + offset,
         });
       }
     }
   }
-
   return violations;
 }
 
-module.exports = { check };
+module.exports = { check, extractSkillRefs, extractAgentRefs };

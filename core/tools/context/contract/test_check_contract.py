@@ -29,8 +29,8 @@ class Validate(unittest.TestCase):
         self.assertTrue(v("1", {"const": 1}))
 
     def test_enum(self):
-        self.assertEqual(v("garura", {"enum": ["garura", "phoenix"]}), [])
-        self.assertTrue(v("project", {"enum": ["garura", "phoenix"]}))
+        self.assertEqual(v("project", {"enum": ["project", "phoenix"]}), [])
+        self.assertTrue(v("nowhere", {"enum": ["project", "phoenix"]}))
         self.assertTrue(v(1, {"enum": [True]}))
 
     def test_type(self):
@@ -87,7 +87,7 @@ class Samples(unittest.TestCase):
 class Meaning(unittest.TestCase):
     def test_skipped_tier_is_caught(self):
         s = sample("search-nothing.json")
-        s["response"]["looked_in"] = ["short-term", "garura"]
+        s["response"]["looked_in"] = ["short-term", "project"]
         self.assertTrue(cc.check_meaning(s, CONTRACT))
 
     def test_one_tier_nothing_is_allowed(self):
@@ -95,8 +95,8 @@ class Meaning(unittest.TestCase):
 
     def test_lookup_stops_at_first_answer(self):
         s = sample("search.json")
-        s["response"]["answered_by"] = "garura"
-        s["response"]["hits"][0]["tier"] = "garura"
+        s["response"]["answered_by"] = "project"
+        s["response"]["hits"][0]["tier"] = "project"
         self.assertTrue(cc.check_meaning(s, CONTRACT))
 
     def test_fingerprints_must_be_the_text(self):
@@ -148,17 +148,17 @@ class Scope(unittest.TestCase):
         self.assertTrue(cc.check_meaning(s, CONTRACT))
 
 
-    def test_without_an_issue_there_is_no_short_term_memory(self):
-        # find.json and search.json looked in short-term memory: without an issue, that is wrong
+    def test_without_an_issue_there_is_no_short_term_context(self):
+        # find.json and search.json looked in short-term context: without an issue, that is wrong
         for name in ("find.json", "search.json"):
             s = sample(name)
             s["request"].pop("issue")
             self.assertTrue(cc.check_sample(s, CONTRACT), name)
-        # a read of Phoenix memory needs no issue (version 2)
+        # a read of Phoenix context needs no issue (version 2)
         s = sample("read.json")
         s["request"].pop("issue")
         self.assertEqual(cc.check_sample(s, CONTRACT), [])
-        # a read of short-term memory, or a lookup asking for it, without an issue is refused
+        # a read of short-term context, or a lookup asking for it, without an issue is refused
         s = sample("read.json")
         s["request"].pop("issue")
         s["request"].update({"tier": "short-term", "path": "613/specs/plan.md"})
@@ -235,7 +235,7 @@ class Lifecycle(unittest.TestCase):
         self.assertTrue(cc.check_meaning(s, CONTRACT))
 
     def test_a_promotion_is_not_this_tools_job(self):
-        # version 3: moving memory up is /learn-memory and /promote-memory, not apply
+        # version 3: moving context up is a person's promotion, not apply
         self.assertTrue(cc.check_sample(sample("broken/apply-promotion-not-in-this-tool.json"), CONTRACT))
 
     def test_short_term_update_names_its_issue(self):
@@ -257,13 +257,13 @@ class Lifecycle(unittest.TestCase):
         return s
 
     def test_waiting_has_no_decision(self):
-        self.assertTrue(cc.check_meaning(self.listed(decided_by="Kapil Viren Ahuja"), CONTRACT))
+        self.assertTrue(cc.check_meaning(self.listed(decided_by="A. Reviewer"), CONTRACT))
 
     def test_decided_has_a_person(self):
         self.assertTrue(cc.check_meaning(self.listed(status="approved"), CONTRACT))
 
     def test_decided_is_not_yet_applied(self):
-        decided = dict(status="approved", decided_by="Kapil Viren Ahuja", reply="approve", decided_at="2026-10-18T09:20:00Z",
+        decided = dict(status="approved", decided_by="A. Reviewer", reply="approve", decided_at="2026-10-18T09:20:00Z",
                        decided_in="review-tool")
         self.assertEqual(cc.check_meaning(self.listed(**decided), CONTRACT), [])
         self.assertTrue(cc.check_meaning(self.listed(applied_version="4f1c2e9a7b3d", **decided), CONTRACT))
@@ -284,10 +284,10 @@ class Lifecycle(unittest.TestCase):
 
     def test_every_update_goes_to_short_term(self):
         # version 3: "STM - always STM", whatever drafted it
-        for source in ("person", "memory", "web", "model"):
+        for source in ("person", "context", "web", "model"):
             s = sample("propose.json")
             for part in (s["request"], s["response"]["update"]):
-                part.update({"target_tier": "garura", "target_path": "decisions/x.md", "draft_source": source})
+                part.update({"target_tier": "project", "target_path": "decisions/x.md", "draft_source": source})
             self.assertTrue(cc.check_sample(s, CONTRACT), source)
 
     def test_decide_records_where_the_person_decided(self):
@@ -306,15 +306,15 @@ class Lifecycle(unittest.TestCase):
 class Lookup(unittest.TestCase):
     def test_looked_in_keeps_the_order(self):
         s = sample("search.json")
-        s["response"]["looked_in"] = ["phoenix", "garura"]
-        s["response"]["answered_by"] = "garura"
-        s["response"]["hits"][0]["tier"] = "garura"
+        s["response"]["looked_in"] = ["phoenix", "project"]
+        s["response"]["answered_by"] = "project"
+        s["response"]["hits"][0]["tier"] = "project"
         self.assertTrue(cc.check_meaning(s, CONTRACT))
 
     def test_result_from_a_tier_not_looked_in(self):
         s = sample("search-every-tier.json")
         del s["request"]["every_tier"]
-        s["response"]["looked_in"] = ["short-term", "garura"]
+        s["response"]["looked_in"] = ["short-term", "project"]
         self.assertTrue(cc.check_meaning(s, CONTRACT))
 
     def test_answered_by_needs_a_result(self):
@@ -331,7 +331,7 @@ class Lookup(unittest.TestCase):
         s["response"]["answered_by"] = "phoenix"
         self.assertTrue(cc.check_meaning(s, CONTRACT))
         s = sample("search-every-tier.json")
-        s["response"]["looked_in"] = ["short-term", "garura"]
+        s["response"]["looked_in"] = ["short-term", "project"]
         s["response"]["hits"] = s["response"]["hits"][:1]
         self.assertTrue(cc.check_meaning(s, CONTRACT))
 
@@ -349,7 +349,7 @@ class Refusals(unittest.TestCase):
         self.assertTrue(cc.check_meaning(s, CONTRACT))
 
     def test_read_answers_what_was_asked(self):
-        for key, value in (("tier", "garura"), ("path", "knowledge/x.md"), ("start", 40), ("end", 43)):
+        for key, value in (("tier", "project"), ("path", "knowledge/x.md"), ("start", 40), ("end", 43)):
             s = sample("read.json")
             s["response"][key] = value
             self.assertTrue(cc.check_meaning(s, CONTRACT), key)

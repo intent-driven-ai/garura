@@ -9,7 +9,7 @@
     "contract_version": "5",
     "command": "search",
     "looked_in": [
-      "garura",
+      "project",
       "phoenix"
     ],
     "answered_by": null,

@@ -11,12 +11,12 @@ provenance: "seeded:#443"
 
 ## Topic
 How to review the files that wire everything together by path — the config maps that tell a
-host tool where the skills, agents, memory, and paths live.
+host tool where the commands, skills, agents, context and paths live.
 
 ## Recognise
 The diff changes a file whose job is to *point* at other files or directories: the host config
-map (`CLAUDE.md`, `AGENTS.md`), or `config.yaml` path keys (`ltm.source`, `stm.base-path`,
-`standards_order`, evidence/target paths). The risk is a pointer that aims at something that
+map (`CLAUDE.md`, `AGENTS.md`), or `config.yaml` path keys (the context paths, the issue folder, the
+`human:` settings). The risk is a pointer that aims at something that
 does not exist.
 
 ## Treatment

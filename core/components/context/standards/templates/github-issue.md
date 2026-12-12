@@ -2,7 +2,7 @@
 
 Standard template for creating GitHub issues via `gh issue create`.
 
-> **Platform note:** For GitLab, use the `platform-adapter` skill with `verb: create-issue` instead of the `gh` CLI directly. See `memory/tools/gitlab/adapter.md` for GitLab-specific verb behaviour. This template remains the GitHub reference.
+> **Platform note:** For GitLab, use the `platform-adapter` skill with `verb: create-issue` instead of the `gh` CLI directly. See `tools/gitlab/adapter.md` (context) for GitLab-specific verb behaviour. This template remains the GitHub reference.
 
 ## Body Format
 

@@ -13,13 +13,13 @@
     "command": "search",
     "looked_in": [
       "short-term",
-      "garura",
+      "project",
       "phoenix"
     ],
-    "answered_by": "garura",
+    "answered_by": "project",
     "hits": [
       {
-        "tier": "garura",
+        "tier": "project",
         "path": "product-os/checkout/checkout/capability.md",
         "line": 12,
         "text": "Guest checkout: allowed at launch; an account is offered after payment.",

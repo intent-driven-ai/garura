@@ -1,25 +1,27 @@
 # Self-Review Rules (base)
 
 The default scope-and-quality self-review a change runs before it is raised for
-review. The `review-work` play resolves this file through the standards
-hierarchy (`standards_order`, most-specific wins) and hands it to the self-review
-skill — so the review is driven by these rules, never by logic hardcoded in the play.
+review. The `review-work` command finds this file through the context tool, which
+returns the most specific copy (the project's own before Garura's), and hands it to
+the skill that runs the self-review. The review is driven by these rules, never by
+logic written into the command.
 
 **Overrideable per project.** This is the generic base. A project that wants its own
 checks drops a `self-review.md` at a more-specific standards level; the resolver
-prefers that project copy over this base. Keep project overrides as the same shape
+returns that project copy before this base. Keep project overrides as the same shape
 (Scope + Quality check lists) so the self-review skill consumes them uniformly. The
 base stays generic on purpose — project-specific and stack-specific judgment is added
 at runtime by the analyzing skill on top of these rules.
 
 The output is an informational checklist that travels in the PR. It is **not** the
-approve/reject gate — that is `validate-work`'s job. The self-review surfaces problems
-early; it does not block the raise on its own.
+approve or reject verdict: that comes from the fresh-eyes reviewers `review-work`
+starts (`knowledge/review/code-review.md`). The self-review shows problems early; it
+does not block the raise on its own.
 
 ## Scope checks
 
-- **Matches the issue.** The change implements the tracked issue and nothing beyond
-  it — no unrelated edits riding along.
+- **Matches the issue.** The change implements the tracked issue and the tasks in
+  `tasks/todo.md`, and nothing beyond them: no unrelated edits riding along.
 - **No scope creep.** Files touched map to the issue's intent; flag any that don't.
 - **Reasonable size.** The change is small enough to review in one sitting, or its size
   is justified in the PR description.
@@ -36,10 +38,9 @@ early; it does not block the raise on its own.
 - **Nothing obviously broken.** No leftover TODOs blocking the change's own goal, no
   known-failing paths introduced.
 
-## Resolution (how `review-work` picks the file)
+## How `review-work` picks the file
 
-1. Resolve `standards_order` from `.garura/core/config.yaml`.
-2. Take the most-specific level's `self-review.md` if it exists (the project override).
-3. Otherwise fall back to this base file.
-
-The resolved path is recorded in the run so the self-review's source is auditable.
+1. Ask the context tool for `standards/rules/self-review.md`.
+2. The tool answers from the most specific tier that holds it: the issue's short-term
+   context, then the project's Garura context, then Phoenix context.
+3. The run record names the tier and path, so a reader can see which rules the review used.

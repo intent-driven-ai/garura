@@ -1,7 +1,9 @@
 # KB Design — empirical learnings bank
 
-**Status: LOCKED (#434 Phase C).** This is the reference for how the KB works.
-Changes to it go through a decision record, not an ad-hoc edit.
+**Status: LOCKED (#434 Phase C; amended by ADR 076 and ADR 077 under #1084).** This is the
+reference for how the KB works. Changes to it go through a decision record, not an ad-hoc edit.
+ADR 076 renamed memory to context; ADR 077 added practice shelves adapted from
+addyosmani/agent-skills, which follow their own shape (see "Two kinds of file" below).
 
 ## What the KB is
 
@@ -25,25 +27,24 @@ when the server arrives.
   evolve_when, provenance); the body carries the human/model prose (Topic,
   Conditions, Recommendation, Rationale, Evolve when, Provenance).
 - **Query** — a condition profile (stage, scale, persistence, monetization,
-  intent), read from the product's own ProductOS, plus optional free text.
+  intent), read from the product model, plus optional free text.
 - **Response** — ranked best-fit learnings, each with recommendation, rationale,
   provenance, and evolve-when pointers.
-- **Skill interface** — agents call one `find-architecture-learnings` capability with the query
-  and get the response. This never changes.
+- **Interface** — agents and skills ask the context tool (`search`, `find`, `read`) with the
+  query and get the response. This never changes.
 
 ### Swappable — the engine behind the skill
 
-- **V1 (now)** — a script. Builds a manifest from the frontmatter; the **model**
-  does the matching by reasoning over each candidate's Conditions; grep narrows
-  candidates only when the manifest is large; the script returns the chosen
-  learnings. On disk, editable. The intelligence in V1 is the model reading
+- **V1 (now)** — the context tool. It searches the files; the **model** does
+  the matching by reasoning over each candidate's Conditions; the tool returns
+  the chosen learnings with their lines and fingerprints. On disk, editable. The intelligence in V1 is the model reading
   conditions — real, just not scalable.
 - **Final** — a server behind a `kb` CLI, called the way garura already calls
   `gh` / `git` / `gcloud`. **Not MCP** (too expensive per call). Structured
   matching on the facets + ranking by empirical weight; semantic search added
   only if structured proves too rigid. Hosted and hidden from product users. The
-  script swaps grep for `kb` CLI calls; the skill and the agents above it do not
-  change.
+  context tool swaps its file search for `kb` CLI calls; the commands, skills and
+  agents above it do not change.
 
 ### Graduation trigger
 
@@ -53,16 +54,17 @@ the server.
 
 ## The loop
 
-Agent building context reads the product's conditions from ProductOS → queries
-the KB → gets best-fit learnings → applies them (e.g. `/realize` uses them for
-the architecture intent). `/learn-outcomes` writes new learnings back.
+A command building context reads the product's conditions from the product
+model → queries the KB through the context tool → gets best-fit learnings →
+applies them (for example `design-tech` uses them for the architecture).
+`learn-work` proposes new learnings back, and a person approves each one.
 
 ## The real risk (where to invest)
 
 Not grep-vs-semantic. **Content quality and contradiction.** Overlapping or
 conflicting learnings return mush regardless of engine. So the investment that
 protects capability is template discipline plus a reconciliation step in
-`/learn-outcomes` that dedupes and supersedes conflicting learnings — the way accepted
+`learn-work` that dedupes and supersedes conflicting learnings — the way accepted
 decisions supersede rather than pile up. That pays off in V1 and final equally;
 invest there before the engine.
 
@@ -72,3 +74,12 @@ The conditions are already structured facets. Matching on those + ranking by
 empirical weight is precise, explainable, and free. Semantic is an enhancement
 for when query language diverges from learning language — added later, not led
 with.
+
+## Two kinds of file
+
+- **Learnings** — conditional, empirical, one per file, shaped by `_TEMPLATE.md` with its
+  frontmatter facets. Most of the `architecture/` and `technology/` shelves.
+- **Practice** — engineering practice adapted from addyosmani/agent-skills@57d90c8 (MIT): stable
+  rules and checklists that hold whatever the product's conditions are (interface contracts,
+  source grounding, the review lenses). Each starts with its `Adapted from …` line, so it carries
+  no frontmatter, and is listed in `THIRD_PARTY_NOTICES.md` at the repo root.

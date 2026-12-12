@@ -14,32 +14,32 @@ provenance: "documented (#434 — measurement interview, 2026-06-11)"
 ## Topic
 THE primary frame for measuring delivery on an agent-led pipeline — the team's frame, and
 the moat. Three axes, one objective: the right spend of tokens and cognition to get the
-maximum speed. This is what a slice's measure lens grounds its metric choices in;
+maximum speed. This is what a project grounds its delivery metric choices in;
 industry frames (DORA/Flow/SPACE/DX) are derived translations, never the primary
 (see `technology/delivery-industry-frames-derived`).
 
 ## Conditions
 Any product delivered through agent-led pipelines (agents build, a human directs).
-Measured per slice, on the delivery pipes — never on product outcomes (those belong to
+Measured per issue, on the delivery pipes — never on product outcomes (those belong to
 the strategy layer).
 
 ## Recommendation
-Measure every slice's delivery on three axes:
+Measure every issue's delivery on three axes:
 
 - **Speed** — elapsed time from a pipe opening to it closing. This is what everyone
   expects to be fast. Working heuristic: agent-led delivery should be at least **5x**
   faster than the human baseline for the same work (10 days → 2 days = an 80% cut;
-  10x would be 90%). Proof source: pipeline timestamps (start-work open → merge).
-- **Tokens** — the fuel cost; less is better. The whole bet behind plays lives here:
+  10x would be 90%). Proof source: pipeline timestamps (issue opened → merge).
+- **Tokens** — the fuel cost; less is better. The whole bet behind the commands lives here:
   the more accurate the work is upfront, the fewer adjustment rounds later, the lower
   the burn. Proof source: token burn per pipe (token-burn dashboard).
 - **Cognition** — the human's time, and the KIND of it: directing is fine, adjusting
   is the leak. Measured WITHOUT a time tracker: the pipes are the instrument. Agents'
   active time and tokens are known; everything after agent-done until the pipe closes
-  is the human share — how long the slice SITS, and how many changes/adjustments land
-  in that sitting time before slice and Hub close out. Named cognition leaks: long
+  is the human share — how long the change SITS, and how many changes/adjustments land
+  in that sitting time before the issue closes. Named cognition leaks: long
   spec-reading, long code reviews, adjusting instead of directing, defects caught in
-  manual review at /validate-uat. Proof source: pipe dwell time (agent-done → pipe-closed)
+  manual review at UAT. Proof source: pipe dwell time (agent-done → pipe-closed)
   + adjustment-round count in that window.
 
 The objective function is joint: spend the right tokens and cognition to get max
@@ -54,8 +54,8 @@ adjustment rounds makes the human cost measurable from data that already exists 
 no self-reporting, no surveillance.
 
 ## Evolve when
-Real slice deliveries show an axis is mis-priced (e.g. token cost becomes negligible,
-or a better cognition proxy emerges from /capture data) → reweight via /learn-outcomes.
+Real deliveries show an axis is mis-priced (e.g. token cost becomes negligible,
+or a better cognition proxy emerges from run records) → reweight via `learn-work`.
 
 ## Provenance
 documented (#434 — measurement interview).

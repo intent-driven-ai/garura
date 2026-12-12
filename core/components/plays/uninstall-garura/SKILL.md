@@ -1,76 +1,74 @@
 ---
 name: uninstall-garura
-description: 'Remove Garura from a target project or repository — the reverse of sud:install-garura. Reads the target''s install manifest and deletes exactly the host skills/agents/plays (.claude for Claude Code, .agents for Codex) and .garura bootstrap files that sud:install-garura created, while preserving the user''s own work (the issue/STM tree) unless explicitly told to purge. Use when the user wants to uninstall, remove, tear down, disable, or clean up Garura from a folder or repo — "uninstall garura from X", "remove garura", "tear down garura in this repo", "undo the garura install". Takes the target path as its argument. For the forward direction, see sud:install-garura.'
+description: 'Remove Garura from a target project or repository — the reverse of install-garura. Reads the target''s install manifest and deletes exactly the commands, skills and agents (.claude for Claude Code) and the .garura files that install-garura created, while keeping the person''s own work (the issue folders) unless told to purge. Use when the user wants to uninstall, remove, tear down, disable, or clean up Garura from a folder or repo — "uninstall garura from X", "remove garura", "undo the garura install". Takes the target path. For the forward direction, see install-garura.'
 user-invocable: true
 ---
 
 # uninstall-garura
 
-Remove Garura from a **target** project — undo what `sud:install-garura` did there. You run this
-from the garura repo; the target is the folder or repo the user names.
+Remove Garura from a **target** project, which undoes what `install-garura` did there. You run
+this from the garura repo; the target is the folder or repo the user names.
 
-## How this play is built (read this first)
+This is an admin tool, not one of the eleven commands. It is never installed into a target.
 
-This is a **bootstrap meta-play** — like sud:install-garura, hand-authored (not compiled from an
-ICE source) and **harness-led**: the play decides and reports, a bundled script does the
-deterministic file work. The mechanical removal lives in
-[`scripts/uninstall.py`](scripts/uninstall.py). Don't re-implement deletions in prose — call
-the script and reason about its result.
+## How this tool is built
 
-Level 3 note (#466): bootstrap meta-play — exempt from the goal-loop recompile (no ICE
-source, like build-play); runs are session-stamped by the host play when invoked through
-the pipeline.
+It is hand-written and harness-led: the tool decides and reports, and a bundled script does
+the file work. The removal lives in [`scripts/uninstall.py`](scripts/uninstall.py). Do not redo
+the deletions in prose. Run the script and report what it says.
 
 ## What makes this safe: the manifest
 
-`sud:install-garura` writes `.garura/install-manifest.json` in the target, recording the exact set
-of skills, agents, plays, shared files, tools, config, CLAUDE.md, and the shared-memory path
-it created. Its `kinds` record (the kind of each component) goes with the manifest.
-`uninstall-garura` reads that manifest and removes **only that set**. It never guesses and
-never removes a file it cannot prove the installer placed. No manifest means nothing was
-installed here (by us), so there is nothing to remove — the script says so and exits cleanly.
+`install-garura` writes `.garura/install-manifest.json` in the target. It records the exact
+set of commands, skills, agents, shared files, tools, config, CLAUDE.md and the shared-context
+path it created. `uninstall-garura` reads that manifest and removes **only that set**. It never
+guesses and never removes a file it cannot prove the installer placed. No manifest means
+nothing was installed here, so the script says so and exits cleanly.
 
-## The one thing it preserves: your work
+A manifest written before the rename from memory to context (ADR 076) is read too: it names the
+memory tool, the memory guide and the shared memory folder, and the script removes those.
 
-A default uninstall does **not** delete the STM tree at `.garura/project/` — that holds
-issues, specs, and evidence a person produced, which the installer never created. The script
-keeps it (and the `.garura/` shell around it) and tells you so. Empty shells left behind by
-the removal are pruned; a directory still holding your work is left alone.
+## The one thing it keeps: your work
+
+A default uninstall does **not** delete the folders under `.garura/project/`. They hold the
+issue notes, specs and evidence a person produced, which the installer never created. The
+script keeps them, and the `.garura/` shell around them, and says so. Empty folders the removal
+leaves behind are pruned; a folder that still holds work is left alone.
 
 ## What a default uninstall removes
 
 Each only if the manifest recorded it:
 
-- every `.claude/skills/<id>` the manifest lists (skills and plays both live here),
+- every `.claude/skills/<id>` the manifest lists (commands and skills both live here),
 - every `.claude/agents/<id>.md` the manifest lists,
-- the shared files in `.claude/skills/_shared/` the manifest lists, the agents' shared files
-  among them,
+- the shared files in `.claude/skills/_shared/` the manifest lists,
 - the target's `.garura/core/config.yaml`,
-- `CLAUDE.md.new` (only the installer-written variant — never the user's own `CLAUDE.md`),
-- the memory tool (`.garura/core/tools/memory/`, or `.garura/tools/memory/` from an older
-  install, with its settings) and the memory guide: the
-  file `.claude/rules/garura-memory.md`, or the marked block in `AGENTS.md` — only the
-  block; the rest of the user's `AGENTS.md` stays,
-- every laid tool in the manifest's `tools` record (`.garura/core/tools/<name>/`, with the
-  packages the install put in it) and the tools ignore file `.garura/core/tools/.gitignore`,
+- `CLAUDE.md.new` (only the variant the installer wrote, never the user's own `CLAUDE.md`),
+- the context tool (`.garura/core/tools/context/`, or the memory tool an older install laid,
+  with its settings) and the context guide: the file `.claude/rules/garura-context.md` (or
+  `garura-memory.md` from an older install), or the marked block in `AGENTS.md`. Only the
+  block goes; the rest of the user's `AGENTS.md` stays,
+- every laid tool in the manifest's `tools` record (`.garura/core/tools/<name>/`) and the tools
+  ignore file `.garura/core/tools/.gitignore`,
 - `.garura/install-manifest.json`,
-- then any directories left empty by the above. Short-term memory's folder
-  (`.garura/project/issues/`) goes only when it is empty.
+- then any folders left empty by the above. Short-term context's folder
+  (`.garura/project/issues/`) and the project's context folder (`.garura/core/context/`) go
+  only when they are empty.
 
-Phoenix memory's place on the machine (`~/.phoenix/core/memory`) is never removed: the
-install did not put it there, and other projects use it.
+Phoenix context's place on the machine (`~/.phoenix/core/memory`) is never removed: the install
+did not put it there, and other projects use it.
 
-The **shared memory** (machine-global, recorded in the manifest) is kept by default — other
-projects on the machine share it. It is removed only on an explicit, confirmed `--purge`,
+The **shared context** (machine-wide, recorded in the manifest) is kept by default, because
+other projects on the machine share it. It is removed only on an explicit, confirmed `--purge`,
 and only the exact path the manifest recorded.
 
-## Pre-flight
+## Before running
 
-1. **A target is named.** The user must say which folder/repo to uninstall from. If they
-   didn't, ask — don't guess. The target must be an existing directory.
-2. **Decide purge vs default.** Default preserves the shared memory. Only use `--purge` if the
-   user clearly wants the machine-global garura memory gone too — confirm first.
-3. **Python 3 is available.** The script is Python 3, no third-party packages.
+1. **A target is named.** The user must say which folder to uninstall from. If they did not,
+   ask. The target must be an existing folder.
+2. **Purge or not.** The default keeps the shared context. Use `--purge` only when the user
+   clearly wants the machine-wide copy gone too, and confirm first.
+3. **Python 3 is available.** The script is Python 3 with no third-party packages.
 
 ## Run it
 
@@ -79,31 +77,29 @@ python3 core/components/plays/uninstall-garura/scripts/uninstall.py --target <pa
 ```
 
 Options:
-- `--dry-run` — print what would be removed and change nothing. Good for showing the user the
-  blast radius before committing.
-- `--purge` — also remove the shared memory recorded in the manifest (confirm first).
-- `--quiet` — less output.
+- `--dry-run` prints what would be removed and changes nothing. Use it to show the user the
+  reach of the removal first.
+- `--purge` also removes the shared context recorded in the manifest (confirm first).
+- `--quiet` prints less.
 
-Idempotent: running it a second time finds no manifest and reports nothing to do.
+Running it a second time finds no manifest and reports nothing to do.
 
 ## Report back
 
-After the script returns, tell the user in plain language:
+Tell the user in plain words:
 
 - which target it cleaned,
-- how many items were removed (and that the `.claude` skills/agents and the `.garura` config
-  are gone),
-- whether the shared memory was preserved (and where), or — if `--purge` — that it was removed,
-- if there was no manifest: that nothing Garura-installed was found, so nothing changed.
+- how many items were removed,
+- whether the shared context was kept (and where) or, with `--purge`, removed,
+- if there was no manifest: that nothing Garura installed was found, so nothing changed.
 
-Keep it short and concrete.
+Keep it short.
 
 ## Boundaries
 
-- **Manifest-driven only.** Remove exactly what the manifest records. Never delete a
-  `.claude/` skill or `.garura/` file the installer didn't create — including the user's own
-  files sitting alongside the installed ones.
-- **Preserve work by default.** The issue/evidence tree and the shared memory are kept;
-  memory goes only on an explicit, confirmed `--purge`.
-- **Prefer `--dry-run` when unsure.** If the scope is at all ambiguous, show the user the
-  dry-run output and let them confirm before the real removal.
+- **Manifest only.** Remove exactly what the manifest records. Never delete a `.claude/` skill
+  or `.garura/` file the installer did not create, including the user's own files beside the
+  installed ones.
+- **Keep work by default.** The issue and evidence folders and the shared context stay. The
+  shared context goes only on an explicit, confirmed `--purge`.
+- **Prefer `--dry-run` when unsure.**
