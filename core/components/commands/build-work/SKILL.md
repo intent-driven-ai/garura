@@ -64,10 +64,11 @@ starting commit (`start_head`).
 it the task's plan section, the paths of the feature pages it names, `design/DESIGN.md` and
 `CONSTRAINTS.md`. Never pass it anything from `<I>/eval/`, the builder's reports, or another
 task's unmerged tests. It writes the tests through the `author-failing-tests` skill and returns
-each test with the criterion it checks (`fn-<feature> AC<n>` or `MN<n>`). Then the check:
+each test with the id of the line it checks (`<feature-id>/criterion-<n>` or `<feature-id>/never-<n>`,
+numbered as `feature-page.md` says). Then the check:
 
 ```
-python3 <C>/scripts/run_checks.py --expect red --product product --criteria <fn-x:AC1,...> --test-file <each file>
+python3 <C>/scripts/run_checks.py --expect red --product product --criteria <fn-x:criterion-1,fn-x:never-1,...> --test-file <each file>
 ```
 
 When it reports a criterion with no test, or a test that does not fail, send exactly those back

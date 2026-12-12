@@ -112,6 +112,7 @@ Body: `{error: {code, message}}`.
 ## Tests
 
 Test command: `npm test`
+Build command: `npm run build`
 
 ## Decisions
 
@@ -293,6 +294,18 @@ class TestDataAndDecisions(Fixture):
     def test_a_design_with_no_test_command_fails(self):
         self.edit(os.path.join(self.design, "DESIGN.md"), "Test command: `npm test`", "We test it.")
         self.assertTrue(self.problems(self.run_check(), "DESIGN"))
+
+
+    def test_a_design_with_no_build_command_line_fails(self):
+        self.edit(os.path.join(self.design, "DESIGN.md"), "Build command: `npm run build`\n", "")
+        self.assertTrue(any("build command" in p for p in self.problems(self.run_check(), "DESIGN")))
+
+    def test_a_build_command_of_none_needs_a_reason(self):
+        path = os.path.join(self.design, "DESIGN.md")
+        self.edit(path, "Build command: `npm run build`", "Build command: none")
+        self.assertTrue(any("build command" in p for p in self.problems(self.run_check(), "DESIGN")))
+        self.edit(path, "Build command: none", "Build command: none \u2014 a script project, nothing to compile")
+        self.assertFalse(self.problems(self.run_check(), "DESIGN"))
 
 
 class TestConstraints(Fixture):

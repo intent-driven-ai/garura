@@ -138,6 +138,9 @@ Serves: bi-<n>   ·   Stage: proposed
 - brief.md:<lines>
 ```
 
+Acceptance criteria and Must-never lines are numbered by their order, from 1, as `feature-page.md`
+says ("Numbering and ids").
+
 Never write "Done means: all acceptance criteria pass". Keep features small: a title that needs
 "and" is two features.
 

@@ -109,7 +109,10 @@ A change that must break callers is a migration with its own ADR.
 ### 6. Decide how it is tested
 
 Name the project's test command (from `detected`, or the one the chosen stack's documentation
-gives) on a line that starts `Test command:` and holds the command in backticks, and the tools. Say the split: most tests are fast tests of
+gives) on a line that starts `Test command:` and holds the command in backticks, and the tools.
+On the next line write `Build command: \`...\`` (from `detected`, or the stack's documentation), the
+command build-work runs after each round to prove the project still builds. A project with no build
+step gets `Build command: none — <why>`; never leave the line out. Say the split: most tests are fast tests of
 the rules, fewer test the parts together, a few test whole journeys. Each feature's "Must never"
 lines become tests that must fail before the code exists. Tests check outcomes, not calls.
 
@@ -150,6 +153,7 @@ Retry: ...
 |---|---|---|
 ## Tests
 Test command: `<command>`
+Build command: `<command>` (or: Build command: none — <why>)
 ## Decisions
 - [ADR NNN](<relative path to the ADR>) (the command adds these)
 ## Risks

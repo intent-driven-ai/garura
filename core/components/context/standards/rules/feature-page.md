@@ -30,6 +30,16 @@ This rule replaces the old ICE rubric, which described ICE as a page of its own.
   build it. These lines are what a hidden eval covers (`eval-format.md`).
 - **Example:** one concrete case, with personas, times and results.
 
+## Numbering and ids
+
+Acceptance criteria and "Must never" lines are numbered by their order on the page, from 1, each
+kind on its own count. Their ids are `<feature-id>/criterion-<n>` and `<feature-id>/never-<n>`,
+with the feature id as in `product/_index.yaml`, for example `fn-book-for-caller/criterion-2`.
+Every command reads a page this way: an eval scenario carries `@criterion-<n>` or `@never-<n>`
+under the feature's file (`eval-format.md`); a test carries `<feature-id> criterion-<n>` in its
+docstring, or `test_<feature_id_with_underscores>__criterion_<n>` (`__never_<n>`) in its name; a
+defect test with no criterion carries `defect`. Inserting or reordering lines moves the ids.
+
 ## Trace or label
 
 Every rule, number and limit cites the source line that says it, `(brief.md:15)`, or carries an

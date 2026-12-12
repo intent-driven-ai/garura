@@ -59,9 +59,9 @@ class RunChecks(unittest.TestCase):
                    "features:\n  - {id: fn-book-visit, capability: cap-booking, page: care/booking/book-visit.md}\n")
         self.write("product/care/booking/book-visit.md", FEATURE_PAGE)
         self.write("tests/test_booking.py",
-                   'def test_books_a_free_slot():\n    """fn-book-visit AC1: a free slot is booked."""\n'
+                   'def test_books_a_free_slot():\n    """fn-book-visit criterion-1: a free slot is booked."""\n'
                    '    assert book(1) == "booked"\n\n'
-                   'def test_fn_book_visit_MN1_no_double_booking():\n    assert False\n')
+                   'def test_fn_book_visit__never_1_no_double_booking():\n    assert False\n')
 
     def tearDown(self):
         shutil.rmtree(self.dir, ignore_errors=True)
@@ -83,47 +83,47 @@ class RunChecks(unittest.TestCase):
         """S3: tests are written and fail before any code: red mode is ok when each criterion fails."""
         code, out = self.run_check(
             [{"name": "test_books_a_free_slot", "result": "fail", "message": "NameError: name 'book' is not defined"},
-             {"name": "test_fn_book_visit_MN1_no_double_booking", "result": "fail"}],
-            "--expect", "red", "--criteria", "fn-book-visit:AC1,fn-book-visit:MN1")
+             {"name": "test_fn_book_visit__never_1_no_double_booking", "result": "fail"}],
+            "--expect", "red", "--criteria", "fn-book-visit:criterion-1,fn-book-visit:never-1")
         self.assertEqual(code, 0, out)
-        self.assertEqual({c["criterion"]: c["result"] for c in out["criteria"]}, {"AC1": "fail", "MN1": "fail"})
+        self.assertEqual({c["criterion"]: c["result"] for c in out["criteria"]}, {"criterion-1": "fail", "never-1": "fail"})
         self.assertEqual(out["build"]["result"], "skipped")
 
     def test_S3_red_refuses_a_test_that_passes_before_code(self):
         """S3: a test that passes before any code exists sends the task back to the test writer."""
         code, out = self.run_check(
             [{"name": "test_books_a_free_slot", "result": "pass"},
-             {"name": "test_fn_book_visit_MN1_no_double_booking", "result": "fail"}],
-            "--expect", "red", "--criteria", "fn-book-visit:AC1,fn-book-visit:MN1")
+             {"name": "test_fn_book_visit__never_1_no_double_booking", "result": "fail"}],
+            "--expect", "red", "--criteria", "fn-book-visit:criterion-1,fn-book-visit:never-1")
         self.assertEqual(code, 1)
-        self.assertTrue(any("AC1" in p and "does not fail" in p for p in out["problems"]), out["problems"])
+        self.assertTrue(any("criterion-1" in p and "does not fail" in p for p in out["problems"]), out["problems"])
 
     def test_S3_red_refuses_a_criterion_with_no_test(self):
         """S3: every criterion of the task needs a failing test before the builder starts."""
         code, out = self.run_check(
             [{"name": "test_books_a_free_slot", "result": "fail"}],
-            "--expect", "red", "--criteria", "fn-book-visit:AC1,fn-book-visit:AC2")
+            "--expect", "red", "--criteria", "fn-book-visit:criterion-1,fn-book-visit:criterion-2")
         self.assertEqual(code, 1)
-        self.assertTrue(any("AC2 has no test" in p for p in out["problems"]))
+        self.assertTrue(any("criterion-2 has no test" in p for p in out["problems"]))
 
     def test_S4_plain_result_holds_no_test_code_or_path(self):
         """S4: the builder never receives test code or the eval: the plain result has the criterion
         words and the message, never a test file's path, an assert line or the eval folder."""
         code, out = self.run_check(
             [{"name": "test_books_a_free_slot", "result": "pass"},
-             {"name": "test_fn_book_visit_MN1_no_double_booking", "result": "fail",
+             {"name": "test_fn_book_visit__never_1_no_double_booking", "result": "fail",
               "message": "AssertionError: assert 2 == 1 (tests/test_booking.py:9)"}])
         self.assertEqual(code, 1)
         plain = out["plain"]
-        self.assertIn("fn-book-visit MN1", plain)
-        self.assertIn("Must never: two patients hold the same slot", plain)
+        self.assertIn("fn-book-visit never-1", plain)
+        self.assertIn("two patients hold the same slot", plain)
         self.assertIn("2 == 1", plain)
         for leak in ("tests/test_booking.py", "test_booking", "assert ", "resp.status", "eval/", ":9"):
             self.assertNotIn(leak, plain)
 
     def test_S7_green_says_stop_and_ask_on_the_last_try(self):
         """S7: a task that cannot pass in the tries stops and asks: stop_and_ask on the last round."""
-        cases = [{"name": "test_fn_book_visit_MN1_no_double_booking", "result": "fail"}]
+        cases = [{"name": "test_fn_book_visit__never_1_no_double_booking", "result": "fail"}]
         code, out = self.run_check(cases, "--round", "2", "--tries", "3")
         self.assertEqual(code, 1)
         self.assertFalse(out["stop_and_ask"])
@@ -132,7 +132,7 @@ class RunChecks(unittest.TestCase):
 
     def test_green_passes_when_tests_and_build_pass(self):
         code, out = self.run_check([{"name": "test_books_a_free_slot", "result": "pass"},
-                                    {"name": "test_fn_book_visit_MN1_no_double_booking", "result": "pass"}])
+                                    {"name": "test_fn_book_visit__never_1_no_double_booking", "result": "pass"}])
         self.assertEqual(code, 0, out)
         self.assertEqual(out["build"]["result"], "pass")
         self.assertIn("Tests: 2 ran, 0 fail. Build passes.", out["plain"])
@@ -155,9 +155,9 @@ class RunChecks(unittest.TestCase):
         code, out = self.run_check(
             [{"name": "tests.test_booking", "classname": "", "result": "error",
               "message": "ModuleNotFoundError: No module named 'clinic.booking'"}],
-            "--expect", "red", "--criteria", "fn-book-visit:AC1,fn-book-visit:MN1")
+            "--expect", "red", "--criteria", "fn-book-visit:criterion-1,fn-book-visit:never-1")
         self.assertEqual(code, 0, out)
-        self.assertEqual({c["criterion"]: c["result"] for c in out["criteria"]}, {"AC1": "error", "MN1": "error"})
+        self.assertEqual({c["criterion"]: c["result"] for c in out["criteria"]}, {"criterion-1": "error", "never-1": "error"})
 
     def test_no_test_command_cannot_run(self):
         self.write("design/DESIGN.md", "# Design\n")
@@ -172,14 +172,27 @@ class RunChecks(unittest.TestCase):
 
     def test_output_lines_are_read_when_there_is_no_report(self):
         self.write("design/DESIGN.md", "Test command: `%s -c \"print('FAILED tests/test_booking.py::"
-                   "test_fn_book_visit_AC2_refuses_the_past - assert 200 == 409'); raise SystemExit(1)\"`\n"
+                   "test_fn_book_visit__criterion_2_refuses_the_past - assert 200 == 409'); raise SystemExit(1)\"`\n"
                    % sys.executable)
         p = subprocess.run([sys.executable, SCRIPT, "--repo", self.dir, "--product", "product"],
                            capture_output=True, text=True)
         out = json.loads(p.stdout)
         self.assertEqual(p.returncode, 1)
-        self.assertEqual(out["criteria"][0]["criterion"], "AC2")
+        self.assertEqual(out["criteria"][0]["criterion"], "criterion-2")
         self.assertIn("a slot in the past", out["plain"])
+
+
+class TestIds(unittest.TestCase):
+    def test_both_forms_and_the_defect_tag_are_read(self):
+        sys.path.insert(0, HERE)
+        import run_checks
+        self.assertEqual(run_checks.ids_of("fn-book-visit criterion-2: refuses the past"),
+                         [("fn-book-visit", "criterion-2")])
+        self.assertEqual(run_checks.ids_of("fn-book-visit/never-1"), [("fn-book-visit", "never-1")])
+        self.assertEqual(run_checks.ids_of("tests.test_booking test_fn_book_visit__never_1_one_slot"),
+                         [("fn-book-visit", "never-1")])
+        self.assertEqual(run_checks.ids_of("test_fn_book_visit__criterion_12_x"), [("fn-book-visit", "criterion-12")])
+        self.assertEqual(run_checks.ids_of("defect: a code comes off twice"), [])
 
 
 if __name__ == "__main__":

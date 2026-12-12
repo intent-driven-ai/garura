@@ -385,6 +385,9 @@ def check(product, design_dir, constraints=None, snapshot=None, repo=None):
     tests = section(design, "Test")
     if tests is None or not re.search(r"(?i)test command\W*:?\W*`[^`]+`", tests):
         err("DESIGN", "## Tests does not name the project's test command (Test command: `...`)")
+    elif not re.search(r"(?im)^\W*build command\W*:?\W*(?:`[^`]+`|none\s*[-\u2014\u2013:]+\s*\S+)", tests):
+        err("DESIGN", "## Tests does not name the build command (Build command: `...`, or "
+                    "Build command: none - <why>)")
 
     # S5: the ADRs the design rests on
     decisions = section(design, "Decisions")

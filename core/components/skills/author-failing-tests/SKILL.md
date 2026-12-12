@@ -1,6 +1,6 @@
 ---
 name: author-failing-tests
-description: 'Write the tests that decide when a piece of work is done, before the code exists, and see each one fail for the right reason. Task mode (build-work) writes one test for each acceptance criterion and each "Must never" line of the feature pages a task delivers, in the project''s own test tool and style, each named with the criterion it checks (fn-<feature> AC<n> or MN<n>) so the command''s check can tell the builder in plain words what still fails. Defect mode (fix-work, the Prove-It pattern) receives only the reproduction steps, the wrong result and the right result (fix-work''s parts/tests.md) and the feature page, and writes a test that reaches the defect through the product''s own interface and fails on today''s code, and corrects an existing test that expects the wrong result. Sent-back mode fixes only the tests the check named (one that passed, or failed for a reason of its own). Never writes product code, never reads the builder''s code reasoning, the defect analysis, its cause or scope, the fix, or the issue''s eval folder. Used by the test-engineer agent for build-work and fix-work.'
+description: 'Write the tests that decide when a piece of work is done, before the code exists, and see each one fail for the right reason. Task mode (build-work) writes one test for each acceptance criterion and each "Must never" line of the feature pages a task delivers, in the project''s own test tool and style, each named with the id of the line it checks (fn-<feature> criterion-<n> or never-<n>) so the command''s check can tell the builder in plain words what still fails. Defect mode (fix-work, the Prove-It pattern) receives only the reproduction steps, the wrong result and the right result (fix-work''s parts/tests.md) and the feature page, and writes a test that reaches the defect through the product''s own interface and fails on today''s code, and corrects an existing test that expects the wrong result. Sent-back mode fixes only the tests the check named (one that passed, or failed for a reason of its own). Never writes product code, never reads the builder''s code reasoning, the defect analysis, its cause or scope, the fix, or the issue''s eval folder. Used by the test-engineer agent for build-work and fix-work.'
 user-invocable: false
 model: sonnet
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
@@ -66,19 +66,22 @@ write nothing and return `missing: ["the test command"]`.
 ### 3. Number what must be checked
 
 - **Task mode.** On each feature page the task names, count the acceptance criteria in the order
-  the page lists them: each Given / When / Then line is `AC1`, `AC2`, ...; each "Must never"
-  line is `MN1`, `MN2`, .... Keep only those the task delivers: the task's own acceptance
+  the page lists them, from 1: each Given / When / Then line is `criterion-1`, `criterion-2`,
+  ...; each "Must never" line is `never-1`, `never-2`, ... (the ids are
+  `<feature-id>/criterion-<n>` and `<feature-id>/never-<n>`, as `feature-page.md` says). Keep only those the task delivers: the task's own acceptance
   criteria say which. Each one gets at least one test, or one line under `untestable`.
 - **Defect mode.** The wrong result in `parts/tests.md` is what must be checked. Find the
   criterion of the feature page that the right result meets; that is its id. When no criterion
-  covers it, the id is `DEFECT` and the test's name says the right result.
+  covers it, the id is `defect` and the test's name says the right result.
 
 ### 4. Write each test
 
-- **Name it with its id.** Put `fn-<feature> AC<n>` (or `MN<n>`) in the test's name, its
-  description string or its first docstring line, in capitals as shown, with a few plain words
-  of the outcome: `test_fn_book_visit_MN1_two_patients_never_hold_one_slot`, or
-  `it("fn-book-visit AC2: refuses a booking in the past", ...)`. The command's check reads this
+- **Name it with its id.** Put `fn-<feature> criterion-<n>` (or `never-<n>`) in the test's
+  docstring or description string, or `<feature_id_with_underscores>__criterion_<n>` (or
+  `__never_<n>`) in its name, with a few plain words of the outcome:
+  `test_fn_book_visit__never_1_two_patients_never_hold_one_slot`, or
+  `it("fn-book-visit criterion-2: refuses a booking in the past", ...)`. A defect test with no
+  criterion carries `defect`. The command's check reads this
   id to tell the builder which criterion still fails.
 - **Call the code by the design's names:** its functions, endpoints, messages and error codes.
   The code does not exist yet, so the test fails because the behaviour is missing. Never invent a
@@ -130,14 +133,14 @@ Write the tests in the project's test folders, and return this JSON to the agent
  "test_command": "pytest tests/test_booking.py",
  "full_suite_command": "pytest tests/",
  "files": ["tests/test_booking.py"],
- "tests": [{"file": "tests/test_booking.py", "name": "test_fn_book_visit_AC2_refuses_a_past_slot",
-            "criterion": "fn-book-visit AC2", "failed_with": "booking module has no book_visit"}],
- "untestable": [{"criterion": "fn-book-visit AC4", "why": "seen only on the screen; no code-level test can see it"}],
+ "tests": [{"file": "tests/test_booking.py", "name": "test_fn_book_visit__criterion_2_refuses_a_past_slot",
+            "criterion": "fn-book-visit criterion-2", "failed_with": "booking module has no book_visit"}],
+ "untestable": [{"criterion": "fn-book-visit criterion-4", "why": "seen only on the screen; no code-level test can see it"}],
  "already_passes": [], "corrected": [], "missing": [], "refused_inputs": []}
 ```
 
 `test_command` is the focused command that runs these tests; `full_suite_command` runs them all.
-`criterion` uses the id the command's check reads (`fn-<feature> AC<n>`, `MN<n>` or `DEFECT`).
+`criterion` uses the id the command's check reads (`fn-<feature> criterion-<n>`, `never-<n>` or `defect`).
 
 ## Rules
 
@@ -150,15 +153,15 @@ Write the tests in the project's test folders, and return this JSON to the agent
 
 ## Example
 
-A clinic's booking service. Task 2 delivers `fn-book-visit` AC1 (a free slot is booked) and MN1
+A clinic's booking service. Task 2 delivers `fn-book-visit` criterion-1 (a free slot is booked) and never-1
 (two patients never hold the same slot). The design names `book_visit(patient_id, slot_id)` in
 the booking module and the error code `SLOT_TAKEN`. The project's tests use pytest under
 `tests/`. The skill writes `tests/test_booking.py` with two tests:
-`test_fn_book_visit_AC1_books_a_free_slot` books slot 9:00 for Pat and checks the visit is
-stored; `test_fn_book_visit_MN1_two_patients_never_hold_one_slot` books 9:00 for Pat, then for
+`test_fn_book_visit__criterion_1_books_a_free_slot` books slot 9:00 for Pat and checks the visit is
+stored; `test_fn_book_visit__never_1_two_patients_never_hold_one_slot` books 9:00 for Pat, then for
 Sam, and checks Sam's booking is refused with `SLOT_TAKEN` and Pat still holds the slot. Both
 fail because the booking module does not exist yet.
 
 In a shop's checkout, `parts/tests.md` says: enter SAVE10 twice on a 50.00 basket; the total
-shows 40.00; it should show 45.00. In defect mode the skill writes `test_fn_apply_code_MN1_a_code_entered_twice_comes_off_once`:
+shows 40.00; it should show 45.00. In defect mode the skill writes `test_fn_apply_code__never_1_a_code_entered_twice_comes_off_once`:
 a 50.00 basket, SAVE10 entered twice, the total must be 45.00. It fails today with 40.00.

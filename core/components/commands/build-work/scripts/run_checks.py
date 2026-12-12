@@ -4,7 +4,7 @@
 Usage:
     python3 run_checks.py [--design design/DESIGN.md] [--test-command CMD] [--build-command CMD]
                           [--junit PATH] [--test-file F]... [--product product]
-                          [--criteria fn-book-visit:AC1,fn-book-visit:MN1] [--expect red|green]
+                          [--criteria fn-book-visit:criterion-1,fn-book-visit:never-1] [--expect red|green]
                           [--timeout 900] [--repo .] [--out result.json]
 
 The test command comes from the line "Test command: `...`" of design/DESIGN.md (design-tech
@@ -12,10 +12,15 @@ writes it), and the build command from "Build command: `...`" there, unless --te
 --build-command gives one. The project's command is never guessed.
 
 How a test is tied to what it checks: the test writer names, in each test's name or docstring,
-the feature and the line of the feature page it checks: "fn-book-visit AC2" for the second
-acceptance criterion (a Given / When / Then line) and "fn-book-visit MN1" for the first "Must
-never" line, counted in the order the page lists them. In a Python name, test_fn_book_visit_AC2_...
-is read the same way. AC and MN are written in capitals.
+the feature and the line of the feature page it checks. The lines are numbered by their order on
+the page, from 1, acceptance criteria and "Must never" lines each on their own count; the ids are
+`<feature-id>/criterion-<n>` and `<feature-id>/never-<n>` (the same ids shape-work's
+check_task_plan.py `criteria` gives, read by the same rules). A test carries the id in a form a
+test name allows, in its docstring or its name:
+  docstring:  "fn-book-visit criterion-2" or "fn-book-visit never-1"
+  name:       test_fn_book_visit__criterion_2_refuses_the_past, ..._fn_book_visit__never_1_...
+A defect test with no criterion carries `defect`; it names no criterion, so the check lists it
+with the other tests that name none.
 
 The results come from a JUnit XML report: the one --junit names, or, for a pytest command, one
 this script asks pytest to write. For other runners with no report, the script reads the failure
@@ -47,8 +52,9 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 
-CRIT = re.compile(r"(?<![A-Za-z0-9])(AC|MN)[-_ ]?(\d+)(?![0-9])")
-FEATURE = re.compile(r"(?<![A-Za-z0-9])fn[-_]([a-z0-9]+(?:[-_][a-z0-9]+)*)")
+DOC_ID = re.compile(r"(?<![A-Za-z0-9_-])(fn-[a-z0-9]+(?:-[a-z0-9]+)*)[ /](criterion|never)-(\d+)(?![0-9])")
+NAME_ID = re.compile(r"(?<![A-Za-z0-9])(fn(?:_[a-z0-9]+)+)__(criterion|never)_(\d+)(?![0-9])")
+BULLET = re.compile(r"^(\s*)[-*]\s+(.*)$")
 TEST_COMMAND = re.compile(r"(?i)test command\W*:?\W*`([^`]+)`")
 BUILD_COMMAND = re.compile(r"(?i)build command\W*:?\W*`([^`]+)`")
 PY_TEST = re.compile(r"^\s*(?:async\s+)?def\s+(test\w*)\s*\([^)]*\)[^:]*:\s*\n(\s*(?:\"\"\"|''')(.*?)(?:\"\"\"|'''))?",
@@ -72,13 +78,12 @@ def commands_from_design(path):
 
 
 def ids_of(text):
-    """[(feature or None, "AC2")] named in a test's name, class or docstring."""
+    """[(feature, "criterion-2")] named in a test's name, class or docstring."""
     out = []
-    features = ["fn-" + m.group(1).replace("_", "-") for m in FEATURE.finditer(text)]
-    for m in CRIT.finditer(text):
-        before = [f for f in FEATURE.finditer(text[:m.start()])]
-        feature = "fn-" + before[-1].group(1).replace("_", "-") if before else (features[0] if features else None)
-        out.append((feature, m.group(1) + m.group(2)))
+    for m in DOC_ID.finditer(text):
+        out.append((m.group(1), "%s-%s" % (m.group(2), int(m.group(3)))))
+    for m in NAME_ID.finditer(text):
+        out.append((m.group(1).replace("_", "-"), "%s-%s" % (m.group(2), int(m.group(3)))))
     return out
 
 
@@ -96,42 +101,66 @@ def scan_test_files(repo, files):
     return found
 
 
+def section(text, title):
+    """The lines of a level-2 section, up to the next level-2 heading."""
+    out, inside = [], False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            inside = line[3:].strip().lower().startswith(title.lower())
+            continue
+        if inside:
+            out.append(line)
+    return out
+
+
+def page_lines(text):
+    """The acceptance criteria and the "Must never" lines of a feature page, in order.
+    The same rules as page_lines in shape-work's check_task_plan.py."""
+    criteria, never = [], []
+    in_ac, ac_indent, heading_form = False, 0, False
+    for line in section(text, "Expectation"):
+        if re.match(r"^#{3,}\s+Acceptance criteria", line, re.I):
+            in_ac, heading_form = True, True
+            continue
+        if heading_form and line.startswith("#"):
+            in_ac, heading_form = False, False
+        m = BULLET.match(line)
+        if not m:
+            continue
+        indent, body = len(m.group(1)), m.group(2).strip()
+        if re.match(r"^\**Acceptance criteria:?\**:?\s*$", body, re.I):
+            in_ac, ac_indent = True, indent
+            continue
+        if in_ac and not heading_form and indent <= ac_indent:
+            in_ac = False
+        never_m = re.match(r"^\**Must never\**:?\**\s*(.*)$", body, re.I)
+        if never_m:
+            never.append(never_m.group(1).strip())
+        elif in_ac:
+            criteria.append(body)
+    return criteria, never
+
+
 def criterion_texts(product, wanted_features):
-    """{(feature, "AC1"): its line on the feature page}, from product/_index.yaml and the pages."""
+    """{(feature, "criterion-1"): its line on the feature page}, from product/_index.yaml and the pages."""
     index = os.path.join(product or "", "_index.yaml")
     if not product or not os.path.isfile(index):
         return {}
     with open(index, encoding="utf-8") as fh:
         text = fh.read()
-    pages = {}
+    out = {}
     for feature in wanted_features:
         m = re.search(r"id:\s*%s\b(.*?)(?:\bid:|\Z)" % re.escape(feature), text, re.S)
         pm = re.search(r"page:\s*['\"]?([^,'\"}\s]+)", m.group(1)) if m else None
-        if pm:
-            pages[feature] = os.path.join(product, pm.group(1))
-    out = {}
-    for feature, page in pages.items():
-        if not os.path.isfile(page):
+        page = os.path.join(product, pm.group(1)) if pm else None
+        if not page or not os.path.isfile(page):
             continue
         with open(page, encoding="utf-8") as fh:
-            lines = fh.read().splitlines()
-        ac = mn = 0
-        inside = False
-        for line in lines:
-            if re.search(r"(?i)acceptance criteria", line):
-                inside = True
-                continue
-            if inside and re.match(r"^\s*-\s*(?:\*\*)?Example", line):
-                break
-            if not inside or not re.match(r"^\s*-\s+", line):
-                continue
-            words = re.sub(r"^\s*-\s+", "", line).strip()
-            if re.match(r"(?i)\**must never", words):
-                mn += 1
-                out[(feature, "MN%d" % mn)] = words
-            elif re.match(r"(?i)\**given\b", words):
-                ac += 1
-                out[(feature, "AC%d" % ac)] = words
+            crit, never = page_lines(fh.read())
+        for n, words in enumerate(crit, 1):
+            out[(feature, "criterion-%d" % n)] = words
+        for n, words in enumerate(never, 1):
+            out[(feature, "never-%d" % n)] = words
     return out
 
 
@@ -301,14 +330,14 @@ def check(a):
     wanted = []
     if a.criteria:
         for x in a.criteria.split(","):
-            feature, _, crit = x.strip().partition(":")
+            feature, _, crit = x.strip().replace("/", ":", 1).partition(":")
             wanted.append((feature, crit))
             by_crit.setdefault((feature, crit), {"feature": feature, "criterion": crit, "results": [], "message": ""})
     texts = criterion_texts(os.path.join(repo, a.product) if a.product else None,
                             {k[0] for k in by_crit if k[0]})
 
     criteria = []
-    for key in sorted(by_crit, key=lambda k: (k[0] or "", k[1][:2], int(k[1][2:]))):
+    for key in sorted(by_crit, key=lambda k: (k[0] or "", k[1].split("-")[0], int(k[1].rsplit("-", 1)[1]))):
         e = by_crit[key]
         res = e["results"]
         if not res:

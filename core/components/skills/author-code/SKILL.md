@@ -123,7 +123,7 @@ Return this JSON to the agent:
 ```json
 {"mode": "build",
  "files_changed": ["src/booking/book.py", "src/booking/routes.py"],
- "criteria": [{"criterion": "fn-book-visit MN1", "how": "the slot is taken in the same write that stores the visit"}],
+ "criteria": [{"criterion": "fn-book-visit never-1", "how": "the slot is taken in the same write that stores the visit"}],
  "tidy": null,
  "departure": null,
  "outside_scope": [],
@@ -147,10 +147,10 @@ In `tidy` and `fix_tidy`, `tidy` is `{"needed": true, "what": "..."}` or `{"need
 
 ## Example
 
-A clinic's booking service. Task 2 delivers `fn-book-visit` AC1 and MN1. Round 1: the check
+A clinic's booking service. Task 2 delivers `fn-book-visit` criterion-1 and never-1. Round 1: the check
 says both fail. The design names `book_visit(patient_id, slot_id)` in the booking module and
 the error code `SLOT_TAKEN`. The builder writes the function and its endpoint; the build passes.
-Round 2: the check says MN1 still fails: "two patients hold the same slot; the check said: 2 bookings
+Round 2: the check says never-1 still fails: "two patients hold the same slot; the check said: 2 bookings
 for one slot, expected 1". The builder makes taking the slot and storing the visit one write, so a
 second booking finds the slot taken and is refused with `SLOT_TAKEN`. The check passes. In tidy
 mode it joins two lines that read the slot's state the same way into one helper inside the
