@@ -63,6 +63,21 @@ Every arm now holds specs, design and tasks (Addy's through `/plan`, ours throug
 
 The gap to the draft is reading cost (2 of 5 against 3).
 
+### Shorter pages and the depth setting (commit cc873888)
+
+The same clinic brief at `standard` and `light`, from the brief to the task list, each with its
+change. Two blind judges, both the same ranking on both questions:
+
+| | TRUST | BUILD | Cost | Time | Words written | Words a person approves |
+|---|---|---|---|---|---|---|
+| **Garura standard** | **1st** | **1st** | $24.84 | 83 min | 30,969 (was 48,940) | about 2,330 |
+| **Garura light** | **2nd** | **2nd** | $19.15 | 60 min | 26,702 | about 2,300 |
+| Addy /spec + /plan | 3rd | 3rd | $6.95 | 23 min | 23,367 | all of it |
+
+Standard scored 5 of 5 on buildability, failure conditions, traceability and current truth. Light
+gives up about a point on fidelity, traceability and buildability. The run check passed on all ten
+runs: every step done in order, and no agent opened what it may not see.
+
 ## Checkpoint 4: planted defects
 
 One believable pull request on the finished booking library, with 8 planted defects and the 50

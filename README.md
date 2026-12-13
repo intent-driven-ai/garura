@@ -17,7 +17,7 @@ below. Where one was measured against Addy's commands on the same work, the resu
   measurable proof, one page per feature (its Intent, Context and Expectation), the data the
   product keeps, and every action with each way it can be refused. The model is the record of what
   was asked, in the product owner's words ([IDSD](docs/philosophy/idsd.md)). *In a blind comparison
-  two judges ranked it first as a record of what was asked.*
+  two judges ranked it first as a record of what was asked, and first to build from.*
 - **Traced to the Source.** Every rule and number cites the line of the brief it came from, or
   carries a tag that says it is an assumption. An assumption may fill a gap, but never change a
   rule the person stated. *Traceability scored 5 of 5.*
@@ -40,6 +40,11 @@ below. Where one was measured against Addy's commands on the same work, the resu
   quietly: a threshold moved down, a test skipped or deleted, a check silenced, a stub left behind,
   or a new exception nobody discussed. *It caught a lowered coverage bar and 50 deleted tests.*
 
+- **Proof of Run.** When a command finishes, a script checks that every step left its result, in
+  order, that each stop for a person was answered or recorded as skipped, and that every agent
+  opened only what it may see. If anything is missing, the run closes as incomplete and says what.
+  *It passed on ten of ten test runs, and caught a run whose agents looked in closed folders.*
+
 ### It runs on scripts where a script will do
 
 - **Scripted Core.** Anything a machine can do the same way every time is a tested script:
@@ -55,6 +60,15 @@ below. Where one was measured against Addy's commands on the same work, the resu
 
 - **Knowledge That Grows.** Lessons from finished work move up one step at a time: this issue,
   then this project, then the shared knowledge of every project. Only a person moves one up.
+- **One Page to Approve.** At every stop a person reads one page of at most 600 words: what is being
+  approved, what changed, the guesses that matter, and the open questions. Everything else is
+  written for the agents and linked. *From a brief to a ready task list a person approves about
+  2,300 words; before, it was 49,000.*
+- **Depth.** One setting, `light`, `standard` or `deep`, decides how much checking each command
+  does, for the whole project or one run. Work that touches sign-in, permissions, payments,
+  deletion, secrets, or health and identity records always runs at `standard` or above.
+  *`light` cost 23% less and took 28% less time for about one point of quality; both levels ranked
+  above Addy's commands in a blind comparison.*
 - **Any Tracker, or None.** The same commands run on GitHub, on GitLab, or on plain files in the
   repository with no tracker at all.
 - **Your Stops, Your Choice.** Each place a command waits for a person is a switch in the
