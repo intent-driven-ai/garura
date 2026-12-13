@@ -2,8 +2,7 @@
 
 **Status: LOCKED (#434 Phase C; amended by ADR 076 and ADR 077 under #1084).** This is the
 reference for how the KB works. Changes to it go through a decision record, not an ad-hoc edit.
-ADR 076 renamed memory to context; ADR 077 added practice shelves adapted from
-addyosmani/agent-skills, which follow their own shape (see "Two kinds of file" below).
+ADR 076 renamed memory to context; ADR 077 added practice shelves, which follow their own shape (see "Two kinds of file" below).
 
 ## What the KB is
 
@@ -30,8 +29,8 @@ when the server arrives.
   intent), read from the product model, plus optional free text.
 - **Response** — ranked best-fit learnings, each with recommendation, rationale,
   provenance, and evolve-when pointers.
-- **Interface** — agents and skills ask the context tool (`search`, `find`, `read`) with the
-  query and get the response. This never changes.
+- **Interface** — the `context-gatherer` asks the context tool (`search`, `find`, `gather`) with the
+  query and gets the response; the other agents and the skills read the copies. This never changes.
 
 ### Swappable — the engine behind the skill
 
@@ -79,7 +78,7 @@ with.
 
 - **Learnings** — conditional, empirical, one per file, shaped by `_TEMPLATE.md` with its
   frontmatter facets. Most of the `architecture/` and `technology/` shelves.
-- **Practice** — engineering practice adapted from addyosmani/agent-skills@57d90c8 (MIT): stable
-  rules and checklists that hold whatever the product's conditions are (interface contracts,
-  source grounding, the review lenses). Each starts with its `Adapted from …` line, so it carries
-  no frontmatter, and is listed in `THIRD_PARTY_NOTICES.md` at the repo root.
+- **Practice** — engineering practice, written in Garura's own words: stable rules and checklists
+  that hold whatever the product's conditions are (interface contracts, source grounding, the
+  review lenses). It carries no frontmatter. At least one command, skill or agent must ask for
+  each practice page (ADR 077).

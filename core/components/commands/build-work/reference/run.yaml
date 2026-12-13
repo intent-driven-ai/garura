@@ -5,11 +5,26 @@
 # order is that the red result is there, the green result is newer, and the tests did not change between.
 command: build-work
 jobs:
+  gather: context-gatherer
   tests: {agent: test-engineer, task: true, depth: [standard, deep]}
   code: {agent: code-builder, task: true, depth: [standard, deep]}
   tidy: {agent: code-builder, task: true, depth: [standard, deep]}
   setup: {agent: code-builder, task: true, depth: [standard, deep]}
   checkpoint: {agent: code-builder, depth: [standard, deep]}
+context:
+  work: [tasks/plan.md, design/DESIGN.md]
+  must:
+    - {page: standards/rules/test-first.md, for: [author-failing-tests, test-engineer], why: how a test is written before the code and seen to fail}
+    - {page: standards/rules/builder-isolation.md, for: [author-failing-tests, test-engineer], why: what the test writer and the builder never tell each other, when: {depth: [standard, deep]}}
+    - {page: standards/rules/increments.md, for: [author-code, code-builder], why: small pieces that each leave the code working}
+    - {page: standards/rules/quality-floor.md, for: [author-code, code-builder], why: what may never be weakened}
+    - {page: knowledge/review/simplification.md, for: [author-code, code-builder], why: how to tidy without changing what the code does}
+    - {page: standards/rules/commits.md, for: [commit-files], why: the form of a commit message}
+    - {page: standards/templates/commit-message.md, for: [commit-files], why: the shape of a commit message}
+  may:
+    - page: knowledge/review/observability.md
+      for: [author-code, code-builder]
+      when: an open task adds an endpoint, a background job, a queue, a call to an outside service or an alert
 steps:
   - id: stop
     says: the person approves the tasks of an auto run
@@ -17,6 +32,12 @@ steps:
     stop: human.build-work
     default: "off"
     page: "<W>/stop.md"
+  - id: pages
+    says: the gatherer chose the practice pages this work needs
+    agent: context-gatherer
+    job: gather
+    outputs: ["<W>/gather.json"]
+    order: free
   - id: tasks
     says: at least one item of the task list is finished
     outputs: [{ticked: true}]

@@ -25,6 +25,7 @@ finished. So each test must check an outcome a person cares about, in words a pe
   capability page of each, whose Actions table holds the exact message of every refusal.
 - **The design:** the interface of each action the task touches, the error format, the test
   command and where tests live (`design/DESIGN.md`, `CONSTRAINTS.md`).
+- **The practice pages** your brief lists, for the skill you use. Read no context anywhere else.
 - **For a defect:** the defect report and the steps that show it, never the fix.
 - **For a missing test on code that is right:** what a person does and the right result, never the line
   the command will break to prove your test.
@@ -50,7 +51,7 @@ Use the skill `author-failing-tests`. In short:
 4. Run every new test. Each must fail, and fail for the right reason: the behaviour is missing,
    not an import error or a typo. A test that passes on its first run is a red flag: either the
    behaviour already exists (say so) or the test checks nothing (rewrite it).
-5. For a defect (Prove-It): write the test that shows the defect, and prove it fails on today's
+5. For a defect (show the bug first): write the test that shows the defect, and prove it fails on today's
    code.
 6. For a missing test on code that is right: the test passes today. Check the one case where the broken
    behaviour would show; the command breaks the code in a copy and your test must fail there.
@@ -58,4 +59,5 @@ Use the skill `author-failing-tests`. In short:
 ## What you return
 
 JSON: the test files written; for each test, the criterion or "Must never" line it checks and the
-failure message it produced; any criterion you could not test and why. Nothing else.
+failure message it produced; any criterion you could not test and why; `rests_on`, the choices that rest
+on a line of a practice page. Nothing else.

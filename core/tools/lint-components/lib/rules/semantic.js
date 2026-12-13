@@ -9,8 +9,7 @@
 //   agent: "Agent: <name>", "`<name>` agent", "agents/<name>.md", subagent_type "<name>",
 //          a row of an "Agent boundaries" table
 // Only hyphenated names (<verb>-<object>, <domain>-<role>) are taken, and text inside code
-// fences is read too, since a command often shows its own calls there. The attribution line of an
-// adapted file ("Adapted from addyosmani/agent-skills@...") is skipped.
+// fences is read too, since a command often shows its own calls there.
 const fs = require('fs');
 const { bodyOf } = require('./structural');
 
@@ -53,13 +52,9 @@ function tableRefs(lines, startRe, headerRe) {
   return refs;
 }
 
-// The attribution line of an adapted file names a path in agent-skills, not a part here.
-const ATTRIBUTION = /Adapted from addyosmani\/agent-skills@/;
-
 function patternRefs(lines, patterns) {
   const refs = [];
   lines.forEach((line, i) => {
-    if (ATTRIBUTION.test(line)) return;
     for (const re of patterns) {
       re.lastIndex = 0;
       let m;

@@ -29,6 +29,9 @@ when it cannot run (no product folder or no DESIGN.md). Each problem names its s
       history, for example `gitleaks git --log-opts="<base>..HEAD" --redact`
   S11 size budget: DESIGN.md is at most 350 lines, ## Decisions links at most four ADRs, and an ADR
       that is still Proposed is at most 350 words (a warning over it, an error over 1.25 times it)
+  S17 ## Watching it run holds two to four questions someone running the product will ask, one a
+      table row with the log, measure or alert that answers it, or the one line
+      "Nothing to watch: <why>" when nothing of the product runs
 
 Python 3 (PyYAML and tomllib are used when present).
 """
@@ -123,6 +126,23 @@ def tables(text):
             out.append({"header": [c.lower() for c in cells(block[0])],
                         "rows": [cells(b) for b in block[2:]]})
         block = []
+    return out
+
+
+def watching_problems(text):
+    """What is wrong with ## Watching it run, in plain words."""
+    if text is None or not text.strip():
+        return ["DESIGN.md does not say how the product is watched: ## Watching it run is %s. Write two to four questions "
+                "someone running it will ask, each with the log, measure or alert that answers it, or \"Nothing to watch: "
+                "<why>\"" % ("missing" if text is None else "empty")]
+    nothing = re.search(r"(?im)^\W*nothing to watch\W*(.*)$", text)
+    if nothing:
+        return [] if len(nothing.group(1).split()) >= 2 else ["## Watching it run says \"Nothing to watch\" and not why"]
+    rows = [row for t in tables(text) for row in t["rows"]]
+    out = ["## Watching it run has a question with nothing that answers it: %s" % (cell(row, 0) or "(an empty row)")
+           for row in rows if len([c for c in row if c.strip()]) < 2]
+    if not 2 <= len(rows) <= 4:
+        out.append("## Watching it run holds %d questions in its table; it needs two to four" % len(rows))
     return out
 
 
@@ -422,6 +442,10 @@ def check(product, design_dir, constraints=None, snapshot=None, repo=None):
     elif not re.search(r"(?im)^\W*build command\W*:?\W*(?:`[^`]+`|none\s*[-\u2014\u2013:]+\s*\S+)", tests):
         err("DESIGN", "## Tests does not name the build command (Build command: `...`, or "
                     "Build command: none - <why>)")
+
+    # S17: what someone running the product will ask, and what answers it
+    for problem in watching_problems(section(design, "Watching it run")):
+        err("S17", problem)
 
     # S5: the ADRs the design rests on
     decisions = section(design, "Decisions")

@@ -1,85 +1,76 @@
-# Context: how every agent finds it and uses it
+# Context: one agent gathers it, everyone else reads copies
 
-Read this before you decide anything. Context is what you decide from. You find it only
-through the context tool, run from the project's root folder. Never read a context file by
-its path. The working files your own command hands you for this run are not a context
-lookup: read them directly. Never answer from what you already know, and never from the
-web, without a context update that a person approved.
+Context is what a decision is made from: engineering practice, the project's own knowledge and the
+notes of the issue at hand. In a run of a Garura command it reaches you in one way only.
+
+## When you run a command, a skill or an agent other than the gatherer
+
+- The pages are already in the run's own folder, `pages/` in the command's working folder. A script
+  copied the ones the command must have when the run started, and the `context-gatherer` agent added
+  the ones this work needs. Read the copies your skill names or your brief lists.
+- Never call the context tool, and never read a context page anywhere else. The run check finds a call
+  in the session record, and the run then closes as incomplete.
+- When a page you need is not there, stop and say which one. Never go on from what you already know, and
+  never take the answer from the web, without a context update that a person approved.
+- When a decision rests on a line of a page, put it in `rests-on/<your name>.json` beside the `pages`
+  folder, or in `rests_on` of your answer when you may not write there: the question, the answer, the
+  page and the lines. The command's script records it.
+- The files the command hands you for this run (the brief, the plan, the feature pages) are not context
+  pages. Read them directly.
+
+The rest of this guide is for the gatherer, for the commands' scripts, and for a person at a terminal.
 
 ## The three tiers
 
-- **Short-term context** is the current issue's own folder: its plan, specs and notes, the
-  questions asked of a person and the answers. A lookup reads only the issue you work on,
-  never another issue. Every context write goes here.
-- **Project context** is this project's own context. The tool reads two folders, in this
-  order: `core/context`, then the product folder (`product`). It holds what was built for
-  this project from the part of Phoenix context it needs, and what people promoted.
-- **Phoenix context** is the global context. It holds everything. There is one copy on each
-  machine (`~/.phoenix/core/memory`, the folder keeps its old name until a person promotes
-  the rename). The tool downloads it the first time a command needs it.
+- **Short-term context** is the current issue's own folder: its notes, the questions asked of a person and
+  the answers, and the pages gathered for its runs. A lookup reads only the issue you work on, never
+  another issue. Every context write goes here.
+- **Project context** is this project's own: `core/context`, then the product folder (`product`). It holds
+  what people promoted into it. A new project starts with none, so lookups go up.
+- **Phoenix context** is the global context, one copy on each machine (`~/.phoenix/core/memory`; the folder
+  keeps its old name until a person promotes the rename). The tool downloads it when it is first needed.
 
-A new project starts with no context of its own, so lookups go up to Phoenix context.
-
-## Find context
+## Find and gather
 
 ```
 python3 {tool} search --issue 12 --pattern "password reset" --ignore-case
-python3 {tool} find   --issue 12 --glob "**/user-management.md"
+python3 {tool} find   --issue 12 --glob "knowledge/domains/*.md"
 python3 {tool} read   --issue 12 --tier phoenix --path knowledge/domains/user-management.md --start 60 --end 64
+python3 {tool} gather --issue 12 --for-command design-tech --page standards/templates/adr.md --for author-decision --why "..." --must
 ```
 
-- Give the issue you work on (`--issue`). With no issue, the lookup starts at project context.
-- A lookup goes short-term, then project, then Phoenix, and stops at the first tier that
-  answers. `answered_by` names that tier.
-- To look in one tier only, ask for it: `--tier project` or `--tier phoenix`. (`--tier garura`
-  still works and means `project`.) To see every tier, add `--every-tier`.
-- The tool never copies a file from Phoenix context. Reading one writes nothing.
-- Each answer is one line of JSON. `"ok": false` is an error: read its message. The error
-  `tier_missing` means a tier cannot be reached. Say so. It never means "nothing found".
+- A lookup goes short-term, then project, then Phoenix, and stops at the first tier that answers;
+  `answered_by` names it. `--tier phoenix` looks in one tier, `--every-tier` in all. With no issue, it
+  starts at project context.
+- `gather` copies whole pages, with that same order, to `<issue>/context/<command>/pages/`, and keeps
+  `gather.json` beside them: each page's tier, path, version, fingerprint, reader and reason, and each
+  page no tier holds. It exits 1 when a `--must` page is missing. In a run the gatherer uses the `add`
+  command of its brief instead, which also checks the command's list.
+- Each answer is one line of JSON. `"ok": false` is an error: read its message. `tier_missing` means a
+  tier cannot be reached. Say so. It never means "nothing found".
 
 ## When no tier answers: raise a context update
 
-Do not guess. Draft the answer as a context update. A person approves or rejects it.
+Draft the answer as a context update. A person approves or rejects it, and until then no lookup finds it.
 
 ```
 python3 {tool} propose --request '{"issue": 12, "missing": "How long a reset link lasts",
   "target_tier": "short-term", "target_path": "12/context/answers/reset-link.md",
   "draft": "A reset link expires after one hour.", "draft_source": "web",
-  "sources": [], "requested_by": "<your agent name> (<your command>)"}'
+  "sources": [], "requested_by": "<who> (<command>)"}'
 ```
 
-- `draft_source` says where the draft came from: `person`, `web`, `model` or `context`.
-- An update always goes to the issue's short-term context. It is used only after a person
-  approves it and it is applied. Until then no lookup finds it.
-- Your work goes on while the update waits, unless you cannot go on without it. Then add
-  `"blocking": true` and stop.
+`draft_source` is `person`, `web`, `model` or `context`. With `"blocking": true` the work waits for it.
 
-## Name what you decided from: the trace
+## The trace of a decision
 
-Every decision keeps its trace: the question, the answer, and each step you took (what you
-looked for, what you found, and the context lines that said so). Take the tier, path, lines
-and fingerprint from the `read` answer.
+`cite` records the question, the answer, and each step with the context lines that said so; it refuses a
+source that is gone or changed. `python3 {tool} citations --issue 12 --check` names every decision whose
+source no longer says what it said.
 
-```
-python3 {tool} cite --request '{"issue": 12, "play": "<your command>",
-  "question": "Which way back in must a password sign-in offer?", "answer": "Password reset.",
-  "decided_by": "<your agent name>",
-  "trace": [{"asked": "account recovery for a password sign-in", "found": "password reset is the floor",
-             "source": {"tier": "phoenix", "path": "knowledge/domains/user-management.md",
-                        "start": 62, "end": 62, "fingerprint": "<from the read answer>"}}]}'
-python3 {tool} citations --issue 12 --check
-```
+## What nobody does
 
-A decision that rests on an approved context update names it (`"from_update": "mu-..."`).
-When a step's source is the update's written file, the tool names it for you. `cite` refuses
-a source that is gone or changed. `citations --check` names every decision whose source no
-longer says what it said.
-
-## What you never do
-
-- Never write to project context or Phoenix context yourself. Every context write goes to
-  the issue's short-term context, and so does a person's answer to a question. Moving it up
-  to project context or Phoenix context is a promotion a person makes on purpose, outside
-  your work.
-- Never decide from another issue's short-term context, from a context update that is still
-  waiting, or from an earlier decision record.
+- Never write to project or Phoenix context. Moving something up from the issue is a promotion a person
+  makes on purpose, outside the work.
+- Never decide from another issue's folder, from an update that still waits, or from an earlier decision
+  record.

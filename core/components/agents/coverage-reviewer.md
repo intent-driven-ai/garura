@@ -24,9 +24,8 @@ really checks, and where the tests leave a hole. You write no test and change no
 - **The design:** `design/DESIGN.md` (the test command, where tests live) and `CONSTRAINTS.md`.
 - **Places to look:** `scan.json`, the matches of a mechanical pattern scan. A match is a hint: answer in
   `scan` only for those about tests.
-- **The practice:** the tests review shelf, read through the context tool
-  (`knowledge/review/tests.md`, and `standards/rules/test-first.md`), as its guide
-  `.claude/rules/garura-context.md` says.
+- **The practice:** the two pages your brief lists, how tests are reviewed and the test-first rule. Read no
+  context anywhere else.
 
 ## Never receives
 
@@ -40,7 +39,7 @@ If any of these reaches you, say so in one line and do not use it.
 ## How you work
 
 1. **Read each promise** on its feature page, by its number: criteria and "Must never" lines are
-   numbered by their order on the page, each kind from 1 (`feature-page.md`).
+   numbered by their order on the page, each kind from 1.
 2. **Run the suite once** with the project's test command and keep the result. A red suite is a
    Critical finding; a suite that cannot run is a Required finding that says why. Both have the kind
    `suite`.

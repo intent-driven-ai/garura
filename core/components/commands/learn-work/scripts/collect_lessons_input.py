@@ -19,7 +19,7 @@ merged pull request it collects:
     comments on the issue (validate-work posts there when no pull request is open);
   - each review finding a person accepted instead of fixing, as `owed`: what, who, why and until when,
     from the pull request and the issue's runs/accepted.md (S14);
-  - the issue's run records: every command's "Noticed but not touching" and "Left open" lists, the
+  - the issue's run records: every command's "Seen, left alone" and "Left open" lists, the
     verdict lines, and each fix-work run whole;
   - the "To set up" items of CONSTRAINTS.md;
   - each doc (README.md, docs/**/*.md, not ADRs or the changelog) that names a file the work
@@ -53,7 +53,7 @@ BRANCH_ISSUE = re.compile(r"(?:^|/)(\d+)-[^/]*$")
 RUN_NAME = re.compile(r"^([a-z]+-[a-z]+)-(\d{8}-\d{4,6})\.md$")
 REVIEW_MARK = re.compile(r"<!--\s*review-work:verdict\s+(\S+)\s*-->")
 QA_HEAD = re.compile(r"^##\s+QA verdict for #\d+:\s*(\w+)", re.M)
-LISTS = {"noticed": re.compile(r"(?i)noticed but not touching"), "left-open": re.compile(r"(?i)^#*\s*left open\b")}
+LISTS = {"noticed": re.compile(r"(?i)seen, left alone"), "left-open": re.compile(r"(?i)^#*\s*left open\b")}
 VERDICT_LINE = re.compile(r"(?i)(overall verdict|verdict)\s*:")
 CODE_SKIP = (".garura/", "tasks/", "docs/", "CHANGELOG.md", "README.md")
 
@@ -209,7 +209,7 @@ class Collector:
                 hit = next((k for k, rx in LISTS.items() if rx.search(line)), None)
                 if hit:
                     current = hit
-                    tail = re.split(r"(?i)noticed but not touching|left open", line, maxsplit=1)[-1].strip(" :-#*")
+                    tail = re.split(r"(?i)seen, left alone|left open", line, maxsplit=1)[-1].strip(" :-#*")
                     if tail and not line.startswith("#"):
                         self.add(hit, issue, src, tail, rel, n)
                     continue

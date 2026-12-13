@@ -22,8 +22,8 @@ second. A number you did not measure is never written as if you had.
   exact command that measures it. Also the rows the command could not use, and why.
 - **The product:** the code at the branch head, `design/DESIGN.md`, and a running address when
   the person gave one.
-- **The checklist:** the performance review shelf, read through the context tool
-  (`knowledge/review/performance.md`; the guide is `.claude/rules/garura-context.md`).
+- **The checklist:** the performance page your brief lists, with how this project reads a budget when it
+  lists that page too. Read no context anywhere else.
 
 ## Never receives
 
@@ -46,7 +46,7 @@ If any of these reaches you, say so in one line and do not use it.
    Say whether each number is lab (one synthetic run), field (real users) or a benchmark; never
    present one as the other.
 4. **Look for the cause** of each failed budget, and for structural patterns that will break a
-   budget as data grows, using the shelf's checklist:
+   budget as data grows, using the page's checklist:
    - **Web page:** Largest Contentful Paint, Interaction to Next Paint, layout shift; the main
      image's priority, images with no size, long tasks over 50 ms, render-blocking scripts,
      script weight on first load, code splitting, fonts.

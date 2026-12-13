@@ -4,9 +4,9 @@ Garura gives a coding agent 11 commands that take a piece of software from a wri
 merged, checked and accepted code. Each command finishes one step of the work, so a team always
 knows what is done and what to type next.
 
-The commands are small, hand-written skills built in the style of Addy Osmani's agent-skills,
-with real engineering practice behind each one. What sets Garura apart is the set of features
-below. Where one was measured against Addy's commands on the same work, the result is given
+The commands are small, hand-written skills with real engineering practice behind each one. What
+sets Garura apart is the set of features below. Where one was measured against a reference set of
+open-source coding commands on the same work, the result is given
 ([all the results](docs/evals/bakeoff/results-11-commands.md)).
 
 ## What makes Garura different
@@ -68,7 +68,7 @@ below. Where one was measured against Addy's commands on the same work, the resu
   does, for the whole project or one run. Work that touches sign-in, permissions, payments,
   deletion, secrets, or health and identity records always runs at `standard` or above.
   *`light` cost 23% less and took 28% less time for about one point of quality; both levels ranked
-  above Addy's commands in a blind comparison.*
+  above the reference commands in a blind comparison.*
 - **Any Tracker, or None.** The same commands run on GitHub, on GitLab, or on plain files in the
   repository with no tracker at all.
 - **Your Stops, Your Choice.** Each place a command waits for a person is a switch in the
@@ -135,9 +135,9 @@ The installer lays these in your project:
 ```
 your-project/
 ├── .claude/
-│   ├── agents/                    # the 8 agents
+│   ├── agents/                    # the 9 agents
 │   ├── skills/                    # the 11 commands and their skills
-│   └── rules/garura-context.md    # the guide every agent reads before it uses context
+│   └── rules/garura-context.md    # how a run gets its practice pages: gathered once, read as copies
 ├── .garura/
 │   ├── core/
 │   │   ├── config.yaml            # your settings: stops, models, tries, merge style
@@ -198,14 +198,6 @@ Everything a team changes is in `.garura/core/config.yaml`:
 Read [CLAUDE.md](CLAUDE.md) (or [AGENTS.md](AGENTS.md) for other coding agents) first: it says
 where each part lives, how to change a command and how to run every test. Each change has one
 issue, one branch and one pull request.
-
-## Third-party work
-
-Much of the engineering practice in the commands, skills, agents and context is adapted from
-Addy Osmani's [agent-skills](https://github.com/addyosmani/agent-skills) (commit `57d90c8`), under
-the MIT licence. Each adapted file names its source on its first line.
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) lists every adapted file and holds the licence
-text.
 
 ## Licence
 

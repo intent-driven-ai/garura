@@ -76,7 +76,7 @@ LEVELS_DO = {
                         "fail before its code",
                "standard": "a separate test writer, whose tests the builder never sees",
                "deep": "a separate test writer, whose tests the builder never sees"},
-    "reviewers": {"light": "one code reviewer on the five axes, and the floor guard",
+    "reviewers": {"light": "one code reviewer on the five questions, and the floor guard",
                   "standard": "the code, security and coverage reviewers at once, and the floor guard",
                   "deep": "the three reviewers and a second code reviewer on another model, and the floor guard"},
     "eval": {"light": "the hidden eval covers each \"Must never\" line only",

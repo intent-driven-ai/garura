@@ -15,6 +15,7 @@ from test_manifest_support import ManifestCase  # noqa: E402
 
 class LearnWorkRun(ManifestCase, unittest.TestCase):
     command = "learn-work"
+    pages_scenario = "S15"  # S15: the practice pages gathered for the run
     page_scenario = "S13"
     files = {"lessons-input.json": {"empty": False},
              "lessons.json": {"lessons": [{"id": "l1", "goes_to": "adr"}]}}

@@ -6,9 +6,10 @@ it. A skill never asks the person anything: it hands its open questions back to 
 the command asks (command standard, "What a command is").
 
 Each skill lives in `core/components/skills/<verb>-<object>/`: its `SKILL.md` (at most 250 lines)
-and, when it has mechanical work, `scripts/` with a test for each script. A skill reads Garura's
-rules and practice through the context tool, never by a file's path.
-Practice taken from elsewhere is listed in `THIRD_PARTY_NOTICES.md`.
+and, when it has mechanical work, `scripts/` with a test for each script. A skill reads
+Garura's rules and practice as the copies gathered for the run: the command gives it the folder as
+`pages`, and it looks nowhere else. When a choice rests on a line of a page, the skill names the line in
+`rests-on/<skill>.json`, and the run check records it.
 
 ## Writing skills
 
@@ -17,7 +18,7 @@ Practice taken from elsewhere is listed in `THIRD_PARTY_NOTICES.md`.
 | `author-product-spec` | The product model under `product/`: sources, business intents, domains, capabilities with Actions tables, feature pages with Intent, Context and Expectation, `DATA.md`, assumptions, questions and `_index.yaml`, every rule traced or labelled | `specify-product` |
 | `propose-intent-options` | For a raw idea: a "How might we" statement and 5 to 8 variations, then 2 or 3 directions, then a one-pager | `specify-product` (refine mode) |
 | `author-ux-design` | The flows, each screen's four states, the design-system page and the accessibility floor; or the one page that says there is no screen | `design-ux` |
-| `author-tech-design` | `design/DESIGN.md`: stack with sources, structure, storage, one interface per action, error codes, retries, tests and risks | `design-tech` |
+| `author-tech-design` | `design/DESIGN.md`: stack with sources, structure, storage, one interface per action, error codes, retries, tests, what someone running it will ask and what answers it, and risks | `design-tech` |
 | `author-quality-floor` | `CONSTRAINTS.md`, after detecting what the repository already has | `design-tech` |
 | `author-decision` | One ADR from the ADR template, always as proposed; its `scripts/adr.py` numbers, lints, accepts, adds forward pointers and rebuilds the index | `design-tech`, `learn-work` |
 | `author-task-plan` | `tasks/plan.md` and `tasks/todo.md`: small vertical tasks, riskiest first, checkpoints, every criterion covered | `shape-work` |

@@ -1,20 +1,21 @@
 # Context tool
 
-The one way agents find context and update it. Today it works on folders. Later it calls a
-server in Griffin. Agents that call it do not change when that happens, because they only ever
-talk to this tool, through the contract in `contract/v5.json`.
+The one way context is found and updated. Today it works on folders. Later it calls a
+server in Griffin. What calls it does not change when that happens, because it only ever talks to this tool, through the
+contract in `contract/v5.json`. In a run of a command, only the context-gatherer agent and the commands'
+scripts call it; every other part reads the copies it makes (ADR 039, section 3).
 
 This folder holds the contract (version 5), sample answers, the check that keeps them in
-step, and the tool: `context.py` (with `pull.py` for the Phoenix side, `updates.py` for context
-updates and `citations.py` for decision records). It answers every command in the contract:
-`health`, `find`, `search`, `read`, `propose`, `updates`, `decide`, `apply`, `cite` and
+step, and the tool: `context.py` (with `pull.py` for the Phoenix side, `gathered.py` for
+the pages of a run, `updates.py` for context updates and `citations.py` for decision records). It answers every command in the contract:
+`health`, `find`, `search`, `read`, `gather`, `propose`, `updates`, `decide`, `apply`, `cite` and
 `citations`.
 
 An install puts the tool in the project's Garura folder, in its tools folder, with its
 settings beside it. Agents run it from the project's root folder.
 
-`GUIDE.md` is the short context guide every agent reads: the three tiers, how to find context,
-raise a context update and keep a decision's trace. An install puts it where the host tool
+`GUIDE.md` is the short context guide every session loads: what a part that reads copies must do, then, for
+the gatherer, the three tiers, how to find and gather, raise a context update and keep a trace. An install puts it where the host tool
 loads it for every agent, with `{tool}` replaced by the tool's path.
 
 ## Running the tool
@@ -57,12 +58,13 @@ Three rules the folder engine keeps:
 - **Phoenix context is read only at its approved version**, the commit `phoenix_ref` names. A
   change reaches Phoenix context when a person approves it outside Garura; until then — on a
   branch, or edited on disk — the tool does not read it.
-- **Nothing is copied.** The tool reads Phoenix context and never copies a file from it into
-  the project (ADR 039). A project needs only the part that matters to it — checkout, not all
+- **Nothing is copied up or into the project's own context.** The tool never copies a file
+  from Phoenix context into project context (ADR 039). What it copies is the pages of one run, into the
+  issue's short-term context (`gather`), and a lookup never answers from such a copy. A project needs only the part that matters to it — checkout, not all
   of commerce — so its project context is built separately, by `initialize` and by promotion.
   The next lookup for the same thing goes up to Phoenix context again, until then.
-- **Every write goes to short-term context.** The only files the tool writes are an issue's
-  context updates and decision records, in that issue's short-term context. No command writes
+- **Every write goes to short-term context.** The only files the tool writes are the pages gathered
+  for a run, an issue's context updates and its decision records, in that issue's short-term context. No command writes
   project or Phoenix context.
 
 `pull.py` holds the Phoenix side: the download on first use, the approved version, its files

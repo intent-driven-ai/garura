@@ -15,7 +15,8 @@ directly, one group after another, in this one call. Do not regroup files or rew
 
 | Field | Required | Meaning |
 |-------|----------|---------|
-| `issue` | yes | The issue number, for the context tool and the `Issue:` line |
+| `issue` | yes | The issue number, for the `Issue:` line |
+| `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
 | `groups` | yes | One or more groups, in order, inline or as a path to a file that holds them |
 
 Each group holds `files` (the exact paths), `type` (`feat`, `fix`, `refactor`, `docs`, `chore`,
@@ -23,15 +24,10 @@ Each group holds `files` (the exact paths), `type` (`feat`, `fix`, `refactor`, `
 
 ## Process
 
-### 1. Read the commit rules through the context tool
+### 1. Read the commit rules
 
-Read them through the context tool, never by their paths (the guide is
-`.claude/rules/garura-context.md`):
-
-```
-python3 .garura/core/tools/context/context.py read --issue <issue> --path standards/rules/commits.md
-python3 .garura/core/tools/context/context.py read --issue <issue> --path standards/templates/commit-message.md
-```
+Read this run's copies: `<pages>/standards/rules/commits.md` and
+`<pages>/standards/templates/commit-message.md`. When one is not there, stop and name it.
 
 A subject that breaks the conventional format stops the group: say which rule it breaks.
 

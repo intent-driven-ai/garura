@@ -16,7 +16,8 @@ When they are wrong or silent, write a question for the command, not an edit.
 
 | Field | Required | Meaning |
 |-------|----------|---------|
-| `issue` | yes | The issue number, for the context tool and the plan's `Issue:` line |
+| `issue` | yes | The issue number, for the plan's `Issue:` line |
+| `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
 | `product` | yes | The product model's folder, `product/` |
 | `design` | yes | `design/` (DESIGN.md), and `design/ux/` when it exists |
 | `constraints` | yes | `CONSTRAINTS.md`, with its "To set up" section |
@@ -28,20 +29,19 @@ When they are wrong or silent, write a question for the command, not an edit.
 
 ## Process
 
-### 1. Read the practice through the context tool
+### 1. Read the practice pages
 
-Read these through the context tool, never by their paths (the guide is
-`.claude/rules/garura-context.md`):
+Read this run's copies, and no context anywhere else. When one is not there, stop and name it; never go on from memory.
 
-```
-python3 .garura/core/tools/context/context.py read --issue <issue> --path standards/rules/task-sizing.md
-python3 .garura/core/tools/context/context.py read --issue <issue> --path standards/rules/increments.md
-python3 .garura/core/tools/context/context.py read --issue <issue> --path standards/rules/test-first.md
-```
+- `<pages>/standards/rules/task-sizing.md`: the sizes, when to split, the order and the task template.
+- `<pages>/standards/rules/increments.md`: how a task leaves the system working.
+- `<pages>/standards/rules/test-first.md`: how to find the project's own test command.
+- `<pages>/knowledge/technology/run-environments-canary-migrations.md`, when it was gathered: how a change
+  to stored data, or a release in steps, is ordered.
 
-The first holds the sizes, when to split, the order and the task template; the second, how a
-task leaves the system working; the third, how to find the project's own test command. Cite each
-line a decision rests on with the tool's `cite`.
+When a decision rests on a line of one of them, add it to `<W>/rests-on/author-task-plan.json`, a JSON list of
+`{"question": "<what was decided>", "answer": "<the decision>", "page": "<the page's path below pages/>", "lines": "12-14"}`.
+The run check records them.
 
 ### 2. Read in plan mode
 
@@ -117,7 +117,7 @@ The rules each task must meet:
 - **Split** a task when its title needs "and", when it covers more than three ids of different
   features, when it touches two parts
   that do not depend on each other, or when it cannot be done inside a single focused session.
-- **Check** names the project's own commands, found as `test-first.md` says, never assumed. A
+- **Check** names the project's own commands, found as the test-first rule says, never assumed. A
   check that cannot fail is not a check.
 - **Risk** is high when the task rests on something unproven: an outside service, a tool not yet
   set up, a data change that is hard to undo, an interface the design marks UNVERIFIED.
@@ -214,7 +214,7 @@ assumptions:
 questions:
   - question: "<one thing a person decides>"
     proposed_answer: "<text>"            # only with a basis
-    rests_on: "<file and line, or a context citation>"
+    rests_on: "<file and line, or a practice page and its line>"
     blocking: false
 ```
 

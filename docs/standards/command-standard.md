@@ -6,8 +6,8 @@ the play standard (compiled plays, loops, the Standard Play Close) for the 11 co
 ## What a command is
 
 A command is one step of the work that a person types, such as `/build-work`. It is built from
-four kinds of part, each with one job, the way Addy Osmani's agent-skills split a command from
-the practice behind it and the persona that reviews it:
+four kinds of part, each with one job, so a command is kept apart from the practice
+behind it and the persona that reviews it:
 
 | Part | Where | Its job | Size |
 |---|---|---|---|
@@ -30,16 +30,28 @@ command does. An agent never calls another agent; only the command composes them
    `SKILL.md`, in the same commit.
 2. **Mechanical work is a script; judgment is a model.** Anything a machine can do the same way
    every time (a check, an index, a count, a git or tracker call) is a script with a test.
-3. **A sub-agent only where something must stay unseen.** The fresh-eyes reviewer never sees the
+3. **A sub-agent only where something must stay unseen**, and one that gathers the run's context (rule 4). The fresh-eyes reviewer never sees the
    author's reasoning, only the work and what it must meet. The test writer never sees the code. The
    builder never sees the tests. At light nothing is kept apart between the tests and the code, so
-   `build-work` and `fix-work` start no agent there: the command writes both in its own session, the
+   `build-work` and `fix-work` start no test writer and no builder there: the command writes both in its own session, the
    test first (rule 15). The reviewers never see each other's findings until the command collects
    them. Every agent file has a **Never receives** list, and the command passes it nothing on that
    list.
-4. **Context is read through the context tool.** Agents and skills reach Garura's engineering
-   context and the project's context only through `.garura/core/tools/context/`; they never
-   read a context file by its path. A command reads the files of its own run directly.
+4. **One agent gathers the context, everyone else reads copies** (ADR 039, section 3). A command lists
+   the practice pages it reads in the `context` block of its `reference/run.yaml`: `must` pages, each
+   with `for` (every skill, agent or command that reads it), `why` and, when it has one, a condition a
+   script can check (`when`, `unless`); and `may` pages or shelves, each with the condition the gatherer
+   judges by the work. `run_check.py start` copies the must pages to
+   `<I>/context/<command>/pages/` and stops the command, with the page named, when no tier holds one.
+   The command then starts the `context-gatherer` once, at every depth that reads a page; it adds the
+   `may` pages the work needs, through `_shared/gather.py`. A skill reads `<pages>/<path>` and nothing
+   else of the context. An agent reads the copies its brief lists: `agent_brief.py` lists only the ones
+   marked for it, and the rest of the folder stays closed to it. Only the gatherer and the commands'
+   scripts call `.garura/core/tools/context/`. The linter checks the lists against the pages and the
+   parts (`context-pages/...`), and the run check finds a missing page, a page changed by hand and a call
+   of the tool by anyone else, and writes how many pages were opened, and by whom, into the run record.
+   A page costs its reader money, so a list holds only what a step uses. A command reads the files of
+   its own run directly. A command that reads no page has `context: {must: [], may: []}`.
 5. **One issue, one branch, one pull request.** `shape-work` finds the issue or creates one
    with a short body; the detail of the work lives in `tasks/plan.md` and `tasks/todo.md` on
    the issue's branch, and every command that finishes a task ticks it there.
@@ -52,8 +64,8 @@ command does. An agent never calls another agent; only the command composes them
    `.garura/core/config.yaml` (`on` or `off`), and one page to approve (rule 14). With it `off`, the command records that the stop
    was skipped and goes on. Merging to `main` is `on` unless the project turns it off.
 8. **Every decision names what it rests on.** A rule cites the line of the source it came from;
-   a guess carries an assumption tag; a decision drawn from context cites it through the
-   context tool's `cite`.
+   a guess carries an assumption tag; a decision that rests on a practice page names the page and the lines in
+   `<W>/rests-on/<who>.json`, and the run check records it through the context tool's `cite`.
 9. **A run leaves a record, apart from its status.** Each run writes its status to
    `.garura/project/issues/<issue>/status/<command>.json` (local, never committed; used to
    resume) and one run record to `.garura/project/issues/<issue>/runs/<command>-<time>.md`
@@ -96,13 +108,11 @@ command does. An agent never calls another agent; only the command composes them
     level. The run record names the depth and everything that was raised. What each level does is in
     the [usage guide](../usage/README.md#how-deep-to-work).
 
-## Practice adapted from Addy Osmani's agent-skills
+## Engineering practice
 
-Engineering practice comes from addyosmani/agent-skills (commit 57d90c8, MIT, Copyright (c)
-2025 Addy Osmani). It is adapted, not copied: stable rules and checklists go into context
-shelves, procedures into skills. Every adapted file starts with the line
-`Adapted from addyosmani/agent-skills@57d90c8 <path> (MIT)`. `THIRD_PARTY_NOTICES.md` holds the
-licence. Where Addy's design and Garura's differ, Addy's is the default; Garura's is kept where
+Engineering practice lives in context pages that a run gathers and its skills and agents read (rule 4);
+procedures live in skills (ADR 077). Each practice page is written in Garura's own words. Where the reference command
+set and Garura's design differ, the reference design is the default, and Garura's is kept where
 the bake-off of 2026-12-12 backed it (`docs/evals/bakeoff/findings-2026-12-12.md`).
 
 ## How a command is tested
@@ -112,5 +122,5 @@ the bake-off of 2026-12-12 backed it (`docs/evals/bakeoff/findings-2026-12-12.md
   as done, and a run with any one step left out does not.
 - `commands/_shared/check_command.py` for the intent coverage, and the component linter
   (`node core/tools/lint-components/index.js --target core/components`).
-- A bake-off against Addy's matching command in `docs/evals/bakeoff/`: blind judging for the
+- A bake-off against the reference command set's matching command in `docs/evals/bakeoff/`: blind judging for the
   documents, hidden acceptance tests for the code, planted defects for the reviews.

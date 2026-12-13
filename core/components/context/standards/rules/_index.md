@@ -2,7 +2,7 @@
 
 One file per rule. Each is the single source for how a kind of file or a piece of work must be
 done; commands and skills point to these files instead of repeating the rule in their own text.
-Agents and skills read them through the context tool when they need to know: **"What rules must
+A run gathers the ones its command lists, and its agents and skills read the copies to know: **"What rules must
 this follow?"**
 
 ## Contents
@@ -32,10 +32,10 @@ this follow?"**
 | `builder-isolation.md` | Who sees what: the test writer never sees the code, the builder never sees the tests or the hidden eval, a fresh-eyes reviewer never sees the reasoning; limit versus fails-if | `build-work`, `fix-work`, `review-work`, `validate-work`, every agent with a "Never receives" list |
 | `eval-format.md` | The hidden eval: one file per feature, steps from a step library, exact results, no score, a fixed yardstick | the command that writes the hidden eval, `validate-work` |
 | `concurrent-fanout.md` | The one allowed concurrency: independent read-only sub-tasks run at once, then wait for all | `review-work`, `validate-work` |
-| `task-sizing.md` | XS to XL, when to split, vertical slices, riskiest first, about one task per feature, a checkpoint every 3 tasks, never overwrite an open plan, the task template (adapted from agent-skills) | `shape-work` |
-| `test-first.md` | Red first (a test passing on its first run is a red flag), Prove-It for bugs, the 80/15/5 split, test outcomes not calls, real before fake before stub before mock, find the project's test command (adapted from agent-skills) | `build-work`, `fix-work`, `review-work` |
-| `increments.md` | Simplest first, NOTICED BUT NOT TOUCHING, one thing at a time, always compiles, each increment revertable, a red flag past about 100 lines untested (adapted from agent-skills) | `build-work`, `fix-work` |
-| `quality-floor.md` | `CONSTRAINTS.md`: Floor, Enforced, Measured and Exceptions with owner and expiry; detect before asking; defaults; the five weakening moves; at least one outside check; ratchets (adapted from agent-skills) | `design-tech`, `build-work`, `fix-work`, `review-work`, `validate-work` |
+| `task-sizing.md` | XS to XL, when to split, vertical slices, riskiest first, about one task per feature, a checkpoint every 3 tasks, never overwrite an open plan, the task template | `shape-work` |
+| `test-first.md` | Red first (a test passing on its first run is a red flag), show the bug first for bugs, the 80/15/5 split, test outcomes not calls, real before fake before stub before mock, find the project's test command | `build-work`, `fix-work`, `review-work` |
+| `increments.md` | Simplest first, SEEN, LEFT ALONE, one thing at a time, always compiles, each increment revertable, a red flag past about 100 lines untested | `build-work`, `fix-work` |
+| `quality-floor.md` | `CONSTRAINTS.md`: Floor, Enforced, Measured and Exceptions with owner and expiry; detect before asking; defaults; the five weakening moves; at least one outside check; ratchets | `design-tech`, `build-work`, `fix-work`, `review-work`, `validate-work` |
 
 ### Git, commits and pull requests
 
@@ -45,9 +45,6 @@ this follow?"**
 | `git.md` | Branch names (`feature/<issue>-<slug>` off `main`, one per issue) and how a branch pattern changes check priorities | `cut-branch`, `shape-work`, `merge-work` |
 | `pr.md` | The PR severity taxonomy: each standard ID (SEC, ARCH, BE, CODE, FE, TEST, DOC, OPS, PERF, DATA, DEBT) mapped to P1–P4 with exact path and grep rules, no model judgment | `check-pr-quality`, `assess-pr`, `review-work` |
 | `self-review.md` | The base scope-and-quality checklist a change runs before it is raised; a project may override it | `review-work`, `assess-pr` |
-
-Files marked "adapted from agent-skills" start with their `Adapted from
-addyosmani/agent-skills@57d90c8 …` line and are listed in `THIRD_PARTY_NOTICES.md`.
 
 ## When to add here
 

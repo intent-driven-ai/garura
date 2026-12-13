@@ -15,6 +15,7 @@ from test_manifest_support import ManifestCase  # noqa: E402
 
 class SpecifyProductRun(ManifestCase, unittest.TestCase):
     command = "specify-product"
+    pages_scenario = "S19"  # S19: the practice pages gathered for the run
     page_scenario = "S18"
     depth_scenario = "S17"
     status = {"mode": "write"}

@@ -28,8 +28,7 @@ Rules for every command:
 
 - **The command orchestrates; skills hold the practice.** Follow the command's steps in order.
   When a step names a skill, use that skill for the work.
-- **Sub-agents only where something must stay unseen.** When a step names an agent (the test
-  writer, the builder, a reviewer), pass it exactly what the step lists and nothing on the
+- **Sub-agents only where something must stay unseen.** When a step names an agent (the test writer, the builder, a reviewer, the gatherer of the context), pass it exactly what the step lists and nothing on the
   agent's "Never receives" list.
 - **Ask once, and wait for a plain yes.** Gather the questions, ask them together with a proposed
   answer each, and wait for the person's typed reply. "Sounds good" is not a yes. Each stop can be
@@ -37,8 +36,10 @@ Rules for every command:
 
 ## Context
 
-Agents reach context only through the context tool (`.garura/core/tools/context/`), as its
-guide says. Never read a context file by its path.
+Each run gathers the practice pages it needs once. The command starts the `context-gatherer` agent, which
+alone calls the context tool; a script copies the pages into the run's `pages/` folder, and every skill
+and agent reads those copies. Never call the tool or read a context file anywhere else during a run. A
+run that stops because a page is missing says which one, and where to put it.
 
 ## Talking to the person
 

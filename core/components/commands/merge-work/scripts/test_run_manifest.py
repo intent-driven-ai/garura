@@ -16,6 +16,7 @@ from test_manifest_support import ManifestCase  # noqa: E402
 
 class MergeWorkRun(ManifestCase, unittest.TestCase):
     command = "merge-work"
+    pages_scenario = "S15"  # S15: no step reads a practice page
     page_scenario = "S13"
     not_here = ("accept",)  # only a run whose review asked for changes has it; checked below
 

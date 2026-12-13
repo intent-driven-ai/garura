@@ -1,10 +1,12 @@
 # Agents
 
-An agent is a persona that works in a fresh context because something must stay unseen by it. A
+An agent is a persona that works in a fresh context because something must stay unseen by it, or, for
+one of them, so that what it reads stays out of everyone else's way. A
 command starts an agent only for that reason: the reviewer must not see the author's reasoning,
 the test writer must not see the code, the builder must not see the tests, and reviewers must not
-see each other's findings (command standard, rule 3; ADR 074). Everything else the command does
-itself.
+see each other's findings (command standard, rule 3; ADR 074). The one other reason is the gathering of
+context (rule 4; ADR 039, section 3): the gatherer searches many pages, and only the few it chose reach
+the others. Everything else the command does itself.
 
 Each agent file, in `core/components/agents/<domain>-<role>.md`, holds:
 
@@ -12,8 +14,7 @@ Each agent file, in `core/components/agents/<domain>-<role>.md`, holds:
 - **You receive** — what the command hands it;
 - **Never receives** — what the command must never hand it. When one of these reaches the agent,
   it says so in one line and does not use it;
-- **How you work** — its practice, often from a worker skill or a review shelf read through the
-  context tool;
+- **How you work** — its practice, often from a worker skill, and from the practice pages its brief lists;
 - the JSON or files it returns.
 
 An agent never starts another agent, never asks the person anything, and never decides the
@@ -21,21 +22,19 @@ command's next step. It is at most 120 lines. The model in its front matter is a
 command passes the model named under `models:` in the config, and the test writer and the builder
 never run on the same model.
 
-## The eight agents
+## The nine agents
 
 | Agent | What it does | Used by | Never receives |
 |-------|--------------|---------|----------------|
+| `context-gatherer` | Chooses, from the command's list, the practice pages this work needs, and has them copied into the run's folder beside the ones a script already put there; the only agent that calls the context tool; runs on a small, fast model because it only searches and matches | every command but `merge-work` and `view-work`, which read no page | the hidden eval, the author's reasoning, run records, other agents' briefs and answers |
 | `fresh-eyes-reviewer` | Reviews written work (the product model, the UX, the design, the task plan) against its sources and lists only what is wrong, with file and line | `specify-product`, `design-ux`, `design-tech`, `shape-work` | the author's reasoning, notes or claim that the work is done; other findings; any hidden eval |
 | `test-engineer` | Writes the failing tests for one task, or the test that proves a defect, before any code, and shows each fails for the right reason | `build-work`, `fix-work` | the builder's plan or code, the fix, the hidden eval, other tasks' unmerged tests |
 | `code-builder` | Writes the code for one task, or the smallest fix, in small increments, from the task, the feature pages, the design and the check result in plain words | `build-work`, `fix-work` | the test files, their code or paths, the test writer's notes, the hidden eval |
-| `code-reviewer` | Reviews a change on five axes (correctness, readability, architecture, security, performance), tests first, and labels each finding Critical, Required, Optional or Nit | `review-work` | other reviewers' findings, commit messages, run records, the self-review, the pull request's text, the hidden eval |
+| `code-reviewer` | Reviews a change on five questions (correctness, readability, architecture, security, performance), tests first, and labels each finding Critical, Required, Optional or Nit | `review-work` | other reviewers' findings, commit messages, run records, the self-review, the pull request's text, the hidden eval |
 | `security-auditor` | Looks for problems a real attacker could use, in a change or a running product, ranked by severity | `review-work`, `validate-work` | other findings, the author's reasoning, the hidden eval |
 | `coverage-reviewer` | Says for each criterion and "Must never" line the change claims whether a test really checks it, and names the missing tests | `review-work` | other findings, the author's reasoning, the hidden eval |
 | `performance-auditor` | Measures speed and weight against the numbers in `CONSTRAINTS.md`, with only the tools it names, for web pages, API responses, start-up and batch jobs; writes "not measured" where no tool ran | `validate-work` | other findings, the builder's reasoning, the hidden eval |
 | `accessibility-auditor` | Checks a built interface against WCAG 2.2 AA, with a tool report or by reading the source, and ranks each fault by who it stops | `validate-work` | other findings, the builder's reasoning, the hidden eval |
-
-Several agents adapt practice from Addy Osmani's agent-skills; each such file starts with its
-`Adapted from ...` line and is listed in `THIRD_PARTY_NOTICES.md`.
 
 ## Adding or changing an agent
 

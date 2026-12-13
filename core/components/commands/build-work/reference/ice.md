@@ -30,7 +30,8 @@ Fails if:
   `tasks/todo.md` on the issue's branch and the person approved them.
 - What it reads: `tasks/plan.md`, `tasks/todo.md`, the feature pages under `product/` that a
   task names, `design/DESIGN.md` (the test command and the build command), `CONSTRAINTS.md`,
-  and the repository's code. The agents read the engineering context through the context tool.
+  and the repository's code. The practice pages gathered for
+  the run, as copies in its own folder.
 - What it never reads: `.garura/project/issues/<issue>/eval/`.
 - What it writes: the code and tests of each task, one commit per task, the ticks in
   `tasks/todo.md`, the run's status (local) and its run record (committed).
@@ -54,3 +55,4 @@ Fails if:
 - Scenario: S13 — a run that skipped a step, or whose agent was given or read something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing
 - Scenario: S14 — the depth comes from depth.py for each task, never from prose: at light the command starts no agent and writes the failing tests, sees them fail and then writes the code in its own session, reading the design and the capability pages once for the run and each feature page once for its task, and checkpoints run tests, types and secrets; at standard the writer and the builder are apart and checkpoints run the full bar; at deep the full bar runs after every task; a risky task is never light
 - Scenario: S15 — with human.build-work on, the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is
+- Scenario: S16 — the practice pages the run must have are copied into its own folder when it starts, the context-gatherer adds the ones this work needs, every skill and agent reads only those copies, and a must page that no tier of the context holds stops the run and is named

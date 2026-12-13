@@ -56,7 +56,7 @@ A fixed sequence (checking a file, counting, cutting a branch, running tests) is
 ## Alternatives Considered
 
 - **Keep the compiler and cut the plays' size** — the size and cost come from the compiled shape itself (skeleton, close, agent per step).
-- **No ICE at all, as the agent-skills commands have none** — the ICE is what a reviewer checks a command against; the bake-off did not test its removal.
+- **No ICE at all, as the reference commands have none** — the ICE is what a reviewer checks a command against; the bake-off did not test its removal.
 - **Agents for every domain step (Agent-First)** — each agent hand-off re-reads context; the winning skills used one sub-agent, for fresh eyes only.
 
 ## For the Person Who Accepts This

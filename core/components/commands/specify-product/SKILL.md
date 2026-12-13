@@ -13,10 +13,9 @@ model is in the `author-product-spec` skill.
 
 ## Step 0: Set up the run
 
-1. **The issue.** Take it from `#<n>` in the arguments, else from the branch name
-   (`<prefix>/<n>-...`). With none, the run folder is `.garura/project/issues/_unfiled/`
-   (S11). Call the issue folder `<I>`, the working folder `<W>` = `<I>/context/specify-product/`, and
-   `.claude/skills/_shared/` `<S>`.
+1. **The issue.** Take it from `#<n>` in the arguments, else from the branch name (`<prefix>/<n>-...`). With none, the
+   run folder is `.garura/project/issues/_unfiled/` (S11). Call the issue folder `<I>`, the working folder `<W>` =
+   `<I>/context/specify-product/`, and `.claude/skills/_shared/` `<S>`.
 2. **The stop.** Read `human.specify-product` from `.garura/core/config.yaml` (`on` when absent).
 3. **The status.** Write `<I>/status/specify-product.json` with `{"step": 0, "mode": null | "interview" |
    "refine" | "write", "review_round": 0, "updated": <time>}`, and rewrite it at the end of every step (S11).
@@ -41,25 +40,31 @@ Choose one mode, in this order:
 
 Say the mode to the person in one line, with the reason.
 
+**The practice pages (S19).** `start` copied the pages this run must have to `<W>/pages/`; when it is not `ok`, tell
+the person its `plain` line and stop. Run `python3 <S>/gather.py brief --command specify-product --issue-dir <I>`,
+start the `context-gatherer` agent with the `prompt` line it prints and no other word, and wait for it: it adds the
+pages this work needs. Give `<W>/pages/` to each skill as `pages`, and read no other context.
+
 ## Step 2a: Interview mode (S2)
 
-Follow `_shared/asking-a-person.md` for the words, and the rule on questions in Garura's
-context (the want-versus-should-want check and what counts as a yes).
+Follow `_shared/asking-a-person.md` for the words, and `<W>/pages/standards/rules/user-questions.md` (the
+want-versus-should-want check and what counts as a yes).
 
 1. Write your hypothesis in one sentence and a confidence number. Below about 70 %, say on the same line what is
    still missing.
 2. Ask **one question at a time**. After each, say what you would guess and why. Wait for the answer before
    the next question. Record each question and answer in `<I>/context/grounding-questions.md` before you show the next.
-3. When an answer sounds like best practice rather than a want ("scalable", "the standard way"), ask: "Suppose nobody would ever ask you to defend this. What would you pick?"
+3. When an answer sounds like best practice rather than a want ("scalable", "the standard way"), ask: "Suppose nobody
+   would ever ask you to defend this. What would you pick?"
 4. Stop asking when you can predict the person's reaction to the next three questions. After several rounds with no
    rise in confidence, say that something basic is missing and ask whether to step back.
-5. Restate the intent in 5 to 8 lines, in the person's words: Outcome, User, Why now, Success, Constraint and Out of scope. Then ask "Is this right, wrong, or what would you change?"
+5. Restate the intent in 5 to 8 lines, in the person's words: Outcome, User, Why now, Success, Constraint and Out of
+   scope. Then ask "Is this right, wrong, or what would you change?"
 6. Go on only after an **explicit yes**. "Whatever you think", "sounds good" and silence are not a yes. Fold each
    correction in and restate.
 
-The confirmed restatement, with the questions and answers, becomes the source
-`interview-<date>.md`. Then go to refine mode if the confirmed intent is still an idea, else to
-Step 3.
+The confirmed restatement, with the questions and answers, becomes the source `interview-<date>.md`. Then go to refine
+mode if the confirmed intent is still an idea, else to Step 3.
 
 ## Step 2b: Refine mode (S3)
 
@@ -74,7 +79,7 @@ Step 3.
 
 ## Step 3: Write the model (S1, S4, S6, S8)
 
-Give the `author-product-spec` skill: the issue number, the source files to keep, whether this
+Give the `author-product-spec` skill: `pages`, the source files to keep, whether this
 is a new model or a change, the answers already given, and the depth line. The skill writes or changes `product/`
 (at the light depth with the screen notes in each feature page, S17) and returns its open questions, its assumptions
 that matter most, and for a change the decisions it applied and the parts it superseded. Only you ask the person.
@@ -134,8 +139,7 @@ It sets the status to `done` only when every step left its output, in order, and
 not see. Not `ok`: do the step it names and run it again; what cannot be put right leaves the run **incomplete**, and
 the reply says what is missing. Never write `done` by hand.
 
-Reply to the person in their words: what the model now says and what waits on them. Paths go
-after, never first.
+Reply to the person in their words: what the model now says and what waits on them. Paths go after, never first.
 
 ## Boundaries
 

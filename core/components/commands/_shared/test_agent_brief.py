@@ -24,6 +24,7 @@ class Briefs(unittest.TestCase):
         self.addCleanup(self.p.close)
         self.i, self.w = self.p.issue, self.p.work
         write(".garura/any.yaml", ANY)
+        self.p.start()  # the pages the command must have are copied, as for every run
 
     def brief(self, agent, *more, run=None):
         """A brief for a job every agent may do; a test of the jobs names its own."""
@@ -95,7 +96,7 @@ class Briefs(unittest.TestCase):
         self.assertEqual(self.label(self.brief("code-builder", "--job", "tidy", "--task", "2")[1])["round"], 1)
 
     def test_only_a_job_of_the_commands_list_is_taken(self):
-        for agent, more, says in (("code-builder", ("--job", "the tests and the code of task 2"), "--job is one of: tests, code"),
+        for agent, more, says in (("code-builder", ("--job", "the tests and the code of task 2"), "--job is one of: gather, tests, code"),
                                   ("code-builder", ("--job", "tests", "--task", "2"), "is done by test-engineer"),
                                   ("code-builder", ("--job", "code"), "name it with --task")):
             code, out = self.brief(agent, *more)

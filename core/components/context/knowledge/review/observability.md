@@ -4,18 +4,18 @@
 
 Use this shelf when a change will run where people depend on it and adds a new endpoint, service,
 background job, queue, retry, external call or alert. A person on call must be able to tell what the
-system is doing, and why, from the outside, without reading the source. `review-work` reads this
-shelf when a change of this kind is in the diff, and `validate-work` checks the telemetry once the
-change runs. The reviewer is a fresh-context agent: it receives the diff, the telemetry output when
-there is any, and this shelf, and **never receives** the author's reasoning or the other reviewers'
-findings. This shelf is not for fixing a failure that is happening now (see
+system is doing, and why, from the outside, without reading the source. `design-tech` writes the
+questions and the signal that answers each into `design/DESIGN.md`, under "Watching it run";
+`build-work` writes the signals with the code they belong to; and the code reviewer of `review-work`
+checks them when a change of this kind is in the diff. The reviewer works in a fresh context and
+**never receives** the author's reasoning or the other reviewers' findings. This shelf is not for fixing a failure that is happening now (see
 `knowledge/review/debugging.md`) or for speeding up measured slowness (see
 `knowledge/review/performance.md`).
 
 ## Start from the questions on-call will ask
 
-Telemetry with no question behind it is noise. The change, or its pull request, names two to four
-questions a person on call will ask about this feature, for example:
+Telemetry with no question behind it is noise. The design names two to four questions a person on call
+will ask about the product, for example:
 
 - What share of payments succeed on the first try, and what share only after a retry?
 - When a payment fails for good, why: a provider error, a timeout or bad input?

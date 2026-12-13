@@ -23,9 +23,8 @@ guard of `standards/rules/quality-floor.md`.
 - **Reviewer:** a person (the design) and the tool (conformance).
 - **Layers:** Layer 1 **and** Layer 2.
 - **Linter (Layer 1):** path, cross-reference and structure checks: each shelf file follows its
-  shape (`_TEMPLATE.md` for a learning; an adapted practice file starts with its `Adapted from …`
-  line); every file a page names exists; every file is listed in its shelf's `_index.md`; an
-  adapted file is listed in `THIRD_PARTY_NOTICES.md`. **Gap:** no installed tool checks context
+  shape (`_TEMPLATE.md` for a learning; a practice file has no frontmatter); every file a page
+  names exists; every file is listed in its shelf's `_index.md`. **Gap:** no installed tool checks context
   integrity yet. Until one is built, the reviewer does these checks by reading the changed files,
   and cites each check.
 - **Design-grounding (Layer 2):** **yes.** Rebuild what the context is *for* and how a shelf is

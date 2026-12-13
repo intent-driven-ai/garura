@@ -259,6 +259,8 @@ STATUS_GITIGNORE = (
     + "".join("project/issues/*/context/%s/\n" % name for name in WORKING_FOLDERS)
     + "# What each agent of a run was given to start from (_shared/agent_brief.py).\n"
     "project/issues/*/briefs/\n"
+    "# The decisions of a run and the lines they rest on; the run record, which is committed, lists them.\n"
+    "project/issues/*/context/citations.jsonl\n"
 )
 
 

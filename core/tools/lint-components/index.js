@@ -10,8 +10,8 @@ const naming = require('./lib/rules/naming');
 const askingAPerson = require('./lib/rules/asking-a-person');
 const installedPaths = require('./lib/rules/installed-paths');
 const contextReading = require('./lib/rules/context-reading');
+const contextPages = require('./lib/rules/context-pages');
 const command = require('./lib/rules/command');
-const adapted = require('./lib/rules/adapted');
 const reporter = require('./lib/reporter');
 
 function parseArgs(argv) {
@@ -85,7 +85,7 @@ async function main() {
   violations = violations.concat(askingAPerson.check(components, targetDir));
   violations = violations.concat(installedPaths.check(targetDir, args.layout));
   violations = violations.concat(contextReading.check(components));
-  violations = violations.concat(adapted.check(targetDir));
+  violations = violations.concat(contextPages.check(components, targetDir, args.layout));
 
   // Step 5: Build summary
   const summary = {

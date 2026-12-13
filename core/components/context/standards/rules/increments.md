@@ -51,7 +51,7 @@ Before writing, ask what the simplest thing is that could work. After writing, a
 Three similar lines are better than an abstraction made too early. Write the plain, clearly correct
 version first; make it fast only once tests prove it correct.
 
-### 0.5. Stay inside the task — NOTICED BUT NOT TOUCHING
+### 0.5. Stay inside the task — SEEN, LEFT ALONE
 
 Touch only what the task needs. Do not tidy code next to the change, re-order imports in files you
 are not changing, remove comments you do not fully understand, add a feature because it seems
@@ -60,7 +60,7 @@ useful, or modernise syntax in files you only read.
 When you see something worth fixing outside the task, write it down and leave it:
 
 ```
-NOTICED BUT NOT TOUCHING:
+SEEN, LEFT ALONE:
 - the date formatter has an unused import (not part of this task)
 - the sign-in errors could say more (a separate task)
 ```

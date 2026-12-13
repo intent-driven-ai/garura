@@ -31,8 +31,7 @@ screen behaves.
   model, and before `design-tech`.
 - **What it reads:** `product/README.md`, `product/_index.yaml`, `product/DATA.md`, every live
   capability's Actions table and every live feature page; the repository's own styles,
-  tokens and components when it has any; the UX shelves of the context, through the context
-  tool.
+  tokens and components when it has any; the UX pages gathered for the run.
 - **What it writes:** `design/ux/flows/<flow>.md`, `design/ux/DESIGN-SYSTEM.md`,
   `design/ux/QUESTIONS.md`, or only `design/ux/NO-SURFACE.md`; the run's status and run record.
 - **Its stop:** `human.design-ux` in `.garura/core/config.yaml`.
@@ -52,3 +51,4 @@ screen behaves.
 - Scenario: S11 — a flow page is about 400 words and the design-system page about 450: the check warns over the limit and fails over 1.25 times it, and what every screen shares is written once
 - Scenario: S12 — the depth comes from depth.py, never from prose: light writes no UX folder, says so and stops when every feature page holds its screen notes; a raised feature gets its flow; standard reviews once, deep twice
 - Scenario: S13 — the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is, with every open question, the assumptions that matter most and links to the full files
+- Scenario: S14 — the practice pages the run must have are copied into its own folder when it starts, the context-gatherer adds the ones this work needs, every skill and agent reads only those copies, and a must page that no tier of the context holds stops the run and is named

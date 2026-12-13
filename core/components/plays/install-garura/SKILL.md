@@ -79,7 +79,8 @@ The install also lays:
     where it is downloaded from. A re-install replaces the tool and keeps settings a person
     edited.
   - `.garura/core/context/`: the project's own context folder, made empty.
-  - The guide every agent reads (`core/tools/context/GUIDE.md`): for Claude Code,
+  - The context guide (`core/tools/context/GUIDE.md`), which says that one agent gathers the pages of a
+    run and everyone else reads the copies: for Claude Code,
     `.claude/rules/garura-context.md`, which loads for every session and every sub-agent.
   - **An older install is cleaned up.** When the previous manifest recorded the memory tool,
     the guide `.claude/rules/garura-memory.md` or its `AGENTS.md` block, the install removes
@@ -91,6 +92,10 @@ The install also lays:
     (exit 1, after writing the manifest) when the tool cannot run or when short-term or
     project context cannot be reached. Phoenix context not downloaded yet is reported, not
     failed. The check asks its source whether it answers, and notes it when it does not.
+  - **The practice pages.** When Phoenix context is on the machine, the check also looks for every page the
+    installed commands must have (the `must` pages of each `reference/run.yaml`), and names each one that
+    is in no tier, the commands that need it, and what to do. It is a warning: a command that needs a
+    missing page stops and names it.
 
 **Shared context** goes to `--context-dest` (default `~/.garura/core/context`). It is
 machine-wide, shared across projects, and the manifest records the path it resolved to. Source
@@ -148,8 +153,8 @@ user in plain words:
 - how many agents, commands and skills it placed,
 - whether a config was written new or an existing one was kept,
 - where the shared context went,
-- what the context check said: which tiers it reached, and that Phoenix context arrives on
-  first use when it is not on the machine yet; on exit 1, what failed and what to fix,
+- what the context check said: which tiers it reached, that Phoenix context arrives on first use when it is
+  not on the machine yet, and every practice page it named as missing, with the commands that will stop; on exit 1, what failed and what to fix,
 - the one next step: open the target in the host tool, and the commands and agents are there.
 
 Keep it short. The detail lives in the manifest.

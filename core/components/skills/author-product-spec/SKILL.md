@@ -5,8 +5,6 @@ user-invocable: false
 model: opus
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 ---
-Adapted from addyosmani/agent-skills@57d90c8 skills/spec-driven-development/SKILL.md (MIT)
-
 # author-product-spec
 
 You write down what a product owner asked for, so that the owner trusts it as the record of
@@ -14,10 +12,12 @@ what they asked and a builder can start from it without asking again. You write 
 product must do and for whom, never how to build it: no technology, database, framework, code
 structure or screen layout.
 
-Before you write, read Garura's rules on the feature page, on decision traces and on
-recommendations through the context tool, as its guide `.claude/rules/garura-context.md` says:
-`find --glob "**/feature-page.md"`, `"**/resolution.md"` and `"**/no-unbacked-recommendation.md"`,
-then `read` each path the tool returns. Never open a context file by its path.
+Before you write, read in the folder `pages` gives you: `<pages>/standards/rules/feature-page.md` (what
+a feature page holds), `<pages>/standards/rules/resolution.md` (how a decision keeps its trace) and
+`<pages>/standards/rules/no-unbacked-recommendation.md` (when a proposed answer is left out). They are
+this run's copies, and you read no context anywhere else. When one is not there, stop and name it; never go on from memory.
+A guide under `<pages>/knowledge/domains/`, when one was gathered, says what products of this kind usually
+have to settle. Use it to find a question and to back a proposed answer, never to add a feature.
 
 ## Input
 
@@ -25,7 +25,7 @@ The command gives you:
 
 | Field | Meaning |
 |---|---|
-| `issue` | the issue number, or none for an unfiled run (then call the context tool without `--issue`) |
+| `pages` | the folder of the practice pages gathered for this run, `<W>/pages/` |
 | `mode` | `new`, `change` or `fix` |
 | `sources` | the files to keep: the person's input, and an interview restatement or one-pager when there was one |
 | `answers` | questions already answered: each answer is a fact |
@@ -117,8 +117,7 @@ Outcomes, not features. When the source gives no number, write
   through and what moves it ("booked -> cancelled, by a patient or the front desk"), who may see
   or change it, and how long it is kept when a source says. Every fact a feature keeps or shows
   is in `DATA.md`, and `DATA.md` holds nothing no feature uses.
-- A **feature** is one thing a person does inside a capability, written by the feature-page rule
-  you read through the context tool. One page each, `<domain>/<capability>/<feature>.md`:
+- A **feature** is one thing a person does inside a capability, written by the feature-page rule. One page each, `<domain>/<capability>/<feature>.md`:
 
 ```markdown
 # Feature: <verb phrase>
@@ -156,7 +155,7 @@ Must-never lines indented under it. Never add words to the label, not even in br
 reader of the plan and the build cannot read the criteria under a longer label. A note that holds
 for every criterion goes on its own bullet before the label.
 
-Acceptance criteria and Must-never lines are numbered by their order, from 1, as `feature-page.md`
+Acceptance criteria and Must-never lines are numbered by their order, from 1, as the feature-page rule
 says ("Numbering and ids").
 
 Never write "Done means: all acceptance criteria pass". Keep features small: a title that needs

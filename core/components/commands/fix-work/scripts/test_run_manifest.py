@@ -19,6 +19,7 @@ CODE_STEPS = ("analysis", "light-red", "red", "light-green", "fix")
 
 class FixWorkRun(ManifestCase, unittest.TestCase):
     command = "fix-work"
+    pages_scenario = "S20"  # S20: the practice pages gathered for the run
     page_scenario = "S16"
     depth_scenario = "S15"
     not_here = ("finding", "restore") + TEST_STEPS
@@ -27,7 +28,8 @@ class FixWorkRun(ManifestCase, unittest.TestCase):
         """S15"""
         p = self.project("light")
         p.do_all()
-        self.assertEqual((os.path.exists(p.issue + "/briefs"), p.agents), (False, 0))
+        # only the one that gathers the pages; a lowered bar needs no page chosen, so not even that one
+        self.assertEqual({a["agentType"] for a in p.started()}, set() if "pages" in self.not_here else {"context-gatherer"})
         code, out = p.check()
         self.assertEqual(code, 0, out)
         self.assertIn("written in one session, the command's own", out["depth"])
@@ -59,7 +61,7 @@ class LoweredBarRun(FindingRun):
 
     kind = "bar"
     depth_scenario = None
-    not_here = ("finding", "freeze", "floor") + TEST_STEPS + CODE_STEPS
+    not_here = ("finding", "freeze", "floor", "pages") + TEST_STEPS + CODE_STEPS
 
 
 if __name__ == "__main__":

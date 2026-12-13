@@ -27,8 +27,8 @@ Fails if:
   product has screens), before `shape-work`.
 - What it reads: `product/` (README, DATA.md, every live capability's Actions table, every live
   feature page); the repository (dependency files and lock files, existing code, an existing
-  `design/`, `CONSTRAINTS.md` and ADR folder); the engineering context through the context tool
-  (interface contracts, source grounding, the quality floor, the ADR template).
+  `design/`, `CONSTRAINTS.md` and ADR folder); the practice pages gathered for the run
+  (interface contracts, observability, source grounding, the quality floor, the ADR template).
 - What it writes: `design/DESIGN.md`; `CONSTRAINTS.md` at the repo root; one ADR per
   hard-to-undo choice in the project's ADR folder (`docs/adr/` by default); the run's status
   and run record.
@@ -52,3 +52,5 @@ Fails if:
 - Scenario: S13 — a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing
 - Scenario: S14 — the depth comes from depth.py, never from prose: light skips the fresh-eyes review, standard reviews once, deep twice, and a risky feature is reviewed whatever the setting
 - Scenario: S15 — the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is, with every open question, the assumptions that matter most and links to the full files
+- Scenario: S16 — the practice pages the run must have are copied into its own folder when it starts, the context-gatherer adds the ones this work needs, every skill and agent reads only those copies, and a must page that no tier of the context holds stops the run and is named
+- Scenario: S17 — design/DESIGN.md says under "Watching it run" the two to four questions someone running the product will ask and the log, measure or alert that answers each, or "Nothing to watch:" with why when nothing runs; the check fails a design with no such section or an empty one

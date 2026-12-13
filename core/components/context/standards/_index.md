@@ -1,7 +1,7 @@
 # Standards
 
 Rules, YAML schemas and output templates that say how work is done and what its outputs look like.
-Agents and skills read them through the context tool when they need to know: **"What are the
+A run gathers the ones its command lists, and its agents and skills read the copies to know: **"What are the
 rules, what is the shape, what is the output template?"**
 
 ## Contents

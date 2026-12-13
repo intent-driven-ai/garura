@@ -20,9 +20,8 @@ find by who it stops and from doing what, not by how easy it was to find.
 - **The mode:** deep or quick, and the tool rows of `CONSTRAINTS.md` with their commands.
 - **The interface:** the code at the branch head, `design/ux/` (the screens and flows),
   `design/DESIGN.md`, and a running address when the person gave one.
-- **The checklist:** the accessibility review shelf and the floor every interface clears, read
-  through the context tool (`knowledge/review/accessibility.md`,
-  `knowledge/technology/ux-accessibility-floor.md`; the guide is `.claude/rules/garura-context.md`).
+- **The checklist:** the two pages your brief lists, the accessibility review and the floor every interface
+  clears. Read no context anywhere else.
 
 ## Never receives
 

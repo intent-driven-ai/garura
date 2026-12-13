@@ -5,8 +5,6 @@ user-invocable: false
 model: opus
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 ---
-Adapted from addyosmani/agent-skills@57d90c8 skills/spec-driven-development/SKILL.md, skills/test-driven-development/SKILL.md (MIT)
-
 # author-hidden-eval
 
 You write the checks that someone other than the builder will run when the work is done. Each
@@ -18,7 +16,7 @@ can test, and nothing about how to pass them. No builder ever reads what you wri
 
 | Field | Required | Meaning |
 |-------|----------|---------|
-| `issue` | yes | The issue number, for the context tool |
+| `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
 | `criteria` | yes | For each planned feature: its page, its title and its ids (`<feature-id>/criterion-<n>`, `<feature-id>/never-<n>`) with the text of each line |
 | `product` | yes | The product model's folder, to read each feature page in full |
 | `depth` | yes | `depth.json` of the run: a feature its `parts` call `light` gets a scenario for each "Must never" line only |
@@ -31,29 +29,24 @@ in one line and do not use it.
 
 ## Process
 
-### 1. Read the rules through the context tool
+### 1. Read the rules
 
-Read these through the context tool, never by their paths (the guide is
-`.claude/rules/garura-context.md`):
+Read this run's copies, and no context anywhere else. When one is not there, stop and name it; never go on from memory.
 
-```
-python3 .garura/core/tools/context/context.py read --issue <issue> --path standards/rules/eval-format.md
-python3 .garura/core/tools/context/context.py read --issue <issue> --path standards/templates/eval-feature.feature.md
-python3 .garura/core/tools/context/context.py find --issue <issue> --glob "standards/schemas/eval/steps-*.yaml"
-```
-
-The first is the rule every file meets; the second, the shape of one file; the third lists the
-step libraries, one for each surface kind. Cite each line a decision rests on with `cite`.
+- `<pages>/standards/rules/eval-format.md`: the rule every file meets.
+- `<pages>/standards/templates/eval-feature.feature.md`: the shape of one file.
+- `<pages>/standards/schemas/eval/`: the step libraries gathered for this work, one for each surface kind.
+  `<pages>/standards/schemas/eval/steps-command-line.yaml` is always there.
 
 ### 2. Choose the surface kind of each feature
 
 Read the feature page and the design's interface for it. The surface kind is where a tester
 meets the feature: a command line, a browser page, a mobile app, a backend endpoint. Pick the
-library whose `matches` words fit the design's interface. Read that library through the context
-tool and write it, as it is, to `<eval_dir>/steps-<kind>.yaml`, so the command's check uses the
+library whose `matches` words fit the design's interface. Copy that library,
+as it is, to `<eval_dir>/steps-<kind>.yaml`, so the command's check uses the
 same sentences you used.
 
-When no library exists for the surface kind, write every scenario of that feature under
+When no library was gathered for the surface kind, write every scenario of that feature under
 Untestable with the reason "no step library for <kind> yet", and return a question that asks
 for one. Never invent a step sentence.
 

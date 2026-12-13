@@ -1,8 +1,8 @@
 # Self-Review Rules (base)
 
 The default scope-and-quality self-review a change runs before it is raised for
-review. The `review-work` command finds this file through the context tool, which
-returns the most specific copy (the project's own before Garura's), and hands it to
+review. Every run of the `review-work` command gathers this file from the most specific place
+that holds it (the project's own before Garura's), and hands the copy to
 the skill that runs the self-review. The review is driven by these rules, never by
 logic written into the command.
 
@@ -40,7 +40,8 @@ does not block the raise on its own.
 
 ## How `review-work` picks the file
 
-1. Ask the context tool for `standards/rules/self-review.md`.
-2. The tool answers from the most specific tier that holds it: the issue's short-term
+1. When the run starts, its script gathers `standards/rules/self-review.md`.
+2. The copy comes from the most specific tier that holds it: the issue's short-term
    context, then the project's Garura context, then Phoenix context.
-3. The run record names the tier and path, so a reader can see which rules the review used.
+3. `gather.json` in the run's folder names the tier and the version, and the checklist in the pull request
+   names the tier, so a reader can see which rules the review used.

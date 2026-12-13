@@ -1,8 +1,7 @@
 # Schemas
 
 YAML schemas that fix the shape of files a machine reads. A skill that writes such a file follows
-its schema, and a check uses the schema as its source of truth. Agents and skills read them through
-the context tool when they need to know: **"What does a valid file of this kind look like?"**
+its schema, and a check uses the schema as its source of truth. A run gathers the ones its command lists, and its agents and skills read the copies to know: **"What does a valid file of this kind look like?"**
 
 ## Contents
 

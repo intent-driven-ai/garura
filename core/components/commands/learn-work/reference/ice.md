@@ -11,7 +11,7 @@ Limits:
   verdicts, the run records and `CONSTRAINTS.md`; a lesson cites the evidence it rests on.
 - Each lesson is a rule: "When X, do Y, because Z". It goes to one place: the project's context,
   an ADR, or the changelog.
-- A context lesson is only proposed through the context tool; a person approves it. The command
+- A context lesson is only proposed, as a context update; a person approves it. The command
   never writes a context file, never writes to Garura's own context or the global context, and
   never promotes anything: promotion is a person's act.
 - An ADR is drafted through the author-decision skill and stays proposed.
@@ -36,7 +36,7 @@ Fails if:
   `validate-work`), for one issue or a range of merged pull requests.
 - What it reads: the merged commits and `tasks/` in the merge; the pull request's comments through
   the shared tracker client; the issue's run records and status files; `CONSTRAINTS.md`; the docs;
-  `CHANGELOG.md`; the project's context through the context tool.
+  `CHANGELOG.md`; the entries of the context gathered for the run.
 - What it writes: waiting context updates in the issue's short-term context, proposed ADRs,
   `CHANGELOG.md` entries, one UAT comment on the issue, its status and run record.
 - Who checks it: its scripts (`lessons.py check`, `changelog.py verify`) and the person.
@@ -45,7 +45,7 @@ Fails if:
 
 - Scenario: S1 — the merged commits and tasks, the review and validate verdicts, the fix-work runs, the noticed lists and the To set up items are collected by script, for one issue or a range of merged pull requests
 - Scenario: S2 — each lesson is a rule "when X, do Y, because Z" that cites evidence the script collected
-- Scenario: S3 — lessons go to the project's context only as proposals a person approves, through the context tool's propose
+- Scenario: S3 — lessons go to the project's context only as proposals a person approves, each one a waiting context update
 - Scenario: S4 — nothing is written to Garura's or the global context; promotion is a person's act
 - Scenario: S5 — a changelog entry is appended, never rewritten
 - Scenario: S6 — an ADR is drafted through the author-decision skill and stays proposed
@@ -57,3 +57,4 @@ Fails if:
 - Scenario: S12 — a run that skipped a step, or whose stop the person neither answered nor switched off, cannot close as done: the run check closes it as incomplete and names what is missing
 - Scenario: S13 — with human.learn-work on, the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is, with every open question and links to the evidence
 - Scenario: S14 — every review finding a person accepted instead of fixing is collected, shown on the page and written in the sign-off as still owed
+- Scenario: S15 — the practice pages the run must have are copied into its own folder when it starts, the context-gatherer adds the ones this work needs, every skill and agent reads only those copies, and a must page that no tier of the context holds stops the run and is named

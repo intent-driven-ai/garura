@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Context tool contract",
-  "version": "5.1.0",
+  "version": "5.2.0",
   "contract_version": "5",
-  "description": "The one agreement between agents and the context tool: the commands to find context and to update it, what each takes and gives back, and how each fails. A request is a JSON object; on the command line its fields are the flags, and on a server they are the request body. A response is always a JSON object with ok, contract_version and command. Plain-words guide: ../README.md. Version 2 (#657): a lookup of Garura or Phoenix context works without an issue; a glob never steps outside its tier; Phoenix context is read only at its approved version; a file read from Phoenix context is saved into project context. Version 3 (#658): every context update lands in an issue's short-term context — moving context up is the /learn-context and /promote-context plays, not this tool; an update says whether it blocks the work; a person decides each update in the review tool; a used file is never saved over a different Garura file. Version 4 (#659): every decision is recorded with the context it rests on — cite records the question, the answer, who decided, the play, and each source's tier, file, lines and fingerprint (or the approved context update it came from); citations lists an issue's decision records and checks that each source still exists and still says the same thing; a waiting draft is never found by a lookup. Version 5 (#661, ADR 039): the tool never copies a Phoenix file — read writes nothing, and pull and pulled are gone; project context is its folders in order, core/context then the product model, product (part of project context), and nothing else in its root; every write the tool makes goes to the issue's short-term context, and moving context up is a promotion a person makes. Version 5.1 (#662, additive — no request or answer valid in 5.0 stops being valid): decided_in may be session, a person typing the decision in a Claude Code session that records their exact reply, until the review tool's context section is built (#664); cite names the applied update a decision rests on itself when a step's source is that update's written file. A minor version adds to a contract and keeps its contract_version; anything else is a new vN.json.",
+  "description": "The one agreement between agents and the context tool: the commands to find context and to update it, what each takes and gives back, and how each fails. A request is a JSON object; on the command line its fields are the flags, and on a server they are the request body. A response is always a JSON object with ok, contract_version and command. Plain-words guide: ../README.md. Version 2 (#657): a lookup of Garura or Phoenix context works without an issue; a glob never steps outside its tier; Phoenix context is read only at its approved version; a file read from Phoenix context is saved into project context. Version 3 (#658): every context update lands in an issue's short-term context — moving context up is the /learn-context and /promote-context plays, not this tool; an update says whether it blocks the work; a person decides each update in the review tool; a used file is never saved over a different Garura file. Version 4 (#659): every decision is recorded with the context it rests on — cite records the question, the answer, who decided, the play, and each source's tier, file, lines and fingerprint (or the approved context update it came from); citations lists an issue's decision records and checks that each source still exists and still says the same thing; a waiting draft is never found by a lookup. Version 5 (#661, ADR 039): the tool never copies a Phoenix file — read writes nothing, and pull and pulled are gone; project context is its folders in order, core/context then the product model, product (part of project context), and nothing else in its root; every write the tool makes goes to the issue's short-term context, and moving context up is a promotion a person makes. Version 5.1 (#662, additive — no request or answer valid in 5.0 stops being valid): decided_in may be session, a person typing the decision in a Claude Code session that records their exact reply, until the review tool's context section is built (#664); cite names the applied update a decision rests on itself when a step's source is that update's written file. A minor version adds to a contract and keeps its contract_version; anything else is a new vN.json. Version 5.2 (#1084): gather copies the pages one run of a command needs into the issue's short-term context, with a list of what was copied from where and what no tier holds; a lookup never answers from such a copy.",
   "tiers": {
     "short-term": "One issue's own context: the plans, specs and context of the work on that issue. Root: the folder that holds one folder per issue. A lookup that names an issue reads short-term context only in that issue's folder ('<issue>/'), never in another issue's; otherwise another issue's notes would answer first, and Garura and Phoenix context would never be reached. A lookup with no issue has no short-term context. Every context update lands here.",
     "project": "Project context: the project's own context. Its root is the project's Garura folder, and only its folders are read, in order: core/context (project_folders' first entry), then the product model, product — part of Project context, not all of it. Nothing else in that root is Project context. It is built from only the part of Phoenix context the project needs (by initialize) and from what people promote; it never holds a copy the tool made (ADR 039).",
@@ -46,7 +46,9 @@
     "cite_reads_its_sources": "cite records nothing unless every step's source exists in its tier and the text of its lines still has its fingerprint.",
     "citations_problems": "Without check, problems is empty. With check, each record with no trace is no_source (step and source null); each step whose source file or lines are gone is source_missing; each step whose source text no longer matches its fingerprint is source_changed. A problem's step is the step's number in the trace, from 1. Every record and problem is of the request's issue. A problem's now is the text those lines hold now, and now_around the lines around them now; both are null when the lines are gone.",
     "cited_text_is_its_fingerprint": "In a decision record, each step's source fingerprint is the sha256 of its text — the exact lines the agent read when it decided.",
-    "around_holds_the_text": "In a decision record, each source's around starts at most 3 lines before the source and ends at most 3 after it, and the source's own lines inside it are its text."
+    "around_holds_the_text": "In a decision record, each source's around starts at most 3 lines before the source and ends at most 3 after it, and the source's own lines inside it are its text.",
+    "gather_names_every_page": "gather answers for every page asked: it is in pages, with the tier it came from and its copy at '<issue>/context/<for_command>/pages/<page>' ('_unfiled' when the request names no issue), or it is in missing. complete is false exactly when a page asked for with must is missing.",
+    "gathered_copies_are_hidden": "A lookup never answers from a gathered copy: find, search and read leave out '<issue>/context/<command>/pages/' and its gather.json, so a page is always found at its source."
   },
   "settings": "The tool reads where each tier lives from its settings (environment variables or a settings file), never from a fixed path. A tier with no setting, or one that cannot be reached, is the error tier_missing. The settings name each tier's place, Phoenix context's approved version (phoenix_ref: the version a person approved outside Garura; a folder engine reads the commit it names), and which folders inside project context's root are project context, in lookup order (project_folders; default core/context, then product).",
   "paths": "Every path in a request or response is relative to its tier's root, uses forward slashes, never starts or ends with a slash, and never contains '..', a '.' segment, an empty segment, or a control character. So a path has one spelling, and the tool decides what a lookup hides (find, search and read alike) on the file a path reaches, not on how it is written.",
@@ -762,6 +764,84 @@
           }
         ]
       }
+    },
+    "gather": {
+      "summary": "Copy the pages one run of a command needs into the issue's short-term context (ADR 039 section 3). Each page is looked for in the lookup order, as the same path in each tier: in short-term context '<issue>/<page>', then '<issue>/context/<page>'; in project context each of its folders in order; in Phoenix context '<page>'. The first that holds it is copied to '<issue>/context/<for_command>/pages/<page>', and gather.json beside the pages folder lists each copy with its source and who it is for, and each page no tier holds. A page whose source did not change keeps its copy; a changed source gives a fresh one. fresh begins a new list and takes away the copies it no longer names; without it the pages are added to the list. A page in no tier is never an error of its own: it is in missing, and the command line exits 1 when a page asked for with must is missing.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/$defs/issue"
+          },
+          "for_command": {
+            "$ref": "#/$defs/command_name"
+          },
+          "pages": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/page_request"
+            }
+          },
+          "fresh": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "for_command",
+          "pages"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "5"
+              },
+              "command": {
+                "const": "gather"
+              },
+              "list": {
+                "$ref": "#/$defs/path"
+              },
+              "complete": {
+                "type": "boolean"
+              },
+              "pages": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/gathered_page"
+                }
+              },
+              "missing": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/missing_page"
+                }
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "list",
+              "complete",
+              "pages",
+              "missing"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
     }
   },
   "errors": {
@@ -1075,7 +1155,8 @@
             "updates",
             "decide",
             "apply",
-            "citations"
+            "citations",
+            "gather"
           ]
         },
         "error": {
@@ -1352,6 +1433,115 @@
         "asked",
         "found",
         "source"
+      ],
+      "additionalProperties": false
+    },
+    "command_name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "page_request": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "$ref": "#/$defs/path"
+        },
+        "for": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "why": {
+          "type": "string",
+          "minLength": 1
+        },
+        "must": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "page",
+        "for",
+        "why"
+      ],
+      "additionalProperties": false
+    },
+    "gathered_page": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "$ref": "#/$defs/path"
+        },
+        "tier": {
+          "$ref": "#/$defs/tier"
+        },
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "version": {
+          "$ref": "#/$defs/version"
+        },
+        "fingerprint": {
+          "$ref": "#/$defs/fingerprint"
+        },
+        "copy": {
+          "$ref": "#/$defs/path"
+        },
+        "for": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "why": {
+          "type": "string"
+        },
+        "must": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "page",
+        "tier",
+        "path",
+        "version",
+        "fingerprint",
+        "copy",
+        "for",
+        "why",
+        "must"
+      ],
+      "additionalProperties": false
+    },
+    "missing_page": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "$ref": "#/$defs/path"
+        },
+        "for": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "why": {
+          "type": "string"
+        },
+        "must": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "page",
+        "for",
+        "why",
+        "must"
       ],
       "additionalProperties": false
     }

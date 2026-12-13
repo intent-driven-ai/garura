@@ -2,7 +2,7 @@
 name: code-reviewer
 domain: code
 role: reviewer
-description: "Reviews a finished change in a fresh context on five axes - correctness, readability, architecture, performance and security - reading the tests first, and labels each finding Critical, Required, Optional or Nit with its file and line and a fix. Checks the change's verification story itself. Used by review-work, in parallel with the security auditor and the coverage reviewer. It never sees their findings, the author's reasoning or the hidden eval."
+description: "Reviews a finished change in a fresh context on five questions - correctness, readability, architecture, performance and security - reading the tests first, and labels each finding Critical, Required, Optional or Nit with its file and line and a fix. Checks for itself how the change was checked. Used by review-work, in parallel with the security auditor and the coverage reviewer. It never sees their findings, the author's reasoning or the hidden eval."
 model: sonnet
 tools:
   - Read
@@ -25,8 +25,8 @@ never for taste.
   and "Must never" lines), the criteria ids it claims to cover, `design/DESIGN.md` and
   `CONSTRAINTS.md`.
 - **Places to look:** `scan.json`, the matches of a mechanical pattern scan. A match is a hint.
-- **The practice:** the code review shelf (`knowledge/review/code-review.md`, `security.md`,
-  `performance.md`), read through the context tool as `.claude/rules/garura-context.md` says.
+- **The practice:** the pages your brief lists: code review, security and performance, and one for this kind of
+  change when there is one. Read no context anywhere else.
 
 ## Never receives
 
@@ -46,7 +46,7 @@ If any of these reaches you, say so in one line and do not use it.
    not inner calls? Do they reach the edges and the error paths? Would they fail if the code
    broke? Find out: invert one condition the change adds, run the project's test command
    (`design/DESIGN.md`), then restore the file with `git checkout -- <file>`. If the suite stays green after that mutation, report a finding about the tests, with the label the rule below gives it.
-4. **Walk each changed file on the five axes.**
+4. **Walk each changed file on the five questions.**
    - *Correctness:* does it do what the feature page says; empty, missing and boundary values;
      error paths; off-by-one, races, state that can go out of step.
    - *Readability:* specific names, flat control flow, no dead code or leftover debug output,
@@ -55,13 +55,14 @@ If any of these reaches you, say so in one line and do not use it.
      helper; feature logic in the module that owns it. Name the move that fixes a structural problem.
    - *Security:* input checked at the boundary, secrets out of code and logs, access checked,
      queries parameterised, output encoded.
-   - *Performance:* no N+1 query, unbounded loop or fetch, list with no paging, blocking call on
-     a hot path.
+   - *Performance:* no N+1 query, unbounded loop or fetch, list with no paging, blocking call on a hot path.
+   - *Watched in production,* when your brief lists the observability page: can someone running it see that the
+     new endpoint, job or call fails, and why (`design/DESIGN.md`, "Watching it run")? Use the axis `correctness`.
 5. **Answer the scan.** Look at each match in `scan.json`. A real problem becomes a finding with your own
    label and `"scan": "<its id>"`; else say in `scan` why it is none.
 6. **Check every finding before you keep it.** Read the callers, the guards and the tests that lead to the line, and drop the finding if they rule it out. Say when a defect was already in the base and not
    brought in by this change. Zero findings is a valid result; never invent one.
-7. **Check the verification story.** Run the project's test command and its build command once.
+7. **Check how it was checked.** Run the project's test command and its build command once.
    Say what ran, what passed, and any mutation that stayed green.
 
 ## Labels

@@ -114,6 +114,13 @@ Body: `{error: {code, message}}`.
 Test command: `npm test`
 Build command: `npm run build`
 
+## Watching it run
+
+| Question someone running it will ask | What answers it |
+|---|---|
+| How many bookings are refused, and why? | log `booking_refused` with the error code; measure `bookings_refused_total` |
+| Is booking slow? | measure `booking_seconds`, read at p95 |
+
 ## Decisions
 
 - [ADR 001](../docs/adr/001-keep-appointments-in-postgresql.md)
@@ -322,6 +329,26 @@ class TestDataAndDecisions(Fixture):
         self.assertTrue(self.problems(self.run_check(), "S5"))
         os.remove(os.path.join(self.root, "docs", "adr", "001-keep-appointments-in-postgresql.md"))
         self.assertTrue(any("does not exist" in p for p in self.problems(self.run_check(), "S5")))
+
+    def test_S17_the_design_says_how_it_is_watched_or_why_nothing_is(self):
+        path = os.path.join(self.design, "DESIGN.md")
+        with open(path, encoding="utf-8") as fh:
+            whole = fh.read()
+        before, rest = whole.split("## Watching it run\n")
+        table, after = rest.split("## Decisions")
+        rows = [line for line in table.splitlines() if line.startswith("| ")]
+
+        def said(body, heading="## Watching it run\n"):
+            write(path, before + heading + body + "\n## Decisions" + after)
+            return self.problems(self.run_check(), "S17")
+        self.assertEqual(said(table), [])
+        self.assertIn("missing", said("", heading="")[0])
+        self.assertIn("is empty", said("\n")[0])
+        self.assertIn("holds 1 questions", said(table.replace(rows[2] + "\n", ""))[0])
+        self.assertIn("holds 5 questions", said(table.rstrip() + "\n" + (rows[2] + "\n") * 3)[0])
+        self.assertIn("nothing that answers it", said(table.replace("measure `booking_seconds`, read at p95", " "))[0])
+        self.assertEqual(said("Nothing to watch: it is a library, and nothing of it runs on its own.\n"), [])
+        self.assertIn("not why", said("Nothing to watch.\n")[0])
 
     def test_a_design_with_no_test_command_fails(self):
         self.edit(os.path.join(self.design, "DESIGN.md"), "Test command: `npm test`", "We test it.")

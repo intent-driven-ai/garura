@@ -8,6 +8,8 @@
 # agents  the kinds each agent never gets, and the few paths it may open although a kind covers
 #         them. An agent may always open its own brief.
 #
+# The practice pages of a run are working files too: an agent opens only the ones its own brief lists.
+#
 # A listing (ls, find, wc) shows names and no text, so run_check.py names it as a warning, not a leak.
 # Light work has no limits here: the command writes its tests and its code itself, with no agent.
 
@@ -48,6 +50,17 @@ kinds:
       - "\\bglab\\s+mr\\b"
 
 agents:
+  context-gatherer:
+    never: [eval, run-records, working-files, conversation, author-words]
+    may_open:
+      - ".garura/project/issues/*/context/*/gather.json"
+      - ".garura/project/issues/*/context/*/pages/**"
+      - ".garura/project/issues/*/context/specify-product/input/**"
+      - ".garura/project/issues/*/context/fix-work/report.md"
+      - ".garura/project/issues/*/context/fix-work/finding.json"
+      - ".garura/project/issues/*/context/review-work/inputs/**"
+      - ".garura/project/issues/*/context/validate-work/lens-plan.json"
+      - ".garura/project/issues/*/context/learn-work/lessons-input.json"
   code-builder:
     never: [tests, eval, run-records, working-files, conversation]
     may_open: [".garura/project/issues/*/context/fix-work/parts/builder.md"]

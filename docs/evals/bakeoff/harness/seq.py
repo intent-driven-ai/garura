@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Run one arm's full sequence on one brief: first ask, fixed answer, change in a new session, fixed answer.
-usage: seq.py <kind: lite|addy|garura> <variant> <brief: clinic|tax> <rep>
+usage: seq.py <kind: lite|reference|garura> <variant> <brief: clinic|tax> <rep>
 Writes runs/<name>/ (the project) and runs/<name>.steps.json (cost, turns, time per step)."""
 import json, os, re, shutil, subprocess, sys, time
 
@@ -53,8 +53,8 @@ def contract(arg, run_id):
 steps = []
 def run(label, prompt, resume=None):
     cmd = ["claude", "-p", prompt, "--output-format", "json", "--permission-mode", "auto", "--max-budget-usd", "25"]
-    if kind == "addy":
-        cmd += ["--plugin-dir", _os.environ.get("ADDY_PLUGIN", f"{T}/../addy")]
+    if kind == "reference":
+        cmd += ["--plugin-dir", _os.environ.get("REFERENCE_PLUGIN", f"{T}/../reference")]
     if resume:
         cmd += ["--resume", resume]
     t0 = time.time()
@@ -93,15 +93,19 @@ elif kind == "commands":
     run("design-tech-answer", ANSWER, s)
     s = run("shape-work", "/shape-work")
     run("shape-work-answer", ANSWER, s)
-elif kind == "addy":
-    s = run("spec", "/agent-skills:spec " + say("Here is what the owner wants.", "brief.md"))
+elif kind == "reference":
+    PREFIX = _os.environ.get("REFERENCE_PREFIX")
+    if not PREFIX:
+        sys.exit("REFERENCE_PREFIX is not set. Set it to the reference plugin's command prefix, "
+                 "the part before the colon in a command such as /<prefix>:spec.")
+    s = run("spec", f"/{PREFIX}:spec " + say("Here is what the owner wants.", "brief.md"))
     run("spec-answer", ANSWER, s)
-    run("plan", "/agent-skills:plan", s)
+    run("plan", f"/{PREFIX}:plan", s)
     run("plan-answer", ANSWER, s)
     shutil.copy(f"{B}/change.md", f"{proj}/change.md")
-    s = run("change", "/agent-skills:spec " + say("The owner has a change.", "change.md"))
+    s = run("change", f"/{PREFIX}:spec " + say("The owner has a change.", "change.md"))
     run("change-answer", ANSWER, s)
-    run("change-plan", "/agent-skills:plan Update the plan for the change.", s)
+    run("change-plan", f"/{PREFIX}:plan Update the plan for the change.", s)
     run("change-plan-answer", ANSWER, s)
 elif kind == "garura":
     p = contract("brief.md", "run-specify")

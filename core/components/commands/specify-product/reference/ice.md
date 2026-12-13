@@ -32,8 +32,8 @@
   when they change their mind. It is the first of the 11 commands; `design-ux` and `design-tech`
   read what it writes.
 - **What it reads:** the person's input; `product/` when it exists; the questions already
-  answered for the issue; Garura's rules on the feature page, on asking a person and on decision
-  traces, read through the context tool; `human.specify-product` in `.garura/core/config.yaml`.
+  answered for the issue; the practice pages gathered for the run (the feature
+    page, asking a person, decision traces); `human.specify-product` in `.garura/core/config.yaml`.
 - **What it writes:** `product/`; the issue's run record and status.
 
 ## Expectation
@@ -56,3 +56,4 @@
 - Scenario: S16 — what a person reads stays short, by script: a feature page about 350 words, an assumption one line with its basis, a settled question one line; warned over the limit, refused over 1.25 times it
 - Scenario: S17 — the depth comes from depth.py, never from prose: light skips the fresh-eyes review and puts the screen notes in the feature pages, standard reviews once, deep twice, and a feature that touches sign-in, permissions, money, personal data, deletion or secrets is at least standard
 - Scenario: S18 — the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is: what they approve, what changed, the assumptions that matter most, the open questions and the links
+- Scenario: S19 — the practice pages the run must have are copied into its own folder when it starts, the context-gatherer adds the ones this work needs, every skill and agent reads only those copies, and a must page that no tier of the context holds stops the run and is named

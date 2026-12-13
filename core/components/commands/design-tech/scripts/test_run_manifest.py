@@ -15,6 +15,7 @@ from test_manifest_support import ManifestCase  # noqa: E402
 
 class DesignTechRun(ManifestCase, unittest.TestCase):
     command = "design-tech"
+    pages_scenario = "S16"  # S16: the practice pages gathered for the run
     page_scenario = "S15"
     depth_scenario = "S14"
     absent = ("CONSTRAINTS.md",)

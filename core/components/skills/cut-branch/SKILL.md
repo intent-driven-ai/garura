@@ -15,7 +15,7 @@ push; you check the name, make the branch and confirm it exists.
 
 | Field | Required | Meaning |
 |-------|----------|---------|
-| `issue` | yes | The issue number, for the context tool |
+| `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
 | `branch_name` | yes | The full name, for example `feature/42-book-visits` or `fix/12-double-discount` |
 | `base` | no | The commit or branch to cut from; the current commit when absent |
 | `push_to_origin` | no | `true` pushes with tracking; default `true` |
@@ -23,14 +23,9 @@ push; you check the name, make the branch and confirm it exists.
 
 ## Process
 
-### 1. Read the branch rules through the context tool
+### 1. Read the branch rules
 
-Read them through the context tool, never by their path (the guide is
-`.claude/rules/garura-context.md`):
-
-```
-python3 .garura/core/tools/context/context.py read --issue <issue> --path standards/rules/git.md
-```
+Read `<pages>/standards/rules/git.md`, this run's copy. When it is not there, stop and say so.
 
 The name must match a pattern there (`feature/<issue>-<slug>` for work on an issue, `fix/...`
 for a defect): lower case, hyphens, no spaces. A name that does not match stops the skill; say

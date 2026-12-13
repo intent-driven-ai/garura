@@ -5,8 +5,6 @@ user-invocable: false
 model: opus
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 ---
-Adapted from addyosmani/agent-skills@57d90c8 skills/incremental-implementation/SKILL.md, skills/code-simplification/SKILL.md (MIT)
-
 # author-code
 
 Someone else wrote the tests, and you never see them. You work from what the product must do
@@ -21,7 +19,7 @@ The code-builder agent hands these over; at the light depth the command follows 
 | Field | Required | Meaning |
 |-------|----------|---------|
 | `mode` | yes | `build` or `tidy` (build-work); `fix` or `fix_tidy` (fix-work) |
-| `issue` | yes | The issue the run works on, for the context tool |
+| `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
 | `task` | in `build`, `tidy` | The task's block in `tasks/plan.md`: what it delivers, the criterion ids it covers |
 | `builder_part` | in `fix`, `fix_tidy` | fix-work's `parts/builder.md`: the feature, the cause, the files in scope and what the fix must change |
 | `feature_pages` | yes | The feature pages the work serves, under `product/`, and the `capability.md` beside each: its Actions table holds the exact message of every refusal a page or a flow names as `<action> > <case>` |
@@ -44,27 +42,22 @@ command's check runs it. You may build, type-check, lint and start the app.
 
 **At the light depth** there is no builder agent: the command's own session wrote the failing tests just
 before, by `author-failing-tests`, and now writes the code by this skill. It may read and run those
-tests; it never changes one to make it pass, and never opens the eval folder. It reads this skill, the
+tests; it never changes one to make it pass, and never opens the eval folder. It reads this skill, its
 practice pages, the design and the capability pages once for the whole run, and for each task only
 that task's feature pages. It returns no JSON: the run record says what the fields below would say.
 Everything else here holds.
 
 ## Process
 
-### 1. Read the practice through the context tool
+### 1. Read the practice pages
 
-Read these through the context tool, never by their paths (the guide is
-`.claude/rules/garura-context.md`):
+Read this run's copies, and no context anywhere else. When one is not there, stop and name it; never go on from memory.
 
-```
-python3 .garura/core/tools/context/context.py read --issue <issue> --path standards/rules/increments.md
-python3 .garura/core/tools/context/context.py read --issue <issue> --path standards/rules/quality-floor.md
-python3 .garura/core/tools/context/context.py read --issue <issue> --path knowledge/review/simplification.md
-```
-
-Increments holds how to slice and the rules for each piece; the quality floor holds what may
-never be weakened; simplification holds the tidy. When a choice rests on one of their lines,
-record it with the tool's `cite`.
+- `<pages>/standards/rules/increments.md`: how to slice, and the rules for each piece.
+- `<pages>/standards/rules/quality-floor.md`: what may never be weakened.
+- `<pages>/knowledge/review/simplification.md`: the tidy.
+- `<pages>/knowledge/review/observability.md`, when it was gathered: the logs and measures that
+  `design/DESIGN.md` names under "Watching it run" are written with the code they belong to.
 
 ### 2. Build mode: one task, in small pieces
 
@@ -136,9 +129,12 @@ Return this JSON to the agent:
  "outside_scope": [],
  "noticed_not_touching": ["the opening-hours reader has an unused import"],
  "refused_inputs": [],
+ "rests_on": [],
  "notes": []}
 ```
 
+`rests_on` holds each choice that rests on a line of a practice page:
+`{"question", "answer", "page": "standards/rules/...", "lines": "12-14"}`.
 In `tidy` and `fix_tidy`, `tidy` is `{"needed": true, "what": "..."}` or `{"needed": false,
 "why": "..."}`. In `fix`, `criteria` holds the one criterion the defect broke.
 

@@ -1,8 +1,8 @@
 'use strict';
 
-// Context is read only through the context tool (command standard, rule 4; ADR 076). An agent or
-// a skill that uses the context tool points to the one shared guide for it, and does not carry
-// its own pasted copy of the steps.
+// How a part may speak of the context tool (command standard, rule 4; ADR 076). Who may use the tool at
+// all is the rule context-pages: only the agent context-gatherer. A part that does points to the one
+// shared guide, and does not carry its own pasted copy of the steps.
 //
 //   context-reading/missing-pointer  an agent or skill names the context tool (context.py, or
 //                                    "context tool") and points to none of the shared guides

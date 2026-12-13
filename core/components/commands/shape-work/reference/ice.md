@@ -28,8 +28,7 @@ Fails if:
 - Who runs it: a tech lead or a developer, after `design-tech`, before `build-work`.
 - What it reads: `product/` (the index, every live feature page with its acceptance criteria and
   "Must never" lines), `design/DESIGN.md`, `design/ux/` when it exists, `CONSTRAINTS.md` with its
-  "To set up" section, the repository, the tracker's open issues, and the engineering context
-  through the context tool (task sizing, the eval format and its step library).
+  "To set up" section, the repository, the tracker's open issues, and the practice pages gathered for the run.
 - What it writes: the issue (found or created, then marked with a link to the plan), the branch
   `feature/<n>-<slug>`, `tasks/plan.md`, `tasks/todo.md`, the hidden eval in
   `.garura/project/issues/<n>/eval/`, and the run's status and run record.
@@ -58,3 +57,4 @@ Fails if:
 - Scenario: S18 — the depth comes from depth.py, never from prose: light skips the fresh-eyes review and gives a feature a hidden scenario for each "Must never" line only, standard reviews once, deep twice, and a risky feature is at least standard
 - Scenario: S19 — a task block is about 110 words, the set-up task left out: the check warns over that and fails over 1.25 times it
 - Scenario: S20 — the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is, with every open question, the assumptions that matter most and links to the full files
+- Scenario: S21 — the practice pages the run must have are copied into its own folder when it starts, the context-gatherer adds the ones this work needs, every skill and agent reads only those copies, and a must page that no tier of the context holds stops the run and is named

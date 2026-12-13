@@ -10,7 +10,9 @@ Usage (from the project's root; <I> is the issue's folder):
 start   notes when the run began, its session, and the tasks already ticked, in
         <I>/context/<command>/run.json. A run that never closed goes on from where it was; --new
         begins another one. --depth is the level the person typed; start has depth.py decide the depth
-        of the run and prints it.
+        of the run and prints it. Then it copies every practice page the command must have into
+        <I>/context/<command>/pages/ (gather.py). When no tier of the context holds one, start is not
+        ok and "plain" names the page and what to do: the command stops there.
 stop    records the person's answer at the command's stop, in their own words as typed, or that the
         stop was skipped because its setting (human.<command>) is off. It refuses a skip while the
         setting is on, an answer that decides nothing ("sounds good", "whatever you think"), and an
@@ -31,7 +33,10 @@ What check proves, for each step of the manifest that applies to this run:
   - the person's stop was answered, in words the session record holds, or skipped by its setting;
   - an answered stop has its page (stop_page.py), unchanged since the answer, and the session record
     shows that the page was shown as it is;
-  - depth.json is what depth.py says now, so a level no person and no setting chose changes nothing.
+  - depth.json is what depth.py says now, so a level no person and no setting chose changes nothing;
+  - each practice page the command must have was gathered in this run and is unchanged, and no one but
+    the context-gatherer called the context tool. How many of the pages were opened, and by whom, goes
+    into the run record ("## Practice pages"), and each decision that rests on one is recorded.
 
 It prints one line of JSON and exits 0 when the run may close as done, 1 when not, 2 when the
 manifest cannot be read:
@@ -49,6 +54,7 @@ The manifest, reference/run.yaml
       - id: design                     an id, and "says": the step in plain words
         says: the design is written
         outputs: ["design/ux/flows/*.md"]
+`context` holds the practice pages of the command (its keys are explained in gather.py).
 `jobs` is the fixed list of what a brief of this command may be for: a name, and the agent (or a list)
 that does it, or {agent, task: true (it is for one task), depth: [...] (the only levels it is for)}.
 
@@ -96,6 +102,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import agent_brief  # noqa: E402
 import depth as depths  # noqa: E402
+import gather  # noqa: E402
 import session_reads  # noqa: E402
 import stop_page  # noqa: E402
 import tasks as tasklist  # noqa: E402
@@ -233,6 +240,7 @@ def manifest_problems(data, command=None):
     out, seen, jobs = [], set(), agent_brief.jobs_in(data)
     if command and data.get("command") != command:
         out.append("it names the command %s" % data.get("command"))
+    out += gather.block_problems(data)
     for step in all_steps(data):
         if not isinstance(step, dict) or not step.get("id") or not step.get("says"):
             out.append("a step has no id or no says")
@@ -277,8 +285,13 @@ def start(run, projects=None, new=False, level=None):
         run.data["sessions"].append(session)
     run.save()
     decided = depths.write(run.command, run.dir, root=run.root)
-    return {"ok": True, "resumed": resumed, "started": stamp(run.data["started"]), "run": run.file,
-            "session": session, "stops": run.data["stops"], "depth": decided["plain"]}
+    out = {"ok": True, "resumed": resumed, "started": stamp(run.data["started"]), "run": run.file,
+           "session": session, "stops": run.data["stops"], "depth": decided["plain"]}
+    pages = gather.gather_must(run, fresh=not resumed)
+    out["pages"] = pages["pages"]
+    if not pages["ok"]:
+        out.update(ok=False, missing_pages=pages["missing"], plain=pages["plain"])
+    return out
 
 
 def stop_steps(run):
@@ -618,6 +631,38 @@ class Check:
                 " %s " % typed in " %s " % words_of(t) for t in self.session.typed(before_too=True)):
             self.lack(step, "the run worked at the level %s, and the person typed no such level" % typed)
 
+    # the practice pages
+
+    def check_pages(self):
+        """The pages the command must have are there; only the gatherer called the tool; who read what."""
+        block = gather.block_of(self.run.manifest())
+        for agent in self.session.main + self.session.agents:
+            if agent in self.session.main:
+                name = "the command itself"
+            else:
+                name = (agent.type or "an agent").split(":")[-1]
+            if name == gather.GATHERER:
+                continue
+            for command in agent.commands:
+                if gather.CALLS.search(command):
+                    self.leaks.append({"agent": name, "brief": None, "path": command[:160],
+                                       "what": "it looked in the context itself; only the context-gatherer may"})
+                    break
+        if not block["must"] and not block["may"]:
+            return None
+        for what in gather.standing(self.run, self.started - SLACK):
+            self.lack({"id": "pages", "says": "the practice pages are gathered"}, what)
+        readers = [("the command itself", a.opened) for a in self.session.main]
+        readers += [((a.type or "an agent").split(":")[-1], a.opened) for a in self.session.agents
+                    if not (a.type or "").endswith(gather.GATHERER)]
+        by = gather.opened_by(self.run, readers)
+        cited, problems = gather.record_rests(self.run)
+        out = {"gathered": len(by), "opened": sum(bool(v) for v in by.values()) if self.session.found else "not checked",
+               "by": {p: who for p, who in by.items() if who}, "not_opened": [p for p, who in by.items() if not who],
+               "cited": cited, "not_cited": problems}
+        out["plain"] = pages_in_words(out)
+        return out
+
     # the whole
 
     def step(self, step, task=None):
@@ -666,6 +711,7 @@ class Check:
                 self.step(item)
         self.check_briefs()
         self.check_depth()
+        pages = self.check_pages()
         if not self.session.found:
             leaks = {"checked": "not checked", "why": "the Claude Code session record cannot be read", "found": self.leaks}
         elif self.unseen:
@@ -674,9 +720,32 @@ class Check:
             leaks = {"checked": True, "found": self.leaks}
         ok = not (self.missing or self.out_of_order or self.leaks or any(not s["ok"] for s in self.stops))
         out = {"ok": ok, "missing": self.missing, "out_of_order": self.out_of_order, "leaks": leaks,
-               "warnings": self.warnings, "stops": self.stops, "skipped": self.skipped, "depth": self.depth["plain"]}
+               "warnings": self.warnings, "stops": self.stops, "skipped": self.skipped, "depth": self.depth["plain"],
+               "pages": pages}
         out["plain"] = in_words(out)
         return out
+
+
+def pages_in_words(out):
+    if not out["gathered"]:
+        return "No practice page was needed at this depth."
+    text = "%d practice pages were gathered" % out["gathered"]
+    if out["opened"] == "not checked":
+        text += "; who opened them was not checked."
+    else:
+        text += " and %d were opened." % out["opened"]
+        readers = {}
+        for page, who in out["by"].items():
+            for name in who:
+                readers.setdefault(name, []).append(page)
+        text += "".join(" %s read %s." % (name[0].upper() + name[1:], ", ".join(pages)) for name, pages in readers.items())
+        if out["not_opened"]:
+            text += " Nobody opened %s." % ", ".join(out["not_opened"])
+    if out["cited"]:
+        text += " Decisions recorded with the lines they rest on: %d." % len(out["cited"])
+    if out["not_cited"]:
+        text += " Not recorded: %s." % "; ".join(out["not_cited"])
+    return text
 
 
 def in_words(out):
@@ -711,9 +780,12 @@ def close(run, result, record=None):
     run.save()
     if record:
         with open(record, encoding="utf-8") as fh:
-            text = re.sub(r"\n+## (?:Depth|Run check)\n.*?(?=\n## |\Z)", "", fh.read(), flags=re.S).rstrip()
+            text = re.sub(r"\n+## (?:Depth|Practice pages|Run check)\n.*?(?=\n## |\Z)", "", fh.read(), flags=re.S).rstrip()
         if result.get("depth"):
             text += "\n\n## Depth\n\n%s" % result["depth"]
+        if result.get("pages"):
+            text += "\n\n## Practice pages\n\n%s" % result["pages"]["plain"]
+            text += "".join("\n%s- %s" % ("" if i else "\n", d) for i, d in enumerate(result["pages"]["cited"]))
         with open(record, "w", encoding="utf-8") as fh:
             fh.write("%s\n\n## Run check\n\n%s\n" % (text, result["plain"]))
 
@@ -758,7 +830,7 @@ def main(argv=None):
         if a.do == "skip":
             return emit(record_skip(run, a.step, a.why))
         return emit(check(run, a.projects_dir, a.record))
-    except (BadManifest, agent_brief.BadLimits, depths.BadDepth, OSError) as exc:
+    except (BadManifest, agent_brief.BadLimits, gather.BadGather, depths.BadDepth, OSError) as exc:
         return emit({"ok": False, "cannot_run": str(exc)}, 2)
 
 

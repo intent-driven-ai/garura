@@ -2,6 +2,7 @@
 # explained there) and closes the run as done only when all of it holds. A pull request that was
 # already merged needs no plan and no yes: the run only finishes the tidy-up.
 command: merge-work
+context: {must: [], may: []}  # its steps are scripts and a yes; no step reads a practice page
 steps:
   - id: ready
     says: the ready check finds the change ready to merge, or only findings a person may accept

@@ -80,8 +80,3 @@ files. Ask it only when a stranger could answer it. If a stranger could not, rew
 A command's stop shows its draft in this format, and asks every question at once (the
 exception is `specify-product`'s interview mode, which asks one at a time, each with a guess). A draft that does not follow this rule is
 not ready to show.
-
-## Related
-
-- `standards/rules/user-facing-voice.md` (context) — the register of every reply to the user
-- `standards/rules/user-questions.md` (context) — when to ask, interview mode, and what counts as a yes

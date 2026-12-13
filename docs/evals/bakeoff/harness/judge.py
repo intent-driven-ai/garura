@@ -20,6 +20,16 @@ QUESTIONS = {
             "paper is no longer accepted and nothing is scanned in by the office manager, and an accountant can reject a document with a reason"),
 }
 need, truth = QUESTIONS[brief]
+# The words judges must not see. The reference set's own names come from REFERENCE_NAMES, a
+# |-separated list of regular expressions, and are required when any run is a reference arm.
+_words = ["[Gg]arura", "GARURA", "product-os", "ProductOS", "Phoenix"]
+if any(n.startswith("reference") for n in names):
+    _ref = _os.environ.get("REFERENCE_NAMES")
+    if not _ref:
+        sys.exit("REFERENCE_NAMES is not set. Set it to a |-separated list of the names the reference "
+                 "set is known by, so they can be stripped from what the judges read.")
+    _words.append(_ref)
+strip_names = re.compile("|".join(_words))
 random.seed(label + brief)
 order = names[:]
 random.shuffle(order)
@@ -36,7 +46,7 @@ for i, n in enumerate(order):
                 (shutil.copytree if os.path.isdir(f"{proj}/{extra}") else shutil.copy)(f"{proj}/{extra}", f"{dst}/{extra.replace('/', '-')}")
         if False:
             shutil.copytree(f"{proj}/design", f"{dst}/design")
-    elif n.startswith("addy") or os.path.isdir(f"{proj}/spec"):
+    elif n.startswith("reference") or os.path.isdir(f"{proj}/spec"):
         os.makedirs(dst)
         for d in ("spec", "tasks"):
             if os.path.isdir(f"{proj}/{d}"):
@@ -58,7 +68,7 @@ for root, _d, files in os.walk(J):
         if fn.endswith((".md", ".yaml", ".yml", ".json")):
             p = os.path.join(root, fn)
             t = open(p, errors="ignore").read()
-            t2 = re.sub(r"[Gg]arura|GARURA|agent-skills|[Aa]ddy|product-os|ProductOS|Phoenix", "system", t)
+            t2 = strip_names.sub("system", t)
             if t2 != t:
                 open(p, "w").write(t2)
 json.dump(key, open(f"{T}/results/judge-{brief}-{label}-key.json", "w"), indent=2)

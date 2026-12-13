@@ -1,6 +1,6 @@
 ---
 name: check-pr-quality
-description: Scan a change's diff against the PR severity taxonomy (standards/rules/pr.md, read through the context tool) with a deterministic script - every changed path is classed by artifact type first (runtime code, deployable config, tests, docs, Garura prose, product model, run records, wireframes; pure globs, first match wins), then each taxonomy row's grep or path rule is matched against the added lines; a keyword in prose is never a code defect. Writes findings.yaml and findings.json, each finding with its standard id, its P1 to P4 severity from the table, its file, line, evidence and artifact type. No model judges a finding. Used by review-work for its mechanical scan, and by any command that needs the same scan of a diff.
+description: Scan a change's diff against the PR severity taxonomy with a deterministic script - every changed path is classed by artifact type first (runtime code, deployable config, tests, docs, Garura prose, product model, run records, wireframes; pure globs, first match wins), then each taxonomy row's grep or path rule is matched against the added lines; a keyword in prose is never a code defect. Writes findings.yaml and findings.json, each finding with its standard id, its P1 to P4 severity from the table, its file, line, evidence and artifact type. No model judges a finding. Used by review-work for its mechanical scan, and by any command that needs the same scan of a diff.
 user-invocable: false
 model: haiku
 allowed-tools: Read, Write, Bash
@@ -17,29 +17,22 @@ same findings.
 
 | Field | Required | Meaning |
 |-------|----------|---------|
-| `issue` | yes | The issue number, for the context tool |
+| `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
 | `diff_path` | yes | The change's unified diff (review-work writes `change.diff`) |
 | `changed_paths` | no | A file with the changed paths, one a line; it bounds the scan. Without it the script takes the paths from the diff's own headers |
 | `out_dir` | yes | The caller's folder for this run; you write only inside it |
 
 ## Process
 
-### 1. Read the taxonomy through the context tool
+### 1. Find the taxonomy
 
-Read the PR severity taxonomy through the context tool, never by its path (the guide is
-`.claude/rules/garura-context.md`), and save the tool's answer as it came:
-
-```
-python3 .garura/core/tools/context/context.py read --issue <issue> --path standards/rules/pr.md > <out_dir>/pr-taxonomy.json
-```
-
-When the answer reads `"ok": false`, stop and return its message: a missing taxonomy is never
-an empty scan. Keep the answer's tier, path and fingerprint for the caller's run record.
+It is this run's copy, `<pages>/standards/rules/pr.md`. The script reads it; you do not. When it is not
+there, stop and say so: a missing taxonomy is never an empty scan.
 
 ### 2. Run the scan
 
 ```
-python3 <this skill>/scripts/scan_taxonomy.py --taxonomy <out_dir>/pr-taxonomy.json \
+python3 <this skill>/scripts/scan_taxonomy.py --taxonomy <pages>/standards/rules/pr.md \
     --diff <diff_path> [--paths <changed_paths>] \
     --out <out_dir>/findings.yaml --json-out <out_dir>/findings.json
 ```
@@ -74,7 +67,6 @@ findings_json: <out_dir>/findings.json
 findings_yaml: <out_dir>/findings.yaml
 counts: {P1: <n>, P2: <n>, P3: <n>, P4: <n>}
 errors: []
-taxonomy: {tier: <tier>, path: standards/rules/pr.md, fingerprint: <from the read answer>}
 ```
 
 ## What a finding holds
@@ -93,7 +85,7 @@ reviewers as places to look at, and no match blocks a change on its own.
 
 ## Boundaries
 
-- Never read a file outside the diff and the taxonomy answer; never walk the repository. (The
+- Never read a file outside the diff; never walk the repository. (The
   script alone reads `.gitattributes` and the first lines of a changed file.)
 - Never infer a severity, re-class a path or "double-check" a finding by reading.
 - Never write outside `out_dir`. Never ask a person anything; return the problem.

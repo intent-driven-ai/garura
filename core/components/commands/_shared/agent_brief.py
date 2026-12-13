@@ -29,9 +29,13 @@ receives" list as paths), and the command then gives the agent one sentence and 
           brief as never to open, and refused as an input
 Words from --text, --say and --plain are refused too when they name a path the agent must never open.
 
+The brief also lists the practice pages gathered for that agent in this run (gather.py): the copies
+whose `for` in gather.json names it, and no other. It may open those and nothing else of the working
+folder. When the command's manifest has a page for the agent and none was gathered, no brief is written.
+
 Beside each brief this script writes its label, <agent>-<n>.json: the agent, the job, the task, the
-round (how many briefs this run wrote for that agent, job and task), the depth, the inputs, the texts
-and the files kept back, with a hash over the label and the brief. run_check.py reads the label and
+round (how many briefs this run wrote for that agent, job and task), the depth, the inputs, the texts,
+the practice pages and the files kept back, with a hash over the label and the brief. run_check.py reads the label and
 never the brief's words, so the words can say anything; a brief or a label written or changed by hand
 is found by the hash. --check reads one brief again: its hash, and its inputs against the limits.
 
@@ -57,11 +61,15 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import depth as depths  # noqa: E402
+import gather  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
 LIMITS = os.path.join(HERE, "agent_limits.yaml")
 NOT_CODE = (".garura/", ".claude/", "product/", "design/", "tasks/", "docs/")
 PATH_IN_WORDS = re.compile(r"(?:~|\.{1,2})?/?[\w.@<>*-]+(?:/[\w.@<>*-]+)+/?|[\w-]+\.[A-Za-z][\w.]{0,9}\b")
+
+
+PAGE = re.compile(r"^\.garura/project/issues/[^/]+/context/[^/]+/pages/.+")
 
 
 class BadLimits(Exception):
@@ -88,9 +96,10 @@ def to_regex(pattern):
 
 
 class Limits:
-    """One agent's limits. `denied` holds paths refused for one brief only."""
+    """One agent's limits. `denied` holds paths refused for one brief only, `pages` the copies of the
+    practice pages that one brief lists."""
 
-    def __init__(self, agent, data, root=".", denied=()):
+    def __init__(self, agent, data, root=".", denied=(), pages=()):
         if agent not in (data.get("agents") or {}):
             raise BadLimits("the agent %s has no entry in agent_limits.yaml; add its Never receives list there" % agent)
         entry = data["agents"][agent] or {}
@@ -107,6 +116,7 @@ class Limits:
             self.commands += [(re.compile(c), kind) for c in k.get("commands") or []]
         self.may_open = [to_regex(p) for p in entry.get("may_open") or []]
         self.denied = [self.relative(d) for d in denied]
+        self.pages = [p for p in (self.relative(p) for p in pages) if PAGE.match(p)]
 
     def relative(self, path, cwd=None):
         """The path from the project's root; "~/..." or an absolute path when it is outside."""
@@ -125,7 +135,7 @@ class Limits:
         rel = self.relative(path, cwd)
         if rel in self.denied:
             return "the code written since the tests were asked for"
-        if any(p.match(rel) for p in self.may_open):
+        if rel in self.pages or any(p.match(rel) for p in self.may_open):
             return None
         if rel.startswith(".claude/"):
             return None  # the installed commands, skills and agents are no one's work
@@ -231,16 +241,18 @@ def jobs_in(manifest):
 
 
 def read_job(args):
-    """The job a brief is for, as the command's manifest holds it."""
+    """The job a brief is for, as the command's manifest holds it, with `reads`: does the manifest have
+    a practice page for the agent?"""
     path = args.manifest or os.path.join(HERE, "..", os.path.basename(os.path.normpath(args.run)), "reference", "run.yaml")
     try:
         with open(path, encoding="utf-8") as fh:
-            jobs = jobs_in(yaml.safe_load(fh))
+            manifest = yaml.safe_load(fh)
+        jobs, block = jobs_in(manifest), gather.block_of(manifest)
     except (OSError, yaml.YAMLError) as exc:
         raise BadLimits("the command's manifest cannot be read: %s" % exc) from exc
     if args.job not in jobs:
         raise BadLimits("%s is not a job of this command; --job is one of: %s" % (args.job or "nothing", ", ".join(jobs)))
-    job = jobs[args.job]
+    job = dict(jobs[args.job], reads=any(args.agent in gather.as_list(e.get("for")) for e in block["must"] + block["may"]))
     if args.agent not in job["agents"]:
         raise BadLimits("the job %s is done by %s, not by %s" % (args.job, " or ".join(job["agents"]), args.agent))
     if job["task"] and not args.task:
@@ -275,11 +287,17 @@ def compose(label, number, limits, words):
              "Job: %s%s, round %d." % (label["job"], " for task %s" % label["task"] if label["task"] else "", label["round"])]
     lines += ["", "## What you receive", ""]
     lines += ["- %s: `%s`" % (i["is"], i["path"]) for i in label["inputs"]] or ["Only what this brief says."]
+    if label["pages"]:
+        lines += ["", "## The practice you follow", "",
+                  "Read each of these before you start. They are copies made for this run, and they are all the",
+                  "context you get: look for no other page, and say so when one you need is not here.", ""]
+        lines += ["- `%s`: %s" % (p["path"], p["why"]) for p in label["pages"]]
     lines += ["", "## What to do", ""]
     lines += ["\n\n".join(w.strip() for w in words) or "Do the work your agent file describes, on what you received."]
     lines += ["", "## Never open", "",
               "Open nothing below, and leave it out of every search you run over the project. If any of it",
-              "reaches you, say so in one line and do not use it.", ""]
+              "reaches you, say so in one line and do not use it.%s" % (
+                  " The pages listed above are yours to open." if label["pages"] else ""), ""]
     lines += ["- %s" % limits.says[k] for k in limits.kinds]
     lines += ["- written since the tests were asked for: `%s`" % d for d in limits.denied]
     return "\n".join(lines) + "\n"
@@ -314,10 +332,14 @@ def write_brief(args, root="."):
             "task %s" % args.task if args.task else "this", level)
         return {"ok": False, "refused": [{"what": args.job, "why": why}], "plain": "No brief was written: %s." % why}
     folder = folder_of(args.run)
+    if job["reads"] and gather.read_list(args.run, root) is None:
+        why = "the pages it must read were not gathered; run run_check.py start, then the gatherer"
+        return {"ok": False, "refused": [{"what": args.agent, "why": why}], "plain": "No brief was written: %s." % why}
+    pages = gather.pages_for(args.run, args.agent, root)
     denied = []
     if args.base:
         denied = [f for f in changed_since(root, args.base) if not is_test(f, data)]
-    limits = Limits(args.agent, data, root, denied)
+    limits = Limits(args.agent, data, root, denied, [p for p, _ in pages])
     inputs = []
     for pair in args.input or []:
         label, eq, path = pair.partition("=")
@@ -342,7 +364,8 @@ def write_brief(args, root="."):
     path = os.path.join(folder, "%s-%d.md" % (args.agent, number))
     label = {"agent": args.agent, "job": args.job, "task": str(args.task) if args.task else None, "round": None,
              "depth": level, "inputs": [{"is": what, "path": p} for what, p in inputs],
-             "texts": [{"path": t, "hash": text_hash(text)} for t, text in texts], "kept_back": limits.denied}
+             "texts": [{"path": t, "hash": text_hash(text)} for t, text in texts], "pages": [{"path": p, "why": why} for p, why in pages],
+             "kept_back": limits.denied}
     label["round"] = round_of(folder, args.run, label)
     text = compose(label, number, limits, words)
     label["hash"] = digest(label, text)
@@ -369,7 +392,8 @@ def read_brief(path, limits_path=LIMITS, root="."):
     if not isinstance(label, dict) or not label.get("agent"):
         return out
     out.update(label)
-    out["limits"] = limits = Limits(label["agent"], read_limits(limits_path), root, label.get("kept_back") or [])
+    out["limits"] = limits = Limits(label["agent"], read_limits(limits_path), root, label.get("kept_back") or [],
+                                    [p["path"] for p in label.get("pages") or []])
     for item in label.get("inputs") or []:
         reason = limits.why(item["path"])
         if reason:

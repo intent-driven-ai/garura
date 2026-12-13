@@ -16,8 +16,7 @@ Limits:
   requested. A pattern match is a hint, never a finding by itself.
 - A review settles: the next one checks the last findings and what changed, unless it goes deeper.
 - The command offers choices and never blocks a person: they may accept a finding, and it stays owed.
-- The verdict is said once, on the pull request, in plain words, worst problem first.
-- The change is never merged here; a person merges it.
+- The verdict is said once, on the pull request, in plain words, worst problem first. Merging is a person's act.
 
 Fails if:
 - a branch was pushed or a pull request opened while the tree was dirty or a task was open
@@ -34,7 +33,7 @@ Fails if:
 
 - Who runs it: a developer or a tech lead, on the issue's branch, once every task is committed.
 - What it reads: `tasks/`, the branch's diff, the last verdict, the feature pages the tasks cover,
-  `design/DESIGN.md`, `CONSTRAINTS.md`; the self-review rules and the PR severity taxonomy (context tool).
+  `design/DESIGN.md`, `CONSTRAINTS.md`; the practice pages gathered for the run.
 - What it never reads or passes on: `.garura/project/issues/<issue>/eval/`.
 - What it writes: the pushed branch, one pull request, its review and acceptance comments, `runs/`.
 - Who works apart: the three reviewers, on `models.reviewer`, never the builder's model.
@@ -52,9 +51,10 @@ Fails if:
 - Scenario: S9 — the same problem found by two reviewers is reported once, with the worse label and both reviewers named
 - Scenario: S10 — in a project with no tracker and no git remote the pull request and the verdict are kept in a local file, and the push is skipped and named in one line
 - Scenario: S11 — a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing
-- Scenario: S12 — the depth comes from depth.py, never from prose: light has one code reviewer on the five axes and the floor guard, and the comment says what nobody looked at; standard the three reviewers; deep also a second code reviewer on a third model, whose verdict is named; one risky task makes the review at least standard
+- Scenario: S12 — the depth comes from depth.py, never from prose: light has one code reviewer on the five questions and the floor guard, and the comment says what nobody looked at; standard the three reviewers; deep also a second code reviewer on a third model, whose verdict is named; one risky task makes the review at least standard
 - Scenario: S13 — with human.review-work on, the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is
 - Scenario: S14 — a match of the mechanical scan is given to the reviewers as a place to look, counts only when one of them reports the same problem, and is listed otherwise under "Worth a look"; lock, generated, minified and vendored files are not scanned; files Garura's own install laid are not reviewed, scanned or guarded, and the comment counts them in one line
 - Scenario: S15 — a missing or weak test is Required only when it names a promised criterion that no test would catch breaking; any other is Optional
 - Scenario: S16 — a second review of the pull request checks each must-fix finding of the last verdict and the lines changed since, says what is fixed, not fixed and new, and a new finding on unchanged lines is Optional, marked missed last time, unless it is Critical; a review deeper than the last verdict reads the whole change again and says so, and every finding keeps its id
 - Scenario: S17 — each must-fix finding offers two ways on, fix or accept with a reason; an acceptance is recorded on the pull request and in the issue's record with who, when and why (a weakened bar with an end date), blocks no longer, is not raised again and stays owed
+- Scenario: S18 — the practice pages the run must have are copied into its own folder when it starts, the context-gatherer adds the ones this work needs, every skill and agent reads only those copies, and a must page that no tier of the context holds stops the run and is named

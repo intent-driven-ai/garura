@@ -80,9 +80,22 @@ Doubting every keystroke ships nothing.
 A failing test written before the code (`standards/rules/test-first.md`) is a doubt review made concrete for a
 claim about behaviour: it tries to disprove the code before the code exists.
 
-## Doubt theater
+## What the reviewer does
 
-Doubt theater is going through the motions while validating. Its checkable sign: over two or
+You are the fresh reader. You were not told why the work is as it is, and you do not guess.
+
+- Read the contract first, every rule and every source line. Then read the work from its start to its end.
+- Treat the author as overconfident. Hunt for what nobody wrote down: an assumption stated as a fact, an
+  edge with no answer, two parts that cannot both be true, a rule of the contract the work leaves out, and
+  something in the work that no line of the contract asks for.
+- Open every citation. A line that only sounds like the claim does not back it.
+- Say each fault as the file and line, what is wrong, and the line of the contract it breaks. A fault you
+  cannot tie to the contract, or to what a reader would do wrong because of it, is taste: leave it out.
+- Do not praise, do not sum up and do not rewrite. When a full read finds nothing, say so in one sentence.
+
+## A review for show
+
+A review for show is going through the motions while validating. Its checkable sign: over two or
 more cycles in which the reviewer raised substantive findings, none was classed actionable. Stop
 and tell the person. Other signs:
 

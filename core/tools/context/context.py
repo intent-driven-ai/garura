@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """
-context.py — the context tool: the one way agents find context (contract version 5).
+context.py — the context tool: the one way context is found (contract version 5).
 
     python3 context.py health
     python3 context.py find   --issue N --glob GLOB [--tier T | --every-tier]
     python3 context.py search --issue N --pattern P [--fixed] [--ignore-case] [--glob GLOB]
                              [--tier T | --every-tier] [--max M]
     python3 context.py read   --issue N --tier T --path PATH [--start S] [--end E]
+    python3 context.py gather --issue N --for-command NAME --page P... --for READER... --why W [--must] [--fresh]
     python3 context.py propose --request '{"issue": 658, "missing": ..., "target_path": "658/...", ...}'
     python3 context.py updates [--status waiting]
     python3 context.py decide  --request '{"id": "mu-...", "verdict": "approve", "by": ..., "reply": ..., "decided_in": "review-tool" | "session"}'
@@ -25,8 +26,8 @@ no short-term context and starts at Project context. Project context is read onl
 in order: core/context, then the product model (product) — nothing else in project context's
 root is project context. Phoenix context is read only at its approved version (phoenix_ref).
 
-The tool never copies a Phoenix file into the project (ADR 039). Every write it makes goes to
-the issue's short-term context: context updates and decision records. Moving context up to
+The tool never copies a Phoenix file into project context (ADR 039). Every write it makes goes to
+the issue's short-term context: the pages gathered for one run, context updates and decision records. Moving context up to
 Garura or Phoenix context is a promotion a person makes, outside this tool.
 
 Settings — where each tier lives — come from one source: the JSON file CONTEXT_SETTINGS
@@ -58,7 +59,8 @@ Relative places in a file are relative to the file.
                                                inside its short-term folder
                                                (default: context/citations.jsonl)
 
-Exit 0 when every answer is ok, 1 when any is an error. Standard library only, Python 3.10
+Exit 0 when every answer is ok, 1 when any is an error or gather found no source for a page the
+run must have. Standard library only, Python 3.10
 or newer.
 """
 
@@ -76,6 +78,7 @@ import check_contract  # noqa: E402
 import pull as phoenix_git  # noqa: E402
 from pull import CONTRACT_VERSION, SAFE_PATH, Refusal, error, glob_regex  # noqa: E402
 from citations import CitationStore  # noqa: E402
+from gathered import Gathered, is_copy  # noqa: E402
 from updates import UpdateStore  # noqa: E402
 
 CONTRACT = check_contract.load(os.path.join(HERE, "contract", "v5.json"))
@@ -199,7 +202,8 @@ class FolderEngine:
 
         Inside project context, the short-term folder is short-term context, not project context,
         and the tool's own folder (an install puts it there) is not context at all.
-        Inside an issue's short-term context, the context updates are drafts waiting for a
+        A page gathered for one run is a copy, so a lookup leaves it out too (is_copy): the page is
+        always found at its source. Inside an issue's short-term context, the context updates are drafts waiting for a
         person (nothing in them is used until one is approved and applied), and the decision
         records are not context (an agent never decides from its own earlier decision)."""
         if tier == "short-term":
@@ -230,6 +234,8 @@ class FolderEngine:
         rel = os.path.relpath(real, root).replace(os.sep, "/")
         if tier == "short-term":
             rel = rel.split("/", 1)[1] if "/" in rel else ""
+            if is_copy(rel):
+                return True
         return rel.lower().startswith(tuple(p.lower() for p in self.excluded(tier)))
 
     def project_reals(self):
@@ -316,6 +322,15 @@ class FolderEngine:
 
     def citations(self):
         return CitationStore(self.root("short-term"), self.s["citations_file"])
+
+    def gathered(self, issue, command):
+        return Gathered(self.root("short-term"), issue, command)
+
+    def places(self, tier, issue, page):
+        """Where a page named by its path in context may be in a tier, in order."""
+        if tier == "short-term":
+            return [f"{issue}/{page}", f"{issue}/context/{page}"]
+        return [f"{f}/{page}" for f in self.s["project_folders"]] if tier == "project" else [page]
 
 
 # --- the commands --------------------------------------------------------------------
@@ -451,7 +466,28 @@ def cmd_citations(engine, request):
     return ok("citations", records=records, problems=problems)
 
 
+def cmd_gather(engine, request):
+    """Copy each page to the run's own folder from the first tier that holds it."""
+    issue = request.get("issue")
+    tiers = [t for t in ORDER if t != "short-term" or issue is not None]
+
+    def source(page):
+        for tier in tiers:
+            engine.root(tier)  # a tier out of reach fails the command; it is never "not found"
+            for path in engine.places(tier, issue, page):
+                text = engine.read(tier, path)
+                if text is not None:
+                    return {"tier": tier, "path": path, "version": engine.version(tier)}, text
+        return None, None
+
+    listed = engine.gathered(issue, request["for_command"])
+    pages, missing = listed.gather(request["pages"], source, request.get("fresh", False))
+    return ok("gather", list=listed.list_path, complete=not any(m["must"] for m in missing),
+              pages=pages, missing=missing)
+
+
 COMMANDS = {"health": cmd_health, "find": cmd_find, "search": cmd_search, "read": cmd_read,
+            "gather": cmd_gather,
             "propose": cmd_propose, "updates": cmd_updates,
             "decide": cmd_decide, "apply": cmd_apply, "cite": cmd_cite, "citations": cmd_citations}
 
@@ -480,8 +516,8 @@ def run(command, request, env=None):
     except Refusal as r:
         answers = error(command, r)
     except OSError as exc:
-        # every write the tool makes is to short-term context: decisions and context updates
-        if command in ("cite", "citations", "propose", "updates", "decide", "apply"):
+        # every write the tool makes is to short-term context: copies, decisions and context updates
+        if command in ("gather", "cite", "citations", "propose", "updates", "decide", "apply"):
             verb = "read" if command in ("citations", "updates") else "written"
             refusal = Refusal("tier_missing", f"Short-term context cannot be {verb}: {exc}.", "short-term")
         else:
@@ -507,7 +543,7 @@ def parse(argv):
     for name in COMMANDS:
         p = sub.add_parser(name)
         p.add_argument("--request", help="the whole request as one JSON object")
-        if name in ("find", "search", "read"):
+        if name in ("find", "search", "read", "gather"):
             p.add_argument("--issue", type=int)
         if name in ("find", "search"):
             p.add_argument("--glob")
@@ -523,6 +559,13 @@ def parse(argv):
             p.add_argument("--path")
             p.add_argument("--start", type=int)
             p.add_argument("--end", type=int)
+        if name == "gather":
+            p.add_argument("--for-command", dest="for_command")
+            p.add_argument("--page", action="append")
+            p.add_argument("--for", dest="readers", action="append")
+            p.add_argument("--why")
+            p.add_argument("--must", action="store_true", default=None)
+            p.add_argument("--fresh", action="store_true", default=None)
         if name == "updates":
             p.add_argument("--status")
         if name == "apply":
@@ -543,6 +586,10 @@ def parse(argv):
             raise BadFlags("--request is not one JSON object.")
     else:
         request = {k: v for k, v in vars(ns).items() if k not in ("command", "request") and v not in (None, [])}
+        if ns.command == "gather":  # one reader list and one reason for every page named
+            about = {"for": request.pop("readers", None), "why": request.pop("why", None), "must": request.pop("must", None)}
+            about = {k: v for k, v in about.items() if v is not None}
+            request["pages"] = [dict(page=page, **about) for page in request.pop("page", [])]
     return ns.command, request
 
 
@@ -560,7 +607,7 @@ def main(argv=None):
     answers = run(command, request)
     for a in answers:
         print(json.dumps(a))
-    return 0 if all(a["ok"] for a in answers) else 1
+    return 0 if all(a["ok"] and a.get("complete", True) for a in answers) else 1
 
 
 if __name__ == "__main__":

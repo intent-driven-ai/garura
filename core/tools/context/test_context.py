@@ -197,6 +197,120 @@ class NothingIsCopied(Tiers):
         self.assertNotIn("pulled", context.COMMANDS)
 
 
+class Gather(Tiers):
+    """gather copies the pages one run needs into its issue's folder, with where each came from."""
+
+    PAGE = "standards/rules/commits.md"
+
+    def gather(self, *pages, issue=12, fresh=None, work="build-work"):
+        request = {"for_command": work, "pages": [
+            p if isinstance(p, dict) else {"page": p, "for": ["commit-files"], "why": "a test", "must": True} for p in pages]}
+        if issue is not None:
+            request["issue"] = issue
+        if fresh is not None:
+            request["fresh"] = fresh
+        return self.ask("gather", request)
+
+    def copied(self, page, issue="12", work="build-work"):
+        with open(os.path.join(self.short, issue, "context", work, "pages", page), encoding="utf-8") as fh:
+            return fh.read()
+
+    def listed(self, issue="12", work="build-work"):
+        with open(os.path.join(self.short, issue, "context", work, "gather.json"), encoding="utf-8") as fh:
+            return json.load(fh)
+
+    def test_a_page_is_copied_whole_with_its_source(self):
+        a = self.gather(self.PAGE)
+        self.assertEqual((a["ok"], a["complete"], a["missing"]), (True, True, []))
+        self.assertEqual(self.copied(self.PAGE), "# Commits\nSubject under 72.\n")
+        entry = self.listed()["pages"][0]
+        self.assertEqual((entry["tier"], entry["path"], entry["version"]), ("phoenix", self.PAGE, a["pages"][0]["version"]))
+        self.assertTrue(entry["version"])
+        self.assertEqual(entry["fingerprint"], context.fingerprint(self.copied(self.PAGE)))
+        self.assertEqual((entry["for"], entry["why"], entry["must"]), (["commit-files"], "a test", True))
+
+    def test_the_first_tier_that_holds_the_page_wins(self):
+        self.gather(self.PAGE)
+        write(self.garura, "core/context/" + self.PAGE, "the project's own\n")
+        a = self.gather(self.PAGE)
+        self.assertEqual((a["pages"][0]["tier"], self.copied(self.PAGE)), ("project", "the project's own\n"))
+        write(self.short, "12/context/" + self.PAGE, "the issue's own\n")
+        a = self.gather(self.PAGE)
+        self.assertEqual((a["pages"][0]["tier"], self.copied(self.PAGE)), ("short-term", "the issue's own\n"))
+        self.assertEqual(self.gather(self.PAGE, issue=13)["pages"][0]["tier"], "project")
+
+    def test_a_page_no_tier_holds_is_named_and_the_others_are_copied(self):
+        a = self.gather(self.PAGE, "standards/rules/gone.md")
+        self.assertEqual((a["ok"], a["complete"]), (True, False))
+        self.assertEqual([m["page"] for m in a["missing"]], ["standards/rules/gone.md"])
+        self.assertEqual(self.listed()["missing"], a["missing"])
+        self.copied(self.PAGE)
+        may = {"page": "standards/rules/gone.md", "for": ["x"], "why": "only if it is there"}
+        self.assertTrue(self.gather(may, issue=14)["complete"])
+        write(self.garura, "core/context/standards/rules/gone.md", "back\n")
+        self.assertTrue(self.gather("standards/rules/gone.md")["complete"])
+        self.assertEqual(self.listed()["missing"], [])
+
+    def test_an_unchanged_page_keeps_its_copy_and_a_changed_source_gives_a_fresh_one(self):
+        self.gather(self.PAGE)
+        path = os.path.join(self.short, "12/context/build-work/pages", self.PAGE)
+        os.utime(path, (1000, 1000))
+        self.gather(self.PAGE)
+        self.assertEqual(os.path.getmtime(path), 1000)
+        write(self.phoenix, self.PAGE, "# Commits\nSubject under 50.\n")
+        self.commit("shorter")
+        before = self.listed()["pages"][0]["fingerprint"]
+        self.gather(self.PAGE)
+        self.assertIn("under 50", self.copied(self.PAGE))
+        self.assertNotEqual(self.listed()["pages"][0]["fingerprint"], before)
+        write(os.path.dirname(path), os.path.basename(path), "changed by hand\n")
+        self.gather(self.PAGE)
+        self.assertIn("under 50", self.copied(self.PAGE))
+
+    def test_a_second_call_adds_and_fresh_begins_again(self):
+        self.gather(self.PAGE)
+        more = {"page": self.PAGE, "for": ["author-lessons"], "why": "chosen"}
+        self.gather(more, {"page": "standards/templates/adr.md", "for": ["author-decision"], "why": "chosen"})
+        entries = {e["page"]: e for e in self.listed()["pages"]}
+        self.assertEqual((entries[self.PAGE]["for"], entries[self.PAGE]["must"], entries[self.PAGE]["why"]),
+                         (["commit-files", "author-lessons"], True, "a test"))
+        self.gather(self.PAGE, fresh=True)
+        self.assertEqual([e["page"] for e in self.listed()["pages"]], [self.PAGE])
+        self.assertFalse(os.path.exists(os.path.join(self.short, "12/context/build-work/pages/standards/templates")))
+
+    def test_a_run_with_no_issue_keeps_its_pages_under_unfiled(self):
+        a = self.gather(self.PAGE, issue=None, work="specify-product")
+        self.assertEqual(a["list"], "_unfiled/context/specify-product/gather.json")
+        self.copied(self.PAGE, "_unfiled", "specify-product")
+
+    def test_a_lookup_never_answers_from_a_copy(self):
+        self.gather(self.PAGE)
+        found = self.ask("find", {"issue": 12, "glob": "**/commits.md"})
+        self.assertEqual(found["answered_by"], "phoenix")
+        hits = self.ask("search", {"issue": 12, "pattern": "Subject under"})
+        self.assertEqual(hits["answered_by"], "phoenix")
+        read = self.ask("read", {"issue": 12, "tier": "short-term", "path": "12/context/build-work/pages/" + self.PAGE})
+        self.assertEqual(read["error"]["code"], "not_found")
+
+    def test_a_tier_out_of_reach_is_never_a_missing_page(self):
+        env = dict(self.env, CONTEXT_PHOENIX_ROOT=os.path.join(self.project, "none"))
+        request = {"issue": 12, "for_command": "build-work", "pages": [{"page": self.PAGE, "for": ["x"], "why": "y", "must": True}]}
+        a = self.ask("gather", request, env)
+        self.assertEqual(a["error"]["code"], "tier_missing")
+        self.assertFalse(os.path.exists(os.path.join(self.short, "12")))
+
+    def test_the_command_line_exits_1_when_a_must_page_is_missing(self):
+        def run(*flags):
+            with mock.patch.dict(os.environ, self.env), contextlib.redirect_stdout(io.StringIO()) as out:
+                return context.main(["gather", "--issue", "12", "--for-command", "build-work", "--for", "x", "--why", "y", *flags]), out
+        self.assertEqual(run("--page", self.PAGE, "--must")[0], 0)
+        code, out = run("--page", self.PAGE, "--page", "knowledge/none.md", "--must")
+        self.assertEqual(code, 1)
+        self.assertEqual([m["page"] for m in json.loads(out.getvalue())["missing"]], ["knowledge/none.md"])
+        self.assertEqual(run("--page", "knowledge/no-one.md")[0], 0)
+        self.assertEqual(run("--page", "../outside.md")[0], 1)
+
+
 class GaruraFolders(Tiers):
     """Project context is its folders, in order: core/context, then the product model (product).
     Nothing else in its root is project context."""

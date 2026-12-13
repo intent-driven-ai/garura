@@ -31,14 +31,16 @@ command yet.
 | Word | What it means |
 |------|---------------|
 | **Context** | What an agent decides from: Garura's engineering practice and standards, the project's own knowledge, and the issue's working notes. Called "memory" before ADR 076. |
-| **Context tool** | The one way an agent or skill finds and reads context, proposes a context update, and records what a decision rested on. Its guide is installed as `.claude/rules/garura-context.md`. Source: `core/tools/context/`. |
-| **Short-term context** | The current issue's own folder, `.garura/project/issues/<n>/`. A lookup reads only the issue being worked. Every context write goes here. |
+| **Context tool** | The one way context is found, gathered for a run, updated and cited. Only the context-gatherer agent and the commands' scripts call it. Its guide is installed as `.claude/rules/garura-context.md`. Source: `core/tools/context/`. |
+| **Practice pages** | The pages of context one run reads: the must pages of its command, which a script copies when the run starts, and the ones the gatherer adds. The copies are in `.garura/project/issues/<n>/context/<command>/pages/`, and `gather.json` beside them says where each came from and who it is for. |
+| **Context gatherer** | The agent `context-gatherer`. Each command that reads practice pages starts it once. It chooses, from the command's list, the pages this work needs, and has them copied. |
+| **Short-term context** | The current issue's own folder, `.garura/project/issues/<n>/`. It holds the practice pages gathered for its runs too. A lookup reads only the issue being worked. Every context write goes here. |
 | **Project context** | The project's own context, in `.garura/core/context/` and the product folder. A project starts with none. |
 | **Phoenix context** | The global context, one copy per machine, downloaded by the tool the first time a command needs it. |
 | **Lookup order** | Short-term, then project, then Phoenix context; the first tier that answers wins, and the answer names it. |
 | **Context update** | A drafted answer to something no tier answers. It waits in the issue's short-term context until a person approves it. Moving it up a tier is a promotion a person makes on purpose. |
 | **Shelf** | A folder of knowledge files on one subject, such as `knowledge/review/`. |
-| **Practice file** | A knowledge or standards file adapted from Addy Osmani's agent-skills under the MIT licence; it starts with its `Adapted from ...` line (ADR 077). |
+| **Practice file** | A knowledge or standards file that holds engineering practice in Garura's own words, with no frontmatter. At least one command, skill or agent must ask for it (ADR 077). |
 
 ## The product model
 
@@ -102,5 +104,5 @@ product must do and for whom, never how to build it.
 |------|---------------|
 | **Status** | Where a run of a command stands, in `.garura/project/issues/<n>/status/<command>.json`. Local and never committed; a new run resumes from it. |
 | **Run record** | One file per run, `.garura/project/issues/<n>/runs/<command>-<time>.md`, committed: what the run read, what it did, what it decided and what it left open. |
-| **Decision trace** | What a decision rested on: a source line, an assumption tag, or context cited through the context tool. |
+| **Decision trace** | What a decision rested on: a source line, an assumption tag, or a line of a practice page, which the run check records with the tool's `cite`. |
 | **`_unfiled`** | The issue folder a run uses before `shape-work` has filed the issue. |

@@ -36,7 +36,7 @@ the behaviour may already exist. Find out which before going on.
 Where the command keeps the tests from the builder (`builder-isolation.md`), the test writer does
 red, and the builder does green and tidy against the failing tests it can run but not read.
 
-## Prove-It, for a bug
+## Show the bug first, for a bug
 
 Do not start by fixing it.
 
@@ -49,10 +49,10 @@ Do not start by fixing it.
 For a hard bug, a separate agent that has not seen the fix writes the reproduction test
 (`fix-work`). `knowledge/review/debugging.md` covers finding the cause.
 
-## Prove it the other way, for a test that was missing
+## Show the test can fail, for a test that was missing
 
 Code that is right today can have no test that guards it, and a review then asks for one. No test can fail
-on that code, so its first green proves nothing by itself. Prove it the other way round:
+on that code, so its first green proves nothing by itself. Show it can fail the other way round:
 
 1. Write the test. Run it on the code as it is and see it pass. When it fails, the code is wrong: it is a
    bug, and the part above applies.

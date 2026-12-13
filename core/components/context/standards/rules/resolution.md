@@ -16,19 +16,21 @@ A lookup goes through the context tiers in a fixed order and stops at the first 
    model.
 3. **Phoenix context** — the global context, one copy on each machine, downloaded on first use.
 
-Agents and skills reach the tiers only through the context tool
-(`.garura/core/tools/context/context.py`). They never read a context file by its path. A command
-reads the files of its own run directly.
+One agent of a run, the `context-gatherer`, and the commands' scripts reach the tiers, through the context
+tool. They copy the pages the run needs into its own folder, and every other agent and skill reads those
+copies and nothing else of the context. `gather.json` beside them says which tier each came from. A
+command reads the files of its own run directly.
 
 ## What a decision records
 
 A decision keeps its trace: the question, the answer, and each step taken to reach it. Each step
-says what was looked for, what was found, and the lines that said so — the tier, the file, the
-line range and the fingerprint of that text, all taken from the tool's `read` answer.
+says what was looked for, what was found, and the lines that said so — the tier, the file, the line range and the fingerprint of that text. The part that decides names the question, the answer, the
+page and the lines (`rests-on/<its name>.json` in the run's folder); the run check adds the tier and the
+fingerprint, and records it.
 
 Three kinds of backing are allowed, and each is marked:
 
-- **A source line**, cited through the tool's `cite`. This is the normal case.
+- **A source line**, of a page gathered for the run. This is the normal case.
 - **A person's answer**, from the issue's questions file (`user-questions.md`), cited by its
   question ID.
 - **An assumption**, tagged as one and shown to the person. An assumption is never stated as a

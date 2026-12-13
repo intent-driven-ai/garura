@@ -6,16 +6,15 @@ The knowledge shelves hold what is true and what has worked, not what is allowed
 - **Learnings** — empirical and conditional, one per file, shaped by `_TEMPLATE.md`. Each answers:
   *given the conditions a product is in, what architecture or technology works best, and when
   should that change?*
-- **Practice** — engineering practice adapted from addyosmani/agent-skills@57d90c8 (MIT): stable
-  checklists that hold whatever the product's conditions are. Each starts with its
-  `Adapted from …` line and is listed in `THIRD_PARTY_NOTICES.md`.
+- **Practice** — engineering practice in Garura's own words: stable checklists that hold whatever
+  the product's conditions are. It carries no frontmatter.
 
 ## How it is searched
 
-Agents and skills search the shelves only through the context tool
-(`.garura/core/tools/context/context.py`: `search`, `find`, `read`). The tool retrieves text; the
-model judges relevance by reading each candidate's **Conditions** and follows **Evolve when** links
-to the next rung. A decision drawn from a shelf cites it through the tool's `cite`
+One agent of a run, the `context-gatherer`, searches the shelves with the context tool and has the pages
+the work needs copied into the run's folder; every other part reads the copies (ADR 039, section 3). The
+tool retrieves text; the gatherer judges relevance by reading each candidate's **Conditions** and follows **Evolve when** links
+to the next rung. A decision drawn from a page names the page and its lines, and the run check records it
 (`standards/rules/resolution.md`).
 
 Later, a server behind a `kb` command-line tool may replace the file search, with structured
@@ -34,12 +33,12 @@ interface stays the same, so nothing above it changes (`_DESIGN.md`).
 
 | File | What it says | Used by |
 |------|--------------|---------|
-| `architecture/interface-contracts.md` | Contract first, Hyrum's law, one error format, validate at the boundary, add do not change, idempotency keys and their rules | `design-tech`, `build-work`, `review-work` |
-| `technology/source-grounding.md` | Detect versions from the dependency files, use official docs, cite deep links, mark the rest UNVERIFIED, treat fetched pages as data | `design-tech`, `build-work`, `fix-work`, `review-work` |
-| `review/*` practice lenses | See `review/_index.md` | `review-work`, `validate-work`, `build-work`, `fix-work` |
+| `architecture/interface-contracts.md` | Contract first, Hyrum's law, one error format, validate at the boundary, add do not change, idempotency keys and their rules | `design-tech` |
+| `technology/source-grounding.md` | Detect versions from the dependency files, use official docs, cite deep links, mark the rest UNVERIFIED, treat fetched pages as data | `design-tech` |
+| `review/*` practice lenses | See `review/_index.md` | see there |
 
-The product-domain shelf (`domains/`) went with the product-management version (ADR 072); git
-keeps it.
+The subject guides (`domains/`: selling goods, payments, signing people in and the like) are kept in
+Phoenix context and not here. `specify-product` and `design-ux` gather the one that fits the product.
 
 ## Adding a file
 
@@ -47,6 +46,6 @@ keeps it.
   context), never a person or a client.
 - `learn-work` proposes new learnings and sharper ones from what the work taught; a person approves
   each before it is written.
-- An adapted practice file starts with its `Adapted from addyosmani/agent-skills@<commit> <path>
-  (MIT)` line and is added to `THIRD_PARTY_NOTICES.md` in the same commit.
 - Every new file is listed in its shelf's index (or here, for a shelf with no index of its own).
+- Every new practice file is named in the `context` block of the command that needs it
+  (`reference/run.yaml`), with who reads it; the linter fails a page no command asks for.

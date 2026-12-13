@@ -20,6 +20,9 @@ page of at most 600 words. Each command also works at a depth, `light`, `standar
 `deep`, set by `depth:` in the config or `--depth` after the command; what each level changes is in
 the [usage guide](../usage/README.md#how-deep-to-work), and below is what `standard` does.
 
+A command reads practice only as the pages gathered for its run: `start` copies the ones it must have, and
+the `context-gatherer` agent adds the ones the work needs ([context](context.md#how-a-run-gets-its-pages)).
+
 These files are shared by the commands, in `commands/_shared/`, each with its tests:
 
 - `check_command.py`: the intent check;
@@ -31,6 +34,7 @@ These files are shared by the commands, in `commands/_shared/`, each with its te
 - `stop_page.py`: the one page of a stop; `word_limits.py`: how long each thing a person reads may be;
 - `agent_brief.py` with `agent_limits.yaml`, `run_check.py` and `session_reads.py`: what each agent is
   given, and the proof that a run did every step;
+- `gather.py`: the practice pages of a run, from the list in the command's `run.yaml`;
 - `floor_guard.py`: the five weakening moves.
 
 The rule for asking a person, with the shape of the page, is `skills/_shared/asking-a-person.md`.
@@ -43,8 +47,8 @@ Turns what a person gives (a brief, a document, plain words or a change of mind)
 model a product owner trusts and a builder can start from.
 
 - **Reads:** the person's input; `product/` when it exists; the questions already answered for the
-  issue; the rules on the feature page, on asking a person and on decision traces, through the
-  context tool.
+  issue; the pages on the feature page, on asking a person and on decision traces, and the guide of the
+  product's subject when there is one.
 - **Writes:** `product/` — the sources byte for byte, the README, one page per business intent,
   domain, capability (with its Actions table) and feature (with its Intent, Context and
   Expectation), `DATA.md`, `ASSUMPTIONS.md`, `QUESTIONS.md` and `_index.yaml`.
@@ -63,7 +67,7 @@ Designs the screens and flows every live feature needs, so a builder knows how e
 behaves.
 
 - **Reads:** `product/` (never changes it); the repository's own styles, tokens and components;
-  the UX shelves through the context tool.
+  the UX pages.
 - **Writes:** `design/ux/flows/<flow>.md` (each screen with its empty, loading, error and success
   states, every refusal named by its row of the Actions table, and the WCAG 2.2 AA floor),
   `design/ux/DESIGN-SYSTEM.md`, `design/ux/QUESTIONS.md`; or only `design/ux/NO-SURFACE.md` when
@@ -78,11 +82,12 @@ behaves.
 Decides how the product will be built so a coding agent can start without asking.
 
 - **Reads:** `product/` (never changes it), `design/ux/` when it exists, the repository's
-  dependency files, code, `CONSTRAINTS.md` and ADR folder; interface contracts, source grounding,
-  the quality floor and the ADR template through the context tool.
+  dependency files, code, `CONSTRAINTS.md` and ADR folder; the pages on interface contracts, source grounding,
+  observability and the quality floor, the ADR template, and the pages that fit the stack.
 - **Writes:** `design/DESIGN.md` (the stack with a source or UNVERIFIED for each choice, the
   structure, storage for every thing in `DATA.md`, one interface per action, one error code per
-  refusal, how a retry is recognised, the tests and the risks); `CONSTRAINTS.md`; one proposed ADR
+  refusal, how a retry is recognised, the tests, what someone running it will ask and what answers it, and
+  the risks); `CONSTRAINTS.md`; one proposed ADR
   per hard-to-undo choice in the project's ADR folder.
 - **Skills:** `author-tech-design`, `author-quality-floor`, `author-decision`.
 - **Agents:** `fresh-eyes-reviewer`, one round.
@@ -96,7 +101,7 @@ Turns the model and the design into one issue, one branch and a plan of small ta
 hidden eval apart from the builders.
 
 - **Reads:** `product/`, `design/`, `CONSTRAINTS.md`, the repository and the tracker's open issues;
-  task sizing and the eval format through the context tool.
+  the pages on task sizing and the eval format.
 - **Writes:** the issue (found or created with a short body), the branch `feature/<n>-<slug>`,
   `tasks/plan.md` and `tasks/todo.md` (every live criterion and "Must never" line covered, riskiest
   first, a checkpoint every two or three tasks), and the hidden eval in
@@ -159,8 +164,8 @@ Puts the finished work up as one pull request and gives it a verdict from review
 write it. It never merges.
 
 - **Reads:** `tasks/`, the branch's diff against its base, the feature pages the tasks cover,
-  `design/DESIGN.md`, `CONSTRAINTS.md`; the self-review rules and the PR severity taxonomy through
-  the context tool. Never the hidden eval.
+  `design/DESIGN.md`, `CONSTRAINTS.md`; the self-review rules, the PR severity taxonomy, and the
+  review pages for each reviewer. Never the hidden eval.
 - **Writes:** the pushed branch, one pull request (body built from `tasks/plan.md`, with
   `Closes #<n>`), one verdict comment for each commit, the run record; with `--accept`, one comment for
   the acceptance and the issue's `runs/accepted.md`.
@@ -205,7 +210,7 @@ Tells the team, from checks the builder never saw, whether the work does what it
 meets the project's numbers for speed, accessibility and security. It changes no code.
 
 - **Reads:** the hidden eval and its step library, `CONSTRAINTS.md`, `design/`, `product/`, the
-  code, a running address when the person gives one; the review shelves through the context tool.
+  code, a running address when the person gives one; the review pages.
 - **Writes:** one verdict comment (each lens and overall: pass, fail, incomplete or skipped, with
   reasons) on the pull request or the issue; the run record.
 - **Lenses:** functional (the hidden eval, run by script on a fresh copy of the project, no agent,
@@ -222,13 +227,12 @@ meets the project's numbers for speed, accessibility and security. It changes no
 Turns what merged work taught into rules for next time, and records the product owner's sign-off.
 
 - **Reads:** the merged commits and their tasks, the review and QA verdicts, the run records and
-  status files, `CONSTRAINTS.md`, the docs, `CHANGELOG.md`, and the project's context through the
-  context tool. Works on one issue or a range of merged pull requests (`--prs`).
+  status files, `CONSTRAINTS.md`, the docs, `CHANGELOG.md`, and what the context already says on the evidence. Works on one issue or a range of merged pull requests (`--prs`).
 - **Writes:** waiting context updates in the issue's short-term context (never a context file),
   proposed ADRs, new `CHANGELOG.md` entries (never a changed line), one UAT comment on the issue
   when `--uat` carries an explicit yes, and the run record.
 - **Skills:** `author-lessons`, `author-decision`, `commit-files`.
-- **Agents:** none.
+- **Agents:** none but the `context-gatherer`, after the evidence is collected.
 - **Scripts:** `collect_lessons_input.py`, `lessons.py` (`check`, `gate`, `propose`, `record`),
   `changelog.py`, `record_uat.py`.
 - **Stop:** `human.learn-work`, on by default. A sign-off always needs the person's own words.

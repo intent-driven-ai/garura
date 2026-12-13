@@ -1,26 +1,21 @@
 ---
 name: learn-work
-description: After work merges, for one issue or a range of merged pull requests, write down what it taught and record the person's acceptance. A script collects what happened - the merged commits and their tasks, review-work's and validate-work's verdicts, fix-work runs, the "Noticed but not touching" and "Left open" lists, the "To set up" items, docs that drifted from the code. Each lesson is drafted as a rule ("when X, do Y, because Z") that cites that evidence, and sorted into the project's context (proposed through the context tool for a person to approve, never written directly), an ADR (drafted through author-decision, proposed) or CHANGELOG.md (appended in Keep a Changelog style, never rewritten). Nothing goes to Garura's own or the global context; promotion is a person's act. With --uat and the person's words, records the UAT sign-off on the issue (who, when, what was checked, the QA verdict it rests on) only on an explicit yes. Asks once. Steps 7 and 10 of doneness. Use when someone types /learn-work, asks "what did we learn", "update the changelog" or "UAT is signed off".
+description: After work merges, for one issue or a range of merged pull requests, write down what it taught and record the person's acceptance. A script collects what happened - the merged commits and their tasks, review-work's and validate-work's verdicts, fix-work runs, the "Seen, left alone" and "Left open" lists, the "To set up" items, docs that drifted from the code. Each lesson is drafted as a rule ("when X, do Y, because Z") that cites that evidence, and sorted into the project's context (proposed as a context update for a person to approve, never written directly), an ADR (drafted through author-decision, proposed) or CHANGELOG.md (appended in Keep a Changelog style, never rewritten). Nothing goes to Garura's own or the global context; promotion is a person's act. With --uat and the person's words, records the UAT sign-off on the issue (who, when, what was checked, the QA verdict it rests on) only on an explicit yes. Asks once. Steps 7 and 10 of doneness. Use when someone types /learn-work, asks "what did we learn", "update the changelog" or "UAT is signed off".
 user-invocable: true
 argument-hint: "[--depth light|standard|deep] [#issue | --prs 17,18-20] [--uat \"<your sign-off and what you checked>\"]"
 ---
-Adapted from addyosmani/agent-skills@57d90c8 skills/documentation-and-adrs/SKILL.md, skills/shipping-and-launch/SKILL.md (MIT)
-
 # /learn-work
 
-Merged work leaves traces: findings, fixes, things set aside, choices made. This command turns
-them into rules the next run follows, a changelog a user can read, and decision records, and it
-records the person's sign-off. What it must do and never do is in `reference/ice.md`; how lessons
-are drafted is in the `author-lessons` skill. `<C>` is this command's folder
-(`.claude/skills/learn-work/`), `<S>` is `.claude/skills/_shared/`, `<I>` the issue's folder
-(`.garura/project/issues/<n>/`; for a range, the first issue's) and `<W>` its working folder,
-`<I>/context/learn-work/`.
+Merged work leaves traces: findings, fixes, things set aside, choices made. This command turns them into rules the next
+run follows, a changelog a user can read, and decision records, and it records the person's sign-off. What it must do
+and never do is in `reference/ice.md`; how lessons are drafted is in the `author-lessons` skill. `<C>` is this command's
+folder (`.claude/skills/learn-work/`), `<S>` is `.claude/skills/_shared/`, `<I>` the issue's folder
+(`.garura/project/issues/<n>/`; for a range, the first issue's) and `<W>` its working folder, `<I>/context/learn-work/`.
 
 ## Step 1: Start (S9)
 
-1. **Scope.** The `#n` typed, else `--prs` (a list or range of pull request numbers), else the
-   number in the branch name (`feature/<n>-...`). On the default branch with none of these, ask
-   for the issue or the pull requests and stop.
+1. **Scope.** The `#n` typed, else `--prs` (a list or range of pull request numbers), else the number in the branch name
+   (`feature/<n>-...`). On the default branch with none of these, ask for the issue or the pull requests and stop.
 2. **Status.** Read `<I>/status/learn-work.json`; when it names a step not done, say where the last
    run stopped and resume there. After each step: `python3 <C>/scripts/lessons.py status --issue-dir <I> --step <step>`.
 3. **Settings.** `human.learn-work` in `.garura/core/config.yaml` (`on` when absent). Then start the run:
@@ -33,20 +28,23 @@ are drafted is in the `author-lessons` skill. `<C>` is this command's folder
 python3 <C>/scripts/collect_lessons_input.py (--issue <n> [--pr <p>] | --prs <list>) --out <W>/lessons-input.json
 ```
 
-`owed` in it lists each review finding a person accepted instead of fixing (S14). It finds the issue's
-merged pull requests through the shared tracker client (falling back to the
-status files and run records when the tracker cannot answer), and reads the merged commits, the
-tasks in the merge (`tasks/todo.md`, through the shared reader `_shared/tasks.py`), the verdict
-comments on each pull request and on the issue, the issue's run records, `CONSTRAINTS.md` and the
-docs, and numbers every fact as evidence (S1).
-A doc that names a changed file and was not changed after it is evidence too, marked stale or
-"can't tell" by commit order, never called current when the order cannot be read (S10). Show
-each `problems` line to the person (a pull request not merged, a merge commit not pulled).
+`owed` in it lists each review finding a person accepted instead of fixing (S14). It finds the issue's merged pull
+requests through the shared tracker client (falling back to the status files and run records when the tracker cannot
+answer), and reads the merged commits, the tasks in the merge (`tasks/todo.md`, through the shared reader
+`_shared/tasks.py`), the verdict comments on each pull request and on the issue, the issue's run records,
+`CONSTRAINTS.md` and the docs, and numbers every fact as evidence (S1). A doc that names a changed file and was not
+changed after it is evidence too, marked stale or "can't tell" by commit order, never called current when the order
+cannot be read (S10). Show each `problems` line to the person (a pull request not merged, a merge commit not pulled).
 `empty: true`: tell the person its `plain` sentence, record the run (Step 7) and stop (S11).
+
+**The practice pages (S15).** `start` copied the pages this run must have to `<W>/pages/`; when it is not `ok`, tell
+the person its `plain` line and stop. Run `python3 <S>/gather.py brief --command learn-work --issue-dir <I>`, start
+the `context-gatherer` agent with the `prompt` line it prints and no other word, and wait for it: it adds the pages
+this work needs. Give `<W>/pages/` to each skill as `pages`, and read no other context.
 
 ## Step 3: Draft the lessons (S2, S6)
 
-Use the `author-lessons` skill with the issue, `input: <W>/lessons-input.json` and
+Use the `author-lessons` skill with the issue, `pages`, `input: <W>/lessons-input.json` and
 `out: <W>/lessons.json`. Then check it:
 
 ```
@@ -69,23 +67,21 @@ python3 <C>/scripts/record_uat.py --issue <n> --issue-dir <I> --words "<their wo
 - `ok`: keep the comment it shows for Step 5. It lists what is still owed (S14).
 - `not-a-yes` ("sounds good", "whatever you think", a hedge or a "not"): never record it. It
   becomes a question in Step 5: "Do you sign off the work? Say 'signed off' and what you checked."
-- `nothing-checked`: ask what they tried. `verdict`: the QA verdict is not a pass (or there is
-  none); ask whether they sign off despite it, naming the verdict, and say `/validate-work` or
-  `/fix-work` comes first otherwise.
+- `nothing-checked`: ask what they tried. `verdict`: the QA verdict is not a pass (or there is none); ask whether they
+  sign off despite it, naming the verdict, and say `/validate-work` or `/fix-work` comes first otherwise.
 
 ## Step 5: Ask once (S8)
 
 Write every open question (the skill's, and the sign-off's) to
-`<I>/context/grounding-questions.md` first, by `user-questions.md`.
+`<I>/context/grounding-questions.md` first, by `<W>/pages/standards/rules/user-questions.md`.
 
 - **`human.learn-work: on`:** write the page by `_shared/asking-a-person.md` ("The page at a stop") to
-  `<W>/stop-draft.md`: what was learned and what their yes writes where; the lessons grouped by
-  place, each as its rule; the changelog lines as they will appear; each ADR's decision; the UAT
-  comment; what was left out; what is still owed, each finding with who accepted it and why, so they sign
-  off knowing it (S14); then every question at once, each with its proposed answer and what
-  it rests on; and a link to the lessons with their evidence. Run `python3 <S>/stop_page.py --command
-  learn-work --issue-dir <I> --draft <W>/stop-draft.md`, show `<W>/stop.md` exactly as it is and wait
-  (S13). Fold each correction in through the skill's fix mode, check again and show a new page. Then:
+  `<W>/stop-draft.md`: what was learned and what their yes writes where; the lessons grouped by place, each as its rule;
+  the changelog lines as they will appear; each ADR's decision; the UAT comment; what was left out; what is still owed,
+  each finding with who accepted it and why, so they sign off knowing it (S14); then every question at once, each with
+  its proposed answer and what it rests on; and a link to the lessons with their evidence. Run `python3 <S>/stop_page.py
+  --command learn-work --issue-dir <I> --draft <W>/stop-draft.md`, show `<W>/stop.md` exactly as it is and wait (S13).
+  Fold each correction in through the skill's fix mode, check again and show a new page. Then:
   `python3 <C>/scripts/lessons.py gate --stop on --reply "<their words>"`. Only `ok` goes on;
   "sounds good" or "whatever you think" is not a yes (S8).
 - **`off`:** `python3 <C>/scripts/lessons.py gate --stop off`, and go on; the run record says the
@@ -105,8 +101,8 @@ Record it: `python3 <S>/run_check.py stop --command learn-work --issue-dir <I> -
    context: the person approves each update, and promoting it is their act, later.
 2. **Changelog (S5).**
    `python3 <C>/scripts/changelog.py add --file CHANGELOG.md --entries <W>/lessons.json > <W>/changelog.json`
-   then `python3 <C>/scripts/changelog.py verify --file CHANGELOG.md > <W>/changelog-check.json`. Exit 1 on either: stop and
-   name the line; never edit the changelog by hand to make it pass.
+   then `python3 <C>/scripts/changelog.py verify --file CHANGELOG.md > <W>/changelog-check.json`. Exit 1 on either:
+   stop and name the line; never edit the changelog by hand to make it pass.
 3. **ADRs (S6).** For each ADR lesson, use the `author-decision` skill with the issue and the
    lesson's brief (`decision`, `reasons`, `alternatives`, `affects`). It writes the record as
    proposed. Save the list of files to `<W>/adrs.json`. Never run `adr.py accept`; accepting is the person's act.

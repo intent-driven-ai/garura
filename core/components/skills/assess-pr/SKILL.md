@@ -1,6 +1,6 @@
 ---
 name: assess-pr
-description: Run the author's self-review of a change before it goes up for review - check the branch's diff against the scope and quality checks of the self-review rules (standards/rules/self-review.md, read through the context tool, so a project's own copy wins) and the commit rules, and write a short checklist that travels in the pull request's body. Each item is ticked, crossed or marked for a person, with the evidence that decided it. It informs; it is never the verdict, which comes from review-work's reviewers. Read-only. Used by review-work.
+description: Run the author's self-review of a change before it goes up for review - check the branch's diff against the scope and quality checks of the self-review rules (a project's own copy wins over Garura's) and the commit rules, and write a short checklist that travels in the pull request's body. Each item is ticked, crossed or marked for a person, with the evidence that decided it. It informs; it is never the verdict, which comes from review-work's reviewers. Read-only. Used by review-work.
 user-invocable: false
 model: sonnet
 allowed-tools: Read, Write, Bash, Grep, Glob
@@ -17,26 +17,19 @@ reviewers who did not write the change, and they never see your checklist.
 
 | Field | Required | Meaning |
 |-------|----------|---------|
-| `issue` | yes | The issue number, for the context tool |
+| `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
 | `merge_base` | yes | The commit the branch left its base at (review-work's precheck gives it) |
 | `todo` | yes | `tasks/todo.md`, the tasks this change claims to finish |
 | `out` | yes | Where to write the checklist (review-work gives `<W>/self-review.md`) |
 
 ## Process
 
-### 1. Read the rules through the context tool
+### 1. Read the rules
 
-Read these through the context tool, never by their paths (the guide is
-`.claude/rules/garura-context.md`). The tool answers from the most specific tier, so a
-project's own self-review rules win over Garura's:
-
-```
-python3 .garura/core/tools/context/context.py read --issue <issue> --path standards/rules/self-review.md
-python3 .garura/core/tools/context/context.py read --issue <issue> --path standards/rules/commits.md
-```
-
-When an answer reads `"ok": false`, stop and return its message. Keep each answer's tier, path
-and fingerprint: the checklist names which rules it used.
+Read this run's copies: `<pages>/standards/rules/self-review.md` and `<pages>/standards/rules/commits.md`.
+They came from the most specific place that has them, so a project's own self-review rules win over
+Garura's. When one is not there, stop and name it. `gather.json`, beside the folder, gives each page's
+tier: the checklist names which rules it used.
 
 ### 2. Read the change
 
@@ -71,7 +64,7 @@ Mechanical checks are run, not judged:
 ### 4. Write the checklist
 
 ```markdown
-Rules: standards/rules/self-review.md (<tier>), standards/rules/commits.md (<tier>)
+Rules: self-review (<tier>), commits (<tier>)
 
 ### Scope
 - [x] Matches the issue: every file maps to a task (tasks 1-3)
@@ -91,7 +84,7 @@ Write the checklist to `out` and return:
 self_review: <out>
 failed: <count of [ ] lines>
 for_a_person: <count of [?] lines>
-rules: [{path: standards/rules/self-review.md, tier: <tier>, fingerprint: <fp>}, ...]
+rules: [{page: self-review, tier: <tier>}, {page: commits, tier: <tier>}]
 ```
 
 ## Boundaries

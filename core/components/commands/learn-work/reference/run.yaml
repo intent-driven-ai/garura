@@ -2,10 +2,43 @@
 # explained there) and closes the run as done only when all of it holds. A run that found nothing
 # to learn from needs only its input and its record.
 command: learn-work
+jobs: {gather: context-gatherer}
+context:
+  work: ["<W>/lessons-input.json"]
+  must:
+    - {page: knowledge/_TEMPLATE.md, for: [author-lessons], why: the shape of an entry of the context}
+    - {page: standards/templates/adr.md, for: [author-decision], why: the one shape of a decision record}
+    - {page: standards/rules/user-questions.md, for: [learn-work], why: "how a question is kept, and what counts as a yes"}
+    - {page: standards/rules/commits.md, for: [commit-files], why: the form of a commit message}
+    - {page: standards/templates/commit-message.md, for: [commit-files], why: the shape of a commit message}
+  may:
+    - shelf: knowledge/technology/
+      at_most: 2
+      for: [author-lessons]
+      when: a page that already says something about the technology an item of the evidence is about
+    - shelf: knowledge/architecture/
+      at_most: 1
+      for: [author-lessons]
+      when: a page that already says something about a structural choice in the evidence
+    - shelf: knowledge/review/
+      at_most: 2
+      for: [author-lessons]
+      when: a page that already says something about a review finding that came up more than once
+    - shelf: standards/rules/
+      at_most: 2
+      for: [author-lessons]
+      when: a rule that already covers what the evidence shows going wrong
 steps:
   - id: collect
     says: what happened is collected by script
     outputs: ["<W>/lessons-input.json"]
+  - id: pages
+    says: the gatherer chose the practice pages this work needs
+    unless: {path: "<W>/lessons-input.json", key: empty, is: true}
+    agent: context-gatherer
+    job: gather
+    outputs: ["<W>/gather.json"]
+    order: free
   - id: lessons
     says: the lessons are drafted
     unless: {path: "<W>/lessons-input.json", key: empty, is: true}

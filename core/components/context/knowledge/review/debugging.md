@@ -21,7 +21,7 @@ When something unexpected happens:
 Never push past a failing test or a broken build to the next task. Errors stack: an unfixed
 defect makes every later step wrong.
 
-## Prove it first
+## Show the bug first
 
 For a reported bug, do not start with the fix. Start with a test that shows the bug:
 
@@ -69,7 +69,7 @@ fix minimal and make no other change while debugging: unrelated edits hide what 
 
 ### 5. Guard against recurrence
 
-Keep the failing test from "Prove it first" as the regression test. It fails without the fix and
+Keep the failing test from "Show the bug first" as the regression test. It fails without the fix and
 passes with it.
 
 ### 6. Check end to end

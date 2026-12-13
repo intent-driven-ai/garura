@@ -44,11 +44,10 @@ behaviour, so they get the deepest treatment.
   - A change to what a command guarantees is made in its `ice.md` and its `SKILL.md` in the same
     commit.
   - Mechanical work is a script with a test; judgment is a model.
-  - Agents and skills read context only through the context tool.
+  - Skills and agents read the practice pages gathered for the run; only `context-gatherer` and the
+    commands' scripts call the context tool.
   - Sizes hold: a command at most 150 lines, its `ice.md` at most 60, a skill at most 250, an
     agent at most 120.
-  - Adapted practice starts with its `Adapted from …` line and is listed in
-    `THIRD_PARTY_NOTICES.md`.
 
 ## Rationale
 A harness PR can agree with itself and still be wrong against the framework's design. The only way

@@ -22,7 +22,7 @@ The command hands you:
 | `product` | the product model folder, usually `product/` |
 | `ux` | the folder to write, `design/ux/` |
 | `repo` | the repository's root, to find what it already has |
-| `issue` | the issue number, for the context tool |
+| `pages` | the folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
 | `depth` | `depth.json` of the run: design flows only for the features its `parts` do not call `light` |
 | `fixes` | in `fix` mode only: the check's errors, the reviewer's findings, or the person's correction, each as given |
 
@@ -35,12 +35,15 @@ Read `product/README.md` (who uses it and how they get in, the rules for the who
 every live feature page. Live means a stage other than `superseded` or `dropped`; skip the
 rest. Note each refusal under "When it is refused" with its row of the Actions table.
 
-Read the UX context through the context tool, as its guide says (`tools/context/GUIDE.md`,
-installed at `.garura/core/tools/context/GUIDE.md`): `technology/ux-accessibility-floor.md`,
-`technology/ux-state-and-feedback.md`, `technology/ux-forms-and-validation.md`,
-`technology/ux-navigation-by-shape.md`, `technology/ux-responsive-default-adaptive-on-evidence.md`,
-`technology/ux-design-system-tokens.md` and `review/accessibility.md`. When a design decision
-rests on one of them, record it with the tool's `cite`.
+In `write` mode, read the seven UX pages gathered for this run, in `<pages>/knowledge/technology/`:
+`ux-accessibility-floor.md`, `ux-state-and-feedback.md`, `ux-forms-and-validation.md`,
+`ux-navigation-by-shape.md`, `ux-responsive-default-adaptive-on-evidence.md` and
+`ux-design-system-tokens.md`; and `<pages>/knowledge/review/accessibility.md`. A guide under
+`<pages>/knowledge/domains/`, when one was gathered, says how people expect screens of this subject to
+work. Read no context anywhere else. When one is not there, stop and name it; never go on from memory.
+When a decision rests on a line of one of them, add it to `<W>/rests-on/author-ux-design.json`, a JSON list of
+`{"question": "<what was decided>", "answer": "<the decision>", "page": "<the page's path below pages/>", "lines": "12-14"}`.
+The run check records them.
 
 ### 2. Surface mode: is there a screen at all?
 
@@ -180,7 +183,7 @@ Only what the product model does not settle and what would change a screen. Each
 ```markdown
 ## Q<n>: <one question, in plain words>
 - Proposed answer: <your answer>
-- Rests on: <the product line, the repository file or the context shelf behind it>
+- Rests on: <the product line, the repository file or the practice page behind it>
 - Why it matters: <what changes on screen if the answer is different>
 - Example: <how it would look in two or three different products>
 ```
@@ -206,7 +209,7 @@ its run record:
 - what the design follows in the repository, or that it found nothing;
 - each message marked `(proposed)`;
 - the questions, by number;
-- each decision and what it rests on (product lines, repository files, context citations);
+- each decision and what it rests on (product lines, repository files, practice pages);
 - in `fix` mode, each item of `fixes` and what became of it.
 
 Never ask the person anything: the command asks. Never edit the command's check script.

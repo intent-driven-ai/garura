@@ -244,6 +244,32 @@ def check_read(request, response):
     return problems
 
 
+def check_gather(request, response):
+    """gather accounts for every page asked for, and copies only into its own run's folder
+    (answer rule gather_names_every_page)."""
+    problems = []
+    issue = request.get("issue")
+    folder = f"{'_unfiled' if issue is None else issue}/context/{request.get('for_command')}"
+    asked = {p["page"]: p for p in request.get("pages", [])}
+    got = {p["page"]: p for p in response.get("pages", [])}
+    gone = {p["page"]: p for p in response.get("missing", [])}
+    if set(got) | set(gone) != set(asked) or set(got) & set(gone):
+        problems.append("gather must name each page asked for once: copied, or missing")
+    for page, entry in got.items():
+        if entry.get("copy") != f"{folder}/pages/{page}":
+            problems.append(f"the copy of {page} is at {entry.get('copy')!r}, not in {folder}/pages/")
+        if entry.get("tier") == "short-term" and not in_issue(entry.get("path"), issue):
+            problems.append(f"{page} came from short-term path {entry.get('path')!r}, outside issue {issue}")
+    if response.get("list") != f"{folder}/gather.json":
+        problems.append(f"gather's list is at {response.get('list')!r}, not {folder}/gather.json")
+    if response.get("complete") != (not any(m.get("must") for m in gone.values())):
+        problems.append("complete must be false exactly when a page asked for with must is missing")
+    for page, ask in asked.items():
+        if ask.get("must") and not (got.get(page) or gone.get(page) or {}).get("must"):
+            problems.append(f"{page} was asked for with must, and the answer does not say so")
+    return problems
+
+
 def check_meaning(sample, contract):
     """The contract's answer_rules, which a shape alone cannot express."""
     request, response = sample.get("request", {}), sample.get("response", {})
@@ -287,6 +313,8 @@ def check_meaning(sample, contract):
         problems += check_read(request, response)
     if response.get("command") == "citations":
         problems += check_citations(request, response)
+    if response.get("command") == "gather":
+        problems += check_gather(request, response)
     return problems
 
 

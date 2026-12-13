@@ -2,7 +2,30 @@
 # explained there) and closes the run as done only when all of it holds. A run with --accept reviews
 # nothing: it records what the person accepted, and then the run record.
 command: review-work
-jobs: {review: [code-reviewer, security-auditor, coverage-reviewer]}
+jobs: {gather: context-gatherer, review: [code-reviewer, security-auditor, coverage-reviewer]}
+context:
+  work: ["<W>/inputs/touched.txt", "<W>/inputs/change.diff"]
+  must:
+    - {page: standards/rules/self-review.md, for: [assess-pr], why: what an author checks before asking for a review}
+    - {page: standards/rules/commits.md, for: [commit-files, assess-pr], why: the form of a commit message}
+    - {page: standards/templates/commit-message.md, for: [commit-files], why: the shape of a commit message}
+    - {page: standards/rules/pr.md, for: [check-pr-quality], why: the patterns the mechanical scan looks for}
+    - {page: knowledge/review/code-review.md, for: [code-reviewer], why: the five questions and the labels}
+    - {page: knowledge/review/security.md, for: [code-reviewer, security-auditor], why: the security checklist}
+    - {page: knowledge/review/performance.md, for: [code-reviewer], why: the performance checklist}
+    - {page: knowledge/review/tests.md, for: [coverage-reviewer], why: how tests are reviewed}
+    - {page: standards/rules/test-first.md, for: [coverage-reviewer], why: what makes a test worth having}
+    - {page: standards/rules/concurrent-fanout.md, for: [review-work], why: how agents that only read are started at once, when: {depth: [standard, deep]}}
+  may:
+    - page: knowledge/review/observability.md
+      for: [code-reviewer]
+      when: the change adds an endpoint, a background job, a queue, a call to an outside service or an alert
+    - {page: knowledge/review/adrs.md, for: [code-reviewer], when: the change adds or edits a decision record (docs/adr or the project's ADR folder)}
+    - {page: knowledge/review/code.md, for: [code-reviewer], when: "the change holds a script that writes to git, to files or to an outside service"}
+    - {page: knowledge/review/docs.md, for: [code-reviewer], when: the change is mostly prose for people}
+    - {page: knowledge/review/harness.md, for: [code-reviewer], when: "the change edits instructions an AI agent follows: commands, skills, agents, CLAUDE.md or AGENTS.md"}
+    - {page: knowledge/review/context.md, for: [code-reviewer], when: the change edits the pages agents read as context (.garura/core/context)}
+    - {page: knowledge/review/config-maps.md, for: [code-reviewer], when: "the change edits files that wire parts together by path: manifests, indexes, routing or registry files"}
 steps:
   - id: accept
     says: what the person accepted is recorded, with their own reason
@@ -28,6 +51,13 @@ steps:
     says: the mechanical scan and the floor guard read the change, and the reviewers get the scan's matches
     unless: *accepting
     outputs: ["<W>/scan/findings.json", "<W>/inputs/scan.json", "<W>/floor.json"]
+  - id: pages
+    says: the gatherer chose the practice pages this work needs
+    unless: *accepting
+    agent: context-gatherer
+    job: gather
+    outputs: ["<W>/gather.json"]
+    order: free
   - id: review
     says: the code reviewer reads the change
     unless: *accepting

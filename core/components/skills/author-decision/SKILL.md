@@ -1,12 +1,10 @@
 ---
 name: author-decision
-description: 'Write one decision record (ADR) as Markdown, from the one ADR template (standards/templates/adr.md, read through the context tool), into the project''s ADR folder (docs/adr/NNN-<slug>.md by default). It drafts each technical choice that is hard to undo: a framework, a store, a data shape, a sign-in method, an interface style, a host. Each record names the older ADRs it supersedes or amends (with the part), what it affects, the alternatives weighed and why each lost, and the consequences. It always writes the record as proposed; the command that called it marks it accepted only after a person''s yes. Its bundled scripts/adr.py does the mechanical work: next number, lint, index, overlap candidates, forward pointers and accept. Used by design-tech.'
+description: 'Write one decision record (ADR) as Markdown, from the one ADR template, into the project''s ADR folder (docs/adr/NNN-<slug>.md by default). It drafts each technical choice that is hard to undo: a framework, a store, a data shape, a sign-in method, an interface style, a host. Each record names the older ADRs it supersedes or amends (with the part), what it affects, the alternatives weighed and why each lost, and the consequences. It always writes the record as proposed; the command that called it marks it accepted only after a person''s yes. Its bundled scripts/adr.py does the mechanical work: next number, lint, index, overlap candidates, forward pointers and accept. Used by design-tech.'
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Glob, Grep, Bash
 ---
-Adapted from addyosmani/agent-skills@57d90c8 skills/documentation-and-adrs/SKILL.md (MIT)
-
 # author-decision
 
 An ADR records why a technical choice was made, so nobody argues it again six months later and
@@ -23,7 +21,8 @@ you (`design-tech`) shows the record to the person and, after their explicit yes
 
 | Field | Required | Meaning |
 |-------|----------|---------|
-| `issue` | yes | The issue the run works on, for the context tool |
+| `issue` | yes | The issue the run works on, for the record's **Decided in** |
+| `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
 | `decision` | yes | What is decided, in one sentence, and where it was decided (the run and the issue) |
 | `reasons` | yes | The forces: the product rules, sources and constraints that push the choice, each with its citation (a product page and line, an official documentation URL, or `UNVERIFIED`) |
 | `alternatives` | yes | Each option weighed, with what it would have given and why it lost |
@@ -33,15 +32,8 @@ you (`design-tech`) shows the record to the person and, after their explicit yes
 
 ## Process
 
-1. **Read the template through the context tool**, never by its path (the guide is
-   `.claude/rules/garura-context.md`):
-
-   ```
-   python3 .garura/core/tools/context/context.py read --issue <issue> --path standards/templates/adr.md
-   ```
-
-   It gives the fields, their rules and the Markdown shape. An answer with `"ok": false` stops
-   the skill: say so and write nothing.
+1. **Read the template**, this run's copy: `<pages>/standards/templates/adr.md`. It gives the fields,
+   their rules and the Markdown shape. When it is not there, say so and write nothing.
 2. **Match the convention that is there.** Look in the project for ADRs already written (`adr_dir`,
    then `docs/decisions/`, `doc/adr/`, any `NNN-*.md` beside an `_index.md`). When the project
    already keeps ADRs somewhere, write into that folder and continue its numbering; never start a

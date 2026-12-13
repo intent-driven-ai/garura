@@ -16,7 +16,7 @@ that run near the work, with numbers someone chose. This skill writes that bar d
 
 | Field | Required | Meaning |
 |-------|----------|---------|
-| `issue` | yes | The issue the run works on, for the context tool |
+| `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
 | `detected` | yes | The `detect` answer of design-tech's check script |
 | `stack` | yes | The design's stack and test command (from `author-tech-design`) |
 | `has_url` | yes | Whether the product will have a running address to test (a web app does; a library or command-line tool does not) |
@@ -25,17 +25,14 @@ that run near the work, with numbers someone chose. This skill writes that bar d
 
 ## Process
 
-### 1. Read the practice through the context tool
+### 1. Read the practice page
 
-Read the quality floor through the context tool, never by its path (the guide is
-`.claude/rules/garura-context.md`):
-
-```
-python3 .garura/core/tools/context/context.py read --issue <issue> --path standards/rules/quality-floor.md
-```
-
-It holds the file's shape, the defaults with their reasons, where each check runs, the five
-weakening moves, ratchets and exceptions. Cite the lines each default rests on with `cite`.
+Read this run's copy of `<pages>/standards/rules/quality-floor.md`, and no context anywhere else. It holds
+the file's shape, the defaults with their reasons, where each check runs, the five weakening moves,
+ratchets and exceptions. When one is not there, stop and name it; never go on from memory.
+When a decision rests on a line of one of them, add it to `<W>/rests-on/author-quality-floor.json`, a JSON list of
+`{"question": "<what was decided>", "answer": "<the decision>", "page": "<the page's path below pages/>", "lines": "12-14"}`.
+The run check records them.
 
 ### 2. An existing bar wins
 
@@ -151,7 +148,7 @@ Rules for the content:
   after each task and by /review-work on the whole change". Never give it a file path or a script
   name, and never say it "is already here": it is part of Garura, and a person who reads the
   project's files cannot find it there.
-- Every number carries its reason (from the defaults in the context, or the person's answer). A
+- Every number carries its reason (from the defaults of the quality-floor page, or the person's answer). A
   threshold with no reason is deleted by the next person it blocks.
 - A target the code fails today becomes a ratchet: today's value in Measured, with its
   direction ("must not fall").

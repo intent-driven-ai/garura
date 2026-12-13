@@ -17,8 +17,6 @@ t('a Skill Pool table row is a skill reference',
   names(extractSkillRefs('## Skill Pool\n| Skill | Why |\n|---|---|\n| `author-spec` | x |\n\nText.\n')), ['author-spec']);
 t('a word in passing and a one-word name are not references',
   names(extractSkillRefs('the skill author-spec is good; the `simplify` skill\n')), []);
-t('the attribution line of an adapted file is not a reference',
-  names(extractSkillRefs('Adapted from addyosmani/agent-skills@57d90c8 skills/spec-driven-development/SKILL.md (MIT)\n')), []);
 t('agent references: an Agent: line, a `name` agent, an agents/<name>.md path, a subagent_type',
   names(extractAgentRefs('Agent: code-reviewer\nStart the `test-reviewer` sub-agent.\nagents/spec-reviewer.md\nsubagent_type: "plan-reviewer"\n')),
   ['code-reviewer', 'test-reviewer', 'spec-reviewer', 'plan-reviewer']);

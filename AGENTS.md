@@ -9,7 +9,7 @@ Garura is 11 commands that take software from a written need to merged, checked 
 code, one command for each step of doneness (ADR 072, ADR 073). Each command is a hand-written
 skill with its own intent file and a check that holds the two together (ADR 074). Commands use
 worker skills for engineering practice, start an agent only where something must stay unseen,
-and read context only through the context tool (ADR 076). The product model they share is the
+and read only the practice pages gathered for the run (ADR 039, section 3; ADR 076). The product model they share is the
 IDSD v4 model (ADR 075). How a command is built is in `docs/standards/command-standard.md`.
 
 ## Architecture
@@ -19,7 +19,7 @@ core/components/           # the source: edit here
 ├── commands/              # the 11 commands: SKILL.md, reference/ice.md, scripts/
 │   └── _shared/           # check_command.py, tracker.py, tasks.py, floor_guard.py
 ├── skills/                # worker skills (not user-invocable); _shared/asking-a-person.md
-├── agents/                # 8 persona agents, each with a "Never receives" list
+├── agents/                # 9 persona agents, each with a "Never receives" list
 ├── context/               # Garura's engineering context: knowledge/ and standards/
 └── plays/                 # only the admin tools install-garura and uninstall-garura
 
@@ -49,7 +49,7 @@ a target's `.claude/` or `.garura/core/`; in this repository `.garura/` is an in
 **Installed parts never touch the source.** An installed command, skill, agent, script or tool
 reads, runs and names only installed files (`.claude/skills/`, `.claude/agents/`, the installed
 `_shared/`, `.garura/core/tools/<name>/`), never `core/components/`, `core/tools/` or Garura's
-own `docs/`, which the install never copies. It reads context only through the context tool. The
+own `docs/`, which the install never copies. It reads a practice page only as the copy gathered for its run (rule 6). The
 two admin tools and dev tests are the only exceptions. The linter rule
 `installed-paths/source-path` checks it (command standard, rule 11).
 
@@ -73,8 +73,6 @@ with one `- Scenario: S<n> — ...` line for each thing a test can check; `SKILL
 3. Run the command's check, its tests and the linter (below). Never edit a check to make it pass.
 4. Keep the size limits: a command's `SKILL.md` at most 150 lines, `ice.md` at most 60, a skill at
    most 250, an agent at most 120.
-5. A file adapted from agent-skills starts with its `Adapted from addyosmani/agent-skills@57d90c8
-   <path> (MIT)` line and gets a row in `THIRD_PARTY_NOTICES.md` in the same commit.
 
 Write no change history into a `SKILL.md`; the reason for a change goes in the commit message and
 the issue.
@@ -92,11 +90,19 @@ first sentence. A status update says the outcome before it lists what changed. W
 an agent's output breaks this, rewrite it before showing it. The full rule is
 `core/components/context/standards/rules/user-facing-voice.md`.
 
-### 6. Context only through the context tool
+### 6. One agent gathers the context, everyone else reads copies
 
-Agents and skills reach context only through the context tool (`.garura/core/tools/context/`),
-as its guide (`core/tools/context/GUIDE.md`, installed as `.claude/rules/garura-context.md`)
-says. Never read a context file by its path. Every context write goes to the issue's short-term
+Each command lists the practice pages it reads under `context` in its `reference/run.yaml`: the ones it
+must have, and the ones it may have. When a run starts, `run_check.py start` copies the must pages into
+the run's own folder, `.garura/project/issues/<n>/context/<command>/pages/`, and stops the command when a
+page is in no tier. The `context-gatherer` agent then adds the pages this work needs. Skills read the
+copies, named `<pages>/...` in their text; an agent reads the ones its brief lists. Only the gatherer and
+the commands' scripts call the context tool (`.garura/core/tools/context/`; its guide is
+`core/tools/context/GUIDE.md`, installed as `.claude/rules/garura-context.md`).
+
+A part that needs a new page gets it in its command's `context` block, with `for:` naming the part, in the
+same commit. The linter fails a part that calls the tool, a listed page that does not exist and a practice
+page that no list names; the run check fails a run whose pages are missing. Every context write goes to the issue's short-term
 context; moving it up is a person's act.
 
 ## How to run every test
@@ -130,9 +136,8 @@ the linter enforces them.
 
 ## No names in this repository
 
-This repository is public. No commit, file or message names a person, a client or a company,
-except Addy Osmani in the attribution of adapted work. Model pages use personas, never real
-names.
+This repository is public. No commit, file or message names a person, a client or a company.
+Model pages use personas, never real names.
 
 ## Work tracking
 

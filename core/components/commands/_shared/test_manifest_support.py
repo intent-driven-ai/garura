@@ -7,6 +7,7 @@ and inherits the tests of ManifestCase. Run on its own, this file checks that ev
 view-work, which only reads, has a manifest and that each agent in it has its limits.
 """
 import contextlib
+import glob
 import io
 import json
 import os
@@ -21,11 +22,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import agent_brief  # noqa: E402
 import depth as depths  # noqa: E402
+import gather  # noqa: E402
 import run_check  # noqa: E402
 import session_reads  # noqa: E402
 import stop_page  # noqa: E402
 
 COMMANDS = os.path.dirname(HERE)
+COMPONENTS = os.path.dirname(COMMANDS)
+CONTEXT_TOOL = os.path.join(os.path.dirname(COMPONENTS), "tools", "context")
 SESSION = "0000-session"
 PLAN = """# The plan
 Source spec: product/
@@ -90,6 +94,25 @@ def call(main, argv):
     return code, json.loads(out.getvalue())
 
 
+def lay_tool(components=COMPONENTS, phoenix=None):
+    """The real context tool in the current folder, as an install lays it, reading the pages of
+    `components` (Garura's own by default) as the project's context."""
+    home = os.path.dirname(gather.TOOL)
+    shutil.copytree(CONTEXT_TOOL, home, dirs_exist_ok=True, ignore=lambda folder, names: [
+        n for n in names if n.startswith("test_") or n.endswith(".md") or n in ("samples", "__pycache__", "v1.json", "v2.json", "v3.json", "v4.json")])
+    write(os.path.join(home, "settings.json"), {"short-term": "../../../project/issues", "project": os.path.realpath(components),
+                                                "project_folders": ["context"], "phoenix": phoenix or "none", "phoenix_ref": "main"})
+
+
+def empty_phoenix(path):
+    """A global context that holds nothing the commands ask for."""
+    write(os.path.join(path, "README.md"), "# Empty\n")
+    for args in (["init", "-q", "-b", "main"], ["config", "user.email", "t@example.com"], ["config", "user.name", "test"],
+                 ["add", "-A"], ["commit", "-q", "-m", "seed"]):
+        subprocess.run(["git", "-C", path] + args, check=True, capture_output=True)
+    return path
+
+
 class Project:
     """A throwaway project with a run that did every step of a manifest, one minute apart."""
 
@@ -106,6 +129,7 @@ class Project:
             "  %s: %s\n" % kv for kv in (settings or {command: "on"}).items()))
         write(".gitignore", "".join(".garura/project/issues/*/%s/\n" % name for name in ("context", "status", "briefs")))
         write("product/fn-book.md", FEATURE)
+        write("product/README.md", "# A clinic's bookings\n")
         write("product/_index.yaml", INDEX)
         write("design/DESIGN.md", "# Design\n")
         write("CONSTRAINTS.md", "# Constraints\n")
@@ -115,6 +139,7 @@ class Project:
         write("tasks/todo.md", TODO % (" ", " "))
         for path in absent:
             os.remove(path)
+        lay_tool()
         for folder, _, names in os.walk("."):
             for name in names:
                 os.utime(os.path.join(folder, name), (time.time() - 90000,) * 2)
@@ -142,10 +167,12 @@ class Project:
         self.git("commit", "-q", "--allow-empty", "-m", message, GIT_COMMITTER_DATE=stamp, GIT_AUTHOR_DATE=stamp)
 
     def start(self):
+        """Start the run, its must pages copied, and say what `start` said."""
         self.began = time.time() - 80000
-        run_check.start(self.run, self.projects)
+        said = run_check.start(self.run, self.projects)
         self.run.data["started"] = self.began
         self.run.save()
+        return said
 
     def now(self):
         self.n += 1
@@ -208,6 +235,23 @@ class Project:
                   for t in told]
         write(base + ".jsonl", "".join(json.dumps(r) + "\n" for r in lines))
 
+    def started(self):
+        """The meta file of each agent this run started."""
+        return [run_check.read_json(f) for f in sorted(glob.glob(self.session[:-6] + "/subagents/*.meta.json"))]
+
+    def gather(self, calls=()):
+        """The gatherer's step: its brief, and an agent that looked with the context tool."""
+        try:
+            path = gather.brief(self.run)["brief"]
+        except gather.BadGather:  # the step that says what the work is was left out on purpose
+            path = self.brief(gather.GATHERER, gather.JOB)[0]
+        at = self.now()
+        for f in (path, agent_brief.label_of(path)):
+            os.utime(f, (at, at))
+        self.agent(gather.GATHERER, "Read %s and do what it says." % path, [
+            ("Read", {"file_path": path}), ("Bash", {"command": "python3 %s find --issue 9 --glob 'knowledge/**'" % gather.TOOL})]
+            + list(calls), at)
+
     def do_step(self, step, task=None):
         """Leave what one step must leave."""
         depths.write(self.command, self.issue)
@@ -216,6 +260,9 @@ class Project:
             return
         names = step.get("agent") or []
         for name in names if isinstance(names, list) else [names]:
+            if name == gather.GATHERER:
+                self.gather()
+                continue
             more = ["--text", os.path.join(COMMANDS, self.command, step["text"])] if step.get("text") else []
             path, at = self.brief(name, step["job"], *(more + (["--task", task] if task else [])))
             self.agent(name, "Read %s and do what it says." % path, [("Read", {"file_path": path})], at)
@@ -233,6 +280,8 @@ class Project:
                 self.commit("feat: task %s" % task, self.now())
             elif not spec.get("predates") or not os.path.exists(self.run.fill(spec["path"], task)):
                 path = self.run.fill(spec["path"], task).replace("/**", "").replace("*", "a")
+                if os.path.basename(path) == "gather.json":
+                    continue  # run_check.py start wrote it, and the gatherer's step is its brief and its agent
                 if path == "product/a.md":
                     path = "product/README.md"
                 content = dict(self.files.get(os.path.basename(path), {}))
@@ -272,6 +321,7 @@ class ManifestCase:
 
     command = None
     page_scenario = None    # the scenario of the one page at the stop
+    pages_scenario = None   # the scenario of the practice pages gathered for the run
     depth_scenario = None   # the scenario of what the depth changes; None when it changes no step
     settings = None
     status = {}
@@ -348,6 +398,44 @@ class ManifestCase:
         changed = self.ids("light") != self.ids("standard") or self.ids("deep") != self.ids("standard")
         self.assertIn("depth", self.ice(self.depth_scenario)) if self.depth_scenario else self.assertFalse(changed)
 
+    def block(self):
+        with open(os.path.join(COMMANDS, self.command, "reference", "run.yaml"), encoding="utf-8") as fh:
+            return gather.block_of(run_check.yaml.safe_load(fh))
+
+    def test_the_pages_the_run_must_have_are_copied_and_one_gatherer_adds_the_rest(self):
+        scenario, skill, p = self.ice(self.pages_scenario), self.skill(), self.project()
+        if not self.block()["must"]:  # a command that reads no page starts no gatherer
+            self.assertIn("no gatherer starts", scenario)
+            self.assertNotIn("gather.py", skill)
+            self.assertIsNone(gather.read_list(p.work))
+            return
+        self.assertIn("context-gatherer", scenario)
+        kept = gather.read_list(p.work)
+        must = [e["page"] for e in gather.must_of(p.run)]
+        self.assertTrue(must)
+        self.assertEqual(([e["page"] for e in kept["pages"]], kept["missing"]), (must, []))
+        for e in kept["pages"]:
+            with open(os.path.join(COMPONENTS, "context", e["page"]), encoding="utf-8") as fh:
+                self.assertTrue(gather.fingerprint(fh.read()) == e["fingerprint"])
+            self.assertTrue(os.path.isfile(gather.copy_of(p.work, e["page"])))
+        self.assertIn("gather.py brief --command %s --issue-dir <I>" % self.command, self.skill())
+        self.assertIn("read no other context", self.skill())
+
+    def test_a_must_page_no_tier_holds_stops_the_command_and_is_named(self):
+        p = self.project()
+        if not gather.must_of(p.run):
+            return
+        gone = gather.must_of(p.run)[0]["page"]
+        half = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, half, ignore_errors=True)
+        shutil.copytree(os.path.join(COMPONENTS, "context"), os.path.join(half, "context"))
+        os.remove(os.path.join(half, "context", gone))
+        lay_tool(half, empty_phoenix(os.path.join(half, "phoenix")))
+        out = run_check.start(p.run, p.projects, new=True)
+        self.assertEqual((out["ok"], out["missing_pages"]), (False, [gone]))
+        self.assertIn("/%s stops here. It must have %s" % (self.command, gone), out["plain"])
+        self.assertIn(gone, " ".join(m["what"] for m in p.check()[1]["missing"]))
+
     def test_the_command_is_wired_to_its_manifest(self):
         with open(os.path.join(COMMANDS, self.command, "SKILL.md"), encoding="utf-8") as fh:
             skill = " ".join(fh.read().split())
@@ -357,7 +445,7 @@ class ManifestCase:
         self.assertIn("Never write `done` by hand", skill)
         with open(os.path.join(COMMANDS, self.command, "reference", "run.yaml"), encoding="utf-8") as fh:
             steps = list(run_check.all_steps(run_check.yaml.safe_load(fh)))
-        if any(s.get("agent") for s in steps):
+        if any(s.get("agent") and s["agent"] != gather.GATHERER for s in steps):  # gather.py writes the gatherer's brief
             self.assertIn("agent_brief.py --agent", skill)
             self.assertIn("no other word", skill)
         for s in steps:
@@ -380,6 +468,10 @@ class EveryCommandHasAManifest(unittest.TestCase):
             with open(path, encoding="utf-8") as fh:
                 data = run_check.yaml.safe_load(fh)
             self.assertEqual(run_check.manifest_problems(data, name), [], name)
+            self.assertIn("context", data, name)  # an empty block says that no step reads a page
+            if gather.needs_gatherer(data):
+                steps = [s for s in run_check.all_steps(data) if s.get("agent") == gather.GATHERER]
+                self.assertEqual(len(steps), 1, name)
             for step in run_check.all_steps(data):
                 agents = step.get("agent") or []
                 for agent in agents if isinstance(agents, list) else [agents]:

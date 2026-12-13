@@ -29,7 +29,7 @@ Fails if:
 - Who runs it: a developer or a tester, any time a defect is found, on any branch.
 - What it reads: the defect (an issue, words typed, or a finding of the last review); the project's code, history and tests;
   `product/` (to name the feature and the criterion the defect breaks); `design/DESIGN.md` and
-  `CONSTRAINTS.md` when they exist; the debugging and test-first practice through the context tool.
+  `CONSTRAINTS.md` when they exist; the practice pages gathered for the run (debugging, test-first).
 - What it writes: one commit on `fix/<n>-<slug>`, or one a finding on the pull request's branch; a tick in
   `tasks/todo.md` when the issue has a task there; a Bug issue when none was given; the run's
   status and run record.
@@ -57,3 +57,4 @@ Fails if:
 - Scenario: S17 — `--finding F3`, or words that name a finding of the open review, works on the pull request's own branch, with one commit for each finding whose subject and run record name it; a finding that is unknown, already fixed or accepted is refused in plain words, and nothing changes
 - Scenario: S18 — a missing or weak test on code that is right is proved the other way round: it passes on the code as it is, and fails in a throwaway copy where a script broke the line it guards; one that stays green there is refused, and no product code changes
 - Scenario: S19 — a lowered quality bar (a threshold, a skipped or deleted test, a suppression, an exception) is put back from git as it was before the change, and the floor guard finds nothing of it any more
+- Scenario: S20 — the practice pages the run must have are copied into its own folder when it starts, the context-gatherer adds the ones this work needs, every skill and agent reads only those copies, and a must page that no tier of the context holds stops the run and is named

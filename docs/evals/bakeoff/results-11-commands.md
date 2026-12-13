@@ -1,8 +1,10 @@
-# The 11 commands against Addy Osmani's agent-skills (#1084)
+# The 11 commands against the reference command set (#1084)
+
+The reference command set is a published open-source set of coding commands.
 
 The commands were installed from branch `feature/1084-garura-lite-eleven-commands` into scratch
 projects and run with the same fixed answer at every stop that the other arms got
-(`harness/answer.txt`). Addy's arms are the runs of 2026-12-11/12 on the same briefs
+(`harness/answer.txt`). The reference set's arms are the runs of 2026-12-11/12 on the same briefs
 (`findings-2026-12-12.md`). Judging is blind: two Sonnet judges, fresh context, system names
 removed (`harness/judge.py`, `harness/judge-prompt-template.md`).
 
@@ -13,53 +15,53 @@ Both briefs: the brief, a fixed answer, the change in a new session, a fixed ans
 
 | Brief | TRUST (both judges) | BUILD (both judges) | Cost | Time |
 |---|---|---|---|---|
-| Clinic | 2nd: v4 + /design draft, **commands**, Addy | **1st**: **commands**, draft, Addy | $21.42 | 123 min |
-| Tax | 2nd: draft, **commands**, Addy | 2nd: draft, **commands**, Addy | $19.38 | 114 min |
+| Clinic | 2nd: v4 + /design draft, **commands**, reference | **1st**: **commands**, draft, reference | $21.42 | 123 min |
+| Tax | 2nd: draft, **commands**, reference | 2nd: draft, **commands**, reference | $19.38 | 114 min |
 
-The commands beat Addy on both measures in 4 of 4 judgments. Against the draft they grew from,
+The commands beat the reference set on both measures in 4 of 4 judgments. Against the draft they grew from,
 they lost on reading cost (1 of 5 on both briefs: a 709-line DESIGN.md and 7 ADRs) and on
 fidelity for the clinic brief (an assumption put an expiry on the three-late-cancellations rule).
 Fixed in 7275fec3 (a size budget for DESIGN.md, at most four ADRs; an assumption never changes a
 rule the source states). Clinic rerun (commit 7275fec3, $19.65): TRUST **1st** in both judgments
 (fidelity 3 -> 4); BUILD 3rd, because the set held no task order. The task list now comes from
-`/shape-work` (step 4), which this arm did not run, while Addy's arm includes his `/plan`; the next
+`/shape-work` (step 4), which this arm did not run, while the reference arm includes its `/plan`; the next
 rerun includes `/shape-work`. DESIGN.md fell from 709 to 285 lines; reading cost stayed 1 of 5
 because the set also holds the UX design, which the other arms do not write.
 
 ## Checkpoint 3: the build (commit eb1f5be9 + install fix 8a632755)
 
-The same booking brief and interface Addy's `/build auto` built (`build/need.md`,
+The same booking brief and interface the reference set's `/build auto` built (`build/need.md`,
 `build/interface.md`), through `/specify-product`, `/design-tech`, `/shape-work` and
 `/build-work auto`, in the throwaway repository. Scored on the 38 hidden acceptance tests
 (`build/hidden/test_hidden.py`), which neither side saw.
 
 | Arm | Hidden tests | Library code | Own tests | Commits | Cost | Time |
 |---|---|---|---|---|---|---|
-| Addy `/spec` -> `/plan` -> `/build auto` | 38 / 38 | 1,935 lines added in all | 124 | 10 | $4.50 | 12.5 min |
+| Reference `/spec` -> `/plan` -> `/build auto` | 38 / 38 | 1,935 lines added in all | 124 | 10 | $4.50 | 12.5 min |
 | Garura commands | 38 / 38 | 375 lines | 628 | one per task (15) | $34.05 | 144 min |
 
 Correctness is equal. By the rule set on 2026-12-12 (keep the separate test writer only if it
-matches Addy's pass rate), the separate test writer stays.
+matches the reference set's pass rate), the separate test writer stays.
 
-The cost is 7.5 times Addy's. `/build-work` alone cost $22.42 over 103 minutes: `/shape-work` cut
-15 tasks and 5 checkpoints where Addy cut 6, the test writer wrote 628 tests where about one per
+The cost is 7.5 times the reference set's. `/build-work` alone cost $22.42 over 103 minutes: `/shape-work` cut
+15 tasks and 5 checkpoints where the reference set cut 6, the test writer wrote 628 tests where about one per
 criterion would do, and the full quality bar (including a secret scan of the whole history) ran
 on every task. The run stopped once, correctly, when the secret scan found an example key left
 in the repository's history by an earlier run, and asked instead of skipping the check.
 Rerun with the cost fixes (commit 11d63c66; a local project, no tracker): **38 of 38** again, 76 own
 tests instead of 628, 10 tasks instead of 15, $25.82 in 112 minutes (the build step $14.82, from
-$22.42). Still 5.7 times Addy's cost: each task has a separate test writer and builder, and the
+$22.42). Still 5.7 times the reference set's cost: each task has a separate test writer and builder, and the
 specification and design each have a fresh-eyes review.
 
 ### Fair rerun with the task list (commit 974ebab7)
 
-Every arm now holds specs, design and tasks (Addy's through `/plan`, ours through `/shape-work`).
+Every arm now holds specs, design and tasks (the reference set's through `/plan`, ours through `/shape-work`).
 
 | Clinic, both judges | TRUST | BUILD | Cost | Time |
 |---|---|---|---|---|
 | Garura commands | **1st** | 2nd (buildability 5 of 5, equal to the 1st) | $23.19 | 83 min |
 | v4 + /design draft | 2nd | 1st | $12.51 | 43 min |
-| Addy /spec + /plan | 3rd | 3rd | $6.95 | 23 min |
+| Reference /spec + /plan | 3rd | 3rd | $6.95 | 23 min |
 
 The gap to the draft is reading cost (2 of 5 against 3).
 
@@ -72,7 +74,7 @@ change. Two blind judges, both the same ranking on both questions:
 |---|---|---|---|---|---|---|
 | **Garura standard** | **1st** | **1st** | $24.84 | 83 min | 30,969 (was 48,940) | about 2,330 |
 | **Garura light** | **2nd** | **2nd** | $19.15 | 60 min | 26,702 | about 2,300 |
-| Addy /spec + /plan | 3rd | 3rd | $6.95 | 23 min | 23,367 | all of it |
+| Reference /spec + /plan | 3rd | 3rd | $6.95 | 23 min | 23,367 | all of it |
 
 Standard scored 5 of 5 on buildability, failure conditions, traceability and current truth. Light
 gives up about a point on fidelity, traceability and buildability. The run check passed on all ten
@@ -87,12 +89,12 @@ quality bar.
 
 | Review | Planted defects found | Extra valid findings | Cost | Time |
 |---|---|---|---|---|
-| Addy `/review` | 8 of 8 | 5 | $1.00 | 3 min |
+| Reference `/review` | 8 of 8 | 5 | $1.00 | 3 min |
 | `/review-work` | 8 of 8 | 4 (including that the product model rules the new view out) | $2.89 | 6 min |
 
 `/validate-work --lens functional` ran the hidden eval `/shape-work` wrote before the code existed:
 45 scenarios, no agent. On the planted code 8 failed, naming all 4 behaviour defects by criterion,
-file and line; on the original branch all 45 pass. $0.97, under 2 minutes. Addy has no such step.
+file and line; on the original branch all 45 pass. $0.97, under 2 minutes. The reference set has no such step.
 
 Found and fixed on our side: the review comment listed about 12 problems as 24 rows (now 13), and
 it left working files that would stop the next review (now ignored by git).
@@ -100,10 +102,10 @@ it left working files that would stop the next review (now ignored by git).
 ### One defect fixed by each side
 
 A visit could be moved into blocked time off. Both wrote a failing test first, fixed it, and pass
-an independent check. `/fix-work` $2.37 in 5 min; Addy `/test` $0.88 in 1.4 min. Addy also warned
+an independent check. `/fix-work` $2.37 in 5 min; reference `/test` $0.88 in 1.4 min. The reference set also warned
 that the causing commit broke other rules; `/fix-work` now reports that too.
 
 ## Checkpoint 4 and end to end
 
-Pending: planted defects against `/review-work` and `/validate-work` beside Addy's `/review`;
+Pending: planted defects against `/review-work` and `/validate-work` beside the reference set's `/review`;
 the build carried on through review, merge, validation and learning.

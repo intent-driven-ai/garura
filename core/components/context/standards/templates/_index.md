@@ -1,8 +1,7 @@
 # Templates
 
 Output shapes for files people read. A skill or command that writes such a file fills the matching
-template instead of inventing its own layout. Agents and skills read them through the context tool
-when they need to know: **"What does the output look like?"**
+template instead of inventing its own layout. A run gathers the ones its command lists, and its agents and skills read the copies to know: **"What does the output look like?"**
 
 ## Contents
 

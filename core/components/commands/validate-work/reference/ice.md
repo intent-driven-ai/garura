@@ -32,8 +32,7 @@ Fails if:
   `review-work`, or on the merged work.
 - What it reads: the hidden eval in `.garura/project/issues/<n>/eval/` and the step library
   shape-work saved beside it; `CONSTRAINTS.md`; `design/DESIGN.md`; `design/ux/`; `product/`;
-  the code; a running address when the person gives one; the review shelves for performance,
-  accessibility and security through the context tool.
+  the code; a running address when the person gives one; the practice pages gathered for the run.
 - What it writes: the verdict comment on the pull request or the issue, the run's status and run
   record. Nothing else.
 - Who checks it: the eval runner (a script), and the performance, accessibility and security
@@ -57,3 +56,4 @@ Fails if:
 - Scenario: S14 — a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing
 - Scenario: S15 — with human.validate-work on, the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is
 - Scenario: S16 — the depth comes from depth.py: at light a feature's "Must never" scenarios are the only ones run, and the verdict names that; a feature that touches sign-in, permissions, money, personal data, deletion or secrets runs every scenario
+- Scenario: S17 — the practice pages the run must have are copied into its own folder when it starts, the context-gatherer adds the ones this work needs, every skill and agent reads only those copies, and a must page that no tier of the context holds stops the run and is named

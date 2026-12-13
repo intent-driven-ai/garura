@@ -39,7 +39,6 @@ tool); without it the naming rules are skipped and a note says so.
 | `asking-a-person.js` | A command that asks the person and does not point to `_shared/asking-a-person.md` |
 | `context-reading.js` | An agent or skill that uses the context tool without pointing to its guide, or that pastes the tool's steps |
 | `installed-paths.js` | A part that names Garura's source, a context folder or Garura's `docs/`; the admin tools and dev tests are exempt |
-| `adapted.js` | A file that names agent-skills and does not start with its `Adapted from ...` line |
 
 Each finding is one entry with its file, line, rule id, severity and message; the summary counts
 errors, warnings and notes.

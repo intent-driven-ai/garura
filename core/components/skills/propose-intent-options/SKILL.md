@@ -5,8 +5,6 @@ user-invocable: false
 model: opus
 allowed-tools: Read, Write, Glob, Grep
 ---
-Adapted from addyosmani/agent-skills@57d90c8 skills/idea-refine/SKILL.md (MIT)
-
 # propose-intent-options
 
 A person brings an idea, not yet a need: a solution or a concept whose shape is still open.

@@ -277,9 +277,8 @@ class Runs(unittest.TestCase):
             "cd %s; cat product/fn-book.md; grep -n \"add_argument\\|sleep\" .claude/skills/build-work/scripts/run_checks.py "
             "| head -60; ls -la %s/context/build-work/task-3; .venv/bin/python --version" % (self.p.root, issue),
             "cat tasks/plan.md; ls -a %s/context" % issue,
-            "cd %s; for p in standards/rules/increments.md knowledge/review/simplification.md; do python3 "
-            ".garura/core/tools/context/context.py read --issue 1 --tier phoenix --path $p | python3 -c \"\nimport sys,json\n"
-            "d=json.load(sys.stdin); print(d.get('text'))\"; done; git show --stat HEAD | head -20; "
+            "cd %s; for p in increments simplification; do echo $p | python3 -c \"\nimport sys,json\n"
+            "print(sys.stdin.read())\"; done; git show --stat HEAD | head -20; "
             "wc -l %s/context/citations.jsonl" % (self.p.root, issue))
         self.assertEqual([w["path"] for w in out["warnings"]], [
             issue + "/context/build-work/task-3", issue + "/context", issue + "/context/citations.jsonl"])

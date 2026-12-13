@@ -474,6 +474,25 @@ class TheCheck(Installed):
         record = self.install()["context_system"]["check"]
         self.assertNotIn("NOTE", " ".join(record["messages"]))
 
+    def test_a_must_page_in_no_tier_is_named_with_what_to_do_and_the_install_goes_on(self):
+        write(os.path.join(self.source_tree, "core", "components", "commands", "demo-command", "reference", "run.yaml"),
+              "command: demo-command\ncontext:\n  work: [x]\n  must:\n"
+              "    - {page: knowledge/domains/user-management.md, for: [demo-skill], why: x}\n"
+              "    - {page: standards/rules/gone.md, for: [demo-skill], why: x}\n  may: []\n")
+        check = self.install()["context_system"]["check"]
+        self.assertNotIn("missing_pages", check)  # Phoenix context is not here yet, and the install downloads nothing
+        self.tool("find", "--glob", "knowledge/**")
+        check = self.install()["context_system"]["check"]
+        said = " ".join(check["messages"])
+        self.assertEqual((check["ok"], check["missing_pages"]), (True, ["standards/rules/gone.md"]))
+        self.assertIn("WARNING: 1 of the 2 practice pages", said)
+        self.assertIn("standards/rules/gone.md (needed by /demo-command)", said)
+        self.assertIn("Promote the page to Phoenix context", said)
+        write(self.path(".garura", "core", "context", "standards", "rules", "gone.md"), "# back\n")
+        report = context_system.check(self.target, info=lambda m: None)
+        self.assertEqual(report["missing_pages"], [])
+        self.assertIn("all 2 that the commands must have are there", " ".join(report["messages"]))
+
     def test_a_failed_check_makes_the_install_exit_1_after_writing_the_manifest(self):
         old = context_system.check
         context_system.check = lambda target, info=print: {"ok": False, "messages": ["FAIL: test"], "tiers": {}}
@@ -757,6 +776,7 @@ class WorkingFoldersAreIgnored(unittest.TestCase):
         for name in ("code-builder-1.md", "code-builder-1.json"):
             write(os.path.join(repo, ".garura", "project", "issues", "9", "briefs", "build-work", name), "x")
             self.assertTrue(self.ignored(repo, ".garura/project/issues/9/briefs/build-work/" + name), name)
+        self.assertTrue(self.ignored(repo, ".garura/project/issues/9/context/citations.jsonl"))
         kept = (".garura/project/issues/9/context/grounding-questions.md",
                 ".garura/project/issues/9/context/lessons/a-lesson.md",
                 ".garura/project/issues/9/runs/build-work-1.md",
@@ -796,14 +816,22 @@ class TheRunCheckIsLaid(unittest.TestCase):
         skills = os.path.join(target, ".claude", "skills")
         common.lay_shared(components, skills, os.path.join(".claude", "skills"), [], lambda line: None)
         laid = os.listdir(os.path.join(skills, "_shared"))
-        for name in ("run_check.py", "agent_brief.py", "session_reads.py", "agent_limits.yaml"):
+        for name in ("run_check.py", "agent_brief.py", "gather.py", "session_reads.py", "agent_limits.yaml"):
             self.assertIn(name, laid)
         self.assertEqual([n for n in laid if n.startswith("test_")], [])
-        shutil.copytree(os.path.join(components, "commands", "design-ux"), os.path.join(skills, "design-ux"))
-        p = subprocess.run([sys.executable, ".claude/skills/_shared/run_check.py", "start", "--command", "design-ux",
-                            "--issue-dir", ".garura/project/issues/9"], cwd=target, capture_output=True, text=True)
+        for name in ("merge-work", "design-tech"):
+            shutil.copytree(os.path.join(components, "commands", name), os.path.join(skills, name))
+
+        def start(name):
+            return subprocess.run([sys.executable, ".claude/skills/_shared/run_check.py", "start", "--command", name,
+                                   "--issue-dir", ".garura/project/issues/9"], cwd=target, capture_output=True, text=True)
+        p = start("merge-work")
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
-        self.assertTrue(os.path.isfile(os.path.join(target, ".garura/project/issues/9/context/design-ux/run.json")))
+        self.assertTrue(os.path.isfile(os.path.join(target, ".garura/project/issues/9/context/merge-work/run.json")))
+        # a command that must have practice pages stops when there is no context tool to copy them with
+        p = start("design-tech")
+        self.assertEqual(p.returncode, 2)
+        self.assertIn("the context tool is not at", p.stdout)
 
 
 class AnEmptyProject(unittest.TestCase):

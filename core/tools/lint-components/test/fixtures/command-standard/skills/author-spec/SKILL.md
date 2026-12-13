@@ -6,8 +6,6 @@ model: sonnet
 allowed-tools: Read
 ---
 
-Adapted from addyosmani/agent-skills@57d90c8 skills/spec-driven-development/SKILL.md (MIT)
-
 ## Input
 x
 ## Process
@@ -248,3 +246,5 @@ Line 230.
 Line 231.
 Line 232.
 Line 233.
+x
+x

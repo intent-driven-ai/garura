@@ -12,7 +12,7 @@ x
 x
 ## Output
 x
-This follows agent-skills closely.
+This follows the usual shape closely.
 Line 0.
 Line 1.
 Line 2.

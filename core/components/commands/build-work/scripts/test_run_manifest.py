@@ -15,6 +15,7 @@ from test_manifest_support import ManifestCase, write  # noqa: E402
 
 class BuildWorkRun(ManifestCase, unittest.TestCase):
     command = "build-work"
+    pages_scenario = "S16"  # S16: the practice pages gathered for the run
     page_scenario = "S15"
     depth_scenario = "S14"
     settings = {"build-work": "on"}
@@ -43,8 +44,7 @@ class BuildWorkRun(ManifestCase, unittest.TestCase):
         """S14"""
         p = self.project("light")
         p.do_all()
-        self.assertFalse(os.path.exists(p.issue + "/briefs"))
-        self.assertEqual(p.agents, 0)
+        self.assertEqual({a["agentType"] for a in p.started()}, {"context-gatherer"})  # only the one that gathers the pages
         record = p.issue + "/runs/build-work-a.md"
         code, out = p.check("--record", record)
         self.assertEqual(code, 0, out)

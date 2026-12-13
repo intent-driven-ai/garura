@@ -5,15 +5,13 @@ user-invocable: true
 model: opus
 argument-hint: "[--depth light|standard|deep] [#issue] [what the work is, in a few words]"
 ---
-Adapted from addyosmani/agent-skills@57d90c8 .claude/commands/plan.md, skills/planning-and-task-breakdown/SKILL.md (MIT)
-
 # /shape-work
 
-The product model says what to build and the design says how. This command cuts the work into tasks a builder takes one
-at a time, on one issue and one branch. The issue stays short; the detail lives on the branch: `tasks/plan.md` holds a
-block for each task and checkpoint, and `tasks/todo.md` is the checklist only, one line each (`- [ ] Task <n>: <title>`,
-`- [ ] Checkpoint: <name>`), which every later command ticks; all read it through `_shared/tasks.py`. What it must do and
-never do is in `reference/ice.md`; `author-task-plan` says how to cut tasks, `author-hidden-eval` how to write the eval.
+The product model says what to build and the design says how. This command cuts the work into tasks a builder takes
+one at a time, on one issue and one branch. The issue stays short; the detail lives on the branch: `tasks/plan.md`
+holds a block for each task and checkpoint, and `tasks/todo.md` is the checklist only, one line each (`- [ ] Task <n>:
+<title>`, `- [ ] Checkpoint: <name>`), which every later command ticks; all read it through `_shared/tasks.py`. What
+it must do and never do is in `reference/ice.md`.
 
 `<C>` is this command's folder (`.claude/skills/shape-work/`), `<S>` is `.claude/skills/_shared/`, `<I>` the issue's
 folder (`.garura/project/issues/<n>/`) and `<W>` is `<I>/context/shape-work/`.
@@ -37,18 +35,21 @@ folder (`.garura/project/issues/<n>/`) and `<W>` is `<I>/context/shape-work/`.
 2. Run `python3 <C>/scripts/resolve_issue.py resolve [--issue <n>] --branch "$(git branch --show-current)" --title
    "<title>" --summary "<summary>"`. It reads a typed or branch issue, else uses the open issue whose title matches,
    else creates exactly one issue with a short body: the summary and a pointer to `tasks/plan.md` (S1).
-3. `read`, `found` or `created`: the issue is `#n`; move the status and snapshot files into `<I>/status/`,
-   then run `python3 <S>/run_check.py start --command shape-work --issue-dir <I> [--depth <the level typed>]` (S17). Its
-   `depth` line says how deep this run works; `depth.py` decides that, never you (S18).
-   `ambiguous`: ask which issue it is, by `_shared/asking-a-person.md`, showing each candidate's
-   number and title. `missing` or `closed`: say why and stop.
+3. `read`, `found` or `created`: the issue is `#n`; move the status and snapshot files into `<I>/status/`, then run
+   `python3 <S>/run_check.py start --command shape-work --issue-dir <I> [--depth <the level typed>]` (S17). Its `depth`
+   line says how deep this run works; `depth.py` decides that, never you (S18). `ambiguous`: ask which issue it is, by
+   `_shared/asking-a-person.md`, showing each candidate's number and title. `missing` or `closed`: say why and stop.
 
 ## Step 3: The branch (S2)
 
-When `resolve` says `on_branch: true`, stay. Else, when a branch `feature/<n>-*` exists here or on
-the remote, switch to it. Else switch to the default branch (`default_branch`), pull it (with `remote: false`, skip the
-pull and say so in one line, S14), and use `cut-branch` with the branch name `resolve` returned,
-the issue number and `push_to_origin: false` (S2).
+When `resolve` says `on_branch: true`, stay. Else, when a branch `feature/<n>-*` exists here or on the remote, switch to
+it. Else switch to the default branch (`default_branch`), pull it (with `remote: false`, skip the pull and say so in one
+line, S14), and use `cut-branch` with `pages`, the branch name `resolve` returned and `push_to_origin: false` (S2).
+
+**The practice pages (S21).** `start` copied the pages this run must have to `<W>/pages/`; when it is not `ok`, tell
+the person its `plain` line and stop. Run `python3 <S>/gather.py brief --command shape-work --issue-dir <I>`, start
+the `context-gatherer` agent with the `prompt` line it prints and no other word, and wait for it: it adds the pages
+this work needs. Give `<W>/pages/` to each skill as `pages`, and read no other context.
 
 On the branch, run `python3 <C>/scripts/resolve_issue.py commit-docs --issue <n> > <W>/docs.json`: it commits what
 the earlier commands left uncommitted in `product/`, `design/`, `CONSTRAINTS.md` and `docs/adr/`
@@ -66,15 +67,15 @@ Run `python3 <C>/scripts/check_task_plan.py guard --tasks tasks --issue <n> > <W
 
 ## Step 5: Plan, in plan mode (S4, S5, S6, S7)
 
-Plan in read-only mode: read, never write code. The only files this step writes are under `tasks/` and `<W>`.
+Read, and write no code: this step writes only under `tasks/` and `<W>`.
 
 1. List what the plan must cover:
    `python3 <C>/scripts/check_task_plan.py criteria --product product > <W>/criteria.json`
-2. Use the `author-task-plan` skill. Hand it the issue number, the paths of `product/`, `design/` (with `design/ux/`
-   when it exists), `CONSTRAINTS.md` and the repository, `<W>/criteria.json`, the guard's answer, and the answers in
-   `<I>/context/grounding-questions.md`. It writes `tasks/plan.md` (starting with `Source spec: product/` and `Issue:
-   #<n>`, S7, then the task and checkpoint blocks) and `tasks/todo.md` (the matching checklist), and returns its open
-   questions and the assumptions that matter most.
+2. Use the `author-task-plan` skill. Hand it the issue number, `pages`, the paths of `product/`, `design/` (with
+   `design/ux/` when it exists), `CONSTRAINTS.md` and the repository, `<W>/criteria.json`, the guard's answer, and the
+   answers in `<I>/context/grounding-questions.md`. It writes `tasks/plan.md` (starting with `Source spec: product/`
+   and `Issue: #<n>`, S7, then the task and checkpoint blocks) and `tasks/todo.md` (the matching checklist), and
+   returns its open questions and the assumptions that matter most.
 3. Check, and hand every error back to the skill until the check passes (S4, S5, S6, S7, S11, S13):
    `python3 <C>/scripts/check_task_plan.py check --product product --tasks tasks --issue <n> --constraints CONSTRAINTS.md --snapshot <I>/status/shape-work-snapshot.json > <W>/check.json`
    Each warning is fixed or named under Risks in `tasks/plan.md`. Never edit the script to pass.
@@ -84,12 +85,12 @@ Plan in read-only mode: read, never write code. The only files this step writes 
 
 ## Step 6: The hidden eval (S8)
 
-Use the `author-hidden-eval` skill. Hand it the issue number, `<W>/criteria.json` limited to the features the plan names,
-the feature pages with their capability pages (the refusal messages), `design/DESIGN.md`, `design/ux/` when it exists,
-`<W>/depth.json` and the folder `<I>/eval/`. It writes `<I>/eval/<feature-id>.feature` for each planned feature (a light
-one gets a scenario for each "Must never" line only, S18) with its step library. Then check again, adding
-`--eval <I>/eval --steps <I>/eval/steps-<kind>.yaml --depth-file <W>/depth.json`, and hand every error back until it passes.
-The eval folder is never named in `tasks/` and never given to the reviewer or a builder (S8).
+Use the `author-hidden-eval` skill. Hand it `pages`, `<W>/criteria.json` limited to the features the plan names, the
+feature pages with their capability pages (the refusal messages), `design/DESIGN.md`, `design/ux/` when it exists,
+`<W>/depth.json` and the folder `<I>/eval/`. It writes `<I>/eval/<feature-id>.feature` for each planned feature (a
+light one gets a scenario for each "Must never" line only, S18) with its step library. Then check again, adding
+`--eval <I>/eval --steps <I>/eval/steps-<kind>.yaml --depth-file <W>/depth.json`, and hand every error back until it
+passes. The eval folder is never named in `tasks/` and never given to the reviewer or a builder (S8).
 
 ## Step 7: Fresh eyes (S9, S18)
 
@@ -139,12 +140,11 @@ On an explicit yes, or with the stop off:
 4. Commit `tasks/`, `<I>/eval/` and the run record on the branch, in one commit whose message names the issue
    (`chore(plan): tasks for #<n>`). Nothing else rides along (S10).
 
-Reply in plain words: what the work is, how many tasks and checkpoints it holds, which task is
-riskiest and why it comes first, what waits on them, and that `/build-work` comes next. With a
-remote, say the plan's link works once the branch is pushed. Paths go after.
+Reply in plain words: what the work is, how many tasks and checkpoints it holds, which task is riskiest and why it comes
+first, what waits on them, and that `/build-work` comes next. With a remote, say the plan's link works once the branch
+is pushed.
 
 ## Boundaries
 
-- Never change `product/`, `design/` or `CONSTRAINTS.md`. Never write code here.
-- Never create a second issue for work that has one; never overwrite an open plan.
+- Never change `product/`, `design/` or `CONSTRAINTS.md`; never write code here.
 - Never put the eval, or a pointer to it, in `tasks/`; never give it to a reviewer or builder.

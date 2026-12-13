@@ -54,3 +54,4 @@ Fails if:
 - Scenario: S12 — a run that skipped a step, or whose stop the person neither answered nor switched off, cannot close as done: the run check closes it as incomplete and names what is missing
 - Scenario: S13 — with human.merge-work on, the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is, with the rollback command and links to the change
 - Scenario: S14 — when only the review's must-fix findings stand in the way, the page lists each and the two ways on, fix or accept, and says what to type; an answer that names the findings and a reason records the acceptance and the merge goes on with them owed; a plain "approved" accepts nothing
+- Scenario: S15 — no step reads a practice page, so the manifest's context block is empty and no gatherer starts

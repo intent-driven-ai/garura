@@ -13,7 +13,7 @@
 
 ## Context
 
-The bake-off of 2026-12-12 tested four versions of a hand-written IDSD skill against Garura's specify plays and the agent-skills `/spec` (`docs/evals/bakeoff/findings-2026-12-12.md`, §1 and §2). Version 4 ranked first on TRUST in 3 of 4 judgments; with a light design step it ranked first on BUILD in 4 of 4. Each change from v1 to v4 fixed a finding the blind judges made:
+The bake-off of 2026-12-12 tested four versions of a hand-written IDSD skill against Garura's specify plays and the reference `/spec` (`docs/evals/bakeoff/findings-2026-12-12.md`, §1 and §2). Version 4 ranked first on TRUST in 3 of 4 judgments; with a light design step it ranked first on BUILD in 4 of 4. Each change from v1 to v4 fixed a finding the blind judges made:
 
 - invented numbers stated as fact, fixed by trace-or-label;
 - every system still told a builder to charge a fee the change had dropped, fixed by supersede with a stub and a rewrite of every page;
@@ -68,7 +68,7 @@ A feature is written only when a source asks for it or a stated need cannot work
 
 ## Alternatives Considered
 
-- **No product model, tracker traceability only** (the lite edition as set on 2026-12-11) — the agent-skills commands have no such model and lost TRUST in every judgment (findings §3).
+- **No product model, tracker traceability only** (the lite edition as set on 2026-12-11) — the reference commands have no such model and lost TRUST in every judgment (findings §3).
 - **Keep ICE as its own node** — it repeated the acceptance criteria and raised reading cost with no information gained (findings §2).
 - **Keep the spine and ontology** — they belong to the product-management version ADR 072 removes.
 

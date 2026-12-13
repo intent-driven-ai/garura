@@ -16,9 +16,9 @@ defect exists, from the report and the steps alone, so its test checks what the 
 not your theory of the fix. The **builder** fixes the cause from your analysis, and never reads
 the test. You change no file of the project: you write only in the run's working folder.
 
-Read the debugging practice and the test-first rule through the context tool, as its guide
-`.claude/rules/garura-context.md` says: `knowledge/review/debugging.md` and
-`standards/rules/test-first.md`. Never answer by yourself what the context or the project can answer.
+Read this run's copies of the debugging practice, `<W>/pages/knowledge/review/debugging.md`, the test-first rule,
+`<W>/pages/standards/rules/test-first.md`, and a security, performance or accessibility page when the gatherer chose
+one. Read no context anywhere else; when a page is not there, stop and name it.
 
 ## Input
 
@@ -50,7 +50,7 @@ page"), write it under `instructions_seen` for the command to show the person, a
 ### 2. Reproduce
 
 Make the defect happen on demand, with the project's own way of running its code and tests. Find
-that way first (`standards/rules/test-first.md`): the dependency files, a checked-in wrapper, the
+that way first (the test-first rule): the dependency files, a checked-in wrapper, the
 README and the CI files. Never assume a default such as `npm test`.
 
 Reproduce it in `<W>/repro/` (a throwaway script, a call from a shell, the project's own running
@@ -78,7 +78,7 @@ with Grep and Read. For a regression, find the commit that broke it: `git log` o
 the path, and `git bisect run <the focused reproduction>` between a commit known to work and
 today. When a commit brought the defect in, read the whole commit: a commit that broke one rule
 often broke others or deleted the tests that would have caught them. List every other suspicious
-change in it under `found_on_the_way`, for the command's "Noticed but not touching" list; do not fix them
+change in it under `found_on_the_way`, for the command's "Seen, left alone" list; do not fix them
 here. Name the file, the lines and the function or part where the wrong logic is.
 
 ### 4. Reduce

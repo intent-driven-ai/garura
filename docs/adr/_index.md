@@ -82,4 +82,4 @@ may have no Status line.
 | [074](074-a-command-is-a-hand-written-skill-with-its-own-ice-and-a-check-and-there-is-no-compiler.md) | A Command Is a Hand-Written Skill With Its Own ICE and a Check, and There Is No Compiler | Proposed | 2026-12-12 |
 | [075](075-the-product-model-takes-the-idsd-v4-shape-with-ice-inside-each-feature-page.md) | The Product Model Takes the IDSD v4 Shape, With the ICE Inside Each Feature Page | Proposed | 2026-12-12 |
 | [076](076-memory-is-renamed-context-and-is-still-read-only-through-its-tool.md) | Memory Is Renamed Context, and Is Still Read Only Through Its Tool | Proposed | 2026-12-12 |
-| [077](077-engineering-practice-is-adapted-from-agent-skills-under-mit-with-a-notice-on-every-adapted-file.md) | Engineering Practice Is Adapted From agent-skills Under Its MIT Licence, With a Notice on Every Adapted File | Proposed | 2026-12-12 |
+| [077](077-engineering-practice-is-kept-as-context-pages-in-garuras-own-words.md) | Engineering Practice Is Kept as Context Pages in Garura's Own Words | Proposed | 2026-12-12 |

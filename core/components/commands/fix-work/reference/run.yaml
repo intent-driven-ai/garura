@@ -7,10 +7,33 @@
 # putting it back (reference/findings.md).
 command: fix-work
 jobs:
+  gather: context-gatherer
   test: {agent: test-engineer, depth: [standard, deep]}
   fix: {agent: code-builder, depth: [standard, deep]}
   tidy: {agent: code-builder, depth: [standard, deep]}
   guard: {agent: test-engineer, depth: [standard, deep]}
+context:
+  work: ["<W>/report.md", "<W>/finding.json"]
+  must:
+    - {page: standards/rules/git.md, for: [cut-branch], why: how a branch is named}
+    - {page: knowledge/review/debugging.md, for: [author-defect-analysis], why: "how a cause is found, and not only a symptom"}
+    - {page: standards/rules/test-first.md, for: [author-defect-analysis, author-failing-tests, test-engineer], why: how a test is written before the code and seen to fail}
+    - {page: standards/rules/builder-isolation.md, for: [author-failing-tests, test-engineer], why: what the test writer and the builder never tell each other}
+    - {page: standards/rules/increments.md, for: [author-code, code-builder], why: small pieces that each leave the code working}
+    - {page: standards/rules/quality-floor.md, for: [author-code, code-builder], why: what may never be weakened}
+    - {page: knowledge/review/simplification.md, for: [author-code, code-builder], why: how to tidy without changing what the code does}
+    - {page: standards/rules/commits.md, for: [commit-files], why: the form of a commit message}
+    - {page: standards/templates/commit-message.md, for: [commit-files], why: the shape of a commit message}
+  may:
+    - page: knowledge/review/security.md
+      for: [author-defect-analysis]
+      when: the defect lets someone see, change or run what they may not
+    - page: knowledge/review/performance.md
+      for: [author-defect-analysis]
+      when: the defect is that something is slow, or fails as the data grows
+    - page: knowledge/review/accessibility.md
+      for: [author-defect-analysis]
+      when: the defect stops someone who uses a keyboard, a screen reader or a zoomed screen
 steps:
   - id: finding
     says: the finding of the open review is written for this run
@@ -19,6 +42,13 @@ steps:
   - id: report
     says: the defect is copied word for word
     outputs: ["<W>/report.md"]
+  - id: pages
+    says: the gatherer chose the practice pages this work needs
+    unless: {path: "<W>/finding.json", key: kind, is: bar}
+    agent: context-gatherer
+    job: gather
+    outputs: ["<W>/gather.json"]
+    order: free
   - id: analysis
     says: the cause is found and the analysis passes its check
     unless: &other

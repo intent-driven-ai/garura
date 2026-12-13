@@ -6,7 +6,7 @@ Usage:
                          --log <W>/checks/<name>.log --out <W>/checks/<name>.json
                          [--says "<the wrong result, in plain words>"] [--repo .] [--timeout 900]
 
---expect fail is the Prove-It check: the defect's test must fail on the code as it is, and fail
+--expect fail is the show-the-bug-first check: the defect's test must fail on the code as it is, and fail
 because the defect is there. A run that collected no test, or stopped on an import, syntax or
 compile error, did not test the defect: it is "did_not_run", never a red.
 --expect pass is the check after a fix: the defect's test, then the full suite.

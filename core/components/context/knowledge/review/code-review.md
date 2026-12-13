@@ -1,4 +1,4 @@
-# Code review: five axes, labelled findings, a checked verification story
+# Code review: five questions, labelled findings, a check of how the work was checked
 
 ## When this applies
 
@@ -22,15 +22,15 @@ or a structure that makes the code worse.
    Ask four things: is there a test for the change, does it check behaviour instead of inner calls, does it cover the edges, and would it fail if the code broke? Answer the last question by
    experiment: invert one condition the change adds, run the suite, and restore the file. If the suite stays green after that mutation, report it as a finding and name the missing test. `tests.md` says when it must be
    fixed before the merge.
-3. **Walk each changed file along the five axes** (below).
+3. **Walk each changed file along the five questions** (below).
 4. **Check each finding before you report it.** Read the callers, the guards and the tests that lead to the changed line. If they rule the finding out, drop it. Mark a defect that was already in
    the base apart from one this change brings in. Zero findings is a valid result; never invent
    one.
-5. **Check the verification story** (below).
+5. **Check how it was checked** (below).
 
-## The five axes
+## The five questions
 
-| Axis | Questions |
+| Area | Questions |
 |------|-----------|
 | **Correctness** | Does it do what the task or feature page says? Are empty, missing and boundary values handled? Are error paths handled, not only the happy path? Any off-by-one, race or state that can go out of step? |
 | **Readability** | Can another engineer follow it without the author? Are names specific (no bare `data`, `temp`, `result`)? Is the control flow flat? Could it be done in fewer concepts? Is dead code, a no-op variable or a "removed" comment left behind? Is a new condition bolted onto an unrelated flow? |
@@ -60,7 +60,7 @@ structural problem and ten nits means the structural problem is the review. Say 
 well, once and specifically. Say plainly when you are unsure, and propose how to find out rather
 than guessing.
 
-## The verification story
+## How it was checked
 
 A review checks what the author ran and what it proves:
 
@@ -126,7 +126,7 @@ say so, and leave it optional, unless it is Critical.
 - path/file.ext:7 — <the point>
 ### Done well
 - <one specific observation>
-### Verification story
+### How it was checked
 - Tests: <what ran, what passed, any mutation that stayed green>
 - Build: <passed or not run>
 - Security: <checked, and how>

@@ -17,7 +17,7 @@ stay unseen, the scripts that do the mechanical parts, and the context they all 
 | Skill | The practice for one piece of work, such as writing failing tests or cutting tasks | a command or an agent |
 | Agent | A persona that works in a fresh context and never receives what it must not see | a command |
 | Script | The mechanical part of a step: a fixed sequence with no judgment, with a test | a command or a skill |
-| Context | What every agent decides from: the issue's notes, the project's context, the global context | agents and skills, through one tool |
+| Context | What every agent decides from: the issue's notes, the project's context, the global context | one agent, the context-gatherer, and the commands' scripts; everyone else reads the copies they make |
 
 ## The principles
 
@@ -99,12 +99,15 @@ ADR 073).
 
 ### 9. Agents decide only from context, and every decision names its source
 
-An agent answers from context and from what the command gives it, reached only through the context
-tool. When no tier answers, it drafts a context update for a person to approve. Every decision
+An agent answers from context and from what the command gives it. One agent of the run gathers the
+context through the context tool, as copies in the run's own folder; every other part reads those copies
+and looks nowhere else (ADR 039, section 3). When no tier answers, a context update is drafted for a
+person to approve. Every decision
 cites the source line, the assumption tag or the context it rests on (ADR 035, ADR 037, ADR 076).
 
 *Why:* an answer with no source cannot be checked, and it repeats the model's guesses as if they
-were the team's knowledge.
+were the team's knowledge. And a page each part looks up for itself can fail to arrive with nobody
+noticing; a list that is gathered once can be checked.
 
 ### 10. Ask once, and a stop for a person is a setting
 
@@ -134,7 +137,7 @@ five roles own the command verbs, and no name is exactly a built-in command of t
 
 Once installed, every command, skill, agent, script and tool reads, runs and names only installed
 files (`.claude/skills/`, `.claude/agents/`, the installed `_shared/`, `.garura/core/tools/<name>/`),
-never Garura's `core/` or `docs/`, and reads context only through the context tool. The admin tools
+never Garura's `core/` or `docs/`, and reads a practice page only as the copy gathered for its run. The admin tools
 `install-garura` and `uninstall-garura` and the dev tests are the only exceptions; the linter rule
 `installed-paths/source-path` checks it (ADR 055).
 

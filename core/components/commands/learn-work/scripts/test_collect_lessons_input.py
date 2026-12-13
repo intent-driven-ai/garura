@@ -21,7 +21,7 @@ REVIEW = ("<!-- review-work:verdict abc -->\n\n## Review: changes requested\n\nT
 QA = "## QA verdict for #42: pass\n\n| Lens | Verdict | Why |\n|---|---|---|\n| Functional | pass | all 3 passed |\n"
 BUILD_RUN = """# build-work run
 
-## Noticed but not touching
+## Seen, left alone
 - The clinic list sorts by id, not by name.
 - None
 

@@ -13,9 +13,9 @@
 
 ## Context
 
-On 2026-12-11 and 2026-12-12 the product owner ran a measured bake-off. Two briefs from different fields, a physiotherapy clinic and an accounting firm, each followed by a change that reverses an earlier decision, went through three systems: Garura's compiled specify plays, the published agent-skills commands (`/spec`, `/plan`, `/build`), and a hand-written IDSD skill. Two blind judges ranked every output for TRUST (can a product owner trust it as the record of what was asked) and BUILD (can a coding agent build from it).
+On 2026-12-11 and 2026-12-12 the product owner ran a measured bake-off. Two briefs from different fields, a physiotherapy clinic and an accounting firm, each followed by a change that reverses an earlier decision, went through three systems: Garura's compiled specify plays, the published reference commands (`/spec`, `/plan`, `/build`), and a hand-written IDSD skill. Two blind judges ranked every output for TRUST (can a product owner trust it as the record of what was asked) and BUILD (can a coding agent build from it).
 
-Garura's plays came last on TRUST and BUILD in every judgment, at $10.60 to $10.86 per brief (`docs/evals/bakeoff/findings-2026-12-12.md`, §1). In a full build run, Garura's chain (specify, design-slice, shape-plan, design-eval, build-work) spent about $53 over about 153 minutes and built nothing: an unconfirmed duplicate business intent blocked `/shape-plan`, Phoenix memory older than the installed plays halted `/design-eval`, and landing the intent pages closed the intent issue early (findings §4, defect 5; the final cost and time were reported in #1084 after the findings file was written, which holds the part-way figure of $30.31 and 85 minutes in §6). The agent-skills build passed 38 of 38 hidden acceptance tests for $4.50 in about 12.5 minutes. The hand-written IDSD v4 skill with a light design step ranked first on BUILD in 4 of 4 judgments and first or second on TRUST.
+Garura's plays came last on TRUST and BUILD in every judgment, at $10.60 to $10.86 per brief (`docs/evals/bakeoff/findings-2026-12-12.md`, §1). In a full build run, Garura's chain (specify, design-slice, shape-plan, design-eval, build-work) spent about $53 over about 153 minutes and built nothing: an unconfirmed duplicate business intent blocked `/shape-plan`, Phoenix memory older than the installed plays halted `/design-eval`, and landing the intent pages closed the intent issue early (findings §4, defect 5; the final cost and time were reported in #1084 after the findings file was written, which holds the part-way figure of $30.31 and 85 minutes in §6). The reference build passed 38 of 38 hidden acceptance tests for $4.50 in about 12.5 minutes. The hand-written IDSD v4 skill with a light design step ranked first on BUILD in 4 of 4 judgments and first or second on TRUST.
 
 The heavy chain of plays, loops, slices, plans and epics is the part that cost the most and delivered the least.
 
@@ -47,7 +47,7 @@ Work is tracked as one issue, one branch and one pull request off `main`. Plan b
 
 - The framework a person learns shrinks from 36 plays and a loop to 11 commands.
 - The parts that blocked the build run (duplicate-intent gate, memory-version halt, early issue close) are gone with the plays that held them.
-- Each command can be tested head to head against its agent-skills match (`tasks/plan.md`, Tests).
+- Each command can be tested head to head against its match in the reference command set (`tasks/plan.md`, Tests).
 
 ### Negative / Risks
 

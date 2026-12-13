@@ -15,6 +15,7 @@ from test_manifest_support import ManifestCase  # noqa: E402
 
 class ReviewWorkRun(ManifestCase, unittest.TestCase):
     command = "review-work"
+    pages_scenario = "S18"  # S18: the practice pages gathered for the run
     page_scenario = "S13"
     depth_scenario = "S12"
     not_here = ("accept",)  # a review accepts nothing; the run of --accept is checked below

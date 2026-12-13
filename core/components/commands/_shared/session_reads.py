@@ -243,9 +243,10 @@ def named_paths(words):
 
 
 class Agent:
-    """One sub-agent of a session. `opened` holds (path, folder, tool, is it only listed)."""
+    """One sub-agent of a session, or with `since` the main conversation from then on. `opened` holds
+    (path, folder, tool, is it only listed)."""
 
-    def __init__(self, path, root):
+    def __init__(self, path, root, since=None):
         self.path, self.root = path, root
         self.id = os.path.basename(path)[:-6]
         try:
@@ -256,6 +257,8 @@ class Agent:
         self.told, self.opened, self.commands, self.started = [], [], [], None
         by_id = {}
         for rec in records(path):
+            if since and rec.get("timestamp") and rec["timestamp"] < since:
+                continue
             self.started = self.started or rec.get("timestamp")
             words = said(rec)
             if words:
@@ -289,6 +292,7 @@ class Session:
         self.since = since
         self.files = [f for i in dict.fromkeys(ids) if i for f in glob.glob(os.path.join(projects, "*", i + ".jsonl"))]
         self.found = bool(self.files)
+        self.main = [Agent(f, root, since) for f in self.files]
         self.agents = []
         for f in self.files:
             for path in sorted(glob.glob(os.path.join(f[:-6], "subagents", "**", "agent-*.jsonl"), recursive=True)):

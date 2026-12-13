@@ -1,13 +1,13 @@
 'use strict';
 // The rules the command standard adds (docs/standards/command-standard.md): command/missing-ice,
-// command/too-long, command/missing-check, command/missing-run-manifest, agent/missing-never-receives,
-// adapted/missing-attribution. The tree is test/fixtures/command-standard/:
+// command/too-long, command/missing-check, command/missing-run-manifest, agent/missing-never-receives.
+// The tree is test/fixtures/command-standard/:
 //   commands/build-work   meets every rule
 //   commands/shape-work   no reference/ice.md; no reference/run.yaml; a script with no test
 //   commands/_shared      agent_limits.yaml, with the limits of code-reviewer only
 //   commands/fix-work     its run.yaml starts test-reviewer, which has no limits; 151 lines; ice.md has no ## Expectation, no Scenario line, and 61 lines
-//   skills/author-spec    250 lines, adapted, with the mark
-//   skills/author-tasks   251 lines, names agent-skills with no mark; its script has the mark
+//   skills/author-spec    250 lines
+//   skills/author-tasks   251 lines
 //   agents/code-reviewer  has "## Never receives"
 //   agents/spec-reviewer  has no Never receives list
 //   agents/test-reviewer  121 lines, with a bold "Never receives:" line
@@ -16,7 +16,6 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const discover = require('../lib/discover');
 const command = require('../lib/rules/command');
-const adapted = require('../lib/rules/adapted');
 const semantic = require('../lib/rules/semantic');
 
 let passed = 0;
@@ -63,16 +62,6 @@ t('missing-run-manifest: view-work only reads, so it needs none',
 t('missing-never-receives: only the agent with no Never receives heading or line fails',
   where('agent/missing-never-receives'), ['agents/spec-reviewer.md:error']);
 
-// adapted/missing-attribution
-t('missing-attribution: the file that names agent-skills with no mark fails; the marked skill and script pass',
-  adapted.check(tree).map((v) => `${path.relative(tree, v.file)}:${v.line}`), ['skills/author-tasks/SKILL.md:15']);
-t('the mark may follow a comment marker or a shebang',
-  [adapted.checkText('a.py', '#!/usr/bin/env python3\n# Adapted from addyosmani/agent-skills@57d90c8 x (MIT)\n'),
-    adapted.checkText('a.md', '<!-- Adapted from addyosmani/agent-skills@57d90c8 x (MIT) -->\n')], [[], []]);
-t('the mark must be first: a mark further down fails',
-  adapted.checkText('a.md', '# Title\n\nAdapted from addyosmani/agent-skills@57d90c8 x (MIT)\n').length, 1);
-t('a file that never names agent-skills passes', adapted.checkText('a.md', '# Title\n'), []);
-
 // semantic: the build-work command names a skill and an agent that exist
 t('semantic: a command that names a skill and an agent that exist passes', semantic.check(parts), []);
 
@@ -86,7 +75,7 @@ try {
 }
 const rules = [...new Set(out.violations.map((v) => v.rule))].sort();
 t('the command line reports each new rule',
-  ['adapted/missing-attribution', 'agent/missing-never-receives', 'command/missing-check', 'command/missing-ice',
+  ['agent/missing-never-receives', 'command/missing-check', 'command/missing-ice',
     'command/missing-run-manifest', 'command/too-long'].every((r) => rules.includes(r)), true);
 t('the fixture tree has no naming standard, and the output says so',
   (out.notes || []).some((n) => n.startsWith('naming rules skipped')), true);

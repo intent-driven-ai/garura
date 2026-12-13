@@ -29,6 +29,10 @@ so the tool reads the settings beside it. It fails when the tool cannot run, or 
 or project context cannot be reached. Phoenix context not downloaded yet is reported, not failed;
 the check then asks Phoenix context's source whether it answers, and notes it when it does not.
 
+It also looks for every practice page a command must have (the `must` pages in its
+reference/run.yaml) and names each one no tier holds: the command that needs it would stop. That is
+a warning, not a failure, because a person adds the page where it belongs.
+
     python3 context_system.py --target <project> --tool claude|codex [--source <garura checkout>]
                              [--phoenix-place PATH] [--phoenix-source URL] [--check-only]
 
@@ -36,6 +40,7 @@ Exit: 0 = laid and checked, 1 = the check failed, 2 = bad input. Standard librar
 """
 
 import argparse
+import glob
 import json
 import os
 import shutil
@@ -228,7 +233,55 @@ def check(target, info=print):
             _fail(report, f"{name} cannot be reached at the place the tool's settings name.")
     phoenix = next((t for t in tiers if t["tier"] == "phoenix"), {})
     report["messages"] += _phoenix_lines(target, phoenix, env)
+    if phoenix.get("reachable"):  # never a download here: the first command that needs a page makes it
+        report["missing_pages"], lines = _page_lines(target, env)
+        report["messages"] += lines
     return _say(report, info)
+
+
+def must_pages(target):
+    """{page: [the commands that must have it]}, read from the installed commands' lists."""
+    import yaml  # the commands' own scripts need it too
+    out = {}
+    for path in sorted(glob.glob(os.path.join(target, ".claude", "skills", "*", "reference", "run.yaml"))):
+        with open(path, encoding="utf-8") as fh:
+            try:
+                data = yaml.safe_load(fh) or {}
+            except yaml.YAMLError as exc:
+                raise ValueError(f"{os.path.relpath(path, target)}: {exc}") from exc
+        for entry in (data.get("context") or {}).get("must") or []:
+            out.setdefault(entry["page"], []).append("/" + str(data.get("command")))
+    return out
+
+
+def _page_lines(target, env):
+    """(the must pages no tier holds, what the check says about them)."""
+    try:
+        wanted = must_pages(target)
+    except ImportError:
+        return [], ["NOTE: PyYAML is not installed for python3 here, and Garura's commands need it: "
+                    "python3 -m pip install pyyaml. The practice pages were not checked."]
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+        return [], [f"NOTE: the commands' lists of practice pages cannot be read ({exc}), so they were not checked."]
+    if not wanted:
+        return [], []
+    held = set()
+    for tier in ("project", "phoenix"):
+        run = subprocess.run(["python3", TOOL_CALL, "find", "--glob", "**", "--tier", tier], capture_output=True, text=True,
+                             env=env, cwd=target)
+        try:
+            answer = json.loads(run.stdout.splitlines()[0])
+            held |= {m["path"] for m in answer["matches"]}
+        except (IndexError, ValueError, KeyError):
+            return [], ["NOTE: the context could not be listed, so the practice pages were not checked."]
+    inside = os.path.relpath(PROJECT_CONTEXT, ".garura").replace(os.sep, "/")
+    missing = [p for p in sorted(wanted) if p not in held and f"{inside}/{p}" not in held]
+    if not missing:
+        return [], [f"Practice pages: all {len(wanted)} that the commands must have are there."]
+    return missing, [f"WARNING: {len(missing)} of the {len(wanted)} practice pages the commands must have are in no tier of the "
+                     "context. A command that needs one stops until it is there. Promote the page to Phoenix context, or put "
+                     f"it under {PROJECT_CONTEXT}/ with the same path:"] + [
+                         f"  {p} (needed by {', '.join(dict.fromkeys(wanted[p]))})" for p in missing]
 
 
 def _fail(report, msg):

@@ -1,16 +1,16 @@
 # Review knowledge — how each kind of change is reviewed, and what each lens checks
 
-This shelf is what `review-work` and `validate-work` read, through the context tool, to learn how a
-change is reviewed. The commands hold no category list and no review treatment of their own: each
-run works out what kinds of work a PR holds, then reads the matching files here.
+This shelf is what the reviewers of `review-work` and the auditors of `validate-work` read, as copies
+gathered for the run, to learn how a change is reviewed. The commands hold no category list and no review treatment of their own: the gatherer works out what kinds of work a change holds, and adds the matching files here to the ones each
+run always has.
 
 Two kinds of file live on this shelf:
 
 - **Category playbooks** — for one kind of work (code, tests, docs, ADRs, harness, context,
   config maps): who reviews it, which review layers apply, which linter runs, and whether
   design-grounding is needed.
-- **Practice lenses** — the engineering practice a reviewer applies, adapted from
-  addyosmani/agent-skills@57d90c8 (MIT; see `THIRD_PARTY_NOTICES.md`): the five-axis code review,
+- **Practice lenses** — the engineering practice a reviewer applies, written in
+  Garura's own words: the five-question code review,
   security, performance, accessibility, observability, simplification, debugging, and the doubt
   review. Each lens is run by a reviewer agent that works in a fresh context with a "Never
   receives" list (command standard, rule 3).
@@ -48,14 +48,14 @@ category gets a new playbook.
 
 | Lens | What a reviewer checks | File | Used by |
 |---|---|---|---|
-| Code review | correctness, readability, architecture, security and performance; findings labelled Critical, Required, Optional or Nit with file and line; the author's verification story | [code-review.md](code-review.md) | `review-work` |
-| Simplification | the same behaviour in simpler code; Chesterton's fence; one change at a time | [simplification.md](simplification.md) | `build-work`, `review-work` |
-| Doubt review | a claim tested by a reviewer who sees the work and its contract, never the reasoning | [doubt-review.md](doubt-review.md) | `specify-product`, `design-tech`, `review-work` |
+| Code review | correctness, readability, architecture, security and performance; findings labelled Critical, Required, Optional or Nit with file and line; the author's how it was checked | [code-review.md](code-review.md) | `review-work` |
+| Simplification | the same behaviour in simpler code; Chesterton's fence; one change at a time | [simplification.md](simplification.md) | `build-work`, `fix-work` |
+| Doubt review | a claim tested by a reviewer who sees the work and its contract, never the reasoning | [doubt-review.md](doubt-review.md) | the fresh-eyes reviewer of `specify-product`, `design-ux`, `design-tech` and `shape-work` |
 | Debugging | reproduce, find the cause, fix it, guard it with a test | [debugging.md](debugging.md) | `fix-work` |
 | Security | input, secrets, sign-in and access, dependencies, untrusted content | [security.md](security.md) | `review-work`, `validate-work` |
-| Performance | measure first; budgets for a web page, an API response, start-up time and a batch job | [performance.md](performance.md) | `validate-work` |
-| Accessibility | the review checklist on top of the accessibility floor | [accessibility.md](accessibility.md) | `validate-work` |
-| Observability | logs, metrics, traces and alerts a person can act on | [observability.md](observability.md) | `review-work`, `validate-work` |
+| Performance | measure first; budgets for a web page, an API response, start-up time and a batch job | [performance.md](performance.md) | `review-work`, `validate-work` |
+| Accessibility | the review checklist on top of the accessibility floor | [accessibility.md](accessibility.md) | `design-ux`, `validate-work` |
+| Observability | logs, metrics, traces and alerts a person can act on | [observability.md](observability.md) | `design-tech` ("Watching it run"), `build-work`, `review-work` |
 
 ## How a playbook is shaped
 
@@ -69,8 +69,7 @@ Each playbook follows the knowledge-shelf template, with review facets:
 - **Design-grounding** — yes or no, and where the principles come from when yes.
 - **Rubric** — what "right" means for the category.
 
-A practice lens starts with its `Adapted from …` line instead of frontmatter, then gives when it
-applies, the checklist, and how severe each kind of finding is.
+A practice lens has no frontmatter. It gives when it applies, the checklist, and how severe each kind of finding is.
 
 ## Provenance
 
