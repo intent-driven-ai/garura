@@ -50,3 +50,4 @@ Fails if:
 - Scenario: S7 — a missing or unreadable reviewer report, or a floor guard that cannot run, gives no verdict and stops for the person
 - Scenario: S8 — the reviewers run on models.reviewer, and a reviewer model that is the builder's model stops the run
 - Scenario: S9 — the same problem found by two reviewers is reported once, with the worse label and both reviewers named
+- Scenario: S10 — in a project with no tracker and no git remote the pull request and the verdict are kept in a local file, and the push is skipped and named in one line

@@ -9,7 +9,10 @@ import contextlib
 import io
 import json
 import os
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -169,6 +172,30 @@ class TestCommandLine(unittest.TestCase):
             code = ri.main(["x", "resolve", "--issue", "12", "--config", "/nonexistent"], client=FakeTracker(OPEN))
         self.assertEqual(code, 0)
         self.assertEqual(json.loads(out.getvalue())["issue"]["number"], 12)
+
+    def test_S14_with_no_remote_the_issue_is_a_local_file_and_the_answer_says_there_is_nothing_to_pull(self):
+        """S14: the real client in a repository with no remote: one local issue, found again, marked."""
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root)
+        subprocess.run(["git", "init", "-q", "-b", "trunk", root], check=True)
+        subprocess.run(["git", "-C", root, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q",
+                        "--allow-empty", "-m", "init"], check=True)
+        config = os.path.join(root, ".garura/core/config.yaml")
+
+        def call(*args):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = ri.main(["x"] + list(args) + ["--config", config])
+            return code, json.loads(out.getvalue())
+        code, made = call("resolve", "--title", "Patients book visits", "--summary", "Patients book online.")
+        self.assertEqual((code, made["action"], made["issue"]["number"]), (0, "created", 1))
+        self.assertEqual((made["remote"], made["default_branch"]), (False, "trunk"))
+        self.assertTrue(os.path.isfile(os.path.join(root, ".garura/project/issues/1/issue.md")))
+        code, again = call("resolve", "--title", "Patients book visits", "--summary", "x")
+        self.assertEqual((again["action"], again["issue"]["number"]), ("found", 1))
+        code, _ = call("mark-plan", "--issue", "1", "--branch", made["branch"])
+        code, read = call("resolve", "--issue", "1")
+        self.assertIn("`tasks/plan.md` on the branch `feature/1-patients-book-visits`", read["issue"]["body"])
 
 
 if __name__ == "__main__":

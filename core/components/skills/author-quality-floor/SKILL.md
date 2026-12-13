@@ -123,7 +123,8 @@ Last reviewed: <date> by <role>
 - No secrets in source
 - This file is not weakened to make a change pass
 
-Review guards against the five weakening moves: a threshold moved down; a test made easier
+Garura's floor guard, run by /build-work after each task and by /review-work on the whole change,
+looks for the five weakening moves: a threshold moved down; a test made easier
 (a skip, a deleted test, assertions removed); a checker silenced (a new suppression, including
 ones that hide code from coverage or a security finding); unfinished work (a stub, an empty
 catch, a TODO where code belongs); a new exception nobody discussed. Tightening the bar is
@@ -149,6 +150,10 @@ Rules for the content:
 
 - Every Enforced row names the exact command that gives the verdict, in backticks. A number with
   no command is a wish: move it to Measured or drop it.
+- Name the guard only as the Floor section above does: "Garura's floor guard, run by /build-work
+  after each task and by /review-work on the whole change". Never give it a file path or a script
+  name, and never say it "is already here": it is part of Garura, and a person who reads the
+  project's files cannot find it there.
 - Every number carries its reason (from the defaults in the context, or the person's answer). A
   threshold with no reason is deleted by the next person it blocks.
 - A target the code fails today becomes a ratchet: today's value in Measured, with its

@@ -222,6 +222,20 @@ class ReadyTest(Repo):
         self.assertEqual([b["kind"] for b in result["blockers"]], ["approval"])
         self.assertIn("out of date", result["blockers"][0]["plain"])
 
+    def test_S11_run_records_after_the_verdict_keep_the_approval(self):
+        """S11: review-work commits its run record after the verdict; only run records came after it."""
+        self.host.approve(self.host.head_sha())
+        commit(self.repo, ".garura/project/issues/7/runs/review-work-20261213-0900.md", "run\n", "docs(runs): review-work")
+        sh(self.repo, "git", "push", "-q", "origin", BRANCH)
+        result = self.check()
+        self.assertTrue(result["ready"], result)
+        # a commit that changes a run record and the code too is not a run record
+        with open(os.path.join(self.repo, ".garura/project/issues/7/runs/review-work-20261213-0900.md"), "a") as fh:
+            fh.write("more\n")
+        commit(self.repo, "src/book.py", "def book():\n    return 3\n", "fix: book")
+        sh(self.repo, "git", "push", "-q", "origin", BRANCH)
+        self.assertEqual([b["kind"] for b in self.check()["blockers"]], ["approval"])
+
     def test_S2_a_branch_behind_its_base_is_updated_and_waits_for_checks(self):
         """S2: the base moved on; the base is merged in (no rebase), pushed, and the checks are awaited."""
         self.host.approve()
@@ -360,6 +374,94 @@ class MergeTest(Repo):
         self.assertEqual(code, 0, out)
         self.assertEqual(self.host.merges[0][1], "merge")
         self.assertTrue(out["rollback"].startswith("git revert -m 1 "))
+
+
+class LocalTest(unittest.TestCase):
+    """S10: no tracker and no git remote, with the real client and real git."""
+
+    def setUp(self):
+        self.repo = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.repo, ignore_errors=True)
+        sh(self.repo, "git", "init", "-q", "-b", "main")
+        commit(self.repo, "README.md", "clinic\n", "start")
+        self.client = tracker.Tracker(tracker.read_config(os.path.join(self.repo, ".garura/core/config.yaml")))
+        for n in range(12):
+            self.client.create_issue("Book visits" if n == 11 else "Other work %d" % n, "Patients book visits.")
+        sh(self.repo, "git", "checkout", "-q", "-b", BRANCH)
+        commit(self.repo, "src/book.py", "def book():\n    return 1\n", "feat: book (#12)")
+        commit(self.repo, "tasks/todo.md", "# Tasks\n\n- [x] Task 1: Book a visit\n", "chore: tick")
+        self.client.open_pr(BRANCH, "main", "Book visits (#12)", "Patients book visits.\n\nCloses #12")
+        self.approve()
+
+    def approve(self):
+        self.client.comment_pr(12, "<!-- review-work:verdict %s -->\n\n## Review: approved\n"
+                               % sh(self.repo, "git", "rev-parse", BRANCH))
+
+    def origin(self):
+        """Add a remote that holds main and the branch."""
+        origin = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, origin, ignore_errors=True)
+        sh(origin, "git", "init", "-q", "--bare", "-b", "main")
+        sh(self.repo, "git", "remote", "add", "origin", origin)
+        sh(self.repo, "git", "push", "-q", "origin", "main", BRANCH)
+        return origin
+
+    def test_S10_a_ready_pull_request_merges_here_and_names_the_skipped_steps(self):
+        ready = ready_check.check(self.client, BRANCH, self.repo)
+        self.assertTrue(ready["ready"], ready)
+        self.assertIn("none configured", " ".join(ready["notes"]))
+        self.assertEqual(len(merge_run.plan(self.client, BRANCH, "squash", self.repo)["commits"]), 2)
+        out = merge_run.merge(self.client, BRANCH, "squash", None, self.repo)
+        self.assertTrue(out["ok"], out)
+        self.assertEqual(out["notes"], [ready_check.NO_REMOTE])
+        self.assertEqual(sh(self.repo, "git", "rev-parse", "main"), out["merge_id"])
+        self.assertEqual(sh(self.repo, "git", "branch", "--show-current"), "main")
+        self.assertEqual(sh(self.repo, "git", "branch", "--list", BRANCH), "")
+        self.assertEqual((out["issue"], self.client.view_issue(12)["state"]), (12, "closed"))
+        rec = ".garura/project/issues/12/runs/merge-work-20261212-1030.md"
+        write(self.repo, rec, "# merge-work run\n")
+        saved = merge_run.record(self.repo, rec, "12")
+        self.assertEqual((saved["ok"], saved["committed"], saved["pushed"]), (True, True, False))
+        self.assertIn("no git remote", saved["plain"])
+        self.assertTrue(merge_run.merge(self.client, BRANCH, "squash", None, self.repo)["already_merged"])
+
+    def test_S10_rebase_lands_as_a_merge_commit_and_says_why(self):
+        self.assertIn("does not rebase", merge_run.plan(self.client, BRANCH, "rebase", self.repo)["notes"][0])
+        out = merge_run.merge(self.client, BRANCH, "rebase", None, self.repo)
+        self.assertTrue(out["ok"], out)
+        self.assertEqual(out["rollback"], "git revert -m 1 %s" % out["merge_id"])
+        self.assertIn("does not rebase", out["notes"][0])
+
+    def test_S10_a_branch_behind_its_base_is_updated_with_no_push(self):
+        sh(self.repo, "git", "checkout", "-q", "main")
+        commit(self.repo, "docs.md", "x\n", "docs")
+        sh(self.repo, "git", "checkout", "-q", BRANCH)
+        self.assertTrue(ready_check.check(self.client, BRANCH, self.repo)["behind"])
+        updated = ready_check.update(self.client, BRANCH, self.repo)
+        self.assertTrue(updated["updated"])
+        self.assertIn("not pushed", updated["plain"])
+        self.assertTrue(ready_check.check(self.client, BRANCH, self.repo)["ready"])
+
+    def test_S10_the_local_platform_with_a_remote_pushes_the_base_before_the_branch_goes(self):
+        self.client = tracker.Tracker({"platform": "local", "root": self.repo})
+        origin = self.origin()
+        out = merge_run.merge(self.client, BRANCH, "squash", None, self.repo)
+        self.assertTrue(out["ok"], out)
+        self.assertEqual(sh(origin, "git", "rev-parse", "main"), out["merge_id"])
+        self.assertEqual(sh(origin, "git", "branch", "--list", BRANCH), "")
+
+    def test_S10_a_refused_push_of_the_base_keeps_the_remote_branch(self):
+        self.client = tracker.Tracker({"platform": "local", "root": self.repo})
+        origin = self.origin()
+        other = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, other, ignore_errors=True)
+        sh(other, "git", "clone", "-q", origin, "c")
+        commit(os.path.join(other, "c"), "x.md", "x\n", "someone else")
+        sh(os.path.join(other, "c"), "git", "push", "-q", "origin", "main")
+        out = merge_run.merge(self.client, BRANCH, "squash", None, self.repo)
+        self.assertTrue(out["merged"])
+        self.assertIn("push was refused", " ".join(out["problems"]))
+        self.assertIn(BRANCH, sh(origin, "git", "branch", "--list", BRANCH))
 
 
 class RecordTest(Repo):

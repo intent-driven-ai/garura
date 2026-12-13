@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Tests for tracker.py. A fake runner stands in for gh and glab: no test reaches a host.
+"""Tests for tracker.py. A fake runner stands in for gh and glab, and the local platform
+runs on real git in a temporary repository: no test reaches a host.
 
     python3 test_tracker.py
 """
@@ -7,6 +8,8 @@ import contextlib
 import io
 import json
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -298,6 +301,253 @@ class PullRequests(unittest.TestCase):
         for status, want in (("success", "pass"), ("failed", "fail"), ("running", "pending"), (None, "none")):
             run, _ = runner([ok({"iid": 7, "head_pipeline": {"status": status} if status else None})])
             self.assertEqual(tracker.Tracker(GITLAB, run=run).pr_checks(7)["state"], want)
+
+
+class Local(unittest.TestCase):
+    """The local platform: issues and pull requests as files, merged with git."""
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.name", "Dev")
+        self.git("config", "user.email", "dev@example.com")
+        self.commit("README.md", "clinic\n", "start")
+        self.t = tracker.Tracker({"platform": "local", "root": self.root})
+
+    def git(self, *args, at=None):
+        return subprocess.run(["git", "-C", at or self.root] + list(args), capture_output=True, text=True,
+                              check=True).stdout.strip()
+
+    def write(self, rel, text):
+        path = os.path.join(self.root, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+
+    def commit(self, rel, text, message):
+        self.write(rel, text)
+        self.git("add", rel)
+        self.git("commit", "-qm", message)
+        return self.git("rev-parse", "HEAD")
+
+    def pull_request(self, body="Patients book.\n\nCloses #1"):
+        """Issue 1, its branch with two commits, and its open pull request."""
+        if not self.t.view_issue(1):
+            self.t.create_issue("Book a visit", "b")
+        self.git("checkout", "-q", "-b", "feature/1-book")
+        self.commit("book.py", "v1\n", "feat: book")
+        head = self.commit("book.py", "v2\n", "fix: book twice")
+        return self.t.open_pr(None, "main", "Book a visit", body)["number"], head
+
+    # -- choosing the platform
+    def config(self, text=None):
+        path = os.path.join(self.root, ".garura/core/config.yaml")
+        if text is not None:
+            self.write(".garura/core/config.yaml", text)
+        return tracker.read_config(path)
+
+    def test_local_is_chosen_by_the_config_or_by_the_lack_of_a_remote(self):
+        self.assertEqual(self.config()["platform"], "local")                        # no config, no remote
+        self.assertEqual(self.config()["work"]["platform"], "local")
+        self.assertEqual(self.config()["root"], self.root)
+        c = self.config("platform: local   # files\ntrackers:\n  work:\n    platform: local\n    owner: \"\"\n")
+        self.assertEqual((c["platform"], c["work"]["platform"], c["repo"]), ("local", "local", None))
+        self.assertEqual(self.config("platform: github\n")["platform"], "github")   # named: never guessed
+        self.assertEqual(self.config("trackers:\n  work:\n    platform: github\n")["platform"], "github")
+        self.write(".garura/core/config.yaml", "human:\n  merge-work: on\n")
+        self.git("remote", "add", "origin", "https://example.com/x/y.git")
+        self.assertEqual(self.config()["platform"], "github")
+
+    def test_issues_can_be_local_while_pull_requests_are_on_a_host(self):
+        run, seen = runner([ok("https://github.com/acme/clinic/pull/8\n")])
+        t = tracker.Tracker(dict(GITHUB, root=self.root, work={"platform": "local"}), run=run)
+        self.assertEqual(t.create_issue("Book", "b")["number"], 1)
+        seen.clear()
+        t.open_pr("feature/1-x", "main", "T", "b")
+        self.assertEqual(seen[0][:3], ["gh", "pr", "create"])
+
+    # -- issues
+    def test_an_issue_is_a_file_with_front_matter_and_a_body(self):
+        body = "First line.\n\n---\n\n# A heading"
+        made = self.t.create_issue('Refuse: a "past" date', body, kind="Bug", labels=["bug", ""])
+        with open(os.path.join(self.root, ".garura/project/issues/1/issue.md"), encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertTrue(text.startswith("---\nnumber: 1\ntitle: "), text)
+        self.assertIn("\nstate: open\nlabels: [\"bug\"]\ntype: \"Bug\"\n---\n", text)
+        self.assertEqual(made, self.t.view_issue(1))
+        self.assertEqual((made["title"], made["body"], made["labels"], made["type"], made["state"]),
+                         ('Refuse: a "past" date', body, ["bug"], "Bug", "open"))
+        self.assertIsNone(self.t.view_issue(9))
+
+    def test_a_number_is_the_next_after_the_highest_folder(self):
+        os.makedirs(os.path.join(self.root, ".garura/project/issues/41/runs"))
+        os.makedirs(os.path.join(self.root, ".garura/project/issues/_unfiled"))
+        self.assertEqual(self.t.create_issue("A", "b")["number"], 42)
+
+    def test_an_issue_a_person_wrote_by_hand_is_read(self):
+        self.write(".garura/project/issues/3/issue.md",
+                   "---\nnumber: 3\ntitle: Cancel a visit: online\nstate: open\nlabels: [bug, p1]\ntype:\n---\nText.\n")
+        issue = self.t.view_issue(3)
+        self.assertEqual((issue["title"], issue["labels"], issue["type"], issue["body"]),
+                         ("Cancel a visit: online", ["bug", "p1"], None, "Text."))
+        self.write(".garura/project/issues/4/issue.md", "no front matter\n")
+        with self.assertRaises(tracker.HostError):
+            self.t.view_issue(4)
+
+    def test_find_list_edit_and_close(self):
+        self.t.create_issue("Patients book visits", "b")
+        self.t.create_issue("Export the day", "b", labels=["bug"])
+        self.assertEqual([i["number"] for i in self.t.list_issues()], [2, 1])
+        self.assertEqual([i["number"] for i in self.t.list_issues(label="bug")], [2])
+        self.assertEqual([i["number"] for i in self.t.find_issues("book a visit")], [1])
+        self.t.edit_issue_body(1, "new body")
+        self.assertEqual(self.t.view_issue(1)["body"], "new body")
+        self.t.close_issue(1, comment="Landed.")
+        issue = self.t.view_issue(1, comments=True)
+        self.assertEqual((issue["state"], issue["title"]), ("closed", "Patients book visits"))
+        self.assertEqual([c["body"] for c in issue["comments"]], ["Landed."])
+        self.assertEqual([i["number"] for i in self.t.list_issues()], [2])
+        with self.assertRaises(tracker.HostError):
+            self.t.comment_issue(99, "x")
+
+    def test_comments_keep_their_text_order_time_and_author(self):
+        self.t.create_issue("A", "b")
+        tricky = "## QA verdict for #1: pass\n\n<!-- comment -->\n*2026-01-01T00:00:00Z, someone*\n\nnot a new comment"
+        for body in (tricky, "second"):
+            self.t.comment_issue(1, body)
+        found = self.t.view_issue(1, comments=True)["comments"]
+        self.assertEqual([c["body"] for c in found], [tricky, "second"])
+        self.assertEqual(found[0]["author"], "Dev")
+        self.assertRegex(found[0]["at"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+
+    def test_git_never_sees_the_trackers_files(self):
+        self.pull_request()
+        self.t.comment_issue(1, "x")
+        self.t.comment_pr(1, "y")
+        self.t.create_issue("B", "b")
+        self.assertEqual(self.git("status", "--porcelain", "--untracked-files=all"), "")
+        with open(os.path.join(self.root, ".git/info/exclude")) as fh:
+            self.assertEqual(fh.read().count("/issue.md"), 1)
+        self.write(".garura/project/issues/1/runs/build-work-20261212-1030.md", "x\n")   # a run record is committed
+        self.assertIn("runs/", self.git("status", "--porcelain", "--untracked-files=all"))
+
+    def test_a_linked_worktree_shares_the_main_folders_tracker(self):
+        self.t.create_issue("A", "b")
+        tree = os.path.join(self.root, "tree")
+        self.git("worktree", "add", "-q", "-b", "feature/1-a", tree)
+        t = tracker.Tracker({"platform": "local", "root": tree})
+        self.assertEqual(t.view_issue(1)["title"], "A")
+        self.assertEqual(t.create_issue("B", "b")["number"], 2)
+        self.assertEqual(self.t.view_issue(2)["title"], "B")
+
+    # -- pull requests
+    def test_open_view_update_comment_and_find(self):
+        number, head = self.pull_request()
+        self.assertEqual(number, 1)
+        pr = self.t.view_pr()                                                        # the current branch's
+        self.assertEqual((pr["number"], pr["state"], pr["head"], pr["base"], pr["head_sha"], pr["mergeable"]),
+                         (1, "open", "feature/1-book", "main", head, "yes"))
+        later = self.commit("book.py", "v3\n", "feat: more")
+        self.assertEqual(self.t.view_pr("feature/1-book")["head_sha"], later)        # as after a push
+        self.t.update_pr(1, body="new\n\nCloses #1")
+        self.t.comment_pr(1, "Verdict")
+        pr = self.t.view_pr("1")
+        self.assertEqual((pr["title"], pr["body"], pr["comments"][0]["body"]), ("Book a visit", "new\n\nCloses #1", "Verdict"))
+        self.assertEqual([(p["number"], p["comments"]) for p in self.t.find_prs(issue=1)], [(1, [])])
+        self.assertEqual(self.t.find_prs(branch="feature/9-x"), [])
+        self.assertIsNone(self.t.view_pr("feature/9-x"))
+        for head, base in ((None, "main"), ("feature/9-x", "main"), ("main", "main"), ("main", "nowhere")):
+            with self.assertRaises(tracker.HostError):                                # open already, no branch, no base
+                self.t.open_pr(head, base, "T", "b")
+
+    def test_squash_lands_one_commit_closes_the_issue_and_moves_the_base_only(self):
+        number, head = self.pull_request()
+        out = self.t.merge_pr(number, "squash", sha=head)
+        self.assertEqual(out["merge_id"], self.git("rev-parse", "main"))
+        self.assertEqual(self.git("rev-list", "--count", "main"), "2")
+        self.assertEqual(self.git("log", "-1", "--format=%B", "main"), "Book a visit (#1)\n\n* feat: book\n* fix: book twice")
+        self.assertEqual(self.git("show", "main:book.py"), "v2")
+        self.assertEqual(self.git("branch", "--show-current"), "feature/1-book")
+        self.assertEqual(self.t.view_issue(1)["state"], "closed")
+        self.assertEqual(len(self.git("worktree", "list").splitlines()), 1)
+        self.git("checkout", "-q", "main")
+        self.git("branch", "-D", "feature/1-book")
+        pr = self.t.find_prs(issue=1)[0]
+        self.assertEqual((pr["state"], pr["merge_id"], pr["head_sha"]), ("merged", out["merge_id"], head))
+        with self.assertRaises(tracker.HostError):
+            self.t.merge_pr(number)                                                  # never twice
+
+    def test_merge_and_rebase_land_a_merge_commit(self):
+        for style, noted in (("merge", False), ("rebase", True)):
+            self.setUp()
+            number, head = self.pull_request()
+            out = self.t.merge_pr(number, style)
+            self.assertEqual((out["style"], bool(out["note"])), ("merge", noted))
+            self.assertEqual(self.git("rev-parse", "main^2"), head)
+
+    def test_a_base_checked_out_in_a_worktree_moves_with_its_files(self):
+        number, _ = self.pull_request()
+        tree = os.path.join(self.root, "tree")
+        self.git("worktree", "add", "-q", tree, "main")
+        self.t.merge_pr(number)
+        self.assertEqual(self.git("status", "--porcelain", at=tree), "")
+        self.assertTrue(os.path.isfile(os.path.join(tree, "book.py")))
+
+    def test_a_conflict_or_a_moved_head_lands_nothing(self):
+        number, head = self.pull_request()
+        with self.assertRaises(tracker.HostError):
+            self.t.merge_pr(number, sha=self.git("rev-parse", "main"))
+        self.git("checkout", "-q", "main")
+        before = self.commit("book.py", "other\n", "other")
+        self.assertEqual(self.t.view_pr(number)["mergeable"], "no")
+        for style in ("squash", "merge"):
+            with self.assertRaises(tracker.HostError):
+                self.t.merge_pr(number, style, sha=head)
+        self.assertEqual(self.git("rev-parse", "main"), before)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assertEqual((self.t.view_pr(number)["state"], self.t.view_issue(1)["state"]), ("open", "open"))
+
+    def test_a_second_pull_request_of_an_issue_takes_the_next_number(self):
+        number, _ = self.pull_request()
+        self.t.merge_pr(number)
+        self.git("checkout", "-q", "-b", "fix/1-again", "main")
+        self.commit("book.py", "v9\n", "fix: again")
+        self.assertEqual(self.t.open_pr("fix/1-again", "main", "Again", "Closes #1")["number"], 2)
+        self.assertEqual([(p["number"], p["state"]) for p in self.t.find_prs(issue=1)], [(2, "open"), (1, "merged")])
+        self.assertIsNone(self.t.view_issue(2))
+
+    def test_checks_run_the_test_command_of_the_design(self):
+        number, _ = self.pull_request()
+        self.assertEqual(self.t.pr_checks(number)["state"], "none")
+        self.assertIn("none configured", self.t.pr_checks(number)["note"])
+        self.commit("design/DESIGN.md", "Test command: `echo run >> ../ran-$(basename $PWD); test -f ok`\n", "docs: design")
+        ran = os.path.join(os.path.dirname(self.root), "ran-" + os.path.basename(self.root))
+        self.addCleanup(lambda: os.path.exists(ran) and os.remove(ran))
+        self.assertEqual(self.t.pr_checks(number)["state"], "fail")
+        self.write("ok", "")
+        for _ in range(2):
+            self.assertEqual(self.t.pr_checks(number)["state"], "pass")
+        with open(ran) as fh:
+            self.assertEqual(len(fh.readlines()), 2)                                 # a pass is not run again
+        self.git("checkout", "-q", "main")
+        self.write("design/DESIGN.md", "Test command: `true`\n")
+        self.assertEqual(self.t.pr_checks(number)["state"], "fail")                  # not the head: not tested
+
+    def test_the_command_line(self):
+        self.write(".garura/core/config.yaml", "platform: local\nmerge-work:\n  style: rebase\n")
+        config = os.path.join(self.root, ".garura/core/config.yaml")
+        self.pull_request()
+
+        def call(*argv):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = tracker.main(["--config", config] + list(argv))
+            return code, json.loads(out.getvalue())
+        self.assertEqual(call("view-pr", "--ref", "feature/1-book")[1]["pr"]["number"], 1)
+        self.assertEqual(call("comment-pr", "--number", "8", "--body", "x")[0], 1)
+        code, out = call("merge-pr", "--number", "1")
+        self.assertEqual((code, out["ok"], out["style"], out["merge_id"]), (0, True, "merge", self.git("rev-parse", "main")))
 
 
 class CommandLine(unittest.TestCase):

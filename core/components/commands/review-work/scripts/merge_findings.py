@@ -307,8 +307,9 @@ def comment(head, verdict, findings, uncovered, model):
 # --- posting ------------------------------------------------------------------------------------
 
 def comment_pr(platform, pr, body, run):
-    """Post through the shared tracker client: `gh pr comment` or `glab mr note` (S6)."""
-    if platform not in ("github", "gitlab"):
+    """Post through the shared tracker client: `gh pr comment`, `glab mr note`, or the
+    local pull request's own file (S6, S10)."""
+    if platform not in ("github", "gitlab", "local"):
         raise ValueError("platform %s has no comment-pr verb" % platform)
     try:
         tracker.Tracker({"platform": platform}, run=run).comment_pr(pr, body)

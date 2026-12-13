@@ -137,6 +137,17 @@ copy_dir() {
 
 transform_config() {
   local content="$1" name="$2"
+  local scripts="$COMPONENTS_DIR/plays/install-garura/scripts"
+  # install.py's own transform: the code host comes from the project's git remote, or is local.
+  # A release made before it names the host that way falls through to the lines below.
+  if grep -q "^def detect_remote" "$scripts/install.py" 2>/dev/null; then
+    printf '%s\n' "$content" | python3 -c '
+import sys
+sys.path.insert(0, sys.argv[1])
+import install
+sys.stdout.write(install.transform_config(sys.stdin.read(), sys.argv[2], "claude", install.detect_remote(sys.argv[3])))
+' "$scripts" "$name" "$TARGET_DIR" 2>/dev/null && return
+  fi
   echo "$content" \
     | sed -E "s/^([[:space:]]*name:[[:space:]]*).+$/\1$name/" \
     | sed -E "s/^([[:space:]]*type:[[:space:]]*).+$/\1Project/" \

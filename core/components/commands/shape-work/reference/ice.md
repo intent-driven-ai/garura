@@ -55,3 +55,4 @@ Fails if:
 - Scenario: S11 — nothing under product/ or design/, and not CONSTRAINTS.md, is changed by the run
 - Scenario: S12 — every run writes its status and one run record under the issue's folder
 - Scenario: S13 — the plan is cut lean: about one task per feature, S and M tasks, XS tasks that share files joined; the check warns when there are more than twice as many tasks as features, and when two XS tasks share files ("join them")
+- Scenario: S14 — in a project with no tracker and no git remote the issue is a local file, and the pull is skipped and named in one line

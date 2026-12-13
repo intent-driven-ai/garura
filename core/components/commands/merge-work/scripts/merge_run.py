@@ -22,6 +22,11 @@ merge   (S4, S5, S6, S9)
         5. deletes the branch here and on the remote, once the host says merged (S6);
         6. closes the issue when `Closes #n` did not (S6).
         No step force-pushes (S7).
+        With no git remote the same steps run on the branches here: nothing is fetched, pulled or
+        pushed, no remote branch is deleted, and `notes` says so (S10). With `platform: local` and
+        a remote, the base is pushed after the merge, and the remote branch is deleted only when
+        that push went through. `notes` also says when the merge style is not the one asked for: a
+        local merge does not rebase.
 status  writes <I>/status/merge-work.json: the step, the time and any key=value given (S8).
 record  commits the run record on the base and pushes it, never with force (S8, S7).
 
@@ -40,7 +45,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 sys.path.insert(0, HERE)
 import tracker  # noqa: E402
 import ready_check  # noqa: E402
-from ready_check import CannotRun  # noqa: E402
+from ready_check import CannotRun, NO_REMOTE, fetch, has_origin  # noqa: E402
 
 SLEEP = time.sleep
 CLOSES = re.compile(r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b")
@@ -58,6 +63,11 @@ def must(repo, *args):
     return out
 
 
+def landing_style(client, style):
+    """(the style the merge really uses, why it is not the one asked for or None)."""
+    return client.landing_style(style) if hasattr(client, "landing_style") else (style, None)
+
+
 def rollback(style, merge_id, base_before=None):
     """The one command that undoes the merge on the base (S3)."""
     mid = merge_id or "<merge commit>"
@@ -72,12 +82,14 @@ def plan(client, ref, style, repo="."):
     pr = client.view_pr(ref)
     if not pr:
         raise CannotRun("no pull request for %s" % ref)
-    must(repo, "fetch", "--quiet", "origin", pr["base"], pr["head"])
-    span = "origin/%s..origin/%s" % (pr["base"], pr["head"])
+    at = fetch(client, repo, pr["base"], pr["head"])
+    style, note = landing_style(client, style)
+    span = "%s..%s" % (at + pr["base"], at + pr["head"])
     commits = [l for l in must(repo, "log", "--oneline", "--no-merges", span).splitlines() if l]
-    files = must(repo, "diff", "--stat", "origin/%s...origin/%s" % (pr["base"], pr["head"])).splitlines()
+    files = must(repo, "diff", "--stat", "%s...%s" % (at + pr["base"], at + pr["head"])).splitlines()
     return {"pr": pr["number"], "title": pr["title"], "url": pr.get("url"), "head": pr["head"],
             "base": pr["base"], "head_sha": pr["head_sha"], "style": style, "commits": commits,
+            "notes": [note] if note else [],
             "files": files[:-1], "summary": files[-1].strip() if files else "no change",
             "rollback": {"command": rollback(style, None),
                          "when": "the base breaks after this lands: a failing build or test, or a fault "
@@ -117,9 +129,13 @@ def worktree_of(repo, branch):
     return None
 
 
-def switch_to_base(repo, base):
-    must(repo, "fetch", "--quiet", "origin", base)
+def switch_to_base(repo, base, pull=True):
+    """Leave this checkout on the base, pulled from the host; without `pull`, the base here is it."""
     other = worktree_of(repo, base)
+    if not pull:
+        must(repo, "checkout", "--quiet", *(["--detach", base] if other else [base]))
+        return {"on_base": True, "worktree": other, "base_pulled": None, "note": None}
+    must(repo, "fetch", "--quiet", "origin", base)
     if other:
         code, _, err = git(other, "pull", "--ff-only", "origin", base)
         must(repo, "checkout", "--quiet", "--detach", "origin/%s" % base)
@@ -131,9 +147,12 @@ def switch_to_base(repo, base):
             "base_pulled": code == 0, "note": None if code == 0 else "the pull of %s failed: %s" % (base, err[:200])}
 
 
-def delete_branch(repo, branch):
+def delete_branch(repo, branch, on_remote=True):
     if git(repo, "rev-parse", "--verify", "--quiet", "refs/heads/%s" % branch)[0] == 0:
         git(repo, "branch", "-D", branch)
+    if not on_remote:
+        return {"local_deleted": git(repo, "rev-parse", "--verify", "--quiet", "refs/heads/%s" % branch)[0] != 0,
+                "remote_deleted": None}
     if git(repo, "ls-remote", "--exit-code", "--heads", "origin", branch)[0] == 0:
         git(repo, "push", "origin", "--delete", branch)
     git(repo, "fetch", "--quiet", "--prune", "origin")
@@ -165,10 +184,13 @@ def merge(client, ref, style, issue=None, repo="."):
     if not pr:
         raise CannotRun("no pull request for %s" % ref)
     head, base = pr["head"], pr["base"]
-    must(repo, "fetch", "--quiet", "origin", base)
-    base_before = must(repo, "rev-parse", "origin/%s" % base)
+    origin = has_origin(repo)
+    at = fetch(client, repo, base)
+    base_before = must(repo, "rev-parse", at + base)
+    style, note = landing_style(client, style)
     out = {"pr": pr["number"], "head": head, "base": base, "style": style, "already_merged": False,
-           "recovered": False, "host_error": None, "problems": []}
+           "recovered": False, "host_error": None, "problems": [],
+           "notes": ([note] if note else []) + ([] if origin else [NO_REMOTE])}
     if pr["state"] == "merged":
         out["already_merged"] = True                                  # S9: never merged twice
     elif pr["state"] != "open":
@@ -191,15 +213,21 @@ def merge(client, ref, style, issue=None, repo="."):
     if not out["merge_id"]:
         out["problems"].append("The host gave no merge commit id; read it on the pull request and add it to the record.")
     out["rollback"] = rollback(style, out["merge_id"], base_before)
-    out.update(switch_to_base(repo, base))
+    out.update(switch_to_base(repo, base, pull=bool(at)))
     if out.get("note"):
         out["problems"].append(out["note"])
-    if out["merge_id"] and git(repo, "merge-base", "--is-ancestor", out["merge_id"], "origin/%s" % base)[0] != 0:
-        out["problems"].append("The merge commit %s is not on origin/%s." % (out["merge_id"], base))
-    out.update(delete_branch(repo, head))
-    if not (out["local_deleted"] and out["remote_deleted"]):
+    if out["merge_id"] and git(repo, "merge-base", "--is-ancestor", out["merge_id"], at + base)[0] != 0:
+        out["problems"].append("The merge commit %s is not on %s." % (out["merge_id"], at + base))
+    if origin and not at:   # merged here: the remote gets the base, or it keeps the branch (S7)
+        code, _, err = git(repo, "push", "origin", "refs/heads/%s:refs/heads/%s" % (base, base))
+        if code != 0:
+            out["problems"].append("The merge is on %s here, but the push was refused: %s" % (base, err[:200]))
+            origin = False
+    out.update(delete_branch(repo, head, on_remote=origin))
+    if not out["local_deleted"] or out["remote_deleted"] is False:
         out["problems"].append("The branch %s is still there%s." % (
-            head, "" if out["local_deleted"] else " here" if out["remote_deleted"] else " here and on the remote"))
+            head, " on the remote" if out["local_deleted"] else " here and on the remote"
+            if out["remote_deleted"] is False else " here"))
     out.update(close_issue(client, issue_of(pr, issue), out["merge_id"], base))
     if out.get("issue") and not out.get("closed_by"):
         out["problems"].append("Issue #%s is still open: %s" % (out["issue"], out.get("note") or "close it by hand"))
@@ -237,6 +265,9 @@ def record(repo, record_path, issue):
     if git(repo, "diff", "--cached", "--quiet")[0] == 0:
         return {"ok": True, "committed": False, "pushed": False, "plain": "The record was already committed."}
     must(repo, "commit", "--quiet", "-m", "docs(runs): merge-work run for #%s" % issue, "--", record_path)
+    if not has_origin(repo):
+        return {"ok": True, "committed": True, "pushed": False, "branch": branch,
+                "plain": "The record is committed on %s; there is no git remote to push it to." % branch}
     code, _, err = git(repo, "push", "origin", "HEAD:refs/heads/%s" % branch)
     return {"ok": True, "committed": True, "pushed": code == 0, "branch": branch,
             "plain": None if code == 0 else "The record is committed on %s but the push was refused: %s" % (branch, err[:200])}
@@ -269,7 +300,7 @@ def main(argv=None, client=None):
         elif a.cmd == "record":
             result = record(a.repo, a.record, a.issue)
         else:
-            config = tracker.read_config(a.config)
+            config = tracker.read_config(a.config, root=a.repo)
             client = client or tracker.Tracker(config)
             style = a.style or config["merge_style"]
             result = plan(client, a.pr, style, a.repo) if a.cmd == "plan" else merge(client, a.pr, style, a.issue, a.repo)

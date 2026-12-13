@@ -5,7 +5,8 @@ Usage:
     python3 open_pr.py open --title T --base main --body-file body.md --out pr.json [--config C] [--draft]
     python3 open_pr.py push
 
-open  1 pushes the branch (`git push -u origin HEAD`);
+open  1 pushes the branch (`git push -u origin HEAD`); with no git remote it skips the push and
+        `note` says so;
       2 asks the host for the branch's open pull request (view-pr with no number);
       3 when one is open, puts the new body on it: edit-issue-body on GitHub (a pull request is
         an issue there); GitLab has no verb that edits a merge request, so the new body is
@@ -18,8 +19,8 @@ open  1 pushes the branch (`git push -u origin HEAD`);
 push  pushes the branch only, for a commit made after the pull request was opened.
 
 Every host call goes through the shared tracker client (`_shared/tracker.py`, beside the
-installed skills), for GitHub (gh) and GitLab (glab); the platform is `platform:` in
-.garura/core/config.yaml. `run` is injected, so tests never reach git or a host.
+installed skills), for GitHub (gh), GitLab (glab) and `local`, where the pull request is a file in
+the project; the platform is `platform:` in .garura/core/config.yaml. `run` is injected, so tests never reach git or a host.
 
 One line of JSON on stdout. Exit 0 done, 1 the push or the host refused, 2 bad input.
 
@@ -38,14 +39,15 @@ import tracker  # noqa: E402
 
 default_run = tracker.default_run
 read_config = tracker.read_config
+NO_REMOTE = "There is no git remote, so nothing was pushed."
 
 
 class Host:
     """What this script needs from the tracker client, as (exit code, stdout, stderr)."""
 
     def __init__(self, config, run=default_run):
-        if config.get("platform") not in ("github", "gitlab"):
-            raise ValueError("platform %s is not supported; use github or gitlab" % config.get("platform"))
+        if config.get("platform") not in ("github", "gitlab", "local"):
+            raise ValueError("platform %s is not supported; use github, gitlab or local" % config.get("platform"))
         self.platform = config["platform"]
         self.tracker = tracker.Tracker(config, run=run)
 
@@ -63,9 +65,9 @@ class Host:
         return 0, made.get("url") or "", ""
 
     def update_body(self, number, body):
-        """GitHub: the new body on the pull request. GitLab: the new body as a note."""
+        """GitHub and local: the new body on the pull request. GitLab: the new body as a note."""
         try:
-            if self.platform == "github" and self.tracker.code_slug:
+            if self.platform == "local" or self.platform == "github" and self.tracker.code_slug:
                 self.tracker.update_pr(number, body=body)
                 return 0, "", "", "body"
             note = "The description of this change was updated; this is the current one.\n\n" + body
@@ -76,14 +78,17 @@ class Host:
 
 
 def push(run):
+    """(ok, pushed, what to say)."""
+    if run(["git", "remote", "get-url", "origin"])[0] != 0:
+        return True, False, NO_REMOTE
     code, out, err = run(["git", "push", "-u", "origin", "HEAD"])
-    return code == 0, (err or out).strip()
+    return code == 0, code == 0, None if code == 0 else (err or out).strip()
 
 
 def open_pr(host, title, body, base, draft=False, run=default_run):
-    ok, why = push(run)
+    ok, pushed, said = push(run)
     if not ok:
-        return {"ok": False, "error": "the push failed: %s" % why}
+        return {"ok": False, "error": "the push failed: %s" % said}
     found = host.view_pr()
     if found and found["state"] == "open":
         code, out, err, how = host.update_body(found["number"], body)
@@ -99,7 +104,7 @@ def open_pr(host, title, body, base, draft=False, run=default_run):
         rec.update(action="opened", updated=None)
     rec["on_target"] = None if rec.get("number") is None or rec.get("base") is None else rec["base"] == base
     rec["asked_base"] = base
-    rec["ok"] = True
+    rec.update(ok=True, pushed=pushed, note=said)
     return rec
 
 
@@ -116,8 +121,8 @@ def main(argv=None, run=default_run):
     sub.add_parser("push")
     ns = ap.parse_args(argv)
     if ns.cmd == "push":
-        ok, why = push(run)
-        print(json.dumps({"ok": ok, "error": None if ok else why}))
+        ok, pushed, said = push(run)
+        print(json.dumps({"ok": ok, "pushed": pushed, "note": said if ok else None, "error": None if ok else said}))
         return 0 if ok else 1
     try:
         with open(ns.body_file, encoding="utf-8") as fh:

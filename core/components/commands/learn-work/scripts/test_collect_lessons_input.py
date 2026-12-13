@@ -77,6 +77,7 @@ class TestCollect(unittest.TestCase):
         git(self.root, "init", "-q", "-b", "main")
         git(self.root, "config", "user.email", "t@example.com")
         git(self.root, "config", "user.name", "Tester")
+        self.write(".garura/core/config.yaml", "platform: github\n")
         self.write("README.md", "Run `python3 app/book.py` to book.\n")
         self.write("app/book.py", "print('v1')\n")
         self.write("CONSTRAINTS.md", CONSTRAINTS)

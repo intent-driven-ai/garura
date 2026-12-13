@@ -4,7 +4,10 @@ GitLab, through the platform adapter's verbs. git and the host are a fake runner
 Run: python3 test_open_pr.py"""
 import json
 import os
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -46,7 +49,8 @@ class OpenPr(unittest.TestCase):
                     (["gh", "pr", "create"], (0, "https://h/pull/12\n", ""))])
         rec = open_pr.open_pr(self.host("github", run), "Book (#42)", "body\n\nCloses #42", "main", run=run)
         self.assertEqual((rec["action"], rec["number"], rec["on_target"]), ("opened", 12, True))
-        self.assertEqual(run.calls[0], ["git", "push", "-u", "origin", "HEAD"])
+        self.assertEqual(run.calls[1], ["git", "push", "-u", "origin", "HEAD"])
+        self.assertEqual((rec["pushed"], rec["note"]), (True, None))
         create = [c for c in run.calls if c[:3] == ["gh", "pr", "create"]][0]
         self.assertEqual(create, ["gh", "pr", "create", "--title", "Book (#42)", "--body", "body\n\nCloses #42", "--base", "main"])
 
@@ -72,7 +76,7 @@ class OpenPr(unittest.TestCase):
         run = Fake([(["git", "push"], (1, "", "rejected"))])
         rec = open_pr.open_pr(self.host("github", run), "T", "b", "main", run=run)
         self.assertFalse(rec["ok"])
-        self.assertEqual(len(run.calls), 1)
+        self.assertFalse(any(c[0] == "gh" for c in run.calls))
 
     def test_base_that_differs_is_off_target(self):
         other = json.dumps({"number": 12, "state": "OPEN", "baseRefName": "develop"})
@@ -92,6 +96,28 @@ class OpenPr(unittest.TestCase):
     def test_unknown_platform_is_refused(self):
         with self.assertRaises(ValueError):
             open_pr.Host({"platform": "bitbucket"}, Fake([]))
+
+    def test_with_no_remote_the_push_is_skipped_and_the_local_pull_request_opens(self):
+        """No tracker, no remote: the real client and real git; nothing reaches a host."""
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root)
+        for args in (["init", "-q", "-b", "main"], ["config", "user.email", "t@example.com"],
+                     ["config", "user.name", "Tester"], ["commit", "-q", "--allow-empty", "-m", "init"],
+                     ["checkout", "-q", "-b", "feature/42-book"], ["commit", "-q", "--allow-empty", "-m", "feat: book"]):
+            subprocess.run(["git", "-C", root] + args, check=True)
+        calls = []
+
+        def run(argv):
+            calls.append(argv)
+            return open_pr.default_run(argv if argv[:2] == ["git", "-C"] else ["git", "-C", root] + argv[1:])
+        host = open_pr.Host({"platform": "local", "root": root}, run)
+        rec = open_pr.open_pr(host, "Book (#42)", "Closes #42", "main", run=run)
+        self.assertEqual((rec["ok"], rec["action"], rec["number"], rec["on_target"]), (True, "opened", 42, True))
+        self.assertEqual((rec["pushed"], rec["note"]), (False, open_pr.NO_REMOTE))
+        rec = open_pr.open_pr(host, "Book (#42)", "new body\n\nCloses #42", "main", run=run)
+        self.assertEqual((rec["action"], rec["updated"], rec["number"]), ("updated", "body", 42))
+        self.assertEqual(host.tracker.view_pr(42)["body"], "new body\n\nCloses #42")
+        self.assertFalse(any("push" in c or c[0] != "git" for c in calls))
 
 
 if __name__ == "__main__":

@@ -40,6 +40,9 @@ adapter's verbs, with the commands its reference lists for that platform:
 | Open one (create-pr) | `gh pr create` | `glab mr create` |
 | Update the open one | edit-issue-body: the body is replaced | comment-pr: GitLab has no verb that edits a merge request, so the new body is posted as a note |
 
+With `platform: local` the pull request is a file in the project, `.garura/project/issues/<n>/pr.json`,
+and no host is called. With no git remote the push is skipped and the script's `note` says so.
+
 ### 2. Check
 
 Exit 0: return the record. Exit 1: return the error as it came (a rejected push, a host that
@@ -55,6 +58,8 @@ url: <address>
 action: opened | updated
 updated: body | comment | null
 on_target: true | false | null
+pushed: true | false
+note: null | "There is no git remote, so nothing was pushed."
 ```
 
 `on_target` false means the open pull request points at another base than the one asked for;

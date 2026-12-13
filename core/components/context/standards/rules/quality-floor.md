@@ -25,6 +25,9 @@ Last reviewed: <date> by <role>
 - No secrets in source
 - This file is not weakened to make a change pass
 
+Garura's floor guard, run by /build-work after each task and by /review-work on the whole change,
+looks for the five weakening moves.
+
 ## Enforced
 | Dimension | Rule | Checked by | Runs at |
 |-----------|------|------------|---------|
@@ -133,8 +136,8 @@ the branch point and look for:
    the code should be.
 5. **An exception appeared** — a new Exceptions row no one discussed.
 
-Tightening the bar is silent; loosening it is loud. A guard script reads the diff against the merge
-base plus untracked files, and exits 0 when clean, 1 on a violation (block), 2 when it cannot run
+Tightening the bar is silent; loosening it is loud. Garura's floor guard reads the diff against the
+merge base plus untracked files, and exits 0 when clean, 1 on a violation (block), 2 when it cannot run
 (no merge base, not a git repo). Never let a 2 read as a 0. `CONSTRAINTS.md` changed in the same
 commit as the feature that was failing is a Critical finding.
 

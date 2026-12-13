@@ -1111,7 +1111,11 @@ class PublicInstaller(unittest.TestCase):
     def test_the_installer_writes_the_config_from_core_config_yaml(self):
         run = self.run_installer(self.archive())
         self.assertEqual(run.returncode, 0, run.stderr)
-        self.assertTrue(os.path.isfile(self.path(".garura", "core", "config.yaml")))
+        with open(self.path(".garura", "core", "config.yaml"), encoding="utf-8") as fh:
+            config = fh.read()
+        self.assertRegex(config, r"(?m)^platform: local ")   # the target has no git remote
+        self.assertIn("  work:\n    platform: local\n", config)
+        self.assertNotIn("intent-driven-ai", config)
         self.assertFalse(os.path.exists(self.path(".garura", "project", "specs")))
 
     def test_a_release_with_the_config_in_its_old_place_still_installs(self):
@@ -1163,11 +1167,28 @@ class TheConfigKeepsTheCodeHost(unittest.TestCase):
         self.assertIn("    platform: gitlab\n    owner: team/sub\n    name: app", out)
         self.assertIn("host: gitlab.example.com", out)
 
-    def test_no_remote_leaves_the_host_to_set(self):
+    def test_no_remote_writes_the_local_platform_and_says_how_to_switch(self):
         out = install.transform_config(self.SRC, "f", "claude", None)
+        top = [l for l in out.splitlines() if l.startswith("platform:")]
+        self.assertEqual(len(top), 1)
+        self.assertRegex(top[0], r"^platform: local +# .*github or gitlab")
+        self.assertIn("  work:\n    platform: local\n", out)
         self.assertIn('owner: ""', out)
         self.assertNotIn("intent-driven-ai", out)
         self.assertIn("  name: f\n  type: Project", out)
+
+    def test_the_tracker_client_reads_the_local_platform_from_the_real_config(self):
+        """The source's own config.yaml, installed in a repository with no remote, gives `local`."""
+        sys.path.insert(0, os.path.join(ROOT, "core", "components", "commands", "_shared"))
+        import tracker
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
+        subprocess.run(["git", "init", "-q", d], check=True)
+        with open(os.path.join(ROOT, "core", "config.yaml"), encoding="utf-8") as fh:
+            write(os.path.join(d, "config.yaml"),
+                  install.transform_config(fh.read(), "f", "claude", install.detect_remote(d)))
+        config = tracker.read_config(os.path.join(d, "config.yaml"))
+        self.assertEqual((config["platform"], config["work"]["platform"], config["repo"]), ("local", "local", None))
 
     def test_detect_remote_reads_origin(self):
         d = tempfile.mkdtemp()

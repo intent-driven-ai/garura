@@ -15,12 +15,15 @@ Usage:
      work delivers) and a line that says the plan lives in tasks/plan.md on the issue's branch.
 It never creates more than one issue, and never creates one when an issue was found.
 
+The answer also holds `remote` (false in a repository with no git remote, so there is nothing to
+pull or push, S14) and `default_branch`, the branch the work is cut from.
+
 `mark-plan` puts one line in the issue's body that links to tasks/plan.md on the branch (S10).
 It replaces its own line on a later run, so the body holds one link. Where the tracker cannot
 edit a body, it posts the link as a comment instead.
 
 Every call to the tracker goes through a client object. The real one is the shared tracker
-client (`_shared/tracker.py`), for GitHub and GitLab. Tests pass their own client and never
+client (`_shared/tracker.py`), for GitHub, GitLab and `local` (issues kept as files). Tests pass their own client and never
 reach a tracker.
 
 Each subcommand prints one JSON object; exit 0 on success, 1 when the issue cannot be resolved.
@@ -159,6 +162,8 @@ def main(argv, client=None):
     client = client or tracker.Tracker(config)
     if args.cmd == "resolve":
         result = resolve(client, args.issue, args.branch, args.title, args.summary)
+        result.update(remote=tracker.has_remote(config["root"], "origin"),
+                      default_branch=tracker.default_branch(config["root"]))
     else:
         result = mark_plan(client, args.issue, plan_link(config, args.branch))
     print(json.dumps(result))

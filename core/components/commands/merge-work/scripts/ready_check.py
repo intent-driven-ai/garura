@@ -10,7 +10,8 @@ Usage:
 blocker it finds (S1):
   approval    an approving review-work verdict for the head commit (its comment on the pull
               request), or a person's approval on the host. A verdict on an older commit counts
-              only when every later commit is a merge of the base into the branch.
+              only when every later commit is a merge of the base into the branch, or
+              changes nothing but the issue's run records (S11).
   verdict     the newest review-work verdict reads "changes requested", or a person requested
               changes: a blocker even when someone else approved.
   checks      the host's checks fail, or are still running. No checks at all is not a blocker.
@@ -23,6 +24,9 @@ blocker it finds (S1):
   state       the pull request is closed, or a draft.
 A branch whose base has moved on is `behind`: not a blocker, but the command runs `update`
 and `wait`, then `check` again (S2). A pull request already merged answers `already_merged`.
+
+In a repository with no git remote, or with `platform: local`, the branches here are the ones that
+count: nothing is fetched, and `update` merges and skips the push, saying so (S10).
 
 `update` merges the base into the branch (never a rebase) and pushes it, never with force
 (S7). A conflict aborts the merge and is reported; nothing is pushed.
@@ -53,6 +57,9 @@ REVIEW = re.compile(r"(?im)^#+\s*review:\s*(approved?|changes requested)\b")
 VERDICT_SHA = re.compile(r"(?i)(?:commit|sha|head)[\s:=`*#]*([0-9a-f]{7,40})\b")
 
 
+NO_REMOTE = "There is no git remote, so nothing was pulled or pushed and no remote branch was deleted."
+
+
 class CannotRun(Exception):
     pass
 
@@ -71,6 +78,25 @@ def must(repo, *args):
     if code != 0:
         raise CannotRun("git %s: %s" % (" ".join(args), err or "failed"))
     return out
+
+
+def has_origin(repo):
+    return "origin" in git(repo, "remote")[1].split()
+
+
+def hosted(client, repo):
+    """True when the pull request lives on a host, so the remote's branches are the ones that
+    count; False when it lives here: no git remote, or the local platform (S10)."""
+    return getattr(client, "code", None) != "local" and has_origin(repo)
+
+
+def fetch(client, repo, *branches):
+    """Fetch the branches from the host and give the prefix of their refs: "origin/", or "" when
+    the branches here are the ones that count."""
+    if not hosted(client, repo):
+        return ""
+    must(repo, "fetch", "--quiet", "origin", *branches)
+    return "origin/"
 
 
 def view(client, ref, tries=3, wait=2):
@@ -113,9 +139,26 @@ def verdict_is_fresh(repo, verdict_sha, head_sha):
     code, out, _ = git(repo, "rev-list", "--first-parent", "--no-merges", "%s..%s" % (verdict_sha, head_sha))
     if code != 0:
         return False, "the verdict names commit %s, which is not on this branch" % verdict_sha
-    if out:
-        return False, "the verdict is on %s; %d commit(s) came after it" % (verdict_sha, len(out.splitlines()))
+    later = out.split()
+    # review-work commits its own run record after it posts the verdict. A run record never ships,
+    # so commits that change nothing else leave the approval standing (S11). Anything else does not.
+    shipping = [c for c in later if not only_run_records(repo, c)]
+    if shipping:
+        return False, "the verdict is on %s; %d commit(s) that change more than the run records came after it" \
+            % (verdict_sha, len(shipping))
+    if later:
+        return True, "only run records and merges of the base came after the verdict's commit"
     return True, "only merges of the base came after the verdict's commit"
+
+
+RUN_RECORD = re.compile(r"^\.garura/project/issues/[^/]+/runs/[^/]+\.md$")
+
+
+def only_run_records(repo, commit):
+    """True when the commit changes at least one file and every file is an issue's run record."""
+    code, out, _ = git(repo, "show", "--no-renames", "--name-only", "--format=", commit)
+    files = [f for f in out.splitlines() if f.strip()]
+    return code == 0 and bool(files) and all(RUN_RECORD.match(f) for f in files)
 
 
 def open_tasks(todo):
@@ -127,9 +170,9 @@ def open_tasks(todo):
     return [tasklist.label(i) for i in tasklist.open_items(found["items"])] + found["mismatches"]
 
 
-def is_behind(repo, base, head):
-    must(repo, "fetch", "--quiet", "origin", base, head)
-    code, _, _ = git(repo, "merge-base", "--is-ancestor", "origin/%s" % base, "origin/%s" % head)
+def is_behind(client, repo, base, head):
+    at = fetch(client, repo, base, head)
+    code, _, _ = git(repo, "merge-base", "--is-ancestor", at + base, at + head)
     return code != 0
 
 
@@ -148,7 +191,7 @@ def check(client, ref, repo=".", todo="tasks/todo.md"):
         block({"kind": "state", "plain": "The pull request is closed."})
     if pr.get("draft"):
         block({"kind": "state", "plain": "The pull request is still a draft."})
-    result["behind"] = is_behind(repo, pr["base"], pr["head"])  # fetches both, so the verdict's commit is here
+    result["behind"] = is_behind(client, repo, pr["base"], pr["head"])  # fetches both, so the verdict's commit is here
 
     verdict = newest_verdict(pr.get("comments"))
     fresh, why = verdict_is_fresh(repo, verdict["sha"], pr["head_sha"]) if verdict else (False, "")
@@ -173,7 +216,8 @@ def check(client, ref, repo=".", todo="tasks/todo.md"):
     elif checks["state"] == "pending":
         block({"kind": "checks", "plain": "Checks are still running."})
     elif checks["state"] == "none":
-        result["notes"].append("The host reports no checks for this pull request.")
+        result["notes"].append("No checks: %s." % checks["note"] if checks.get("note")
+                               else "The host reports no checks for this pull request.")
 
     if pr["mergeable"] == "no":
         block({"kind": "conflicts", "plain": "The branch conflicts with %s." % pr["base"]})
@@ -199,14 +243,17 @@ def update(client, ref, repo="."):
     pr = client.view_pr(ref)
     if not pr or pr["state"] != "open":
         raise CannotRun("no open pull request for %s" % ref)
-    must(repo, "fetch", "--quiet", "origin", pr["base"], pr["head"])
+    at = fetch(client, repo, pr["base"], pr["head"])
     if must(repo, "rev-parse", "--abbrev-ref", "HEAD") != pr["head"]:
         raise CannotRun("the checkout is not on %s" % pr["head"])
-    code, _, err = git(repo, "merge", "--no-edit", "origin/%s" % pr["base"])
+    code, _, err = git(repo, "merge", "--no-edit", at + pr["base"])
     if code != 0:
         git(repo, "merge", "--abort")
         return {"updated": False, "conflict": True,
                 "plain": "Merging %s into the branch conflicts; nothing was pushed. %s" % (pr["base"], err[:200])}
+    if not has_origin(repo):
+        return {"updated": True, "conflict": False, "head_sha": must(repo, "rev-parse", "HEAD"),
+                "plain": "There is no git remote, so the updated branch was not pushed."}
     code, _, err = git(repo, "push", "origin", "HEAD:refs/heads/%s" % pr["head"])
     if code != 0:
         return {"updated": False, "conflict": False, "plain": "The push was refused: %s" % err[:200]}
@@ -238,7 +285,7 @@ def main(argv=None, client=None):
     ap.add_argument("--interval", type=int, default=30)
     ap.add_argument("--out")
     a = ap.parse_args(argv)
-    client = client or tracker.Tracker(tracker.read_config(a.config))
+    client = client or tracker.Tracker(tracker.read_config(a.config, root=a.repo))
     try:
         if a.cmd == "check":
             result = check(client, a.pr, a.repo, a.todo)

@@ -123,6 +123,7 @@ class Base(unittest.TestCase):
         git(self.root, "init", "-q", "-b", "main")
         git(self.root, "config", "user.email", "t@example.com")
         git(self.root, "config", "user.name", "Tester")
+        self.write(".garura/core/config.yaml", "platform: github\n")
         self.write("README.md", "x\n")
         git(self.root, "add", ".")
         git(self.root, "commit", "-q", "-m", "init")

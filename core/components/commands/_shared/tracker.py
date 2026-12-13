@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""One client for the tracker and the code host: GitHub through `gh`, GitLab through `glab`.
+"""One client for the tracker and the code host: GitHub through `gh`, GitLab through `glab`, or
+files in the project when there is neither.
 
 Every command and skill that reads or writes an issue or a pull request goes through this file,
 so the CLI text lives in one place. The platform comes from `.garura/core/config.yaml`:
 `trackers.work` names where issues live, and the top-level `platform` (with its `github:` or
 `gitlab:` block) names where the code and its pull requests live. They are usually the same.
+The third platform, `local`, keeps issues and pull requests as files under
+`.garura/project/issues/<n>/` and merges with git (local_tracker.py). It is used when the config
+names it, or when the config names no platform and the repository has no git remote.
 
 A command script imports it from the installed `_shared` folder, a sibling of the command's
 own folder under `.claude/skills/`:
@@ -40,10 +44,13 @@ Python 3, standard library only.
 """
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
 from urllib.parse import quote
+
+import local_tracker
 
 STYLES = ("squash", "merge", "rebase")
 
@@ -84,24 +91,57 @@ def parse_config(text):
     return root
 
 
-def read_config(path=".garura/core/config.yaml"):
-    """The code host and the work tracker, from the project's config. Missing file: GitHub."""
+def has_remote(repo=".", name=None, run=None):
+    """True when the repository has a git remote; with `name`, that one."""
+    code, out, _ = (run or default_run)(["git", "-C", repo, "remote"])
+    remotes = (out or "").split() if code == 0 else []
+    return name in remotes if name else bool(remotes)
+
+
+def default_branch(repo=".", run=None):
+    """The branch work lands on: the remote's default, else the first usual name that exists here."""
+    run = run or default_run
+    code, out, _ = run(["git", "-C", repo, "symbolic-ref", "--short", "refs/remotes/origin/HEAD"])
+    if code == 0 and "/" in out.strip():
+        return out.strip().split("/", 1)[1]
+    for name in ("main", "master", "trunk", "develop"):
+        if run(["git", "-C", repo, "rev-parse", "--verify", "--quiet", "refs/heads/" + name])[0] == 0:
+            return name
+    return "main"
+
+
+def project_root(config_path):
+    """The folder that holds .garura/core/config.yaml, else the current one."""
+    path = os.path.abspath(config_path)
+    tail = os.path.join("", ".garura", "core", "config.yaml")
+    return path[:-len(tail) - 1] or os.sep if path.endswith(os.sep + tail) else "."
+
+
+def read_config(path=".garura/core/config.yaml", root=None):
+    """The code host and the work tracker, from the project's config. When it names no platform:
+    GitHub, or `local` in a repository with no git remote. `root` is the project's folder, taken
+    from the config's path when not given."""
+    root = root or project_root(path)
     try:
         with open(path, encoding="utf-8") as fh:
             data = parse_config(fh.read())
     except OSError:
         data = {}
-    platform = data.get("platform") or "github"
+    trackers = data.get("trackers") if isinstance(data.get("trackers"), dict) else {}
+    work = trackers.get("work") if isinstance(trackers.get("work"), dict) else {}
+    platform = data.get("platform")
+    if not platform:
+        hosted = work.get("platform") not in (None, {}, "local") or has_remote(root)
+        platform = "github" if hosted else "local"
     block = data.get(platform) if isinstance(data.get(platform), dict) else {}
     owner, name, host = block.get("owner"), block.get("name"), block.get("host")
     repo = block.get("repo")
     if not repo and owner and name:
         repo = "https://%s/%s/%s" % (host or ("gitlab.com" if platform == "gitlab" else "github.com"), owner, name)
-    trackers = data.get("trackers") if isinstance(data.get("trackers"), dict) else {}
-    work = trackers.get("work") if isinstance(trackers.get("work"), dict) else {}
     style = (data.get("merge-work") or {}).get("style") if isinstance(data.get("merge-work"), dict) else None
     return {
         "platform": platform, "owner": owner, "name": name, "host": host, "repo": repo,
+        "root": root,
         "work": {"platform": work.get("platform") or platform, "owner": work.get("owner") or owner,
                  "name": work.get("name") or name, "host": work.get("host") or host},
         "merge_style": style if style in STYLES else "squash",
@@ -132,6 +172,7 @@ class Tracker:
         self.config = config
         self.run = run
         self.code = config.get("platform", "github")
+        self.local = local_tracker.LocalTracker(config.get("root"), run, HostError)
         work = config.get("work") or {}
         self.issues_on = work.get("platform", self.code)
         self.work_slug = "/".join(p for p in (work.get("owner") or config.get("owner"),
@@ -194,6 +235,8 @@ class Tracker:
     def view_issue(self, number, comments=False):
         """The issue, or None when it does not exist. With `comments`, its comments too, oldest
         first, as {author, body, at}."""
+        if self.issues_on == "local":
+            return self.local.view_issue(number, comments)
         if self.issues_on == "github":
             fields = "number,title,labels,state,body,url" + (",comments" if comments else "")
             argv = ["gh", "issue", "view", str(number), "--json", fields] + self._gh_issue_repo()
@@ -219,6 +262,8 @@ class Tracker:
 
     def list_issues(self, label=None, limit=100):
         """The open issues, newest first; with `label`, only those that carry it."""
+        if self.issues_on == "local":
+            return self.local.list_issues(label, limit)
         if self.issues_on == "github":
             argv = ["gh", "issue", "list", "--state", "open", "--json", "number,title,labels,state,url",
                     "--limit", str(limit)]
@@ -231,6 +276,8 @@ class Tracker:
 
     def find_issues(self, query, limit=30):
         """Open issues whose text matches the query (the host's own search)."""
+        if self.issues_on == "local":
+            return self.local.find_issues(query, limit)
         argv = (["gh", "issue", "list", "--state", "open", "--search", query, "--json",
                  "number,title,updatedAt,labels,state", "--limit", str(limit)] + self._gh_issue_repo()
                 if self.issues_on == "github" else
@@ -240,6 +287,8 @@ class Tracker:
     def create_issue(self, title, body, kind=None, labels=()):
         """One new issue. `kind` (Bug, Task, Feature) is set as the issue's type where the host
         has types (GitHub organisations); where it has none, it becomes a label instead."""
+        if self.issues_on == "local":
+            return self.local.create_issue(title, body, kind, labels)
         labels = [l for l in labels if l]
         if self.issues_on == "github":
             argv = ["gh", "issue", "create", "--title", title, "--body", body, "--assignee", "@me"]
@@ -280,11 +329,15 @@ class Tracker:
         return {"type": None, "labels": list(labels) + [label]}
 
     def comment_issue(self, number, body):
+        if self.issues_on == "local":
+            return self.local.comment_issue(number, body)
         argv = (["gh", "issue", "comment", str(number), "--body", body] + self._gh_issue_repo()
                 if self.issues_on == "github" else ["glab", "issue", "note", str(number), "--message", body])
         self._call(argv, "comment-issue")
 
     def edit_issue_body(self, number, body):
+        if self.issues_on == "local":
+            return self.local.edit_issue_body(number, body)
         if self.issues_on == "github":
             if not self.work_slug:
                 raise Unsupported("edit-issue-body needs the owner and name in the config")
@@ -294,6 +347,8 @@ class Tracker:
             self._call(["glab", "issue", "update", str(number), "--description", body], "edit-issue-body")
 
     def close_issue(self, number, comment=None, reason="completed"):
+        if self.issues_on == "local":
+            return self.local.close_issue(number, comment)
         if self.issues_on == "github":
             argv = ["gh", "issue", "close", str(number), "--reason",
                     "not planned" if reason in ("not_planned", "not planned") else "completed"]
@@ -308,6 +363,8 @@ class Tracker:
     # -- pull requests
     def open_pr(self, head, base, title, body, draft=False):
         """Open a pull request from `head` (the current branch when None) into `base`."""
+        if self.code == "local":
+            return self.local.open_pr(head, base, title, body, draft)
         if self.code == "github":
             argv = ["gh", "pr", "create", "--title", title, "--body", body, "--base", base]
             argv += ["--head", head] if head else []
@@ -324,6 +381,8 @@ class Tracker:
                 "head": head, "base": base}
 
     def update_pr(self, number, title=None, body=None):
+        if self.code == "local":
+            return self.local.update_pr(number, title, body)
         if self.code == "github":
             if title:
                 self._call(["gh", "pr", "edit", str(number), "--title", title] + self._gh_code_repo(), "update-pr")
@@ -343,6 +402,8 @@ class Tracker:
 
     def view_pr(self, ref=None):
         """The pull request by number, or by its branch name; None when there is none."""
+        if self.code == "local":
+            return self.local.view_pr(ref)
         ref = [str(ref)] if ref else []   # none: the current branch's pull request
         if self.code == "github":
             code, out, _ = self.run(["gh", "pr", "view"] + ref + ["--json", self.GH_PR_FIELDS] + self._gh_code_repo())
@@ -420,7 +481,9 @@ class Tracker:
         Comments are not read here: view_pr reads them for one pull request."""
         if issue is None and branch is None:
             raise ValueError("find-prs needs an issue or a branch")
-        if self.code == "github":
+        if self.code == "local":
+            found = self.local.find_prs(branch)
+        elif self.code == "github":
             argv = ["gh", "pr", "list", "--state", "all", "--json", self.GH_PR_LIST_FIELDS, "--limit", str(limit)]
             argv += ["--head", branch] if branch else ["--search", str(issue)]
             found = [self._gh_pr(dict(raw, comments=[])) for raw in (self._json(argv + self._gh_code_repo(),
@@ -434,18 +497,27 @@ class Tracker:
             named = re.compile(r"#%s(?!\d)" % re.escape(str(issue)))
             found = [p for p in found if own.search(p.get("head") or "")
                      or named.search(p.get("title") or "") or named.search(p.get("body") or "")]
-        return sorted(found, key=lambda p: -(p.get("number") or 0))
+        return sorted(found, key=lambda p: -(p.get("number") or 0))[:limit]
 
     def comment_pr(self, number, body):
+        if self.code == "local":
+            return self.local.comment_pr(number, body)
         argv = (["gh", "pr", "comment", str(number), "--body", body] + self._gh_code_repo()
                 if self.code == "github" else ["glab", "mr", "note", str(number), "--message", body])
         self._call(argv, "comment-pr")
 
+    def landing_style(self, style):
+        """(the style a merge really uses here, why it differs from the one asked for or None)."""
+        return local_tracker.landing_style(style) if self.code == "local" else (style, None)
+
     def merge_pr(self, number, style="squash", sha=None):
         """Merge with the given style. With `sha`, the host merges only if the head is still that
-        commit, so what lands is what was checked. It never deletes the branch: the caller does."""
+        commit, so what lands is what was checked. It never deletes the branch: the caller does.
+        A local merge gives back {"merge_id", "style", "note"}; a host's is read with view_pr."""
         if style not in STYLES:
             raise ValueError("merge style must be one of %s" % ", ".join(STYLES))
+        if self.code == "local":
+            return self.local.merge_pr(number, style, sha, close_issues=self.issues_on == "local")
         if self.code == "github":
             argv = ["gh", "pr", "merge", str(number), "--" + style]
             argv += ["--match-head-commit", sha] if sha else []
@@ -457,7 +529,10 @@ class Tracker:
             self._call(argv, "merge-pr")
 
     def pr_checks(self, number):
-        """The host's checks on the pull request's head: pass, fail, pending or none."""
+        """The host's checks on the pull request's head: pass, fail, pending or none. Local: the
+        project's own test command, run now."""
+        if self.code == "local":
+            return self.local.pr_checks(number)
         if self.code == "github":
             code, out, err = self.run(["gh", "pr", "checks", str(number), "--json", "name,state,bucket"]
                                       + self._gh_code_repo())
@@ -575,8 +650,7 @@ def main(argv=None, run=default_run):
             t.comment_pr(a.number, a.body)
             result = {"ok": True}
         elif a.verb == "merge-pr":
-            t.merge_pr(a.number, a.style or config["merge_style"], a.sha)
-            result = {"ok": True}
+            result = dict(t.merge_pr(a.number, a.style or config["merge_style"], a.sha) or {}, ok=True)
         else:
             result = {"ok": True, "checks": t.pr_checks(a.number)}
     except (HostError, Unsupported) as exc:

@@ -87,6 +87,8 @@ elif kind == "commands":
     run("design-ux-answer", ANSWER, s)
     s = run("design-tech", "/design-tech")
     run("design-tech-answer", ANSWER, s)
+    s = run("shape-work", "/shape-work")
+    run("shape-work-answer", ANSWER, s)
 elif kind == "addy":
     s = run("spec", "/agent-skills:spec " + say("Here is what the owner wants.", "brief.md"))
     run("spec-answer", ANSWER, s)

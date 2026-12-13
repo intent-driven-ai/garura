@@ -118,6 +118,16 @@ class Precheck(unittest.TestCase):
         self.assertFalse(r["ok"])
         self.assertEqual(r["ahead"], 0)
 
+    def test_S10_with_no_remote_the_local_default_branch_is_the_base(self):
+        """S10: no remote: the base is the branch here, by its own name, and the check passes."""
+        self.commit_work()
+        sh(self.repo, "remote", "remove", "origin")
+        r = self.run_check()
+        self.assertTrue(r["ok"], r["problems"])
+        self.assertEqual((r["base"], r["base_ref"]), ("main", "main"))
+        sh(self.repo, "branch", "-m", "main", "master")
+        self.assertEqual(self.run_check()["base_ref"], "master")
+
     def test_S1_on_the_base_branch_stops(self):
         """S1: the base branch itself is never put up for review."""
         sh(self.repo, "checkout", "main")

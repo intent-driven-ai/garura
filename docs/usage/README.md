@@ -17,6 +17,14 @@ Install Garura into the project (see the [README](../../README.md#install)) and 
 the UX, the technical design, the task list, the merge and the lessons, and every other step runs
 without stopping. Turn a stop `on` or `off` under `human:`.
 
+**Without a tracker.** A project with no git remote needs no GitHub, no GitLab and no extra setup:
+the install writes `platform: local`, and every command takes the same steps. Issues, comments and
+pull requests are files on your machine, under `.garura/project/issues/<n>/` (`issue.md`,
+`comments.md`, `pr.json`). Git ignores them, so a comment never changes the branch it is about; back
+them up if you need them elsewhere. `/merge-work` merges with git into your base branch, and each
+command says in one line which remote step it skipped. To move to GitHub or GitLab later, set
+`platform:` and `trackers.work` in the config.
+
 At any point, `/view-work` tells you where the work stands and which command comes next.
 
 ## 1. Say what you want: `/specify-product`

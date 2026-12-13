@@ -163,15 +163,21 @@ def detect_remote(target):
     return platform, host, "/".join(parts[:-1]), parts[-1]
 
 
+# What the config says beside `platform: local`, written when the target has no git remote.
+LOCAL_COMMENT = ("   # no git remote: issues and pull requests are files here. To switch later, set github "
+                 "or gitlab here and under trackers.work, and fill in that block")
+
+
 def transform_config(content, project_name, tool, remote=None):
     """Transform garura's own config for a target project + host tool.
 
     Only the project block takes the project's name; component paths point at the tool's
     install location; the code host (platform, its github:/gitlab: block, trackers.work) comes
-    from the target's git remote when it has one, and is left empty to set when it has none.
+    from the target's git remote when it has one. With none, the platform is `local`: issues and
+    pull requests are files in the project, and the github: block is left empty to fill later.
     """
     cp = _COMPONENT_PATHS[tool]
-    platform, host, owner, name = remote if remote else ("github", "", "", "")
+    platform, host, owner, name = remote if remote else ("local", "", "", "")
     out_lines = []
     block = None          # the top-level key whose block we are in
     sub = None            # the second-level key inside trackers:
@@ -184,7 +190,7 @@ def transform_config(content, project_name, tool, remote=None):
             if m2:
                 sub = m2.group(1)
         if block == "platform" and top:
-            line = "platform: " + platform
+            line = "platform: " + platform + ("" if remote else LOCAL_COMMENT)
         elif block in ("github", "gitlab") and not top:
             line = re.sub(r"^(\s*repo:\s*).+$", r"\1" + (("https://%s/%s/%s.git" % (host, owner, name)) if owner else '""   # set this to your repository URL'), line)
             line = re.sub(r"^(\s*owner:\s*).+$", r"\1" + (owner or '""   # set this to your account or group'), line)

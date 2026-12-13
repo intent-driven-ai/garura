@@ -17,9 +17,9 @@ so a new run resumes where the last one stopped, and writes one run record to
 `.garura/project/issues/<n>/runs/<command>-<time>.md`. Each stop for a person has a key under
 `human:` in `.garura/core/config.yaml`; the default is given below.
 
-Five files are shared by the commands, in `commands/_shared/`: `check_command.py` (the intent
-check), `tracker.py` (every issue and pull request call, on GitHub or GitLab), `tasks.py` (the one
-reader of `tasks/plan.md` and `tasks/todo.md`), `floor_guard.py` (the five weakening moves) and
+Six files are shared by the commands, in `commands/_shared/`: `check_command.py` (the intent
+check), `tracker.py` (every issue and pull request call, on GitHub, GitLab or, with
+no tracker, as files in the project), `local_tracker.py` (those files), `tasks.py` (the one reader of `tasks/plan.md` and `tasks/todo.md`), `floor_guard.py` (the five weakening moves) and
 their tests. The rule for asking a person is `skills/_shared/asking-a-person.md`.
 
 ---

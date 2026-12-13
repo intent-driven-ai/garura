@@ -43,7 +43,8 @@ git branch --list "<branch_name>"
 git ls-remote --heads origin "<branch_name>"
 ```
 
-Any output from either stops the skill: the branch exists. Never reuse, reset or delete it.
+Skip the second command when `git remote` lists no `origin`. Any output from a command that ran
+stops the skill: the branch exists. Never reuse, reset or delete it.
 
 ### 3. Cut it
 
@@ -54,7 +55,8 @@ Any output from either stops the skill: the branch exists. Never reuse, reset or
 ### 4. Push, when asked
 
 `git push -u origin "<branch_name>"` (from the worktree when there is one). Never with a force
-flag. A refused push leaves the branch made here; say so.
+flag. A refused push leaves the branch made here; say so. With no `origin` remote, skip the push and
+return `pushed: false`; that is not an error.
 
 ### 5. Confirm
 

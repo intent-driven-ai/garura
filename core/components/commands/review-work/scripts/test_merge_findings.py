@@ -200,6 +200,21 @@ class Merge(unittest.TestCase):
         self.assertEqual(gh.calls[0], ["gh", "pr", "comment", "7", "--body", "text"])
         self.assertEqual(gl.calls[0], ["glab", "mr", "note", "7", "--message", "text"])
 
+    def test_S10_the_verdict_goes_in_the_local_pull_request_file(self):
+        """S10: with platform: local the comment is kept with the local pull request, once."""
+        folder = os.path.join(self.d, ".garura/project/issues/7")
+        os.makedirs(folder)
+        with open(os.path.join(folder, "pr.json"), "w") as fh:
+            json.dump({"number": 7, "branch": "feature/7-x", "base": "main", "title": "t", "body": "", "state": "open",
+                       "head_commit": HEAD, "comments": []}, fh)
+        here = os.getcwd()
+        self.addCleanup(os.chdir, here)
+        os.chdir(self.d)
+        for _ in range(2):
+            self.assertTrue(mf.post("the verdict", HEAD, "7", os.path.join(self.d, "s.json"), "local")["ok"])
+        with open(os.path.join(folder, "pr.json")) as fh:
+            self.assertEqual([c["body"] for c in json.load(fh)["comments"]], ["the verdict"])
+
     def test_S5_failed_post_is_not_remembered(self):
         """S5: a post the host refused is not marked as posted, so the rerun tries again."""
         status = os.path.join(self.d, "s.json")

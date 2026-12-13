@@ -30,6 +30,7 @@ person's yes. What the command must do and never do is in `reference/ice.md`.
 ## Step 2: Is it ready? (S1, S2)
 
 `python3 <C>/scripts/ready_check.py check --pr <pr> --out <I>/context/merge-work/ready.json`
+(a verdict stays good when only its run records or merges of the base came after it, S11)
 
 - Exit 0: ready. Go on.
 - `already_merged: true`: go to Step 5 (S9).
@@ -37,7 +38,7 @@ person's yes. What the command must do and never do is in `reference/ice.md`.
   `python3 <C>/scripts/ready_check.py update --pr <pr>` merges the base into the branch and pushes
   it, never with force. A conflict stops the run: say which base and that the person resolves
   it. Then `python3 <C>/scripts/ready_check.py wait --pr <pr>` until the checks finish, and run
-  `check` again. Only merges of the base after the verdict's commit keep the verdict current.
+  `check` again. Only merges of the base and run records after the verdict's commit keep the verdict current.
 - Any blocker (S1): stop. Merge nothing. Tell the person each blocker in plain words, worst
   first, with what to do next: no approval or "changes requested", run `/review-work` after the
   fixes; failing checks, `/fix-work`; an open task or checkpoint in `tasks/todo.md` (read by the
@@ -48,7 +49,7 @@ person's yes. What the command must do and never do is in `reference/ice.md`.
 ## Step 3: Show what lands, and wait for the person (S3)
 
 `python3 <C>/scripts/merge_run.py plan --pr <pr> --style <style>` gives the commits, the files,
-the merge style and the rollback.
+the merge style and the rollback; show any line in `notes` with them.
 
 Read `human.merge-work`:
 
@@ -73,6 +74,10 @@ again until it is there, never an empty one (S5). Then it switches to the base a
 the other worktree when the base is checked out there), deletes the branch here and on the
 remote, and closes the issue when `Closes #n` did not (S6). No push in it carries a force flag (S7).
 
+With no git remote the same command merges here with git, pulls and pushes nothing, and
+deletes only the local branch (S10). Tell the person each line of `notes`: the remote steps that
+were skipped, or a style a local merge cannot use (`rebase` lands as a merge commit).
+
 - `ok: true`: set the status to `merged` with `merge_id` and go on.
 - `merged: false`: stop and show the host's words. The person decides whether to run again.
 - `merged: true` with `problems`: go on, and name each problem in the reply (a branch that
@@ -91,8 +96,8 @@ person's yes or the skipped stop, the style, the merge commit id, whether it rec
 host error, what was deleted and closed, the rollback command with the real id, and what is
 left open. Commit it on the base and push it, never with force:
 `python3 <C>/scripts/merge_run.py record --issue-dir <I> --record <file> --issue <n>`.
-A refused push leaves the record committed here; say so. Set the status to `done`; the
-status file is never committed.
+A refused push, or no remote, leaves the record committed here; say so. Set the status to
+`done`; the status file is never committed.
 
 Reply in plain words first: what landed and where, that the branch is gone and the issue is
 closed, and the one command that rolls it back. The pull request, the merge id and paths go after.

@@ -13,7 +13,8 @@ It answers three questions, the same way every time:
     not count; a line that starts like a task but is written another way is a problem. With --only, the person named the
     part to review: only those items must be ticked, and the open ones left out are listed.
   3 Is the branch ahead of its base? The base is --base, else the remote's default branch
-    (refs/remotes/origin/HEAD), else main. The branch must not be the base, and
+    (refs/remotes/origin/HEAD), else main, or the usual name that exists here (master, trunk,
+    develop). The branch must not be the base, and
     `git rev-list --count <base>..HEAD` must be above 0 (origin/<base> when it exists).
 
 The answer is one line of JSON:
@@ -36,6 +37,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import tasks as tasklist  # noqa: E402
+import tracker  # noqa: E402
 
 LOCAL_ONLY = re.compile(r"^\.garura/project/issues/[^/]+/status/")
 
@@ -72,8 +74,7 @@ def dirty_paths(porcelain):
 def resolve_base(git, repo, base):
     """(base name, the ref to compare with)."""
     if not base:
-        code, out, _ = git(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], repo)
-        base = out.strip().split("/", 1)[1] if code == 0 and "/" in out.strip() else "main"
+        base = tracker.default_branch(repo, run=lambda argv: git(argv[3:], repo))
     for ref in ("origin/%s" % base, base):
         code, _, _ = git(["rev-parse", "--verify", "--quiet", ref], repo)
         if code == 0:

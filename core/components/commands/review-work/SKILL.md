@@ -59,7 +59,9 @@ Use the `open-pr` skill with `title`, `body_file: <W>/pr-body.md`, `base` and
 `out: <W>/pr.json`. It pushes the branch and opens the one pull request, or updates the open
 one, through the platform adapter's verbs (GitHub or GitLab, as `platform` says). A failure:
 stop and show the host's message. `on_target: false`: tell the person the open pull request
-points at another base, and go on. Tell the person the pull request's address now.
+points at another base, and go on. `pushed: false` with a `note`: the project has no git remote, so
+the push was skipped; tell the person that line and go on (S10). With `platform: local` the pull
+request is a file in the project and no code host is called. Tell the person its address now.
 
 ## Step 4: What the reviewers receive (S3)
 

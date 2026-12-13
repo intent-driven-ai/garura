@@ -66,6 +66,7 @@ point. [The usage guide](docs/usage/README.md) walks one example from brief to m
 ## Install
 
 You need Claude Code, Python 3, git, and the GitHub CLI (`gh`) or the GitLab CLI (`glab`).
+A project with no git remote needs neither: see [Without a tracker](docs/usage/README.md#before-you-start).
 
 Run the installer in your project's folder:
 
@@ -126,7 +127,7 @@ Everything a team changes is in `.garura/core/config.yaml`:
 - **`build-work.tries`** and **`fix-work.tries`:** how many rounds the builder gets before a
   failing task goes back to the person (3 by default).
 - **`merge-work.style`:** `squash`, `merge` or `rebase`.
-- **`platform:`** and **`trackers:`** say whether work lives on GitHub or GitLab.
+- **`platform:`** and **`trackers:`** say whether work lives on GitHub, on GitLab or in files here (`local`).
 
 ## Documentation
 

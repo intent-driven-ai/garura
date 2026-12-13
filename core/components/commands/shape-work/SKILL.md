@@ -48,8 +48,8 @@ in the `author-task-plan` skill, and how to write the hidden eval is in `author-
 ## Step 3: The branch (S2)
 
 When `resolve` says `on_branch: true`, stay. Else, when a branch `feature/<n>-*` exists here
-or on the remote, switch to it. Else switch to the default branch
-(`git symbolic-ref --short refs/remotes/origin/HEAD`), pull it, and use the `cut-branch` skill
+or on the remote, switch to it. Else switch to the default branch (`resolve`'s `default_branch`),
+pull it (with `remote: false`, skip the pull and say so in one line, S14), and use `cut-branch`
 with the branch name `resolve` returned, the issue number and `push_to_origin: false` (S2).
 
 ## Step 4: Never overwrite an open plan (S3)
@@ -141,7 +141,7 @@ On an explicit yes, or with the stop off:
 
 Reply to the person in plain words: what the work is, how many tasks and checkpoints it holds,
 which task is riskiest and why it comes first, what waits on them, and that `/build-work` comes
-next. Say that the plan's link works once the branch is pushed. Paths go after.
+next. With a remote, say that the plan's link works once the branch is pushed. Paths go after.
 
 ## Boundaries
 

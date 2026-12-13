@@ -26,6 +26,10 @@ trackers:
 #  owner: your-group/subgroup
 #  name: your-project
 
+# To work without a tracker: set platform: local here and under trackers.work. The install does this
+# for a project with no git remote. Issues and pull requests are then files under
+# .garura/project/issues/<n>/, which git ignores, and /merge-work merges with git on this machine.
+
 # Where the parts live in Garura's own source.
 components:
   commands: ./core/components/commands/
