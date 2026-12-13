@@ -167,6 +167,56 @@ with a time zone, saved as time off, blocks a physiotherapist's bookings.
 Output tokens: 160,000 against 534,400, of which the reviewer's thinking is 182,400. The settings for
 evidence, checks and the reviewer's thinking come from this table.
 
-### Not measured yet
+## The final version, 2026-12-13 (the settings of ADR 078)
 
-The clinic brief and the build at deep; the tax brief since the first round; light with the new settings.
+Record keeping, the reviewer's thinking and the review of the documents became settings. At light and
+standard no agent reads the documents any more; hidden tests and a doubt check on risky work start at
+standard.
+
+### Writing: the clinic brief and its change
+
+| | Cost | Time | Before the settings |
+|---|---|---|---|
+| light | $12.17 | 32 min | $22.12, 73 min |
+| standard | $16.85 | 44 min | $23.11, 83 min |
+| Reference | $6.95 | 23 min | |
+
+Two blind judges on these two sets and the reference: as the record of what was asked, standard and light
+took the first two places with both judges and the reference was last. To build from, standard was first and
+**light was last, behind the reference**, with both judges: at light only the one risky feature had a screen
+designed. Light now has one page that lists every screen; the rerun is below.
+
+**Light, run again with the page of screens:** $12.57, 34 minutes, 23,224 words. Two new blind judges:
+
+| | Record of what was asked | To build from | Score for "ready to build from" |
+|---|---|---|---|
+| standard | 1st, 1st | 1st, 1st | 5, 5 |
+| light | 2nd, 2nd | 3rd, 2nd | 4, 5 |
+| Reference | 3rd, 3rd | 2nd, 3rd | 3, 4 |
+
+So light is ahead of the reference as a record, and about level with it to build from: both judges score it a
+point higher, and one of them still ranks the reference's more detailed task list above it. What they still
+find in light: the block after three late cancellations can be avoided, and the tasks name the criteria by
+number only.
+
+### From a need to accepted code
+
+| | To built code | Review to sign-off | Hidden tests on `main` |
+|---|---|---|---|
+| light | $9.74, 24 min | $4.67, 8 min; again on the repaired commands $4.68, 8 min | 38 / 38, 38 / 38 |
+| standard | $28.63, 93 min (before the settings) | $5.51, 14 min | 38 / 38 |
+| Reference | $4.50, 12.5 min | not run | 38 / 38 before any merge |
+
+`/merge-work` asked about one stray file, had the change reviewed, showed one page, merged on one yes and
+kept a rollback plan with the real commit.
+
+### What an independent review found before the merge
+
+Two reviewers who had written none of it read the whole change. They found 6 critical faults that 63 green
+test files had not: among them a branch deleted with later commits on it, any comment read as an approval,
+and a secret committed during a task. A wider look found ten more. Each has a test now.
+
+### Not measured
+
+The clinic brief and the build at deep; the build at standard since the settings; the tax brief since the
+first round. Each result is one run unless it says otherwise, and runs differ.
