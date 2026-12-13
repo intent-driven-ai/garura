@@ -105,7 +105,68 @@ A visit could be moved into blocked time off. Both wrote a failing test first, f
 an independent check. `/fix-work` $2.37 in 5 min; reference `/test` $0.88 in 1.4 min. The reference set also warned
 that the causing commit broke other rules; `/fix-work` now reports that too.
 
-## Checkpoint 4 and end to end
+## The rerun of 2026-12-13, with the practice pages in place (commits 4e1d75a3 to 2490623c)
 
-Pending: planted defects against `/review-work` and `/validate-work` beside the reference set's `/review`;
-the build carried on through review, merge, validation and learning.
+Every run above was made while no practice page reached any command: the skills asked for them with a
+call the context tool refuses, and Phoenix context did not hold them. ADR 039 section 3 also says that
+sub-agents gather context and a skill reads only what is in short-term context. Both were put right, and
+these runs read the pages. Each ran once unless it says otherwise; the reference set was not run again.
+
+### Writing: the clinic brief and its change, two blind judges
+
+| | TRUST (both judges) | BUILD (both judges) | Cost | Time | Words |
+|---|---|---|---|---|---|
+| **standard** | **1st** | **1st** | $23.11 (was $24.84) | 83 min | 31,755 |
+| **light** | **2nd** | **2nd** | $22.12 (was $19.15) | 73 min | 26,029 |
+| Reference | 3rd | 3rd | $6.95 | 23 min | 23,367 |
+
+Scores of both judges for standard, light, reference: fidelity 4, 3, 2; invention 3, 3, 2; buildability
+5, 4, 3; current truth 5, 5, 4; failure conditions 5, 5, 4; reading cost 2, 3, 3. The reference counted
+late moves and missed visits towards a rule the owner set for late cancellations only. Found in ours: at
+light a blocked patient can book again under a name typed differently, and one reminder can say "today"
+the evening before; at both depths the stack is recorded as decided by the owner, who only accepted it.
+
+### Building: 38 hidden acceptance tests
+
+| | Hidden tests | Cost | Time |
+|---|---|---|---|
+| light | 38 / 38 | $11.77 (was $11.65) | 30 min |
+| standard | 38 / 38 | $28.63 (was $25.82) | 93 min (was 112) |
+| Reference | 38 / 38 | $4.50 | 12.5 min |
+
+### Reviewing 8 planted defects, and fixing one bug
+
+| | Defects found | Cost | Bug fixed (independent check) | Cost |
+|---|---|---|---|---|
+| light | 8 / 8 | $1.85 | yes | $1.91 |
+| standard (two runs) | 8 / 8, 8 / 8 | $2.99, $3.45 | yes, yes | $2.87, $2.88 |
+| deep | 8 / 8 | $3.06 | yes | $3.10 |
+| Reference | 8 / 8 | $1.00 | yes | $0.88 |
+
+The deep review's comment folded two of its findings into a third, so they had no id; fixed in 11ac006f.
+Its second reviewer was haiku, because the old test project names none.
+
+### End to end at light
+
+The light build went through `/review-work` (approved on the first pass), `/merge-work`,
+`/validate-work` and `/learn-work`: merged, 38 of 38 on `main`, $7.14 and 17 minutes after the build. So
+$18.91 and 47 minutes from the need to accepted code. Validation found a fault the review missed: a time
+with a time zone, saved as time off, blocks a physiotherapist's bookings.
+
+### Where the cost goes (the clinic brief at light)
+
+| | Reference | light |
+|---|---|---|
+| Writing the work | $4.26 | $8.99 |
+| Keeping records | $0.21 | $3.66 |
+| The fresh reviewer | none | $3.42 |
+| Reading | $1.07 | $4.23 |
+| The rest | $1.41 | $1.82 |
+| **Total** | **$6.95** | **$22.12** |
+
+Output tokens: 160,000 against 534,400, of which the reviewer's thinking is 182,400. The settings for
+evidence, checks and the reviewer's thinking come from this table.
+
+### Not measured yet
+
+The clinic brief and the build at deep; the tax brief since the first round; light with the new settings.
