@@ -340,6 +340,33 @@ class Runs(unittest.TestCase):
                           results=[(0, "./src/book.py:1:x = 1\n./tests/test_book.py:1:def test_book()")])
         self.assertEqual([f["path"] for f in found], ["tests/test_book.py"])
 
+    def by_variable(self, command, shown):
+        """A run whose agent named files through a shell variable and was shown these words."""
+        issue = self.p.issue
+        self.p.put(issue + "/context/demo/pages/standards/rules/increments.md", "Cut the work into small pieces that each leave it working.\n")
+        self.p.put(self.p.work + "/analysis.json", "what the author thinks of the work, in words no page holds\n")
+        self.p.put(issue + "/eval/fn-book.feature", "Scenario: a past day is refused with its own message\n")
+        return self.whole(calls=[("Bash", {"command": command % issue})], results=[(0, shown)])
+
+    def test_a_path_with_a_shell_variable_is_judged_by_the_words_shown_and_never_by_its_name(self):
+        code, out = self.by_variable("for p in increments simplification; do cat %s/context/demo/pages/standards/rules/$p.md; done",
+                                     "Cut the work into small pieces that each leave it working.")
+        # in this run the page was not gathered for the builder, so it is one it may not open
+        self.assertEqual((code, len(out["leaks"]["found"])), (1, 1), out)
+        self.p = self.project()
+        code, out = self.by_variable("for p in increments simplification; do cat %s/context/demo/pages/standards/rules/$p.md; done", "cat: no such file")
+        self.assertEqual((code, out["leaks"]["found"]), (0, []), out)
+        self.assertIn("through a shell variable", out["warnings"][0]["what"])
+        self.assertIn("$p.md", out["plain"])
+
+    def test_a_working_file_shown_through_a_variable_is_a_leak_by_its_own_name(self):
+        _, out = self.by_variable("f=analysis; cat %s/context/demo/$f.json", "what the author thinks of the work, in words no page holds")
+        self.assertEqual([f["path"] for f in out["leaks"]["found"]], [self.p.work + "/analysis.json"])
+
+    def test_a_path_in_the_hidden_eval_is_a_leak_even_with_a_variable_in_its_name(self):
+        _, out = self.by_variable("for f in book cancel; do cat %s/eval/fn-$f.feature; done", "")
+        self.assertIn("the hidden eval", out["leaks"]["found"][0]["what"])
+
     def test_work_that_only_mentions_a_test_is_no_leak(self):
         calls = [("Bash", {"command": "grep -rn book . --exclude-dir=tests"}),
                  ("Bash", {"command": "find . -name '*.py' -not -path './tests/*'"}),

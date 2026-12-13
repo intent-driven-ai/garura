@@ -1,6 +1,7 @@
 # What a run of /specify-product must leave, step by step. _shared/run_check.py reads it (its keys
 # are explained there) and closes the run as done only when all of it holds.
 command: specify-product
+before: ["<W>/input"]
 jobs: {gather: context-gatherer, review: fresh-eyes-reviewer}
 context:
   work: ["<W>/input", product/README.md]
@@ -41,14 +42,14 @@ steps:
     order: free
   - id: review
     says: fresh eyes compare the model with its sources
-    when: {depth: [standard, deep]}
+    when: {setting: checks.fresh-review, is: [risky, once, twice]}
     agent: fresh-eyes-reviewer
     job: review
     text: reference/review-questions.md
     outputs: ["<W>/review.md"]
   - id: second-review
-    says: at the deep level, new fresh eyes read the work again after the fixes
-    when: {depth: deep}
+    says: new fresh eyes read the work again after the fixes
+    when: {setting: checks.fresh-review, is: twice}
     after: review
     agent: fresh-eyes-reviewer
     job: review

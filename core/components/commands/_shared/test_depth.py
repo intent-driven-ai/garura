@@ -108,14 +108,15 @@ class Raised(Base):
         out = self.ask("design-tech")[1]
         self.assertEqual(out["parts"], {"fn-days": "light", "fn-number": "standard"})
         self.assertEqual((out["highest"], out["does"]["rounds"]), ("standard", 1))
-        self.assertIn('personal data ("date of birth")', out["raised"][0]["why"])
-        self.assertIn("fn-number", out["does"]["say"])
-        self.assertNotIn("fn-days", out["does"]["say"])
+        self.assertIn('health or identity records ("date of birth")', out["raised"][0]["why"])
+        self.assertTrue(depth.reads_only_risky(out))
+        self.assertIn("fn-number", depth.say_only(out))
+        self.assertNotIn("fn-days", depth.say_only(out))
 
     def test_with_nothing_risky_light_stays_light(self):
         self.put("product/number.md", PAGE % ("Leave a wish", "A person leaves a wish.", "the wish"))
         out = self.ask("shape-work")[1]
-        self.assertEqual((out["highest"], out["does"]["rounds"], out["does"]["say"], out["raised"]), ("light", 0, "", []))
+        self.assertEqual((out["highest"], out["does"]["rounds"], depth.reads_only_risky(out), out["raised"]), ("light", 0, False, []))
 
     def test_a_task_is_raised_by_its_own_words_or_by_its_feature(self):
         out = self.ask("build-work")[1]
@@ -124,10 +125,15 @@ class Raised(Base):
         self.assertIn("its feature fn-number is risky", why["task 3"])
         self.assertIn("sign-in", why["task 4"])
 
-    def test_one_risky_task_raises_the_whole_review(self):
-        self.assertIn("the code, security and coverage reviewers", self.ask("review-work")[1]["does"]["reviewers"])
-        os.remove("tasks/plan.md")
-        self.assertEqual(self.ask("review-work")[1]["highest"], "standard")
+    def test_a_risky_task_gets_more_reviewers_and_the_rest_of_the_change_does_not(self):
+        out = self.ask("review-work")[1]
+        self.assertEqual(out["does"]["checks.code-reviewers"], "one code reviewer on the five questions; for task 3, task 4, "
+                         "the code, security and coverage reviewers at once")
+        self.assertEqual((depth.risky_parts(out), depth.reviewed_at(out), depth.now(out, "checks.code-reviewers")), (["3", "4"], "light", "3"))
+        self.assertEqual([depth.effort(out, "code-reviewer"), depth.effort(out, "security-auditor", True)], ["low", "medium"])
+        os.remove("tasks/plan.md")  # nothing says what the change touches, so the whole of it is risky
+        out = self.ask("review-work")[1]
+        self.assertEqual((depth.risky_parts(out), depth.reviewed_at(out), depth.effort(out, "code-reviewer")), ([], "standard", "medium"))
 
     def test_a_defect_is_read_from_its_report_and_its_feature(self):
         self.assertEqual(self.ask("fix-work")[1]["highest"], "standard")  # no report yet: nothing says what it touches
@@ -141,7 +147,7 @@ class Raised(Base):
 
     def test_each_kind_of_risk_has_its_word(self):
         for kind, words in {"sign-in": "a person signs in: sign-in page", "permissions": "a role", "secrets": "an API key",
-                            "money": "a refund", "deletion": "delete the visit", "personal data": "the date of birth"}.items():
+                            "money": "a refund", "deletion": "delete the visit", "health or identity records": "the date of birth"}.items():
             self.assertEqual(depth.risk_of(words)[0], kind, words)
         self.assertIsNone(depth.risk_of("the author writes the list of open days"))
 
@@ -151,8 +157,8 @@ class Raised(Base):
             self.assertEqual((out["raised"], out["highest"], out["does"]["rounds"]), ([], level, rounds))
 
     def test_every_reader_of_a_decision_gets_standard_when_nothing_was_decided(self):
-        self.assertEqual(depth.of(None, "fn-x"), "standard")
-        self.assertEqual(depth.of({"depth": "light", "highest": "light", "parts": {}}, "fn-new"), "standard")
+        self.assertEqual(depth.value(None, "checks.hidden-tests", "fn-x"), "all")
+        self.assertEqual(depth.value({"depth": "light", "highest": "light", "parts": {}}, "checks.hidden-tests", "fn-new"), "all")
         with self.assertRaises(depth.BadDepth):
             depth.load("nowhere.json")
 

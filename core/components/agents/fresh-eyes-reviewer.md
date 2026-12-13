@@ -4,6 +4,7 @@ domain: review
 role: reviewer
 description: "Reviews a piece of written work in a fresh context against the sources and the contract it must meet, and lists only what is wrong. Used by specify-product, design-ux, design-tech and shape-work for their doubt step. It never sees the author's reasoning or the author's own verdict."
 model: sonnet
+effort: medium
 tools:
   - Read
   - Grep

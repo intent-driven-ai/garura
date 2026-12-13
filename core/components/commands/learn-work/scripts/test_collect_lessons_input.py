@@ -133,6 +133,20 @@ class TestCollect(unittest.TestCase):
             out.setdefault(e["kind"], []).append(e)
         return out
 
+    def test_S1_with_no_run_records_it_says_what_is_not_kept_and_the_approvals_are_there(self):
+        """S1, S14: evidence off leaves the commits, the tasks, the verdicts and the approvals; a guard that was off is owed."""
+        runs = os.path.join(self.root, ".garura/project/issues/42/runs")
+        shutil.rmtree(runs)
+        self.write(".garura/project/issues/42/runs/approvals.md", '- 2026-12-13T10:00:00Z, /merge-work, the owner: "yes, merge"\n')
+        pr = self.pr()
+        pr["comments"][0]["body"] = REVIEW.replace("verdict abc", "verdict abc1234") + "\n" + cli.rr.pack("findings", {"commit": "abc", "findings": [], "guard": "off"})
+        code, data, line = self.collect(Fake({"17": pr}), "--issue", "42")
+        self.assertEqual((code, data["empty"]), (0, False))
+        self.assertIn("No run record is kept for #42", " ".join(line["problems"]))
+        self.assertEqual([e["text"] for e in self.kinds(data)["approval"]],
+                         ['the owner approved at /merge-work on 2026-12-13: "yes, merge"'])
+        self.assertEqual(data["owed"], [cli.rr.GUARD_OFF])
+
     def test_one_issue_collects_everything(self):
         """S1 — commits and tasks, review and validate verdicts, fix-work runs, noticed lists, To set up."""
         code, data, line = self.collect(Fake({"17": self.pr()}), "--issue", "42")

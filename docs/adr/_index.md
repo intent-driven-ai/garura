@@ -83,3 +83,4 @@ may have no Status line.
 | [075](075-the-product-model-takes-the-idsd-v4-shape-with-ice-inside-each-feature-page.md) | The Product Model Takes the IDSD v4 Shape, With the ICE Inside Each Feature Page | Proposed | 2026-12-12 |
 | [076](076-memory-is-renamed-context-and-is-still-read-only-through-its-tool.md) | Memory Is Renamed Context, and Is Still Read Only Through Its Tool | Proposed | 2026-12-12 |
 | [077](077-engineering-practice-is-kept-as-context-pages-in-garuras-own-words.md) | Engineering Practice Is Kept as Context Pages in Garura's Own Words | Proposed | 2026-12-12 |
+| [078](078-how-much-a-run-checks-and-writes-down-is-a-setting.md) | How Much a Run Checks and Writes Down Is a Setting | Proposed | 2026-12-13 |

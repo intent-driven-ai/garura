@@ -156,7 +156,7 @@ class TestFunctionalLens(Base):
                 json.dump({"depth": "light", "highest": level, "parts": {"fn-greet": level}}, fh)
             code, result = self.run_eval("--depth-file", path)
             self.assertEqual((code, result["counts"]["passed"], result["left_out"]), (0, passed, left), result)
-            self.assertEqual("at the light depth" in result["reason"], level == "light")
+            self.assertEqual("checks.hidden-tests is must-never" in result["reason"], level == "light")
 
     def test_S2_a_step_not_in_the_library_fails_and_is_never_improvised(self):
         self.add("fn-part.feature", FAILING)

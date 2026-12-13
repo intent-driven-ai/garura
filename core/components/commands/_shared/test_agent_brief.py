@@ -3,6 +3,7 @@
 
     python3 test_agent_brief.py
 """
+import glob
 import json
 import os
 import subprocess
@@ -36,9 +37,10 @@ class Briefs(unittest.TestCase):
             return json.load(fh)
 
     def refused(self, agent, path, *more):
+        before = glob.glob(self.i + "/briefs/*/*")  # the gatherer's, which start writes
         code, out = self.brief(agent, "--input", "it=" + path, *more)
         self.assertEqual((code, out["ok"]), (1, False), (agent, path))
-        self.assertFalse(os.path.exists(self.i + "/briefs"))
+        self.assertEqual(glob.glob(self.i + "/briefs/*/*"), before)
         return out["refused"][0]["why"]
 
     def test_every_agent_file_has_its_limits_and_every_limit_its_agent(self):
@@ -77,7 +79,7 @@ class Briefs(unittest.TestCase):
         for agent, job in (("test-engineer", "tests"), ("code-builder", "code"), ("code-builder", "tidy"), ("code-builder", "setup")):
             code, out = self.brief(agent, "--job", job, "--task", "2")
             self.assertEqual(code, 1, job)
-            self.assertIn("task 2 is light work: write its tests and its code in this session, with no agent", out["plain"])
+            self.assertIn("task 2 is written in this session, its tests and its code, with no agent (checks.test-writer is same for it)", out["plain"])
         self.assertEqual(self.brief("code-builder", "--job", "checkpoint")[0], 1)
         decide("standard")
         self.assertIn("test files", self.brief("code-builder", "--job", "code", "--task", "2", "--input", "x=tests")[1]["refused"][0]["why"])

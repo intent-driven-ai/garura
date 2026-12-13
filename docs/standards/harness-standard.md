@@ -62,7 +62,8 @@ was agreed, and the check makes that drift visible.
 
 ### 5. The check comes from someone other than the builder
 
-Tests are written, and seen to fail, before the code exists, by an agent that never sees the code.
+Tests are written, and seen to fail, before the code exists, by an agent that never sees the code
+(where a team sets `checks.test-writer` to `same`, or works at light, one session writes both, the test first).
 The hidden eval of each feature is written from the feature page and run by a script with no
 agent and no score. The verdict on a pull request comes from reviewers who did not write it
 (ADR 077, `builder-isolation.md`).
@@ -74,7 +75,8 @@ could not game.
 
 `CONSTRAINTS.md` holds the project's quality bar with numbers and the tool that checks each one. A
 floor guard stops any change that skips or deletes a test, adds a suppression comment, leaves a
-stub, lowers a threshold or adds an exception (ADR 077).
+stub, lowers a threshold or adds an exception (ADR 077). A team can turn the guard off; every later view of the change
+then says that nobody looked, so it stays owed (ADR 078).
 
 *Why:* agents write more code than a person reads, so "good enough" has to live in checks, not in
 someone's head.
@@ -113,17 +115,19 @@ noticing; a list that is gathered once can be checked.
 
 A command gathers every question it cannot answer and asks them together, each with a proposed
 answer and what it rests on. Each stop has an `on`/`off` key under `human:` in the config; with it
-off, the command records the skipped stop and goes on. "Sounds good" is never a yes.
+off, the command says it skipped the stop and goes on. "Sounds good" is never a yes.
 
 *Why:* every stop costs a person's time. Asking once, with a proposal, respects it; a setting lets
 each team choose where it wants to look.
 
-### 11. A run leaves a record
+### 11. How much a run checks and writes down is the team's choice, and what it leaves out is said
 
-Each run writes its status (local, for resuming) and one committed run record: what it read, what
-it did, what it decided and what it left open.
+One preset, the depth, and a setting for each check beside it say how much a run does. A run can leave a
+full record with every step proved, one short record with one check, or none (ADR 078). At every setting
+the approvals, the verdicts and the accepted findings are kept, and a check a person turned off is named.
 
-*Why:* a run that leaves nothing behind cannot be checked or resumed.
+*Why:* keeping a record of every step cost as much at light as at deep, and a team pays for it on each run.
+What a person approved and what nobody checked are the two things no one can work out later.
 
 ### 12. One name, one meaning
 

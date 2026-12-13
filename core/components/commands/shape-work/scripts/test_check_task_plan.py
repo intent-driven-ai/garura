@@ -644,15 +644,16 @@ class TestCommandSteps(unittest.TestCase):
             cls.skill = fh.read()
 
     def test_S9_the_reviewer_never_gets_the_eval_or_the_reasoning(self):
-        step = self.skill.split("## Step 7")[1].split("## Step 8")[0]
+        step = " ".join(self.skill.split("## Step 7")[1].split("## Step 8")[0].split())
         self.assertIn("fresh-eyes-reviewer", step)
         self.assertIn("Never pass it", step)
         self.assertIn("<I>/eval/", step.split("Never pass it")[1])
-        self.assertIn("second round of the deep", step)
+        self.assertIn("two at `twice`", step)
+        self.assertIn("`checks.hidden-tests` on `off`, write none", " ".join(self.skill.split()))
 
     def test_S10_asks_once_at_one_stop_that_follows_the_config(self):
-        step = self.skill.split("## Step 8")[1].split("## Step 9")[0]
-        self.assertIn("human.shape-work", step)
+        step = " ".join(self.skill.split("## Step 8")[1].split("## Step 9")[0].split())
+        self.assertIn("**`stop` is `on`:**", step)
         self.assertIn("every question at once", step)
         self.assertIn("is not a yes", step)
         land = self.skill.split("## Step 9")[1]
@@ -660,8 +661,8 @@ class TestCommandSteps(unittest.TestCase):
         self.assertIn("mark-plan", land)
 
     def test_S12_every_run_writes_status_and_a_run_record(self):
-        self.assertIn("status/shape-work.json", self.skill)
-        self.assertIn("<I>/runs/shape-work-", self.skill)
+        self.assertIn("`off`: write nothing", self.skill)
+        self.assertIn("the status after each step and the run record, by `_shared/keeping-records.md`", " ".join(self.skill.split()))
         self.assertIn("_unfiled", self.skill)
 
     def test_S2_the_branch_is_cut_from_the_default_branch_unless_already_on_it(self):

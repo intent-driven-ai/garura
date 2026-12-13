@@ -2,7 +2,7 @@
 name: code-builder
 domain: code
 role: builder
-description: "Writes the code for one task from the task, the feature pages and the design, in small increments, until the command's check reports every test passing. Used by build-work and fix-work. It never sees the test code or the hidden eval. At the light depth no builder is started: the command writes the tests and the code itself."
+description: "Writes the code for one task from the task, the feature pages and the design, in small increments, until the command's check reports every test passing. Used by build-work and fix-work. It never sees the test code or the hidden eval. Where checks.test-writer is `same` no builder is started: the command writes the tests and the code itself."
 model: opus
 tools:
   - Read

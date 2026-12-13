@@ -43,7 +43,7 @@ Fails if:
 
 ## Expectation
 
-- Scenario: S1 — the merged commits and tasks, the review and validate verdicts, the fix-work runs, the noticed lists and the To set up items are collected by script, for one issue or a range of merged pull requests
+- Scenario: S1 — the merged commits and tasks, the review and validate verdicts, the approvals, the fix-work runs, the noticed lists and the To set up items are collected by script, for one issue or a range of merged pull requests; with no run records it says plainly what is not kept to learn from
 - Scenario: S2 — each lesson is a rule "when X, do Y, because Z" that cites evidence the script collected
 - Scenario: S3 — lessons go to the project's context only as proposals a person approves, each one a waiting context update
 - Scenario: S4 — nothing is written to Garura's or the global context; promotion is a person's act
@@ -51,10 +51,10 @@ Fails if:
 - Scenario: S6 — an ADR is drafted through the author-decision skill and stays proposed
 - Scenario: S7 — UAT is recorded only on an explicit yes, as one issue comment with who, when, what was checked and the QA verdict
 - Scenario: S8 — the person is asked once; with human.learn-work on nothing is proposed or written before a plain yes, and with it off the skipped stop is recorded
-- Scenario: S9 — every run writes its status and one run record under the issue's folder
+- Scenario: S9 — the run writes down about itself what `evidence` says: at off no run record, no status after each step and nothing checked at the end; at summary one record of at most 150 words and one check; at full a status, a full record and every step proved; the approval (who, when, their words) is kept in runs/approvals.md at each
 - Scenario: S10 — a doc that names a changed file and was not changed after it is listed as stale, or "can't tell" when the order cannot be read
 - Scenario: S11 — a run with nothing merged and no run record says so plainly
-- Scenario: S12 — a run that skipped a step, or whose stop the person neither answered nor switched off, cannot close as done: the run check closes it as incomplete and names what is missing
+- Scenario: S12 — at summary and full, a run that skipped a step, or whose stop the person neither answered nor switched off, cannot close as done: the run check closes it as incomplete and names what is missing; it asks for no step a setting turned off, and names each check the person turned off
 - Scenario: S13 — with human.learn-work on, the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is, with every open question and links to the evidence
-- Scenario: S14 — every review finding a person accepted instead of fixing is collected, shown on the page and written in the sign-off as still owed
+- Scenario: S14 — every review finding a person accepted instead of fixing, and a quality guard that was off, is collected, shown on the page and written in the sign-off as still owed
 - Scenario: S15 — the practice pages the run must have are copied into its own folder when it starts, the context-gatherer adds the ones this work needs, every skill and agent reads only those copies, and a must page that no tier of the context holds stops the run and is named

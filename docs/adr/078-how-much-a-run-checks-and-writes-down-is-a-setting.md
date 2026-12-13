@@ -1,0 +1,75 @@
+# ADR 078 — How Much a Run Checks and Writes Down Is a Setting
+
+**Status:** Proposed
+**Date:** 2026-12-13
+**Level:** framework
+**Decided by:** — (proposed; the person who accepts it signs here) · **Decided in:** #1084 (rewrite of Garura into 11 commands)
+**Supersedes:** none
+**Amends:** ADR 037 — a decision keeps its trace in the run only where `evidence` is `full`; the citation on a product page, a design or an ADR stays at every value · ADR 074 — §4, whether the test writer and the builder are apart is the setting `checks.test-writer`
+**Affects:** `core/config.yaml`; `core/components/commands/_shared/` (`settings.py`, `depth.py`, `run_check.py`, `approvals.py`, `agent_brief.py`); the `SKILL.md`, `ice.md` and `run.yaml` of each command; the installer; `docs/standards/command-standard.md` (rules 3, 7, 9, 13, 14, 15); `docs/standards/harness-standard.md` (principles 5, 6, 10, 11)
+**ICE impact:** In each command the scenarios on the run record, the run check and the depth change; no command loses its stop, its limits or what its agents never receive.
+**Business intent check:** none — how a run works; no business intent and no kind changes.
+**Related:** ADR 037, ADR 072, ADR 074, #1084
+
+## Context
+
+On one brief the 11 commands cost about three times the reference commands. At the light depth 534,400 output tokens were measured: 182,400 were the thinking of the fresh-eyes reviewer, 91,300 the commands' own thinking, 50,600 the fixes after a review, and 59,600 short commands, records and starting agents. Keeping records cost $3.66 of $22.12, the same at every depth, and $6.60 of a standard build (`docs/evals/bakeoff/results-11-commands.md`). One setting, `depth`, decided everything at once, so a team that wanted one check less had to give up all of them.
+
+## Decision
+
+### 1. Each check, and the evidence a run leaves, is a setting of its own
+
+`evidence`, seven `checks.*` settings and `screen-flows` are in the config, each on `auto`. `depth` is a preset that gives every `auto` its value. The table is in the [usage guide](../usage/README.md#how-deep-to-work). One script resolves them for each run and each part; no command decides one.
+
+### 2. What a person sets wins, and the run says so
+
+A value a person set wins over the depth, also for risky work. The run names it in one line, and the run check names each check that was turned off and asks for none of its steps.
+
+### 3. A risky part is raised alone
+
+At light, a feature or a task that touches sign-in, permissions, secrets, money, deletion, or health or identity records gets the standard values for itself. The rest of the run stays light: the fresh-eyes review reads only the risky features and what they touch, and the added code reviewers only the risky tasks.
+
+### 4. Some things stay at every value
+
+The product pages, the design, the ADRs, who approved what and when in their own words (`runs/approvals.md`), the verdicts, the accepted findings, the stops, and what each agent never receives.
+
+### 5. What was not checked is said, and owed
+
+With the quality guard off, the review's comment, the merge page, `/view-work` and the sign-off say that nobody looked for a weakened bar.
+
+## Consequences
+
+### Positive
+
+- At light a run makes one record-keeping call, or three where a person approves its page, and each task of a build one; before, 5 to 16, and five for each task.
+- A team can turn one check off, or one up, without moving the rest.
+
+### Negative / Risks
+
+- At `evidence: off`, the default at light, nothing shows later that each step was done, or what the agents opened. The limits on their briefs still hold.
+- At light one risky task no longer makes the whole review a standard one, so a risk its words do not show is read by one reviewer.
+- Nine settings are more to know than one; the defaults need no one to touch them.
+
+## Alternatives Considered
+
+- **Make light lighter and keep one setting** — a team that wants hidden tests but no fresh-eyes review still could not say so.
+- **Keep every record and make it cheaper** — most of the cost is the calls themselves, each of which reads the conversation again.
+
+## For the Person Who Accepts This
+
+### The default depth now leaves a shorter record
+
+- **What and where:** `evidence: auto` at `standard` is `summary`: one record of at most 150 words and one check, in place of the full record.
+- **What is wrong, or worth knowing:** a decision's trace to the line of a practice page is kept only at `full`.
+- **Why it matters:** a team that must show how each decision was made needs `evidence: full`.
+- **What this decision does:** the setting is there, and the config's comment says what each value keeps.
+- **What you decide:** whether `standard` should keep the full record.
+
+## Work This Creates
+
+- Measure the clinic brief again at light and standard with these settings.
+
+## References
+
+- `docs/evals/bakeoff/results-11-commands.md`
+- `core/config.yaml`

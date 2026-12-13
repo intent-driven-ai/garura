@@ -125,6 +125,19 @@ class TestComment(Files):
         self.assertIn("the eval needs a person, because step 2 of 2 was not run", text)
         self.assertNotIn("/fix-work", text)
 
+    def test_S16_a_lens_a_person_turned_off_is_named_and_not_waited_for(self):
+        plan = planned("functional", "security", skipped={"functional": "it was not run, because the hidden tests are off"})
+        self.assertEqual(self.collect(plan, None, security={"findings": []})["overall"], "incomplete")
+        plan["lenses"][0]["turned_off"] = True
+        v = self.collect(plan, None, security={"findings": []})
+        self.assertEqual(v["overall"], "pass")
+        self.assertIn("because the hidden tests are off", v["comment"])
+
+    def test_the_whole_verdict_is_kept_for_the_sign_off_with_no_run_record(self):
+        issue = os.path.join(self.tmp, "42")
+        vd.keep_overall(issue, "## QA verdict for #42: pass\n\nAll good.\n")
+        self.assertEqual(vd.read_json(os.path.join(issue, "status", "validate-work.json"))["overall"], "pass")
+
     def test_S9_one_verdict_per_lens_and_overall_with_findings_worst_first(self):
         sec = {"mode": "code", "findings": [
             {"severity": "Low", "evidence": "measured", "where": "a.py:1", "what": "verbose error", "fix": "trim"},

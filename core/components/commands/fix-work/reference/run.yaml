@@ -1,17 +1,18 @@
 # What a run of /fix-work that ends with a fix must leave, step by step. _shared/run_check.py reads it
 # (its keys are explained there) and closes the run as done only when all of it holds. A run that
 # stops to ask closes as stopped, and this is not checked.
-# At light no agent is started: the command writes the test and the fix itself.
+# With checks.test-writer on `same` no agent is started: the command writes the test and the fix itself.
 # A run for a finding of the open review has <W>/finding.json, and its kind says how it is proved: wrong
 # behaviour as any defect; a missing test by breaking the line it guards in a copy; a lowered bar by
 # putting it back (reference/findings.md).
 command: fix-work
+before: ["<W>/report.md", "<W>/finding.json"]
 jobs:
   gather: context-gatherer
-  test: {agent: test-engineer, depth: [standard, deep]}
-  fix: {agent: code-builder, depth: [standard, deep]}
-  tidy: {agent: code-builder, depth: [standard, deep]}
-  guard: {agent: test-engineer, depth: [standard, deep]}
+  test: {agent: test-engineer, when: {setting: checks.test-writer, is: separate}}
+  fix: {agent: code-builder, when: {setting: checks.test-writer, is: separate}}
+  tidy: {agent: code-builder, when: {setting: checks.test-writer, is: separate}}
+  guard: {agent: test-engineer, when: {setting: checks.test-writer, is: separate}}
 context:
   work: ["<W>/report.md", "<W>/finding.json"]
   must:
@@ -72,25 +73,25 @@ steps:
     default: "on"
     page: "<W>/stop.md"
   - id: light-red
-    says: at the light level the command writes the test and sees it fail on the code as it is
-    when: {depth: light}
+    says: the command itself writes the test and sees it fail on the code as it is
+    when: {setting: checks.test-writer, is: same}
     unless: *other
     outputs: [{path: "<W>/checks/red.json", key: ok, is: true}]
   - id: red
     says: a test shows the defect on the code as it is
-    when: {depth: [standard, deep]}
+    when: {setting: checks.test-writer, is: separate}
     unless: *other
     agent: test-engineer
     job: test
     text: reference/test-request.md
     outputs: [{path: "<W>/checks/red.json", key: ok, is: true}]
   - id: light-guard
-    says: at the light level the command writes the missing test, green today and red when its line is broken in a copy
-    when: [*test, {depth: light}]
+    says: the command itself writes the missing test, green today and red when its line is broken in a copy
+    when: [*test, {setting: checks.test-writer, is: same}]
     outputs: [{path: "<W>/checks/guard.json", key: ok, is: true}]
   - id: guard
     says: the missing test passes on the code as it is and fails when its line is broken in a copy
-    when: [*test, {depth: [standard, deep]}]
+    when: [*test, {setting: checks.test-writer, is: separate}]
     agent: test-engineer
     job: guard
     text: reference/guard-request.md
@@ -102,12 +103,12 @@ steps:
     outputs: ["<W>/tests-snapshot.json"]
   - id: light-green
     says: the defect's test passes after it was seen to fail
-    when: {depth: light}
+    when: {setting: checks.test-writer, is: same}
     unless: *other
     outputs: [{path: "<W>/checks/green.json", key: ok, is: true}]
   - id: fix
     says: the builder removes the cause, and the defect's test passes
-    when: {depth: [standard, deep]}
+    when: {setting: checks.test-writer, is: separate}
     unless: *other
     agent: code-builder
     job: fix
@@ -122,7 +123,7 @@ steps:
     outputs: [{path: "<W>/checks/scope.json", key: ok, is: true}]
   - id: floor
     says: the floor guard finds no weakening of the quality bar
-    unless: *bar
+    unless: [*bar, {setting: checks.quality-guard, is: "off"}]
     outputs: [{path: "<W>/checks/floor.json", key: ok, is: true}]
   - id: suite
     says: the full test suite passes

@@ -61,9 +61,11 @@ Also open, each with its proposed answer in the file: Q7, Q8
 - With nothing behind an answer, write `- Answer: none proposed, because <why>` and no "Rests on".
 - When the open questions do not fit, show in full the ones whose answer changes the most, and name
   the others on the "Also open" line. None is ever left off the page.
-- Then run `stop_page.py` (beside this file). It checks the page and keeps it as `<W>/stop.md`. Show
-  that page exactly as it is, in the reply itself, with nothing before it and nothing left out; the
-  run check looks for it in the session. After a correction, write the page again and show it again.
+- Show the page exactly as it is, in the reply itself, with nothing before it and nothing left out; the
+  run check looks for it in the session. `stop_page.py` (beside this file) holds it to this shape. Run
+  it on the draft before you show the page, at every value of `evidence`, and show the `<W>/stop.md` it keeps: a
+  person is never asked to say yes twice because a page was wrong.
+  After a correction, write the page again and show it again.
 
 ## Read it back
 

@@ -41,7 +41,8 @@ of JSON. With a problem it writes no page and takes away an older one, so a pers
 page that was not checked: {"ok": false, "errors": [...]}, exit 1. Exit 2: the draft cannot be read.
 
 run_check.py records an answer only when this page is there, and closes the run only when the
-session shows that the person saw it.
+session shows that the person saw it. At evidence `off` and `summary` the command does not run this
+script: it shows the draft, and run_check.py stop checks and keeps it when the answer comes.
 
 Python 3 with PyYAML.
 """
@@ -202,6 +203,29 @@ def standing(work):
     return None, text
 
 
+def keep(command, issue_dir, draft, questions=None, root="."):
+    """Check the draft and keep it as <W>/stop.md; with a problem, keep no page and take an older one away."""
+    work = os.path.join(root, issue_dir, "context", command)
+    page, kept = os.path.join(work, "stop.md"), os.path.join(work, "stop.json")
+    text = read(os.path.join(root, draft)).strip() + "\n"
+    waiting = {}
+    for path in questions or [default_questions(command, issue_dir)]:
+        waiting.update(open_questions(os.path.join(root, path)))
+    result = check(text, waiting, root)
+    if not result["ok"]:
+        for path in (page, kept):
+            if os.path.exists(path):
+                os.remove(path)
+        return result
+    os.makedirs(work, exist_ok=True)
+    with open(page, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    result.update(page=os.path.join(issue_dir, "context", command, "stop.md"), sha256=digest(text))
+    with open(kept, "w", encoding="utf-8") as fh:
+        json.dump(result, fh, indent=1)
+    return result
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="Check the one page a person approves at a stop.")
     p.add_argument("--command", required=True)
@@ -209,31 +233,13 @@ def main(argv=None):
     p.add_argument("--draft", required=True)
     p.add_argument("--questions", action="append")
     a = p.parse_args(argv)
-    work = os.path.join(a.issue_dir.rstrip("/"), "context", a.command)
-    page, kept = os.path.join(work, "stop.md"), os.path.join(work, "stop.json")
     try:
-        text = read(a.draft).strip() + "\n"
+        result = keep(a.command, a.issue_dir.rstrip("/"), a.draft, a.questions)
     except OSError as exc:
         print(json.dumps({"ok": False, "cannot_run": str(exc)}))
         return 2
-    waiting = {}
-    for path in a.questions or [default_questions(a.command, a.issue_dir.rstrip("/"))]:
-        waiting.update(open_questions(path))
-    result = check(text, waiting)
-    if not result["ok"]:
-        for path in (page, kept):
-            if os.path.exists(path):
-                os.remove(path)
-        print(json.dumps(result))
-        return 1
-    os.makedirs(work, exist_ok=True)
-    with open(page, "w", encoding="utf-8") as fh:
-        fh.write(text)
-    result.update(page=page, sha256=digest(text))
-    with open(kept, "w", encoding="utf-8") as fh:
-        json.dump(result, fh, indent=1)
     print(json.dumps(result))
-    return 0
+    return 0 if result["ok"] else 1
 
 
 if __name__ == "__main__":

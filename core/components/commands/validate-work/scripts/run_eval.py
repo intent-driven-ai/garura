@@ -24,7 +24,7 @@ The lens passes only when every scenario passes and none is untestable (S1). A f
 records its criterion ids, the page line it covers, and the failed step in plain words: the
 library's description of the step and what was seen, never the expected value (S8).
 
-With --depth-file, a feature that depth.py says is light runs the scenarios of its "Must never"
+With --depth-file, a feature whose checks.hidden-tests is must-never runs the scenarios of its "Must never"
 lines only (S16). The others are listed under "left_out", and the reason of the verdict says how many,
 so a light pass never reads as a full one.
 
@@ -324,10 +324,10 @@ def run(args):
         parsed = parse_eval(read(path))
         fid = feature_id(path, parsed)
         listed = set()
-        light = depths.of(decided, fid) == "light"
+        only_never = depths.value(decided, "checks.hidden-tests", fid) == "must-never"
         for sc in parsed["scenarios"]:
             ids = criterion_ids(fid, sc["tags"])
-            if light and ids and not any("/never-" in i for i in ids):
+            if only_never and ids and not any("/never-" in i for i in ids):
                 left_out += ids
                 listed.update(sc["tags"])
                 continue
@@ -363,7 +363,7 @@ def run(args):
                 rec["failed_step"] = failed
             scenarios.append(rec)
         for tag, reason in parsed["untestable"].items():
-            if light and tag.startswith("@criterion"):
+            if only_never and tag.startswith("@criterion"):
                 left_out.append("%s/%s" % (fid, tag[1:]))
             elif tag not in listed:
                 untestable.append({"id": "%s/%s" % (fid, tag[1:]), "reason": reason or "no reason given"})
@@ -377,10 +377,10 @@ def run(args):
         verdict, reason = "incomplete", "every scenario that ran passed, and %d could not be run" % counts["untestable"]
     else:
         verdict, reason = "pass", "all %d scenarios passed" % counts["passed"]
-    light_features = [f[:-8] for f in files if depths.of(decided, f[:-8]) == "light"]
-    if light_features:
-        reason += "; at the light depth only the \"Must never\" lines of %d of %d features were checked" % (
-            len(light_features), len(files))
+    short = [f[:-8] for f in files if depths.value(decided, "checks.hidden-tests", f[:-8]) == "must-never"]
+    if short:
+        reason += "; only the \"Must never\" lines of %d of %d features were checked (checks.hidden-tests is must-never for them)" % (
+            len(short), len(files))
     return {"ok": verdict == "pass", "verdict": verdict, "reason": reason, "files": len(files),
             "scenarios": scenarios, "untestable": untestable, "left_out": left_out, "counts": counts}, 0 if verdict == "pass" else 1
 

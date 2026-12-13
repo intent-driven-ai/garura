@@ -11,7 +11,8 @@
 # The practice pages of a run are working files too: an agent opens only the ones its own brief lists.
 #
 # A listing (ls, find, wc) shows names and no text, so run_check.py names it as a warning, not a leak.
-# Light work has no limits here: the command writes its tests and its code itself, with no agent.
+# Where checks.test-writer is `same` the command writes its tests and its code itself, with no agent, so
+# nothing here applies to them. No other setting changes what an agent may not see.
 
 kinds:
   eval:

@@ -572,15 +572,17 @@ class CommandText(unittest.TestCase):
     def test_S9_reviewer_gets_no_reasoning_and_one_round(self):
         self.assertIn("fresh-eyes-reviewer", self.skill)
         self.assertRegex(self.skill, r"(?i)never .*reasoning")
-        self.assertRegex(" ".join(self.skill.split()), r"second round, .{0,80}only at the deep depth")
+        self.assertIn("`settings.rounds` in `<W>/check.json` says how many rounds", self.skill)
+        self.assertIn("a second round only at the deep depth, or when checks.fresh-review is twice", self.ice)
 
     def test_S10_stop_off_confirms_nothing(self):
         self.assertIn("human.specify-product", self.skill)
         self.assertRegex(self.skill, r"(?i)stop was skipped")
 
     def test_S11_run_record_and_status(self):
-        self.assertIn("status/specify-product.json", self.skill)
-        self.assertIn("runs/specify-product-", self.skill)
+        self.assertIn("- `off`: nothing.", self.skill)
+        self.assertIn("the status after each step", self.skill)
+        self.assertIn("`_shared/keeping-records.md`", self.skill)
         self.assertIn("_unfiled", self.skill)
 
     def test_S12_a_stated_rule_is_never_changed_by_an_assumption(self):

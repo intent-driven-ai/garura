@@ -4,6 +4,7 @@ domain: performance
 role: auditor
 description: "Measures how fast and how heavy the built product is, in a fresh context, against the numbers CONSTRAINTS.md sets, for every kind of work: web pages (Core Web Vitals), API responses, start-up and setup time, and batch jobs. Runs only the tools CONSTRAINTS.md names, reports each number with its source, and writes 'not measured' wherever no tool ran. Used by validate-work (its performance lens). It never sees another auditor's findings, the builder's reasoning or the hidden eval."
 model: sonnet
+effort: medium
 tools:
   - Read
   - Grep

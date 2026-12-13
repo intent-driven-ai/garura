@@ -48,7 +48,7 @@ The checks of `check`:
   [eval]         with --eval: one <feature-id>.feature per planned feature, one scenario per
                  criterion and Must-never id or an Untestable line with its reason, every step
                  a sentence of the step library, every [name] listed under Names            (S8).
-                 With --depth-file, a feature that depth.py says is light needs a scenario for its
+                 With --depth-file, a feature whose checks.hidden-tests is must-never needs a scenario for its
                  "Must never" lines only                                                   (S18)
   [eval-place]   the eval is outside tasks/, and nothing under tasks/ points to it          (S8)
   [unchanged]    with --snapshot: product/, design/ and CONSTRAINTS.md are as they were    (S11)
@@ -416,7 +416,7 @@ def parse_eval(text):
 
 def check_eval(eval_dir, plan, patterns, errors, warnings, decided=None):
     for fid, feature in sorted(plan.items()):
-        light = depths.of(decided, fid) == "light"
+        only_never = depths.value(decided, "checks.hidden-tests", fid) == "must-never"
         path = os.path.join(eval_dir, "%s.feature" % fid)
         if not os.path.isfile(path):
             errors.append("[eval] %s has no hidden eval: %s.feature is missing" % (fid, fid))
@@ -428,8 +428,8 @@ def check_eval(eval_dir, plan, patterns, errors, warnings, decided=None):
                 tags.setdefault(t, []).append(s)
         for i, text in feature["ids"].items():
             tag = "@" + i.split("/")[1]
-            if light and tag.startswith("@criterion") and tag not in tags:
-                continue  # the light depth: only what must never happen
+            if only_never and tag.startswith("@criterion") and tag not in tags:
+                continue  # checks.hidden-tests is must-never: only what must never happen
             if tag not in tags and tag not in untestable:
                 errors.append("[eval] %s: %s has no scenario and no Untestable line" % (fid, i))
             if tag in untestable and not untestable[tag]:

@@ -9,7 +9,7 @@ Each skill lives in `core/components/skills/<verb>-<object>/`: its `SKILL.md` (a
 and, when it has mechanical work, `scripts/` with a test for each script. A skill reads
 Garura's rules and practice as the copies gathered for the run: the command gives it the folder as
 `pages`, and it looks nowhere else. When a choice rests on a line of a page, the skill names the line in
-`rests-on/<skill>.json`, and the run check records it.
+`rests-on/<skill>.json`, and the run check records it; only a run with `evidence: full` asks for this.
 
 ## Writing skills
 

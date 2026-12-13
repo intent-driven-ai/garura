@@ -39,7 +39,9 @@ host's model names or file layout belong in its adapter, never in the orchestrat
 - `.claude/skills/<id>/`: one per skill and one per command. A command comes from
   `core/components/commands/<name>/` and is copied whole: its `SKILL.md`, its `reference/ice.md`
   and its `scripts/`. Claude Code has no separate command type, so a command installs like a
-  skill. The `model:` line is dropped (a Claude skill has no model field).
+  skill. The `model:` line is dropped, and the four commands that work on `models.writer` (specify-product,
+  design-ux, design-tech and shape-work) get it from the project's config: Claude Code uses it for the turn
+  in which a person types the command, and keeps the session's model in auto mode and plan mode.
 - `.claude/skills/_shared/`: the files the commands, skills and agents share, from the
   `_shared/` folders of `commands/`, `skills/` and `agents/`.
 
@@ -48,8 +50,8 @@ host's model names or file layout belong in its adapter, never in the orchestrat
 The install also lays:
 
 - `.garura/core/config.yaml`: garura's config, changed for the target (name, type `Project`,
-  component paths pointed at where the host tool finds them, the `platform` and `github` lines
-  dropped). It is kept on a re-run unless `--force-config`.
+  the code host read from the git remote). On a re-run it is kept, and only the settings it lacks are added,
+  each with its comment and default, unless `--force-config`.
 - `.garura/.gitignore`: keeps status and resume markers (`**/status/`, `**/_status/`), each command's
   working folder and the agents' briefs (`project/issues/*/briefs/`) out of git.
 - `.garura/install-manifest.json`: the exact list of what was placed, so `uninstall-garura`
@@ -138,7 +140,7 @@ The old `--scope` option is gone. There is one set of components: every command,
 agent in the source.
 
 The script is **idempotent**: a re-run lays the components again in place and refreshes the
-shared context, and keeps an existing config unless forced. It never makes duplicates.
+shared context, and keeps an existing config unless forced, adding only the settings it lacks. It never makes duplicates.
 
 A re-run also **retires**: any component the previous manifest recorded that this install did
 not place again (renamed or removed in source) is deleted from the target and reported as
@@ -151,7 +153,7 @@ user in plain words:
 
 - which target it installed into and for which tool,
 - how many agents, commands and skills it placed,
-- whether a config was written new or an existing one was kept,
+- whether a config was written new or an existing one was kept, and which settings were added to it (`config_added`),
 - where the shared context went,
 - what the context check said: which tiers it reached, that Phoenix context arrives on first use when it is
   not on the machine yet, and every practice page it named as missing, with the commands that will stop; on exit 1, what failed and what to fix,

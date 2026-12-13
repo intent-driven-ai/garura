@@ -32,9 +32,9 @@ command does. An agent never calls another agent; only the command composes them
    every time (a check, an index, a count, a git or tracker call) is a script with a test.
 3. **A sub-agent only where something must stay unseen**, and one that gathers the run's context (rule 4). The fresh-eyes reviewer never sees the
    author's reasoning, only the work and what it must meet. The test writer never sees the code. The
-   builder never sees the tests. At light nothing is kept apart between the tests and the code, so
-   `build-work` and `fix-work` start no test writer and no builder there: the command writes both in its own session, the
-   test first (rule 15). The reviewers never see each other's findings until the command collects
+   builder never sees the tests. Where `checks.test-writer` is `same` nothing is kept apart between the tests and the
+   code, so `build-work` and `fix-work` start no test writer and no builder: the command writes both in its own session,
+   the test first (rule 15). The reviewers never see each other's findings until the command collects
    them. Every agent file has a **Never receives** list, and the command passes it nothing on that
    list.
 4. **One agent gathers the context, everyone else reads copies** (ADR 039, section 3). A command lists
@@ -43,8 +43,9 @@ command does. An agent never calls another agent; only the command composes them
    script can check (`when`, `unless`); and `may` pages or shelves, each with the condition the gatherer
    judges by the work. `run_check.py start` copies the must pages to
    `<I>/context/<command>/pages/` and stops the command, with the page named, when no tier holds one.
-   The command then starts the `context-gatherer` once, at every depth that reads a page; it adds the
-   `may` pages the work needs, through `_shared/gather.py`. A skill reads `<pages>/<path>` and nothing
+   `start` also writes the gatherer's brief and prints the sentence to start the
+   `context-gatherer` with, once, at every depth that reads a page; when the work is written later, the script that writes
+   it prints that sentence. The gatherer adds the `may` pages the work needs, through `_shared/gather.py`. A skill reads `<pages>/<path>` and nothing
    else of the context. An agent reads the copies its brief lists: `agent_brief.py` lists only the ones
    marked for it, and the rest of the folder stays closed to it. Only the gatherer and the commands'
    scripts call `.garura/core/tools/context/`. The linter checks the lists against the pages and the
@@ -61,34 +62,43 @@ command does. An agent never calls another agent; only the command composes them
    user, the need and a measure: then it asks one question at a time, each with a guess.
    An answer like "whatever you think" or "sounds good" is not a yes.
 7. **A person's stop is a setting.** Each stop for a person has a key under `human:` in
-   `.garura/core/config.yaml` (`on` or `off`), and one page to approve (rule 14). With it `off`, the command records that the stop
-   was skipped and goes on. Merging to `main` is `on` unless the project turns it off.
+   `.garura/core/config.yaml` (`on` or `off`), and one page to approve (rule 14). With it `off`, the command says that the stop
+   was skipped and goes on. Every yes, with who gave it, when and in which words, is kept in the issue's
+   `runs/approvals.md` (`_shared/approvals.py`), at every value of `evidence`. Merging to `main` is `on` unless the project turns it off.
 8. **Every decision names what it rests on.** A rule cites the line of the source it came from;
    a guess carries an assumption tag; a decision that rests on a practice page names the page and the lines in
-   `<W>/rests-on/<who>.json`, and the run check records it through the context tool's `cite`.
-9. **A run leaves a record, apart from its status.** Each run writes its status to
-   `.garura/project/issues/<issue>/status/<command>.json` (local, never committed; used to
-   resume) and one run record to `.garura/project/issues/<issue>/runs/<command>-<time>.md`
-   (committed): what it read, what it did, what it decided, what it left open. The issue is the
-   `#n` the person typed, else the number in the branch name (`feature/42-...`), else the
-   folder `_unfiled`, until `shape-work` files the issue.
+   `<W>/rests-on/<who>.json`, and the run check records it through the context tool's `cite`. The trace of a decision to a
+   practice page is asked for at `evidence: full` only; a rule on a page names its source at every value.
+9. **What a run writes down is a setting.** `evidence` is `off` (no run record, no status after a step, no check at the
+   end), `summary` (one run record of at most 150 words and one check, in one call at the end) or `full` (the status in
+   `.garura/project/issues/<issue>/status/<command>.json`, local and never committed, after each step; the run record in
+   `.garura/project/issues/<issue>/runs/<command>-<time>.md`, committed; every step proved). How `full` is done is in
+   `_shared/keeping-records.md`, which no run at another value opens. At every value these stay: the product pages, the
+   design, the ADRs, the approvals, the verdicts and the accepted findings; a command that reads run records works without
+   them and says what is not kept. The issue is the `#n` the person typed, else the number in the branch name
+   (`feature/42-...`), else the folder `_unfiled`, until `shape-work` files the issue. `run_check.py start` finds it.
 10. **Plain words to the person.** A reply leads with the outcome in the person's words; file
     paths, names and numbers come after.
 11. **Installed parts never touch the source.** An installed command, skill, agent or script
     reads only installed files.
 12. **Names follow the naming standard** (`core/components/context/standards/rules/naming.md`):
     commands and skills are `<verb>-<object>`, agents are `<domain>-<role>`.
-13. **A run proves what it did.** Every command but `view-work` lists its steps in
+13. **A run starts with one call and proves what it did.** `run_check.py start` is the one call at the start, at every
+    value of `evidence`: the issue, the settings, the must pages, the gatherer's brief, and what the run begins with
+    when the manifest names a script for it (`first`). At `off` at most one more follows, the person's answer; a task of
+    a build has one call of its own. `_shared/test_count_calls.py` holds each `SKILL.md` to that. Every command but `view-work` lists its steps in
     `reference/run.yaml`, with the output each must leave. The command starts each agent with one
     sentence, "Read <brief> and do what it says", and `_shared/agent_brief.py` writes the brief and
     refuses what the agent must never receive (`_shared/agent_limits.yaml`, the **Never receives**
     lists as paths). It names what the brief is for with `--job`, one of the `jobs` in the command's
     `run.yaml`, and `--task`; the script keeps them in a label beside the brief, and the run check
     matches a brief by its label, never by its words. Briefs are kept in `<I>/briefs/<command>/`,
-    apart from the working files an agent may not open. The last step runs `_shared/run_check.py`:
-    the run closes as done only when every step left its output in order, every stop was answered by
-    the person or skipped by its setting, and no agent read a forbidden file in the session record.
-    An agent that only listed the names in a forbidden folder is named as a warning. Otherwise it
+    apart from the working files an agent may not open. At `summary` and `full` the last step runs
+    `_shared/run_check.py check`: the run closes as done only when every step left its output in order, every stop was answered by
+    the person or skipped by its setting, and no agent read a forbidden file in the session record. It asks for no step a
+    setting turned off, and names each check a person turned off. What an agent may not see does not depend on `evidence`.
+    An agent that only listed the names in a forbidden folder is named as a warning, and so is a path that holds a shell
+    variable, unless the words of a forbidden file were shown or the path is in the hidden eval. Otherwise it
     closes as incomplete and names what is missing. A session record that cannot be read is reported
     as "not checked", never as a pass.
 
@@ -96,17 +106,21 @@ command does. An agent never calls another agent; only the command composes them
     words, in plain words, with what they approve, what changed since last time, the assumptions that
     matter most, every open question with its proposed answer and what it rests on, and links to the
     full files. The shape is in `_shared/asking-a-person.md`. `_shared/stop_page.py` checks the page and
-    keeps it as `<W>/stop.md`, the command shows exactly that page, and the run check accepts an answer
+    keeps it as `<W>/stop.md`: at `evidence: full` before it is shown, else when the answer is recorded, which is refused
+    when the page breaks a rule. The command shows exactly that page, and the run check accepts an answer
     only when the page was there, unchanged and shown. What is behind the page is short too: the limits
     are in `_shared/word_limits.py`, a warning over the limit and an error over 1.25 times it. A refusal
     has one message, in its row of the Actions table, and every other page names the row.
-15. **The depth is a setting.** `depth:` in `.garura/core/config.yaml` is `light`, `standard` (the
-    default) or `deep`, and `--depth` after a command sets it for one run. `_shared/depth.py` decides it,
-    and a command, a manifest or a script asks that script; no command decides by prose. A part that
-    touches sign-in, permissions, money, personal data, deletion or secrets is never below `standard`.
-    The product model, trace-or-label, the floor guard, the run check and every stop stay on at each
-    level. The run record names the depth and everything that was raised. What each level does is in
-    the [usage guide](../usage/README.md#how-deep-to-work).
+15. **How much a run does is a setting, decided by one script.** `depth:` in `.garura/core/config.yaml` is `light`,
+    `standard` (the default) or `deep`, and `--depth` after a command sets it for one run. It is a preset for `evidence`, the
+    seven `checks.*` settings and `screen-flows`, each on `auto` until a person sets it. Their values are in
+    `_shared/settings.py`, and `_shared/depth.py` resolves them once for each run and each part; a command acts on the value
+    it prints, a manifest asks for it with `{setting, is}`, and no command decides by prose. What a person set wins, for
+    risky parts too, and the run says so in one line. At light a part that touches sign-in, permissions, secrets, money,
+    deletion, or health or identity records gets the `standard` values, that part alone and never the whole run. An unknown
+    value or name stops the run and names what is allowed. A reviewer or an auditor is started at the `effort`
+    `agent_brief.py` prints (the Agent tool's `effort`); the `effort:` line of its file is used when none is passed.
+    What each value does is in the [usage guide](../usage/README.md#how-deep-to-work).
 
 ## Engineering practice
 

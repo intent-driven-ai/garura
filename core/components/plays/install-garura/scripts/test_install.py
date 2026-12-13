@@ -25,6 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", ".."))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "core", "components", "plays", "uninstall-garura", "scripts"))
+import config_system  # noqa: E402
 import install  # noqa: E402
 import context_system  # noqa: E402
 import tools_system  # noqa: E402
@@ -224,13 +225,70 @@ class LaysTheCommandsSkillsAndAgents(Installed):
         self.assertFalse(hasattr(install, "SCOPES"))
         self.assertFalse(hasattr(install, "META_PLAYS"))
 
-    def test_the_config_points_commands_and_skills_at_the_install_place(self):
-        text = install.transform_config("components:\n  commands: ./core/components/commands/\n"
-                                        "  skills: ./core/components/skills/\n"
-                                        "  agents: ./core/components/agents/\n", "shop", "claude")
-        self.assertIn("  commands: ./.claude/skills/", text)
-        self.assertIn("  skills: ./.claude/skills/", text)
-        self.assertIn("  agents: ./.claude/agents/", text)
+    def test_the_config_names_no_folder_nothing_reads(self):
+        with open(os.path.join(ROOT, "core", "config.yaml"), encoding="utf-8") as fh:
+            text = install.transform_config(fh.read(), "shop", "claude")
+        for gone in ("components:", "claude:", "base-path", "core/components"):
+            self.assertNotIn(gone, text)
+
+    OLD = ("# my own words\nplatform: local\n\nhuman:\n  build-work: on   # I want to see it\n\nclaude:\n  skills: ./.claude/skills/\n"
+           "models:\n  writer: sonnet  # cheaper\n")
+
+    def source_config(self):
+        with open(os.path.join(ROOT, "core", "config.yaml"), encoding="utf-8") as fh:
+            return fh.read()
+
+    def test_an_older_config_gets_every_missing_setting_with_its_comment_and_keeps_every_line(self):
+        text, names = config_system.add_missing(self.OLD, self.source_config())
+        self.assertTrue(text.startswith(self.OLD))
+        self.assertEqual([n for n in names if "." not in n], ["depth", "evidence", "screen-flows"])
+        self.assertEqual(len([n for n in names if n.startswith("checks.")]), 7)
+        self.assertIn("  # How many reviewers /review-work starts", text)
+        self.assertIn("\n  code-reviewers: auto\n", text)
+        self.assertIn("\n  quality-guard: on\n", text)
+        self.assertEqual(config_system.add_missing(text, self.source_config()), (text, []))  # a second upgrade adds nothing
+
+    def test_what_a_person_set_is_never_touched_and_only_the_rest_is_added(self):
+        mine = "depth: light\nchecks:\n    fresh-review: off   # enough\n\n    quality-guard: off\n\nmodels:\n  writer: opus\n"
+        text, names = config_system.add_missing(mine, self.source_config())
+        self.assertNotIn("depth", names)
+        self.assertNotIn("checks.fresh-review", names)
+        for line in mine.splitlines():
+            self.assertIn(line, text.splitlines())
+        sys.path.insert(0, os.path.join(ROOT, "core", "components", "commands", "_shared"))
+        import settings
+        os.makedirs(os.path.join(self.work, "p", ".garura", "core"))
+        write(os.path.join(self.work, "p", ".garura", "core", "config.yaml"), text)
+        given = settings.read(os.path.join(self.work, "p"))
+        self.assertEqual((given["depth"], given["checks.fresh-review"], given["checks.quality-guard"], given["checks.test-writer"], given["evidence"]),
+                         ("light", "off", "off", None, None))
+
+    def test_checks_written_with_their_whole_name_or_on_one_line_are_kept(self):
+        text, names = config_system.add_missing("checks.test-writer: same\n", self.source_config())
+        self.assertNotIn("checks.test-writer", names)
+        self.assertEqual(text.count("test-writer: "), 1 + text.count("  test-writer: auto"))
+        one = "checks: {fresh-review: off}\n"
+        self.assertTrue(config_system.add_missing(one, self.source_config())[0].startswith(one))
+
+    def test_a_second_install_keeps_the_config_and_says_what_it_added(self):
+        shutil.copy(os.path.join(ROOT, "core", "config.yaml"), os.path.join(self.source_tree, "core", "config.yaml"))
+        write(self.path(".garura", "core", "config.yaml"), self.OLD)
+        record = self.install()
+        self.assertIn("evidence", record["config_added"])
+        with open(self.path(".garura", "core", "config.yaml"), encoding="utf-8") as fh:
+            self.assertTrue(fh.read().startswith(self.OLD))
+
+    def test_models_writer_becomes_the_model_of_the_four_commands_that_work_on_it(self):
+        for name in config_system.WRITERS[:2] + ("build-work",):
+            write(os.path.join(self.source_tree, "core", "components", "commands", name, "SKILL.md"),
+                  "---\nname: %s\nuser-invocable: true\nmodel: opus\n---\n# x\nmodel: stays\n" % name)
+        write(self.path(".garura", "core", "config.yaml"), self.OLD)
+        self.install()
+        for name, wanted in (("specify-product", "model: sonnet"), ("design-ux", "model: sonnet"), ("build-work", None)):
+            with open(self.path(".claude", "skills", name, "SKILL.md"), encoding="utf-8") as fh:
+                head, _, body = fh.read().partition("\n---\n")
+            self.assertEqual([line for line in head.splitlines() if line.startswith("model:")], [wanted] if wanted else [])
+            self.assertIn("model: stays", body)
 
     def test_the_config_comes_from_core_config_yaml(self):
         self.install()
@@ -1175,6 +1233,20 @@ class PublicInstaller(unittest.TestCase):
         self.assertTrue(os.path.isdir(os.path.join(self.work, "home", ".garura", "core", "context")))
         with open(self.path(".garura", "core", "garura-version")) as fh:
             self.assertEqual(fh.read().strip(), "main@01234567")
+
+    def test_an_upgrade_keeps_the_config_and_adds_the_settings_it_lacks(self):
+        run = self.run_installer(self.archive())
+        self.assertEqual(run.returncode, 0, run.stderr)
+        config = self.path(".garura", "core", "config.yaml")
+        mine = "# mine\nplatform: local\n\nhuman:\n  build-work: on   # I look\n\nchecks:\n  fresh-review: off\n"
+        write(config, mine)
+        for _ in range(2):
+            run = self.run_installer(self.archive())
+            self.assertEqual(run.returncode, 0, run.stderr)
+            with open(config, encoding="utf-8") as fh:
+                text = fh.read()
+            self.assertEqual([line for line in mine.splitlines() if line not in text.splitlines()], [])
+            self.assertEqual((text.count("\nevidence: auto"), text.count("  quality-guard: on"), text.count("fresh-review:")), (1, 1, 1))
 
     def test_the_installer_lays_the_ignore_file_with_each_working_folder(self):
         run = self.run_installer(self.archive())

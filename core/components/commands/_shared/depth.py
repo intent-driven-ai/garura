@@ -1,33 +1,35 @@
 #!/usr/bin/env python3
-"""How deep a command works: light, standard or deep. Every command asks this script, so no
-command decides it by its own reading.
+"""How much work a run does: the depth and the settings beside it, decided once for each part. Every
+command and script asks this one, so no command decides a setting by its own reading.
 
 Usage (from the project's root; <I> is the issue's folder):
     python3 depth.py --command <name> --issue-dir <I> [--depth light|standard|deep]
 
-The level is the one the person typed (`--depth <level>` after the command; run_check.py start
-keeps it in the run's file), else `depth:` in .garura/core/config.yaml, else standard.
+The depth is the one the person typed (`--depth <level>` after the command; run_check.py start keeps it
+in the run's file), else `depth:` in .garura/core/config.yaml, else standard. It is a preset: each
+setting of settings.py that a person did not set takes the value the depth gives it.
 
-A risky part is never worked on lightly. A task or a feature that touches sign-in, permissions,
-money, personal data, deletion or secrets is raised from light to standard, and the answer says
-which word raised it. When nothing says what the work touches, it counts as risky. What is read:
+A risky part is a feature or a task that touches sign-in, permissions, secrets, money, deletion, or
+health or identity records. When nothing says what a part touches, it counts as risky. At light, a risky
+part takes the standard values, that part alone and never the whole run; a value a person set applies
+to it too. What is read:
   specify-product, design-ux, design-tech, shape-work, validate-work   each live feature: its title,
                 its Intent, what the product keeps and what it sends
-  build-work    each task: its block in tasks/plan.md, and the features its Covers line names
-  review-work   the same tasks, as one change: one risky task raises the whole review
+  build-work, review-work   each task: its block in tasks/plan.md, and the features its Covers line names
   fix-work      the report, the builder's part of the analysis and the feature the defect breaks
-  merge-work, learn-work   nothing: the level is recorded and changes no step
-
-What each level does is in LEVELS_DO below. Every level keeps the product model, trace-or-label,
-the floor guard, the run check and each stop for a person.
+  merge-work, learn-work    nothing
 
 It writes <I>/context/<command>/depth.json and prints it as one line of JSON:
-    {"ok": true, "command": "build-work", "depth": "light", "from": "config", "highest": "standard",
-     "parts": {"2": "light", "3": "standard"},
-     "raised": [{"part": "3", "to": "standard", "why": "it touches sign-in (\\"password\\")"}],
-     "does": {...}, "plain": "Depth: light, from the config. Raised to standard: task 3 ..."}
-`highest` is the deepest level any part needs; a step that is done once for the whole run follows
-it. `does` holds, in this command's words, what to do. Exit 0, or 2 for a level it does not know.
+    {"ok": true, "command": "build-work", "depth": "light", "from": "config",
+     "risky": {"3": "it touches sign-in (\\"password\\")"}, "raised": [{"part": "task 3", "to": "standard", "why": ...}],
+     "parts": {"2": "light", "3": "standard"}, "highest": "standard",
+     "settings": {"checks.test-writer": {"value": "same", "from": "the depth", "now": "separate",
+                                         "parts": {"2": "same", "3": "separate"}}, ...},
+     "does": {"checks.test-writer": "..."}, "plain": "Depth: light, from the config. ..."}
+In a setting, `value` is for an ordinary part, `parts` for each part, and `now` is the most any part
+needs: a step done once for the whole run follows it. `from` says who decided: "you set it", "the depth"
+or "the default". `does` says in plain words what each setting this command uses comes to. Exit 0, or 2
+for a value or a setting it does not know.
 
 Python 3 with PyYAML.
 """
@@ -41,11 +43,10 @@ import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import settings  # noqa: E402
 import tasks as tasklist  # noqa: E402
-import tracker  # noqa: E402
 
-LEVELS = ("light", "standard", "deep")
-CONFIG = os.path.join(".garura", "core", "config.yaml")
+LEVELS, CONFIG, BadDepth = settings.LEVELS, settings.CONFIG, settings.BadSetting
 
 # What a word in a task says about its risk. The first pattern of each row is the list build-work
 # stops to ask about (next_task.py); the second holds the words that raise the depth only.
@@ -56,7 +57,7 @@ RISKS = (
     ("secrets", r"secrets?|credentials?|api keys?", r"private keys?"),
     ("money", r"payments?|billing|charg\w*|refund\w*", r"fees?|invoices?|pays?|paid|paying|price[sd]?|card numbers?"),
     ("deletion", r"drop|delet\w*|purge|erase", r"wip(?:e|es|ed|ing)"),
-    ("personal data", None, # ordinary contact details (a name, a phone number, an email) do not raise the depth on their own:
+    ("health or identity records", None, # ordinary contact details (a name, a phone number, an email) do not raise the depth on their own:
                             # nearly every product with customers holds them, and light would then save nothing.
                             r"personal data|birth ?dates?|dates? of birth|medical (?:record|note|histor)\w*|diagnos\w*|"
                             r"health records?|passports?|identity (?:document|number)s?|social security|tax (?:return|number)s?|bank details"),
@@ -67,34 +68,51 @@ ASK = re.compile(r"\b(%s|%s)\b" % ("|".join(r[1] for r in RISKS if r[1]), UNDO),
 FEATURE_COMMANDS = ("specify-product", "design-ux", "design-tech", "shape-work", "validate-work")
 REVIEWED = ("specify-product", "design-ux", "design-tech", "shape-work")
 TASK_COMMANDS = ("build-work", "review-work")
-DEFECT = "the defect"
+DEFECT, WHOLE = "the defect", "the change"
 
-LEVELS_DO = {
-    "review": {"light": "no fresh-eyes review", "standard": "one round of fresh-eyes review",
-               "deep": "two rounds of fresh-eyes review, each with a new reviewer"},
-    "writer": {"light": "the tests and the code are written in one session, the command's own, and each test is seen to "
-                        "fail before its code",
-               "standard": "a separate test writer, whose tests the builder never sees",
-               "deep": "a separate test writer, whose tests the builder never sees"},
-    "reviewers": {"light": "one code reviewer on the five questions, and the floor guard",
-                  "standard": "the code, security and coverage reviewers at once, and the floor guard",
-                  "deep": "the three reviewers and a second code reviewer on another model, and the floor guard"},
-    "eval": {"light": "the hidden eval covers each \"Must never\" line only",
-             "standard": "the hidden eval covers every criterion and \"Must never\" line",
-             "deep": "the hidden eval covers every criterion and \"Must never\" line"},
-    "ux": {"light": "no UX folder: the screen notes are in the feature pages, under what the person sees and enters",
-           "standard": "a flow page for each journey", "deep": "a flow page for each journey"},
-    "outside": {"light": "tests, types and secrets at each checkpoint", "standard": "the full quality bar at each checkpoint",
-                "deep": "the full quality bar after every task"},
+# what each value comes to, in plain words
+DO = {
+    "evidence": {"off": "no run record is kept and nothing is checked at the end",
+                 "summary": "one short run record and one check at the end",
+                 "full": "a full run record, and every step is proved at the end"},
+    "checks.fresh-review": {"off": "no fresh-eyes review", "risky": "fresh eyes read what is risky, and nothing else, once",
+                            "once": "one round of fresh-eyes review",
+                            "twice": "two rounds of fresh-eyes review, each with a new reviewer"},
+    "checks.reviewer-thinking": {"low": "reviewers think briefly", "medium": "reviewers think at a medium level",
+                                 "high": "reviewers think hard"},
+    "checks.code-reviewers": {"1": "one code reviewer on the five questions",
+                              "3": "the code, security and coverage reviewers at once",
+                              "4": "the three reviewers and a second code reviewer on another model"},
+    "checks.test-writer": {"same": "the tests and the code are written in one session, the command's own, and each test "
+                                   "is seen to fail before its code",
+                           "separate": "a separate test writer, whose tests the builder never sees"},
+    "checks.hidden-tests": {"off": "no hidden tests are written or run",
+                            "must-never": "the hidden tests cover each \"Must never\" line only",
+                            "all": "the hidden tests cover every criterion and \"Must never\" line"},
+    "checks.quality-bar": {"basic": "tests, types and secrets at each checkpoint",
+                           "checkpoint": "the full quality bar at each checkpoint",
+                           "every-task": "the full quality bar after every task"},
+    "checks.quality-guard": {"on": "the quality guard reads every change",
+                             "off": "the quality guard does not run, so nobody looks for a weakened quality bar, and that stays owed"},
+    "screen-flows": {"off": "no UX folder: the screen notes are in the feature pages, under what the person sees and enters",
+                     "on": "a flow page for each journey"},
 }
-DOES = {"specify-product": ("review", "ux"), "design-ux": ("ux", "review"), "design-tech": ("review",),
-        "shape-work": ("review", "eval"), "validate-work": ("eval",), "build-work": ("writer", "outside"),
-        "fix-work": ("writer",), "review-work": ("reviewers",)}
-ROUNDS = {"light": 0, "standard": 1, "deep": 2}
-
-
-class BadDepth(Exception):
-    pass
+THINKS, GUARD = "checks.reviewer-thinking", "checks.quality-guard"
+USES = {
+    "specify-product": ("evidence", "screen-flows", "checks.fresh-review", THINKS),
+    "design-ux": ("evidence", "screen-flows", "checks.fresh-review", THINKS),
+    "design-tech": ("evidence", "checks.fresh-review", THINKS),
+    "shape-work": ("evidence", "checks.hidden-tests", "checks.fresh-review", THINKS),
+    "build-work": ("evidence", "checks.test-writer", "checks.quality-bar", GUARD),
+    "fix-work": ("evidence", "checks.test-writer", GUARD),
+    "review-work": ("evidence", "checks.code-reviewers", THINKS, GUARD),
+    "merge-work": ("evidence",),
+    "validate-work": ("evidence", "checks.hidden-tests", THINKS),
+    "learn-work": ("evidence",),
+}
+ROUNDS = {"off": 0, "risky": 1, "once": 1, "twice": 2}
+REVIEWERS = ("fresh-eyes-reviewer", "code-reviewer", "security-auditor", "coverage-reviewer", "accessibility-auditor",
+             "performance-auditor")
 
 
 def ask_words(text):
@@ -216,66 +234,166 @@ def defect_risk(root, issue_dir):
 
 # --- the decision ------------------------------------------------------------------------------
 
-def level(value, where):
-    word = str(value).strip().lower()
-    if word not in LEVELS:
-        raise BadDepth("%s says the depth is %r; the levels are light, standard and deep" % (where, value))
-    return word
-
-
-def asked_level(root, typed):
-    if typed:
-        return level(typed, "the command"), "what the person typed"
-    text = read(os.path.join(root, CONFIG))
-    value = tracker.parse_config(text).get("depth") if text else None
-    return (level(value, CONFIG), "the config") if value not in (None, {}, "") else ("standard", "the default")
-
-
 def part_name(command, part):
     return "task %s" % part if command in TASK_COMMANDS and part.isdigit() else part
 
 
-def decide(command, issue_dir, typed=None, root="."):
-    asked, source = asked_level(root, typed)
+def risks_of(command, issue_dir, root="."):
+    """{part: why it is risky, or None}."""
     if command in FEATURE_COMMANDS:
-        risks = feature_risks(root)
-    elif command in TASK_COMMANDS:
-        risks = task_risks(root)
-        if command == "review-work" and not risks:
-            risks = {"the change": "no task list says what it touches"}
-    elif command == "fix-work":
-        risks = {DEFECT: defect_risk(root, issue_dir)}
+        return feature_risks(root)
+    if command in TASK_COMMANDS:
+        found = task_risks(root)
+        return found or ({WHOLE: "no task list says what it touches"} if command == "review-work" else {})
+    return {DEFECT: defect_risk(root, issue_dir)} if command == "fix-work" else {}
+
+
+def resolve(name, given, asked, parts, risky):
+    """One setting: {"value", "from", "now", "parts"}."""
+    if given is not None:
+        value, source = given, "you set it"
     else:
-        risks = {}
+        value, source = settings.for_level(name, asked), "the default" if name in settings.NO_AUTO else "the depth"
+    each = {p: value if given is not None or name in settings.WHOLE_RUN else settings.for_level(name, level)
+            for p, level in parts.items()}
+    now = settings.more(name, list(each.values()) + [value])
+    if name == "checks.fresh-review" and value == "risky" and not any(risky.values()):
+        now = "off"  # nothing is risky, so there is nothing to read
+    return {"value": value, "from": source, "now": now, "parts": each}
+
+
+def decide(command, issue_dir, typed=None, root="."):
+    given = settings.read(root)
+    asked, source = (settings.level(typed, "The command"), "what the person typed") if typed else \
+        (given["depth"], "the config") if given["depth"] else ("standard", "the default")
+    risks = risks_of(command, issue_dir, root)
     parts = {p: "standard" if why and asked == "light" else asked for p, why in risks.items()}
-    raised = [{"part": part_name(command, p), "to": "standard", "why": why}
-              for p, why in risks.items() if why and asked == "light"]
-    highest = max(list(parts.values()) or [asked], key=LEVELS.index)
-    does = {}
-    for what in DOES.get(command, ()):
-        does[what] = LEVELS_DO[what][highest if what in ("review", "reviewers") else asked]
-        if raised and what not in ("review", "reviewers"):
-            does[what] += "; for what was raised, " + LEVELS_DO[what]["standard"]
+    out = {"ok": True, "command": command, "depth": asked, "from": source,
+           "highest": max(list(parts.values()) or [asked], key=LEVELS.index), "parts": parts,
+           "risky": {p: why for p, why in risks.items() if why},
+           "settings": {name: resolve(name, given[name], asked, parts, risks) for name in settings.AUTO}}
+    uses = [n for n in USES.get(command, ()) if given[n] is None and n not in ("evidence", GUARD)]
+    out["raised"] = [{"part": part_name(command, p), "to": "standard", "why": why}
+                     for p, why in out["risky"].items() if asked == "light" and uses]
+    out["does"] = {name: in_effect(out, name) for name in USES.get(command, ())}
     if command in REVIEWED:
-        does["rounds"] = ROUNDS[highest]
-        does["say"] = ""
-        if raised:
-            does["say"] = "Compare only what belongs to these features, and leave the rest: %s." % ", ".join(
-                r["part"] for r in raised)
-    out = {"ok": True, "command": command, "depth": asked, "from": source, "highest": highest, "parts": parts,
-           "raised": raised, "does": does}
-    out["plain"] = in_words(out)
+        out["does"]["rounds"] = ROUNDS[now(out, "checks.fresh-review")]
+    out["plain"] = in_words(out, [n for n in USES.get(command, ()) if given[n] is not None])
     return out
 
 
-def in_words(out):
+def in_effect(out, name):
+    s = out["settings"][name]
+    if name == "checks.fresh-review":
+        if s["value"] == "risky" and not out["parts"]:
+            return "fresh eyes read what is risky, and nothing else, once the features are written"
+        return DO[name][s["now"]] + (", because nothing here is risky" if s["now"] != s["value"] else "")
+    more = [part_name(out["command"], p) for p, v in s["parts"].items() if v != s["value"]]
+    if more and len(more) == len(s["parts"]):
+        return DO[name][s["now"]]
+    return DO[name][s["value"]] + ("; for %s, %s" % (", ".join(more), DO[name][s["now"]]) if more else "")
+
+
+def in_words(out, yours):
     text = "Depth: %s, from %s." % (out["depth"], out["from"])
+    if yours:
+        text += " You set %s%s." % (", ".join("%s: %s" % (n, out["settings"][n]["value"]) for n in yours),
+                                    ", and it applies to what is risky too" if out["risky"] else "")
     if out["raised"]:
         text += " Raised to standard: %s." % "; ".join("%s (%s)" % (r["part"], r["why"]) for r in out["raised"])
-    did = [v for k, v in out["does"].items() if k not in ("rounds", "say")]
-    if did:
-        text += " So: %s." % "; ".join(did)
-    return text
+    did = [v for k, v in out["does"].items() if k != "rounds"]
+    return text + (" So: %s." % "; ".join(did) if did else "")
+
+
+# --- what the other scripts ask ------------------------------------------------------------------
+
+def entry(decision, name):
+    """One setting of a decision; when the decision holds levels and no settings, what they give."""
+    found = (decision.get("settings") or {}).get(name)
+    if found:
+        return found
+    parts = {p: settings.for_level(name, level) for p, level in (decision.get("parts") or {}).items()}
+    value = settings.for_level(name, decision["depth"])
+    return {"value": value, "from": "the depth", "parts": parts,
+            "now": settings.more(name, [value, settings.for_level(name, decision.get("highest") or decision["depth"])])}
+
+
+def now(decision, name):
+    """The most any part of the run needs; standard's value when nothing was decided."""
+    return entry(decision, name)["now"] if decision else settings.for_level(name, "standard")
+
+
+def value(decision, name, part=None):
+    """What a setting is for one part. A part the decision does not name is treated as risky."""
+    if not decision:
+        return settings.for_level(name, "standard")
+    found = entry(decision, name)
+    if part is None:
+        return found["value"]
+    if str(part) in found["parts"]:
+        return found["parts"][str(part)]
+    raised = decision["depth"] == "light" and found["from"] != "you set it" and name not in settings.WHOLE_RUN
+    return settings.for_level(name, "standard") if raised else found["value"]
+
+
+def turned_off(decision):
+    """The checks of this command that a person turned off."""
+    return [n for n in USES.get(decision["command"], ()) if n.startswith("checks.")
+            and entry(decision, n)["from"] == "you set it" and entry(decision, n)["value"] == "off"]
+
+
+def risky_parts(decision):
+    """The parts of a review that get more reviewers than the rest; none when every part does, because
+    then every reviewer reads the whole change."""
+    more = entry(decision, "checks.code-reviewers") if decision else {"parts": {}}
+    found = [p for p, v in more["parts"].items() if v != more["value"]]
+    return [] if len(found) == len(more["parts"]) else found
+
+
+def for_whole(decision, name):
+    """What a setting is for work on the run as a whole: an ordinary part's value, unless every part is raised."""
+    found = entry(decision, name)
+    raised = found["parts"] and all(v != found["value"] for v in found["parts"].values())
+    return found["now"] if raised else found["value"]
+
+
+def effort(decision, agent, only_risky=False):
+    """How hard a reviewer thinks, or None for an agent that reviews nothing. One that reads the risky
+    parts alone thinks as hard as they ask for."""
+    if agent not in REVIEWERS:
+        return None
+    return now(decision, THINKS) if only_risky or not decision else for_whole(decision, THINKS)
+
+
+def reads_only_risky(decision):
+    """Does the fresh-eyes review of this run read the risky features alone?"""
+    return bool(decision) and now(decision, "checks.fresh-review") == "risky"
+
+
+def narrow(decision, path, root="."):
+    """The files of a folder that the risky features are in, and what they touch: their page and the
+    capability page beside it, the data, the assumptions and the sources; the flows that name them. A
+    folder that cannot be split this way stays whole."""
+    ids, path = list(decision["risky"]), path.rstrip("/")
+    full = os.path.join(root, path)
+    if path == "product":
+        index = yaml.safe_load(read(os.path.join(full, "_index.yaml")) or "") or {}
+        pages = [f.get("page") for f in index.get("features") or [] if f.get("id") in ids and f.get("page")]
+        found = [x for p in pages for x in (p, os.path.join(os.path.dirname(p), "capability.md"))]
+        found += ["DATA.md", "ASSUMPTIONS.md", "sources"]
+    elif path == "design/ux":
+        flows = sorted(os.listdir(os.path.join(full, "flows"))) if os.path.isdir(os.path.join(full, "flows")) else []
+        found = ["flows/" + f for f in flows if any(i in (read(os.path.join(full, "flows", f)) or "") for i in ids)]
+        found += ["DESIGN-SYSTEM.md", "QUESTIONS.md"]
+    else:
+        return [path]
+    found = [os.path.normpath(os.path.join(path, f)) for f in dict.fromkeys(found)]
+    return [f for f in found if os.path.exists(os.path.join(root, f))] or [path]
+
+
+def say_only(decision):
+    return ("Read only what belongs to these features and what they touch, and leave the rest: %s. In a file that holds "
+            "more, read only the parts that name them. Leave out every question about the whole." % ", ".join(decision["risky"]))
 
 
 def file_of(issue_dir, command):
@@ -313,13 +431,9 @@ def deeper(now, before):
     return now in LEVELS and before in LEVELS and LEVELS.index(now) > LEVELS.index(before)
 
 
-def of(decision, part=None):
-    """The level of one part, else the deepest level of the run; standard when nothing was decided."""
-    if not decision:
-        return "standard"
-    if part is None:
-        return decision["highest"]
-    return decision["parts"].get(str(part), "standard" if decision["depth"] == "light" else decision["depth"])
+def reviewed_at(decision):
+    """The depth a whole-change review comes to, by how many reviewers read all of it."""
+    return {"1": "light", "3": "standard", "4": "deep"}[for_whole(decision, "checks.code-reviewers")]
 
 
 def main(argv=None):

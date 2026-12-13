@@ -31,6 +31,13 @@ When this review is deeper than the last verdict (--depth-file against the depth
 the reviewers get the whole change and every criterion, because no one has read it at this depth: `changed`
 is null, `deeper` says {"from": "light", "to": "standard"}, and the earlier findings are checked all the same.
 
+When the setting checks.code-reviewers gives the risky tasks more reviewers than the rest (the light
+depth, with a task that touches sign-in, money and the like), the added reviewers get <out-dir>/risky/:
+the same three files, held to those tasks' files and criteria. `risky` in the answer names the folder and
+the tasks; it is null when every reviewer reads the same.
+
+The answer also holds `gather`, the sentence to start the context-gatherer with: what changed is known now.
+
 --hints groups the scan's matches by rule into <out-dir>/scan.json. A P4 match is left out, and so is a
 P2 or P3 match of a path alone: it says only that a file of that kind is in the change.
 
@@ -46,13 +53,14 @@ Writes <out-dir>/change.diff, <out-dir>/touched.txt and <out-dir>/inputs.json, a
      "missing_pages": [], "refused": [], "round": "first"}
 Exit 0 written, 1 the diff is empty, 2 git or the pull request cannot be read.
 
-Python 3, standard library only.
+Python 3 with PyYAML.
 """
 
 import argparse
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -60,7 +68,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import depth as depths  # noqa: E402
 import garura_install  # noqa: E402
+import gather  # noqa: E402
 import review_record as rr  # noqa: E402
+import tasks as tasklist  # noqa: E402
 import tracker  # noqa: E402
 
 LEFT_OUT = (".garura/", "tasks/")
@@ -212,12 +222,46 @@ def write_hints(scan, out_dir):
     with open(path, "w", encoding="utf-8") as fh:
         json.dump({"what": "Places a pattern matched. None is a problem until a reviewer says so.",
                    "matches": hints}, fh, indent=2)
+    risky = os.path.join(out_dir, "risky")
+    if os.path.isdir(risky):
+        shutil.copy(path, risky)
     return {"ok": True, "hints": path, "matches": len(hints)}
+
+
+def in_task(path, named):
+    """Is a path one of those a task's "Files likely touched" line names: a file, a folder or a pattern?"""
+    named = [n.split()[0].strip("`") for n in named]
+    return any(path == n or path.startswith(n.rstrip("/") + "/") or n.endswith("*") and path.startswith(n.rstrip("*"))
+               for n in named)
+
+
+def for_the_risky(tasks, inputs, files, start, out_dir, product, repo="."):
+    """Write <out-dir>/risky/: what the reviewers of the risky tasks read, and nothing else of the change.
+    When the plan names no file of theirs in the change, what they touched is not known, and they get
+    every file."""
+    plan = tasklist.parse_plan(tasklist.read(os.path.join(repo, tasklist.PLAN)))
+    mine = [b for b in plan["blocks"] if b["id"] in tasks]
+    files = [f for f in files if any(in_task(f, b["files"]) for b in mine)] or files
+    criteria = [c for c in inputs["criteria"] if any(c in b["covers"] for b in mine)]
+    code, diff, err = git(["diff", "--no-color", "%s..HEAD" % start, "--"] + files, repo)
+    if code != 0:
+        raise RuntimeError("git diff failed: %s" % err.strip())
+    pages = [p for p in feature_pages(os.path.join(repo, product), feature_ids([c for b in mine for c in b["covers"]]))[0]]
+    folder = os.path.join(out_dir, "risky")
+    os.makedirs(folder, exist_ok=True)
+    own = dict(inputs, diff=os.path.join(folder, "change.diff"), touched=[t for t in inputs["touched"] if t in files],
+               criteria=criteria, feature_pages=[os.path.relpath(p, repo) for p in pages],
+               actions_tables=[os.path.relpath(p, repo) for p in capability_pages(pages)], only_tasks=tasks)
+    for name, text in (("change.diff", diff), ("touched.txt", "".join(p + "\n" for p in own["touched"])),
+                       ("inputs.json", json.dumps(own, indent=2))):
+        with open(os.path.join(folder, name), "w", encoding="utf-8") as fh:
+            fh.write(text)
+    return {"folder": folder, "tasks": tasks, "files": len(files)}
 
 
 # --- what every reviewer receives -------------------------------------------------------------------
 
-def collect(merge_base, out_dir, criteria, product, repo=".", last=None, level=None):
+def collect(merge_base, out_dir, criteria, product, repo=".", last=None, level=None, risky=()):
     laid = garura_install.read(repo, merge_base)
     exclude = EXCLUDE + [":(exclude,literal)" + p for p in sorted(laid) if not p.startswith(LEFT_OUT)]
 
@@ -258,13 +302,15 @@ def collect(merge_base, out_dir, criteria, product, repo=".", last=None, level=N
     with open(os.path.join(out_dir, "inputs.json"), "w", encoding="utf-8") as fh:
         json.dump(inputs, fh, indent=2)
     ok = bool(diff.strip())
+    shutil.rmtree(os.path.join(out_dir, "risky"), ignore_errors=True)
+    apart = for_the_risky(list(risky), inputs, files, start, out_dir, product, repo) if risky and ok else None
     error = None if ok else "the change has no diff outside .garura/ and tasks/" + ("; " + not_reviewed if not_reviewed else "")
     if last and not ok:
         error = ("nothing changed since the last verdict, on commit %s. Fix a finding, or accept it: "
                  "/review-work --accept <ids> --reason \"<why>\"" % last["commit"][:12])
     return {"ok": ok, "inputs": os.path.join(out_dir, "inputs.json"),
             "touched": len(touched), "feature_pages": inputs["feature_pages"],
-            "missing_pages": missing, "refused": refused, "not_reviewed": not_reviewed, "round": review["round"], "deeper": review.get("deeper"),
+            "missing_pages": missing, "refused": refused, "risky": apart, "not_reviewed": not_reviewed, "round": review["round"], "deeper": review.get("deeper"),
             "nothing_new": bool(last) and not ok, "error": error}
 
 
@@ -292,8 +338,11 @@ def main(argv=None, client=None):
             if ns.pr:
                 client = client or tracker.Tracker(tracker.read_config(ns.config, root=ns.repo))
                 last = last_review(client, ns.pr, ns.issue_dir)
-            level = depths.of(depths.load(ns.depth_file)) if ns.depth_file else None
-            result = collect(ns.merge_base, ns.out_dir, criteria, ns.product, ns.repo, last, level)
+            decided = depths.load(ns.depth_file)
+            level = depths.reviewed_at(decided) if decided else None
+            result = collect(ns.merge_base, ns.out_dir, criteria, ns.product, ns.repo, last, level, depths.risky_parts(decided))
+            if ns.issue_dir:
+                result["gather"] = gather.prompt_for("review-work", ns.issue_dir, ns.repo)
     except (RuntimeError, depths.BadDepth, OSError, ValueError, tracker.Unsupported) as exc:
         print(json.dumps({"ok": False, "error": str(exc)}))
         return 2

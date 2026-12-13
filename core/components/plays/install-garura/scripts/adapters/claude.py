@@ -13,8 +13,10 @@ stripped every `model:` line, so deployed agents lost their tier):
   - agents:       RESOLVE the model and KEEP it, so the agent runs on the
                   intended tier. `best` -> `opus`; the `opus`/`sonnet`/`haiku`
                   shorthands Claude Code accepts are passed through unchanged.
-  - skills/commands: DROP the model line. A Claude skill has no model field — the
-                  agent that invokes the skill carries the model.
+  - skills/commands: DROP the model line. Claude Code uses it only for a command a person
+                  types, so a skill a command uses runs on the session's model. The four
+                  commands that work on models.writer get their line from the project's
+                  config after this (config_system.py).
 Everything else in the frontmatter (tools, allowed-tools, user-invocable, …) is
 left byte-for-byte; this is a faithful copy with one resolved field.
 """

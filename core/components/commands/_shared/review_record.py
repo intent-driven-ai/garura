@@ -27,6 +27,8 @@ import re
 MARK = re.compile(r"<!--\s*review-work:verdict\s+([0-9a-fA-F]{6,40})\s*-->")
 SAID = re.compile(r"(?im)^#+\s*review:\s*(approved?|changes requested)\b")
 BLOCK = r"<!--\s*review-work:%s\s+(\{.*?\})\s*-->"
+GUARD_OFF = ("The quality guard was off (checks.quality-guard), so no script looked for a weakened quality bar: a skipped or "
+             "deleted test, a silenced check, unfinished work, a lowered number or a new exception.")
 MUST = ("Critical", "Required")
 RUN_RECORD = re.compile(r"^\.garura/project/issues/[^/]+/runs/[^/]+\.md$")
 ACCEPTED = os.path.join("runs", "accepted.md")
@@ -83,6 +85,17 @@ def acceptances(comments=(), issue_dir=None, text=None):
 
 def today():
     return datetime.date.today().isoformat()
+
+
+def guard_off(comments=(), config=None):
+    """What is owed because the quality guard did not run: one line, or None. Read from the newest review;
+    with no review that says, from the project's setting."""
+    review = newest_review(comments)
+    if review and review["data"]:
+        return GUARD_OFF if review["data"].get("guard") == "off" else None
+    checks = (config or {}).get("checks")
+    value = (checks or {}).get("quality-guard") if isinstance(checks, dict) else (config or {}).get("checks.quality-guard")
+    return GUARD_OFF if str(value).strip().lower() in ("off", "false", "no") else None
 
 
 def owed(accepted, on=None):

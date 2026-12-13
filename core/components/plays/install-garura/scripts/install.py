@@ -67,6 +67,7 @@ import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import config_system  # noqa: E402
 import context_system  # noqa: E402
 import tools_system  # noqa: E402
 from adapters import common, get_adapter, known  # noqa: E402
@@ -135,13 +136,6 @@ def derive_source_root(explicit):
 
 # --- config transform ---------------------------------------------------------
 
-# where each host tool installs components, for garura's own config.yaml pointers
-_COMPONENT_PATHS = {
-    "claude": {"skills": "./.claude/skills/", "commands": "./.claude/skills/", "agents": "./.claude/agents/"},
-    "codex": {"skills": "./.agents/skills/", "commands": "./.agents/skills/", "agents": "./.agents/skills/"},
-}
-
-
 def detect_remote(target):
     """The target's code host from its git remote: (platform, host, owner, name), or None.
 
@@ -171,12 +165,10 @@ LOCAL_COMMENT = ("   # no git remote: issues and pull requests are files here. T
 def transform_config(content, project_name, tool, remote=None):
     """Transform garura's own config for a target project + host tool.
 
-    Only the project block takes the project's name; component paths point at the tool's
-    install location; the code host (platform, its github:/gitlab: block, trackers.work) comes
+    Only the project block takes the project's name; the code host (platform, its github:/gitlab: block, trackers.work) comes
     from the target's git remote when it has one. With none, the platform is `local`: issues and
     pull requests are files in the project, and the github: block is left empty to fill later.
     """
-    cp = _COMPONENT_PATHS[tool]
     platform, host, owner, name = remote if remote else ("local", "", "", "")
     out_lines = []
     block = None          # the top-level key whose block we are in
@@ -204,14 +196,6 @@ def transform_config(content, project_name, tool, remote=None):
         elif block == "project":
             line = re.sub(r"^(\s*name:\s*).+$", r"\1" + project_name, line)
             line = re.sub(r"^(\s*type:\s*).+$", r"\1Project", line)
-        line = re.sub(r"^(\s*skills:\s*)\./core/components/.+$", r"\1" + cp["skills"], line)
-        line = re.sub(r"^(\s*commands:\s*)\./core/components/.+$", r"\1" + cp["commands"], line)
-        # a config written before the rewrite still names plays and loops: point those at the
-        # install place too, so no installed config names a path in the source
-        line = re.sub(r"^(\s*(?:plays|loops):\s*)\./core/components/.+$", r"\1" + cp["commands"], line)
-        line = re.sub(r"^(\s*agents:\s*)\./core/components/.+$", r"\1" + cp["agents"], line)
-        # the source's context folder becomes the project's own context folder
-        line = re.sub(r"^(\s*context:\s*)\./core/components/context/?$", r"\1./.garura/core/context/", line)
         if block == "github" and platform == "gitlab" and re.match(r"^\s+host:", line):
             pass
         out_lines.append(line)
@@ -335,7 +319,7 @@ def install(source, target, tool, force, quiet, context_dest,
         _info(f"  context: {ctx_dest}")
 
     # 4. target-local garura config.yaml (transformed from the source core/config.yaml, ADR 040);
-    #    keep existing unless forced
+    #    an existing one is kept unless forced, and gets the settings it lacks (config_system.py)
     proj_core = os.path.join(target, ".garura", "core")
     os.makedirs(proj_core, exist_ok=True)
     cfg_dest = os.path.join(proj_core, "config.yaml")
@@ -343,13 +327,15 @@ def install(source, target, tool, force, quiet, context_dest,
     src_cfg = config_source(source)
     if os.path.isfile(src_cfg):
         if os.path.isfile(cfg_dest) and not force:
-            _info("  config: kept existing")
+            record["config_added"] = config_system.update(cfg_dest, common.read_text(src_cfg), _info)
         else:
             transformed = transform_config(common.read_text(src_cfg), project_name, tool,
                                            remote=detect_remote(target))
             common.write_text(cfg_dest, transformed)
             _info("  config: wrote .garura/core/config.yaml")
         record["config"] = ".garura/core/config.yaml"
+        if tool == "claude":
+            config_system.set_writer_model(target, common.read_text(cfg_dest), _info)
 
     # 5. target STM scaffold: the context system lays short-term context, .garura/project/issues/
     #    (context_system.py); .garura/project/specs/ is not part of the layout (ADR 039 §5)

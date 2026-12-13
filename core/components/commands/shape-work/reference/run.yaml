@@ -10,10 +10,10 @@ context:
     - {page: standards/rules/task-sizing.md, for: [author-task-plan], why: "how big a task is, and when to split it"}
     - {page: standards/rules/increments.md, for: [author-task-plan], why: how a task leaves the system working}
     - {page: standards/rules/test-first.md, for: [author-task-plan], why: how to find the project's own test command}
-    - {page: standards/rules/eval-format.md, for: [author-hidden-eval], why: the rule every eval file meets}
-    - {page: standards/templates/eval-feature.feature.md, for: [author-hidden-eval], why: the shape of one eval file}
-    - {page: standards/schemas/eval/steps-command-line.yaml, for: [author-hidden-eval], why: the sentences a command-line eval may use}
-    - {page: knowledge/review/doubt-review.md, for: [fresh-eyes-reviewer], why: how to look for what is wrong in work someone else wrote, when: {depth: [standard, deep]}}
+    - {page: standards/rules/eval-format.md, for: [author-hidden-eval], why: the rule every eval file meets, unless: {setting: checks.hidden-tests, is: "off"}}
+    - {page: standards/templates/eval-feature.feature.md, for: [author-hidden-eval], why: the shape of one eval file, unless: {setting: checks.hidden-tests, is: "off"}}
+    - {page: standards/schemas/eval/steps-command-line.yaml, for: [author-hidden-eval], why: the sentences a command-line eval may use, unless: {setting: checks.hidden-tests, is: "off"}}
+    - {page: knowledge/review/doubt-review.md, for: [fresh-eyes-reviewer], why: how to look for what is wrong in work someone else wrote, when: {setting: checks.fresh-review, is: [risky, once, twice]}}
   may:
     - shelf: standards/schemas/eval/
       at_most: 3
@@ -46,19 +46,20 @@ steps:
     outputs: [tasks/plan.md, tasks/todo.md]
     order: free
   - id: eval
-    says: the hidden eval is written, as much of it as the depth asks for
+    says: the hidden eval is written, as much of it as checks.hidden-tests asks for
+    unless: {setting: checks.hidden-tests, is: "off"}
     outputs: ["<I>/eval/*.feature"]
     order: free
   - id: review
     says: fresh eyes compare the plan with the product model and the design
-    when: {depth: [standard, deep]}
+    when: {setting: checks.fresh-review, is: [risky, once, twice]}
     agent: fresh-eyes-reviewer
     job: review
     text: reference/review-questions.md
     outputs: ["<W>/review.md"]
   - id: second-review
-    says: at the deep level, new fresh eyes read the work again after the fixes
-    when: {depth: deep}
+    says: new fresh eyes read the work again after the fixes
+    when: {setting: checks.fresh-review, is: twice}
     after: review
     agent: fresh-eyes-reviewer
     job: review

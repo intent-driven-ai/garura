@@ -39,10 +39,16 @@ the practice pages and the files kept back, with a hash over the label and the b
 never the brief's words, so the words can say anything; a brief or a label written or changed by hand
 is found by the hash. --check reads one brief again: its hash, and its inputs against the limits.
 
-A job can name the depths it is for. At the light depth the command writes the tests and the code in
-its own session, so a brief for that work is refused there.
+A job can name the setting it waits for. Where the tests and the code are written in one session
+(checks.test-writer is `same`), a brief for that work is refused, and so is one for a fresh-eyes review
+that is off. When the fresh-eyes review reads only what is risky, this script narrows each input to the
+files of those features and what they touch, and adds the words that say so.
 
-It prints one line of JSON. Exit 0 written: {"ok": true, "brief": ..., "prompt": "Read ..."};
+For a reviewer or an auditor it also prints `effort`, how hard the agent thinks
+(checks.reviewer-thinking): the command passes it as the Agent tool's `effort`. The environment variable
+CLAUDE_CODE_EFFORT_LEVEL wins over it in Claude Code, and `note` says so when it is set.
+
+It prints one line of JSON. Exit 0 written: {"ok": true, "brief": ..., "prompt": "Read ...", "effort": "low"};
 exit 1 refused: {"ok": false, "refused": [{"what", "why"}]}; exit 2 an unknown agent or job, or
 limits that cannot be read.
 
@@ -229,14 +235,14 @@ def label_of(brief):
 
 
 def jobs_in(manifest):
-    """{job: {"agents": [...], "task": bool, "depth": [...] or None}} of a command's manifest."""
+    """{job: {"agents": [...], "task": bool, "when": {setting, is} or None}} of a command's manifest."""
     jobs = manifest.get("jobs") if isinstance(manifest, dict) else None
     out = {}
     for name, job in (jobs or {}).items():
         job = job if isinstance(job, dict) else {"agent": job}
         agents = job.get("agent") or []
         out[name] = {"agents": agents if isinstance(agents, list) else [agents], "task": bool(job.get("task")),
-                     "depth": job.get("depth")}
+                     "when": job.get("when")}
     return out
 
 
@@ -260,9 +266,28 @@ def read_job(args):
     return job
 
 
-def depth_of(run, task=None):
+def decision_of(run):
     path = os.path.join(run, "depth.json")
-    return depths.of(depths.load(path) if os.path.exists(path) else None, task)
+    return depths.load(path) if os.path.exists(path) else None
+
+
+def not_for_an_agent(job, decided, args):
+    """Why this job starts no agent in this run, or None."""
+    name = job["when"]["setting"]
+    found = depths.value(decided, name, args.task) if args.task else depths.now(decided, name)
+    if gather.same(found, job["when"]["is"]):
+        return None
+    if name == "checks.test-writer":
+        return "%s is written in this session, its tests and its code, with no agent (checks.test-writer is %s for it)" % (
+            "task %s" % args.task if args.task else "this", found)
+    return "%s is %s for this run" % (name, found)
+
+
+def level_of(decided, task=None):
+    """The depth a part is worked at: its own, else the run's."""
+    if not decided:
+        return "standard"
+    return (decided.get("parts") or {}).get(str(task), decided["depth"])
 
 
 def round_of(folder, run, label):
@@ -326,11 +351,11 @@ def refusals(limits, inputs, words):
 
 def write_brief(args, root="."):
     data = read_limits(args.limits)
-    job, level = read_job(args), depth_of(args.run, args.task)
-    if job["depth"] and level not in job["depth"]:
-        why = "%s is %s work: write its tests and its code in this session, with no agent" % (
-            "task %s" % args.task if args.task else "this", level)
+    job, decided = read_job(args), decision_of(args.run)
+    why = not_for_an_agent(job, decided, args) if job["when"] else None
+    if why:
         return {"ok": False, "refused": [{"what": args.job, "why": why}], "plain": "No brief was written: %s." % why}
+    only_risky = args.agent == "fresh-eyes-reviewer" and depths.reads_only_risky(decided)
     folder = folder_of(args.run)
     if job["reads"] and gather.read_list(args.run, root) is None:
         why = "the pages it must read were not gathered; run run_check.py start, then the gatherer"
@@ -345,9 +370,10 @@ def write_brief(args, root="."):
         label, eq, path = pair.partition("=")
         if not eq or not path.strip():
             raise BadLimits("--input is <label>=<path>; got %r" % pair)
-        inputs.append((label.strip(), path.strip()))
+        paths = depths.narrow(decided, path.strip(), root) if only_risky else [path.strip()]
+        inputs += [(label.strip(), p) for p in paths]
     texts = [(t, tasklist.read(t)) for t in args.text or []]
-    words = [text for _, text in texts] + list(args.say or [])
+    words = [text for _, text in texts] + list(args.say or []) + ([depths.say_only(decided)] if only_risky else [])
     if args.plain:
         with open(args.plain, encoding="utf-8") as fh:
             words.append("What the check says now:\n\n" + str(json.load(fh)["plain"]))
@@ -363,7 +389,7 @@ def write_brief(args, root="."):
     number = max(numbers, default=0) + 1
     path = os.path.join(folder, "%s-%d.md" % (args.agent, number))
     label = {"agent": args.agent, "job": args.job, "task": str(args.task) if args.task else None, "round": None,
-             "depth": level, "inputs": [{"is": what, "path": p} for what, p in inputs],
+             "depth": level_of(decided, args.task), "inputs": [{"is": what, "path": p} for what, p in inputs],
              "texts": [{"path": t, "hash": text_hash(text)} for t, text in texts], "pages": [{"path": p, "why": why} for p, why in pages],
              "kept_back": limits.denied}
     label["round"] = round_of(folder, args.run, label)
@@ -374,7 +400,14 @@ def write_brief(args, root="."):
     with open(label_of(path), "w", encoding="utf-8") as fh:
         json.dump(label, fh, indent=1)
         fh.write("\n")
-    return {"ok": True, "brief": path, "prompt": "Read %s and do what it says." % path}
+    out = {"ok": True, "brief": path, "prompt": "Read %s and do what it says." % path}
+    think = depths.effort(decided, args.agent, only_risky or any("/inputs/risky" in p for _, p in inputs))
+    if think:
+        out["effort"] = think
+        forced = os.environ.get("CLAUDE_CODE_EFFORT_LEVEL", "")
+        if forced and forced not in (think, "auto", "unset"):
+            out["note"] = "CLAUDE_CODE_EFFORT_LEVEL is %s in this session, and Claude Code uses it instead of %s." % (forced, think)
+    return out
 
 
 def read_brief(path, limits_path=LIMITS, root="."):

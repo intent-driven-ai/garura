@@ -165,5 +165,21 @@ class TestIsolation(Base):
             self.assertIn("the builder's reasoning", entry["never"])
 
 
+class HiddenTestsOff(Base):
+    def test_S16_with_the_hidden_tests_off_the_functional_lens_is_not_run_and_says_why(self):
+        path = os.path.join(self.tmp, "depth.json")
+        for value, run in (("off", False), ("must-never", True), ("all", True)):
+            with open(path, "w") as fh:
+                json.dump({"depth": "light", "highest": "light", "parts": {}, "settings": {
+                    "checks.hidden-tests": {"value": value, "now": value, "from": "you set it", "parts": {}}}}, fh)
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(lp.main(["--issue-dir", self.issue, "--constraints", self.constraints, "--lens", "functional",
+                                          "--depth-file", path]), 0)
+            lens = json.loads(out.getvalue())["lenses"][0]
+            self.assertEqual((lens["run"], lens.get("turned_off", False)), (run, not run))
+            self.assertEqual("because the hidden tests are off" in lens["reason"], not run)
+
+
 if __name__ == "__main__":
     unittest.main()

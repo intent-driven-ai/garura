@@ -494,7 +494,7 @@ class TestCommandSteps(unittest.TestCase):
 
     def test_S10_the_reviewer_gets_only_the_work_the_contract_and_the_questions(self):
         self.assertIn("fresh-eyes-reviewer", self.skill)
-        self.assertIn("does.rounds", self.skill)
+        self.assertIn("`checks.fresh-review` says how many rounds", self.skill)
         for question in ("a product rule the design breaks or leaves out", "an action with no interface",
                          "a refusal with no error code", "neither a source nor UNVERIFIED",
                          "an enforced constraint with no tool"):

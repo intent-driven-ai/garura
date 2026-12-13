@@ -6,7 +6,7 @@ Usage:
                        [--audit performance=audit-performance.json ...] --issue 42
                        --out verdict.json --comment comment.md
     verdict.py post    --comment comment.md --issue 42 --branch feature/42-x --stop on|off
-                       [--reply "<the person's words>"] [--pr N] [--config .garura/core/config.yaml]
+                       [--reply "<the person's words>"] [--pr N] [--issue-dir <I>] [--config .garura/core/config.yaml]
     verdict.py record  --verdict verdict.json --issue-dir .garura/project/issues/42 --time 20261212-1030
                        [--read "what the run read"] [--posted posted.json]
 
@@ -19,12 +19,13 @@ A lens's verdict is pass, fail, incomplete or skipped, each with its reason (S9)
   accessibility  fail on a Critical or High finding that is not marked manual or potential impact.
   security       the same rule.
 A lens whose auditor answer cannot be read is incomplete. Overall: fail when any lens fails; else
-incomplete when any lens is incomplete or the planned functional lens was skipped; else pass when
+incomplete when any lens is incomplete or the planned functional lens was skipped (one a person
+turned off is not waited for); else pass when
 any lens passed; else skipped.
 
 The comment names each failing scenario by its criterion id and the page line, and the failed
 step in plain words (what the step does and what was seen, never the expected value), and points
-to /fix-work (S8). `post` refuses to post while the person's stop is on and their reply is not a
+to /fix-work (S8). `post` with --issue-dir also keeps the whole verdict in the status file. It refuses to post while the person's stop is on and their reply is not a
 plain yes (S10); it posts one comment on the open pull request of the branch, else on the issue,
 through the shared tracker client (`_shared/tracker.py`: comment-pr, comment-issue; view-pr to find
 the request). Tests pass their own runner and never reach a tracker. Standard library only.
@@ -169,7 +170,7 @@ def collect(args):
             entry.update(findings=result.get("findings") or [], checks=result.get("checks") or [],
                          mode=result.get("mode"), tools_run=result.get("tools_run") or [])
         lenses.append(entry)
-    func_planned = any(p["lens"] == "functional" for p in plan.get("lenses") or [])
+    func_planned = any(p["lens"] == "functional" and not p.get("turned_off") for p in plan.get("lenses") or [])
     verdict = {"issue": args.issue, "overall": overall(lenses, func_planned), "lenses": lenses,
                "functional": functional or {}}
     verdict["comment"] = comment(args.issue, verdict)
@@ -209,6 +210,13 @@ class AdapterClient:
 
 def plain_yes(reply):
     return " ".join(re.sub(r"[^a-z ]+", " ", (reply or "").lower()).split()) in YES
+
+
+def keep_overall(issue_dir, body):
+    """Keep the whole verdict in the local status file, so the sign-off finds it with no run record."""
+    m = re.search(r"(?m)^## QA verdict for #\S+: (\w+)", body)
+    path = os.path.join(issue_dir, "status", "validate-work.json")
+    write(path, json.dumps(dict(read_json(path) or {}, overall=m.group(1) if m else None)) + "\n")
 
 
 def post(client, body, issue, branch, stop, reply=None, pr=None):
@@ -280,6 +288,7 @@ def main(argv, run=tracker.default_run):
     s.add_argument("--stop", choices=("on", "off"), required=True)
     s.add_argument("--reply")
     s.add_argument("--pr")
+    s.add_argument("--issue-dir")
     s.add_argument("--config", default=".garura/core/config.yaml")
     r = sub.add_parser("record")
     r.add_argument("--verdict", required=True)
@@ -294,6 +303,8 @@ def main(argv, run=tracker.default_run):
         return record(args)
     with open(args.comment, encoding="utf-8") as fh:
         body = fh.read()
+    if args.issue_dir:
+        keep_overall(args.issue_dir, body)
     result = post(AdapterClient(tracker.read_config(args.config), run), body, args.issue, args.branch,
                   args.stop, args.reply, args.pr)
     print(json.dumps(result))

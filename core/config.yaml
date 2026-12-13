@@ -30,37 +30,59 @@ trackers:
 # for a project with no git remote. Issues and pull requests are then files under
 # .garura/project/issues/<n>/, which git ignores, and /merge-work merges with git on this machine.
 
-# Where the parts live in Garura's own source.
-components:
-  commands: ./core/components/commands/
-  skills: ./core/components/skills/
-  agents: ./core/components/agents/
-  context: ./core/components/context/
+# --- How much work a run does -------------------------------------------------------------------
+# `depth` is a preset for every setting below it. A setting on `auto` follows the depth. A value you set
+# wins over the depth, also for risky work, and each run says so in one line.
+# Risky work is a feature or a task that touches sign-in, permissions, secrets, money, deletion, or health
+# or identity records. At light, on `auto`, that part alone gets the standard values.
+# A command takes another depth for one run: /build-work --depth light.
 
-# Where the install lays them for Claude Code.
-claude:
-  skills: ./.claude/skills/
-  agents: ./.claude/agents/
-
-# The product model that specify-product writes (IDSD v4, ADR 075).
-product:
-  base-path: product/
-
-# Each issue's working folder: status (local, for resume), run records (committed), questions and answers.
-issues:
-  base-path: .garura/project/issues/
-
-# How deep the commands work: light, standard or deep. A command takes another level for one run:
-# /build-work --depth light. _shared/depth.py reads it, and no command decides it.
-#   light      no fresh-eyes review; build-work and fix-work start no agent and write the failing test
-#              and the code in their own session, on its model; one code reviewer; the hidden eval covers
-#              the "Must never" lines only; no UX folder; tests, types and secrets at each checkpoint
-#   standard   one round of review; the test writer and the builder are apart; three reviewers; the
-#              whole hidden eval; a flow page for each journey; the full quality bar at each checkpoint
-#   deep       two rounds of review; a second code reviewer on another model; the full bar after every task
-# A task or a feature that touches sign-in, permissions, money, personal data, deletion or secrets is
-# never below standard. Every level keeps the product model, the floor guard, the run check and the stops.
+# light, standard or deep.
 depth: standard
+
+# What a run writes down about itself: auto, off, summary or full. auto: off at light, summary at
+# standard, full at deep.
+#   off      no run record and no check at the end; nothing shows later which steps were done
+#   summary  one run record of at most 150 words, and one check at the end
+#   full     a status after each step, a full run record, and every step proved at the end
+# At every value the product pages, the design, the ADRs, your approvals, the verdicts and what you
+# accepted are kept.
+evidence: auto
+
+checks:
+  # Who reads the product model, the UX, the design and the plan with fresh eyes: auto, off, risky (the
+  # risky features only), once or twice. auto: risky at light, once at standard, twice at deep.
+  fresh-review: auto
+
+  # How hard each reviewer and auditor thinks: auto, low, medium or high. auto: low at light, medium at
+  # standard, high at deep.
+  reviewer-thinking: auto
+
+  # How many reviewers /review-work starts: auto, 1 (code), 3 (code, security and tests) or 4 (and a
+  # second code reviewer on another model). auto: 1 at light, 3 at standard, 4 at deep.
+  code-reviewers: auto
+
+  # Who writes the tests: auto, same (the session that writes the code) or separate (an agent whose tests
+  # the builder never sees). auto: same at light, separate at standard and deep.
+  test-writer: auto
+
+  # What the hidden tests cover: auto, off (none are written or run), must-never (only what must never
+  # happen) or all. auto: must-never at light, all at standard and deep.
+  hidden-tests: auto
+
+  # When the quality bar of CONSTRAINTS.md is checked: auto, basic (tests, types and secrets at each
+  # checkpoint), checkpoint (everything at each checkpoint) or every-task (everything after every task).
+  # auto: basic at light, checkpoint at standard, every-task at deep.
+  quality-bar: auto
+
+  # The script that stops a change that weakens the quality bar (a skipped test, a silenced check, a
+  # lowered number): on or off. It is on at every depth. With it off, the review, the merge and /view-work
+  # say that nobody looked, and it stays owed.
+  quality-guard: on
+
+# A page for each flow of screens, written by /design-ux: auto, on or off. auto: off at light, where the
+# feature pages say what a person sees, and on at standard and deep.
+screen-flows: auto
 
 # The person's stops (command standard, rule 7). on: the command waits for the person.
 # off: the command records that the stop was skipped and goes on.
@@ -78,7 +100,10 @@ human:
 
 # Models by job. A test writer and a builder never run on the same model (rule 3).
 models:
-  writer: opus             # specify-product, design-ux, design-tech, shape-work
+  writer: opus             # specify-product, design-ux, design-tech, shape-work. The install writes it into
+                           # these four commands, so run the install again after you change it. Claude Code
+                           # uses it when you type the command, and keeps the session's model in auto mode
+                           # and plan mode; the command then says that the two differ
   test-writer: sonnet      # build-work and fix-work: the agent that writes the failing tests
   builder: opus            # build-work and fix-work: the agent that writes the code
   reviewer: sonnet         # fresh-eyes reviews, review-work's reviewers, validate-work's auditors

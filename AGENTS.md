@@ -27,7 +27,8 @@ core/tools/
 ├── context/               # the context tool, its guide (GUIDE.md) and its tests
 └── lint-components/       # the component linter
 
-core/config.yaml           # the settings source; installed as .garura/core/config.yaml
+core/config.yaml           # the settings source; installed as .garura/core/config.yaml. Their values and what
+                           # each depth gives them are in commands/_shared/settings.py: change both together
 core/grounding/glossary.md # what each Garura word means
 tasks/                     # plan.md and todo.md of the change on this branch
 installer/install.sh       # the public installer
@@ -102,7 +103,7 @@ the commands' scripts call the context tool (`.garura/core/tools/context/`; its 
 
 A part that needs a new page gets it in its command's `context` block, with `for:` naming the part, in the
 same commit. The linter fails a part that calls the tool, a listed page that does not exist and a practice
-page that no list names; the run check fails a run whose pages are missing. Every context write goes to the issue's short-term
+page that no list names; the run check, at `evidence` `summary` and `full`, fails a run whose pages are missing. Every context write goes to the issue's short-term
 context; moving it up is a person's act.
 
 ## How to run every test

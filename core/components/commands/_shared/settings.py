@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""The settings that decide how much work a run does: the one place they are named, read and resolved.
+
+They are in .garura/core/config.yaml. `depth` is a preset: a setting on `auto` takes the value of its
+row in AUTO below. A value a person set wins over the preset, also for risky parts. depth.py uses this
+file to decide each setting for each part of a run, and every command and script asks depth.py.
+
+    read(root)            {name: the value a person set, or None for auto}, and "depth"
+    for_level(name, lvl)  what `auto` means at a depth
+    more(name, values)    the value of several that asks for the most work
+
+An unknown value or an unknown key is an error that names what is allowed, never a default.
+
+Python 3, standard library only. Not run on its own.
+"""
+import difflib
+import os
+
+import tracker
+
+CONFIG = os.path.join(".garura", "core", "config.yaml")
+LEVELS = ("light", "standard", "deep")
+
+# each setting: its values from the least work to the most, and what auto is at light, standard, deep
+AUTO = {
+    "evidence": (("off", "summary", "full"), ("off", "summary", "full")),
+    "checks.fresh-review": (("off", "risky", "once", "twice"), ("risky", "once", "twice")),
+    "checks.reviewer-thinking": (("low", "medium", "high"), ("low", "medium", "high")),
+    "checks.code-reviewers": (("1", "3", "4"), ("1", "3", "4")),
+    "checks.test-writer": (("same", "separate"), ("same", "separate", "separate")),
+    "checks.hidden-tests": (("off", "must-never", "all"), ("must-never", "all", "all")),
+    "checks.quality-bar": (("basic", "checkpoint", "every-task"), ("basic", "checkpoint", "every-task")),
+    "checks.quality-guard": (("off", "on"), ("on", "on", "on")),
+    "screen-flows": (("off", "on"), ("off", "on", "on")),
+}
+NO_AUTO = ("checks.quality-guard",)  # on or off, the same at every depth
+# about the whole run, or with a scope of its own: a risky part never changes them
+WHOLE_RUN = ("evidence", "checks.quality-guard", "checks.fresh-review")
+CHECKS = tuple(n for n in AUTO if n.startswith("checks."))
+
+
+class BadSetting(Exception):
+    pass
+
+
+def allowed(name):
+    values = list(LEVELS) if name == "depth" else ([] if name in NO_AUTO else ["auto"]) + list(AUTO[name][0])
+    return ", ".join(values[:-1]) + " or " + values[-1]
+
+
+def for_level(name, level):
+    return AUTO[name][1][LEVELS.index(level)]
+
+
+def more(name, values):
+    return max(values, key=AUTO[name][0].index)
+
+
+def word_of(value):
+    word = str(value).strip().lower()
+    return {"true": "on", "false": "off", "yes": "on", "no": "off"}.get(word, word)
+
+
+def value_of(name, value):
+    """A value as a person wrote it: one of the setting's own, None for auto, else an error."""
+    word = word_of(value)
+    if word == ("auto" if name not in NO_AUTO else for_level(name, "standard")):
+        return None  # the default, so no one chose it
+    if word not in AUTO[name][0]:
+        raise BadSetting("%s says %s is %s, and it can be %s." % (CONFIG, name, value, allowed(name)))
+    return word
+
+
+def level(value, where):
+    word = str(value).strip().lower()
+    if word not in LEVELS:
+        raise BadSetting("%s says the depth is %s, and it can be %s." % (where, value, allowed("depth")))
+    return word
+
+
+def unknown(key, known):
+    near = difflib.get_close_matches(key, known, 1, 0.6)
+    return "%s holds the setting %s, which Garura does not know%s The settings are depth, %s." % (
+        CONFIG, key, ". Did you mean %s?" % near[0] if near else ".", ", ".join(AUTO))
+
+
+def config_of(root="."):
+    try:
+        with open(os.path.join(root, CONFIG), encoding="utf-8") as fh:
+            return tracker.parse_config(fh.read())
+    except OSError:
+        return {}
+
+
+def read(root="."):
+    """{"depth": the level or None, <each setting>: the value a person set, or None for auto}."""
+    data = config_of(root)
+    given = {}
+    checks = data.get("checks")
+    if checks not in (None, {}, "") and not isinstance(checks, dict):
+        raise BadSetting("%s must give each check a line of its own under checks:, such as \"fresh-review: once\"." % CONFIG)
+    for key, value in (checks or {}).items():
+        if "checks." + key not in AUTO:
+            raise BadSetting(unknown("checks." + key, CHECKS))
+        given["checks." + key] = value
+    top = [n for n in AUTO if "." not in n] + ["depth"]
+    short = [n.split(".", 1)[1] for n in CHECKS]
+    for key, value in data.items():
+        if key in top or key in AUTO:
+            given[key] = value
+        elif key.startswith("checks.") or key in short or difflib.get_close_matches(key, top + ["checks"] + short, 1, 0.8) and key != "checks":
+            raise BadSetting(unknown(key, ["checks." + key] if key in short else list(AUTO) + ["depth", "checks"]))
+    out = {name: None if given.get(name) in (None, {}, "") else value_of(name, given[name]) for name in AUTO}
+    out["depth"] = None if given.get("depth") in (None, {}, "") else level(given["depth"], CONFIG)
+    return out

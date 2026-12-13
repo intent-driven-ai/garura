@@ -4,13 +4,15 @@
 Usage:
     lens_plan.py --issue-dir .garura/project/issues/42 [--lens functional,performance]
                  [--constraints CONSTRAINTS.md] [--ux design/ux] [--address http://localhost:3000]
-                 [--out lens-plan.json]
+                 [--depth-file <W>/depth.json] [--out lens-plan.json]
 
 The lenses are functional, performance, accessibility and security. With no --lens, the plan
 holds functional plus every lens that CONSTRAINTS.md's "## Enforced" table has a row for; with
 --lens, only the lenses named (S4). For each lens it says whether it runs, and why not:
 
-  functional     runs when the issue's eval folder holds a .feature file; else skipped.
+  functional     runs when the issue's eval folder holds a .feature file; else skipped. With
+                 --depth-file, a person who set checks.hidden-tests to off turned it off: the lens is
+                 not run, its reason says so, and the whole verdict does not wait for it.
   performance    each Enforced row about speed or size is sorted into a kind of work: web page,
                  API response, start-up or setup, batch job (else "other"). A row runs only when
                  its rule holds a number and its "Checked by" names a command in backticks; a row
@@ -24,7 +26,8 @@ holds functional plus every lens that CONSTRAINTS.md's "## Enforced" table has a
 Each lens also gets `gives`, what the command passes its worker, and `never`, what it must never
 pass. No auditor is given the eval folder, another lens's findings or the run's notes (S7).
 
-Prints one JSON object; exit 0, or 2 for a lens name it does not know. Standard library only.
+Prints one JSON object, with `gather`, the sentence to start the context-gatherer with; exit 0, or 2 for
+a lens name it does not know. Python 3 with PyYAML.
 """
 import argparse
 import json
@@ -34,6 +37,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import depth as depths  # noqa: E402
+import gather  # noqa: E402
 from constraints import COMMAND, enforced_rows  # noqa: E402
 
 LENSES = ("functional", "performance", "accessibility", "security")
@@ -77,7 +82,7 @@ def budget(row):
     return out, missing
 
 
-def plan(issue_dir, lenses=None, constraints="CONSTRAINTS.md", ux="design/ux", address=None):
+def plan(issue_dir, lenses=None, constraints="CONSTRAINTS.md", ux="design/ux", address=None, decided=None):
     rows = enforced_rows(constraints)
     by_lens = {lens: [] for lens in LENSES}
     for row in rows or []:
@@ -96,6 +101,8 @@ def plan(issue_dir, lenses=None, constraints="CONSTRAINTS.md", ux="design/ux", a
             files = [f for f in os.listdir(eval_dir) if f.endswith(".feature")] if os.path.isdir(eval_dir) else []
             if not files:
                 entry.update(run=False, reason="this issue has no hidden eval; /shape-work writes it")
+            if depths.now(decided, "checks.hidden-tests") == "off":
+                entry.update(run=False, turned_off=True, reason="it was not run, because the hidden tests are off (checks.hidden-tests)")
             entry.update(mode="script, no agent", gives=[eval_dir, "the project at the branch head"],
                          never=["the builder's reasoning", "the review findings"])
             out.append(entry)
@@ -142,6 +149,7 @@ def main(argv):
     p.add_argument("--constraints", default="CONSTRAINTS.md")
     p.add_argument("--ux", default="design/ux")
     p.add_argument("--address")
+    p.add_argument("--depth-file")
     p.add_argument("--out")
     args = p.parse_args(argv)
     lenses = [l.strip() for l in args.lens.split(",") if l.strip()]
@@ -150,13 +158,20 @@ def main(argv):
         print(json.dumps({"ok": False, "error": "unknown lens %s; the lenses are %s"
                           % (", ".join(unknown), ", ".join(LENSES))}))
         return 2
-    result = plan(args.issue_dir, lenses, args.constraints, args.ux, args.address)
+    try:
+        decided = depths.load(args.depth_file)
+    except depths.BadDepth as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}))
+        return 2
+    result = plan(args.issue_dir, lenses, args.constraints, args.ux, args.address, decided)
     text = json.dumps(result, indent=1)
     if args.out:
         os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
         with open(args.out, "w", encoding="utf-8") as fh:
             fh.write(text + "\n")
-    print(text)
+        # the plan says what the work is, so the gatherer can choose its pages now
+        result["gather"] = gather.prompt_for("validate-work", args.issue_dir)
+    print(json.dumps(result, indent=1))
     return 0
 
 

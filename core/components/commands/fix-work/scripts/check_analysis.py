@@ -3,11 +3,13 @@
 
 Usage:
     python3 check_analysis.py --analysis <W>/analysis.json --parts <W>/parts
-                              --report <W>/report.md --product product --repo .
+                              --report <W>/report.md --product product --repo . [--issue-dir <I>]
 
 It prints one line of JSON and exits 0 when the analysis can be used, 1 when it cannot, 2 when
 an input cannot be read:
     {"ok": true, "outcome": "fix", "errors": [], "warnings": []}
+With --issue-dir, an analysis that passes is also read for what is risky in it (depth.py), and
+`settings` says in plain words how the fix is made.
 
 What it checks, by outcome:
   every outcome   a known outcome and a one-sentence summary
@@ -42,6 +44,9 @@ import yaml
 
 from fix_common import BadInput, bad, emit, is_protected, is_test, norm, read_json
 from guard_check import problems_of
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "_shared"))
+import depth as depths  # noqa: E402
 
 OUTCOMES = ("fix", "test", "new_need", "cannot_reproduce", "needs_decision", "needs_design")
 STOPS = ("cannot_reproduce", "needs_decision", "needs_design")
@@ -270,9 +275,15 @@ def main(argv=None):
     p.add_argument("--product", default="product")
     p.add_argument("--repo", default=".")
     p.add_argument("--out", default=None)
+    p.add_argument("--issue-dir")
     args = p.parse_args(argv)
     try:
-        return emit(check(args), args.out)
+        result = check(args)
+        if args.issue_dir and result["ok"]:  # the cause is known now, so what is risky in it is too
+            result["settings"] = depths.write("fix-work", args.issue_dir.rstrip("/"), root=args.repo)["plain"]
+        return emit(result, args.out)
+    except depths.BadDepth as exc:
+        return bad("check_analysis.py", exc)
     except BadInput as exc:
         return bad("check_analysis.py", exc)
 

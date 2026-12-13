@@ -47,11 +47,11 @@ Fails if:
 - Scenario: S5 — a host error during the merge is recovered by re-reading the pull request's state, and the real merge commit id is recorded
 - Scenario: S6 — after the merge the base is checked out and pulled, the branch is deleted here and on the remote, and the issue is closed when Closes #n did not
 - Scenario: S7 — never force-pushes, at any step
-- Scenario: S8 — every run writes its status and one run record under the issue's folder
+- Scenario: S8 — the run writes down about itself what `evidence` says: at off no run record, no status after each step and nothing checked at the end; at summary one record of at most 150 words and one check; at full a status, a full record and every step proved; the approval (who, when, their words) is kept in runs/approvals.md at each, and the merge, its commit id and the yes stay on record
 - Scenario: S9 — a re-run on a pull request already merged does no second merge and finishes the tidy-up
 - Scenario: S10 — in a project with no git remote the pull request is merged here with git, its issue closed and its branch deleted, and the skipped remote steps are named in one line
 - Scenario: S11 — run records committed after the verdict keep the approval standing; a later commit that changes anything else needs a new review
-- Scenario: S12 — a run that skipped a step, or whose stop the person neither answered nor switched off, cannot close as done: the run check closes it as incomplete and names what is missing
+- Scenario: S12 — at summary and full, a run that skipped a step, or whose stop the person neither answered nor switched off, cannot close as done: the run check closes it as incomplete and names what is missing; it asks for no step a setting turned off, and names each check the person turned off
 - Scenario: S13 — with human.merge-work on, the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is, with the rollback command and links to the change
-- Scenario: S14 — when only the review's must-fix findings stand in the way, the page lists each and the two ways on, fix or accept, and says what to type; an answer that names the findings and a reason records the acceptance and the merge goes on with them owed; a plain "approved" accepts nothing
+- Scenario: S14 — when only the review's must-fix findings stand in the way, the page lists each and the two ways on, fix or accept, and says what to type; an answer that names the findings and a reason records the acceptance and the merge goes on with them owed; a plain "approved" accepts nothing; a quality guard that was off is on the page as owed
 - Scenario: S15 — no step reads a practice page, so the manifest's context block is empty and no gatherer starts

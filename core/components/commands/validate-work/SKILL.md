@@ -6,40 +6,39 @@ argument-hint: "[--depth light|standard|deep] [#issue] [--lens functional,perfor
 ---
 # /validate-work
 
-The builder never saw the hidden eval; this command runs it, and has auditors who never saw the
-build check speed, accessibility and security against the numbers the project set. What the
-command must do and never do is in `reference/ice.md`. `<C>` is this command's folder
-(`.claude/skills/validate-work/`), `<S>` is `.claude/skills/_shared/`, `<I>` the issue's folder
-(`.garura/project/issues/<n>/`) and `<W>` its working folder, `<I>/context/validate-work/`.
+The builder never saw the hidden eval; this command runs it, and has auditors who never saw the build check speed,
+accessibility and security against the numbers the project set. What the command must do and never do is in
+`reference/ice.md`. `<C>` is this command's folder (`.claude/skills/validate-work/`), `<S>` is
+`.claude/skills/_shared/`, `<I>` the issue's folder (`.garura/project/issues/<n>/`) and `<W>` its working folder,
+`<I>/context/validate-work/`.
 
 ## Step 1: Start (S12, S13)
 
 1. **Issue.** The `#n` typed, else the number in the branch name (`feature/<n>-...`), else `_unfiled`. On the default
    branch (merged work) the person must type `#n`; ask for it when they did not.
-2. **Status.** Read `<I>/status/validate-work.json`; when it names a step not done, say where the
-   last run stopped and start there. Rewrite it after each step: `{"step", "lenses", "updated"}`. Then
-   `python3 <S>/run_check.py start --command validate-work --issue-dir <I> [--depth <the level typed>]` (S14).
-   It writes `<W>/depth.json`, which step 3 works by.
-3. **Settings** from `.garura/core/config.yaml`: `human.validate-work` (`off` when absent) and
-   `models.reviewer` (the auditors' model).
-4. **Nothing changes (S13).** Record `git rev-parse HEAD` and `git status --porcelain -- . ':!.garura/project/issues'`
-   in the status file. This command never edits code, tests, the eval, `CONSTRAINTS.md`, `product/` or `design/`.
+2. **Start**, in one call (S14): `python3 <S>/run_check.py start --command validate-work [--issue <n>] [--depth <the
+   level typed>]`. It prints the issue's folder as `issue_dir`, copies the practice pages to `<W>/pages/`, and prints
+   `stop`, `models` (the auditors run on `reviewer`) and the settings, and in `depth` what they come to: work by these
+   and never decide one yourself. Not `ok`: tell the person its `plain` line and stop.
+3. **Nothing changes (S13).** Run `git rev-parse HEAD` and `git status --porcelain -- . ':!.garura/project/issues'` and
+   keep both answers for step 7. This command never edits code, tests, the eval, `CONSTRAINTS.md`, `product/` or
+   `design/`.
 
 ## Step 2: Plan the lenses (S4, S5, S6, S11)
 
 ```
-python3 <C>/scripts/lens_plan.py --issue-dir <I> [--lens <the lenses typed>] [--address <address>] --out <W>/lens-plan.json
+python3 <C>/scripts/lens_plan.py --issue-dir <I> [--lens <the lenses typed>] [--address <address>] --depth-file <W>/depth.json --out <W>/lens-plan.json
 ```
 
 With no `--lens`, the plan holds functional plus every lens with a row in `CONSTRAINTS.md`'s Enforced table (S4).
 Performance runs only on rows with a number and a tool; any other row is listed as not usable, and a lens with nothing
-usable is skipped with its reason (S5, S11). Accessibility is skipped when `design/ux/NO-SURFACE.md` exists (S6). Exit
-2 (an unknown lens): say which lenses exist and stop. Never add a number or a tool the file does not hold.
+usable is skipped with its reason (S5, S11). Accessibility is skipped when `design/ux/NO-SURFACE.md` exists (S6), and
+functional when `checks.hidden-tests` is `off` (S16). Exit 2 (an unknown lens): say which lenses exist and stop. Never
+add a number or a tool the file does not hold.
 
-**The practice pages (S17).** `start` copied the pages this run must have to `<W>/pages/`; when it is not `ok`, tell
-the person its `plain` line and stop. Run `python3 <S>/gather.py brief --command validate-work --issue-dir <I>`, start
-the `context-gatherer` agent with the `prompt` line it prints and no other word, and wait for it: it adds the pages
-this work needs. Give `<W>/pages/` to each skill as `pages`, and read no other context.
+**The gatherer (S17).** Start the `context-gatherer` agent with the `gather` line that script prints and no other word,
+and wait for it: it adds the pages this work needs. Give `<W>/pages/` to each skill as `pages`, and read no other
+context.
 
 ## Step 3: The functional lens, by script (S1, S2, S3, S13)
 
@@ -53,10 +52,10 @@ Only this lens reads the eval. No agent runs it and nothing in it is scored.
    sets it up. A name the sources do not settle stays out, and its steps fail (S2). Never pick a value so a step passes.
 3. **Run.**
    `python3 <C>/scripts/run_eval.py run --eval <I>/eval --steps <each library> --project . --names <W>/names.yaml --depth-file <W>/depth.json --out <W>/eval-result.json`
-   A feature at the light depth runs its "Must never" scenarios only, and the verdict says so (S16). Each scenario
-   runs on a fresh copy of the project (S13). A step outside the library fails its scenario and is never done another
-   way (S2). `@untestable` scenarios and Untestable lines are listed with their reasons and never counted as a pass
-   (S3). The lens passes only when every scenario passes (S1).
+   A feature whose `checks.hidden-tests` is `must-never` runs those scenarios only, and the verdict says so (S16). Each
+   scenario runs on a fresh copy of the project (S13). A step outside the library fails its scenario and is never done
+   another way (S2). `@untestable` scenarios and Untestable lines are listed with their reasons and never counted as a
+   pass (S3). The lens passes only when every scenario passes (S1).
 
 ## Step 4: The auditors, at once (S7, S11)
 
@@ -74,10 +73,10 @@ Give each one also `design/DESIGN.md`, `CONSTRAINTS.md` and the code, all throug
 
 `python3 <S>/agent_brief.py --agent <name> --job audit --run <W> --input "your lens of the plan"=<W>/lens-plan.json --input "the design"=design/DESIGN.md --input "the quality bar"=CONSTRAINTS.md [--input ...] --say "<the mode, the address>" --text <C>/reference/audit-request.md`
 
-Start it with the `prompt` line and no other word. Never give any of them anything on its `never` list: the eval
-folder, `<I>/runs/`, the rest of `<I>/context/`, `<I>/status/`, another auditor's answer, the builder's or
-reviewers' notes, or a claim that the work is done (S7). Save each answer as it is to `<W>/audit-<lens>.json`. A
-number the agent did not measure stays "not measured" (S11).
+Start it with the `prompt` line and no other word, at the `effort` it prints (the Agent tool's `effort`). Never give any
+of them anything on its `never` list: the eval folder, `<I>/runs/`, the rest of `<I>/context/`, `<I>/status/`, another
+auditor's answer, the builder's or reviewers' notes, or a claim that the work is done (S7). Save each answer as it is to
+`<W>/audit-<lens>.json`. A number the agent did not measure stays "not measured" (S11).
 
 ## Step 5: The verdict (S8, S9)
 
@@ -93,32 +92,35 @@ nothing the script wrote.
 
 ## Step 6: Stop for the person, then post (S10, S9)
 
-- **`human.validate-work: on`:** write the page by `_shared/asking-a-person.md` ("The page at a stop")
+- **`stop` is `on`:** write the page by `_shared/asking-a-person.md` ("The page at a stop")
   to `<W>/stop-draft.md`: what was checked and what the verdict means for the work, the verdict of
-  each lens, what is left open, and a link to the comment. Run `python3 <S>/stop_page.py --command
-  validate-work --issue-dir <I> --draft <W>/stop-draft.md`, show `<W>/stop.md` exactly as it is and
-  wait (S15). Post only on a plain yes: "sounds good" or "whatever you think" is not one (S10).
-  `python3 <C>/scripts/verdict.py post --comment <W>/comment.md --issue <n> --branch "$(git branch --show-current)" --stop on --reply "<their words>" > <W>/posted.json`
+  each lens, what is left open, and a link to the comment. Show it exactly as it is and wait (S15). Before they see it, run
+  `python3 <S>/stop_page.py --command validate-work --issue-dir <I> --draft <W>/stop-draft.md` and show `<W>/stop.md`. Post only on a plain yes: "sounds good" or "whatever you think" is not one (S10).
+  `python3 <C>/scripts/verdict.py post --comment <W>/comment.md --issue <n> --issue-dir <I> --branch "$(git branch --show-current)" --stop on --reply "<their words>" > <W>/posted.json`
 - **`off`:** run the same line with `--stop off` and no reply (S10).
 
-Before the post, record the stop: `python3 <S>/run_check.py stop --command validate-work --issue-dir <I> --answer
-"<their words, as typed>"`, or `--skipped` with the setting off.
+Before the post, record the yes: `python3 <S>/run_check.py stop --command validate-work
+--issue-dir <I> --answer "<their words, as typed>"`.
 
-The script posts one comment on the branch's open pull request, else on the issue, through the platform adapter's
-verbs (S9). When it reports nothing to post on, say so; the verdict still stands in the run record.
+The script posts one comment on the branch's open pull request, else on the issue, through the platform adapter's verbs
+(S9). It also keeps the whole verdict in the issue's status file. When it reports nothing to post on, say so and give
+the verdict in the reply.
 
-## Step 7: Record the run (S12, S13)
+## Step 7: Close the run (S12, S13, S14)
 
-1. Compare HEAD and the porcelain status with Step 1. Any change outside `<I>` is a failure of
-   this run: name each file and stop; never undo it by hand (S13).
-2. `python3 <C>/scripts/verdict.py record --verdict <W>/verdict.json --issue-dir <I> --time <YYYYMMDD-HHMM> --read
-   "<what the run read>" --posted <W>/posted.json` It writes `<I>/runs/validate-work-<time>.md` (S12).
-3. Close the run: `python3 <S>/run_check.py check --command validate-work --issue-dir <I> --record <that file>` (S14).
-   It sets the status to `done` only when every step left its output, in order, and no auditor opened what it may not see.
-   Not `ok`: do the step it names and run it again; what cannot be put right leaves the run **incomplete**, and the
-   reply says what is missing. Never write `done` by hand.
-4. On the issue's branch, commit the run record alone through the `commit-files` skill (`docs(runs): validate-work run
-   for #<n>`). On the default branch, leave it uncommitted and say so. Never commit the status file or `<W>`.
+1. Compare HEAD and the porcelain status with Step 1. Any change outside `<I>` is a failure of this run: name each file
+   and stop; never undo it by hand (S13).
+2. What `evidence` says decides what is written:
+   - `off`: nothing. The verdict is in the comment.
+   - `summary`: `python3 <S>/run_check.py check --command validate-work --issue-dir <I> --summary "<at most 100 words,
+     with the line 'Overall verdict: <verdict>.', why, and what was not checked>"` writes the run record and checks the
+     run. Not `ok`: do the step it names and run it again, else the run is **incomplete** and the reply says so.
+   - `full`: the status after each step, and by `_shared/keeping-records.md` the record that `python3
+     <C>/scripts/verdict.py record --verdict <W>/verdict.json --issue-dir <I> --time <YYYYMMDD-HHMM> --read "<what the
+     run read>" --posted <W>/posted.json` writes.
+3. On the issue's branch, commit what changed in `<I>/runs/` alone through the `commit-files` skill (`docs(runs):
+   validate-work run for #<n>`). On the default branch, leave it uncommitted and say so. Never commit the status file or
+   `<W>`.
 
 Reply in plain words: whether the work does what its features ask, which lens failed and why, what could not be checked
 and what it waits on, and the next step (`/fix-work #<n>` for each failure, else `/learn-work`). Paths and ids go after.

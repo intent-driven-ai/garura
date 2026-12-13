@@ -1,21 +1,22 @@
 # What a run of /build-work must leave, step by step. _shared/run_check.py reads it (its keys are
 # explained there) and closes the run as done only when all of it holds. The steps under for_each
 # are checked once for each task this run ticked or began.
-# At light no agent is started: the command writes the tests and the code itself, and what proves the
-# order is that the red result is there, the green result is newer, and the tests did not change between.
+# With checks.test-writer on `same` no agent is started: the command writes the tests and the code itself,
+# and what proves the order is that the red result is there, the green result is newer, and the tests did not change between.
 command: build-work
+first: scripts/task_step.py begin
 jobs:
   gather: context-gatherer
-  tests: {agent: test-engineer, task: true, depth: [standard, deep]}
-  code: {agent: code-builder, task: true, depth: [standard, deep]}
-  tidy: {agent: code-builder, task: true, depth: [standard, deep]}
-  setup: {agent: code-builder, task: true, depth: [standard, deep]}
-  checkpoint: {agent: code-builder, depth: [standard, deep]}
+  tests: {agent: test-engineer, task: true, when: {setting: checks.test-writer, is: separate}}
+  code: {agent: code-builder, task: true, when: {setting: checks.test-writer, is: separate}}
+  tidy: {agent: code-builder, task: true, when: {setting: checks.test-writer, is: separate}}
+  setup: {agent: code-builder, task: true, when: {setting: checks.test-writer, is: separate}}
+  checkpoint: {agent: code-builder, when: {setting: checks.test-writer, is: separate}}
 context:
   work: [tasks/plan.md, design/DESIGN.md]
   must:
     - {page: standards/rules/test-first.md, for: [author-failing-tests, test-engineer], why: how a test is written before the code and seen to fail}
-    - {page: standards/rules/builder-isolation.md, for: [author-failing-tests, test-engineer], why: what the test writer and the builder never tell each other, when: {depth: [standard, deep]}}
+    - {page: standards/rules/builder-isolation.md, for: [author-failing-tests, test-engineer], why: what the test writer and the builder never tell each other, when: {setting: checks.test-writer, is: separate}}
     - {page: standards/rules/increments.md, for: [author-code, code-builder], why: small pieces that each leave the code working}
     - {page: standards/rules/quality-floor.md, for: [author-code, code-builder], why: what may never be weakened}
     - {page: knowledge/review/simplification.md, for: [author-code, code-builder], why: how to tidy without changing what the code does}
@@ -44,50 +45,51 @@ steps:
   - for_each: task
     steps:
       - id: light-red
-        says: at the light level the command writes the failing tests and sees them fail
+        says: the command itself writes the failing tests and sees them fail
         unless: {task: setup}
-        when: {depth: light}
+        when: {setting: checks.test-writer, is: same}
         outputs: [{path: "<W>/task-<task>/red.json", key: ok, is: true}]
       - id: light-green
         says: the task's tests pass, unchanged since they were seen to fail
         unless: {task: setup}
-        when: {depth: light}
+        when: {setting: checks.test-writer, is: same}
         outputs:
           - {path: "<W>/task-<task>/green.json", key: ok, is: true}
           - {path: "<W>/task-<task>/green.json", key: tests_unchanged, is: true}
       - id: red
         says: the test writer writes failing tests first
         unless: {task: setup}
-        when: {depth: [standard, deep]}
+        when: {setting: checks.test-writer, is: separate}
         agent: test-engineer
         job: tests
         outputs: [{path: "<W>/task-<task>/red.json", key: ok, is: true}]
       - id: code
         says: the builder writes the code, and the task's tests pass
         unless: {task: setup}
-        when: {depth: [standard, deep]}
+        when: {setting: checks.test-writer, is: separate}
         agent: code-builder
         job: code
         counts: last
         outputs: [{path: "<W>/task-<task>/green.json", key: ok, is: true}]
       - id: setup
         says: the builder does the set-up work
-        when: [{task: setup}, {depth: [standard, deep]}]
+        when: [{task: setup}, {setting: checks.test-writer, is: separate}]
         agent: code-builder
         job: setup
         counts: last
       - id: guard
         says: the floor guard finds no weakening of the quality bar
+        unless: {setting: checks.quality-guard, is: "off"}
         outputs: [{path: "<W>/task-<task>/floor.json", key: ok, is: true}]
       - id: outside
-        says: at the deep level the full quality bar passes for the task
-        when: {depth: deep}
+        says: the full quality bar passes for the task
+        when: {setting: checks.quality-bar, is: every-task}
         outputs: [{path: "<W>/task-<task>/outside.json", key: ok, is: true}]
       - id: commit
         says: the task has its own commit, with its tick
         outputs: [{commit: own}]
   - id: bar
-    says: the full tests and the checks the depth asks for pass after the last task
+    says: the full tests and the checks the quality bar asks for pass after the last task
     when: {ticked: true}
     outputs: [{path: "<W>/bar.json", key: ok, is: true}, {path: "<W>/outside-checks.json", key: ok, is: true}]
   - id: record

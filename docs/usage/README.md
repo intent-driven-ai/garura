@@ -26,7 +26,7 @@ command says in one line which remote step it skipped. To move to GitHub or GitL
 `platform:` and `trackers.work` in the config.
 
 **How deep to work.** `depth: standard` in the config is right for most work; see
-[How deep to work](#how-deep-to-work) for `light` and `deep`.
+[How deep to work](#how-deep-to-work) for `light` and `deep`, and for the settings you can change one by one.
 
 **What you read.** At each stop a command shows you one page of at most 600 words: what you approve,
 what changed since last time, the assumptions that matter most, the questions that are open, each with
@@ -239,48 +239,83 @@ review finding that was accepted and is still owed.
 
 ## How deep to work
 
-Garura can work at three depths. Set it for the project with `depth:` in `.garura/core/config.yaml`,
-or for one run after the command:
+`depth` in `.garura/core/config.yaml` is `light`, `standard` (the default) or `deep`. It is a preset: it gives every
+setting in the table below its value. You can also set it for one run:
 
 ```
 /build-work auto --depth light
 /review-work #42 --depth deep
 ```
 
-`standard` is the default. `light` costs less and is faster, and you give something up for it. `deep`
-costs more, and is for work where a mistake is expensive.
+`light` costs less and is faster, and you give something up for it. `deep` costs more, and is for work where a
+mistake is expensive.
 
-| Step | `light` | `standard` | `deep` |
+| Setting | What it decides | Values | Default | `auto` at light / standard / deep |
+|---|---|---|---|---|
+| `depth` | the preset for all the others | `light`, `standard`, `deep` | `standard` | |
+| `evidence` | what a run writes down about itself, and whether it is checked at the end | `auto`, `off`, `summary`, `full` | `auto` | off / summary / full |
+| `checks.fresh-review` | who reads the product model, the UX, the design and the plan with fresh eyes | `auto`, `off`, `risky`, `once`, `twice` | `auto` | risky / once / twice |
+| `checks.reviewer-thinking` | how hard each reviewer and auditor thinks | `auto`, `low`, `medium`, `high` | `auto` | low / medium / high |
+| `checks.code-reviewers` | how many reviewers read a pull request | `auto`, `1`, `3`, `4` | `auto` | 1 / 3 / 4 |
+| `checks.test-writer` | whether one session writes the tests and the code, or an agent writes tests the builder never sees | `auto`, `same`, `separate` | `auto` | same / separate / separate |
+| `checks.hidden-tests` | what the hidden eval covers | `auto`, `off`, `must-never`, `all` | `auto` | must-never / all / all |
+| `checks.quality-bar` | when the checks of `CONSTRAINTS.md` run | `auto`, `basic`, `checkpoint`, `every-task` | `auto` | basic / checkpoint / every-task |
+| `checks.quality-guard` | whether a script stops a change that weakens the quality bar | `on`, `off` | `on` | on at every depth |
+| `screen-flows` | whether `/design-ux` writes a page for each flow of screens | `auto`, `on`, `off` | `auto` | off / on / on |
+| `human.<command>` | whether the command waits for your yes | `on`, `off` | see the config | |
+| `models.*` | which model does which job | a model's name | see the config | |
+| `build-work.tries`, `fix-work.tries` | rounds before a task that still fails comes back to you | a number | `3` | |
+| `merge-work.style` | how a pull request lands | `squash`, `merge`, `rebase` | `squash` | |
+| `platform`, `trackers.work` | where the code and the issues live | `github`, `gitlab`, `local` | from the git remote | |
+
+**Change one thing.** Keep the preset and set what you want different:
+
+```yaml
+depth: light
+checks:
+  hidden-tests: all      # every criterion, though the rest is light
+```
+
+What you set wins over the depth, also for risky work, and each run says so in one line. A value or a name the
+commands do not know stops the run and names the ones there are.
+
+**What is risky is raised, alone.** A feature or a task that touches sign-in, permissions, secrets, money, deletion, or
+health or identity records gets the `standard` values at light, for itself. The fresh-eyes review then reads only those
+features and what they touch, and two more reviewers read only those tasks. Everything else stays light. The command
+says which part was raised and which word raised it.
+
+**What each value of `evidence` leaves behind.**
+
+| | `off` | `summary` | `full` |
 |---|---|---|---|
-| Fresh eyes on the product model, the UX, the design and the plan | nobody reads them but you | one round | two rounds |
-| UX design | no UX folder; each feature page says what the person sees | a flow page for each journey | the same |
-| The hidden eval | the "Must never" lines only | every criterion and "Must never" line | the same |
-| Building and fixing | the command writes the failing test, sees it fail, then writes the code, all in your session and with no agent | a test writer and a builder who never sees the tests | the same |
-| The quality bar while building | tests, types and secrets at each checkpoint | everything in `CONSTRAINTS.md` at each checkpoint | everything, after every task |
-| Review | one code reviewer and the floor guard | three reviewers and the floor guard | the three, and a second code reviewer on another model |
+| A record of the run | none | at most 150 words | everything it read, did, decided and left open |
+| A check at the end that every step was done and no agent opened what it may not see | none | one | one, and each decision with the line it rests on |
+| What you approved, when and in which words (`runs/approvals.md`) | kept | kept | kept |
+| The product pages, the design, the ADRs, the verdicts, what you accepted | kept | kept | kept |
 
-**How a light build goes.** `/build-work` reads the design, the quality bar and the capability pages
-once, and then, for each task, only that task's feature pages. It writes the tests, runs them and sees
-them fail, writes the code until they pass, runs the floor guard and makes one commit. A script checks
-the order: the failing result must be there first, and the tests may not change after it. Your session's
-own model does the work, so start the session on the model you want to build with. The run record says
-that the tests and the code were written in one session.
+With no run records, `/view-work` shows when a command was started and says that nothing more is kept, and
+`/learn-work` says what it has no record of to learn from.
 
-**What you give up with `light`.** A mistake in the product model or the plan is found by you, or by
-the code that follows it. The tests and the code are written in one session, so a misreading of the
-feature page can end up in both. A criterion can be met wrongly and still pass the
-hidden eval, which then only shows that the forbidden things do not happen. Nobody audits the security
-of the change on its own, or checks that each promised behaviour has a test. The comment on the pull
-request says so.
+**How a light build goes.** `/build-work` reads the design, the quality bar and the capability pages once, and then, for
+each task, only that task's feature pages. It writes the tests, runs them and sees them fail, and writes the code until
+they pass. One script then wants both results, runs the quality guard, makes the task's own commit and names the next
+task. Your session's own model does the work, so start the session on the model you want to build with.
 
-**What never goes light.** A task or a feature that touches sign-in, permissions, money, personal data,
-deletion or secrets is worked on at `standard`, whatever the setting. The command says which part was
-raised and which word raised it. In a product that is mostly about people's data, most of the work is
-raised, so `light` saves little there.
+**What you give up with `light`.** A mistake in the product model or the plan is found by you, or by the code that
+follows it, unless the feature is risky. The tests and the code are written in one session, so a misreading of the
+feature page can end up in both. The hidden eval shows only that the forbidden things do not happen. One reviewer reads
+the change, and the comment on the pull request says what nobody looked at. And nothing shows later that each step
+was done.
 
-**What stays on at every depth.** The product model, a source or an assumption tag behind every rule,
-tests that fail before the code exists, the floor guard, the run check, and every stop that waits for
-you. Each run record names the depth that was used and what was raised.
+**What stays on at every depth.** The product model, a source or an assumption tag behind every rule, tests that fail
+before the code exists, the quality guard unless you turn it off, what each agent may never see, and every stop that
+waits for you. With the quality guard off, the review, the merge page, `/view-work` and the sign-off say that nobody
+looked for a weakened quality bar, and it stays owed.
+
+**The writer's model.** `models.writer` is for `/specify-product`, `/design-ux`, `/design-tech` and `/shape-work`. The
+install writes it into these four commands, so run the install again after you change it. Claude Code uses it for the
+turn in which you type the command; in auto mode, in plan mode and after your reply at a stop it uses the session's own
+model. When the two differ the command says so in one line; to be sure, type `/model opus` first.
 
 ## Where things are
 
@@ -291,5 +326,5 @@ you. Each run record names the depth that was used and what was raised.
 | The quality bar | `CONSTRAINTS.md` |
 | Decision records | `docs/adr/` |
 | The plan of the change | `tasks/plan.md`, `tasks/todo.md` |
-| Each run's record, the questions, the hidden eval | `.garura/project/issues/<n>/` |
+| What you approved, each run's record, the questions, the hidden eval | `.garura/project/issues/<n>/` |
 | Your settings | `.garura/core/config.yaml` |

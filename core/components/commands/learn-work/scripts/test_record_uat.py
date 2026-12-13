@@ -88,6 +88,21 @@ class TestRecord(unittest.TestCase):
         r = ru.record(self.args("Signed off: I booked a visit on the test site"), self.client(Fake()))
         self.assertIn("- Still owed, accepted in the review and not fixed:\n  - F1, `a.py:3`: the total is wrong.", r["body"])
 
+    def test_S14_with_no_run_record_the_verdict_is_the_posted_comment_and_a_guard_that_was_off_is_owed(self):
+        path = os.path.join(self.dir, "lessons-input.json")
+        with open(path, "w") as fh:
+            json.dump({"owed": [ru.rr.GUARD_OFF]}, fh)
+
+        def host(argv):
+            if argv[:3] == ["gh", "issue", "view"]:
+                return 0, json.dumps({"number": 42, "title": "t", "state": "OPEN", "comments": [
+                    {"author": {"login": "qa"}, "body": "## QA verdict for #42: pass\n", "createdAt": "t"}]}), ""
+            return 0, "[]" if "list" in argv else "", ""
+        r = ru.record(self.args("Signed off: I booked a visit on the test site", input=path), self.client(host))
+        self.assertTrue(r["posted"], r)
+        self.assertIn("QA verdict **pass**, from the verdict comment", r["body"])
+        self.assertIn("- Not checked, and owed: The quality guard was off", r["body"])
+
     def test_sounds_good_posts_nothing(self):
         """S7 — "sounds good" is refused and nothing reaches the tracker."""
         self.verdict("pass")

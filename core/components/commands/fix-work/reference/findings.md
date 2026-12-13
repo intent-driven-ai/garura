@@ -16,11 +16,10 @@ review, so it lands on the pull request's own branch, and the next review finds 
 
 Fix the findings one after the other. **Each finding is a run of its own**, from its start to its commit:
 
-1. `python3 <S>/run_check.py start --new --command fix-work --issue-dir <I> [--depth <the level typed>]`
-2. `python3 <C>/scripts/findings.py take --finding <F-id> --issue-dir <I>`. It writes `<W>/report.md` and
+1. `python3 <C>/scripts/findings.py take --finding <F-id> --issue-dir <I>`. It writes `<W>/report.md` and
    `<W>/finding.json`: the finding's `kind`, its place, the reviewer's suggested fix (a lead to check, not
-   the cause) and `start_head`, the commit this finding starts from. Record both: `fix_run.py status
-   --issue-dir <I> --step start --set start_head=<start_head> finding=<F-id>`.
+   the cause) and `start_head`, the commit this finding starts from.
+2. `python3 <S>/run_check.py start --new --command fix-work --issue-dir <I> [--depth <the level typed>]`
 3. The steps of its kind, below. A finding that stops and left its last attempt in the tree ends the whole
    run there, since the next one must start clean. The reply says which were fixed and which were not.
 
@@ -40,9 +39,9 @@ the code as it is, and fails when the line it guards is broken.
 
 1. **Analyse.** Gather the pages first, as step 2 of `SKILL.md` says. Then `author-defect-analysis` with
    `<W>/report.md`, `<W>/finding.json`, `product/` and the repository. Its outcome is `test`: the criterion, and in
-   `guarded` the one line that gives the behaviour and what it reads broken. Check it with `check_analysis.py`, decide
-   the depth and take the stop, as in step 2 of `SKILL.md`.
-2. **Write the test.** At light this session writes it (`author-failing-tests`, `guard` mode). Otherwise the
+   `guarded` the one line that gives the behaviour and what it reads broken. Check it with `check_analysis.py`, which
+   says the settings, and take the stop, as in step 2 of `SKILL.md`.
+2. **Write the test.** With `checks.test-writer` on `same` this session writes it (`author-failing-tests`, `guard` mode). Otherwise the
    `test-engineer` does, from its brief:
    `python3 <S>/agent_brief.py --agent test-engineer --job guard --run <W> --input "what to check"=<W>/parts/tests.md --input "the feature page"=<page> --text <C>/reference/guard-request.md`
    Never tell it the guarded line or the break.
@@ -59,7 +58,8 @@ the code as it is, and fails when the line it guards is broken.
 1. No gatherer starts here: nothing is analysed or written. With `human.fix-work` on, the page says what was lowered
    and what comes back. Take the stop first.
 2. `python3 <C>/scripts/restore_bar.py --finding <W>/finding.json --out <W>/checks/restore.json` puts the
-   threshold, the test or the rule back from git, as it was before the change, and runs the floor guard again.
+   threshold, the test or the rule back from git, as it was before the change, and runs the floor guard again,
+   also when `checks.quality-guard` is off: this one finding of it is what the person asked to have fixed.
    `by_hand` names a place git holds no earlier line for: take the skip or the suppression off by hand, there
    and nowhere else, and run it again with `--check`. When the new code itself is unfinished (a stub, an error
    that is swallowed), there is nothing to put back: take it again with `--kind behaviour`.
@@ -76,8 +76,8 @@ line it guards is broken", or "the quality bar stands as it did before the chang
 `fix_run.py check-commit --start-head <start_head> --issue <n> --finding <F-id>`, with `--tests` and `--scope`
 for wrong behaviour, `--tests` alone for a test, `--scope <the files of restore.json>` for the bar.
 
-The run record is `<I>/runs/fix-work-<YYYYMMDD-HHMMSS>.md`, with seconds, since two findings can end in one
-minute. Its first line names the finding and the pull request.
+At `full` the run record is `<I>/runs/fix-work-<YYYYMMDD-HHMMSS>.md`, with seconds, since two findings can end in
+one minute. Its first line names the finding and the pull request, and so do the first words of a summary.
 
 Reply with each finding by its id: what was wrong, what holds now, how it was proved. `/review-work` comes
 next: it pushes the commits, checks these findings and reads what changed since.

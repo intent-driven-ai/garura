@@ -40,7 +40,7 @@ Three rules hold everywhere:
 - **No answer without a source.** When no tier answers, an agent drafts a context update and a
   person approves it before anyone decides from it.
 - **Every decision keeps its trace:** the question, the answer, and the context lines it rests on. A skill
-  names the lines; the run check records them, and lists them in the run record.
+  names the lines; at `evidence: full` the run check records them, and lists them in the run record.
 
 A command reads the files of its own run directly (its product pages, its `tasks/` files); that is
 not a context lookup.
@@ -58,8 +58,8 @@ not a context lookup.
    subject, the page for the stack, the observability page when the change adds something that runs.
 4. **Reading.** A skill reads `<pages>/<path>`. An agent reads the copies its brief lists, which are the
    ones marked for it. Nobody else looks in the context.
-5. **The proof.** `gather.json`, beside the pages folder, says the tier, the version and the fingerprint of each copy. At the end
-   the run check finds a page that is missing or was changed, finds anyone else who called the tool, and
+5. **The proof.** `gather.json`, beside the pages folder, says the tier, the version and the fingerprint of each copy. At
+   the end, unless `evidence` is `off`, the run check finds a page that is missing or was changed, finds anyone else who called the tool, and
    writes into the run record how many pages were opened, by whom, and which nobody opened.
 
 The install names each must page that is in no tier yet, so a person can put it there before the first run.

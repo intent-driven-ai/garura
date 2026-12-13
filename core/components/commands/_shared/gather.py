@@ -14,7 +14,9 @@ Usage (from the project's root; <I> is the issue's folder):
 must    copies every must page of the command that applies to this run. run_check.py start does it for
         every run, so no must page depends on an agent.
 brief   writes the gatherer's brief (agent_brief.py, job `gather`): the work, the depth, what is there
-        already and what it may choose from. It prints the one sentence to start the agent with.
+        already and what it may choose from. It prints the one sentence to start the agent with. No command
+        calls it: run_check.py start prints that sentence as `gather`, or, when the work is written later,
+        the script that writes it does.
 add     copies pages the gatherer chose. A page the command's `may` list does not name is refused,
         and so is one more than a shelf's `at_most`.
 
@@ -27,12 +29,13 @@ The `context` block of reference/run.yaml
       work: [product/, "<W>/input"]      what says what the work is; the gatherer reads what is there
       must:
         - {page: standards/rules/test-first.md, for: [author-failing-tests, test-engineer], why: ...}
-        - {page: ..., for: [...], why: ..., when: {depth: [standard, deep]}}
+        - {page: ..., for: [...], why: ..., when: {setting: checks.test-writer, is: separate}}
       may:
         - {page: knowledge/review/observability.md, for: [code-reviewer], when: the change adds an endpoint}
         - {shelf: knowledge/technology/, at_most: 2, for: [author-tech-design], when: it fits the stack}
 `for` names every skill, agent or command that reads the page. `when` and `unless` of a must page are
-conditions a script can check: {depth: ...}, {setting, is} or {file: <glob>}. `when` of a may page is
+conditions a script can check: {setting, is} or {file: <glob>}. A setting is
+one of depth.py (checks.fresh-review) or a stop (human.<command>). `when` of a may page is
 plain words, which the gatherer judges by the work. A command that reads no page has
 `context: {must: [], may: []}`, and starts no gatherer.
 
@@ -62,6 +65,10 @@ CALLS = re.compile(r"(?:tools/context/)?\bcontext\.py[\"']?\s+(?:health|find|sea
 
 class BadGather(Exception):
     pass
+
+
+class NoWorkYet(BadGather):
+    """Nothing says yet what the work is, so no page can be chosen for it."""
 
 
 # --- the block of the manifest -------------------------------------------------------------------
@@ -116,14 +123,24 @@ def same(found, wanted):
 def holds(run, cond):
     if isinstance(cond, list):
         return all(holds(run, c) for c in cond)
-    if "depth" in cond:
-        path = os.path.join(run.root, run.work, "depth.json")
-        return same(depths.of(depths.load(path) if os.path.exists(path) else None), cond["depth"])
     if "setting" in cond:
-        return same(run.setting(cond["setting"].replace("human.", "", 1)), cond["is"])
+        return same(setting_of(run, cond["setting"]), cond["is"])
     if "file" in cond:
         return bool(glob.glob(os.path.join(run.root, run.fill(cond["file"])), recursive=True))
-    raise BadGather("the condition %s is none a script can check: use depth, setting or file" % json.dumps(cond))
+    raise BadGather("the condition %s is none a script can check: use setting or file" % json.dumps(cond))
+
+
+def decision_of(run):
+    """What depth.py decided for the run, or None."""
+    path = os.path.join(run.root, run.work, "depth.json")
+    return depths.load(path) if os.path.exists(path) else None
+
+
+def setting_of(run, name):
+    """A person's stop (human.<command>), or the most any part of the run needs of a setting."""
+    if name.startswith("human."):
+        return run.setting(name.replace("human.", "", 1))
+    return depths.now(decision_of(run), name)
 
 
 def must_of(run, block=None):
@@ -271,9 +288,9 @@ def none_more(run, why):
 def words_for_gatherer(run, block):
     there = (read_list(run.work, run.root) or {"pages": []})["pages"]
     issue = "--issue %s " % issue_of(run) if issue_of(run) is not None else ""
-    path = os.path.join(run.root, run.work, "depth.json")
+    decided = decision_of(run)
     lines = ["Choose the practice pages this run of /%s needs beside the ones it must have. The depth is %s." % (
-        run.command, depths.of(depths.load(path) if os.path.exists(path) else None)), "",
+        run.command, decided["depth"] if decided else "standard"), "",
         "There already, copied by the script; leave them: " + (", ".join(p["page"] for p in there) or "none") + ".", "",
         "You may choose from these, each only when its condition holds for this work:", ""]
     for e in block["may"]:
@@ -301,14 +318,59 @@ def brief(run):
         return {"ok": True, "brief": None, "prompt": None, "plain": "/%s reads no practice page, so no gatherer starts." % run.command}
     if read_list(run.work, run.root) is None and must_of(run, block):
         raise BadGather("the must pages are not there; run run_check.py start first")
-    work = [run.fill(w) for w in block["work"]]
-    work = [w for w in work if os.path.exists(os.path.join(run.root, w))]
-    if not work:
-        raise BadGather("nothing says what the work is yet; none of these is there: %s" % ", ".join(run.fill(w) for w in block["work"]))
+    work = work_of(run, block)
+    said = words_for_gatherer(run, block)
+    there = standing_brief(run, work, said)
+    if there:
+        return {"ok": True, "brief": there, "prompt": "Read %s and do what it says." % there}
     argv = argparse.Namespace(agent=GATHERER, job=JOB, run=run.work, input=["what the work is=" + w for w in work], text=None,
-                              say=[words_for_gatherer(run, block)], plain=None, task=None, plan=None, base=None,
+                              say=[said], plain=None, task=None, plan=None, base=None,
                               limits=agent_brief.LIMITS, manifest=run.manifest_file)
     return agent_brief.write_brief(argv, run.root)
+
+
+def work_of(run, block):
+    """What says what the work is, as it stands for this run. What the command writes just before it starts
+    (`before` in its manifest) counts from the end of the run before; what it writes later has to be
+    there first, so the gatherer is never started on half of the work."""
+    before, began = as_list(run.manifest().get("before")), run.data.get("started") or 0
+    out, missing, first = [], [], []
+    for w in block["work"]:
+        path = os.path.join(run.root, run.fill(w))
+        since = (run.data.get("since", 0) if w in before else began) if w.startswith("<W>") else 0
+        there = os.path.exists(path) and max([os.path.getmtime(path)] + [os.path.getmtime(f) for f in glob.glob(path + "/*")]) + 1 >= since
+        (out if there else missing).append(run.fill(w))
+        if w in before:
+            first.append(there)
+    if not out or first and not any(first) or any(w.startswith("<W>") and w not in before and run.fill(w) in missing for w in block["work"]):
+        raise NoWorkYet("nothing says what the work is yet; not there for this run: %s" % ", ".join(missing))
+    return out
+
+
+def standing_brief(run, work, said):
+    """The gatherer's brief this run already wrote for the same work, so asking twice starts one agent."""
+    import agent_brief
+    for path in sorted(glob.glob(os.path.join(run.root, agent_brief.folder_of(run.work), GATHERER + "-*.md")), reverse=True):
+        if os.path.getmtime(path) + 1 < (run.data.get("started") or 0):
+            continue
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        label = agent_brief.read_brief(path, root=run.root)
+        if not label["problems"] and [i["path"] for i in label.get("inputs") or []] == work and said in text:
+            return os.path.relpath(path, run.root)
+    return None
+
+
+def prompt_for(command, issue_dir, root="."):
+    """For a script that has just written what the work is: the sentence to start the gatherer with, when
+    a run of the command is open and it has a page to choose; else None."""
+    import agent_brief
+    import run_check
+    try:
+        run = run_check.Run(command, issue_dir, root)
+        return run_check.gatherer(run)["prompt"] if run.data.get("started") else None
+    except (BadGather, run_check.BadManifest, agent_brief.BadLimits, depths.BadDepth, OSError):
+        return None
 
 
 # --- what the run did with the pages -------------------------------------------------------------

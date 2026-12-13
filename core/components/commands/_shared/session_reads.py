@@ -62,6 +62,16 @@ def current_session(projects=None, cwd="."):
     return os.path.basename(max(files, key=os.path.getmtime))[:-6] if files else None
 
 
+def model_now(session, projects=None):
+    """The model the session runs on now: the one its last answer names, or None."""
+    found = None
+    for path in glob.glob(os.path.join(projects or projects_dir(), "*", "%s.jsonl" % session)) if session else []:
+        for rec in records(path):
+            name = (rec.get("message") or {}).get("model") if rec.get("type") == "assistant" and not rec.get("isSidechain") else None
+            found = name if name and not name.startswith("<") else found
+    return found
+
+
 def records(path):
     with open(path, encoding="utf-8", errors="replace") as fh:
         for line in fh:

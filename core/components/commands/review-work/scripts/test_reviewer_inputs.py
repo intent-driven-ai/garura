@@ -105,6 +105,26 @@ class ReviewerInputs(unittest.TestCase):
         r = self.collect(["fn-cancel-visit/criterion-1", "fn-gone/never-1"])
         self.assertEqual(r["missing_pages"], ["fn-cancel-visit", "fn-gone"])
 
+    def test_S12_the_reviewers_of_the_risky_tasks_get_those_files_and_criteria_alone(self):
+        """S12: at light the security auditor and the coverage reviewer read what is risky, and no more."""
+        self.write("src/login.py", "def login(): pass\n")
+        self.write("tasks/plan.md", "# Plan\n\n## Task 1: Book\n**Covers:** fn-book-visit/criterion-1\n**Files likely touched:** src/book.py\n\n"
+                   "## Task 2: Sign in\n**Covers:** fn-book-visit/never-1\n**Files likely touched:** `src/login.py` (new)\n")
+        sh(self.repo, "add", "-A")
+        sh(self.repo, "commit", "-m", "feat: sign in")
+        crit = ["fn-book-visit/criterion-1", "fn-book-visit/never-1"]
+        r = ri.collect(self.base, self.out, crit, "product", self.repo, risky=["2"])
+        self.assertEqual(r["risky"], {"folder": os.path.join(self.out, "risky"), "tasks": ["2"], "files": 1})
+        with open(os.path.join(self.out, "risky", "inputs.json")) as fh:
+            mine = json.load(fh)
+        self.assertEqual((mine["touched"], mine["criteria"], mine["only_tasks"]), (["src/login.py"], crit[1:], ["2"]))
+        with open(mine["diff"]) as fh:
+            self.assertNotIn("src/book.py", fh.read())
+        with open(r["inputs"]) as fh:
+            self.assertIn("src/book.py", json.load(fh)["touched"])
+        self.assertIsNone(self.collect()["risky"])
+        self.assertFalse(os.path.exists(os.path.join(self.out, "risky")))  # an older one is taken away
+
     # S16 -------------------------------------------------------------------------------------
     F1 = {"id": "F1", "severity": "Required", "file": "src/book.py", "line": 1, "what": "two visits share a time", "criterion": None}
 
@@ -168,7 +188,7 @@ class ReviewerInputs(unittest.TestCase):
         """S16: the last verdict was light; a standard review reads everything, also with nothing changed."""
         for level, code_, changed, criteria in (("standard", 0, None, 2), ("light", 1, {}, 1)):
             path = os.path.join(self.repo, ".garura/project/issues/42/context/review-work/depth.json")
-            self.write(os.path.relpath(path, self.repo), json.dumps({"depth": "light", "highest": level, "parts": {}}))
+            self.write(os.path.relpath(path, self.repo), json.dumps({"depth": level, "highest": level, "parts": {}}))
             code, r, inputs = self.again(self.host([self.F1]), "--depth-file", path)
             self.assertEqual((code, inputs["review"]["changed"], len(inputs["criteria"])), (code_, changed, criteria), level)
             self.assertEqual([f["id"] for f in inputs["review"]["earlier"]], ["F1"])

@@ -22,7 +22,7 @@ screen behaves.
 - a flow breaks a product rule, or words a refusal itself instead of naming its Actions row;
 - a state shows the person nothing, or an error state gives no message;
 - a flow page lacks any part of the accessibility floor;
-- the fresh-eyes reviewer is handed the author's reasoning, or a second review round runs;
+- the fresh-eyes reviewer is handed the author's reasoning, or more review rounds run than checks.fresh-review says;
 - the person is asked more than once, or a stop that is on goes by without their yes.
 
 ## Context
@@ -45,10 +45,10 @@ screen behaves.
 - Scenario: S5 — every flow page states the accessibility floor: keyboard path, focus order, labels, contrast and motion
 - Scenario: S6 — the person is asked once, and every open question in design/ux/QUESTIONS.md carries a proposed answer and what it rests on
 - Scenario: S7 — every screen of a flow has its empty, loading, error and success states, and each error state names a refusal, gives its own message, or says which state of the design system it follows
-- Scenario: S8 — the run leaves a run record that says what it read, did, decided and left open, and how the stop was set
+- Scenario: S8 — the run writes down about itself what `evidence` says: at off no run record, no status after each step and nothing checked at the end; at summary one record of at most 150 words and one check; at full a status, a full record and every step proved; the approval (who, when, their words) is kept in runs/approvals.md at each
 - Scenario: S9 — the design-system page holds the layout grid, type scale, colour roles, spacing and components used, and says what in the repository it follows
-- Scenario: S10 — a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing
+- Scenario: S10 — at summary and full, a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing; it asks for no step a setting turned off, and names each check the person turned off
 - Scenario: S11 — a flow page is about 400 words and the design-system page about 450: the check warns over the limit and fails over 1.25 times it, and what every screen shares is written once
-- Scenario: S12 — the depth comes from depth.py, never from prose: light writes no UX folder, says so and stops when every feature page holds its screen notes; a raised feature gets its flow; standard reviews once, deep twice
+- Scenario: S12 — one script decides the settings, never prose: with screen-flows off (light) there is no UX folder, and the command says so and stops when every feature page holds its screen notes; a risky feature gets its flow, and at light the review reads only those; standard reviews once, deep twice; a value the person set wins
 - Scenario: S13 — the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is, with every open question, the assumptions that matter most and links to the full files
 - Scenario: S14 — the practice pages the run must have are copied into its own folder when it starts, the context-gatherer adds the ones this work needs, every skill and agent reads only those copies, and a must page that no tier of the context holds stops the run and is named

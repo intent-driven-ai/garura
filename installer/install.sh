@@ -161,6 +161,17 @@ sys.stdout.write(install.transform_config(sys.stdin.read(), sys.argv[2], "claude
     | sed -E '/^$/N;/^\n$/d'
 }
 
+# --- The settings of an existing config, and the writer's model ---
+# An upgrade never changes what a person set: it adds each setting the config lacks, with its comment
+# and its default, and makes models.writer the model of the four commands that work on it, by the same
+# script the install-garura tool uses. A release without the script installs as before.
+
+update_config() {
+  local script="$COMPONENTS_DIR/plays/install-garura/scripts/config_system.py"
+  [ -f "$script" ] && [ -f "$TARGET_DIR/.garura/core/config.yaml" ] || return 0
+  python3 "$script" --target "$TARGET_DIR" --source "$SRC_CONFIG" "$@" || warn "  Could not bring the config up to date."
+}
+
 # --- Transform CLAUDE.md ---
 
 transform_claude_md() {
@@ -388,6 +399,7 @@ if [ "$MODE" = "init" ]; then
     mkdir -p "$TARGET_DIR/.garura/core"
     config_content="$(cat "$SRC_CONFIG")"
     transform_config "$config_content" "$PROJECT_NAME" > "$TARGET_DIR/.garura/core/config.yaml"
+    update_config --keep-config
   fi
 
   # 6. Create project directories
@@ -481,11 +493,12 @@ else
     copy_dir "$COMPONENTS_DIR/context" "$HOME/.garura/core/context"
   fi
 
-  # 5. Write config.yaml.new for user to diff/merge
+  # 5. Keep the config and add the settings it lacks; write config.yaml.new to compare
   if [ -f "$SRC_CONFIG" ]; then
-    info "  Writing config.yaml.new (review and merge manually)..."
+    info "  Writing config.yaml.new (to compare)..."
     config_content="$(cat "$SRC_CONFIG")"
     transform_config "$config_content" "$PROJECT_NAME" > "$TARGET_DIR/.garura/core/config.yaml.new"
+    update_config
   fi
 
   # 6. Write CLAUDE.md.new for user to diff/merge
@@ -518,7 +531,7 @@ else
   ok ""
   ok "Preserved (not touched):"
   ok "  .garura/project/     — Your project artifacts"
-  ok "  .garura/core/config.yaml — Your config"
+  ok "  .garura/core/config.yaml — Your config (settings it lacked were added with their defaults)"
   ok "  CLAUDE.md                — Your AI instructions"
   ok "  .claude/settings.json    — Your Claude settings"
 fi

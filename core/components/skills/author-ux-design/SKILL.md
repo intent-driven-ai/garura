@@ -23,7 +23,7 @@ The command hands you:
 | `ux` | the folder to write, `design/ux/` |
 | `repo` | the repository's root, to find what it already has |
 | `pages` | the folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
-| `depth` | `depth.json` of the run: design flows only for the features its `parts` do not call `light` |
+| `depth` | `depth.json` of the run: design flows only for the features that are `on` under `settings`, `screen-flows`, `parts` |
 | `fixes` | in `fix` mode only: the check's errors, the reviewer's findings, or the person's correction, each as given |
 
 ## Process
@@ -41,7 +41,7 @@ In `write` mode, read the seven UX pages gathered for this run, in `<pages>/know
 `ux-design-system-tokens.md`; and `<pages>/knowledge/review/accessibility.md`. A guide under
 `<pages>/knowledge/domains/`, when one was gathered, says how people expect screens of this subject to
 work. Read no context anywhere else. When one is not there, stop and name it; never go on from memory.
-When a decision rests on a line of one of them, add it to `<W>/rests-on/author-ux-design.json`, a JSON list of
+When the run's `evidence` is `full` and a decision rests on a line of one of them, add it to `<W>/rests-on/author-ux-design.json`, a JSON list of
 `{"question": "<what was decided>", "answer": "<the decision>", "page": "<the page's path below pages/>", "lines": "12-14"}`.
 The run check records them.
 

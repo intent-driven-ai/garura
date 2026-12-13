@@ -9,8 +9,9 @@ current  the issue of the typed #n, else of the branch name (feature/<n>-...), e
          tasks/plan.md: its tasks done and open, its checkpoints, the last run of each command
          (the run records under .garura/project/issues/<n>/runs/ and the status files beside them),
          its open questions (grounding-questions.md and the plan's Open questions), the pull
-         request's state, what a person accepted in its review and is still owed (S8), and the next
-         command (S5).
+         request's state, what a person approved and what they accepted in its review and is still owed
+         (S8), whether the quality guard was off, and the next command (S5). A command that ran with
+         `evidence` off left no run record, and its line says so.
 all      every open issue that has a branch (feature/<n>-..., here or on the remote) or a plan:
          its number, title, open tasks, the last command run and the next command (S3). Which
          issues are open comes from one list of the tracker's open issues.
@@ -40,6 +41,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import approvals  # noqa: E402
 import review_record as rr  # noqa: E402
 import tracker  # noqa: E402
 import tasks as tasklist  # noqa: E402
@@ -86,7 +88,9 @@ NEXT = [
      "the review approved the pull request"),
     ("merged, no QA verdict", lambda f: f["validate"] is None, "validate-work",
      "the work is merged and has no QA verdict yet"),
-    ("merged, QA failed", lambda f: f["validate"] != "pass", "fix-work",
+    ("merged, QA not run", lambda f: f["validate"] == "skipped" and not f["learned"], "learn-work",
+     "the work is merged, and /validate-work ran no check on it because each one is turned off or has nothing to measure"),
+    ("merged, QA failed", lambda f: f["validate"] not in ("pass", "skipped"), "fix-work",
      "the QA verdict is not a pass"),
     ("merged and validated", lambda f: not f["learned"], "learn-work",
      "the work is merged and validated; its lessons and sign-off are not recorded yet"),
@@ -258,7 +262,9 @@ class Repo:
         for name in self.names(folder):
             if name.endswith(".json") and name[:-5] in COMMANDS:
                 try:
-                    out[name[:-5]] = json.loads(self.file("%s/%s" % (folder, name)) or "{}").get("step")
+                    data = json.loads(self.file("%s/%s" % (folder, name)) or "{}")
+                    out[name[:-5]] = "not kept, started %s" % str(data.get("updated") or "")[:16].replace("T", " ") \
+                        if data.get("evidence") == "off" else data.get("step")
                 except ValueError:
                     out[name[:-5]] = "unreadable"
         return out
@@ -278,7 +284,7 @@ def find_pr(client, issue, branch):
     return client.view_pr(pick["number"]) or pick if pick else None
 
 
-def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None):
+def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None, config=None):
     """Everything the view prints for one issue. `ref` is the branch to read tasks/ from (None:
     the working tree). `known` is the issue as the all view's list already read it."""
     problems = problems if problems is not None else []
@@ -322,6 +328,8 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
         for text in record_texts:
             m = QA_RECORD.search(text or "")
             qa = m.group(1).lower() if m else qa
+    unguarded = rr.guard_off(pr["comments"] if pr else (), config)
+    approved = [repo.file("%s/%s" % (folder, approvals.FILE)) or (repo.file("%s/%s" % (folder, approvals.FILE), ref) if ref else None) or ""]
     facts = {"has_plan": plan is not None, "open_tasks": sum(1 for t in tasks if not t["done"]),
              "pr": None if pr is None else {k: pr.get(k) for k in ("number", "state", "review", "url", "to_fix")},
              "validate": qa, "learned": "learn-work" in runs}
@@ -329,12 +337,13 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
     questions = open_questions(repo.file(folder + "/context/grounding-questions.md") or "", plan or "")
     return {"issue": int(issue), "title": title, "state": state, "branch": branch, "facts": facts,
             "items": items, "runs": runs, "statuses": repo.statuses(issue), "last_run": last_run(runs),
-            "questions": questions, "owed": [rr.owed_line(r) for r in rr.owed(accepted)], "next": command, "why": reason, "row": row}
+            "questions": questions, "owed": [rr.owed_line(r) for r in rr.owed(accepted)], "not_checked": [unguarded] if unguarded else [],
+            "approvals": approvals.read(text="\n".join(approved)), "next": command, "why": reason, "row": row}
 
 
 # --- the two views --------------------------------------------------------------------------
 
-def current(repo, client, issue=None):
+def current(repo, client, issue=None, config=None):
     problems = []
     branch = repo.branch()
     if issue is None:
@@ -353,12 +362,12 @@ def current(repo, client, issue=None):
     if not (m and int(m.group(1)) == int(issue)):
         found = repo.issue_refs().get(int(issue))
         ref, pr_branch = (found["ref"], found["branch"]) if found else (None, None)
-    view = gather(repo, client, issue, ref, pr_branch, problems)
+    view = gather(repo, client, issue, ref, pr_branch, problems, config=config)
     view.update(empty=False, problems=problems)
     return view
 
 
-def all_issues(repo, client):
+def all_issues(repo, client, config=None):
     problems = []
     refs = repo.issue_refs()
     here = PLAN_ISSUE.search(repo.file("tasks/plan.md") or "")
@@ -376,7 +385,7 @@ def all_issues(repo, client):
         info = refs[issue]
         ref = None if info["branch"] == repo.branch() else info["ref"]
         row = gather(repo, client if open_now is not None else None, issue, ref, info["branch"], problems,
-                     known=(open_now or {}).get(issue))
+                     known=(open_now or {}).get(issue), config=config)
         rows.append(row)
     if not rows:
         return {"empty": True, "rows": [], "problems": problems,
@@ -418,14 +427,20 @@ def render_current(view):
         for c in COMMANDS:
             if c in view["runs"]:
                 step = view["statuses"].get(c)
-                out.append("  %s  %s%s" % (c, view["runs"][c], "" if step in (None, "done") else " (status: step %s)" % step))
-    else:
+                out.append("  %s  %s%s" % (c, view["runs"][c], "" if step in (None, "done") or str(step).startswith("not kept") else " (status: step %s)" % step))
+    elif not any(str(s).startswith("not kept") for s in view["statuses"].values()):
         out.append("  none yet.")
     for c, step in sorted(view["statuses"].items()):
-        if c not in view["runs"]:
+        if str(step).startswith("not kept"):
+            out.append("  %s  %s: evidence is off, so it has no run record and no step is shown" % (c, step))
+        elif c not in view["runs"]:
             out.append("  %s  no run record (status: step %s)" % (c, step))
+    if view["approvals"]:
+        out += ["", "Approved:"] + ["  - %s" % line for line in approvals.lines(view["approvals"])]
     if view["owed"]:
         out += ["", "Owed (accepted in the review, not fixed):"] + ["  - %s" % o for o in view["owed"]]
+    if view["not_checked"]:
+        out += ["", "Not checked, and owed:"] + ["  - %s" % o for o in view["not_checked"]]
     out += ["", "Open questions:"] + (["  - %s" % q for q in view["questions"]] or ["  none."])
     out += [""] + ["Note: %s" % p for p in view["problems"]]
     return "\n".join(out).rstrip() + "\n"
@@ -457,7 +472,8 @@ def main(argv, run=tracker.default_run):
     repo = Repo(a.repo, run)
     client = tracker.Tracker(tracker.read_config(os.path.join(a.repo, a.config)), run=run)
     try:
-        view = current(repo, client, a.issue) if a.mode == "current" else all_issues(repo, client)
+        config = tracker.parse_config(repo.file(a.config) or "")
+        view = current(repo, client, a.issue, config) if a.mode == "current" else all_issues(repo, client, config)
     except CannotRead as exc:
         print(json.dumps({"ok": False, "error": str(exc)}))
         return 2

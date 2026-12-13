@@ -40,9 +40,10 @@ open-source coding commands on the same work, the result is given
   quietly: a threshold moved down, a test skipped or deleted, a check silenced, a stub left behind,
   or a new exception nobody discussed. *It caught a lowered coverage bar and 50 deleted tests.*
 
-- **Proof of Run.** When a command finishes, a script checks that every step left its result, in
-  order, that each stop for a person was answered or recorded as skipped, and that every agent
-  opened only what it may see. If anything is missing, the run closes as incomplete and says what.
+- **Proof of Run.** When a command finishes at `standard` or `deep`, a script checks that every step left
+  its result, in order, that each stop for a person was answered or turned off, and that every agent
+  opened only what it may see. If anything is missing, the run closes as incomplete and says what. One
+  setting, `evidence`, makes the record short, full or none; what a person approved is always kept.
   *It passed on ten of ten test runs, and caught a run whose agents looked in closed folders.*
 
 ### It runs on scripts where a script will do
@@ -65,14 +66,15 @@ open-source coding commands on the same work, the result is given
   written for the agents and linked. *From a brief to a ready task list a person approves about
   2,300 words; before, it was 49,000.*
 - **Depth.** One setting, `light`, `standard` or `deep`, decides how much checking each command
-  does, for the whole project or one run. Work that touches sign-in, permissions, payments,
-  deletion, secrets, or health and identity records always runs at `standard` or above.
+  does, for the whole project or one run, and each check can be set on its own beside it. At `light`,
+  work that touches sign-in, permissions, payments, deletion, secrets, or health and identity records
+  gets the `standard` checks, that part alone, unless you set them otherwise.
   *`light` cost 23% less and took 28% less time for about one point of quality; both levels ranked
   above the reference commands in a blind comparison.*
 - **Any Tracker, or None.** The same commands run on GitHub, on GitLab, or on plain files in the
   repository with no tracker at all.
 - **Your Stops, Your Choice.** Each place a command waits for a person is a switch in the
-  project's config, on or off. A stop that was skipped is always recorded.
+  project's config, on or off. A command always says when it skipped one.
 - **Pick Up Where You Left Off.** Each run keeps its status apart from its record, so a command
   that stopped continues from there, and the record of what was read, done and decided stays in
   the repository.
@@ -151,7 +153,8 @@ your-project/
 
 Garura's shared engineering context goes to `~/.garura/core/context/`, once per machine. Run the
 same command again to upgrade: it replaces the commands, skills, agents and shared context, and
-writes `config.yaml.new` and `CLAUDE.md.new` beside your own files for you to compare. Your
+writes `config.yaml.new` and `CLAUDE.md.new` beside your own files for you to compare. Settings your config
+lacks are added to it with their defaults; nothing you set is changed. Your
 `.garura/project/`, your config, your `CLAUDE.md` and your Claude Code settings are kept.
 
 To install from a clone of this repository, run the admin tool from its root:
@@ -167,13 +170,13 @@ python3 core/components/plays/install-garura/scripts/install.py --target /path/t
 Everything a team changes is in `.garura/core/config.yaml`:
 
 - **`human:`** one switch per command. `on` means the command waits for the person's explicit
-  yes at its stop; `off` means it records that the stop was skipped and goes on. By default the
+  yes at its stop; `off` means it says that the stop was skipped and goes on. By default the
   person confirms the product model, the UX, the technical design, the task list, the merge and
   the lessons; building, fixing, reviewing and validating run without a stop. "Sounds good" or
   "whatever you think" is never taken as a yes.
-- **`depth:`** how deep the commands work: `light`, `standard` (the default) or `deep`. Work that
-  touches sign-in, permissions, money, personal data, deletion or secrets is never below `standard`.
-  What each level gives up is in the [usage guide](docs/usage/README.md#how-deep-to-work).
+- **`depth:`** how deep the commands work: `light`, `standard` (the default) or `deep`. It is the preset for
+  `evidence:`, `checks:` and `screen-flows:`, which you can also set one by one. All of them, and what each
+  level gives up, are in one table in the [usage guide](docs/usage/README.md#how-deep-to-work).
 - **`models:`** which model does which job: `writer` for the specify, design and shape commands,
   `test-writer` and `builder` for the two agents that build (never the same model), and
   `reviewer` for every reviewer and auditor.

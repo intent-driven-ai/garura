@@ -398,13 +398,13 @@ class TestS12Light(Base):
         light = self.decided(**{"fn-book-visit": "light", "fn-cancel-visit": "light"})
         r = cux.check(self.product, self.ux, self.hashes, None, light)
         self.assertTrue(r["ok"], r["errors"])
-        self.assertTrue(r["light"])
+        self.assertTrue(r["no_flows"])
 
     def test_S12_a_light_feature_with_no_screen_notes_fails_and_a_raised_one_needs_its_flow(self):
         os.remove(os.path.join(self.ux, "flows/book-visit.md"))
         r = cux.check(self.product, self.ux, self.hashes, None,
                       self.decided(**{"fn-book-visit": "standard", "fn-cancel-visit": "light"}))
-        self.assertFound(r, "fn-cancel-visit: the depth is light, and its page does not say what the person sees",
+        self.assertFound(r, "fn-cancel-visit: screen-flows is off for it, and its page does not say what the person sees",
                          "live feature fn-book-visit has no flow page")
 
 

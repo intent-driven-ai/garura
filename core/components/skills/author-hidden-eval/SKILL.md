@@ -19,7 +19,7 @@ can test, and nothing about how to pass them. No builder ever reads what you wri
 | `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
 | `criteria` | yes | For each planned feature: its page, its title and its ids (`<feature-id>/criterion-<n>`, `<feature-id>/never-<n>`) with the text of each line |
 | `product` | yes | The product model's folder, to read each feature page in full |
-| `depth` | yes | `depth.json` of the run: a feature its `parts` call `light` gets a scenario for each "Must never" line only |
+| `depth` | yes | `depth.json` of the run: a feature that is `must-never` under `settings`, `checks.hidden-tests`, `parts` gets a scenario for each "Must never" line only |
 | `design` | yes | `design/DESIGN.md` (its interfaces, errors and commands), and `design/ux/` when it exists |
 | `eval_dir` | yes | The issue's eval folder, `.garura/project/issues/<n>/eval/` |
 | `fix` | no | Problems the command's check found, each with its file. When given, fix only these |
@@ -52,7 +52,7 @@ for one. Never invent a step sentence.
 
 ### 3. Turn each line into a scenario
 
-For each id in `criteria` (for a light feature, each `never` id), write one scenario. Read the line as a success criterion and make it
+For each id in `criteria` (for a `must-never` feature, each `never` id), write one scenario. Read the line as a success criterion and make it
 concrete: who acts, with which input, and what a tester sees after.
 
 - **An acceptance criterion** (`@criterion-<n>`): the Given sets up the state the line names,

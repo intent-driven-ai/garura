@@ -21,6 +21,7 @@ merged pull request it collects:
     from the pull request and the issue's runs/accepted.md (S14);
   - the issue's run records: every command's "Seen, left alone" and "Left open" lists, the
     verdict lines, and each fix-work run whole;
+  - what the person approved at each stop, from the issue's runs/approvals.md;
   - the "To set up" items of CONSTRAINTS.md;
   - each doc (README.md, docs/**/*.md, not ADRs or the changelog) that names a file the work
     changed and was not changed with it, judged by commit order the way the practice says: stale
@@ -28,11 +29,13 @@ merged pull request it collects:
   - whether CHANGELOG.md exists and has an [Unreleased] section.
 Every fact becomes an evidence item {id, kind, issue, source, text} (and `path`, `line` when it
 comes from a file), so each lesson names the lines it rests on. Nothing is written but --out.
+With `evidence` off or summary a run keeps no full record: `problems` then says in one line what is not
+there to learn from. With --issue-dir, `gather` is the sentence to start the context-gatherer with.
 With no merged pull request and no run record, the answer says so: {"empty": true, "plain": ...}
 (S11).
 
 Prints one line of JSON. Exit 0 ok (also when empty), 2 when the repository cannot be read.
-Python 3, standard library only.
+Python 3 with PyYAML.
 """
 import argparse
 import glob
@@ -43,6 +46,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import approvals  # noqa: E402
+import gather  # noqa: E402
 import review_record as rr  # noqa: E402
 import tracker  # noqa: E402
 import tasks as tasklist  # noqa: E402
@@ -65,7 +70,7 @@ class CannotRead(Exception):
 class Collector:
     def __init__(self, repo, client, run=tracker.default_run):
         self.repo, self.client, self.run = repo, client, run
-        self.evidence, self.problems, self.accepted = [], [], []
+        self.evidence, self.problems, self.accepted, self.unguarded = [], [], [], None
 
     # -- plumbing
     def git(self, *args):
@@ -149,6 +154,7 @@ class Collector:
             out["changed"] = [p for p in (self.git("diff", "--name-only", mid + "^1", mid) or "").splitlines() if p]
             self.tasks(issue, mid)
         self.accepted += rr.acceptances(pr.get("comments"))
+        self.unguarded = self.unguarded or rr.guard_off(pr.get("comments"))
         for i, c in enumerate(pr.get("comments") or [], 1):
             self.comment(issue, number, i, c.get("body") or "")
         return out
@@ -232,7 +238,17 @@ class Collector:
         for row in rr.owed(sorted(found.values(), key=lambda a: a["at"])):
             lines.append(rr.owed_line(row))
             self.add("owed", issues[0] if issues else None, "pull request #%s, accepted %s" % (row["pr"], row["at"][:10]), lines[-1])
+        if self.unguarded:
+            lines.append(self.unguarded)
+            self.add("owed", issues[0] if issues else None, "the review's comment", self.unguarded)
         return lines
+
+    def approved(self, issue):
+        """What the person approved, and what the issue keeps no record of."""
+        path = os.path.join(ISSUES, str(issue), approvals.FILE)
+        for n, line in enumerate((self.read(path) or "").splitlines(), 1):
+            for said in approvals.lines(approvals.read(text=line)):
+                self.add("approval", issue, "%s:%d" % (path, n), said, path, n)
 
     def to_set_up(self, issue):
         text = self.read("CONSTRAINTS.md") or ""
@@ -306,6 +322,10 @@ def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
     for i in issues:
         c.issue_comments(i)
         records[i] = c.run_records(i)
+        c.approved(i)
+        if not records[i]:
+            c.problems.append("No run record is kept for #%s, so what the builders left alone, left open or decided on the way is "
+                              "not here to learn from; the commits, the tasks, the verdicts and the approvals are." % i)
     first = issues[0] if issues else None
     owed = c.owed(issues)
     c.to_set_up(first)
@@ -331,6 +351,7 @@ def main(argv, run=tracker.default_run):
     p.add_argument("--prs")
     p.add_argument("--repo", default=".")
     p.add_argument("--config", default=".garura/core/config.yaml")
+    p.add_argument("--issue-dir")
     p.add_argument("--out", required=True)
     a = p.parse_args(argv)
     if not a.issue and not a.prs:
@@ -348,7 +369,8 @@ def main(argv, run=tracker.default_run):
         fh.write("\n")
     print(json.dumps({"ok": True, "empty": result["empty"], "evidence": len(result["evidence"]),
                       "issues": result["issues"], "problems": result["problems"],
-                      "plain": result.get("plain")}))
+                      "plain": result.get("plain"),
+                      "gather": gather.prompt_for("learn-work", a.issue_dir) if a.issue_dir and not result["empty"] else None}))
     return 0
 
 

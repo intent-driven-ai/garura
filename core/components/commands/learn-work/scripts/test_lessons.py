@@ -170,6 +170,13 @@ class TestPropose(unittest.TestCase):
         self.assertEqual(record["update"]["target_tier"], "short-term")
         self.assertEqual(record["update"]["sources"][0]["path"], "42/runs/fix-work-20261210-1200.md")
 
+    def test_S8_nothing_is_proposed_without_the_plain_yes_the_run_recorded(self):
+        path = os.path.join(self.root, "run.json")
+        for stops, held in (([], True), ([{"answer": "sounds good"}], True), ([{"answer": "yes, approved"}], False), ([{"skipped": True}], False)):
+            with open(path, "w") as fh:
+                json.dump({"stops": stops}, fh)
+            self.assertEqual(ls.held_back(path) is not None, held, stops)
+
     def test_a_second_run_proposes_nothing_again(self):
         ls.propose(INPUT, LESSONS, TOOL, self.out, run=self.run_tool)
         r = ls.propose(INPUT, LESSONS, TOOL, self.out, run=self.run_tool)

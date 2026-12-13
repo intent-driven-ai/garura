@@ -116,7 +116,7 @@ def empty_phoenix(path):
 class Project:
     """A throwaway project with a run that did every step of a manifest, one minute apart."""
 
-    def __init__(self, command, settings=None, status=None, files=None, text=None, absent=(), level=None):
+    def __init__(self, command, settings=None, status=None, files=None, text=None, absent=(), level=None, config="evidence: full\n"):
         self.command, self.status, self.files = command, status or {}, files or {}
         self.root = os.path.realpath(tempfile.mkdtemp())
         self.before = os.getcwd()
@@ -125,7 +125,7 @@ class Project:
         self.projects = os.path.join(self.root + "-sessions", "projects")
         self.session = os.path.join(self.projects, session_reads.folder_of(self.root), SESSION + ".jsonl")
         write(self.session, "")
-        write(".garura/core/config.yaml", "platform: local\n%shuman:\n" % ("depth: %s\n" % level if level else "") + "".join(
+        write(".garura/core/config.yaml", "platform: local\n%s%shuman:\n" % ("depth: %s\n" % level if level else "", config) + "".join(
             "  %s: %s\n" % kv for kv in (settings or {command: "on"}).items()))
         write(".gitignore", "".join(".garura/project/issues/*/%s/\n" % name for name in ("context", "status", "briefs")))
         write("product/fn-book.md", FEATURE)
@@ -329,16 +329,22 @@ class ManifestCase:
     not_here = ()   # steps this kind of run does not have, or that no file of its own shows
     absent = ()     # files of the project that this run is the first to write
 
-    def project(self, level="standard"):
-        p = Project(self.command, self.settings, dict(self.status), self.files, absent=self.absent, level=level)
+    def project(self, level="standard", config="evidence: full\n"):
+        p = Project(self.command, self.settings, dict(self.status), self.files, absent=self.absent, level=level, config=config)
         self.addCleanup(p.close)
         p.start()
         return p
 
     def fits(self, step, level):
-        """Does this level have the step? A setup task is built the same way at every level."""
-        wanted = next((c["depth"] for c in run_check.as_list(step.get("when")) if "depth" in c), None)
-        return wanted is None or level in run_check.as_list(wanted)
+        """Does a run at this depth, with nothing risky in it, have the step?"""
+        def holds(cond):
+            name = cond.get("setting", "human.")
+            if name.startswith("human.") or "task" in cond:
+                return None
+            now = "off" if name == "checks.fresh-review" and level == "light" else depths.settings.for_level(name, level)
+            return run_check.same(now if name != "evidence" else "full", cond["is"])
+        return all(holds(c) is not False for c in run_check.as_list(step.get("when"))) and \
+            not any(holds(c) for c in run_check.as_list(step.get("unless")))
 
     def ids(self, level="standard"):
         with open(os.path.join(COMMANDS, self.command, "reference", "run.yaml"), encoding="utf-8") as fh:
@@ -394,9 +400,10 @@ class ManifestCase:
         self.assertIn("exactly as it is", skill)
 
     def test_the_depth_comes_from_the_script_and_changes_the_steps_it_says(self):
-        self.assertIn("run_check.py start --command %s --issue-dir <I> [--depth" % self.command, self.skill())
+        self.assertRegex(self.skill(), r"run_check\.py start --command %s [^`]*\[--depth" % self.command)
+        self.assertNotIn("depth.py", self.skill())  # start, and the check that learns more, ask it
         changed = self.ids("light") != self.ids("standard") or self.ids("deep") != self.ids("standard")
-        self.assertIn("depth", self.ice(self.depth_scenario)) if self.depth_scenario else self.assertFalse(changed)
+        self.assertIn("one script decides the settings", self.ice(self.depth_scenario)) if self.depth_scenario else self.assertFalse(changed)
 
     def block(self):
         with open(os.path.join(COMMANDS, self.command, "reference", "run.yaml"), encoding="utf-8") as fh:
@@ -418,7 +425,8 @@ class ManifestCase:
             with open(os.path.join(COMPONENTS, "context", e["page"]), encoding="utf-8") as fh:
                 self.assertTrue(gather.fingerprint(fh.read()) == e["fingerprint"])
             self.assertTrue(os.path.isfile(gather.copy_of(p.work, e["page"])))
-        self.assertIn("gather.py brief --command %s --issue-dir <I>" % self.command, self.skill())
+        self.assertNotIn("gather.py", skill)  # start, or the script that writes what the work is, prints the sentence
+        self.assertRegex(skill, r"Start the `context-gatherer` agent with the `gather` line|start the `context-gatherer` agent with that line")
         self.assertIn("read no other context", self.skill())
 
     def test_a_must_page_no_tier_holds_stops_the_command_and_is_named(self):
@@ -442,7 +450,12 @@ class ManifestCase:
         for part in ("run_check.py start --command %s", "run_check.py stop --command %s", "run_check.py check --command %s"):
             self.assertIn(part % self.command, skill)
         self.assertIn("**incomplete**", skill)
-        self.assertIn("Never write `done` by hand", skill)
+        self.assertIn("`_shared/keeping-records.md`", skill)
+        with open(os.path.join(HERE, "keeping-records.md"), encoding="utf-8") as fh:
+            self.assertIn("Never write `done` by hand", fh.read())
+        for value in ("`off`", "`summary`", "`full`"):
+            self.assertIn(value, skill)
+        self.assertIn("run_check.py check --command %s --issue-dir <I> --summary" % self.command, skill)
         with open(os.path.join(COMMANDS, self.command, "reference", "run.yaml"), encoding="utf-8") as fh:
             steps = list(run_check.all_steps(run_check.yaml.safe_load(fh)))
         if any(s.get("agent") and s["agent"] != gather.GATHERER for s in steps):  # gather.py writes the gatherer's brief

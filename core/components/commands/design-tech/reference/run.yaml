@@ -11,7 +11,7 @@ context:
     - {page: standards/rules/quality-floor.md, for: [author-quality-floor], why: "the bar's shape, its defaults and the five weakening moves"}
     - {page: standards/templates/adr.md, for: [author-decision], why: the one shape of a decision record}
     - {page: standards/rules/user-questions.md, for: [design-tech], why: "how a question is kept, and what counts as a yes"}
-    - {page: knowledge/review/doubt-review.md, for: [fresh-eyes-reviewer], why: how to look for what is wrong in work someone else wrote, when: {depth: [standard, deep]}}
+    - {page: knowledge/review/doubt-review.md, for: [fresh-eyes-reviewer], why: how to look for what is wrong in work someone else wrote, when: {setting: checks.fresh-review, is: [risky, once, twice]}}
   may:
     - shelf: knowledge/technology/
       at_most: 2
@@ -40,18 +40,19 @@ steps:
     outputs: [{path: CONSTRAINTS.md, predates: true}]
   - id: decisions
     says: each choice that is hard to undo has its ADR
+    when: {setting: evidence, is: full}
     outputs: ["<W>/adrs.json"]
     order: free
   - id: review
     says: fresh eyes compare the design with the product model
-    when: {depth: [standard, deep]}
+    when: {setting: checks.fresh-review, is: [risky, once, twice]}
     agent: fresh-eyes-reviewer
     job: review
     text: reference/review-questions.md
     outputs: ["<W>/review.md"]
   - id: second-review
-    says: at the deep level, new fresh eyes read the work again after the fixes
-    when: {depth: deep}
+    says: new fresh eyes read the work again after the fixes
+    when: {setting: checks.fresh-review, is: twice}
     after: review
     agent: fresh-eyes-reviewer
     job: review

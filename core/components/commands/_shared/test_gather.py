@@ -24,13 +24,14 @@ from test_manifest_support import COMPONENTS, Project, call, empty_phoenix, lay_
 TESTS, NAMES = "standards/rules/test-first.md", "standards/rules/git.md"
 WATCH = "knowledge/review/observability.md"
 MANIFEST = """command: demo
+before: [design/DESIGN.md, "<W>/report.md"]
 jobs: {gather: context-gatherer, build: code-builder}
 context:
   work: [design/DESIGN.md, "<W>/report.md"]
   must:
     - {page: %s, for: [code-builder, author-code], why: how a test is written first}
     - {page: %s, for: [cut-branch], why: how a branch is named}
-    - {page: standards/rules/increments.md, for: [code-builder], why: small pieces, when: {depth: deep}}
+    - {page: standards/rules/increments.md, for: [code-builder], why: small pieces, when: {setting: checks.quality-bar, is: every-task}}
     - {page: standards/rules/commits.md, for: [commit-files], why: the form of a message, unless: {file: design/DESIGN.md}}
   may:
     - {page: %s, for: [code-builder], when: the work adds an endpoint}
@@ -195,6 +196,19 @@ class Pages(unittest.TestCase):
         self.p.say("go on")
         _, out = self.whole()
         self.assertEqual(out["pages"]["by"], {NAMES: ["the command itself"]})
+
+    def test_the_gathered_pages_read_in_a_loop_over_a_variable_are_read_and_no_leak(self):
+        with open(self.copy(TESTS), encoding="utf-8") as fh:
+            words = fh.read()
+        self.p.gather()
+        path, at = self.p.brief("code-builder", "build")
+        self.p.agent("code-builder", "Read %s and do what it says." % path,
+                     [("Bash", {"command": "for p in test-first increments; do cat %s/pages/standards/rules/$p.md; done" % self.p.work})],
+                     at, results=[(0, words)])
+        self.p.put(self.p.work + "/green.json", {"ok": True})
+        code, out = self.p.check()
+        self.assertEqual((code, out["leaks"]["found"]), (0, []), out)
+        self.assertEqual(out["pages"]["by"], {TESTS: ["code-builder"]})
 
     def test_a_run_with_no_issue_says_once_where_its_decisions_are_kept(self):
         run = self.p.run

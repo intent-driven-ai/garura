@@ -6,7 +6,7 @@ Usage:
     python3 lessons.py check   --input lessons-input.json --lessons lessons.json
     python3 lessons.py gate    --stop on|off [--reply "<the person's words>"]
     python3 lessons.py propose --input lessons-input.json --lessons lessons.json
-                               --tool .garura/core/tools/context/context.py --out proposed.json
+                               --run <W>/run.json --out proposed.json
     python3 lessons.py status  --issue-dir <I> --step <step>
     python3 lessons.py record  --issue-dir <I> --time 20261212-1030 --input ... --lessons ...
                                [--proposed proposed.json] [--changelog changelog.json]
@@ -25,7 +25,8 @@ check    every lesson cites evidence the collector found; a context or ADR lesso
          context (~/.phoenix) as a place to write (S2, S4).
 gate     the stop: with --stop on, only a plain yes passes; "sounds good" or "whatever you think"
          does not (S8). With --stop off, it passes and records the stop as skipped.
-propose  each context lesson becomes one context update through the context tool's `propose`: tier
+propose  with --run, the run's file: nothing is proposed unless the answer run_check.py recorded there at
+         the stop is a plain yes, or the stop is off (S8). Each context lesson becomes one context update through the context tool's `propose`: tier
          short-term, path <issue>/context/lessons/<slug>.md, draft source "model", and as sources
          the run-record lines it rests on, each read through the tool for its fingerprint. The
          update waits for a person; this script never decides or applies one, and never writes a
@@ -44,6 +45,10 @@ import re
 import subprocess
 import sys
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import tracker  # noqa: E402
+
 DESTINATIONS = ("context", "adr", "changelog")
 SECTIONS = ("Added", "Changed", "Deprecated", "Removed", "Fixed", "Security")
 RULE = re.compile(r"^\s*When\b.+?,.+\bbecause\b.+\S", re.I | re.S)
@@ -53,7 +58,7 @@ ENTRY_HEADINGS = ("Topic", "Conditions", "Recommendation", "Rationale", "Evolve 
 FORBIDDEN_PLACES = re.compile(r"components/context|\.phoenix|phoenix-memory|~/\.garura")
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 PROJECT_CONTEXT = ".garura/core/context"
-YES = {"yes", "y", "approved", "approve", "go", "yes go", "go ahead", "yes go ahead", "do it",
+YES = {"yes", "y", "approved", "yes approved", "approve", "go", "yes go", "go ahead", "yes go ahead", "do it",
        "yes do it", "propose them", "yes propose them", "ok propose them", "record them", "yes record them"}
 
 
@@ -159,6 +164,20 @@ def gate(stop, reply):
         return {"ok": True, "stop": "asked", "reply": reply}
     return {"ok": False, "stop": "asked", "reply": reply,
             "plain": "the reply is not a plain yes; ask again with what each choice changes, and write nothing"}
+
+
+def held_back(run_file):
+    """What stops the writing: no plain yes at a stop that is on. None when it may go on."""
+    data = read_json(run_file, {}) or {}
+    stops = data.get("stops") or []
+    if stops and stops[-1].get("skipped"):
+        return None
+    if not stops:
+        config = tracker.read_config()
+        return None if tracker.human_stop(config, "learn-work") == "off" else {
+            "ok": False, "plain": "no answer of the person is recorded at the stop, so nothing was proposed"}
+    answer = gate("on", stops[-1].get("answer"))
+    return None if answer["ok"] else answer
 
 
 # --- propose (S3, S4) -------------------------------------------------------------------------
@@ -300,6 +319,7 @@ def main(argv, run=default_run):
     pr.add_argument("--lessons", required=True)
     pr.add_argument("--tool", default=".garura/core/tools/context/context.py")
     pr.add_argument("--out", required=True)
+    pr.add_argument("--run")
     s = sub.add_parser("status")
     s.add_argument("--issue-dir", required=True)
     s.add_argument("--step", required=True)
@@ -327,7 +347,8 @@ def main(argv, run=default_run):
         if inp is None or data is None:
             print(json.dumps({"ok": False, "error": "the input or the lessons cannot be read"}))
             return 2
-        result = propose(inp, data, a.tool, a.out, run)
+        held = held_back(a.run) if a.run else None
+        result = held or propose(inp, data, a.tool, a.out, run)
     elif a.cmd == "status":
         result = status(a.issue_dir, a.step)
     else:

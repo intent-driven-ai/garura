@@ -12,13 +12,14 @@ Each command lives in `core/components/commands/<name>/`:
 - `scripts/` — its mechanical work, each script with a `test_*.py`.
 
 Every command finds its issue the same way (the `#n` typed, else the number in the branch name,
-else the folder `_unfiled`), writes its status to `.garura/project/issues/<n>/status/<command>.json`
-so a new run resumes where the last one stopped, and writes one run record to
+else the folder `_unfiled`) and keeps what the person approved in `.garura/project/issues/<n>/runs/approvals.md`.
+What else a run writes down is the setting `evidence`: nothing (`off`), one record of at most 150 words
+(`summary`), or a status after each step and a full record (`full`), in
 `.garura/project/issues/<n>/runs/<command>-<time>.md`. Each stop for a person has a key under
 `human:` in `.garura/core/config.yaml`; the default is given below. At a stop the person approves one
 page of at most 600 words. Each command also works at a depth, `light`, `standard` (the default) or
-`deep`, set by `depth:` in the config or `--depth` after the command; what each level changes is in
-the [usage guide](../usage/README.md#how-deep-to-work), and below is what `standard` does.
+`deep`, set by `depth:` in the config or `--depth` after the command, with a setting for each check beside it;
+what each one changes is in the [usage guide](../usage/README.md#how-deep-to-work), and below is what `standard` does.
 
 A command reads practice only as the pages gathered for its run: `start` copies the ones it must have, and
 the `context-gatherer` agent adds the ones the work needs ([context](context.md#how-a-run-gets-its-pages)).
@@ -30,10 +31,13 @@ These files are shared by the commands, in `commands/_shared/`, each with its te
   tracker, as files in the project;
 - `tasks.py`: the one reader of `tasks/plan.md` and `tasks/todo.md`; `actions.py`: the one reader of the
   Actions tables, where each refusal has its message; `constraints.py`: the one reader of the quality bar;
-- `depth.py`: how deep a command works, and what is raised because it is risky;
+- `settings.py`: the settings, their values and what the depth gives each; `depth.py`: what each one comes to in
+  a run and for each part, and what is raised because it is risky;
+- `approvals.py`: what the person approved, who and when;
 - `stop_page.py`: the one page of a stop; `word_limits.py`: how long each thing a person reads may be;
 - `agent_brief.py` with `agent_limits.yaml`, `run_check.py` and `session_reads.py`: what each agent is
-  given, and the proof that a run did every step;
+  given and how hard a reviewer thinks, the one call a run starts with, and the proof that it did every step;
+- `keeping-records.md`: how a run keeps its record at `evidence: full`;
 - `gather.py`: the practice pages of a run, from the list in the command's `run.yaml`;
 - `floor_guard.py`: the five weakening moves.
 
@@ -127,7 +131,7 @@ guard, a tidy, and one commit per task.
 - **Skills:** `author-failing-tests`, `author-code` (build and tidy modes), `commit-files`.
 - **Agents:** `test-engineer` on `models.test-writer`; `code-builder` on `models.builder`, which
   never receives a test file, its path or its code. At `light`, none: the command writes both itself.
-- **Scripts:** `next_task.py`, `run_checks.py` (red, then green, in plain words for the builder),
+- **Scripts:** `task_step.py` (ends a task with the guard and its commit, and begins the next), `next_task.py`, `run_checks.py` (red, then green, in plain words for the builder),
   `outside_checks.py` (the rest of the quality bar, at each checkpoint), `stage_task.py`, and the shared `floor_guard.py`.
 - **Stop:** `human.build-work`, off by default (it applies to the one approval of auto mode). It
   always stops and asks when a task is ambiguous, risky, cannot be undone with `git revert`, or

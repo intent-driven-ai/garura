@@ -15,7 +15,7 @@ context:
     - {page: knowledge/review/performance.md, for: [code-reviewer], why: the performance checklist}
     - {page: knowledge/review/tests.md, for: [code-reviewer, coverage-reviewer], why: how tests are reviewed}
     - {page: standards/rules/test-first.md, for: [coverage-reviewer], why: what makes a test worth having}
-    - {page: standards/rules/concurrent-fanout.md, for: [review-work], why: how agents that only read are started at once, when: {depth: [standard, deep]}}
+    - {page: standards/rules/concurrent-fanout.md, for: [review-work], why: how agents that only read are started at once, when: {setting: checks.code-reviewers, is: ["3", "4"]}}
   may:
     - page: knowledge/review/observability.md
       for: [code-reviewer]
@@ -48,9 +48,14 @@ steps:
     unless: *accepting
     outputs: ["<W>/inputs/inputs.json", "<W>/inputs/change.diff"]
   - id: scripts
-    says: the mechanical scan and the floor guard read the change, and the reviewers get the scan's matches
+    says: the mechanical scan reads the change, and the reviewers get its matches
     unless: *accepting
-    outputs: ["<W>/scan/findings.json", "<W>/inputs/scan.json", "<W>/floor.json"]
+    outputs: ["<W>/scan/findings.json", "<W>/inputs/scan.json"]
+  - id: guard
+    says: the floor guard reads the whole change
+    unless: [*accepting, {setting: checks.quality-guard, is: "off"}]
+    after: inputs
+    outputs: ["<W>/floor.json"]
   - id: pages
     says: the gatherer chose the practice pages this work needs
     unless: *accepting
@@ -67,15 +72,15 @@ steps:
   - id: more-reviewers
     says: the security auditor and the coverage reviewer read the change, each on its own
     unless: *accepting
-    when: {depth: [standard, deep]}
+    when: {setting: checks.code-reviewers, is: ["3", "4"]}
     after: scripts
     agent: [security-auditor, coverage-reviewer]
     job: review
     outputs: ["<W>/security.json", "<W>/coverage.json"]
   - id: second-reviewer
-    says: at the deep level a second code reviewer, on another model, reads the change
+    says: a second code reviewer, on another model, reads the change
     unless: *accepting
-    when: {depth: deep}
+    when: {setting: checks.code-reviewers, is: "4"}
     after: scripts
     agent: code-reviewer
     job: review

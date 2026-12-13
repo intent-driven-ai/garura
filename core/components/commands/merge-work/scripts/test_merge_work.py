@@ -313,6 +313,12 @@ class AcceptedTest(Repo):
         self.assertEqual(len(result["owed"]), 2)
         self.assertIn("F1, `a.py:3`: the total is wrong. Accepted by the owner", result["owed"][0])
 
+    def test_S14_a_quality_guard_that_was_off_is_owed_and_blocks_nothing(self):
+        self.host.approve()
+        settings = {"checks": {"quality-guard": "off"}}
+        r = ready_check.check(self.host, BRANCH, self.repo, settings=settings)
+        self.assertIn(rr.GUARD_OFF, r["owed"])
+
     def test_S14_a_failing_check_or_a_conflict_is_never_accepted_away(self):
         self.accept("F1", "F2")
         self.host.checks = "fail"
@@ -380,6 +386,29 @@ class MergeTest(Repo):
         self.assertEqual((out["issue"], out["closed_by"]), (12, "merge-work"))
         self.assertEqual(out["rollback"], "git revert %s" % out["merge_id"])
         self.assert_never_forced()
+
+    def test_S8_the_yes_is_written_on_the_base_at_every_evidence_and_pushed_alone_at_off(self):
+        issue = ".garura/project/issues/12"
+        for evidence in ("off", "summary"):
+            with self.subTest(evidence=evidence):
+                self.tearDown()
+                self.setUp()
+                self.host.approve()
+                write(self.repo, ".git/info/exclude", issue + "/context/\n")
+                write(self.repo, issue + "/context/merge-work/run.json", json.dumps({"evidence": evidence, "stops": [
+                    {"answer": "yes, merge it", "on": "2026-12-13T10:00:00Z", "by": "the owner"}]}))
+                code, r = quiet(merge_run.main, ["merge", "--pr", BRANCH, "--issue", "12", "--issue-dir", issue, "--repo", self.repo,
+                                                 "--config", os.path.join(self.repo, ".garura/core/config.yaml")], client=self.host)
+                self.assertEqual((code, r["problems"]), (0, []), r)
+                with open(os.path.join(self.repo, issue, "runs", "approvals.md")) as fh:
+                    self.assertIn('/merge-work, the owner: "yes, merge it"', fh.read())
+                if evidence == "summary":  # the run record is committed next, and takes the approval with it
+                    write(self.repo, issue + "/runs/merge-work-1.md", "# Run\n")
+                    quiet(merge_run.main, ["record", "--issue-dir", issue, "--record", issue + "/runs/merge-work-1.md", "--issue", "12",
+                                           "--repo", self.repo])
+                self.assertEqual(sh(self.repo, "git", "status", "--porcelain"), "")
+                self.assertIn("approvals.md", sh(self.repo, "git", "show", "--name-only", "--format=", "origin/main"))
+                self.assert_never_forced()
 
     def test_S6_an_issue_the_host_closed_is_left_alone(self):
         self.host.closes_issue = True

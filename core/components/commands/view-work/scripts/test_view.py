@@ -173,6 +173,7 @@ class TestNextTable(unittest.TestCase):
             (self.facts(pr=pr("open", "changes_requested")), "fix-work"),
             (self.facts(pr=pr("open", "fixed")), "review-work"),
             (self.facts(pr=pr("open", "approved")), "merge-work"),
+            (self.facts(pr=pr("merged"), validate="skipped"), "learn-work"),
             (self.facts(pr=pr("open", "accepted")), "merge-work"),
             (self.facts(pr=pr("merged")), "validate-work"),
             (self.facts(pr=pr("merged"), validate="fail"), "fix-work"),
@@ -297,6 +298,18 @@ class TestCurrent(Base):
         self.assertIn("How many clinics at launch?", out)
         self.assertNotIn("Are refunds in?", out)
         self.assertIn("Pull request: #9, open, no review yet.", out)
+
+    def test_S5_a_run_that_kept_no_record_says_so_and_the_approvals_are_shown(self):
+        """S5, S8: evidence off leaves a status and the approvals; a guard that is off is owed."""
+        self.branch_with_plan(42, runs=[("approvals.md", '# Approvals: #42\n\n- 2026-12-13T10:00:00Z, /shape-work, the owner: "yes, go"\n')])
+        self.write(".garura/core/config.yaml", "platform: github\nchecks:\n  quality-guard: off\n")
+        self.write(".garura/project/issues/42/status/shape-work.json",
+                   '{"step": "started", "evidence": "off", "updated": "2026-12-13T09:58:01"}')
+        _, out = self.run_view(Fake({42: ("Book a visit", "open")}), "current")
+        self.assertIn("shape-work  not kept, started 2026-12-13 09:58: evidence is off, so it has no run record", out)
+        self.assertNotIn("none yet.\n\nOpen", out)
+        self.assertIn('Approved:\n  - the owner approved at /shape-work on 2026-12-13: "yes, go"', out)
+        self.assertIn("Not checked, and owed:\n  - The quality guard was off", out)
 
     def test_a_typed_issue_on_another_branch_is_read_from_that_branch(self):
         self.branch_with_plan(42)

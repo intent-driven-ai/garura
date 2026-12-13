@@ -35,7 +35,7 @@ Read this run's copies, and no context anywhere else. When one is not there, sto
 - `<pages>/knowledge/review/observability.md`, only when something of the product runs where people
   depend on it (step 7).
 
-When a decision rests on a line of one of them, add it to `<W>/rests-on/author-tech-design.json`, a JSON list of
+When the run's `evidence` is `full` and a decision rests on a line of one of them, add it to `<W>/rests-on/author-tech-design.json`, a JSON list of
 `{"question": "<what was decided>", "answer": "<the decision>", "page": "<the page's path below pages/>", "lines": "12-14"}`.
 The run check records them.
 

@@ -2,10 +2,12 @@
 """Check the product model that specify-product writes (the IDSD v4 shape).
 
 Usage:
-    python3 check_product_model.py [product-folder]      (default: product)
+    python3 check_product_model.py [product-folder] [--issue-dir <I>]      (default: product)
 
 It prints one JSON object and exits 0 when the model has no error, 1 when it has one:
     {"ok": true, "errors": [], "warnings": []}
+With --issue-dir, a clean model is also read for what is risky in it (depth.py), and `settings` says
+what that comes to: {"plain": "Depth: ...", "rounds": 1}.
 
 Each finding starts with the id of the check that raised it, in square brackets, so a person
 and a test can tell the checks apart. Errors stop the run; warnings are shown to the author.
@@ -53,6 +55,7 @@ The checks:
 
 Python 3 and PyYAML (the same as the rest of Garura's scripts).
 """
+import argparse
 import json
 import os
 import re
@@ -69,6 +72,7 @@ except ImportError:  # pragma: no cover - reported to the person, not a crash
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import actions as actions_table  # noqa: E402
+import depth as depths  # noqa: E402
 import word_limits  # noqa: E402
 
 STAGES = ("proposed", "confirmed", "superseded", "dropped")
@@ -454,10 +458,17 @@ def check(base):
 
 
 def main(argv):
-    if len(argv) > 2 or (len(argv) == 2 and argv[1] in ("-h", "--help")):
-        sys.stdout.write(__doc__)
-        return 0 if len(argv) == 2 else 2
-    result = check(argv[1] if len(argv) == 2 else "product")
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("product", nargs="?", default="product")
+    p.add_argument("--issue-dir")
+    a = p.parse_args(argv[1:])
+    result = check(a.product)
+    if a.issue_dir and result["ok"]:
+        try:
+            decided = depths.write("specify-product", a.issue_dir.rstrip("/"))
+            result["settings"] = {"plain": decided["plain"], "rounds": decided["does"]["rounds"]}
+        except depths.BadDepth as exc:
+            result = {"ok": False, "errors": ["[settings] %s" % exc], "warnings": result["warnings"]}
     print(json.dumps(result, indent=2))
     return 0 if result["ok"] else 1
 

@@ -84,7 +84,7 @@ product must do and for whom, never how to build it.
 | **Floor guard** | A script that stops a change that weakens the quality bar by any of five moves: skipping or deleting a test, adding a suppression comment, leaving a stub, lowering a threshold, or adding an exception. |
 | **Hidden eval** | A check of each planned feature, one file per feature with a scenario for each criterion and "Must never" line, written by `shape-work` into `.garura/project/issues/<n>/eval/`. No builder, test writer or reviewer ever reads it. `validate-work` runs it by script with no agent and no score. |
 | **Step library** | The fixed sentences an eval step may use for one kind of product, so a script can run each step exactly. A step outside it fails. |
-| **Fresh-eyes review** | One review round by an agent that sees only the work, what it must meet and fixed questions, never the author's reasoning. |
+| **Fresh-eyes review** | A review by an agent that sees only the work, what it must meet and fixed questions, never the author's reasoning. `checks.fresh-review` says how many rounds, or that it reads only what is risky. |
 | **Verdict** | The result `review-work` or `validate-work` posts once on the pull request or issue, decided by a written rule, not a judgment of mood. |
 | **UAT sign-off** | The product owner's acceptance, recorded on the issue by `learn-work` only on an explicit yes, with who, when, what they checked and the QA verdict it rests on. |
 | **Lesson** | A rule drawn from merged work by `learn-work`: "When X, do Y, because Z", citing the evidence it rests on. |
@@ -93,7 +93,11 @@ product must do and for whom, never how to build it.
 
 | Word | What it means |
 |------|---------------|
-| **Human stop** | A point where a command waits for the person. Each has an `on`/`off` key under `human:` in `.garura/core/config.yaml`; with it off, the command records that the stop was skipped and goes on. |
+| **Human stop** | A point where a command waits for the person. Each has an `on`/`off` key under `human:` in `.garura/core/config.yaml`; with it off, the command says that the stop was skipped and goes on. |
+| **Depth** | `light`, `standard` or `deep`: the preset that gives every setting left on `auto` its value. |
+| **Setting** | One choice in the config about how much a run does: `evidence`, a `checks.*` line or `screen-flows`. What a person set wins over the depth. |
+| **Risky part** | A feature or a task that touches sign-in, permissions, secrets, money, deletion, or health or identity records. At light it gets the standard values, alone. |
+| **Quality guard** | The setting `checks.quality-guard`: whether the floor guard runs. With it off, what nobody looked at stays owed. |
 | **Explicit yes** | A reply that says yes. "Sounds good", "whatever you think" and silence are not one. |
 | **Ask once** | A command gathers every question it cannot answer and asks them together, each with a proposed answer and what it rests on. `specify-product`'s interview mode, for thin input, is the one exception. |
 | **Models** | Which model does which job, under `models:` in the config: writer, test writer, builder and reviewer. The test writer and the builder never run on the same model. |
@@ -102,7 +106,9 @@ product must do and for whom, never how to build it.
 
 | Word | What it means |
 |------|---------------|
-| **Status** | Where a run of a command stands, in `.garura/project/issues/<n>/status/<command>.json`. Local and never committed; a new run resumes from it. |
-| **Run record** | One file per run, `.garura/project/issues/<n>/runs/<command>-<time>.md`, committed: what the run read, what it did, what it decided and what it left open. |
-| **Decision trace** | What a decision rested on: a source line, an assumption tag, or a line of a practice page, which the run check records with the tool's `cite`. |
+| **Evidence** | The setting that says what a run writes down about itself: `off`, `summary` or `full`. |
+| **Status** | Where a run of a command stands, in `.garura/project/issues/<n>/status/<command>.json`. Local and never committed. |
+| **Run record** | One file per run, `.garura/project/issues/<n>/runs/<command>-<time>.md`, committed. At `full`: what the run read, what it did, what it decided and what it left open. At `summary`: at most 150 words. At `off` there is none. |
+| **Approval** | What a person said yes to at a stop, with who, when and their words, in `.garura/project/issues/<n>/runs/approvals.md`. Kept at every value of `evidence`. |
+| **Decision trace** | What a decision rested on: a source line, an assumption tag, or a line of a practice page, which the run check records with the tool's `cite` at `evidence: full`. |
 | **`_unfiled`** | The issue folder a run uses before `shape-work` has filed the issue. |

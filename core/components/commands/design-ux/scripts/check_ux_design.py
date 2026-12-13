@@ -29,9 +29,8 @@ What `check` tests:
     system" or says it does not apply (S7). "As the design system" holds only when
     DESIGN-SYSTEM.md has a Shared states section with that state, its message in quotes;
   - the run record, when given, has Read, Did, Decided and Left open, and the stop setting (S8);
-  - with --depth-file, only the features depth.py puts at standard or deep need a flow: at the light
-    depth the screen notes of the others are in their feature pages, which must say what the person
-    sees and enters (S12);
+  - with --depth-file, only the features whose screen-flows is on need a flow: the screen notes
+    of the others are in their feature pages, which must say what the person sees and enters (S12);
   - DESIGN-SYSTEM.md has Follows, Layout grid, Type scale, Colour roles, Spacing and
     Components used, none of them blank (S9).
 
@@ -409,13 +408,13 @@ def check_refusals(product, live, errors_by_feature, flow_texts, errors, warning
                                       "state of a flow that names the feature (S2)" % (fid, msg))
 
 
-def check_screen_notes(product, light, errors):
-    """A feature at the light depth has no flow, so its own page says what the person sees (S12)."""
-    for fid, f in sorted(light.items()):
+def check_screen_notes(product, no_flow, errors):
+    """A feature whose screen-flows is off has no flow, so its own page says what the person sees (S12)."""
+    for fid, f in sorted(no_flow.items()):
         page = os.path.join(product, f.get("page") or "")
         notes = depths.bullet(read(page), "what the person sees and enters") if os.path.isfile(page) else ""
         if not re.sub(r"(?i)^what the person sees and enters\W*", "", notes).strip():
-            errors.append("feature %s: the depth is light, and its page does not say what the person sees and "
+            errors.append("feature %s: screen-flows is off for it, and its page does not say what the person sees and "
                           "enters (S12)" % fid)
 
 
@@ -441,10 +440,10 @@ def check(product, ux, hash_file=None, run_record=None, decided=None):
         errors.append("%s has no _index.yaml" % product)
         return finish(result)
     live = {f.get("id"): f for f in features if f.get("id") and f.get("stage") not in NOT_LIVE}
-    need = {i: f for i, f in live.items() if depths.of(decided, i) != "light"}
+    need = {i: f for i, f in live.items() if depths.value(decided, "screen-flows", i) == "on"}
     check_screen_notes(product, {i: f for i, f in live.items() if i not in need}, errors)
-    if live and not need:  # the light depth: no UX folder is written, and one that is there stays as it was
-        result.update(light=True, live_features=len(live))
+    if live and not need:  # screen-flows is off: no UX folder is written, and one that is there stays as it was
+        result.update(no_flows=True, live_features=len(live))
         return finish(result)
     if not os.path.isdir(ux):
         errors.append("%s does not exist" % ux)

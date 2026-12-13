@@ -599,11 +599,15 @@ def count_words(n, one, many):
     return "%d %s" % (n, one if n == 1 else many)
 
 
-def who_reviewed(level, model, second):
+def who_reviewed(level, model, second, guard=True, apart=None):
     """The last line of the comment: who read the change, and what nobody looked at."""
     if level == "light":
-        return ("by one code reviewer on %s, who did not write the change, with the floor guard (the light "
-                "depth). No one audited its security apart or compared each promised behaviour with a test" % model)
+        text = "by one code reviewer on %s, who did not write the change%s (the light depth). " % (
+            model, ", with the floor guard" if guard else "")
+        if apart:
+            return text + ("A security auditor and a coverage reviewer read only what is risky in it: %s" % " and ".join(
+                "task %s" % t for t in apart))
+        return text + "No one audited its security apart or compared each promised behaviour with a test"
     text = "by a code reviewer, a security auditor and a coverage reviewer on %s, none of which wrote the change" % model
     if second:
         text += ". A second code reviewer, on %s, %s" % (
@@ -628,7 +632,7 @@ def since_last(review, fixed, still, findings):
 
 
 def comment(head, verdict, findings, model, level="standard", second=None, review=None, fixed=(), accepted=(),
-            hints=(), dismissed=0, issue=None, data=None, not_reviewed=None):
+            hints=(), dismissed=0, issue=None, data=None, not_reviewed=None, guard=True, apart=None):
     must = [f for f in findings if ORDER[f["severity"]] <= 1 and not is_floor(f) and not f.get("bare")]
     floor = [f for f in findings if is_floor(f)]
     bare = [f for f in findings if f.get("bare")]
@@ -639,8 +643,8 @@ def comment(head, verdict, findings, model, level="standard", second=None, revie
         if accepted:
             good = "No reviewer found anything else that must be fixed first, and a person accepted what is owed below"
         else:
-            good = ("No reviewer found a problem that must be fixed first, the quality bar holds%s" % (
-                "" if level == "light" else ", and every behaviour the change promises has a test"))
+            good = "No reviewer found a problem that must be fixed first%s%s" % (
+                ", the quality bar holds" if guard else "", "" if level == "light" else ", and every behaviour the change promises has a test")
         out += ["## Review: approved", "", "This change can merge. %s." % good]
     else:
         parts = []
@@ -673,6 +677,8 @@ def comment(head, verdict, findings, model, level="standard", second=None, revie
         out += ["", "### Accepted by a person, and still owed", ""]
         out += ["- %s (%s): %s. Accepted because %s." % (f["id"], place(f), f["what"].rstrip("."), f["accepted"].rstrip("."))
                 for f in accepted]
+    if not guard:
+        out += ["", "### Not checked, and owed", "", "- %s" % rr.GUARD_OFF]
     for title, group in (("Worth doing (Optional)", optional), ("Small points (Nit)", nits)):
         if group:
             out += ["", "### %s" % title, ""] + [item_line(f) for f in group]
@@ -690,7 +696,7 @@ def comment(head, verdict, findings, model, level="standard", second=None, revie
             out.append("- The reviewers looked at %s and dismissed %s." % (
                 count_words(dismissed, "other rule's matches", "other rules' matches"), "it" if dismissed == 1 else "them"))
     out += ["", "---", "Reviewed at commit `%s` %s. This review never merges the change; a person merges "
-            "it.%s" % (head[:12], who_reviewed(level, model, second), " %s." % not_reviewed if not_reviewed else ""), ""]
+            "it.%s" % (head[:12], who_reviewed(level, model, second, guard, apart), " %s." % not_reviewed if not_reviewed else ""), ""]
     if data:
         out += [rr.pack("findings", data), ""]
     return "\n".join(out)
@@ -739,13 +745,15 @@ def run_merge(ns):
     if ns.reviewer_model and ns.reviewer_model == ns.builder_model:
         raise Missing("the reviewers ran on %s, the builder's own model" % ns.reviewer_model)
     try:
-        level = depths.of(depths.load(ns.depth_file))
+        decided = depths.load(ns.depth_file) or {"depth": "standard", "parts": {}}
+        level, count = depths.reviewed_at(decided), depths.now(decided, "checks.code-reviewers")
+        guard, apart = depths.now(decided, "checks.quality-guard") == "on", depths.risky_parts(decided)
     except depths.BadDepth as exc:
         raise Missing(str(exc))
     code = load(ns.code, "code reviewer")
     found, reports = from_reviewer(code, "code-reviewer"), [code]
     first, second = list(found), None
-    if level == "deep":
+    if count == "4":
         if not ns.second_model or ns.second_model in (ns.reviewer_model, ns.builder_model):
             raise Missing("the second code reviewer needs a model of its own, and it ran on %s"
                           % (ns.second_model or "no model that was named"))
@@ -758,7 +766,10 @@ def run_merge(ns):
     claimed = [c.strip() for c in (ns.criteria or "").split(",") if c.strip()]
     to_check = inputs.get("criteria", claimed) if review["round"] == "again" else claimed
     uncovered, covered = [], set()
-    if level != "light":
+    if apart:  # two reviewers read the risky tasks alone, so only their criteria were compared with a test
+        only = load(os.path.join(os.path.dirname(ns.inputs), "risky", "inputs.json") if ns.inputs else "", "list of what is risky")
+        to_check = only["criteria"]
+    if count != "1":
         security, cov = load(ns.security, "security auditor"), load(ns.coverage, "coverage reviewer")
         reports += [security, cov]
         found += from_security(security) + from_reviewer(cov, "coverage-reviewer")
@@ -768,7 +779,7 @@ def run_merge(ns):
     if second:
         mine = [decide(group)[0] for group in (first, second.pop("more"))]
         second.update(verdict=mine[1], agrees=mine[0] == mine[1])
-    found += from_floor(load(ns.floor, "floor guard"), ns.floor_exit)
+    found += from_floor(load(ns.floor, "floor guard"), ns.floor_exit) if guard else []
     hints = scan_matches(load(ns.quality, "mechanical scan"))
     findings = merge(found)
     held = {f["criterion"] for f in findings if f.get("criterion") and ORDER[f["severity"]] <= 1}
@@ -785,15 +796,16 @@ def run_merge(ns):
         f.pop("spots", None)
     must = [f["id"] for f in findings if ORDER[f["severity"]] <= 1]
     result = {"ok": True, "verdict": verdict, "reasons": reasons, "head": ns.head, "depth": level, "second": second,
-              "reviewer_model": ns.reviewer_model, "counts": counts, "uncovered": uncovered, "must_fix": must,
+              "quality_guard": "on" if guard else "off", "reviewer_model": ns.reviewer_model, "counts": counts, "uncovered": uncovered, "must_fix": must,
               "round": review["round"], "fixed": [f["id"] for f in fixed], "accepted": [f["id"] for f in accepted],
               "worth_a_look": hints, "dismissed": dismissed, "findings": findings}
     with open(ns.out, "w", encoding="utf-8") as fh:
         json.dump(result, fh, indent=2)
     data = block(ns.head, level, findings, accepted, claimed, last_id)
+    data.update({} if guard else {"guard": "off"})
     with open(ns.comment_out, "w", encoding="utf-8") as fh:
         fh.write(comment(ns.head, verdict, findings, ns.reviewer_model or "the reviewer model", level, second, review,
-                         fixed, accepted, hints, dismissed, ns.issue, data, inputs.get("not_reviewed")))
+                         fixed, accepted, hints, dismissed, ns.issue, data, inputs.get("not_reviewed"), guard, apart))
     return {"ok": True, "verdict": verdict, "reasons": reasons, "counts": counts, "must_fix": must,
             "fixed": result["fixed"], "uncovered": uncovered, "review": ns.out, "comment": ns.comment_out}
 
@@ -806,9 +818,9 @@ def main(argv=None, run=tracker.default_run):
     m.add_argument("--builder", required=True)
     m.add_argument("--second", default="")
     g = sub.add_parser("merge")
-    for name in ("code", "floor", "quality", "out", "comment-out", "head"):
+    for name in ("code", "quality", "out", "comment-out", "head"):
         g.add_argument("--" + name, required=True)
-    for name in ("security", "coverage", "second", "second-model", "depth-file", "inputs", "issue"):
+    for name in ("floor", "security", "coverage", "second", "second-model", "depth-file", "inputs", "issue"):
         g.add_argument("--" + name, default="")
     g.add_argument("--floor-exit", type=int, default=0)
     g.add_argument("--criteria", default="")

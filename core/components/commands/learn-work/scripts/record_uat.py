@@ -13,11 +13,13 @@ Usage:
 2. What was checked comes from --checked, else from the words after the sign-off ("signed off:
    I booked a visit on the test site"). With neither, it is refused: a sign-off says what it rests on.
 3. The sign-off rests on validate-work's last verdict: the "Overall verdict" of the newest
-   runs/validate-work-*.md, else the `overall` of status/validate-work.json. With no verdict, or a
+   runs/validate-work-*.md, else the `overall` of status/validate-work.json, else the newest verdict
+   comment on the issue or its pull request (no run record is kept with `evidence` off). With no verdict, or a
    verdict that is not a pass, it is refused unless --despite names that verdict ("none" for no
    verdict); the comment then says plainly what it was signed off despite.
 4. Every review finding a person accepted instead of fixing (<I>/runs/accepted.md) is listed in the
-   comment as still owed, and in `owed`, so the person signs knowing it.
+   comment as still owed, and in `owed`, so the person signs knowing it. So is a quality guard that was
+   off when the change was reviewed: --input is the lessons-input.json that says so.
 5. One comment goes on the issue through the shared tracker client (comment-issue): who, when,
    what was checked, their words, and the verdict it rests on. The status file
    status/learn-work.json keeps a fingerprint of what was posted, so a rerun with the same words
@@ -46,6 +48,7 @@ HEDGE = re.compile(r"\b(sounds good|whatever|i guess|probably|up to you|if you t
                    r"maybe|lgtm|looks ok|looks fine|seems fine|seems ok|fine by me|go ahead)\b")
 NEGATION = re.compile(r"\b(not|never|dont|cant|cannot|wont|isnt|havent|no longer)\s+(\w+\s+)?"
                       r"(signed|sign|approve|approved|accept|accepted|pass|passed|yes)\b")
+QA_HEAD = re.compile(r"(?m)^##\s+QA verdict for #\d+:\s*(\w+)")
 VERDICT = re.compile(r"Overall verdict:\s*(\w+)")
 
 
@@ -91,7 +94,7 @@ def last_verdict(issue_dir):
     return {"overall": overall, "source": "the validate-work status file"} if overall else None
 
 
-def comment(issue, by, when, checked, words, verdict, despite, owed=()):
+def comment(issue, by, when, checked, words, verdict, despite, owed=(), unguarded=False):
     rests = ("QA verdict **%s**, from %s" % (verdict["overall"], verdict["source"])) if verdict \
         else "no QA verdict: validate-work has not run on this work"
     lines = ["## UAT signed off for #%s" % issue, "",
@@ -101,19 +104,45 @@ def comment(issue, by, when, checked, words, verdict, despite, owed=()):
         lines.append("- Signed off despite the QA verdict (%s), by the person's own choice." % despite)
     if owed:
         lines += ["- Still owed, accepted in the review and not fixed:"] + ["  - %s" % o for o in owed]
+    if unguarded:
+        lines.append("- Not checked, and owed: %s" % rr.GUARD_OFF)
     return "\n".join(lines) + "\n"
+
+
+def comments_of(client, issue):
+    """(the comments of the issue, the comments of its newest pull request); empty when the tracker cannot say."""
+    try:
+        found = client.view_issue(issue, comments=True) or {}
+        pulls = client.find_prs(issue=issue)
+        pick = next((p for p in pulls if p["state"] == "merged"), pulls[0] if pulls else None)
+        pr = (client.view_pr(pick["number"]) or {}) if pick else {}
+    except (tracker.HostError, tracker.Unsupported, ValueError, KeyError, TypeError):
+        return [], []
+    return found.get("comments") or [], pr.get("comments") or []
+
+
+def verdict_in(comments):
+    for c in reversed(comments):
+        m = QA_HEAD.search(c.get("body") or "")
+        if m:
+            return {"overall": m.group(1).lower(), "source": "the verdict comment"}
+    return None
 
 
 def status_path(issue_dir):
     return os.path.join(issue_dir, "status", "learn-work.json")
 
 
-def read_status(issue_dir):
+def read_json(path):
     try:
-        with open(status_path(issue_dir), encoding="utf-8") as fh:
+        with open(path, encoding="utf-8") as fh:
             return json.load(fh)
     except (OSError, ValueError):
         return {}
+
+
+def read_status(issue_dir):
+    return read_json(status_path(issue_dir))
 
 
 def record(args, client):
@@ -127,6 +156,9 @@ def record(args, client):
     if not (args.by or "").strip():
         return {"ok": False, "posted": False, "refused": "no-one", "plain": "the sign-off names no person"}
     verdict = last_verdict(args.issue_dir)
+    if verdict is None:  # no run record is kept: the verdict is the comment validate-work posted
+        on_issue, on_pr = comments_of(client, args.issue)
+        verdict = verdict_in(on_issue) or verdict_in(on_pr)
     overall = verdict["overall"] if verdict else "none"
     despite = None
     if overall != "pass":
@@ -137,13 +169,14 @@ def record(args, client):
         despite = overall
     when = args.time or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
     owed = [rr.owed_line(r) for r in rr.owed(rr.acceptances(issue_dir=args.issue_dir))]
-    body = comment(args.issue, args.by.strip(), when, checked, args.words, verdict, despite, owed)
+    unguarded = rr.GUARD_OFF in (read_json(args.input).get("owed") or []) if getattr(args, "input", None) else False
+    body = comment(args.issue, args.by.strip(), when, checked, args.words, verdict, despite, owed, unguarded)
     key = hashlib.sha256(("%s|%s|%s" % (args.by.strip(), normal(args.words), checked)).encode()).hexdigest()
     status = read_status(args.issue_dir)
     if (status.get("uat") or {}).get("key") == key:
         return {"ok": True, "posted": False, "plain": "this sign-off is already on the issue", "body": body}
     if args.dry_run:
-        return {"ok": True, "posted": False, "dry_run": True, "owed": owed, "body": body}
+        return {"ok": True, "posted": False, "dry_run": True, "owed": owed + ([rr.GUARD_OFF] if unguarded else []), "body": body}
     try:
         client.comment_issue(args.issue, body)
     except tracker.HostError as exc:
@@ -164,6 +197,7 @@ def main(argv, run=tracker.default_run):
     p.add_argument("--checked")
     p.add_argument("--despite")
     p.add_argument("--time")
+    p.add_argument("--input")
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--config", default=".garura/core/config.yaml")
     a = p.parse_args(argv)

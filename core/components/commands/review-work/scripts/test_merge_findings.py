@@ -80,6 +80,43 @@ class Merge(unittest.TestCase):
         self.assertNotIn("has a test.", self.comment())
         self.assertEqual(self.merge(skip=("security",), more=self.depth("standard"))[0], 2)
 
+    def decided(self, **more):
+        """A light review whose task 3 is risky, as depth.py decides it."""
+        values = {"checks.code-reviewers": {"value": "1", "now": "3", "from": "the depth", "parts": {"2": "1", "3": "3"}}}
+        values.update(more)
+        return ["--depth-file", self.put("depth.json", {"depth": "light", "highest": "standard", "parts": {"2": "light", "3": "standard"},
+                                                        "settings": values})]
+
+    def test_S12_at_light_two_reviewers_read_only_the_risky_task_and_the_comment_says_so(self):
+        os.makedirs(os.path.join(self.d, "risky"))
+        self.put("risky/inputs.json", {"criteria": ["fn-a/never-1"]})
+        only = {"criteria": [{"id": "fn-a/never-1", "covered": False, "why": "nothing checks it"}], "findings": []}
+        more = self.decided() + ["--inputs", self.put("inputs.json", {"review": {"round": "first"}})]
+        code, r = self.merge(coverage=only, more=more)
+        self.assertEqual((code, r["verdict"], r["uncovered"]), (0, "changes-requested", ["fn-a/never-1"]), r)
+        self.assertIn("read only what is risky in it: task 3", self.comment())
+        self.assertEqual(self.merge(skip=("security",), more=more)[0], 2)
+
+    def test_S4_with_the_quality_guard_off_the_comment_says_nobody_looked_and_it_is_owed(self):
+        off = {"checks.quality-guard": {"value": "off", "now": "off", "from": "you set it", "parts": {}},
+               "checks.code-reviewers": {"value": "1", "now": "1", "from": "the depth", "parts": {}}}
+        code, r = self.merge(skip=("floor",), more=self.decided(**off))
+        self.assertEqual((code, r["verdict"]), (0, "approve"), r)
+        text = self.comment()
+        self.assertIn("### Not checked, and owed\n\n- The quality guard was off", text)
+        self.assertNotIn("the quality bar holds", text)
+        self.assertEqual(mf.rr.guard_off([{"body": text}]), mf.rr.GUARD_OFF)
+        self.assertEqual(self.merge(skip=("floor",))[0], 2)  # on, a guard that did not run gives no verdict
+        self.merge()
+        self.assertIsNone(mf.rr.guard_off([{"body": self.comment()}], {"checks": {"quality-guard": "off"}}))
+
+    def test_S12_the_number_of_reviewers_a_person_set_is_what_the_verdict_waits_for(self):
+        for count, missing in (("1", ("security", "coverage")), ("3", ())):
+            given = {"checks.code-reviewers": {"value": count, "now": count, "from": "you set it", "parts": {"2": count, "3": count}}}
+            self.assertEqual(self.merge(skip=missing, more=self.decided(**given))[0], 0, count)
+        given["checks.code-reviewers"].update(value="4", now="4", parts={"2": "4", "3": "4"})
+        self.assertEqual(self.merge(more=self.decided(**given))[0], 2)  # no second reviewer's report
+
     def test_S12_deep_needs_a_second_reviewer_on_a_third_model(self):
         """S12: the second reviewer's finding counts, and its verdict is named."""
         second = self.put("second.json", {"findings": [{"severity": "Required", "file": "a.py", "line": 3,

@@ -15,7 +15,7 @@ blocker it finds (S1):
   verdict     the newest review-work verdict reads "changes requested" and it holds a must-fix
               finding no person accepted, or a person requested changes: a blocker even when someone
               else approved. A finding a person accepted (accept_findings.py) blocks no longer, until
-              its end date; `owed` lists each one (S14).
+              its end date; `owed` lists each one, and says so when the quality guard was off (S14).
   checks      the host's checks fail, or are still running. No checks at all is not a blocker.
   conflicts   the host says the branch conflicts with its base.
   pushed      the branch here and the branch on the host point at different commits.
@@ -104,6 +104,14 @@ def fetch(client, repo, *branches):
     return "origin/"
 
 
+def read_settings(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return tracker.parse_config(fh.read())
+    except OSError:
+        return {}
+
+
 def view(client, ref, tries=3, wait=2):
     """The pull request; while the host has not worked out whether it merges cleanly, read again."""
     pr = client.view_pr(ref)
@@ -154,7 +162,7 @@ def is_behind(client, repo, base, head):
     return code != 0
 
 
-def check(client, ref, repo=".", todo="tasks/todo.md", issue_dir=None, stop_on=True):
+def check(client, ref, repo=".", todo="tasks/todo.md", issue_dir=None, stop_on=True, settings=None):
     pr = view(client, ref)
     if not pr:
         raise CannotRun("no pull request for %s" % ref)
@@ -179,6 +187,8 @@ def check(client, ref, repo=".", todo="tasks/todo.md", issue_dir=None, stop_on=T
     result["person"] = pr.get("review", "none")
     accepted = rr.acceptances(pr.get("comments"), issue_dir)
     result["owed"] = [rr.owed_line(r) for r in rr.owed(accepted) if str(r["pr"]) == str(pr["number"])]
+    unguarded = rr.guard_off(pr.get("comments"), settings)
+    result["owed"] += [unguarded] if unguarded else []
     left_open = rr.not_accepted(verdict, accepted, pr["number"])
     result["must_fix"] = [{"id": f["id"], "severity": f["severity"], "place": rr.place(f), "what": f["what"],
                            "needs_end_date": rr.needs_end_date(f)} for f in left_open]
@@ -282,7 +292,8 @@ def main(argv=None, client=None):
     client = client or tracker.Tracker(config)
     try:
         if a.cmd == "check":
-            result = check(client, a.pr, a.repo, a.todo, a.issue_dir, tracker.human_stop(config, "merge-work") == "on")
+            result = check(client, a.pr, a.repo, a.todo, a.issue_dir, tracker.human_stop(config, "merge-work") == "on",
+                           read_settings(a.config))
             code = 0 if result["ready"] else 1
         elif a.cmd == "update":
             result = update(client, a.pr, a.repo)

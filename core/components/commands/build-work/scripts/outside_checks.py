@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Run the checks of CONSTRAINTS.md that do not rest on the project's own tests, as many of them as
-the depth of the work asks for.
+the setting checks.quality-bar asks for.
 
 Usage (from the project's root; <W> is the command's working folder):
     python3 outside_checks.py --depth-file <W>/depth.json --base <base branch>
@@ -10,11 +10,11 @@ Usage (from the project's root; <W> is the command's working folder):
 Each row of the "## Enforced" table is one check: the command in its "Checked by" cell. The test and
 build commands of design/DESIGN.md are left out, because run_checks.py runs them at the same checkpoint.
 
-Which rows run (S14):
-  light            the rows about types and secrets, at a checkpoint
-  standard, deep   every row
+Which rows run (S14), by what depth.py decided for checks.quality-bar:
+  basic                    the rows about types and secrets, at a checkpoint
+  checkpoint, every-task   every row
 A checkpoint follows the tasks finished since the last one: when depth.py raised one of them, every
-row runs. With --task, the checks run for that task alone; only the deep level asks for it.
+row runs. With --task, the checks run for that task alone; only `every-task` asks for it.
 
 `<base>` in a command becomes --base, and --set fills any other `<name>` in it (an address). A row
 with a name left unfilled, or whose tool is not installed, did not run, and that is never a pass.
@@ -42,7 +42,7 @@ import run_checks  # noqa: E402
 import tasks as tasklist  # noqa: E402
 from constraints import command_of, enforced_rows  # noqa: E402
 
-LIGHT = re.compile(r"\btypes?\b|type[- ]?check|\btsc\b|\bmypy\b|\bpyright\b|secret|gitleaks|trufflehog|credential", re.I)
+BASIC = re.compile(r"\btypes?\b|type[- ]?check|\btsc\b|\bmypy\b|\bpyright\b|secret|gitleaks|trufflehog|credential", re.I)
 BLANK = re.compile(r"<([\w -]+)>")
 
 
@@ -61,11 +61,13 @@ def since_checkpoint(todo_path=tasklist.TODO):
     return found or [i["id"] for i in items if i["kind"] == "task" and i["done"]]
 
 
-def level(decided, task=None):
+def bar_of(decided, task=None):
+    """How much of the quality bar is checked now: the most that one of the tasks asks for."""
+    name = "checks.quality-bar"
     if task:
-        return depths.of(decided, task)
-    levels = [depths.of(decided, t) for t in since_checkpoint()]
-    return max(levels, key=depths.LEVELS.index) if levels else decided["highest"]
+        return depths.value(decided, name, task)
+    found = [depths.value(decided, name, t) for t in since_checkpoint()]
+    return depths.settings.more(name, found) if found else depths.now(decided, name)
 
 
 def run_row(row, base, names, timeout):
@@ -96,7 +98,7 @@ def check(a):
     if rows is None:
         raise depths.BadDepth("there is no %s, so there is no quality bar to check" % a.constraints)
     decided = depths.load(a.depth_file)
-    light = level(decided, a.task) == "light"
+    basic = bar_of(decided, a.task) == "basic"
     done = {c for c in run_checks.commands_from_design(a.design) if c}
     names = dict(pair.split("=", 1) for pair in a.set or [])
     results, left_out, log = [], [], []
@@ -104,7 +106,7 @@ def check(a):
         name = row.get("dimension") or row.get("rule") or "a row"
         if command_of(row) in done:
             continue
-        if light and not LIGHT.search("%s %s" % (name, row.get("checked by", ""))):
+        if basic and not BASIC.search("%s %s" % (name, row.get("checked by", ""))):
             left_out.append(name)
             continue
         result, text = run_row(row, a.base, names, a.timeout)
@@ -112,20 +114,20 @@ def check(a):
         log.append("## %s: %s %s\n$ %s\n%s" % (name, result["result"], result["why"], result["command"], text))
     bad = [r for r in results if r["result"] != "pass"]
     plain = "%d checks outside the tests ran%s; %s." % (
-        len(results), " (types and secrets, the light depth)" if light else "",
+        len(results), " (types and secrets, because checks.quality-bar is basic)" if basic else "",
         "; ".join("%s: %s%s" % (r["dimension"], r["result"], " (%s)" % r["why"] if r["why"] else "") for r in bad)
         if bad else "all passed")
     if left_out:
-        plain += " Left out at the light depth: %s." % ", ".join(left_out)
+        plain += " Left out, because checks.quality-bar is basic: %s." % ", ".join(left_out)
     os.makedirs(os.path.dirname(os.path.abspath(a.log)), exist_ok=True)
     with open(a.log, "w", encoding="utf-8") as fh:
         fh.write("\n".join(log) + "\n")
-    return {"ok": not bad, "covers": "types and secrets" if light else "full", "rows": results,
+    return {"ok": not bad, "covers": "types and secrets" if basic else "full", "rows": results,
             "left_out": left_out, "plain": plain}
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(description="Run the checks of the quality bar, by depth.")
+    p = argparse.ArgumentParser(description="Run the checks of the quality bar, by checks.quality-bar.")
     p.add_argument("--depth-file", required=True)
     p.add_argument("--base", required=True)
     p.add_argument("--task")

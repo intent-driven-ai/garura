@@ -4,6 +4,7 @@ domain: accessibility
 role: auditor
 description: "Checks a built interface against WCAG 2.2 AA, in a fresh context: deep mode with an axe or pa11y report, or a live address to run them on; quick mode by reading the source for the faults generated code makes most often. Maps every violation to its WCAG success criterion and ranks it by who it stops from finishing a task. Used by validate-work (its accessibility lens), never for a product with no screen. It never sees another auditor's findings, the builder's reasoning or the hidden eval."
 model: sonnet
+effort: medium
 tools:
   - Read
   - Grep

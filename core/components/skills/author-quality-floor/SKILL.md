@@ -30,7 +30,7 @@ that run near the work, with numbers someone chose. This skill writes that bar d
 Read this run's copy of `<pages>/standards/rules/quality-floor.md`, and no context anywhere else. It holds
 the file's shape, the defaults with their reasons, where each check runs, the five weakening moves,
 ratchets and exceptions. When one is not there, stop and name it; never go on from memory.
-When a decision rests on a line of one of them, add it to `<W>/rests-on/author-quality-floor.json`, a JSON list of
+When the run's `evidence` is `full` and a decision rests on a line of one of them, add it to `<W>/rests-on/author-quality-floor.json`, a JSON list of
 `{"question": "<what was decided>", "answer": "<the decision>", "page": "<the page's path below pages/>", "lines": "12-14"}`.
 The run check records them.
 

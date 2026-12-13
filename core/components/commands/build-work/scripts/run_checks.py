@@ -6,7 +6,7 @@ Usage:
                           [--junit PATH] [--test-file F]... [--product product]
                           [--criteria fn-book-visit:criterion-1,fn-book-visit:never-1] [--expect red|green]
                           [--timeout 900] [--repo .] [--out result.json]
-                          [--focus FILE]... [--skip-build]
+                          [--focus FILE]... [--since-start FILE] [--skip-build]
 
 The test command comes from the line "Test command: `...`" of design/DESIGN.md (design-tech
 writes it), and the build command from "Build command: `...`" there, unless --test-command or
@@ -35,7 +35,7 @@ lines pytest, go test, jest and vitest print.
 --expect red (after the test writer, S3): exit 0 when every criterion in --criteria has at least
   one test and none of its tests passes; 1 when a criterion has no test or a test of it passes.
   The build is not run: the code does not exist yet. It keeps the fingerprint of each test file.
---since-red <red.json> (the light depth, where one session writes the tests and the code): the green
+--since-red <red.json> (checks.test-writer is `same`: one session writes the tests and the code): the green
   check fails when a test file is not as it was when it was seen to fail. Its answer says
   "tests_unchanged", which the run check asks for at that depth.
   It also warns (it does not fail) when the task's new tests are more than three times as many as
@@ -44,7 +44,7 @@ lines pytest, go test, jest and vitest print.
 
 Cadence (S10). After each task's builder round, run only what the task can have changed:
 --focus names the task's own test files and the tests of the files it touched
-(`stage_task.py related` lists them), and the script appends them to the project's test command;
+(--since-start <I>/status/build-work-task.json finds them, by what changed since the task began), and the script appends them to the project's test command;
 --skip-build leaves the build for the checkpoint. At a checkpoint and before the run ends, run
 with neither: the full suite and the build. The answer says which it was in "scope".
 
@@ -310,6 +310,9 @@ def check(a):
     repo = os.path.abspath(a.repo)
     design_test, design_build = commands_from_design(os.path.join(repo, a.design) if a.design else None)
     test_cmd = a.test_command or design_test
+    if a.since_start:
+        import stage_task
+        a.focus = list(dict.fromkeys(a.focus + stage_task.cmd_related(argparse.Namespace(repo=a.repo, start=a.since_start))[1]["focus"]))
     if a.focus:
         sep = " -- " if re.match(r"^(npm|pnpm|yarn)\b", test_cmd) and " -- " not in test_cmd else " "
         test_cmd = "%s%s%s" % (test_cmd, sep, " ".join(shlex.quote(f) for f in a.focus))
@@ -462,6 +465,7 @@ def main(argv=None):
     ap.add_argument("--round", type=int, default=1)
     ap.add_argument("--tries", type=int, default=3)
     ap.add_argument("--focus", action="append", default=[])
+    ap.add_argument("--since-start")
     ap.add_argument("--skip-build", action="store_true")
     ap.add_argument("--since-red")
     ap.add_argument("--timeout", type=int, default=900)

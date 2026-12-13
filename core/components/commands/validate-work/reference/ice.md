@@ -46,14 +46,14 @@ Fails if:
 - Scenario: S4 — the lenses are functional plus every lens CONSTRAINTS.md enforces, or only the lenses --lens names
 - Scenario: S5 — a lens with no number or no tool in CONSTRAINTS.md is skipped with its reason, never invented
 - Scenario: S6 — a product with no screen (design/ux/NO-SURFACE.md) skips accessibility with that reason
-- Scenario: S7 — the auditors run at once in fresh contexts, read-only, and never see each other's findings, the builder's reasoning or the eval
+- Scenario: S7 — the auditors run at once in fresh contexts, read-only, at the effort checks.reviewer-thinking gives, and never see each other's findings, the builder's reasoning or the eval
 - Scenario: S8 — a failing scenario names its criterion id and the failed step in plain words, and points to /fix-work
 - Scenario: S9 — one verdict per lens and overall (pass, fail, incomplete or skipped, each with its reason), posted as one comment through the adapter's verbs
 - Scenario: S10 — with human.validate-work on, nothing is posted before the person's plain yes; with it off, the skipped stop is recorded
 - Scenario: S11 — performance is measured against CONSTRAINTS.md's numbers for web pages, API responses, start-up and setup, and batch jobs; what was not measured is said so
-- Scenario: S12 — every run writes its status and one run record under the issue's folder
+- Scenario: S12 — the run writes down about itself what `evidence` says: at off no run record, no status after each step and nothing checked at the end; at summary one record of at most 150 words and one check; at full a status, a full record and every step proved; the approval (who, when, their words) is kept in runs/approvals.md at each, and the verdict stays in its comment
 - Scenario: S13 — the run changes no code, test, eval, CONSTRAINTS.md, product/ or design/; the eval runs on a fresh copy of the project
-- Scenario: S14 — a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing
+- Scenario: S14 — at summary and full, a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing; it asks for no step a setting turned off, and names each check the person turned off
 - Scenario: S15 — with human.validate-work on, the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is
-- Scenario: S16 — the depth comes from depth.py: at light a feature's "Must never" scenarios are the only ones run, and the verdict names that; a feature that touches sign-in, permissions, money, personal data, deletion or secrets runs every scenario
+- Scenario: S16 — one script decides the settings: where checks.hidden-tests is must-never (light) a feature's "Must never" scenarios are the only ones run, and the verdict names that; at light a feature that touches sign-in, permissions, secrets, money, deletion, or health or identity records runs every scenario; with it off the functional lens is not run, and the verdict says it is because it is off
 - Scenario: S17 — the practice pages the run must have are copied into its own folder when it starts, the context-gatherer adds the ones this work needs, every skill and agent reads only those copies, and a must page that no tier of the context holds stops the run and is named

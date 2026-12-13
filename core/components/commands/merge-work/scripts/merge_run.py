@@ -3,7 +3,7 @@
 
 Usage:
     python3 merge_run.py plan   --pr <number|branch> [--style S] [--repo .] [--config C]
-    python3 merge_run.py merge  --pr <number|branch> [--issue N] [--style S] [--repo .] [--config C]
+    python3 merge_run.py merge  --pr <number|branch> [--issue N] [--issue-dir <I>] [--style S] [--repo .] [--config C]
     python3 merge_run.py status --issue-dir <I> --step <step> [--set key=value ...]
     python3 merge_run.py record --issue-dir <I> --record <file> --issue N [--repo .]
 
@@ -21,7 +21,10 @@ merge   (S4, S5, S6, S9)
         4. switches to the base and pulls it (fast-forward only); when the base is checked out
            in another worktree, pulls it there and leaves this one on the new base (S6);
         5. deletes the branch here and on the remote, once the host says merged (S6);
-        6. closes the issue when `Closes #n` did not (S6).
+        6. closes the issue when `Closes #n` did not (S6);
+        7. with --issue-dir, writes the person's yes, which run_check.py stop recorded, into the issue's
+           runs/approvals.md on the base, and commits and pushes it. When a run record follows
+           (`evidence` is not off), `record` commits the two together.
         No step force-pushes (S7).
         With no git remote the same steps run on the branches here: nothing is fetched, pulled or
         pushed, no remote branch is deleted, and `notes` says so (S10). With `platform: local` and
@@ -44,6 +47,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 sys.path.insert(0, HERE)
+import approvals  # noqa: E402
 import tracker  # noqa: E402
 import ready_check  # noqa: E402
 from ready_check import CannotRun, NO_REMOTE, fetch, has_origin  # noqa: E402
@@ -268,16 +272,37 @@ def record(repo, record_path, issue):
     branch = must(repo, "rev-parse", "--abbrev-ref", "HEAD")
     if branch == "HEAD":
         return {"ok": False, "committed": False, "plain": "The checkout is not on a branch; the record stays uncommitted."}
-    must(repo, "add", "--", record_path)
+    paths = [record_path]
+    approved = os.path.join(os.path.dirname(record_path), os.path.basename(approvals.FILE))
+    if approved != record_path and os.path.isfile(os.path.join(repo, approved)):
+        paths.append(approved)
+    must(repo, "add", "--", *paths)
     if git(repo, "diff", "--cached", "--quiet")[0] == 0:
         return {"ok": True, "committed": False, "pushed": False, "plain": "The record was already committed."}
-    must(repo, "commit", "--quiet", "-m", "docs(runs): merge-work run for #%s" % issue, "--", record_path)
+    must(repo, "commit", "--quiet", "-m", "docs(runs): merge-work run for #%s" % issue, "--", *paths)
     if not has_origin(repo):
         return {"ok": True, "committed": True, "pushed": False, "branch": branch,
                 "plain": "The record is committed on %s; there is no git remote to push it to." % branch}
     code, _, err = git(repo, "push", "origin", "HEAD:refs/heads/%s" % branch)
     return {"ok": True, "committed": True, "pushed": code == 0, "branch": branch,
             "plain": None if code == 0 else "The record is committed on %s but the push was refused: %s" % (branch, err[:200])}
+
+
+def approve(repo, issue_dir, issue):
+    """Write the person's yes to this merge on the base. Returns a problem in words, or None."""
+    try:
+        with open(os.path.join(repo, issue_dir, "context", "merge-work", "run.json"), encoding="utf-8") as fh:
+            run = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    said = [s for s in run.get("stops") or [] if s.get("answer") and s.get("on")]
+    path = None
+    for s in said[-1:]:
+        path = approvals.add(os.path.join(repo, issue_dir), {"at": s["on"], "command": "merge-work", "by": s.get("by"), "words": s["answer"]})
+    if not path or run.get("evidence") != "off":
+        return None
+    done = record(repo, os.path.join(issue_dir, approvals.FILE), issue)
+    return done.get("plain") if not done["ok"] or not done.get("pushed") and has_origin(repo) else None
 
 
 def main(argv=None, client=None):
@@ -291,6 +316,7 @@ def main(argv=None, client=None):
         s.add_argument("--config", default=".garura/core/config.yaml")
         if name == "merge":
             s.add_argument("--issue")
+            s.add_argument("--issue-dir")
     s = sub.add_parser("status")
     s.add_argument("--issue-dir", required=True)
     s.add_argument("--step", required=True)
@@ -311,6 +337,10 @@ def main(argv=None, client=None):
             client = client or tracker.Tracker(config)
             style = a.style or config["merge_style"]
             result = plan(client, a.pr, style, a.repo) if a.cmd == "plan" else merge(client, a.pr, style, a.issue, a.repo)
+            if a.cmd == "merge" and a.issue_dir and result.get("merged"):
+                problem = approve(a.repo, a.issue_dir.rstrip("/"), result.get("issue") or a.issue)
+                if problem:
+                    result["problems"].append(problem)
             result.setdefault("ok", True)
     except (CannotRun, tracker.HostError) as exc:
         print(json.dumps({"ok": False, "cannot_run": str(exc)}))
