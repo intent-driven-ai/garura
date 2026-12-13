@@ -105,6 +105,7 @@ class Raised(Base):
         self.assertEqual(self.ask("design-tech")[1]["parts"], {"fn-days": "light", "fn-number": "light"})
 
     def test_a_feature_that_keeps_personal_data_is_raised_and_its_word_is_named(self):
+        self.config("depth: light\nchecks:\n  fresh-review: risky\n")
         out = self.ask("design-tech")[1]
         self.assertEqual(out["parts"], {"fn-days": "light", "fn-number": "standard"})
         self.assertEqual((out["highest"], out["does"]["rounds"]), ("standard", 1))
@@ -152,7 +153,7 @@ class Raised(Base):
         self.assertIsNone(depth.risk_of("the author writes the list of open days"))
 
     def test_standard_and_deep_raise_nothing(self):
-        for level, rounds in (("standard", 1), ("deep", 2)):
+        for level, rounds in (("standard", 0), ("deep", 2)):
             out = self.ask("specify-product", "--depth", level)[1]
             self.assertEqual((out["raised"], out["highest"], out["does"]["rounds"]), ([], level, rounds))
 

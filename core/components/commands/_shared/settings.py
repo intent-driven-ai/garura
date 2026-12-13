@@ -24,7 +24,7 @@ LEVELS = ("light", "standard", "deep")
 # each setting: its values from the least work to the most, and what auto is at light, standard, deep
 AUTO = {
     "evidence": (("off", "summary", "full"), ("off", "summary", "full")),
-    "checks.fresh-review": (("off", "risky", "once", "twice"), ("risky", "once", "twice")),
+    "checks.fresh-review": (("off", "risky", "once", "twice"), ("off", "off", "twice")),
     "checks.reviewer-thinking": (("low", "medium", "high"), ("low", "medium", "high")),
     "checks.code-reviewers": (("1", "3", "4"), ("1", "3", "4")),
     "checks.test-writer": (("same", "separate"), ("same", "separate", "separate")),

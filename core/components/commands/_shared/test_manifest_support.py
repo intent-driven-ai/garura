@@ -341,7 +341,7 @@ class ManifestCase:
             name = cond.get("setting", "human.")
             if name.startswith("human.") or "task" in cond:
                 return None
-            now = "off" if name == "checks.fresh-review" and level == "light" else depths.settings.for_level(name, level)
+            now = depths.settings.for_level(name, level)
             return run_check.same(now if name != "evidence" else "full", cond["is"])
         return all(holds(c) is not False for c in run_check.as_list(step.get("when"))) and \
             not any(holds(c) for c in run_check.as_list(step.get("unless")))

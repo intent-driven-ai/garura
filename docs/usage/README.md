@@ -254,7 +254,7 @@ mistake is expensive.
 |---|---|---|---|---|
 | `depth` | the preset for all the others | `light`, `standard`, `deep` | `standard` | |
 | `evidence` | what a run writes down about itself, and whether it is checked at the end | `auto`, `off`, `summary`, `full` | `auto` | off / summary / full |
-| `checks.fresh-review` | who reads the product model, the UX, the design and the plan with fresh eyes | `auto`, `off`, `risky`, `once`, `twice` | `auto` | risky / once / twice |
+| `checks.fresh-review` | who reads the product model, the UX, the design and the plan with fresh eyes | `auto`, `off`, `risky`, `once`, `twice` | `auto` | off / off / twice |
 | `checks.reviewer-thinking` | how hard each reviewer and auditor thinks | `auto`, `low`, `medium`, `high` | `auto` | low / medium / high |
 | `checks.code-reviewers` | how many reviewers read a pull request | `auto`, `1`, `3`, `4` | `auto` | 1 / 3 / 4 |
 | `checks.test-writer` | whether one session writes the tests and the code, or an agent writes tests the builder never sees | `auto`, `same`, `separate` | `auto` | same / separate / separate |
@@ -280,8 +280,8 @@ What you set wins over the depth, also for risky work, and each run says so in o
 commands do not know stops the run and names the ones there are.
 
 **What is risky is raised, alone.** A feature or a task that touches sign-in, permissions, secrets, money, deletion, or
-health or identity records gets the `standard` values at light, for itself. The fresh-eyes review then reads only those
-features and what they touch, and two more reviewers read only those tasks. Everything else stays light. The command
+health or identity records gets the `standard` values at light, for itself: for example, two more reviewers read only
+those tasks. Everything else stays light. The command
 says which part was raised and which word raised it.
 
 **What each value of `evidence` leaves behind.**

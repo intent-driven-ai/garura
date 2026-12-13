@@ -51,7 +51,8 @@ evidence: auto
 
 checks:
   # Who reads the product model, the UX, the design and the plan with fresh eyes: auto, off, risky (the
-  # risky features only), once or twice. auto: risky at light, once at standard, twice at deep.
+  # risky features only), once or twice. auto: off at light and at standard, twice at deep. With off, you are
+  # the only one who checks these documents before the work goes on.
   fresh-review: auto
 
   # How hard each reviewer and auditor thinks: auto, low, medium or high. auto: low at light, medium at

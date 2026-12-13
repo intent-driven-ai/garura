@@ -23,7 +23,7 @@ from test_manifest_support import PAGE, Project, call, write  # noqa: E402
 
 AT = {  # the table the product owner approved: auto at light, standard, deep
     "evidence": ("off", "summary", "full"),
-    "checks.fresh-review": ("risky", "once", "twice"),
+    "checks.fresh-review": ("off", "off", "twice"),
     "checks.reviewer-thinking": ("low", "medium", "high"),
     "checks.code-reviewers": ("1", "3", "4"),
     "checks.test-writer": ("same", "separate", "separate"),
@@ -98,11 +98,19 @@ class Values(test_depth.Base):
             out = self.decide("shape-work", "depth: %s\nchecks:\n  fresh-review: risky\n" % level)
             self.assertEqual((depth.reads_only_risky(out), out["does"]["rounds"], list(out["risky"])), (True, 1, ["fn-number"]))
         self.put("product/number.md", test_depth.PAGE % ("Leave a wish", "A person leaves a wish.", "the wish"))
-        out = self.decide("shape-work", "depth: light\n")
+        out = self.decide("shape-work", "depth: light\nchecks:\n  fresh-review: risky\n")
         self.assertEqual((depth.now(out, "checks.fresh-review"), out["does"]["rounds"]), ("off", 0))
         self.assertIn("because nothing here is risky", out["plain"])
         os.remove("product/_index.yaml")  # a new product: nobody knows yet what is risky in it
-        self.assertIn("once the features are written", self.decide("specify-product", "depth: light\n")["plain"])
+        self.assertIn("once the features are written", self.decide("specify-product", "depth: light\nchecks:\n  fresh-review: risky\n")["plain"])
+
+    def test_no_agent_reads_the_documents_at_light_or_standard_and_the_run_says_who_checks_them(self):
+        for command in ("specify-product", "design-ux", "design-tech", "shape-work"):
+            for level, rounds in (("light", 0), ("standard", 0), ("deep", 2)):
+                out = self.decide(command, "depth: %s\n" % level)
+                self.assertEqual(out["does"]["rounds"], rounds, (command, level))
+                if not rounds:
+                    self.assertIn("the person is the only one who checks it", out["does"]["checks.fresh-review"])
 
     def test_an_unknown_value_stops_and_names_what_is_allowed(self):
         for name in list(settings.AUTO) + ["depth"]:
@@ -152,7 +160,7 @@ class Thinking(test_depth.Base):
             self.assertEqual(self.brief("code-reviewer", level)["effort"], wanted)
             for value in ("low", "medium", "high"):
                 self.assertEqual(self.brief("code-reviewer", level, config="checks:\n  reviewer-thinking: %s\n" % value)["effort"], value)
-        self.assertEqual(self.brief("fresh-eyes-reviewer", "light")["effort"], "medium")  # it reads the risky features alone
+        self.assertEqual(self.brief("fresh-eyes-reviewer", "light", config="checks:\n  fresh-review: risky\n")["effort"], "medium")  # it reads the risky features alone
 
     def test_the_brief_says_when_the_environment_decides_the_effort_instead(self):
         with unittest.mock.patch.dict(os.environ, {"CLAUDE_CODE_EFFORT_LEVEL": "max"}):
@@ -161,7 +169,7 @@ class Thinking(test_depth.Base):
     def test_a_review_of_what_is_risky_gets_those_files_and_no_other(self):
         self.put("product/DATA.md", "# Data\n")
         self.put("product/capability.md", "# Capability\n")
-        out = self.brief("fresh-eyes-reviewer", "light", "--input", "the contract=product")
+        out = self.brief("fresh-eyes-reviewer", "light", "--input", "the contract=product", config="checks:\n  fresh-review: risky\n")
         with open(agent_brief.label_of(out["brief"]), encoding="utf-8") as fh:
             paths = [i["path"] for i in json.load(fh)["inputs"]]
         self.assertEqual(paths, ["product/number.md", "product/capability.md", "product/DATA.md"])
@@ -194,6 +202,8 @@ class Evidence(unittest.TestCase):
 
     def project(self, config, setting="on"):
         self.enterContext(unittest.mock.patch.dict(depth.USES, {"demo": ("evidence", "checks.fresh-review")}))
+        if "checks:" not in config:
+            config += "checks:\n  fresh-review: once\n"  # so that there is a review to leave out
         p = Project("demo", {"demo": setting}, text="run.yaml", config=config)
         self.addCleanup(p.close)
         write("run.yaml", MANIFEST)

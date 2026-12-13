@@ -34,8 +34,9 @@ open-source coding commands on the same work, the result is given
 - **Kept Apart.** The agent that writes the tests never sees the code, the agent that writes the
   code never sees the tests, and reviewers never see each other's findings, so no one marks their
   own work. *The code passed 38 of 38 hidden acceptance tests.*
-- **Fresh Eyes.** Before a specification or a design is shown to the person, a reviewer who saw
-  none of the reasoning behind it compares it with the sources and lists only what is wrong.
+- **Fresh Eyes.** At `deep`, before a specification, a design or a plan is shown to the person, a reviewer who
+  saw none of the reasoning behind it compares it with the sources and lists only what is wrong. One setting,
+  `checks.fresh-review`, turns it on at `light` or `standard` too.
 - **Floor Guard.** A script reads every change for the five ways a quality bar gets lowered
   quietly: a threshold moved down, a test skipped or deleted, a check silenced, a stub left behind,
   or a new exception nobody discussed. *It caught a lowered coverage bar and 50 deleted tests.*

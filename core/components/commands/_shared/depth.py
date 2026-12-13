@@ -75,7 +75,7 @@ DO = {
     "evidence": {"off": "no run record is kept and nothing is checked at the end",
                  "summary": "one short run record and one check at the end",
                  "full": "a full run record, and every step is proved at the end"},
-    "checks.fresh-review": {"off": "no fresh-eyes review", "risky": "fresh eyes read what is risky, and nothing else, once",
+    "checks.fresh-review": {"off": "no fresh-eyes review, so the person is the only one who checks it", "risky": "fresh eyes read what is risky, and nothing else, once",
                             "once": "one round of fresh-eyes review",
                             "twice": "two rounds of fresh-eyes review, each with a new reviewer"},
     "checks.reviewer-thinking": {"low": "reviewers think briefly", "medium": "reviewers think at a medium level",

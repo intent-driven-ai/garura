@@ -27,7 +27,11 @@ A value a person set wins over the depth, also for risky work. The run names it 
 
 ### 3. A risky part is raised alone
 
-At light, a feature or a task that touches sign-in, permissions, secrets, money, deletion, or health or identity records gets the standard values for itself. The rest of the run stays light: the fresh-eyes review reads only the risky features and what they touch, and the added code reviewers only the risky tasks.
+At light, a feature or a task that touches sign-in, permissions, secrets, money, deletion, or health or identity records gets the standard values for itself. The rest of the run stays light: the added code reviewers read only the risky tasks.
+
+### 3a. The documents are read by an agent only at deep
+
+The fresh-eyes review of the product model, the screens, the design and the plan is off at light and standard, and runs twice at deep. It took 28 of 76 minutes of a light brief and 34 of 91 of a standard one. At light and standard the person who approves the page is the only one who checks the documents, and the run says so. `checks.fresh-review` turns it on.
 
 ### 4. Some things stay at every value
 

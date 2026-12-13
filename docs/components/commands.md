@@ -60,7 +60,7 @@ model a product owner trusts and a builder can start from.
   the user, the need and a measure, or with `--interview`; refine mode when the input is an idea,
   not yet a need; write mode otherwise and for every change.
 - **Skills:** `author-product-spec`, `propose-intent-options` (refine mode).
-- **Agents:** `fresh-eyes-reviewer`, given only `product/` and fixed questions.
+- **Agents:** `fresh-eyes-reviewer` at `deep` (or when `checks.fresh-review` asks for it), given only `product/` and fixed questions.
 - **Scripts:** `check_product_model.py` (runs until clean), `set_stage.py`.
 - **Stop:** `human.specify-product`, on by default. Nothing is confirmed without the person's
   explicit yes; with the stop off, every stage stays `proposed`.
@@ -77,7 +77,7 @@ behaves.
   `design/ux/DESIGN-SYSTEM.md`, `design/ux/QUESTIONS.md`; or only `design/ux/NO-SURFACE.md` when
   the product has no screen.
 - **Skills:** `author-ux-design`.
-- **Agents:** `fresh-eyes-reviewer`, one round.
+- **Agents:** `fresh-eyes-reviewer` at `deep`, or when `checks.fresh-review` asks for it.
 - **Scripts:** `check_ux_design.py` (fingerprints `product/` first and proves it did not change).
 - **Stop:** `human.design-ux`, on by default.
 
@@ -94,7 +94,7 @@ Decides how the product will be built so a coding agent can start without asking
   the risks); `CONSTRAINTS.md`; one proposed ADR
   per hard-to-undo choice in the project's ADR folder.
 - **Skills:** `author-tech-design`, `author-quality-floor`, `author-decision`.
-- **Agents:** `fresh-eyes-reviewer`, one round.
+- **Agents:** `fresh-eyes-reviewer` at `deep`, or when `checks.fresh-review` asks for it.
 - **Scripts:** `check_tech_design.py` (`snapshot`, `detect`, `check`); `adr.py` of `author-decision`
   to accept an ADR after the person's yes.
 - **Stop:** `human.design-tech`, on by default. An ADR is accepted only on the person's yes.
@@ -111,7 +111,7 @@ hidden eval apart from the builders.
   first, a checkpoint every two or three tasks), and the hidden eval in
   `.garura/project/issues/<n>/eval/`, all in one commit.
 - **Skills:** `author-task-plan`, `author-hidden-eval`, `cut-branch`.
-- **Agents:** `fresh-eyes-reviewer`, given `tasks/`, `product/`, `design/` and `CONSTRAINTS.md`,
+- **Agents:** `fresh-eyes-reviewer` at `deep` (or when `checks.fresh-review` asks for it), given `tasks/`, `product/`, `design/` and `CONSTRAINTS.md`,
   never the eval.
 - **Scripts:** `resolve_issue.py` (`resolve`, `mark-plan`), `check_task_plan.py` (`snapshot`,
   `guard`, `criteria`, `check`).
