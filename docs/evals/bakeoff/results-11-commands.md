@@ -46,7 +46,10 @@ The cost is 7.5 times Addy's. `/build-work` alone cost $22.42 over 103 minutes: 
 criterion would do, and the full quality bar (including a secret scan of the whole history) ran
 on every task. The run stopped once, correctly, when the secret scan found an example key left
 in the repository's history by an earlier run, and asked instead of skipping the check.
-Cost fixes are in progress; a rerun follows.
+Rerun with the cost fixes (commit 11d63c66; a local project, no tracker): **38 of 38** again, 76 own
+tests instead of 628, 10 tasks instead of 15, $25.82 in 112 minutes (the build step $14.82, from
+$22.42). Still 5.7 times Addy's cost: each task has a separate test writer and builder, and the
+specification and design each have a fresh-eyes review.
 
 ### Fair rerun with the task list (commit 974ebab7)
 
