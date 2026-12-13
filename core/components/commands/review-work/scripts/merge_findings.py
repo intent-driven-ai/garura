@@ -38,7 +38,7 @@ merge   Reads every report; each one must be there and readable, or there is no 
         several places, and the places its words give, like "clinic.py line 97", count too),
         lines at most 10 apart (or one names no line), and their words overlap once common
         words are dropped. A floor-guard hit joins a reviewer's finding about the same lowered bar,
-        or about deleted tests. Joined findings are one group: it keeps the worst label, the
+        or about deleted tests. Two must-fix problems that one reviewer lists apart are never joined. Joined findings are one group: it keeps the worst label, the
         words of its worst member, the other places and every reviewer's name. Totals and the
         verdict count groups, not rows. Groups are sorted worst first, then by file and line.
 
@@ -381,6 +381,14 @@ def same_problem(a, b):
     return kind is not None and alike(a, b, kind)
 
 
+def told_apart(a, b):
+    """One reviewer who lists two must-fix problems means two problems, however alike their words: a
+    problem that is folded into another has no id, so a person could fix one and leave the other in."""
+    mine = [s for s in a["sources"] if s in b["sources"] and s != "floor-guard"]
+    return bool(mine) and max(ORDER[a["severity"]], ORDER[b["severity"]]) <= ORDER["Required"] \
+        and not any(re.search(r"(^|/)tests?/", f["file"] or "") for f in (a, b))
+
+
 def rank(f):
     return (ORDER[f["severity"]], min(SOURCE_ORDER.index(s) for s in f["sources"]))
 
@@ -398,6 +406,8 @@ def merge(found):
     for f in sorted(found, key=rank):
         best_n, best_g = 0, None
         for g in groups:
+            if any(told_apart(f, m) for m in g):
+                continue
             n = sum(1 for m in g if same_problem(f, m))
             if n > best_n:
                 best_n, best_g = n, g
@@ -413,7 +423,7 @@ def merge(found):
         for i in range(len(groups)):
             for j in range(i + 1, len(groups)):
                 links = sum(1 for a in groups[i] for b in groups[j] if same_problem(a, b))
-                if links >= 2:
+                if links >= 2 and not any(told_apart(a, b) for a in groups[i] for b in groups[j]):
                     groups[i] += groups.pop(j)
                     merged = True
                     break

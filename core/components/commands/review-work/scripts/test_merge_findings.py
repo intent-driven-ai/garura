@@ -388,6 +388,20 @@ class Merge(unittest.TestCase):
         self.assertIn("found by the code reviewer, the security auditor", self.comment())
         self.assertIn("distinct problem", " ".join(review["reasons"]))
 
+    def test_S9_two_must_fix_problems_one_reviewer_lists_apart_keep_their_own_ids(self):
+        """A deep review once folded a missing lock and a method out of scope into a third finding."""
+        words = "week_schedule is a new public method of Clinic in the book that "
+        code = {"findings": [
+            {"severity": "Critical", "axis": "security", "file": "clinic_booking/clinic.py", "line": 170, "what": words + "returns the note", "fix": "x"},
+            {"severity": "Required", "axis": "architecture", "file": "clinic_booking/clinic.py", "line": 176, "what": words + "no page asks for", "fix": "x"},
+            {"severity": "Required", "axis": "correctness", "file": "clinic_booking/clinic.py", "line": 176, "what": words + "does not take the lock", "fix": "x"}]}
+        security = {"findings": [{"severity": "Medium", "where": "clinic_booking/clinic.py:176", "what": words + "reads without taking the lock", "fix": "x"}]}
+        self.merge(code=code, security=security)
+        with open(os.path.join(self.d, "review.json")) as fh:
+            found = [f for f in json.load(fh)["findings"] if f["severity"] in ("Critical", "Required")]
+        self.assertEqual(len(found), 3, found)
+        self.assertEqual(len({f["id"] for f in found}), 3)
+
     def test_S9_places_inside_ten_lines_with_matching_words_are_one(self):
         _, r = self.merge(
             code={"findings": [{"severity": "Required", "file": "a.py", "line": 40,
