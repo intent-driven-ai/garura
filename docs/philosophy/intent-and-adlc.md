@@ -1,5 +1,9 @@
 # Intent and ADLC — the spine
 
+> **Written before the 11 commands.** Names such as `/shape`, `/design-slice`, `/design-surface`,
+> `/learn-outcomes` and `/next` are plays of the earlier version, which no longer exist. The commands of today
+> are in [commands](../components/commands.md).
+
 > **Note (2026-12-12):** the Garura machinery this page describes (plays, loops, drives, the
 > compiler, slices, plans and the product-model spine) was replaced by 11 hand-written commands
 > (ADR 072, ADR 073, ADR 074). The ideas about intent still hold; for what Garura runs today,

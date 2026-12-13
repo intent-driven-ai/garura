@@ -182,7 +182,7 @@ write it. It never merges:
   the acceptance and the issue's `runs/accepted.md`.
 - **Skills:** `assess-pr` (the author's self-review, for people only), `open-pr`,
   `check-pr-quality`, `commit-files`.
-- **Agents:** `code-reviewer`, `security-auditor` and `coverage-reviewer`, at once, on
+- **Agents** (one at `light`, three at `standard`, four at `deep`): `code-reviewer`, `security-auditor` and `coverage-reviewer`, at once, on
   `models.reviewer`, none seeing another's findings.
 - **Scripts:** `precheck.py`, `pr_body.py`, `reviewer_inputs.py`, `merge_findings.py` (`models`,
   `merge`, `post`), and the shared `floor_guard.py`, `review_record.py` and `accept_findings.py`.

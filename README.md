@@ -99,7 +99,7 @@ open-source coding commands on the same work, the result is given
 | 4 Stories ready | `/shape-work` | Finds or opens the issue, cuts its branch, splits the work into small tasks (riskiest first), and writes the hidden eval | `tasks/plan.md`, `tasks/todo.md`, the hidden eval |
 | 5 Developed and unit-tested | `/build-work` | Builds the next task (or every task with `auto`): failing tests first, then code, a check by script, a guard against a weakened quality bar, and one commit per task | code, tests, one commit per task |
 | Bugs, any time | `/fix-work` | Finds the root cause of a defect, proves it with a test that fails today, makes the smallest fix, and commits the test with the fix | one commit on `fix/<n>-<slug>` |
-| 6 Reviewed | `/review-work` | Reviews without merging: opens the one pull request and has three reviewers who did not write the code (code, security, test coverage) give a verdict by rule | the pull request and one verdict comment |
+| 6 Reviewed | `/review-work` | Reviews without merging: opens the one pull request and has one to four reviewers who did not write the code (three at `standard`: code, security, test coverage) give a verdict by rule | the pull request and one verdict comment |
 | 6 Merged | `/merge-work` | Takes finished work to the base with one command and one yes: commits what is left of it, reviews it when it has no verdict, stops when changes are asked for, shows one page with the rollback plan, merges, and leaves a clean tree | the merge; the rollback plan; the branch deleted |
 | 9 Validated | `/validate-work` | Runs the hidden eval by script (off at `light`), says what was checked and what was not, and has auditors check performance, accessibility and security against `CONSTRAINTS.md` | one verdict comment |
 | 7 and 10 Knowledge updated, UAT recorded | `/learn-work` | Turns what the work taught into rules for next time, appends the changelog, drafts ADRs, and records the product owner's sign-off | context proposals, `CHANGELOG.md`, ADRs, a sign-off comment |
@@ -129,18 +129,20 @@ point. [The usage guide](docs/usage/README.md) walks one example from brief to m
 
 ## Install
 
-You need Claude Code, Python 3, git, and the GitHub CLI (`gh`) or the GitLab CLI (`glab`).
+You need Claude Code, git, Python 3.10 or newer with PyYAML (`python3 -m pip install pyyaml`), Node with npm, and
+the GitHub CLI (`gh`) or the GitLab CLI (`glab`).
 A project with no git remote needs neither: see [Without a tracker](docs/usage/README.md#before-you-start).
 
 Run the installer in your project's folder:
 
 ```bash
 cd /path/to/your-project
-curl -fsSL https://raw.githubusercontent.com/intent-driven-ai/garura/main/installer/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/intent-driven-ai/garura/main/installer/install.sh | bash -s -- --version main
 ```
 
-This installs the latest published release. Name a release with `--version v3.0.0`, or ask for
-the newest unreleased work with `--version main`. A version that does not exist stops the install;
+The 11 commands are on `main` and not in a release yet, so the line asks for `main`. With no `--version` the
+installer takes the latest published release, v3.0.0, which holds the earlier plays and not these commands.
+Name a release with `--version v3.0.0`. A version that does not exist stops the install;
 it never falls back to `main`. `--project-name my-app` sets the project's name. The releases are
 listed at [github.com/intent-driven-ai/garura/releases](https://github.com/intent-driven-ai/garura/releases).
 
@@ -205,7 +207,7 @@ Everything a team changes is in `.garura/core/config.yaml`:
 - [The command standard](docs/standards/command-standard.md): how a command is built and checked.
 - [The harness standard](docs/standards/harness-standard.md): the principles behind it.
 - [Glossary](core/grounding/glossary.md).
-- [Decision records](docs/adr/_index.md). ADR 072 to ADR 077 record the move to 11 commands.
+- [Decision records](docs/adr/_index.md). ADR 072 to ADR 078 record the move to 11 commands.
 - [Philosophy](docs/philosophy/): intent, IDD and IDSD.
 
 ## Contributing

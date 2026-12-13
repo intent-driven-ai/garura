@@ -42,9 +42,6 @@ Garura's rules and practice as the copies gathered for the run: the command give
 | `commit-files` | Stages exactly the files of each group the command decided and makes one conventional commit per group; never `git add -A`, never pushes | `build-work`, `fix-work`, `review-work`, `merge-work`, `validate-work`, `learn-work` |
 | `cut-branch` | Cuts one branch for an issue, optionally in its own worktree; never force-pushes or moves an existing branch | `shape-work`, `fix-work` |
 | `open-pr` | Pushes the branch and opens its one pull request, or updates the open one | `review-work` |
-| `merge-pr` | Merges a pull request its caller already found ready, recovers from a host error, and cleans up the branch | available to commands; `merge-work` does the same through its own script |
-| `track-issue` | Reads, finds, creates, comments on, edits or closes one issue, in one shape on GitHub and GitLab | available to commands; most call the shared tracker client directly |
-| `platform-adapter` | The map from each code-host verb to its `gh` or `glab` command, and how to run a verb through the shared tracker client | a lookup for scripts and commands |
 
 ## Shared file
 

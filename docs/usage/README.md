@@ -12,7 +12,7 @@ run's words will differ.
 
 ## Before you start
 
-Install Garura into the project (see the [README](../../README.md#install)) and open
+Install Garura into the project (see the [README](../../README.md#install), which lists what you need first) and open
 `.garura/core/config.yaml`. The defaults are a good start: the person confirms the product model,
 the UX, the technical design, the task list, the merge and the lessons, and every other step runs
 without stopping. Turn a stop `on` or `off` under `human:`.
@@ -57,8 +57,9 @@ months"), so the command writes the model straight away. It keeps the brief byte
 
 Every number cites its line of the brief, such as `(brief.md:14-15)` for the 24-hour free
 cancellation; anything the brief does not say carries an assumption tag. Nothing names a
-technology. A fresh-eyes reviewer compares the model with the brief, and then the command shows one
-page with every open question at once, each with a proposed answer:
+technology. The command then shows one page with every open question at once, each with a
+proposed answer. At `deep`, or with `checks.fresh-review` set, a fresh-eyes reviewer compares the model with the
+brief first; otherwise you are the one who checks it:
 
 ```
 Q2  How does a patient prove who they are without a password?

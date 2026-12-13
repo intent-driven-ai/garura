@@ -24,7 +24,7 @@ In the coding tools Garura runs in, "memory" already means something else: Claud
 
 ### 2. What stays
 
-The three tiers, their lookup order, the rule that every write goes to the issue's short-term tier, the trace each decision keeps, and the rule that agents read context only through the tool all stand as ADR 035 and ADR 039 set them.
+The three tiers, their lookup order, the rule that every write goes to the issue's short-term tier, the trace each decision keeps, and the rule that context is read only through the tool all stand as ADR 035 and ADR 039 set them. As ADR 039 §3 says, one agent of a run, the `context-gatherer`, and the commands' scripts call the tool; every skill and every other agent reads the copies in the issue's short-term context.
 
 ### 3. Nothing is written to the separate global repository
 

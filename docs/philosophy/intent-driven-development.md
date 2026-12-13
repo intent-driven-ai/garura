@@ -75,7 +75,7 @@ VIBE CODING                          SPEC-DRIVEN DEVELOPMENT
 
 ## PCAM: The Design That Drives ICE
 
-IDD's principles govern **ICE** — Intent, Context, Expectation — the model every piece of work takes, defined in the IDSD method ([`idsd.md`](./idsd.md#ice-the-idsd-model)). **PCAM** is the design of the agentic tool that drives ICE: four pillars, each a function the tool must perform (ADR 027).
+IDD's principles govern **ICE** — Intent, Context, Expectation — the model every piece of work takes, defined in the IDSD method ([`idsd.md`](./idsd.md#a-feature-holds-its-own-ice)). **PCAM** is the design of the agentic tool that drives ICE: four pillars, each a function the tool must perform (ADR 027).
 
 ```
             ┌──────────────────────── ICE (what moves) ────────────────────────┐
@@ -684,7 +684,7 @@ The four documents:
 - [Intent](./intent.md) — what an intent is, the decision space it gives an agent, how it differs from a spec, with examples
 - **IDD** (this document) — the principles, and the PCAM design that drives ICE
 - [IDSD — the dual-intent system](./idsd.md) — the two intents, ICE, and the loops that move them
-- [Garura — the reference implementation](./garura-reference-implementation.md) — how Garura implements IDSD and PCAM, with links to its commands, agents, and skills
+- [Garura's commands](../components/commands.md) — how the reference implementation carries IDSD and PCAM into its commands, agents and skills
 - [ADR 027](../adr/027-ice-model-pcam-design.md) — ICE is the IDSD model; PCAM is the design that drives it
 
 The IDD companions:
