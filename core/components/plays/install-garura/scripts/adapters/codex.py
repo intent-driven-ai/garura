@@ -36,6 +36,8 @@ by the orchestrator and are tool-agnostic.
 import os
 import shutil
 
+import persons_files
+
 from . import common
 
 NAME = "codex"
@@ -90,7 +92,8 @@ def _codex_skill_text(name, description, tier, body, position=None):
     return fm + "\n" + note + position_note + "\n" + body.lstrip("\n")
 
 
-def _emit_skill(md_path, sid, src_dir, skills_root, paths):
+def _emit_skill(md_path, sid, src_dir, skills_root, paths, keeper):
+    keeper.aside(os.path.join(".agents", "skills", sid))
     parts = common.split_frontmatter(common.read_text(md_path))
     if parts:
         _, fm, _, body = parts
@@ -134,7 +137,7 @@ def lay_components(components, target, info):
 
     paths = []
     counts = {"agents": 0, "skills": 0, "commands": 0}
-    skipped = 0
+    skipped, keeper = 0, persons_files.Keeper(target, info)
 
     # commands and skills — folders with a SKILL.md
     for kind in common.SKILL_KINDS:
@@ -151,12 +154,12 @@ def lay_components(components, target, info):
             if common.file_is_skipped(md):
                 skipped += 1
                 continue
-            _emit_skill(md, name, sp, skills_root, paths)
+            _emit_skill(md, name, sp, skills_root, paths, keeper)
             counts[kind] += 1
         info(f"  {kind}: {counts[kind]}")
-    common.lay_skills_gitignore(skills_root, os.path.join(".agents", "skills"), paths)
+    common.lay_skills_gitignore(skills_root, os.path.join(".agents", "skills"), paths, keeper)
     if counts["commands"] or counts["skills"]:
-        common.lay_shared(components, skills_root, os.path.join(".agents", "skills"), paths, info)
+        common.lay_shared(components, skills_root, os.path.join(".agents", "skills"), paths, info, keeper)
 
     # agents — single .md files, each emitted as a Codex skill (no agent type)
     src = os.path.join(components, "agents")
@@ -167,13 +170,13 @@ def lay_components(components, target, info):
             if common.file_is_skipped(os.path.join(src, name)):
                 skipped += 1
                 continue
-            _emit_skill(os.path.join(src, name), name[:-3], None, skills_root, paths)
+            _emit_skill(os.path.join(src, name), name[:-3], None, skills_root, paths, keeper)
             counts["agents"] += 1
         info(f"  agents: {counts['agents']}")
 
     if skipped:
         info(f"  (skipped {skipped} deprecated or stale component(s))")
-    return paths, counts, []
+    return paths, counts, keeper.settle()
 
 
 def _recast_for_codex(md):

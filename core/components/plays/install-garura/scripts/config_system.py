@@ -97,10 +97,13 @@ def add_missing(existing, source):
 
 def update(path, source_text, info=print):
     """Add to a project's own config the settings it lacks. Returns their names."""
-    existing = common.read_text(path)
-    text, names = add_missing(existing, source_text)
+    with open(path, encoding="utf-8", newline="") as fh:
+        existing = fh.read()
+    end = "\r\n" if "\r\n" in existing else "\n"  # the file keeps the line endings it has
+    text, names = add_missing(existing.replace("\r\n", "\n"), source_text)
     if names:
-        common.write_text(path, text)
+        with open(path, "w", encoding="utf-8", newline="") as fh:
+            fh.write(text.replace("\n", end))
         info("  config: kept yours, and added with their defaults: %s" % ", ".join(names))
     else:
         info("  config: kept existing")

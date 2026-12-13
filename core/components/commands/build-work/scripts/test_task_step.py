@@ -153,6 +153,114 @@ class Tasks(unittest.TestCase):
         self.assertEqual((code, out["guard"]), (0, "off"))
         self.assertTrue(os.path.exists(self.issue + "/context/build-work/task-2/floor.json"))  # the answer that stopped it stays
 
+    def test_S5_a_secret_that_appears_during_a_task_is_never_committed_nor_shown(self):
+        self.step("begin")
+        self.write("src/book.py", "x = 1\n")
+        self.built()
+        key = "a1B2c3D4" * 4
+        for path, text in ((".env", "A=1\n"), ("config/prod.env", "A=1\n"), ("src/book.py", 'DB_PASSWORD = "%s"\n' % key)):
+            self.write(path, text)
+            code, out = self.finish("--made", "config/prod.env", ".env")
+            self.assertEqual(code, 1, path)
+            self.stands(out, "%s looks like a secret" % path)
+            self.assertNotIn(key, json.dumps(out))
+            self.assertEqual(self.git("diff", "--cached", "--name-only"), "")
+            self.write("src/book.py", "x = 1\n")
+            if path != "src/book.py":
+                os.remove(path)
+
+    def test_S5_a_new_file_the_plan_does_not_name_is_committed_only_when_the_task_made_it(self):
+        self.step("begin")
+        self.write("src/book.py", "x = 1\n")
+        self.write("tests/test_book.py", "def test_book(): pass\n")  # a test of a file the plan names is the task's
+        self.write("shopping list.txt", "milk\n")
+        self.write("src/rooms.py", "r = 1\n")
+        self.built()
+        code, out = self.finish()
+        self.stands(out, "shopping list.txt")
+        self.assertEqual((code, out["unplanned"]), (1, ["shopping list.txt", "src/rooms.py"]))
+        code, out = self.finish("--made", "src/rooms.py", "--leave", "shopping list.txt")
+        self.assertEqual((code, out["outside_plan"], [x["path"] for x in out["left_out"]]), (0, ["src/rooms.py", "tests/test_book.py"], ["shopping list.txt"]), out)
+        self.assertEqual(sorted(self.git("show", "--name-only", "--format=").splitlines()),
+                         ["src/book.py", "src/rooms.py", "tasks/todo.md", "tests/test_book.py"])
+        self.assertIn("shopping list.txt", self.git("status", "--porcelain"))
+
+    def test_S8_a_task_begun_again_after_a_stop_still_owns_its_half_done_files(self):
+        self.write("notes.txt", "somebody's, before the task\n")
+        self.step("begin")
+        self.write("src/book.py", "half = 1\n")
+        self.assertTrue(self.step("begin")[1]["resumed"])  # /build-work again, after the stop
+        self.git("commit", "-q", "--allow-empty", "-m", "docs(runs): an approval")  # and once more, with a commit in between
+        self.step("begin")
+        self.write("src/book.py", "whole = 1\n")
+        self.built()
+        code, out = self.finish()
+        self.assertEqual((code, out["committed"]["files"], [x["path"] for x in out["left_out"]]),
+                         (0, ["src/book.py", "tasks/todo.md"], ["notes.txt"]), out)
+        self.assertFalse(self.step("begin")[1].get("resumed"))  # the next task begins on its own
+
+    def test_S8_a_finished_task_that_is_opened_again_starts_anew(self):
+        self.step("begin")
+        self.write("src/book.py", "x = 1\n")
+        self.built()
+        self.finish()
+        self.write("tasks/todo.md", TODO)
+        self.git("commit", "-qam", "chore: open it again")
+        self.write("stranger.txt", "mine\n")
+        out = self.step("begin")[1]
+        self.assertFalse(out["resumed"])
+        self.assertIn("stranger.txt", out["dirty_at_start"])
+
+    def test_S5_a_task_with_nothing_but_its_tick_to_commit_does_not_end(self):
+        self.write("src/book.py", "x = 1\n")  # there before the task, so it is not the task's
+        self.step("begin")
+        self.built()
+        code, out = self.finish()
+        self.assertEqual(code, 1)
+        self.stands(out, "nothing to commit but its tick")
+        self.assertIn("src/book.py", out["plain"])
+
+    def test_S5_only_the_task_that_was_begun_can_end(self):
+        self.step("begin")
+        self.write("src/book.py", "x = 1\n")
+        self.built("3")
+        self.stands(self.finish("--not-risky", "no data", task="3")[1], "task 3 was never begun")
+
+    def test_S5_a_moved_file_leaves_its_old_place_and_any_letter_can_be_in_a_name(self):
+        self.write("src/caf\u00e9.py", "c = 1\n")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "chore: more")
+        self.step("begin")
+        self.git("mv", "src/old.py", "src/book.py")
+        self.write("src/caf\u00e9.py", "c = 2\n")
+        self.built()
+        code, out = self.finish()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.git("-c", "core.quotePath=false", "show", "--no-renames", "--name-status", "--format=").splitlines(),
+                         ["A\tsrc/book.py", "M\tsrc/caf\u00e9.py", "D\tsrc/old.py", "M\ttasks/todo.md"])
+        self.assertEqual(self.git("status", "--porcelain", "--", "src"), "")
+
+    def test_S10_a_checkpoint_ends_only_after_its_checks_passed_on_the_work_as_it_is(self):
+        self.write("tasks/todo.md", TODO.replace("[ ] Task", "[x] Task"))
+        self.git("commit", "-qam", "chore: ticks")
+        self.step("begin")
+        work = self.issue + "/context/build-work/"
+
+        def end():
+            return self.finish(task="checkpoint-1", message="chore(tasks): checkpoint 1 passes")
+        for name, data, words in (("bar.json", None, "bar.json"), ("bar.json", {"ok": False}, "bar.json"), ("bar.json", {"ok": True}, "outside-checks.json"),
+                                  ("outside-checks.json", {"ok": False}, "outside-checks.json")):
+            if data:
+                self.write(work + name, data)
+            code, out = end()
+            self.assertEqual(code, 1, words)
+            self.assertIn(words, out["plain"])
+        self.write(work + "outside-checks.json", {"ok": True})
+        os.utime(work + "bar.json", (1000, 1000))  # it passed before the last task was committed
+        self.assertIn("older than", end()[1]["plain"])
+        self.write(work + "bar.json", {"ok": True})
+        self.assertEqual(end()[0], 0)
+
     def test_a_file_that_held_changes_before_the_task_stops_it(self):
         self.write("src/old.py", "x = 2\n")
         self.step("begin")
@@ -170,7 +278,7 @@ class Tasks(unittest.TestCase):
         code, out = self.finish(task="3")
         self.assertEqual((code, self.read("tasks/todo.md"), self.git("rev-list", "--count", "HEAD")), (1, todo, count))
         self.assertIn('task 3 names "delete", and no one said yes to its approach', out["plain"])
-        code, out = self.finish("--not-risky", "it removes a button, and no data", task="3")
+        code, out = self.finish("--not-risky", "it removes a button, and no data", "--made", "src/book.py", task="3")
         self.assertEqual((code, out["not_risky"]), (0, "it removes a button, and no data"), out)
 
     def test_S17_with_the_yes_on_record_or_the_check_off_the_task_ends(self):
@@ -182,7 +290,7 @@ class Tasks(unittest.TestCase):
             self.write("src/book.py", "x = %s\n" % self.git("rev-list", "--count", "HEAD"))
             self.built("3")
             prepare()
-            self.assertEqual(self.finish(task="3")[0], 0)
+            self.assertEqual(self.finish("--made", "src/book.py", task="3")[0], 0)
             shutil.rmtree(self.issue)
 
     def test_S17_the_next_task_says_what_a_revert_of_its_files_would_leave_behind(self):
@@ -213,10 +321,12 @@ class Tasks(unittest.TestCase):
         self.git("commit", "-qam", "chore: open")
         self.step("begin")
         self.write("tool.cfg", "a = 1\n")
-        self.assertEqual(self.finish(task="1", message="chore: install the tools")[0], 0)
+        self.assertEqual(self.finish("--made", "tool.cfg", task="1", message="chore: install the tools")[0], 0)
         self.write("tasks/todo.md", TODO.replace("[ ] Task", "[x] Task"))
         self.git("commit", "-qam", "chore: ticks")
         self.assertEqual(self.step("begin")[1]["next"]["kind"], "checkpoint")
+        for name in ("bar.json", "outside-checks.json"):
+            self.write(self.issue + "/context/build-work/" + name, {"ok": True})
         code, out = self.finish("--auto", task="checkpoint-1", message="chore(tasks): checkpoint 1 passes")
         self.assertEqual((code, out["all_done"], out["plain"]), (0, True, "Every item is done."))
         self.assertEqual(self.git("show", "--name-only", "--format="), "tasks/todo.md")

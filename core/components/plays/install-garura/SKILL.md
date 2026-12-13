@@ -45,6 +45,12 @@ host's model names or file layout belong in its adapter, never in the orchestrat
 - `.claude/skills/_shared/`: the files the commands, skills and agents share, from the
   `_shared/` folders of `commands/`, `skills/` and `agents/`.
 
+**What the person already had is kept.** When one of these places holds an agent, a skill folder, a `_shared/` folder
+or a `.claude/skills/.gitignore` that no earlier Garura manifest lists, it is the person's. The install moves it beside,
+as `<name>.before-garura`, says so in a line that starts with "KEPT YOURS", and `uninstall-garura` puts it back. A kept
+skill's `SKILL.md` gets the same ending, so the host does not load two skills of one name. `scripts/persons_files.py`
+does it, for the public installer too. An existing `CLAUDE.md` is never changed: Garura's goes to `CLAUDE.md.new`.
+
 `core/components/plays/` is never installed. The linters and tests of the repo are not either.
 
 The install also lays:
@@ -78,8 +84,8 @@ The install also lays:
     (`.garura/project/issues/`), project context (read inside `.garura/`: `core/context/`, then
     the product folder `product/`), Phoenix context's place on the machine
     (`~/.phoenix/core/memory`, which keeps its old name until a person promotes the rename) and
-    where it is downloaded from. A re-install replaces the tool and keeps settings a person
-    edited.
+    where it is downloaded from, and the shared context below (`shipped`). A re-install replaces the tool and keeps
+    settings a person edited; older settings get the `shipped` line they lack.
   - `.garura/core/context/`: the project's own context folder, made empty.
   - The context guide (`core/tools/context/GUIDE.md`), which says that one agent gathers the pages of a
     run and everyone else reads the copies: for Claude Code,
@@ -93,7 +99,8 @@ The install also lays:
   - **The check.** The install runs the tool's `health` command the way an agent does. It fails
     (exit 1, after writing the manifest) when the tool cannot run or when short-term or
     project context cannot be reached. Phoenix context not downloaded yet is reported, not
-    failed. The check asks its source whether it answers, and notes it when it does not.
+    failed. The check asks its source whether it answers. When it does not, it says "Phoenix context cannot be
+    reached; the pages that came with this install are used".
   - **The practice pages.** When Phoenix context is on the machine, the check also looks for every page the
     installed commands must have (the `must` pages of each `reference/run.yaml`), and names each one that
     is in no tier, the commands that need it, and what to do. It is a warning: a command that needs a
@@ -101,7 +108,9 @@ The install also lays:
 
 **Shared context** goes to `--context-dest` (default `~/.garura/core/context`). It is
 machine-wide, shared across projects, and the manifest records the path it resolved to. Source
-folders whose name starts with `_` or `.`, and folders with no `SKILL.md`, are skipped.
+folders whose name starts with `_` or `.`, and folders with no `SKILL.md`, are skipped. The context tool reads this
+copy when Phoenix context cannot be reached or lacks a page. `.garura-shipped.json` beside the pages names their version
+and the files the install laid.
 
 ## Before running
 

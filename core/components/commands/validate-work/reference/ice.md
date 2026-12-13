@@ -48,7 +48,7 @@ Fails if:
 - Scenario: S6 — a product with no screen (design/ux/NO-SURFACE.md) skips accessibility with that reason
 - Scenario: S7 — the auditors run at once in fresh contexts, read-only, at the effort checks.reviewer-thinking gives, and never see each other's findings, the builder's reasoning or the eval
 - Scenario: S8 — a failing scenario names its criterion id and the failed step in plain words, and points to /fix-work
-- Scenario: S9 — one verdict per lens and overall (pass, fail, incomplete or skipped, each with its reason), posted as one comment through the adapter's verbs
+- Scenario: S9 — one verdict per lens and overall (pass, fail, incomplete or skipped, each with its reason; a result an earlier run left is none), posted as one comment through the adapter's verbs
 - Scenario: S10 — with human.validate-work on, nothing is posted before the person's plain yes; with it off, the skipped stop is recorded
 - Scenario: S11 — performance is measured against CONSTRAINTS.md's numbers for web pages, API responses, start-up and setup, and batch jobs; what was not measured is said so
 - Scenario: S12 — the run writes down about itself what `evidence` says: at off no run record, no status after each step and nothing checked at the end; at summary one record of at most 150 words and one check; at full a status, a full record and every step proved; the approval (who, when, their words) is kept in runs/approvals.md at each, and the verdict stays in its comment
@@ -57,4 +57,4 @@ Fails if:
 - Scenario: S15 — with human.validate-work on, the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is
 - Scenario: S16 — one script decides the settings: with checks.hidden-tests off, as at light, also for what is risky, the functional lens is "not run: hidden tests are off at light"; where a person set must-never only the "Must never" scenarios run; the verdict says in plain words what was checked and what was not, and never reads pass for more than was checked
 - Scenario: S17 — the practice pages the run must have are copied into its own folder when it starts, the context-gatherer adds the ones this work needs, every skill and agent reads only those copies, and a must page that no tier of the context holds stops the run and is named
-- Scenario: S18 — with the hidden tests off and no other lens with anything to run, the project's own test suite runs once on a fresh copy of the branch or the merged code, and the verdict calls it the project's own tests, not the hidden ones
+- Scenario: S18 — with the hidden tests off, whatever other lens runs, the project's own test suite runs once on a fresh copy of the branch or the merged code; a failing suite fails the verdict, and a green one reads "the project's own tests, n passed", never the hidden check

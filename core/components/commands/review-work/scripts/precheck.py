@@ -36,6 +36,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import git_plain  # noqa: E402
 import tasks as tasklist  # noqa: E402
 import tracker  # noqa: E402
 
@@ -60,12 +61,8 @@ def parse_todo(text):
 
 def dirty_paths(porcelain):
     out = []
-    for line in porcelain.splitlines():
-        if not line.strip():
-            continue
-        path = line[3:].strip().strip('"')
-        if " -> " in path:
-            path = path.split(" -> ", 1)[1]
+    for line in git_plain.names(porcelain):
+        path = line[3:]
         if not LOCAL_ONLY.match(path):
             out.append(path)
     return out
@@ -91,7 +88,7 @@ def check(todo_text, git, repo=".", base=None, only=None):
     code, head, _ = git(["rev-parse", "HEAD"], repo)
     head = head.strip()
 
-    code, porcelain, err = git(["status", "--porcelain", "--untracked-files=all"], repo)
+    code, porcelain, err = git(["status", "--porcelain", "-z", "--no-renames", "--untracked-files=all"], repo)
     if code != 0:
         raise Unreadable("git status failed: %s" % err.strip())
     dirty = dirty_paths(porcelain)

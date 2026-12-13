@@ -295,10 +295,10 @@ def cmd_accept(args):
     text = re.sub(r"^\*\*Status:\*\*.*$", lambda m: "**Status:** Accepted", text, count=1, flags=re.MULTILINE)
     text = re.sub(r"^\*\*Date:\*\*.*$", lambda m: f"**Date:** {args.date}", text, count=1, flags=re.MULTILINE)
     if re.search(r"^\*\*Decided by:\*\*", text, re.MULTILINE):
-        text = re.sub(r"^\*\*Decided by:\*\*[^·\n]*", lambda m: f"**Decided by:** {by} ", text, count=1,
+        text = re.sub(r"^\*\*Decided by:\*\*[^·\n]*", lambda m: f"**Decided by:** {by}, who accepted the proposal ", text, count=1,
                       flags=re.MULTILINE)
     else:
-        text = re.sub(r"^(\*\*Level:\*\*.*)$", lambda m: f"{m.group(1)}\n**Decided by:** {by}", text, count=1,
+        text = re.sub(r"^(\*\*Level:\*\*.*)$", lambda m: f"{m.group(1)}\n**Decided by:** {by}, who accepted the proposal", text, count=1,
                       flags=re.MULTILINE)
     with open(args.adr, "w", encoding="utf-8") as fh:
         fh.write(text)

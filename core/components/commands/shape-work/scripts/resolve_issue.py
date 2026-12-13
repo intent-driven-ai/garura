@@ -48,6 +48,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import secret_check  # noqa: E402
 import tracker  # noqa: E402
 
 STOPWORDS = {"a", "an", "the", "of", "to", "for", "in", "on", "and", "or", "with", "by", "is",
@@ -198,6 +199,9 @@ def commit_docs(root, number):
                           "commit or set them aside, and run again"}
     if not mine:
         return {"ok": True, "action": "none"}
+    secret = secret_check.refusal(root, mine)
+    if secret:
+        return {"ok": False, "action": "stop", "reason": secret}
     code, _, err = git(root, "add", "-A", "--", *mine)
     if code == 0:
         code, _, err = git(root, "commit", "-m", "docs: the product model and the design for #%d" % number)

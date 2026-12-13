@@ -105,9 +105,8 @@ class LocalFlow(unittest.TestCase):
         self.commit("docs(runs): review-work run for #1")
 
         # merge-work: ready, merged, tidied, recorded
-        self.assertTrue(self.script("merge-work/scripts/ready_check.py", "check", "--pr", "1")["ready"])
-        merged = self.script("merge-work/scripts/merge_run.py", "merge", "--pr", "1", "--issue", "1")
-        self.assertEqual((merged["ok"], merged["merge_id"]), (True, self.git("rev-parse", "main")))
+        merged = self.land()
+        self.assertEqual((merged["ok"], merged["merge_id"]), (True, self.git("rev-parse", "main~1")))  # its rollback plan follows it
         self.assertIn("no git remote", merged["notes"][0])
         self.assertEqual(self.git("branch", "--format=%(refname:short)"), "main")
         read = self.script("_shared/tracker.py", "view-issue", "--number", "1", "--comments")["issue"]
@@ -217,11 +216,18 @@ class LocalFlow(unittest.TestCase):
         seen = self.script("view-work/scripts/view.py", "current")
         self.assertIn("Next: /merge-work #1", seen)
         self.assertIn("F2, `book.py:6`: the refund is paid twice. Accepted by Dev", seen)
-        self.assertTrue(self.script("merge-work/scripts/merge_run.py", "merge", "--pr", "1", "--issue", "1")["ok"])
+        self.assertTrue(self.land()["ok"])
         uat = self.script("learn-work/scripts/record_uat.py", "--issue", "1", "--issue-dir", issue, "--words",
                           "Signed off: I booked a visit", "--by", "Dev", "--despite", "none")
         self.assertIn("F2, `book.py:6`", uat["body"])
         self.assertFalse(os.path.exists(self.called), "a command called gh or glab")
+
+    def land(self, issue=".garura/project/issues/1"):
+        """merge-work's last steps: the ready check of this head, the person's yes, and the merge."""
+        folder = issue + "/context/merge-work"
+        self.script("merge-work/scripts/ready_check.py", "check", "--pr", "1", "--issue-dir", issue, "--out", folder + "/ready.json")
+        self.write(folder + "/run.json", json.dumps({"stops": [{"answer": "yes, merge it", "on": "2026-12-13T10:00:00Z", "by": "Dev"}]}))
+        return self.script("merge-work/scripts/merge_run.py", "merge", "--pr", "1", "--issue", "1", "--issue-dir", issue)
 
     def finished_but_uncommitted(self):
         """The task is built and ticked, its files are not committed, and a file of someone else lies beside them."""
@@ -273,7 +279,8 @@ class LocalFlow(unittest.TestCase):
         self.assertEqual((result["verdict"], need["review"], need["changes"]), ("approve", False, False))
         self.assertIn("already approved this exact commit", need["why"])
         merge = "merge-work/scripts/"
-        self.assertTrue(self.script(merge + "ready_check.py", "check", "--pr", "1", "--issue-dir", issue)["ready"])
+        self.assertTrue(self.script(merge + "ready_check.py", "check", "--pr", "1", "--issue-dir", issue, "--out",
+                                    issue + "/context/merge-work/ready.json")["ready"])
         plan = self.script(merge + "merge_run.py", "plan", "--pr", "1", "--issue-dir", issue)
         self.assertIn("No one audited its security apart", plan["nobody_checked"][0])
         self.assertIn("## How to roll it back", plan["rollback"]["page"])
@@ -425,7 +432,7 @@ class LocalFlow(unittest.TestCase):
         second = self.review(work, [], [], [{"id": "F1", "fixed": True}, {"id": "F2", "fixed": True}])
         self.assertEqual((second["verdict"], second["fixed"]), ("approve", ["F1", "F2", "F3"]))
         self.assertIn("Next: /merge-work #1", self.script("view-work/scripts/view.py", "current"))
-        self.assertTrue(self.script("merge-work/scripts/merge_run.py", "merge", "--pr", "1", "--issue", "1")["ok"])
+        self.assertTrue(self.land()["ok"])
         self.assertFalse(os.path.exists(self.called), "a command called gh or glab")
 
 

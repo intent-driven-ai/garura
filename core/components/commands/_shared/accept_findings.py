@@ -10,7 +10,7 @@ Usage:
              must still be fixed. /review-work --accept uses it.
 --from-stop  the answer the person gave at merge-work's stop, as run_check.py recorded it. It must
              name what it accepts and why: "accept F1, F2 because the tests come next week", or
-             "accept all because ... until 2027-01-31". "approved" or "yes" alone accepts nothing.
+             "accept all because ... until 2027-01-31" (the day may come before "because" too). "approved" or "yes" alone accepts nothing.
 
 Refused, with nothing written: an id the review does not hold or that need not be fixed, no reason, a
 reason that says nothing, and an end date that is not a date, is past or is more than a year away. A
@@ -35,10 +35,11 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import review_record as rr  # noqa: E402
+import secret_check  # noqa: E402
 import tracker  # noqa: E402
 
 ID = re.compile(r"\bF\d+\b", re.I)
-DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+UNTIL = re.compile(r"(?i)[\s,;(]*\buntil\s+(\d{4}-\d{2}-\d{2})\b[\s).]*")
 ANSWER = re.compile(r"(?is)^\W*(?:(?:yes|ok|okay|approved?|merge it)\b\W+)*(?:i\s+|we\s+)?accept\b(?P<ids>.*?)"
                     r"(?:\b(?:because|since|as|reason\s*:)|[:;])\s*(?P<why>.+)$")
 LEAVES_OUT = re.compile(r"(?i)\b(?:but|except|not|without|apart from)\b")
@@ -61,19 +62,20 @@ def git(repo, *args):
 def read_answer(words):
     """(ids or ["all"], why, until) from the person's answer at a stop."""
     m = ANSWER.match(words or "")
-    if m and LEAVES_OUT.search(m.group("ids")):
+    until, words_left = None, {}
+    for name in ("ids", "why") if m else ():  # the day it ends can come before the reason or after it
+        found = UNTIL.search(m.group(name))
+        until = found.group(1) if found else until
+        words_left[name] = (m.group(name)[:found.start()] + " " + m.group(name)[found.end():]).strip() if found else m.group(name).strip()
+    if m and LEAVES_OUT.search(words_left["ids"]):
         raise Refused('"%s" leaves findings out, so it is not clear what is accepted; name each one' % words.strip())
-    ids = [i.upper() for i in ID.findall(m.group("ids"))] if m else []
-    if m and not ids and re.search(r"\ball\b", m.group("ids"), re.I):
+    ids = [i.upper() for i in ID.findall(words_left["ids"])] if m else []
+    if m and not ids and re.search(r"\ball\b", words_left["ids"], re.I):
         ids = ["all"]
     if not ids:
         raise Refused('"%s" does not name a finding and a reason, so nothing was accepted. Type: accept F1, F2 '
                       'because <why>; or: accept all because <why>' % (words or "").strip())
-    why = m.group("why").strip()
-    until = re.search(r"(?i)[\s,;(]*\buntil\s+(\d{4}-\d{2}-\d{2})\b[\s).]*", why)
-    if until:
-        why = (why[:until.start()] + " " + why[until.end():]).strip()
-    return ids, why, until.group(1) if until else None
+    return ids, words_left["why"], until
 
 
 def stop_answer(path):
@@ -146,13 +148,17 @@ def write_record(issue_dir, issue, body):
     return path
 
 
-def commit(repo, path, issue, names):
+def commit(repo, path, issue, names, fork=False):
     path = os.path.relpath(os.path.realpath(path), os.path.realpath(repo))
+    if secret_check.refusal(repo, [path]):
+        return "The record in %s was not committed, because it looks like it holds a secret; look at it." % path
     if git(repo, "add", "--", path)[0] or git(repo, "commit", "-q", "-m", "docs(runs): %s accepted, still owed for #%s"
                                               % (", ".join(names), issue), "--", path)[0]:
         return "The record is written to %s but could not be committed; commit it." % path
     if "origin" not in git(repo, "remote")[1].split():
         return "There is no git remote, so the record was committed here and not pushed."
+    if fork:
+        return "The pull request comes from a fork, so the record was committed here and not pushed."
     branch = git(repo, "rev-parse", "--abbrev-ref", "HEAD")[1]
     code, _, err = git(repo, "push", "origin", "HEAD:refs/heads/%s" % branch)
     return "The push was refused: %s" % err[:200] if code else None
@@ -182,7 +188,7 @@ def accept(args, client):
         raise Refused("the record is committed on the pull request's branch, and this checkout is on %s; switch to %s"
                       % (branch, pr["head"]))
     review = rr.newest_review(pr.get("comments"))
-    before = rr.acceptances(pr.get("comments"), args.issue_dir)
+    before = rr.acceptances(pr.get("comments"))  # what counts is on the pull request; the file is the record of it
     chosen, already = choose(review, before, pr["number"], ids, on)
     result = {"ok": True, "pr": pr["number"], "already": already, "words": words, "notes": []}
     if not chosen:
@@ -198,7 +204,7 @@ def accept(args, client):
     path = write_record(args.issue_dir, args.issue, body)
     names = [f["id"] for f in chosen]
     if not args.no_commit:
-        note = commit(args.repo, path, args.issue, names)
+        note = commit(args.repo, path, args.issue, names, pr.get("fork"))
         result["notes"] += [note] if note else []
     left = [f["id"] for f in rr.not_accepted(review, before + [entry], pr["number"], on)]
     result.update(accepted=names, left=left, record=path, until=until, plain="%s accepted by %s, and still owed. %s" % (

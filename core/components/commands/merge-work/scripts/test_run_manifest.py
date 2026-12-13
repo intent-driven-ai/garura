@@ -42,7 +42,7 @@ class MergeWorkRun(ManifestCase, unittest.TestCase):
     def test_S17_files_nobody_can_place_need_the_persons_answer_unless_the_stop_is_off(self):
         for setting, left_out, missing in (("on", None, []), ("on", "files-yes", ["files-yes"]), ("off", None, [])):
             self.settings = {"merge-work": setting}
-            self.files = dict(MergeWorkRun.files, **{"left.json": {"ask": True}})
+            self.files = dict(MergeWorkRun.files, **{"left.json": {"ask": True, "unsure": [{"file": "stranger.txt"}]}})
             p = self.project()
             p.do_all(leave_out=left_out)
             _, out = p.check()

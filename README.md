@@ -169,7 +169,9 @@ Garura's shared engineering context goes to `~/.garura/core/context/`, once per 
 same command again to upgrade: it replaces the commands, skills, agents and shared context, and
 writes `config.yaml.new` and `CLAUDE.md.new` beside your own files for you to compare. Settings your config
 lacks are added to it with their defaults; nothing you set is changed. Your
-`.garura/project/`, your config, your `CLAUDE.md` and your Claude Code settings are kept.
+`.garura/project/`, your config, your `CLAUDE.md` and your Claude Code settings are kept. An agent or a skill of your
+own under a name Garura needs is kept as `<name>.before-garura`, and uninstall puts it back. With no access to the
+global context, the pages that came with the install are used, and every run says so.
 
 To install from a clone of this repository, run the admin tool from its root:
 

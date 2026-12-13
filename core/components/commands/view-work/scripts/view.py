@@ -192,8 +192,8 @@ def review_state(pr, git=None, accepted=(), head="HEAD"):
 
 def qa_left_out(pr):
     """What the last QA verdict says it did not check, or None: a pass is a pass for what was checked."""
-    for c in reversed((pr or {}).get("comments") or []):
-        body = c.get("body") if isinstance(c, dict) else str(c)
+    for c in reversed(rr.trusted((pr or {}).get("comments"))):
+        body = c.get("body")
         if QA_HEAD.search(body or ""):
             m = re.search(r"(?m)^\*\*Not checked:\*\* (.+)$", body)
             return m.group(1).strip() if m else None
@@ -201,7 +201,7 @@ def qa_left_out(pr):
 
 
 def qa_from_comments(pr):
-    for c in reversed((pr or {}).get("comments") or []):
+    for c in reversed(rr.trusted((pr or {}).get("comments"))):
         m = QA_HEAD.search(c.get("body") or "")
         if m:
             return m.group(1).lower()

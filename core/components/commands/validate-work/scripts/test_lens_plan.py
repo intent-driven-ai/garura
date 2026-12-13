@@ -196,8 +196,19 @@ class HiddenTestsOff(Base):
         plan = self.light()
         lens = plan["lenses"][0]
         self.assertEqual((lens["run"], lens["reason"]), (False, "not run: hidden tests are off at light"))
-        self.assertEqual([l["lens"] for l in plan["lenses"]], ["functional", "performance", "accessibility", "security"])  # no own tests
+        self.assertEqual([l["lens"] for l in plan["lenses"]], ["functional", "own-tests", "performance", "accessibility", "security"])
         self.assertEqual(plan["not_planned"], [])
+
+    def test_S18_the_projects_own_tests_run_whatever_other_lens_runs_and_only_when_the_hidden_ones_are_off(self):
+        self.write_constraints(CONSTRAINTS)
+        design = os.path.join(self.tmp, "DESIGN.md")
+        with open(design, "w") as fh:
+            fh.write("Test command: `npm test`\n")
+        plan = {l["lens"]: l for l in self.light(design=design)["lenses"]}
+        self.assertEqual((plan["own-tests"]["run"], plan["security"]["run"]), (True, True))
+        self.assertIn("own-tests", [l["lens"] for l in self.light("--lens", "functional,security", design=design)["lenses"]])
+        self.assertNotIn("own-tests", [l["lens"] for l in self.light("--lens", "security", design=design)["lenses"]])  # the person named one lens
+        self.assertNotIn("own-tests", [l["lens"] for l in lp.plan(self.issue, None, self.constraints, self.ux, design=design)["lenses"]])
 
     def test_S18_with_nothing_else_to_run_the_projects_own_tests_are_planned(self):
         design = os.path.join(self.tmp, "DESIGN.md")

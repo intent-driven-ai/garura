@@ -16,7 +16,7 @@ prove the installer created.
   --dry-run   report what would be removed; change nothing
   --quiet     less output
 
-Two safety rules shape the default:
+Three safety rules shape the default, and nothing outside the target is ever touched:
 
 1. **Shared context is left alone.** install writes context to a machine-global
    path (default ~/.garura/core/context), shared across every project on the
@@ -24,7 +24,13 @@ Two safety rules shape the default:
    The default keeps it; `--purge` is the explicit opt-in to remove exactly the
    path the manifest recorded.
 
-2. **The target's own STM is left alone.** Anything under `.garura/project/` the
+   Only the files the install's own list names are removed there; anything else in the folder is a
+   person's and stays.
+
+2. **What the person had is put back.** When the install found a person's own agent, skill or file in a
+   place it needed, it kept it beside as `<name>.before-garura`; uninstall gives it its place again.
+
+3. **The target's own STM is left alone.** Anything under `.garura/project/` the
    user produced is their work, not an install artifact. Uninstall removes the
    config and manifest it wrote and prunes empty shells, but never deletes work.
 
@@ -38,6 +44,10 @@ import os
 import shutil
 import sys
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "install-garura", "scripts"))
+import persons_files  # noqa: E402
+from context_system import SHIPPED_LIST  # noqa: E402
+
 
 def fail(msg):
     sys.stderr.write(f"uninstall.py: {msg}\n")
@@ -50,7 +60,9 @@ def info(quiet, msg):
 
 
 def rm_dir(path, removed, dry):
-    if os.path.isdir(path):
+    if path and os.path.islink(path):  # a link is taken away, never what it leads to
+        return rm_file(path, removed, dry)
+    if path and os.path.isdir(path):
         if not dry:
             shutil.rmtree(path)
         removed.append(path)
@@ -59,7 +71,7 @@ def rm_dir(path, removed, dry):
 
 
 def rm_file(path, removed, dry):
-    if os.path.isfile(path):
+    if path and (os.path.isfile(path) or os.path.islink(path)):
         if not dry:
             os.remove(path)
         removed.append(path)
@@ -113,17 +125,40 @@ def rm_block(path, removed, dry):
     return True
 
 
+def rm_shared(shared, target, removed, dry):
+    """Take away the shared context an install laid: the files its list names, and then the folders left empty.
+    An older install left no list; the whole folder goes then, unless it is plainly more than Garura's.
+    Returns a line when it is left alone."""
+    place = os.path.realpath(os.path.expanduser(shared))
+    try:
+        with open(os.path.join(place, SHIPPED_LIST), encoding="utf-8") as fh:
+            files = list(json.load(fh)["files"]) + [SHIPPED_LIST]
+    except (OSError, ValueError, KeyError, TypeError):
+        files = None
+    if files is None:
+        home = os.path.realpath(os.path.expanduser("~"))
+        holds = [p for p in (home, os.path.realpath(target)) if p == place or p.startswith(place.rstrip(os.sep) + os.sep)]
+        if holds or os.path.exists(os.path.join(place, ".git")):
+            return f"left {shared} alone: it holds more than Garura's pages"
+        rm_dir(place, removed, dry)
+        return None
+    for rel in files:
+        rm_file(persons_files.inside(place, rel), removed, dry)
+    for at, _, _ in os.walk(place, topdown=False):
+        prune_empty(at, dry)
+    return f"kept what else is in {shared}" if os.path.isdir(place) and not dry else None
+
+
 def rm_context_system(target, cs, removed, dry):
     """The context system (ADR 035 §8, ADR 076): the tool with its settings, and the guide.
     Short-term context's folder and the project's context folder are the person's work: they
     are only pruned when empty."""
     if cs.get("tool"):
-        rm_dir(os.path.join(target, cs["tool"]), removed, dry)
-        if os.path.isdir(os.path.join(target, cs["tool"] + ".new")):  # a re-install that stopped part way
-            rm_dir(os.path.join(target, cs["tool"] + ".new"), removed, dry)
+        rm_dir(persons_files.inside(target, cs["tool"]), removed, dry)
+        rm_dir(persons_files.inside(target, cs["tool"] + ".new"), removed, dry)  # a re-install that stopped part way
     if cs.get("guide"):
-        rm_file(os.path.join(target, cs["guide"]), removed, dry)
-    if cs.get("agents_md_block"):
+        rm_file(persons_files.inside(target, cs["guide"]), removed, dry)
+    if cs.get("agents_md_block") and persons_files.inside(target, cs["agents_md_block"]):
         rm_block(os.path.join(target, cs["agents_md_block"]), removed, dry)
 
 
@@ -148,8 +183,8 @@ def uninstall(target, *, purge, quiet, dry):
         # target-relative path of every component it wrote (claude: .claude/*,
         # codex: .agents/skills/*). Remove precisely those.
         for rel in rec.get("components", []):
-            p = os.path.join(target, rel)
-            if os.path.isdir(p):
+            p = persons_files.inside(target, rel)  # a manifest never reaches outside the project
+            if p and os.path.isdir(p):
                 rm_dir(p, removed, dry)
             else:
                 rm_file(p, removed, dry)
@@ -157,7 +192,7 @@ def uninstall(target, *, purge, quiet, dry):
         # own CLAUDE.md / AGENTS.md)
         surface = rec.get("instruction_surface")
         if surface and surface.endswith(".new"):
-            rm_file(os.path.join(target, surface), removed, dry)
+            rm_file(persons_files.inside(target, surface), removed, dry)
         # machine-global host config (Codex model/sandbox profiles): purge-only,
         # exact paths, same rule as shared context
         for g in rec.get("global_files", []):
@@ -177,26 +212,31 @@ def uninstall(target, *, purge, quiet, dry):
 
     # target-local config the installer wrote (both manifest formats)
     if rec.get("config"):
-        rm_file(os.path.join(target, rec["config"]), removed, dry)
+        rm_file(persons_files.inside(target, rec["config"]), removed, dry)
     # status-marker ignore rule the installer wrote (ADR 021)
     if rec.get("status_gitignore"):
-        rm_file(os.path.join(target, rec["status_gitignore"]), removed, dry)
+        rm_file(persons_files.inside(target, rec["status_gitignore"]), removed, dry)
+    for rel in rec.get("files", []):  # the public installer's version file
+        rm_file(persons_files.inside(target, rel), removed, dry)
     rm_context_system(target, rec.get("context_system") or rec.get("memory_system") or {}, removed, dry)
     # the other tools the installer laid in .garura/core/tools/ (#860)
     for rel in rec.get("tools", []):
-        rm_dir(os.path.join(target, rel), removed, dry)
+        rm_dir(persons_files.inside(target, rel), removed, dry)
     # the tools' ignore file (node_modules/, __pycache__/) the installer wrote (#860)
     if rec.get("tools_gitignore"):
-        rm_file(os.path.join(target, rec["tools_gitignore"]), removed, dry)
+        rm_file(persons_files.inside(target, rec["tools_gitignore"]), removed, dry)
     # shared context: only on explicit purge, and only the exact recorded path (an install before
     # ADR 076 recorded it as "memory")
     shared = rec.get("context") or rec.get("memory")
     if shared:
         if purge:  # the record keeps `~/…` (install's portable path); expand it here
-            rm_dir(os.path.expanduser(shared), removed, dry)
-            info(quiet, f"  purged shared context {shared}")
+            said = rm_shared(shared, target, removed, dry)
+            info(quiet, f"  purged shared context {shared}" if not said else f"  purge: {said}")
         else:
             info(quiet, f"  kept shared context {shared} (use --purge to remove)")
+
+    # what the person had where a part was laid goes back to its place
+    persons_files.put_back(target, rec.get("kept") or [], lambda m: info(quiet, m), dry)
 
     # remove the manifest itself
     rm_file(man_path, removed, dry)

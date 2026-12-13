@@ -110,6 +110,40 @@ class Sort(Base):
         self.put("src/book.py", "password = os.environ['DB_PASSWORD']\n")
         self.assertEqual(self.run_it("sort")[1]["secret"], [])
 
+    def test_S17_more_secrets_are_found_and_an_example_file_is_no_alarm(self):
+        key = "a1B2c3D4" * 4
+        for path, text in (("src/book.py", 'DB_PASSWORD = "%s"\n' % key), ("prod.env", "PORT=1\n"), (".envrc", "use nix\n"), ("live.tfvars", "a = 1\n"),
+                           ("src/pay.py", 'K = "sk_' + "live_" + key + '"\n'), (".aws/credentials", "x\n"), ("compose.yml", "  - DB_PASSWORD=%s\n" % key)):
+            self.put(path, text)
+            code, out = self.run_it("sort")
+            self.assertEqual((code, [s["file"] for s in out["secret"]], out["unsure"]), (1, [path], []), path)
+            self.assertNotIn(key, json.dumps(out))
+            os.remove(os.path.join(self.root, path))
+        self.put(".env.example", "DB_PASSWORD=\nAPI_KEY=your-key\n")
+        self.put(".npmrc", "save-exact=true\n")
+        self.assertEqual(self.run_it("sort")[1]["secret"], [])
+
+    def test_S17_a_secret_that_is_deleted_may_land(self):
+        self.put("prod.env", "PORT=1\n")
+        self.save("oops")
+        os.remove(os.path.join(self.root, "prod.env"))
+        self.assertEqual(self.run_it("sort")[1]["secret"], [])
+
+    def test_S17_sorting_again_after_the_answer_keeps_the_first_result_unless_there_is_something_new_to_ask(self):
+        out = os.path.join(self.root, ISSUE, "context/merge-work/left.json")
+        self.put("stranger.txt", "mine\n")
+        self.put("other.txt", "mine\n")
+        self.run_it("sort", "--out", out)
+        os.utime(out, (1000, 1000))
+        self.put(ISSUE + "/context/merge-work/files/answer.json", "{}")
+        os.remove(os.path.join(self.root, "other.txt"))
+        again = self.run_it("sort", "--out", out)[1]
+        self.assertEqual((os.path.getmtime(out), again["answered"], [u["file"] for u in again["unsure"]]), (1000, True, ["stranger.txt"]))
+        self.put("new.txt", "nobody was asked about it\n")
+        again = self.run_it("sort", "--out", out)[1]
+        self.assertGreater(os.path.getmtime(out), 1000)
+        self.assertFalse(again["answered"])
+
     def test_S17_uncommitted_files_on_the_base_stop_the_run(self):
         self.git("switch", "-q", "main")
         self.put("src/book.py", "x = 2\n")
@@ -147,6 +181,44 @@ class Aside(Base):
         self.assertEqual((code, out["stayed"], self.text("notes/todo.txt")), (1, ["notes/todo.txt"], "someone else's line\n"))
         self.assertIn("Your copy is in", out["plain"])
         self.assertEqual(self.text(ISSUE + "/context/merge-work/aside/files/notes/todo.txt"), "call the bank today\n")
+
+    def test_S17_what_the_person_changed_again_meanwhile_is_kept_and_both_places_are_named(self):
+        self.leave()
+        self.put("notes/todo.txt", "a newer thought\n")  # edited again, not committed
+        self.put("README.md", "clinic, again\n")         # it was deleted, and is written anew
+        code, out = self.run_it("back")
+        self.assertEqual((code, out["back"], sorted(out["stayed"])), (1, ["stranger.txt"], ["README.md", "notes/todo.txt"]))
+        self.assertEqual(self.text("notes/todo.txt"), "a newer thought\n")
+        self.assertEqual(self.text("README.md"), "clinic, again\n")
+        kept = ISSUE + "/context/merge-work/aside/files/notes/todo.txt"
+        self.assertEqual(self.text(kept), "call the bank today\n")
+        self.assertIn(kept, out["plain"])
+        self.assertIn("notes/todo.txt", out["plain"])
+
+    def test_S17_a_file_deleted_again_or_meanwhile_breaks_nothing(self):
+        self.leave()
+        for path in ("README.md", "notes/todo.txt"):
+            os.remove(os.path.join(self.root, path))
+        code, out = self.run_it("back")
+        self.assertEqual((code, out["back"], out["stayed"]), (1, ["README.md", "stranger.txt"], ["notes/todo.txt"]), out)
+        self.assertFalse(os.path.exists(os.path.join(self.root, "notes/todo.txt")))
+
+    def test_S17_setting_a_file_aside_twice_loses_neither_copy(self):
+        self.leave()
+        self.put("notes/todo.txt", "a newer thought\n")
+        self.assertIn("notes/todo.txt", self.run_it("sort")[1]["stayed"])  # the next run says it, too
+        self.run_it("aside", "--files", "notes/todo.txt")
+        folder = os.path.join(self.root, ISSUE, "context/merge-work/aside/files/notes")
+        self.assertEqual(sorted(open(os.path.join(folder, n)).read() for n in os.listdir(folder)), ["a newer thought\n", "call the bank today\n"])
+        out = self.run_it("back")[1]
+        self.assertEqual((out["back"], out["stayed"], self.text("notes/todo.txt")), (["notes/todo.txt"], ["notes/todo.txt"], "a newer thought\n"))
+
+    def test_S17_a_link_comes_back_as_a_link(self):
+        os.symlink("README.md", os.path.join(self.root, "stranger-link"))
+        self.run_it("aside", "--unsure")
+        self.assertFalse(os.path.lexists(os.path.join(self.root, "stranger-link")))
+        self.run_it("back")
+        self.assertEqual(os.readlink(os.path.join(self.root, "stranger-link")), "README.md")
 
     def test_S17_a_run_that_broke_off_gives_the_files_back_when_the_next_one_starts(self):
         self.leave()

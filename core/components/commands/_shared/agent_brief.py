@@ -68,6 +68,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import depth as depths  # noqa: E402
 import gather  # noqa: E402
+import git_plain  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
 LIMITS = os.path.join(HERE, "agent_limits.yaml")
@@ -188,11 +189,11 @@ def paths_in(words):
 def changed_since(root, base):
     """The project's own code files changed since a commit, untracked ones included."""
     out = []
-    for args in (["diff", "--name-only", base], ["ls-files", "--others", "--exclude-standard"]):
+    for args in (["diff", "--name-only", "--no-renames", "-z", base], ["ls-files", "-z", "--others", "--exclude-standard"]):
         p = subprocess.run(["git", "-C", root] + args, capture_output=True, text=True)
         if p.returncode != 0:
             raise BadLimits("git cannot list what changed since %s: %s" % (base, p.stderr.strip()))
-        out += p.stdout.splitlines()
+        out += git_plain.names(p.stdout)
     return sorted({f for f in out if f and not f.startswith(NOT_CODE)})
 
 

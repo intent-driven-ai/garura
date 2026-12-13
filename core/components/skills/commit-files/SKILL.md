@@ -9,7 +9,7 @@ allowed-tools: Bash, Read
 # commit-files
 
 You make the commits a command already planned. git is the tool and it is known, so run it
-directly, one group after another, in this one call. Do not regroup files or rewrite a message.
+directly, one group after another, in this one call, after one check for secrets. Do not regroup files or rewrite a message.
 
 ## Input
 
@@ -33,7 +33,12 @@ A subject that breaks the conventional format stops the group: say which rule it
 
 ### 2. Commit each group
 
-For each group, in order:
+First check every file of every group, once, before anything is staged:
+`python3 .claude/skills/_shared/secret_check.py --files "<file 1>" "<file 2>" ...`. Exit 1: a file looks like a
+secret. Stage nothing, commit nothing, and answer `ok: false` with its `plain` line as the error; never open or
+print what is in the file. Exit 2 stops the same way.
+
+Then, for each group, in order:
 
 ```
 git add -- "<file 1>" "<file 2>"
@@ -65,5 +70,6 @@ error: null | "what stopped it"
 ## Never
 
 - Never `git add -A` or `git add .`, and never stage a file the group does not list.
+- Never commit a file the secret check names, and never show what it holds.
 - Never push, amend, rebase or reset.
 - Never add a `Co-Authored-By` or any other attribution trailer.

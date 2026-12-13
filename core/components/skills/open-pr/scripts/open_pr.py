@@ -89,7 +89,10 @@ def open_pr(host, title, body, base, draft=False, run=default_run):
     ok, pushed, said = push(run)
     if not ok:
         return {"ok": False, "error": "the push failed: %s" % said}
-    found = host.view_pr()
+    try:
+        found = host.view_pr()
+    except tracker.HostError as exc:  # not "there is none": a second pull request could be the answer to that
+        return {"ok": False, "error": "the branch is pushed, and the host did not say whether its pull request is open: %s" % exc}
     if found and found["state"] == "open":
         code, out, err, how = host.update_body(found["number"], body)
         if code != 0:
@@ -99,8 +102,11 @@ def open_pr(host, title, body, base, draft=False, run=default_run):
         code, out, err = host.create_pr(title, body, base, draft)
         if code != 0:
             return {"ok": False, "error": "the pull request could not be opened: %s" % (err or out).strip()}
-        rec = host.view_pr() or {"number": None, "state": "open", "base": None,
-                                 "url": (out or "").strip() or None}
+        try:
+            rec = host.view_pr()
+        except tracker.HostError:
+            rec = None
+        rec = rec or {"number": None, "state": "open", "base": None, "url": (out or "").strip() or None}
         rec.update(action="opened", updated=None)
     rec["on_target"] = None if rec.get("number") is None or rec.get("base") is None else rec["base"] == base
     rec["asked_base"] = base

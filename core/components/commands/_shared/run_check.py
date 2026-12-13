@@ -363,6 +363,8 @@ def start(run, projects=None, new=False, level=None, mode=None):
         out["waiting"] = "The last run stopped at the person's page, %s, and has no answer yet." % os.path.relpath(draft_of(run), run.root)
     pages = gather.gather_must(run, fresh=not resumed)
     out["pages"] = pages["pages"]
+    if pages.get("note"):
+        out["pages_note"] = pages["note"]
     if not pages["ok"]:
         out.update(ok=False, missing_pages=pages["missing"], plain=pages["plain"])
         return out
@@ -547,6 +549,8 @@ class Check:
         except OSError:
             pass
         self.briefs = self.read_briefs()
+        for b in self.briefs:  # an agent reads only the brief it was started from; None: the session cannot say
+            b["read"] = self.was_read(b) if self.session.found else None
         # the tasks of the run, in the order they were built: by the first brief or the first result of
         # each. A task with one of them and no tick was begun, so it counts too
         first = {}
@@ -701,13 +705,26 @@ class Check:
             out.append(brief)
         return sorted(out, key=lambda b: b["at"])
 
+    def tail_of(self, brief):
+        return os.path.join(os.path.basename(self.run.dir), "briefs", self.run.command, os.path.basename(brief["name"]))
+
+    def was_read(self, brief):
+        tail = self.tail_of(brief)
+        return any(a.told and tail in a.told[0] for a in self.session.agents) or any(tail in p for p in self.session.asked())
+
+    def read_one(self, brief):
+        """Was an agent started from another brief for the same job, so this one was only written again?"""
+        same_job = [b for b in self.briefs if (b["agent"], b["job"], b["task"]) == (brief["agent"], brief["job"], brief["task"])]
+        return any(b["read"] for b in same_job if b is not brief)
+
     def agent_times(self, step, task=None, before=0.0):
-        """(first, last) time of the step's briefs. A step done again after an earlier one was redone
-        counts from its first brief after that."""
+        """(first, last) time of the step's briefs an agent was started from. A step done again after an earlier
+        one was redone counts from its first brief after that."""
         times = []
         for name in as_list(step["agent"]):
             mine = [b for b in self.briefs
                     if (b["agent"], b["job"]) == (name, step["job"]) and (task is None or b["task"] == task)]
+            mine = [b for b in mine if b["read"]] or mine  # one no agent read orders nothing
             if step.get("text"):
                 with open(os.path.join(os.path.dirname(self.run.manifest_file), "..", step["text"]), encoding="utf-8") as fh:
                     asked = agent_brief.text_hash(fh.read())
@@ -735,7 +752,11 @@ class Check:
                 self.leaks.append({"agent": b["agent"], "brief": b["name"], "what": problem})
             if not self.session.found:
                 continue
-            tail = os.path.join(os.path.basename(self.run.dir), "briefs", self.run.command, os.path.basename(b["name"]))
+            if not b["read"] and self.read_one(b):
+                self.warnings.append({"agent": b["agent"], "brief": b["name"], "path": b["name"],
+                                      "what": "its brief was written again, and no agent was started from this one"})
+                continue
+            tail = self.tail_of(b)
             mine = [a for a in self.session.agents if a.told and tail in a.told[0]]
             if not mine:
                 if any(tail in prompt for prompt in self.session.asked()):
@@ -901,7 +922,9 @@ class Check:
         out = {"gathered": len(by), "opened": sum(bool(v) for v in by.values()) if self.session.found else "not checked",
                "by": {p: who for p, who in by.items() if who}, "not_opened": [p for p, who in by.items() if not who],
                "cited": cited, "not_cited": problems}
-        out["plain"] = pages_in_words(out)
+        note = gather.shipped_note((gather.read_list(self.run.work, self.run.root) or {"pages": []})["pages"])
+        out["plain"] = pages_in_words(out) + (" " + note if note else "")
+        out["note"] = note
         return out
 
     # the whole
@@ -1056,6 +1079,8 @@ def write_summary(run, words, result, decided):
     lines.append("Check: %s" % ("every step was done, in order." if result["ok"] else result["plain"]))
     if result["leaks"]["checked"] is not True:
         lines.append("What the agents opened was not checked.")
+    if (result.get("pages") or {}).get("note"):
+        lines.append(result["pages"]["note"])
     kept, left = [], WORDS
     for line in lines:
         said = line.split()

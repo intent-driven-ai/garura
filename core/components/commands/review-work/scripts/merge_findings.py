@@ -15,7 +15,8 @@ Usage:
 models  The reviewers run on models.reviewer, never on the builder's model (S8). Exit 1 when
         the two are the same. With --second (the deep review), that model must be a third one.
 
-merge   Reads every report; each one must be there and readable, or there is no verdict (S7).
+merge   Reads every report; each one must be there, readable and, with --inputs, not older than what the
+        reviewers received, or there is no verdict (S7).
         --depth-file says which ones the review has (S12): at light, the code reviewer, the floor
         guard and the scan, and the comment says that no one compared the promised criteria with the
         tests; at standard, all of them; at deep, also the report of a second code reviewer on
@@ -128,9 +129,16 @@ class Missing(Exception):
 
 # --- reading the reports ------------------------------------------------------------------------
 
-def load(path, what):
+def age_of(path):
+    return os.path.getmtime(path)
+
+
+def load(path, what, since=None):
+    """A report. One written before the reviewers got this review's inputs answers an earlier review."""
     if not path or not os.path.isfile(path):
         raise Missing("the %s's report is missing (%s)" % (what, path))
+    if since is not None and age_of(path) + 1 < since:
+        raise Missing("the %s's report is of an earlier review (%s)" % (what, path))
     try:
         with open(path, encoding="utf-8") as fh:
             return json.load(fh)
@@ -750,14 +758,15 @@ def run_merge(ns):
         guard, apart = depths.now(decided, "checks.quality-guard") == "on", depths.risky_parts(decided)
     except depths.BadDepth as exc:
         raise Missing(str(exc))
-    code = load(ns.code, "code reviewer")
+    since = age_of(ns.inputs) if ns.inputs and os.path.isfile(ns.inputs) else None
+    code = load(ns.code, "code reviewer", since)
     found, reports = from_reviewer(code, "code-reviewer"), [code]
     first, second = list(found), None
     if count == "4":
         if not ns.second_model or ns.second_model in (ns.reviewer_model, ns.builder_model):
             raise Missing("the second code reviewer needs a model of its own, and it ran on %s"
                           % (ns.second_model or "no model that was named"))
-        reports.append(load(ns.second, "second code reviewer"))
+        reports.append(load(ns.second, "second code reviewer", since))
         more = from_reviewer(reports[-1], "second-reviewer")
         second = {"model": ns.second_model, "more": more}
         found += more
@@ -770,7 +779,7 @@ def run_merge(ns):
         only = load(os.path.join(os.path.dirname(ns.inputs), "risky", "inputs.json") if ns.inputs else "", "list of what is risky")
         to_check = only["criteria"]
     if count != "1":
-        security, cov = load(ns.security, "security auditor"), load(ns.coverage, "coverage reviewer")
+        security, cov = load(ns.security, "security auditor", since), load(ns.coverage, "coverage reviewer", since)
         reports += [security, cov]
         found += from_security(security) + from_reviewer(cov, "coverage-reviewer")
         uncovered = coverage(cov, to_check) if to_check or review["round"] == "first" else []
@@ -779,8 +788,8 @@ def run_merge(ns):
     if second:
         mine = [decide(group)[0] for group in (first, second.pop("more"))]
         second.update(verdict=mine[1], agrees=mine[0] == mine[1])
-    found += from_floor(load(ns.floor, "floor guard"), ns.floor_exit) if guard else []
-    hints = scan_matches(load(ns.quality, "mechanical scan"))
+    found += from_floor(load(ns.floor, "floor guard", since), ns.floor_exit) if guard else []
+    hints = scan_matches(load(ns.quality, "mechanical scan", since))
     findings = merge(found)
     held = {f["criterion"] for f in findings if f.get("criterion") and ORDER[f["severity"]] <= 1}
     findings += [bare_criterion(c) for c in uncovered if c not in held]

@@ -52,6 +52,7 @@ from collections import Counter
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import garura_install  # noqa: E402
+from git_plain import PLAIN, names  # noqa: E402
 
 NAMES = {1: "threshold", 2: "test", 3: "silence", 4: "unfinished", 5: "exception"}
 SKIP_PATHS = ("tasks/", ".garura/")
@@ -102,7 +103,7 @@ def is_test(path):
 
 def git(repo, *args):
     try:
-        p = subprocess.run(["git", "-C", repo] + list(args), capture_output=True, text=True)
+        p = subprocess.run(["git", "-C", repo, *PLAIN] + list(args), capture_output=True, text=True)
     except FileNotFoundError as exc:
         raise CannotRead("git is not installed") from exc
     if p.returncode != 0:
@@ -113,7 +114,7 @@ def git(repo, *args):
 def diff_from_git(repo, base):
     git(repo, "rev-parse", "--verify", base + "^{commit}")
     text = git(repo, "diff", "--no-color", "--unified=0", base)
-    for path in git(repo, "ls-files", "--others", "--exclude-standard").splitlines():
+    for path in names(git(repo, "ls-files", "-z", "--others", "--exclude-standard")):
         try:
             with open(os.path.join(repo, path), encoding="utf-8", errors="strict") as fh:
                 body = fh.read().splitlines()

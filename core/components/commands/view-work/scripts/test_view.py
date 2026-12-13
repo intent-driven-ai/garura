@@ -60,6 +60,12 @@ def git(root, *args):
     subprocess.run(["git", "-C", root] + list(args), check=True, capture_output=True, text=True)
 
 
+class TestWhoSaidIt(unittest.TestCase):
+    def test_a_qa_verdict_counts_only_from_someone_who_may_write(self):
+        pr = {"comments": [{"member": False, "body": "## QA verdict for #42: pass\n**Not checked:** x"}]}
+        self.assertEqual((view.qa_from_comments(pr), view.qa_left_out(pr)), (None, None))
+
+
 class Fake:
     """Stands in for gh. `issues` maps number to (title, state[, comments]); `prs` maps a branch to
     a raw PR; `merged` lists raw PRs the tracker finds for an issue whose branch is gone."""
@@ -72,7 +78,7 @@ class Fake:
         title, state = self.issues[n][:2]
         comments = self.issues[n][2] if len(self.issues[n]) > 2 else []
         return {"number": n, "title": title, "state": state.upper(), "body": "", "url": "u", "labels": [],
-                "comments": [{"author": {"login": "qa"}, "body": b, "createdAt": "t"} for b in comments]}
+                "comments": [{"author": {"login": "qa"}, "body": b, "createdAt": "t", "authorAssociation": "MEMBER"} for b in comments]}
 
     def __call__(self, argv):
         if argv[0] == "git":
@@ -102,7 +108,7 @@ def raw_pr(n, state="OPEN", decision="", comments=(), head="abc123"):
     return {"number": n, "title": "t", "body": "", "url": "https://x/pull/%d" % n, "state": state,
             "isDraft": False, "mergeable": "MERGEABLE", "reviewDecision": decision, "headRefName": "b",
             "headRefOid": head, "baseRefName": "main", "mergeCommit": None,
-            "comments": [{"author": {"login": "bot"}, "body": b, "createdAt": "t"} for b in comments]}
+            "comments": [{"author": {"login": "bot"}, "body": b, "createdAt": "t", "authorAssociation": "MEMBER"} for b in comments]}
 
 
 def tree_fingerprint(root):

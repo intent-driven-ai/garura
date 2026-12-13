@@ -25,6 +25,8 @@ import os
 import re
 import shutil
 
+import persons_files
+
 from . import common
 
 NAME = "claude"
@@ -70,7 +72,7 @@ def lay_components(components, target, info):
 
     paths = []
     counts = {"agents": 0, "skills": 0, "commands": 0}
-    skipped = 0
+    skipped, keeper = 0, persons_files.Keeper(target, info)
 
     # agents — single .md files; resolve + keep model
     src = os.path.join(components, "agents")
@@ -82,6 +84,7 @@ def lay_components(components, target, info):
                 skipped += 1
                 continue
             dest = os.path.join(agents_dest, name)
+            keeper.aside(os.path.join(".claude", "agents", name))
             shutil.copy2(os.path.join(src, name), dest)
             _rewrite_md(dest, drop_model=False)
             paths.append(os.path.join(".claude", "agents", name))
@@ -105,18 +108,19 @@ def lay_components(components, target, info):
                 skipped += 1
                 continue
             dest = os.path.join(skills_dest, name)
+            keeper.aside(os.path.join(".claude", "skills", name))
             common.copy_tree_fresh(sp, dest)
             _rewrite_md(os.path.join(dest, "SKILL.md"), drop_model=True)
             paths.append(os.path.join(".claude", "skills", name))
             counts[kind] += 1
         info(f"  {kind}: {counts[kind]}")
-    common.lay_skills_gitignore(skills_dest, os.path.join(".claude", "skills"), paths)
+    common.lay_skills_gitignore(skills_dest, os.path.join(".claude", "skills"), paths, keeper)
     if counts["commands"] or counts["skills"]:
-        common.lay_shared(components, skills_dest, os.path.join(".claude", "skills"), paths, info)
+        common.lay_shared(components, skills_dest, os.path.join(".claude", "skills"), paths, info, keeper)
 
     if skipped:
         info(f"  (skipped {skipped} deprecated or stale component(s))")
-    return paths, counts, []
+    return paths, counts, keeper.settle()
 
 
 def write_instruction_surface(md_text, project_name, target, info):

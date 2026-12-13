@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Run the project's own test suite once, when /validate-work has nothing else to check (S18).
+"""Run the project's own test suite once, when /validate-work runs no hidden test (S18).
 
 Usage:
     own_tests.py --plan <W>/lens-plan.json --out <W>/own-tests.json [--project .] [--timeout 1800]
 
-With the hidden tests off (what they are at light) and no other lens with anything to run, the run would
-end with nothing. lens_plan.py then plans the lens `own-tests`, with the "Test command:" line of
+With the hidden tests off (what they are at light) nothing else would look at what the features do, whatever
+other lens runs. lens_plan.py then plans the lens `own-tests`, with the "Test command:" line of
 design/DESIGN.md. This script runs that command once, in a fresh copy of the code as it stands on the
 branch or after the merge, so nothing in the project changes (S13).
 
@@ -13,8 +13,8 @@ These are the tests that were written with the code, by the builder or beside it
 tests, and the answer says so.
 
 It prints and writes one JSON object: {"verdict": pass | fail | incomplete, "reason", "command", "exit",
-"tail"}. pass: the command ended with 0 and ran a test. incomplete: it ran no test, took too long, or could
-not start. Exit 0 on pass, 1 on fail or incomplete, 2 when the plan holds no such lens.
+"tail", "passed": how many passed, or null when the suite does not say}. pass: the command ended with 0, and no
+summary of it counts a failure. incomplete: it ran no test, took too long, or could not start. Exit 0 on pass, 1 on fail or incomplete, 2 when the plan holds no such lens.
 Python 3 with PyYAML.
 """
 import argparse
@@ -31,8 +31,19 @@ import run_eval  # noqa: E402
 
 NO_TESTS = re.compile(r"\bno tests ran\b|\bcollected 0 items\b|\bRan 0 tests\b|\bno tests? (?:found|to run)\b|\bTests:\s+0 total\b"
                       r"|\bno test files\b", re.I)
+FAILED = re.compile(r"(?im)^.*\b[1-9]\d* failed\b.*\bpassed\b|\bpassed\b.*\b[1-9]\d* failed\b.*$")
 CALLED = "the project's own tests %s (`%s`; these are not the hidden ones)"
 TAIL = 800
+
+
+def count_passed(said):
+    """How many tests the suite says passed, or None."""
+    found = re.findall(r"\b(\d+) passed\b", said)
+    if found:
+        return int(found[-1])
+    ran = re.findall(r"(?m)^Ran (\d+) tests?\b", said)
+    skipped = re.findall(r"\bskipped=(\d+)", said)
+    return int(ran[-1]) - int(skipped[-1] if skipped else 0) if ran else None
 
 
 def run(command, project, timeout):
@@ -40,16 +51,21 @@ def run(command, project, timeout):
     try:
         p = subprocess.run(["sh", "-c", command], cwd=root, capture_output=True, text=True, errors="replace", timeout=timeout)
     except subprocess.TimeoutExpired:
-        return {"verdict": "incomplete", "reason": CALLED % ("did not end within %d seconds" % timeout, command), "exit": None, "tail": ""}
+        return {"verdict": "incomplete", "reason": CALLED % ("did not end within %d seconds" % timeout, command), "exit": None,
+                "tail": "", "passed": None}
     finally:
         shutil.rmtree(root, ignore_errors=True)
     said = (p.stdout + "\n" + p.stderr).strip().replace(root, ".")
-    out = {"exit": p.returncode, "tail": said[-TAIL:]}
+    out = {"exit": p.returncode, "tail": said[-TAIL:], "passed": None}
     if p.returncode == 5 or NO_TESTS.search(said):
         return dict(out, verdict="incomplete", reason=CALLED % ("ran no test", command))
     if p.returncode in (126, 127):
         return dict(out, verdict="incomplete", reason=CALLED % ("could not start", command))
-    return dict(out, verdict="fail" if p.returncode else "pass", reason=CALLED % ("fail" if p.returncode else "pass", command))
+    if p.returncode or FAILED.search(said):
+        return dict(out, verdict="fail", reason=CALLED % ("fail", command))
+    n = count_passed(said)
+    return dict(out, verdict="pass", passed=n, reason=CALLED.replace("tests %s", "tests%s") % (
+        ", %d passed" % n if n is not None else " passed; how many ran, it did not say", command))
 
 
 def main(argv=None):

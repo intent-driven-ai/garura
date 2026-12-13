@@ -88,6 +88,12 @@ class OpenPr(unittest.TestCase):
         rec = open_pr.open_pr(self.host("github", run), "T", "b", "main", run=run)
         self.assertIsNone(rec["on_target"])
 
+    def test_a_host_that_cannot_say_whether_one_is_open_gets_no_second_one(self):
+        run = Fake([(["gh", "pr", "view"], (1, "", "HTTP 502"))])
+        rec = open_pr.open_pr(self.host("github", run), "T", "b", "main", run=run)
+        self.assertIn("HTTP 502", rec["error"])
+        self.assertFalse(any(c[:3] == ["gh", "pr", "create"] for c in run.calls))
+
     def test_never_merges(self):
         run = Fake([(["gh", "pr", "view"], (0, GH_OPEN, ""))])
         open_pr.open_pr(self.host("github", run), "T", "b", "main", run=run)

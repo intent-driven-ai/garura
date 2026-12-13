@@ -390,12 +390,21 @@ class TestS12Light(Base):
     def decided(self, **parts):
         return {"depth": "light", "highest": "light", "parts": parts}
 
-    def test_S12_the_light_depth_needs_no_ux_folder(self):
+    SCREENS = ("# Screens\n\n| Screen | Who | Shows | The person can | Features |\n|---|---|---|---|---|\n"
+               "| Pick a time | patient | free times of a day | book one | fn-book-visit |\n"
+               "| Your visits | patient | the visits to come | cancel one | fn-cancel-visit |\n")
+
+    def test_S12_the_light_depth_needs_one_page_of_screens_and_no_flow(self):
         shutil.rmtree(self.ux)
         write(self.product, "clinic/booking/cancel-visit.md", "- What the person sees and enters: the visit\n" + CANCEL)
         with open(self.hashes, "w") as fh:
             json.dump(cux.hashes(self.product), fh)
         light = self.decided(**{"fn-book-visit": "light", "fn-cancel-visit": "light"})
+        self.assertFound(cux.check(self.product, self.ux, self.hashes, None, light), "SCREENS.md does not exist")
+        write(self.ux, "SCREENS.md", self.SCREENS.replace("cancel one | fn-cancel-visit", " | fn-other"))
+        self.assertFound(cux.check(self.product, self.ux, self.hashes, None, light),
+                         "no screen names the live feature fn-cancel-visit", "the screen 'Your visits' leaves a cell blank")
+        write(self.ux, "SCREENS.md", self.SCREENS)
         r = cux.check(self.product, self.ux, self.hashes, None, light)
         self.assertTrue(r["ok"], r["errors"])
         self.assertTrue(r["no_flows"])

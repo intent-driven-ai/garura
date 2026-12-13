@@ -141,6 +141,9 @@ def said(verdict):
     left = ["%s (%s)" % (SAYS[l["lens"]], l["reason"].rstrip(".")) for l in verdict["lenses"] if l["verdict"] in ("skipped", "incomplete")]
     left += ["%s (%s)" % (SAYS[n["lens"]], n["why"]) for n in verdict.get("not_planned") or []]
     done = [d + short if d == SAYS["functional"] else d for d in done]
+    n = (verdict.get("own_tests") or {}).get("passed")
+    if n is not None and (verdict["own_tests"].get("verdict") == "pass"):
+        done = ["the project's own tests, %d passed (the ones written with the code, run once)" % n if d == SAYS["own-tests"] else d for d in done]
     return "; ".join(done) or None, "; ".join(left) or None
 
 
@@ -177,14 +180,22 @@ def comment(issue, verdict):
     return "\n".join(out) + "\n"
 
 
+def result_of(path, plan):
+    """A lens's result, or None when there is none of this run: one older than the plan is of an earlier run."""
+    try:
+        return read_json(path) if path and os.path.getmtime(path) + 1 >= os.path.getmtime(plan) else None
+    except OSError:
+        return None
+
+
 def collect(args):
     plan = read_json(args.plan) or {"lenses": []}
     audits = {}
     for item in args.audit or []:
         lens, _, path = item.partition("=")
-        audits[lens] = read_json(path)
-    functional = read_json(args.functional) if args.functional else None
-    own = read_json(args.own_tests) if args.own_tests else None
+        audits[lens] = result_of(path, args.plan)
+    functional = result_of(args.functional, args.plan)
+    own = result_of(args.own_tests, args.plan)
     lenses = []
     for planned in plan.get("lenses") or []:
         lens = planned["lens"]
@@ -256,7 +267,11 @@ def post(client, body, issue, branch, stop, reply=None, pr=None):
     if pr:
         target = ("pr", int(pr))
     elif branch:
-        found = client.view_pr(branch)
+        try:
+            found = client.view_pr(branch)
+        except tracker.HostError as exc:
+            return {"ok": False, "posted": False, "stop": "asked" if stop == "on" else "skipped",
+                    "reason": "the host did not say whether a pull request is open: %s" % exc}
         if found and found["open"]:
             target = ("pr", found["number"])
     if target is None and str(issue).isdigit():

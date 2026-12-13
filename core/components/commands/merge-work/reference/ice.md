@@ -39,12 +39,12 @@ Fails if:
 
 ## Expectation
 
-- Scenario: S1 — no approving verdict, failing or running checks, a conflict, a must-fix finding no one accepted or an open task stops before merging
+- Scenario: S1 — no approving verdict, failing or running checks, a conflict, a must-fix finding no one accepted or an open task stops before merging; a verdict or an acceptance counts only as a marked comment of someone who may write to the repository, a verdict only for the commit it names, and an approval on the host only for the head commit, and one that does not count is named with the reason
 - Scenario: S2 — a branch behind its base gets the base merged in and pushed, and the run waits until the checks pass again
 - Scenario: S3 — with human.merge-work on, the person sees what will land, the verdict, what nobody checked, what is owed and the rollback plan, and the merge waits for their explicit yes
-- Scenario: S4 — the merge uses the project's merge style, squash by default, and only the checked head commit
+- Scenario: S4 — the merge uses the project's merge style, squash by default, and only the commit of the last ready check: with no such check, one that was not ready, one of an older head, or no yes on record while the stop is on, the merge itself refuses
 - Scenario: S5 — a host error during the merge is recovered by re-reading the pull request's state, and the real merge commit id is recorded
-- Scenario: S6 — after the merge the base is checked out and pulled, the branch is deleted here and on the remote, and the issue is closed when Closes #n did not
+- Scenario: S6 — after the merge the base is checked out and pulled, the branch is deleted here and on the remote, and the issue is closed when Closes #n did not; a branch with commits that did not land is kept and named, the remote branch is left alone when the pull request comes from a fork, and the base and the default branch are never deleted
 - Scenario: S7 — never force-pushes, at any step
 - Scenario: S8 — the run writes down about itself what `evidence` says: at off no run record, no status after each step and nothing checked at the end; at summary one record of at most 150 words and one check; at full a status, a full record and every step proved; the approval (who, when, their words) is kept in runs/approvals.md at each, and the merge, its commit id and the yes stay on record
 - Scenario: S9 — a re-run on a pull request already merged does no second merge and finishes the tidy-up
@@ -55,6 +55,6 @@ Fails if:
 - Scenario: S14 — when only the review's must-fix findings stand in the way, the page lists each and the two ways on, fix or accept, and says what to type; an answer that names the findings and a reason records the acceptance and the merge goes on with them owed; a plain "approved" accepts nothing; a quality guard that was off is on the page as owed
 - Scenario: S15 — the practice pages it needs, the form of a commit message, are copied into the run's folder by script when it starts; there is none to choose, so no gatherer starts
 - Scenario: S16 — before the yes the page, and after the merge one file in the issue's committed records and a comment on the pull request, say when to roll back (two to four signs from the design or the "Must never" lines), how (the exact steps, with the real merge commit), what a revert does not undo (what a script flagged, with what else to do or "not known: decide before you merge"), and how long it takes or "not measured"
-- Scenario: S17 — every uncommitted and untracked file is placed by a script: the work's own are committed in sensible groups before the review, the ones nobody can place are asked about once with a proposed answer each, a secret or an environment file is named and stops the run, what a person leaves out is back after the merge, and the tree is clean at the end
+- Scenario: S17 — every uncommitted and untracked file is placed by a script: the work's own are committed in sensible groups before the review, the ones nobody can place are asked about once, in one question of at most 60 words a file with a proposed answer, a secret or an environment file is named and stops the run, what a person leaves out is back after the merge and never over a newer edit of theirs, and the tree is clean at the end
 - Scenario: S18 — a head with no approving verdict is reviewed by /review-work's own steps, as a run of its own with its record and its limits; a head that is approved or whose findings were accepted is not reviewed again, and the run says so
 - Scenario: S19 — when the review asks for changes the run lands nothing and fixes nothing: it says what must be fixed and the next command, and goes on only with each finding accepted by name

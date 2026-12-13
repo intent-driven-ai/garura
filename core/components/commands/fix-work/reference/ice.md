@@ -43,7 +43,7 @@ Fails if:
 - Scenario: S4 — a report that no feature of the product model covers is named a new need, nothing is fixed, and the person is pointed to specify-product
 - Scenario: S5 — the fix changes only the files the analysis named as its scope, plus the new or corrected tests, and nothing under product/ or design/ or in CONSTRAINTS.md
 - Scenario: S6 — the defect's test passes, the full suite passes with the project's own command, and the floor guard, unless checks.quality-guard is off, finds no suppression, stub, skipped test or removed assertion
-- Scenario: S7 — one commit holds the test and the fix, its message names the issue, and the issue's task in tasks/todo.md is ticked when one exists
+- Scenario: S7 — one commit holds the test and the fix and nothing that looks like a secret, its message names the issue, and the issue's task in tasks/todo.md is ticked when one exists
 - Scenario: S8 — the analysis names the reproduction steps, the location, the cause in its own words, the feature and criterion it breaks or the new need, and the scope
 - Scenario: S9 — a cause in a part the person must decide on, or a fix that needs a design change, stops and asks instead of fixing
 - Scenario: S10 — the issue is read, or filed as a Bug with a short body, and the work happens on fix/<n>-<slug>

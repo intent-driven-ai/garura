@@ -7,10 +7,11 @@ surface and lays them into a target. The orchestrator (install.py) picks an
 adapter by name (the `--tool` flag) and calls its uniform interface:
 
     adapter.NAME                         -> the tool name ("claude" | "codex")
-    adapter.lay_components(components, target, info) -> (paths, counts, _)
+    adapter.lay_components(components, target, info) -> (paths, counts, kept)
     adapter.write_instruction_surface(md_text, project_name, target, info) -> filename|None
     adapter.write_global_config(info)    -> [absolute paths] of machine-global files written
 
+`kept` is what the person had where a part was laid, and where it is now (persons_files.py).
 `paths` are target-relative dirs/files the adapter created (so uninstall can
 reverse them exactly). `write_global_config` is where a tool's machine-global
 settings live (Codex model/sandbox profiles); Claude has none and returns [].

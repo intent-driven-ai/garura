@@ -287,6 +287,17 @@ class LoweredBar(Base):
         self.write("src/refund.py", CODE + "\n")
         self.assertEqual(self.scope()[0], 1)
 
+    def test_s19_a_file_keeps_its_own_line_endings(self):
+        def raw(text=None):
+            with open(os.path.join(self.repo, "setup.cfg"), "rb" if text is None else "wb") as fh:
+                return fh.read() if text is None else fh.write(text)
+        before = b"[coverage:report]\r\nfail_under = 90\r\nshow = yes\r\nlast\n"
+        raw(before)
+        self.base = self.commit("chore: written on another machine")
+        raw(before.replace(b"90", b"60").replace(b"yes", b"no"))
+        code, out = self.restore(1, "setup.cfg", "a threshold of the quality bar was lowered: `fail_under = 60`")
+        self.assertEqual((code, raw()), (0, before.replace(b"yes", b"no")), out)
+
     def test_s19_a_deleted_test_comes_back(self):
         os.remove(os.path.join(self.repo, "tests/test_refund.py"))
         code, out = self.restore(2, "tests/test_refund.py", "a test was made easier: `the test file was deleted`")

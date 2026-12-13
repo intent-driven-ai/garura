@@ -29,7 +29,8 @@ What `check` tests:
     system" or says it does not apply (S7). "As the design system" holds only when
     DESIGN-SYSTEM.md has a Shared states section with that state, its message in quotes;
   - the run record, when given, has Read, Did, Decided and Left open, and the stop setting (S8);
-  - with --depth-file, only the features whose screen-flows is on need a flow: the screen notes
+  - with --depth-file, the features whose screen-flows is off share one page, SCREENS.md, with a row for each
+    screen; only the features whose screen-flows is on need a flow: the screen notes
     of the others are in their feature pages, which must say what the person sees and enters (S12);
   - DESIGN-SYSTEM.md has Follows, Layout grid, Type scale, Colour roles, Spacing and
     Components used, none of them blank (S9).
@@ -418,6 +419,28 @@ def check_screen_notes(product, no_flow, errors):
                           "enters (S12)" % fid)
 
 
+def check_screens_page(ux, off, errors, warnings):
+    """The features with no flow page share one page, SCREENS.md: a row for each screen, so that a builder
+    never has to make up which screens there are (S12)."""
+    if not off:
+        return
+    path = os.path.join(ux, "SCREENS.md")
+    if not os.path.isfile(path):
+        errors.append("design/ux/SCREENS.md does not exist: one row for each screen of the features that have no flow (S12)")
+        return
+    text = read(path)
+    rows = [cells for cells in (line.strip().strip("|").split("|") for line in text.splitlines() if line.strip().startswith("|"))
+            if len(cells) >= 5 and not set("".join(cells)) <= set("-: ")]
+    for fid in sorted(off):
+        if not any(re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(fid), " ".join(r)) for r in rows):
+            errors.append("SCREENS.md: no screen names the live feature %s (S12)" % fid)
+    for r in rows[1:]:
+        if not all(c.strip() for c in r[:5]):
+            errors.append("SCREENS.md: the screen '%s' leaves a cell blank; each says who uses it, what it shows and what "
+                          "the person can do (S12)" % r[0].strip())
+    word_limits.judge("screens page", "SCREENS.md", text, errors, warnings)
+
+
 def check(product, ux, hash_file=None, run_record=None, decided=None):
     errors, warnings = [], []
     check_unchanged(product, hash_file, errors, warnings)
@@ -441,8 +464,10 @@ def check(product, ux, hash_file=None, run_record=None, decided=None):
         return finish(result)
     live = {f.get("id"): f for f in features if f.get("id") and f.get("stage") not in NOT_LIVE}
     need = {i: f for i, f in live.items() if depths.value(decided, "screen-flows", i) == "on"}
-    check_screen_notes(product, {i: f for i, f in live.items() if i not in need}, errors)
-    if live and not need:  # screen-flows is off: no UX folder is written, and one that is there stays as it was
+    off = {i: f for i, f in live.items() if i not in need}
+    check_screen_notes(product, off, errors)
+    check_screens_page(ux, off, errors, warnings)
+    if live and not need:  # screen-flows is off: the one page of screens is all there is
         result.update(no_flows=True, live_features=len(live))
         return finish(result)
     if not os.path.isdir(ux):

@@ -43,6 +43,7 @@ from fix_common import BadInput, bad, emit, git, norm
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import git_plain  # noqa: E402
 import tracker  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
@@ -147,7 +148,7 @@ def check_commit(args):
         problems.append("There are %d commits since the start; the test and the fix go in one." % len(commits))
         return {"ok": False, "problems": problems}
     message = git(args.repo, "log", "-1", "--format=%B").strip()
-    files = {norm(f) for f in git(args.repo, "show", "--name-only", "--format=", "HEAD").split("\n") if f.strip()}
+    files = {norm(f) for f in git_plain.names(git(args.repo, "show", "--no-renames", "--name-only", "-z", "--format=", "HEAD"))}
     if not re.match(r"^fix(\([^)]*\))?!?: \S", message):
         problems.append("The commit message is not a conventional 'fix' commit.")
     if not re.search(r"#%s(?!\d)" % re.escape(str(args.issue)), message):
@@ -164,8 +165,7 @@ def check_commit(args):
         problems.append("The commit holds none of the tests that prove the defect.")
     if scope and not files & scope:
         problems.append("The commit holds no file of the fix's scope.")
-    left = git(args.repo, "status", "--porcelain").splitlines()
-    for line in left:
+    for line in git_plain.names(git(args.repo, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all")):
         path = norm(line[3:])
         if path in tests or path in scope:
             problems.append("%s is changed but not in the commit." % path)

@@ -169,6 +169,22 @@ class Pages(unittest.TestCase):
 
     # what the run check proves
 
+    def test_pages_that_came_with_the_install_are_named_at_the_start_and_in_the_run_record(self):
+        home = os.path.dirname(gather.TOOL)
+        shutil.copytree(os.path.join(COMPONENTS, "context"), "shipped")
+        write("shipped/.garura-shipped.json", {"version": "v4.0.0", "files": []})
+        write(os.path.join(home, "settings.json"), {"short-term": "../../../project/issues", "project": "../../..", "phoenix": "none",
+                                                    "shipped": os.path.abspath("shipped")})
+        said = run_check.start(self.p.run, self.p.projects, new=True)
+        self.p.run.data["started"] = self.p.began
+        self.p.run.save()
+        self.assertEqual((said["ok"], said["pages"]), (True, 2), said)
+        self.assertIn("2 of the pages came with this install (shipped-v4.0.0)", said["pages_note"])
+        self.builder()
+        self.p.put(self.p.work + "/green.json", {"ok": True})
+        self.assertIn("2 of the pages came with this install (shipped-v4.0.0)", self.p.check()[1]["pages"]["plain"])
+        self.assertIsNone(self.said.get("pages_note"))
+
     def test_the_run_record_says_how_many_pages_were_opened_and_by_whom(self):
         self.p.records.append({"type": "assistant", "timestamp": run_check.stamp(self.p.now()), "cwd": self.p.root, "message": {
             "content": [{"type": "tool_use", "id": "m", "name": "Bash", "input": {"command": "cat %s" % self.copy(NAMES)}}]}})

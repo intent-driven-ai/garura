@@ -12,17 +12,22 @@ plan    what will land: the pull request, its commits and files against the base
         what a revert does not undo and how long it takes (S3, S16). `rollback.page` is the part for the page
         the person approves, and `nobody_checked` what the last review says no one looked at; with --issue-dir the whole plan is in <I>/context/merge-work/rollback.md.
 merge   (S4, S5, S6, S9)
-        0. stops when the newest review holds a must-fix finding no person accepted (S1, S14);
+        0. merges nothing when the newest review holds a must-fix finding no person accepted (S1, S14); when the last
+           ready check in <W> (ready-after.json, else ready.json) is missing, did not find the change ready or is of
+           another head than the one on the host now (S4); or when the stop is on and run.json holds no yes to the page
+           in <W>/stop.md, or the change got new work after that yes (S3);
         1. merges through the shared tracker client with the project's style (config
-           merge-work.style; squash when absent), and only while the head is still the commit
-           that was checked; a pull request already merged is not merged again (S9);
+           merge-work.style; squash when absent), and hands the host the commit that was checked, so a push in
+           between lands nothing; a pull request already merged is not merged again (S9);
         2. after a host error, reads the pull request's state again: when it reads merged, the
            run goes on and says it recovered; else it stops with the host's words (S5);
         3. records the real merge commit id from the host, read again until it is there, and
            never an empty one; the rollback command names it (S5);
         4. switches to the base and pulls it (fast-forward only); when the base is checked out
            in another worktree, pulls it there and leaves this one on the new base (S6);
-        5. deletes the branch here and on the remote, once the host says merged (S6);
+        5. deletes the branch here and on the remote, once the host says merged (S6), and only while all it
+           holds is in what was merged: one with later commits is kept and named. The remote branch is left alone
+           when the pull request comes from a fork; the base and the default branch are never deleted;
         6. closes the issue when `Closes #n` did not (S6);
         7. with --issue-dir, writes the person's yes, which run_check.py stop recorded, into the issue's
            runs/approvals.md on the base, and commits and pushes it. When a run record follows
@@ -55,11 +60,14 @@ sys.path.insert(0, HERE)
 import approvals  # noqa: E402
 import tracker  # noqa: E402
 import ready_check  # noqa: E402
-from ready_check import CannotRun, NO_REMOTE, fetch, has_origin  # noqa: E402
+from ready_check import CannotRun, NO_REMOTE, ends_of, fetch, has_origin  # noqa: E402
 import review_record as rr  # noqa: E402
 import rollback as plans  # noqa: E402
+import secret_check  # noqa: E402
+import stop_page  # noqa: E402
 
 SLEEP = time.sleep
+NO_YES = "the person has not said yes to this merge"
 NOBODY = re.compile(r"\bNo one [^\n]+")
 CLOSES = re.compile(r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b")
 ISSUE_IN_BRANCH = re.compile(r"^[a-z]+/(\d+)-")
@@ -113,11 +121,11 @@ def plan(client, ref, style, repo=".", issue_dir=None):
     pr = client.view_pr(ref)
     if not pr:
         raise CannotRun("no pull request for %s" % ref)
-    at = fetch(client, repo, pr["base"], pr["head"])
+    ends = ends_of(client, repo, pr)
     style, note = landing_style(client, style)
-    span = "%s..%s" % (at + pr["base"], at + pr["head"])
+    span = "%s..%s" % ends
     commits = [l for l in must(repo, "log", "--oneline", "--no-merges", span).splitlines() if l]
-    three = "%s...%s" % (at + pr["base"], at + pr["head"])
+    three = "%s...%s" % ends
     files = must(repo, "diff", "--stat", three).splitlines()
     back, how = plans.facts(lambda *a: git(repo, *a), three, pr["base"], repo), how_of(client, repo, style, None, issue_of(pr, None))
     whole = None
@@ -182,18 +190,48 @@ def switch_to_base(repo, base, pull=True):
             "base_pulled": code == 0, "note": None if code == 0 else "the pull of %s failed: %s" % (base, err[:200])}
 
 
-def delete_branch(repo, branch, on_remote=True):
-    if git(repo, "rev-parse", "--verify", "--quiet", "refs/heads/%s" % branch)[0] == 0:
+def local_tip(repo, branch):
+    code, out, _ = git(repo, "rev-parse", "--verify", "--quiet", "refs/heads/%s" % branch)
+    return out if code == 0 else None
+
+
+def remote_tip(repo, branch):
+    """The commit of the branch on the remote, None when it has none, "unknown" when the remote does not answer."""
+    code, out, _ = git(repo, "ls-remote", "--exit-code", "--heads", "origin", "refs/heads/%s" % branch)
+    return out.split()[0] if code == 0 and out else None if code in (0, 2) else "unknown"
+
+
+def all_landed(repo, tip, merged):
+    """True when the merge took every commit of a branch: its tip is the merged head, or one before it."""
+    if not merged:
+        return False
+    for commit in (tip, merged):
+        if git(repo, "cat-file", "-e", "%s^{commit}" % commit)[0] != 0:
+            git(repo, "fetch", "--quiet", "origin", commit)
+    return tip == merged or git(repo, "merge-base", "--is-ancestor", tip, merged)[0] == 0
+
+
+def delete_branch(repo, branch, merged, base, on_remote=True):
+    """Delete the branch of a merge whose head was `merged`. What holds commits that did not land stays, and
+    `kept` says where. The base and the default branch are never deleted."""
+    if branch in (base, tracker.default_branch(repo)):
+        return {"local_deleted": None, "remote_deleted": None, "kept": []}
+    kept, tip = [], local_tip(repo, branch)
+    if tip and all_landed(repo, tip, merged):
         git(repo, "branch", "-D", branch)
-    if not on_remote:
-        return {"local_deleted": git(repo, "rev-parse", "--verify", "--quiet", "refs/heads/%s" % branch)[0] != 0,
-                "remote_deleted": None}
-    if git(repo, "ls-remote", "--exit-code", "--heads", "origin", branch)[0] == 0:
-        git(repo, "push", "origin", "--delete", branch)
-    git(repo, "fetch", "--quiet", "--prune", "origin")
-    local = git(repo, "rev-parse", "--verify", "--quiet", "refs/heads/%s" % branch)[0] == 0
-    remote = git(repo, "ls-remote", "--exit-code", "--heads", "origin", branch)[0] == 0
-    return {"local_deleted": not local, "remote_deleted": not remote}
+    elif tip:
+        kept.append("here")
+    if on_remote:
+        there = remote_tip(repo, branch)
+        if there and there != "unknown":
+            git(repo, "fetch", "--quiet", "origin", "refs/heads/%s" % branch)
+            if all_landed(repo, there, merged):
+                git(repo, "push", "origin", "--delete", "refs/heads/%s" % branch)
+            else:
+                kept.append("on the remote")
+        git(repo, "fetch", "--quiet", "--prune", "origin")
+    return {"local_deleted": local_tip(repo, branch) is None, "remote_deleted": remote_tip(repo, branch) is None if on_remote else None,
+            "kept": kept}
 
 
 def close_issue(client, number, merge_id, base):
@@ -253,7 +291,61 @@ def save_rollback(client, repo, issue_dir, pr, facts, how):
     return None
 
 
-def merge(client, ref, style, issue=None, repo=".", issue_dir=None):
+def last_check(repo, issue_dir):
+    """What the newest ready check of the run found, or None."""
+    found = [os.path.join(repo, work_file(issue_dir, n)) for n in ("ready.json", "ready-after.json")] if issue_dir else []
+    found = [f for f in found if os.path.isfile(f)]
+    return read_json(max(found, key=os.path.getmtime)) if found else None
+
+
+def read_json(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def said_yes(repo, issue_dir, checked):
+    """None when run.json holds the person's yes to this page and to this work, else what is missing, in words."""
+    if not issue_dir:
+        return NO_YES
+    stops = read_json(os.path.join(repo, work_file(issue_dir, "run.json"))).get("stops") or []
+    yes = next((s for s in reversed(stops) if s.get("answer")), None)
+    try:
+        with open(os.path.join(repo, work_file(issue_dir, "stop.md")), encoding="utf-8") as fh:
+            page = stop_page.digest(fh.read())
+    except OSError:
+        page = None
+    if not yes or page and yes.get("page") and yes["page"] != page:
+        return NO_YES
+    shown = read_json(os.path.join(repo, work_file(issue_dir, "ready.json"))).get("head_sha")
+    if shown and not ready_check.verdict_is_fresh(repo, shown, checked.get("head_sha"))[0]:
+        return "the change got new work after the person's yes; show the page again"
+    return None
+
+
+def why_not(pr, checked, yes):
+    """Why this pull request may not be merged now, in words, or None (S1, S3, S4, S14)."""
+    review = rr.newest_review(pr.get("comments"))
+    left = rr.not_accepted(review, rr.acceptances(pr.get("comments")), pr["number"])
+    if left:
+        return "%s must be fixed or accepted by a person first" % ", ".join(f["id"] for f in left)
+    if not checked or not checked.get("head_sha"):
+        return "there is no ready check of this change; run ready_check.py check first"
+    if checked["head_sha"] != pr["head_sha"]:
+        return "the change is at commit %s now, pushed after the check, which read %s; check it again" % (
+            str(pr["head_sha"])[:7], checked["head_sha"][:7])
+    if checked.get("ready") is not True:
+        return "the last check found it not ready: %s" % (" ".join(b["plain"] for b in checked.get("blockers") or [])
+                                                        or "its base moved on")
+    return None if yes is True else yes or NO_YES
+
+
+def merge(client, ref, style, issue=None, repo=".", issue_dir=None, checked=None, yes=None):
+    """`checked` is what the last ready check found. `yes` is True when the person said yes or the stop is off, else
+    what is missing, in words."""
     pr = client.view_pr(ref)
     if not pr:
         raise CannotRun("no pull request for %s" % ref)
@@ -264,8 +356,7 @@ def merge(client, ref, style, issue=None, repo=".", issue_dir=None):
     style, note = landing_style(client, style)
     title, facts = pr["title"], None
     if issue_dir and pr["state"] == "open":  # read now: the branch and its files are gone after the merge
-        fetch(client, repo, head)
-        facts = plans.facts(lambda *a: git(repo, *a), "%s...%s" % (at + base, at + head), base, repo)
+        facts = plans.facts(lambda *a: git(repo, *a), "%s...%s" % ends_of(client, repo, pr), base, repo)
     out = {"pr": pr["number"], "head": head, "base": base, "style": style, "already_merged": False,
            "recovered": False, "host_error": None, "problems": [],
            "notes": ([note] if note else []) + ([] if origin else [NO_REMOTE])}
@@ -274,13 +365,12 @@ def merge(client, ref, style, issue=None, repo=".", issue_dir=None):
     elif pr["state"] != "open":
         raise CannotRun("the pull request is closed without a merge")
     else:
-        left = rr.not_accepted(ready_check.newest_verdict(pr.get("comments")), rr.acceptances(pr.get("comments")), pr["number"])
-        if left:
-            out.update(ok=False, merged=False, plain="Nothing was merged: %s must be fixed or accepted by a person first."
-                       % ", ".join(f["id"] for f in left))
+        refused = why_not(pr, checked, yes)
+        if refused:
+            out.update(ok=False, merged=False, plain="Nothing was merged: %s." % refused.rstrip("."))
             return out
         try:
-            client.merge_pr(pr["number"], style, sha=pr["head_sha"])
+            client.merge_pr(pr["number"], style, sha=checked["head_sha"])
         except tracker.HostError as exc:
             out["host_error"] = str(exc)
         pr = reread(client, pr["number"], lambda p: p["state"] != "open")  # S5: the state, not the error, decides
@@ -289,7 +379,7 @@ def merge(client, ref, style, issue=None, repo=".", issue_dir=None):
                        plain="The host did not merge the pull request: %s" % (out["host_error"] or "it is still open"))
             return out
         out["recovered"] = out["host_error"] is not None
-    out["merged"] = True
+    out["merged"], merged_head, fork = True, pr.get("head_sha"), pr.get("fork")
     if not pr.get("merge_id"):
         pr = reread(client, pr["number"], lambda p: bool(p.get("merge_id")))
     out["merge_id"] = (pr or {}).get("merge_id")
@@ -316,11 +406,14 @@ def merge(client, ref, style, issue=None, repo=".", issue_dir=None):
         if code != 0:
             out["problems"].append("The merge is on %s here, but the push was refused: %s" % (base, err[:200]))
             origin = False
-    out.update(delete_branch(repo, head, on_remote=origin))
-    if not out["local_deleted"] or out["remote_deleted"] is False:
-        out["problems"].append("The branch %s is still there%s." % (
-            head, " on the remote" if out["local_deleted"] else " here and on the remote"
-            if out["remote_deleted"] is False else " here"))
+    out.update(delete_branch(repo, head, merged_head, base, on_remote=bool(origin) and not fork))
+    if out["kept"]:
+        out["problems"].append("The branch %s is kept %s, because it holds commits made after the merge that have not landed."
+                               % (head, " and ".join(out["kept"])))
+    still = [where for where, gone in (("here", out["local_deleted"]), ("on the remote", out["remote_deleted"]))
+             if gone is False and where not in out["kept"]]
+    if still:
+        out["problems"].append("The branch %s is still there %s." % (head, " and ".join(still)))
     out.update(close_issue(client, issue_of(pr, issue), out["merge_id"], base))
     if out.get("issue") and not out.get("closed_by"):
         out["problems"].append("Issue #%s is still open: %s" % (out["issue"], out.get("note") or "close it by hand"))
@@ -356,6 +449,9 @@ def record(repo, record_path, issue):
         return {"ok": False, "committed": False, "plain": "The checkout is not on a branch; the record stays uncommitted."}
     beside = [os.path.join(os.path.dirname(record_path), os.path.basename(f)) for f in (approvals.FILE, plans.FILE)]
     paths = [record_path] + [p for p in beside if p != record_path and os.path.isfile(os.path.join(repo, p))]
+    secret = secret_check.refusal(repo, paths)
+    if secret:
+        return {"ok": False, "committed": False, "plain": "The record was not committed. %s." % secret}
     must(repo, "add", "--", *paths)
     if git(repo, "diff", "--cached", "--quiet")[0] == 0:
         return {"ok": True, "committed": False, "pushed": False, "plain": "The record was already committed."}
@@ -417,8 +513,12 @@ def main(argv=None, client=None):
             client = client or tracker.Tracker(config)
             style = a.style or config["merge_style"]
             folder = a.issue_dir.rstrip("/") if a.issue_dir else None
-            result = plan(client, a.pr, style, a.repo, folder) if a.cmd == "plan" else \
-                merge(client, a.pr, style, a.issue, a.repo, folder)
+            if a.cmd == "plan":
+                result = plan(client, a.pr, style, a.repo, folder)
+            else:
+                checked = last_check(a.repo, folder)
+                yes = tracker.human_stop(config, "merge-work") == "off" or said_yes(a.repo, folder, checked or {}) or True
+                result = merge(client, a.pr, style, a.issue, a.repo, folder, checked, yes)
             if a.cmd == "merge" and folder and result.get("merged"):
                 problem = approve(a.repo, folder, result.get("issue") or a.issue)
                 if problem:

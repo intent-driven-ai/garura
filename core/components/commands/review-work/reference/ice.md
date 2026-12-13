@@ -46,7 +46,7 @@ Fails if:
 - Scenario: S4 — any Critical or Required finding, a floor-guard hit or an uncovered criterion that no one accepted gives changes requested; otherwise the verdict is approve; with checks.quality-guard off the guard does not run, and the comment says nobody looked and it stays owed
 - Scenario: S5 — the verdict and the findings, worst first, are posted once on the pull request for each commit (again only when a review of it goes deeper), and the command never merges
 - Scenario: S6 — it works on GitHub and on GitLab through the platform adapter's verbs
-- Scenario: S7 — a missing or unreadable reviewer report, or a floor guard that cannot run, gives no verdict and stops for the person
+- Scenario: S7 — a missing or unreadable reviewer report, or one an earlier review left, or a floor guard that cannot run, gives no verdict and stops for the person
 - Scenario: S8 — the reviewers run on models.reviewer, and a reviewer model that is the builder's model stops the run
 - Scenario: S9 — the same problem found by two reviewers is reported once, with the worse label and both reviewers named
 - Scenario: S10 — in a project with no tracker and no git remote the pull request and the verdict are kept in a local file, and the push is skipped and named in one line

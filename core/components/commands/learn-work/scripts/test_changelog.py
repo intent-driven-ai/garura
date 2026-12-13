@@ -124,5 +124,20 @@ class TestCommandLine(unittest.TestCase):
         self.assertFalse(os.path.exists(self.file))
 
 
+class LineEndings(unittest.TestCase):
+    def test_a_changelog_keeps_its_own_line_endings(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = os.path.join(root, "CHANGELOG.md")
+            old = b"# Changelog\r\n\r\n## [Unreleased]\r\n\r\n## [1.0.0]\r\n- first\r\n"
+            with open(path, "wb") as fh:
+                fh.write(old)
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(cl.main(["add", "--file", path, "--section", "Added", "--text", "Patients book visits"]), 0)
+            with open(path, "rb") as fh:
+                new = fh.read()
+        self.assertIn(b"- Patients book visits\r\n", new)
+        self.assertEqual(new.count(b"\n"), new.count(b"\r\n"))
+
+
 if __name__ == "__main__":
     unittest.main()

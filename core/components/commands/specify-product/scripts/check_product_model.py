@@ -333,6 +333,21 @@ def check(base):
                                           % (rel, ln, words, e.get("id")))
                             break
 
+    # [old-rule] an assumption that was replaced is cited nowhere as if it still stands
+    replaced = {}
+    for line in texts.get("ASSUMPTIONS.md", "").splitlines():
+        m = re.match(r"\W*(A\d+)\b", line)
+        if m and "superseded" in line.lower():
+            replaced[m.group(1)] = line
+    for rel, text in texts.items():
+        if not replaced or rel in replaced_pages or rel == "ASSUMPTIONS.md":
+            continue
+        for ln, line in enumerate(text.splitlines(), 1):
+            gone = [a for a in re.findall(r"\bA\d+\b", line) if a in replaced]
+            if gone and not TALKS_OF_CHANGE.search(line):
+                errors.append("[old-rule] %s:%d cites %s, which was replaced; say so on that line, or take the line out"
+                              % (rel, ln, ", ".join(gone)))
+
     # [stage] page and index agree
     for kind in ("intents", "features"):
         for e in entries[kind]:

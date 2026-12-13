@@ -111,6 +111,37 @@ class Runs(unittest.TestCase):
         code, out = self.p.check()
         self.assertEqual(code, 0, out)
 
+    def test_a_brief_written_again_before_the_agent_started_is_judged_by_the_one_it_started_from(self):
+        self.until_agent()  # written, and never given to an agent
+        path, at = self.until_agent()
+        self.p.agent("code-builder", "Read %s and do what it says." % path, (), at)
+        self.rest()
+        code, out = self.p.check()
+        self.assertEqual((code, out["missing"], out["out_of_order"]), (0, [], []), out)
+        self.assertIn("written again", out["warnings"][0]["what"])
+
+    def test_a_brief_written_again_after_the_answer_changes_no_order(self):
+        path, at = self.until_agent()
+        self.p.agent("code-builder", "Read %s and do what it says." % path, (), at)
+        self.rest()
+        self.p.brief("code-builder", "build", "--input", "the design=design/DESIGN.md")
+        code, out = self.p.check()
+        self.assertEqual((code, out["missing"], out["out_of_order"]), (0, [], []), out)
+
+    def test_an_agent_that_started_before_the_step_before_it_was_redone_is_still_out_of_order(self):
+        path, at = self.until_agent()
+        self.p.agent("code-builder", "Read %s and do what it says." % path, (), at)
+        self.until_agent()  # the input is made again and a new brief written, and no agent read either
+        self.rest()
+        code, out = self.p.check()
+        self.assertEqual((code, [o["step"] for o in out["out_of_order"]]), (1, ["build"]), out)
+
+    def test_a_brief_no_agent_ever_started_from_is_still_missing(self):
+        self.until_agent()
+        self.rest()
+        code, out = self.p.check()
+        self.assertEqual((code, [m["step"] for m in out["missing"]]), (1, ["build"]), out)
+
     def test_an_output_of_an_earlier_run_does_not_count(self):
         self.whole()
         old = self.p.began - 500

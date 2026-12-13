@@ -55,10 +55,10 @@ When it finds none (a library, an API, a job that runs alone), it writes only `d
 product is, the lines of `product/` that say so, and what would change the answer. Run Step 4's check, close the run
 (Step 7), tell the person in one sentence, and stop. Design nothing else (S3).
 
-**No flows (S12).** When `screen-flows` is `off` for every feature, there is no UX folder to write: the screen notes are
-in the feature pages, under "What the person sees and enters". Run Step 4's check, which says whether each page has
-them, close the run (Step 7), tell the person so in one sentence, and stop. When it is `on` for some features only,
-design flows for those alone.
+**Features with no flow (S12).** Where `screen-flows` is `off` for a feature, no flow page is designed for it. Those
+features share one page, `design/ux/SCREENS.md`, with a row for each screen: the skill writes it in its `screens` mode.
+When it is `off` for every feature, that page is all: run Step 4's check, close the run (Step 7), name the page to the
+person in one sentence, and stop. When it is `on` for some, write it and then design flows for those alone.
 
 ## Step 3: Design
 

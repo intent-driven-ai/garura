@@ -31,7 +31,7 @@ import sys
 import tempfile
 
 import run_tests
-from fix_common import BadInput, bad, emit, git, is_protected, is_test, norm, read_json
+from fix_common import BadInput, bad, emit, git, git_plain, is_protected, is_test, norm, read_json
 
 LINKED = ("node_modules", ".venv", "venv")
 LEFT_OUT = {".git", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
@@ -68,7 +68,7 @@ def problems_of(guarded, repo):
 
 def copy_project(repo, to):
     """A copy of the project a test can run in. It never writes to the project."""
-    ignored = {norm(p) for p in git(repo, "ls-files", "--others", "--ignored", "--exclude-standard", "--directory").splitlines()}
+    ignored = {norm(p) for p in git_plain.names(git(repo, "ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"))}
     links = []
 
     def leave(folder, names):

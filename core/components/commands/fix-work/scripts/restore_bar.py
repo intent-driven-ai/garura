@@ -31,7 +31,7 @@ import os
 import re
 import sys
 
-from fix_common import BadInput, bad, emit, git, read_json
+from fix_common import BadInput, bad, emit, git, git_plain, read_json
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
@@ -45,7 +45,7 @@ ALIKE = 0.6
 def guard(repo, base, commit=None):
     """The floor guard's findings from `base` to a commit, or to the working tree."""
     if commit:
-        text = git(repo, "diff", "--no-color", "--unified=0", base, commit)
+        text = git(repo, *git_plain.PLAIN, "diff", "--no-color", "--unified=0", base, commit)
     else:
         text = fg.diff_from_git(repo, base)
 
@@ -146,15 +146,17 @@ def restore(repo, base, hits):
                 done.append("%s: %s" % (path, h["text"]))
         if edits:
             full = os.path.join(repo, path)
-            with open(full, encoding="utf-8") as fh:
+            with open(full, encoding="utf-8", newline="") as fh:  # each line keeps the ending it has
                 lines = fh.read().split("\n")
             at = {}
             for first, count, put in edits:  # lines that go back in one place keep their order
                 was = at.get((first, count), [])
                 at[(first, count)] = was + put if not count else put
             for (first, count), put in sorted(at.items(), key=lambda e: e[0], reverse=True):
-                lines[first - 1:first - 1 + count] = put
-            with open(full, "w", encoding="utf-8") as fh:
+                near = lines[min(first, len(lines)) - 1] or lines[max(first - 2, 0)]
+                end = "\r" if near.endswith("\r") else ""
+                lines[first - 1:first - 1 + count] = [line.rstrip("\r") + end for line in put]
+            with open(full, "w", encoding="utf-8", newline="") as fh:
                 fh.write("\n".join(lines))
     return done, by_hand
 

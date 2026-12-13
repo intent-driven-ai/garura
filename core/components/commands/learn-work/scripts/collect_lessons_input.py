@@ -48,6 +48,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import approvals  # noqa: E402
 import gather  # noqa: E402
+import git_plain  # noqa: E402
 import review_record as rr  # noqa: E402
 import tracker  # noqa: E402
 import tasks as tasklist  # noqa: E402
@@ -151,12 +152,13 @@ class Collector:
                 sha, subject = rec.split("\x1f", 1)
                 out["commits"].append({"sha": sha, "subject": subject})
                 self.add("commit", issue, "commit %s" % sha[:12], subject)
-            out["changed"] = [p for p in (self.git("diff", "--name-only", mid + "^1", mid) or "").splitlines() if p]
+            out["changed"] = git_plain.names(self.git("diff", "--name-only", "--no-renames", "-z", mid + "^1", mid))
             self.tasks(issue, mid)
         self.accepted += rr.acceptances(pr.get("comments"))
         self.unguarded = self.unguarded or rr.guard_off(pr.get("comments"))
         for i, c in enumerate(pr.get("comments") or [], 1):
-            self.comment(issue, number, i, c.get("body") or "")
+            if c in rr.trusted([c]):  # a verdict of someone who may not write to the repository is none
+                self.comment(issue, number, i, c.get("body") or "")
         return out
 
     def tasks(self, issue, ref):
@@ -177,7 +179,8 @@ class Collector:
             self.problems.append("The comments of #%s could not be read: %s" % (issue, exc))
             return
         for i, c in enumerate((found or {}).get("comments") or [], 1):
-            self.comment(issue, None, i, c.get("body") or "")
+            if c in rr.trusted([c]):
+                self.comment(issue, None, i, c.get("body") or "")
 
     def comment(self, issue, pr, index, body):
         source = ("pull request #%s, comment %d" % (pr, index)) if pr else ("issue #%s, comment %d" % (issue, index))

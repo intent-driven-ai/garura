@@ -80,6 +80,21 @@ class Merge(unittest.TestCase):
         self.assertNotIn("has a test.", self.comment())
         self.assertEqual(self.merge(skip=("security",), more=self.depth("standard"))[0], 2)
 
+    def test_S7_an_answer_of_an_earlier_review_is_no_answer_of_this_one(self):
+        inputs = self.put("inputs.json", {"review": {"round": "first"}, "criteria": []})
+        for name in ("code", "security", "coverage", "floor", "quality"):
+            def old(path, name=name):
+                os.utime(os.path.join(self.d, name + ".json"), (1000, 1000))
+                return real(path)
+            real, mf.age_of = mf.age_of, old
+            try:
+                code, r = self.merge(more=["--inputs", inputs])
+            finally:
+                mf.age_of = real
+            self.assertEqual((code, r["verdict"]), (2, None), name)
+            self.assertIn("earlier review", r["error"])
+        self.assertEqual(self.merge(more=["--inputs", inputs])[0], 0)
+
     def decided(self, **more):
         """A light review whose task 3 is risky, as depth.py decides it."""
         values = {"checks.code-reviewers": {"value": "1", "now": "3", "from": "the depth", "parts": {"2": "1", "3": "3"}}}

@@ -244,8 +244,8 @@ For each finding that must be fixed, you choose:
 
 A script runs the hidden eval, step by step, with no agent and no score; it passes only when every
 scenario passes. At `light` there is no hidden eval. The verdict then says "not run: hidden tests are off at light" and
-names what was checked and what was not; with nothing else to check, the command runs the project's own tests once and
-calls them that. Auditors check performance, accessibility and security against `CONSTRAINTS.md`.
+names what was checked and what was not; while the hidden tests are off, the project's own tests run once beside any other
+check, and a failing suite fails the verdict. Auditors check performance, accessibility and security against `CONSTRAINTS.md`.
 The verdict is posted on the pull request or the issue. A failing scenario names its criterion, for
 example `fn-cancel-visit/never-1`, and points to `/fix-work`.
 
@@ -311,7 +311,7 @@ mistake is expensive.
 | `checks.quality-bar` | when the checks of `CONSTRAINTS.md` run | `auto`, `basic`, `checkpoint`, `every-task` | `auto` | basic / checkpoint / every-task |
 | `checks.quality-guard` | whether a script stops a change that weakens the quality bar | `on`, `off` | `on` | on at every depth |
 | `checks.doubt-check` | whether fresh eyes doubt the approach to risky work before its code is written, so that you say yes knowing what they found | `auto`, `on`, `off` | `auto` | off / on / on |
-| `screen-flows` | whether `/design-ux` writes a page for each flow of screens | `auto`, `on`, `off` | `auto` | off / on / on |
+| `screen-flows` | whether `/design-ux` writes a page for each flow of screens, or one page that lists every screen | `auto`, `on`, `off` | `auto` | off / on / on |
 | `human.<command>` | whether the command waits for your yes | `on`, `off` | see the config | |
 | `models.*` | which model does which job | a model's name | see the config | |
 | `build-work.tries`, `fix-work.tries` | rounds before a task that still fails comes back to you | a number | `3` | |

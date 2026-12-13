@@ -19,7 +19,9 @@ Both install paths call this: the install-garura play (install.py) and the publi
 The install brings no context. Phoenix context has one place per machine (still the folder
 named memory under ~/.phoenix/core, until a person promotes the rename, ADR 076); the tool
 downloads it there from its source the first time a command needs it. A re-install replaces the
-tool and the guide, and keeps settings a person edited. What an older install laid is removed
+tool and the guide, and keeps settings a person edited. The pages that came with the install, laid on the
+machine by the installer, are named in the settings (shipped): the tool reads them when Phoenix context cannot
+be reached or lacks a page. Older settings get that one line. What an older install laid is removed
 when its manifest recorded it: the memory tool (.garura/core/tools/memory/, or the older
 .garura/tools/memory/) and the guide .claude/rules/garura-memory.md. The new settings are
 written new: the old ones name tiers and places that no longer exist.
@@ -34,7 +36,8 @@ reference/run.yaml) and names each one no tier holds: the command that needs it 
 a warning, not a failure, because a person adds the page where it belongs.
 
     python3 context_system.py --target <project> --tool claude|codex [--source <garura checkout>]
-                             [--phoenix-place PATH] [--phoenix-source URL] [--check-only]
+                             [--phoenix-place PATH] [--phoenix-source URL] [--shipped PATH]
+                             [--shipped-version V] [--check-only]
 
 Exit: 0 = laid and checked, 1 = the check failed, 2 = bad input. Standard library only.
 """
@@ -64,6 +67,9 @@ OLD_BLOCK_START = ("<!-- garura-memory:start — written by the Garura install; 
                    "a re-install replaces this block, uninstall removes it -->")
 OLD_BLOCK_END = "<!-- garura-memory:end -->"
 PHOENIX_PLACE = "~/.phoenix/core/memory"  # keeps the old name until a person promotes the rename (ADR 076)
+SHIPPED = "~/.garura/core/context"  # where an install lays the pages that come with it
+SHIPPED_LIST = ".garura-shipped.json"  # beside them; the context tool reads it too
+NOT_REACHED = "Phoenix context cannot be reached; the pages that came with this install are used"
 PHOENIX_SOURCE = "https://github.com/intent-driven-ai/phoenix-memory.git"
 NEEDS_PYTHON = (3, 10)
 REACH_SECONDS = 30  # how long the check waits to learn whether Phoenix context's source answers
@@ -84,12 +90,47 @@ def _skip(folder, names):
     return skip
 
 
-def settings_for(phoenix_place, phoenix_source):
+def version_of(source):
+    """What names this Garura: its tag or commit, or the version file an archive was given."""
+    try:
+        run = subprocess.run(["git", "-C", source, "describe", "--tags", "--always"], capture_output=True, text=True)
+        return run.stdout.strip() or "no-version"
+    except OSError:
+        return "no-version"
+
+
+def list_shipped(pages, dest, version):
+    """Keep beside the pages an install laid on this machine which version they are of, and their names: the context
+    tool says the version, and uninstall --purge takes away these files and no others."""
+    path = os.path.join(dest, SHIPPED_LIST)
+    try:
+        with open(path, encoding="utf-8") as fh:
+            before = set(json.load(fh)["files"])
+    except (OSError, ValueError, KeyError, TypeError):
+        before = set()
+    laid = {os.path.relpath(os.path.join(at, n), pages).replace(os.sep, "/") for at, _, names in os.walk(pages) for n in names}
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump({"version": version, "files": sorted(laid | before)}, fh, indent=1)
+        fh.write("\n")
+
+
+def with_shipped(kept, shipped):
+    """A person's own settings with the place of the shipped pages added, when they name none. Nothing else changes."""
+    try:
+        data = json.loads(kept)
+    except ValueError:
+        return kept
+    if not isinstance(data, dict) or "shipped" in data:
+        return kept
+    return json.dumps(dict(data, shipped=shipped), indent=2) + "\n"
+
+
+def settings_for(phoenix_place, phoenix_source, shipped=SHIPPED):
     """The tool's settings, relative to the settings file in .garura/core/tools/context/. Project
     context is read inside .garura/ — .garura/core/context/, then the product folder — by the
     tool's own default (ADR 039, ADR 076)."""
     return {"short-term": "../../../project/issues", "project": "../../..", "phoenix": phoenix_place,
-            "phoenix_source": phoenix_source}
+            "phoenix_source": phoenix_source, "shipped": shipped}
 
 
 def put_block(path, text):
@@ -142,7 +183,7 @@ def retire_previous_guide(target, info=print):
                     fh.write(strip_block(text, old_start, OLD_BLOCK_END))
 
 
-def lay(source, target, tool, phoenix_place=PHOENIX_PLACE, phoenix_source=PHOENIX_SOURCE, info=print):
+def lay(source, target, tool, phoenix_place=PHOENIX_PLACE, phoenix_source=PHOENIX_SOURCE, info=print, shipped=SHIPPED):
     """Lay the tool, its settings, the short-term folder and the guide. Returns the record the
     install manifest keeps, so uninstall can reverse it."""
     src = os.path.join(source, "core", "tools", "context")
@@ -162,7 +203,8 @@ def lay(source, target, tool, phoenix_place=PHOENIX_PLACE, phoenix_source=PHOENI
     try:
         shutil.copytree(src, new, ignore=_skip)
         with open(os.path.join(new, "settings.json"), "w", encoding="utf-8") as fh:
-            fh.write(kept if kept is not None else json.dumps(settings_for(phoenix_place, phoenix_source), indent=2) + "\n")
+            fh.write(with_shipped(kept, shipped) if kept is not None else
+                     json.dumps(settings_for(phoenix_place, phoenix_source, shipped), indent=2) + "\n")
     except BaseException:
         shutil.rmtree(new, ignore_errors=True)  # never leave a half copy behind
         raise
@@ -233,8 +275,9 @@ def check(target, info=print):
         else:
             _fail(report, f"{name} cannot be reached at the place the tool's settings name.")
     phoenix = next((t for t in tiers if t["tier"] == "phoenix"), {})
-    report["messages"] += _phoenix_lines(target, phoenix, env)
-    if phoenix.get("reachable"):  # never a download here: the first command that needs a page makes it
+    lines, stands_in = _phoenix_lines(target, phoenix, env)
+    report["messages"] += lines
+    if phoenix.get("reachable") or stands_in:  # never a download here: the first command that needs a page makes it
         report["missing_pages"], lines = _page_lines(target, env)
         report["messages"] += lines
     return _say(report, info)
@@ -319,36 +362,48 @@ def _python_ok(report, env):
 
 
 def _phoenix_lines(target, phoenix, env):
-    """What the check says about Phoenix context. Never a failure: the tool downloads it the
-    first time it is needed. When it is not here yet, the check asks its source whether it
+    """(what the check says about Phoenix context, do the shipped pages stand in for it). Never a failure: the
+    tool downloads it the first time it is needed. When it is not here yet, the check asks its source whether it
     answers, so a machine that cannot reach it hears so now, not at an agent's first lookup."""
+    shipped = bool(phoenix.get("note"))  # the tool found the pages that came with the install
     with open(os.path.join(target, TOOL_DEST, "settings.json"), encoding="utf-8") as fh:
         settings = json.load(fh)
     place = settings.get("phoenix") or "(no setting)"
     if phoenix.get("reachable"):
-        return [f"Phoenix context: on this machine, at version {phoenix['version']}."]
+        return [f"Phoenix context: on this machine, at version {phoenix['version']}."], False
     if os.path.exists(os.path.join(target, TOOL_DEST, os.path.expanduser(place))):
         return [f"NOTE: Phoenix context's place, {place}, holds something the tool cannot read. "
-                "Move it away, and the tool downloads Phoenix context again."]
+                "Move it away, and the tool downloads Phoenix context again."] + ([NOT_REACHED + "."] if shipped else []), shipped
     lines = [f"Phoenix context: not on this machine yet. The tool downloads it to {place} the first "
              "time it is needed."]
     source = settings.get("phoenix_source")
     if not source:
         return lines + ["NOTE: the tool's settings name no source for Phoenix context (phoenix_source), "
-                        "so it cannot download it."]
+                        "so it cannot download it."] + ([NOT_REACHED + "."] if shipped else []), shipped
     try:
         code, err = _run_limited(["git", "ls-remote", "--exit-code", "--", source, "HEAD"], REACH_SECONDS,
                                  dict(env, GIT_TERMINAL_PROMPT="0"))
         if code is None:
             why = f"no answer within {REACH_SECONDS} seconds"
         else:
-            why = (err.decode(errors="replace").strip().splitlines() or ["no answer"])[-1] if code else None
+            said = err.decode(errors="replace").strip().splitlines() or ["no answer"]
+            why = next((s for s in said if s.startswith(("fatal:", "ERROR:", "remote:"))), said[-1]) if code else None
     except OSError as exc:
         why = str(exc)
+    if why and shipped:
+        asked = os.path.join(target, TOOL_DEST, os.path.dirname(os.path.expanduser(place)), ".phoenix-no-answer")
+        try:
+            os.makedirs(os.path.dirname(asked), exist_ok=True)
+            with open(asked, "w", encoding="utf-8"):
+                pass  # the tool sees that the source was asked just now, and does not wait for it again
+        except OSError:
+            pass  # it asks once more itself
+        return [f"NOTE: {NOT_REACHED}. Its source, {source}, does not answer from here now ({why}). The tool asks it "
+                "again later, and Phoenix context comes first as soon as it is there."], True
     if why:
         lines.append(f"NOTE: Phoenix context's source, {source}, does not answer from here now ({why}). "
                      "The first context command that needs Phoenix context fails until it does.")
-    return lines
+    return lines, False
 
 
 def _run_limited(cmd, seconds, env):
@@ -382,6 +437,8 @@ def main(argv=None):
                                                                      "..", "..", "..", "..", "..")))
     ap.add_argument("--phoenix-place", default=PHOENIX_PLACE)
     ap.add_argument("--phoenix-source", default=PHOENIX_SOURCE)
+    ap.add_argument("--shipped", default=SHIPPED, help="where the install laid the pages that come with it")
+    ap.add_argument("--shipped-version", help="the version of those pages; with it, their list is written beside them")
     ap.add_argument("--check-only", action="store_true")
     args = ap.parse_args(argv)
     target = os.path.abspath(args.target)
@@ -389,7 +446,9 @@ def main(argv=None):
         print(f"context_system.py: target is not a folder: {target}", file=sys.stderr)
         return 2
     if not args.check_only:
-        lay(os.path.abspath(args.source), target, args.tool, args.phoenix_place, args.phoenix_source)
+        if args.shipped_version and os.path.isdir(os.path.expanduser(args.shipped)):
+            list_shipped(os.path.join(os.path.abspath(args.source), "core", "components", "context"), os.path.expanduser(args.shipped), args.shipped_version)
+        lay(os.path.abspath(args.source), target, args.tool, args.phoenix_place, args.phoenix_source, shipped=args.shipped)
     report = check(target)
     if not report["ok"]:
         print("context_system.py: the context check failed (see above).", file=sys.stderr)

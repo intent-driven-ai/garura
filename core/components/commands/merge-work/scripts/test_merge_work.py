@@ -68,6 +68,9 @@ class FakeHost:
         self.fail = None             # "before": refuse without merging; "after": merge, then error
         self.hide_merge_id = 0       # reads that still show no merge id after the merge
         self.closes_issue = False    # the host closes the issue from "Closes #12"
+        self.merged_head = None      # a merged pull request keeps the head it was merged at
+        self.fork = False
+        self.review_note = None
 
     def head_sha(self):
         code = subprocess.run(["git", "-C", self.origin, "rev-parse", "refs/heads/%s" % BRANCH],
@@ -81,8 +84,8 @@ class FakeHost:
             merge_id = None
         return {"number": 7, "title": "Book visits", "body": "Patients book visits.\n\nCloses #12",
                 "url": "https://host/acme/clinic/pull/7", "state": self.state, "draft": False,
-                "head": BRANCH, "base": "main", "head_sha": self.head_sha(), "mergeable": self.mergeable,
-                "review": self.review, "merge_id": merge_id, "comments": list(self.comments)}
+                "head": BRANCH, "base": "main", "head_sha": self.merged_head or self.head_sha(), "mergeable": self.mergeable,
+                "fork": self.fork, "review": self.review, "review_note": self.review_note, "merge_id": merge_id, "comments": list(self.comments)}
 
     def pr_checks(self, number):
         return {"state": self.checks, "checks": [{"name": "test", "state": self.checks}]}
@@ -93,6 +96,7 @@ class FakeHost:
             raise tracker.HostError("merge-pr failed: HTTP 502")
         if sha and sha != self.head_sha():
             raise tracker.HostError("merge-pr failed: head moved")
+        self.merged_head = self.head_sha()
         sh(self.scratch, "git", "fetch", "-q", "origin")
         sh(self.scratch, "git", "checkout", "-q", "-B", "main", "origin/main")
         if style == "merge":
@@ -171,8 +175,22 @@ class Repo(unittest.TestCase):
     def kinds(self):
         return sorted({b["kind"] for b in self.check()["blockers"]})
 
+    def checked(self):
+        """What the last ready check found, on a change that is approved unless a test left a verdict of its own."""
+        if self.host.state == "open" and not self.host.comments:
+            self.host.approve()
+        return self.check()
+
     def merge(self, style="squash", issue=None):
-        return merge_run.merge(self.host, BRANCH, style, issue, self.repo)
+        return merge_run.merge(self.host, BRANCH, style, issue, self.repo, checked=self.checked(), yes=True)
+
+    def keep_check(self, issue=".garura/project/issues/12", name="ready.json", yes="yes, merge it"):
+        """What the command leaves in its working folder before the merge: the check, and the person's yes."""
+        write(self.repo, issue + "/context/merge-work/" + name, json.dumps(self.checked()))
+        path = os.path.join(self.repo, issue, "context/merge-work/run.json")
+        if not os.path.exists(path):
+            write(self.repo, issue + "/context/merge-work/run.json", json.dumps({"evidence": "off", "stops": [
+                {"answer": yes, "on": "2026-12-13T10:00:00Z", "by": "the owner"}] if yes else []}))
 
     def assert_never_forced(self):
         for args in self.pushes:
@@ -363,6 +381,179 @@ class AcceptedTest(Repo):
         self.assertIn("approval", [b["kind"] for b in result["blockers"]])
 
 
+class WhoCountsTest(AcceptedTest):
+    """S1, S14: a verdict or an acceptance counts only with its mark, its commit and someone who may write."""
+
+    def say(self, body, **who):
+        self.host.comments.append(dict({"author": "someone", "at": "t", "body": body}, **who))
+
+    def stands(self):
+        result = self.check()
+        self.assertFalse(result["ready"])
+        self.assertEqual([f["id"] for f in result["must_fix"]], ["F1", "F2"])
+        return result
+
+    def test_S1_a_comment_that_only_says_verdict_approved_approves_nothing(self):
+        for words in ("Verdict: approved", "My verdict: approve, at commit %s" % self.host.head_sha(), "## Review: approved",
+                      "> <!-- review-work:verdict %s -->\n> ok\n\n## Review: approved" % self.host.head_sha()):
+            self.say(words)
+            self.stands()
+        self.host.comments = self.host.comments[1:]  # and with no review at all it does not approve either
+        self.assertEqual(self.kinds(), ["approval"])
+        self.assertTrue(ready_check.need(self.host, BRANCH, self.repo)["review"])
+
+    def test_S1_a_marked_verdict_from_someone_who_may_not_write_does_not_count_and_is_named(self):
+        marked = "<!-- review-work:verdict %s -->\n\n## Review: approved\n" % self.host.head_sha()
+        self.say(marked, author="stranger", member=False)
+        self.assertIn("stranger may not write to this repository", " ".join(self.stands()["notes"]))
+        self.say(marked, author="somebody", member=None)
+        self.assertIn("cannot tell whether somebody may write", " ".join(self.stands()["notes"]))
+        self.assertFalse(self.merge()["merged"])
+        self.say(marked, author="lead", member=True)
+        self.assertTrue(self.check()["ready"])
+
+    def test_S14_an_acceptance_from_someone_who_may_not_write_or_only_from_a_file_of_the_branch_accepts_nothing(self):
+        self.accept("F1", "F2")
+        self.host.comments[-1]["member"] = False
+        self.stands()
+        body = self.host.comments.pop()["body"]
+        issue = os.path.join(self.repo, ".garura/project/issues/12")
+        write(issue, "runs/accepted.md", body)  # a file comes with the branch, whoever wrote the branch
+        result = ready_check.check(self.host, BRANCH, self.repo, issue_dir=issue)
+        self.assertEqual([f["id"] for f in result["must_fix"]], ["F1", "F2"])
+        self.assertTrue(ready_check.need(self.host, BRANCH, self.repo, issue)["changes"])
+
+    def test_S1_a_verdict_with_no_commit_is_never_about_the_head(self):
+        self.assertFalse(ready_check.verdict_is_fresh(self.repo, None, self.host.head_sha())[0])
+
+    def test_S1_an_approval_on_the_host_that_is_not_for_the_head_says_why(self):
+        self.host.comments, self.host.review_note = [], "lead approved commit aaa111, which is not the last one"
+        self.assertIn("lead approved commit aaa111", " ".join(b["plain"] for b in self.check()["blockers"]))
+
+
+class MergeGuardTest(Repo):
+    """S4: the merge itself refuses what was not checked, whatever the command did before it."""
+
+    issue = ".garura/project/issues/12"
+
+    def cli(self, *more):
+        code, out = quiet(merge_run.main, ["merge", "--pr", BRANCH, "--repo", self.repo, "--config", os.path.join(self.root, "config.yaml")]
+                          + (list(more) or ["--issue-dir", self.issue]), client=self.host)
+        return code, out
+
+    def refused(self, words, *more):
+        code, out = self.cli(*more)
+        self.assertEqual((code, out.get("merged"), self.host.merges), (1, False, []), out)
+        self.assertIn(words, out["plain"])
+        self.assertIsNotNone(self.host.head_sha())
+
+    def test_S4_no_check_a_check_that_found_it_not_ready_and_a_check_of_an_older_head_merge_nothing(self):
+        self.refused("no ready check", "--pr", BRANCH)
+        self.refused("no ready check")
+        self.host.checks = "fail"
+        self.keep_check()
+        self.refused("not ready")
+        self.host.checks = "pass"
+        self.keep_check()
+        commit(self.repo, "src/book.py", "def book():\n    return 'unseen'\n", "fix: pushed after the check")
+        sh(self.repo, "git", "push", "-q", "origin", BRANCH)
+        self.refused("after the check")
+
+    def test_S4_a_push_between_the_reading_and_the_merge_does_not_land(self):
+        checked = self.checked()
+        real = self.host.merge_pr
+
+        def pushed_first(*a, **k):
+            commit(self.repo, "src/book.py", "def book():\n    return 'unseen'\n", "fix: pushed meanwhile")
+            sh(self.repo, "git", "push", "-q", "origin", BRANCH)
+            return real(*a, **k)
+        self.host.merge_pr = pushed_first
+        out = merge_run.merge(self.host, BRANCH, "squash", None, self.repo, checked=checked, yes=True)
+        self.assertEqual((out["merged"], self.host.state), (False, "open"))
+        self.assertEqual(self.host.merges[0][2], checked["head_sha"])
+
+    def test_S3_no_yes_on_record_merges_nothing_while_the_stop_is_on(self):
+        self.keep_check(yes=None)
+        self.refused("has not said yes")
+        write(self.root, "config.yaml", "platform: github\nhuman:\n  merge-work: off\n")
+        self.assertEqual(self.cli()[0], 0)
+
+    def test_S3_a_yes_to_another_page_or_to_older_work_is_no_yes(self):
+        self.keep_check()
+        run = os.path.join(self.repo, self.issue, "context/merge-work/run.json")
+        write(self.repo, self.issue + "/context/merge-work/stop.md", "# a newer page\n")
+        with open(run) as fh:
+            data = json.load(fh)
+        data["stops"][0]["page"] = "the digest of an older page"
+        write(self.repo, self.issue + "/context/merge-work/run.json", json.dumps(data))
+        self.refused("has not said yes")
+        del data["stops"][0]["page"]
+        write(self.repo, self.issue + "/context/merge-work/run.json", json.dumps(data))
+        commit(self.repo, "src/book.py", "def book():\n    return 2\n", "fix: more work")
+        sh(self.repo, "git", "push", "-q", "origin", BRANCH)
+        self.host.approve()
+        later = os.path.join(self.repo, self.issue, "context/merge-work/ready-after.json")
+        self.keep_check(name="ready-after.json")
+        os.utime(later, (os.path.getmtime(later) + 5,) * 2)
+        self.refused("after the person's yes")
+
+
+class KeepsTheBranchTest(Repo):
+    """S6, S9: nothing that did not land is ever deleted with the branch."""
+
+    def test_S9_a_rerun_keeps_a_branch_that_got_commits_after_the_merge(self):
+        self.host.merge_pr(7, "squash")
+        commit(self.repo, "src/later.py", "x = 1\n", "feat: after the merge")
+        here = sh(self.repo, "git", "rev-parse", BRANCH)
+        out = self.merge()
+        self.assertFalse(out["ok"])
+        self.assertEqual((out["local_deleted"], out["remote_deleted"]), (False, True))
+        self.assertIn("commits made after the merge", " ".join(out["problems"]))
+        self.assertEqual(sh(self.repo, "git", "rev-parse", BRANCH), here)
+
+    def test_S9_a_remote_branch_someone_pushed_to_after_the_merge_is_kept(self):
+        self.host.merge_pr(7, "squash")
+        sh(self.host.scratch, "git", "checkout", "-q", "-B", "other", "origin/%s" % BRANCH)
+        theirs = commit(self.host.scratch, "src/later.py", "x = 1\n", "feat: theirs")
+        sh(self.host.scratch, "git", "push", "-q", "origin", "other:%s" % BRANCH)
+        out = self.merge()
+        self.assertEqual((out["ok"], out["local_deleted"], out["remote_deleted"]), (False, True, False))
+        self.assertEqual(self.host.head_sha(), theirs)
+
+    def test_S6_a_branch_that_is_behind_the_merged_head_is_deleted(self):
+        head = self.host.head_sha()
+        self.host.merge_pr(7, "squash")
+        sh(self.repo, "git", "reset", "-q", "--hard", head + "~1")
+        out = self.merge()
+        self.assertTrue(out["ok"], out)
+        self.assertEqual(sh(self.repo, "git", "branch", "--list", BRANCH), "")
+
+    def test_S6_a_remote_that_does_not_answer_is_never_read_as_a_deleted_branch(self):
+        self.host.merge_pr(7, "squash")
+        real = ready_check.git
+        ready_check.git = lambda repo, *a: (128, "", "no route to host") if a[0] == "ls-remote" else real(repo, *a)
+        out = self.merge()
+        self.assertEqual((out["ok"], out["remote_deleted"]), (False, False))
+
+    def test_S6_a_fork_leaves_the_remote_branch_of_the_same_name_alone(self):
+        self.host.fork = True
+        theirs = self.host.head_sha()
+        out = self.merge()
+        self.assertTrue(out["ok"], out)
+        self.assertEqual((out["remote_deleted"], self.host.head_sha()), (None, theirs))
+        with self.assertRaises(ready_check.CannotRun):  # and the base is never pushed onto that branch
+            self.host.state = "open"
+            ready_check.update(self.host, BRANCH, self.repo)
+        self.assertEqual(self.host.head_sha(), theirs)
+
+    def test_S6_the_base_and_the_default_branch_are_never_deleted(self):
+        tip = sh(self.repo, "git", "rev-parse", "main")
+        for base in ("main", "release"):
+            out = merge_run.delete_branch(self.repo, "main", tip, base)
+            self.assertEqual((out["local_deleted"], out["remote_deleted"]), (None, None))
+        self.assertEqual(sh(self.origin, "git", "rev-parse", "main"), tip)
+
+
 class MergeTest(Repo):
     def test_S3_the_plan_shows_what_lands_and_the_rollback(self):
         """S3: the person sees the commits, the files and the revert command before the merge."""
@@ -409,6 +600,7 @@ class MergeTest(Repo):
                 write(self.repo, ".git/info/exclude", issue + "/context/\n")
                 write(self.repo, issue + "/context/merge-work/run.json", json.dumps({"evidence": evidence, "stops": [
                     {"answer": "yes, merge it", "on": "2026-12-13T10:00:00Z", "by": "the owner"}]}))
+                self.keep_check(issue)
                 code, r = quiet(merge_run.main, ["merge", "--pr", BRANCH, "--issue", "12", "--issue-dir", issue, "--repo", self.repo,
                                                  "--config", os.path.join(self.repo, ".garura/core/config.yaml")], client=self.host)
                 self.assertEqual((code, r["problems"]), (0, []), r)
@@ -470,7 +662,8 @@ class MergeTest(Repo):
         sh(self.repo, "git", "checkout", "-q", "main")
         tree = os.path.join(self.root, "tree")
         sh(self.repo, "git", "worktree", "add", "-q", tree, BRANCH)
-        out = merge_run.merge(self.host, BRANCH, "squash", None, tree)
+        out = merge_run.merge(self.host, BRANCH, "squash", None, tree, yes=True,
+                              checked=self.checked() and ready_check.check(self.host, BRANCH, tree))
         self.assertTrue(out["ok"], out)
         self.assertEqual(os.path.realpath(out["worktree"]), os.path.realpath(self.repo))
         self.assertEqual(sh(self.repo, "git", "rev-parse", "HEAD"), out["merge_id"])
@@ -478,7 +671,8 @@ class MergeTest(Repo):
 
     def test_S4_the_style_comes_from_the_config(self):
         write(self.root, "config.yaml", "platform: github\nmerge-work:\n  style: merge\n")
-        code, out = quiet(merge_run.main, ["merge", "--pr", BRANCH, "--repo", self.repo,
+        self.keep_check()
+        code, out = quiet(merge_run.main, ["merge", "--pr", BRANCH, "--repo", self.repo, "--issue-dir", ".garura/project/issues/12",
                                            "--config", os.path.join(self.root, "config.yaml")], client=self.host)
         self.assertEqual(code, 0, out)
         self.assertEqual(self.host.merges[0][1], "merge")
@@ -500,6 +694,8 @@ class RollbackPlan(Repo):
     def run_it(self, do, style="squash"):
         write(self.root, "config.yaml", "platform: github\nmerge-work:\n  style: %s\n" % style)
         more = ["--issue", "12"] if do == "merge" else []
+        if do == "merge" and self.host.state == "open":
+            self.keep_check(self.issue)
         code, out = quiet(merge_run.main, [do, "--pr", BRANCH, "--issue-dir", self.issue, "--repo", self.repo, "--config",
                                            os.path.join(self.root, "config.yaml")] + more, client=self.host)
         self.assertEqual((code, out.get("problems", [])), (0, []), out)
@@ -564,7 +760,7 @@ class RollbackPlan(Repo):
         def refuse(number, body):
             raise tracker.HostError("comment-pr failed: HTTP 502")
         self.host.comment_pr = refuse
-        out = merge_run.merge(self.host, BRANCH, "squash", "12", self.repo, self.issue)
+        out = merge_run.merge(self.host, BRANCH, "squash", "12", self.repo, self.issue, checked=self.checked(), yes=True)
         self.assertIn("the pull request did not take it", " ".join(out["problems"]))
         self.assertTrue(out["merged"])
         self.assertIn(out["merge_id"], self.text(out["rollback_plan"]))
@@ -591,6 +787,11 @@ class LocalTest(unittest.TestCase):
         self.client.comment_pr(12, "<!-- review-work:verdict %s -->\n\n## Review: approved\n"
                                % sh(self.repo, "git", "rev-parse", BRANCH))
 
+    def merge(self, style="squash"):
+        pr = self.client.view_pr(BRANCH)
+        checked = ready_check.check(self.client, BRANCH, self.repo) if pr["state"] == "open" else None
+        return merge_run.merge(self.client, BRANCH, style, None, self.repo, checked=checked, yes=True)
+
     def origin(self):
         """Add a remote that holds main and the branch."""
         origin = tempfile.mkdtemp()
@@ -605,7 +806,7 @@ class LocalTest(unittest.TestCase):
         self.assertTrue(ready["ready"], ready)
         self.assertIn("none configured", " ".join(ready["notes"]))
         self.assertEqual(len(merge_run.plan(self.client, BRANCH, "squash", self.repo)["commits"]), 2)
-        out = merge_run.merge(self.client, BRANCH, "squash", None, self.repo)
+        out = self.merge("squash")
         self.assertTrue(out["ok"], out)
         self.assertEqual(out["notes"], [ready_check.NO_REMOTE])
         self.assertEqual(sh(self.repo, "git", "rev-parse", "main"), out["merge_id"])
@@ -617,7 +818,7 @@ class LocalTest(unittest.TestCase):
         saved = merge_run.record(self.repo, rec, "12")
         self.assertEqual((saved["ok"], saved["committed"], saved["pushed"]), (True, True, False))
         self.assertIn("no git remote", saved["plain"])
-        self.assertTrue(merge_run.merge(self.client, BRANCH, "squash", None, self.repo)["already_merged"])
+        self.assertTrue(self.merge("squash")["already_merged"])
 
     def test_S16_a_local_merge_keeps_its_plan_with_no_remote_step_and_says_when_nothing_is_flagged(self):
         issue = ".garura/project/issues/12"
@@ -626,6 +827,8 @@ class LocalTest(unittest.TestCase):
         self.assertNotIn("pull request", page)
         with open(os.path.join(self.repo, ".git/info/exclude"), "a") as fh:
             fh.write(issue + "/context/\n")
+        write(self.repo, issue + "/context/merge-work/ready.json", json.dumps(ready_check.check(self.client, BRANCH, self.repo)))
+        write(self.repo, issue + "/context/merge-work/run.json", json.dumps({"stops": [{"answer": "yes, merge", "on": "t", "by": "me"}]}))
         code, out = quiet(merge_run.main, ["merge", "--pr", BRANCH, "--issue-dir", issue, "--repo", self.repo, "--config",
                                            os.path.join(self.repo, "none.yaml")], client=self.client)
         self.assertEqual((code, out["problems"]), (0, []), out)
@@ -639,7 +842,7 @@ class LocalTest(unittest.TestCase):
 
     def test_S10_rebase_lands_as_a_merge_commit_and_says_why(self):
         self.assertIn("does not rebase", merge_run.plan(self.client, BRANCH, "rebase", self.repo)["notes"][0])
-        out = merge_run.merge(self.client, BRANCH, "rebase", None, self.repo)
+        out = self.merge("rebase")
         self.assertTrue(out["ok"], out)
         self.assertEqual(out["rollback"], "git revert -m 1 %s" % out["merge_id"])
         self.assertIn("does not rebase", out["notes"][0])
@@ -657,7 +860,7 @@ class LocalTest(unittest.TestCase):
     def test_S10_the_local_platform_with_a_remote_pushes_the_base_before_the_branch_goes(self):
         self.client = tracker.Tracker({"platform": "local", "root": self.repo})
         origin = self.origin()
-        out = merge_run.merge(self.client, BRANCH, "squash", None, self.repo)
+        out = self.merge("squash")
         self.assertTrue(out["ok"], out)
         self.assertEqual(sh(origin, "git", "rev-parse", "main"), out["merge_id"])
         self.assertEqual(sh(origin, "git", "branch", "--list", BRANCH), "")
@@ -670,7 +873,7 @@ class LocalTest(unittest.TestCase):
         sh(other, "git", "clone", "-q", origin, "c")
         commit(os.path.join(other, "c"), "x.md", "x\n", "someone else")
         sh(os.path.join(other, "c"), "git", "push", "-q", "origin", "main")
-        out = merge_run.merge(self.client, BRANCH, "squash", None, self.repo)
+        out = self.merge("squash")
         self.assertTrue(out["merged"])
         self.assertIn("push was refused", " ".join(out["problems"]))
         self.assertIn(BRANCH, sh(origin, "git", "branch", "--list", BRANCH))
@@ -694,6 +897,15 @@ class RecordTest(Repo):
         self.assertEqual(sh(self.repo, "git", "rev-parse", "HEAD"), sh(self.origin, "git", "rev-parse", "main"))
         self.assertNotIn("status/merge-work.json", sh(self.repo, "git", "show", "--name-only", "--format=", "HEAD"))
         self.assert_never_forced()
+
+    def test_S17_a_record_that_holds_a_secret_is_not_committed(self):
+        self.merge()
+        rec = ".garura/project/issues/12/runs/merge-work-20261212-1030.md"
+        write(self.repo, rec, 'They typed: DB_PASSWORD = "%s"\n' % ("a1B2c3D4" * 4))
+        before = sh(self.repo, "git", "rev-parse", "HEAD")
+        out = merge_run.record(self.repo, rec, "12")
+        self.assertEqual((out["ok"], out["committed"], sh(self.repo, "git", "rev-parse", "HEAD")), (False, False, before))
+        self.assertIn("looks like a secret", out["plain"])
 
     def test_S7_no_step_ever_force_pushes(self):
         """S7: the scripts hold no force flag at all, and no push in a full run carried one."""

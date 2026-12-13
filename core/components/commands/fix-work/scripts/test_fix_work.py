@@ -388,6 +388,14 @@ class ScopeTest(Repo):
         self.assertEqual(code, 1)
         self.assertIn("src/other.py", " ".join(out["problems"]))
 
+    def test_s7_a_secret_in_the_fix_stops_it_before_the_commit(self):
+        self.analysis()
+        write(self.repo, "src/discounts.py", FIXED_CODE + 'API_KEY = "%s"\n' % ("a1B2c3D4" * 4))
+        code, out = self.scope()
+        self.assertEqual(code, 1)
+        self.assertIn("src/discounts.py looks like a secret", " ".join(out["problems"]))
+        self.assertNotIn("a1B2c3D4", json.dumps(out))
+
     def test_s5_the_model_and_the_design_never_change(self):
         """S5: product/, design/ and CONSTRAINTS.md are refused even when named in the scope."""
         self.analysis(scope=[{"file": "product/checkout/apply-code.md", "change": "x"}])

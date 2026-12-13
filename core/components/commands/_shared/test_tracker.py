@@ -138,11 +138,11 @@ class Issues(unittest.TestCase):
 
     def test_github_view_issue_with_its_comments(self):
         raw = {"number": 5, "title": "T", "state": "OPEN", "comments": [
-            {"author": {"login": "qa"}, "body": "## QA verdict for #5: pass", "createdAt": "t1"}]}
+            {"author": {"login": "qa"}, "body": "## QA verdict for #5: pass", "createdAt": "t1", "authorAssociation": "MEMBER"}]}
         run, seen = runner([ok(raw), ok(raw)])
         t = tracker.Tracker(GITHUB, run=run)
         issue = t.view_issue(5, comments=True)
-        self.assertEqual(issue["comments"], [{"author": "qa", "body": "## QA verdict for #5: pass", "at": "t1"}])
+        self.assertEqual(issue["comments"], [{"author": "qa", "body": "## QA verdict for #5: pass", "at": "t1", "member": True}])
         self.assertIn("comments", seen[0][seen[0].index("--json") + 1])
         self.assertNotIn("comments", t.view_issue(5))
         self.assertNotIn("comments", seen[1][seen[1].index("--json") + 1])
@@ -188,6 +188,8 @@ class PullRequests(unittest.TestCase):
     GH_PR = {"number": 7, "title": "Book visits", "body": "Closes #12", "url": "u", "state": "OPEN",
              "isDraft": False, "mergeable": "MERGEABLE", "reviewDecision": "APPROVED",
              "headRefName": "feature/12-book", "headRefOid": "abc123", "baseRefName": "main",
+             "reviews": [{"author": {"login": "lead"}, "authorAssociation": "MEMBER", "state": "APPROVED",
+                          "submittedAt": "2026-12-12T09:00:00Z", "commit": {"oid": "abc123"}}],
              "mergeCommit": None, "comments": [{"author": {"login": "bot"}, "body": "Verdict: approve",
                                                 "createdAt": "2026-12-12T10:00:00Z"}]}
 
@@ -216,7 +218,8 @@ class PullRequests(unittest.TestCase):
                "head_pipeline": {"status": "success"}}
         notes = [{"author": {"username": "bot"}, "body": "Verdict: approve", "created_at": "t", "system": False},
                  {"author": {"username": "x"}, "body": "added 1 commit", "system": True}]
-        run, seen = runner([ok(raw), ok(notes), ok({"approved_by": [{"user": {"username": "lead"}}]})])
+        run, seen = runner([ok(raw), ok(notes), ok({"approved_by": [{"user": {"username": "lead"}}]}),
+                            ok({"reset_approvals_on_push": True})])
         pr = tracker.Tracker(GITLAB, run=run).view_pr(7)
         self.assertEqual((pr["state"], pr["merge_id"], pr["review"], pr["mergeable"]),
                          ("merged", "sq1", "approved", "yes"))
@@ -301,6 +304,102 @@ class PullRequests(unittest.TestCase):
         for status, want in (("success", "pass"), ("failed", "fail"), ("running", "pending"), (None, "none")):
             run, _ = runner([ok({"iid": 7, "head_pipeline": {"status": status} if status else None})])
             self.assertEqual(tracker.Tracker(GITLAB, run=run).pr_checks(7)["state"], want)
+
+
+class WhoSaidIt(unittest.TestCase):
+    """A verdict or an acceptance counts only from someone who may write to the repository, and an approval only
+    for the commit it was given on. What the host cannot say is an error or a reason, never an empty answer."""
+
+    PR = dict(PullRequests.GH_PR, headRefOid="bbb222", isCrossRepository=False)
+    MR = {"iid": 7, "title": "T", "state": "opened", "source_branch": "feature/12-x", "target_branch": "main", "sha": "bbb222",
+          "source_project_id": 1, "target_project_id": 1, "detailed_merge_status": "mergeable"}
+    VERDICT = "<!-- review-work:verdict bbb222 -->\n## Review: approved"
+
+    def github(self, **raw):
+        return tracker.Tracker(GITHUB, run=runner([ok(dict(self.PR, **raw))])[0]).view_pr(7)
+
+    def gitlab(self, notes=(), answers=None, **raw):
+        """`answers`: {a part of the address: the reply}. Anything else is refused by the host."""
+        answers = dict(answers or {}, **{k: v for k, v in (("/notes", ok(list(notes))), ("/approvals", ok({"approved_by": []}))) if k not in (answers or {})})
+
+        def run(argv):
+            if argv[:3] == ["glab", "mr", "view"]:
+                return ok(dict(self.MR, **raw))
+            found = [v for k, v in answers.items() if k in argv[2]]
+            return (found[0](argv[2]) if callable(found[0]) else found[0]) if found else (1, "", "HTTP 403")
+        return tracker.Tracker(GITLAB, run=run).view_pr(7)
+
+    def test_github_says_who_may_write(self):
+        said = [{"author": {"login": who}, "body": "x", "createdAt": "t", "authorAssociation": assoc, "viewerDidAuthor": me}
+                for who, assoc, me in (("lead", "OWNER", False), ("dev", "MEMBER", False), ("helper", "COLLABORATOR", False),
+                                       ("stranger", "NONE", False), ("past", "CONTRIBUTOR", False), ("garura-bot", "NONE", True))]
+        self.assertEqual([c["member"] for c in self.github(comments=said)["comments"]], [True, True, True, False, False, True])
+
+    def test_gitlab_asks_whether_the_one_who_left_a_verdict_is_a_member(self):
+        note = {"author": {"username": "dev", "id": 5}, "body": self.VERDICT, "created_at": "t", "system": False}
+        for reply, want in ((ok({"id": 5, "access_level": 30, "state": "active"}), True), (ok({"id": 5, "access_level": 20}), False),
+                            ((1, "", "404 Not found"), False), ((1, "", "HTTP 500"), None)):
+            pr = self.gitlab([note], {"/members/all/5": reply})
+            self.assertIs(pr["comments"][0]["member"], want)
+
+    def test_a_gitlab_notes_call_that_fails_is_an_error_and_every_page_is_read(self):
+        with self.assertRaises(tracker.HostError):
+            self.gitlab(answers={"/notes": (1, "", "HTTP 502")})
+        row = {"author": {"username": "a", "id": 1}, "body": "x", "created_at": "t", "system": False}
+
+        def paged(path):
+            return ok([row] * (100 if path.endswith("&page=1") else 100 if path.endswith("&page=2") else 3))
+        self.assertEqual(len(self.gitlab(answers={"/notes": paged})["comments"]), 203)
+        run, seen = runner([ok({"iid": 5, "title": "T", "state": "opened"}), ok([row] * 100), ok([row])])
+        self.assertEqual(len(tracker.Tracker(GITLAB, run=run).view_issue(5, comments=True)["comments"]), 101)
+
+    def test_a_pull_request_the_host_cannot_show_is_an_error_not_a_missing_one(self):
+        for config, words in ((GITHUB, "HTTP 502"), (GITHUB, "could not resolve host: api.github.com"), (GITLAB, "dial tcp: no route to host")):
+            with self.assertRaises(tracker.HostError, msg=words):
+                tracker.Tracker(config, run=runner([(1, "", words)])[0]).view_pr(7)
+            with self.assertRaises(tracker.HostError, msg=words):
+                tracker.Tracker(config, run=runner([(1, "", words)])[0]).view_issue(7)
+        for config, words in ((GITHUB, 'no pull requests found for branch "x"'), (GITLAB, 'no open merge request available for "x"'),
+                              (GITHUB, "GraphQL: Could not resolve to a PullRequest with the number of 7. (repository.pullRequest)")):
+            self.assertIsNone(tracker.Tracker(config, run=runner([(1, "", words)])[0]).view_pr(7))
+
+    def test_github_counts_an_approval_only_on_the_head(self):
+        def review(sha, state="APPROVED", who="lead", assoc="MEMBER", at="2026-12-13T10:00:00Z"):
+            return {"author": {"login": who}, "authorAssociation": assoc, "state": state, "submittedAt": at, "commit": {"oid": sha}}
+        pr = self.github(reviews=[review("aaa111")])
+        self.assertEqual(pr["review"], "none")
+        self.assertIn("lead approved commit aaa111", pr["review_note"])
+        self.assertEqual(self.github(reviews=[review("aaa111"), review("bbb222", at="2026-12-13T11:00:00Z")])["review"], "approved")
+        self.assertEqual(self.github(reviews=[review("bbb222"), review("bbb222", "DISMISSED", at="2026-12-13T11:00:00Z")])["review"], "none")
+        self.assertEqual(self.github(reviews=[review("bbb222", assoc="NONE")])["review"], "none")
+        self.assertEqual(self.github(reviewDecision="CHANGES_REQUESTED", reviews=[review("bbb222")])["review"], "changes_requested")
+
+    def test_gitlab_counts_an_approval_only_when_it_is_for_the_last_push(self):
+        by = lambda **more: ok({"approved_by": [dict({"user": {"username": "lead"}}, **more)]})  # noqa: E731
+        version = ok([{"head_commit_sha": "bbb222", "created_at": "2026-12-13T10:00:00.000Z"},
+                      {"head_commit_sha": "aaa111", "created_at": "2026-12-12T10:00:00.000Z"}])
+        project = "clinic/approvals"
+
+        def ask(approved, resets=False, versions=version, notes=()):
+            return self.gitlab(notes, {"/7/approvals": approved, project: ok({"reset_approvals_on_push": resets}), "/versions": versions})
+        self.assertEqual(ask(by(), resets=True)["review"], "approved")
+        self.assertEqual(ask(by(approved_at="2026-12-13T11:00:00.000Z"))["review"], "approved")
+        late = ask(by(approved_at="2026-12-13T09:00:00.000Z"))
+        self.assertEqual(late["review"], "none")
+        self.assertIn("lead approved before the last push", late["review_note"])
+        unknown = ask(by())
+        self.assertEqual(unknown["review"], "none")
+        self.assertIn("cannot tell", unknown["review_note"])
+        said = {"author": {"username": "lead", "id": 1}, "body": "approved this merge request", "system": True,
+                "created_at": "2026-12-13T11:00:00.000Z"}
+        self.assertEqual(ask(by(), notes=[said])["review"], "approved")
+        self.assertEqual(ask(by(approved_at="2026-12-13T11:00:00.000Z"), versions=(1, "", "HTTP 500"))["review"], "none")
+
+    def test_a_pull_request_from_a_fork_says_so(self):
+        self.assertFalse(self.github()["fork"])
+        self.assertTrue(self.github(isCrossRepository=True)["fork"])
+        self.assertFalse(self.gitlab()["fork"])
+        self.assertTrue(self.gitlab(source_project_id=9)["fork"])
 
 
 class Local(unittest.TestCase):

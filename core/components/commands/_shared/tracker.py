@@ -32,17 +32,25 @@ Every call to a CLI goes through `run`, which is injected: tests pass their own 
 `gh` or `glab`. Answers are normalised, so a caller never reads a platform's own field names:
 
     issue  {"number", "title", "state": "open"|"closed", "body", "url", "labels", "type"},
-           and "comments": [{author, body, at}] when view_issue is asked for them
+           and "comments": [{author, body, at, member}] when view_issue is asked for them
     pr     {"number", "state": "open"|"merged"|"closed", "draft", "title", "body", "url",
             "head", "base", "head_sha", "mergeable": "yes"|"no"|"unknown", "merge_id",
-            "review": "approved"|"changes_requested"|"none", "comments": [{author, body, at}]}
-           find_prs gives the same shape with "comments": [] (view_pr reads them)
+            "review": "approved"|"changes_requested"|"none", "review_note": why an approval does
+            not count or None, "fork": true|false, "comments": [{author, body, at, member}]}
+           find_prs gives the same shape with "comments": [] (view_pr reads them) and no review
+    An approval on the host counts only when it was given on the commit that is the head now: GitHub
+    names the commit of each review; on GitLab the project resets approvals on a push, or the approval is
+    newer than the last push. `member` is true when the one who wrote the comment may write to the
+    repository, or is the account this runs under; null when the host does not say. On GitLab only a
+    comment that holds a block of review-work or a verdict of validate-work is looked up.
+    A read the host refuses is an error; only its "there is none" reads as none.
     checks {"state": "pass"|"fail"|"pending"|"none", "checks": [{"name", "state"}]}
 
 Exit 0 when the verb worked, 1 when the host refused it (the JSON says why), 2 on bad input.
 Python 3, standard library only.
 """
 import argparse
+import datetime
 import json
 import os
 import re
@@ -53,6 +61,14 @@ from urllib.parse import quote
 import local_tracker
 
 STYLES = ("squash", "merge", "rebase")
+WRITERS = ("OWNER", "MEMBER", "COLLABORATOR")  # GitHub's word for who may write to the repository
+DEVELOPER = 30                                 # GitLab's lowest level that may push
+COUNTS = re.compile(r"<!--\s*review-work:|(?m:^##\s+QA verdict for #)")  # comments a command acts on
+PAGE = 100
+NOT_THERE = re.compile(r"(?i)\bno (?:open )?(?:pull|merge) requests?\b|could not resolve to an? (?:pull ?request|issue)\b|"
+                       r"\b404\b|\bnot found\b")
+UNREACHED = re.compile(r"(?i)could not resolve host|command not found|not installed|(?:repository|project) not found|"
+                       r"could not resolve to a repository")
 
 
 class Unsupported(Exception):
@@ -165,6 +181,14 @@ def default_run(argv):
     return done.returncode, done.stdout, done.stderr
 
 
+def moment(text):
+    """A time the host gave, in seconds, or None."""
+    try:
+        return datetime.datetime.fromisoformat(str(text).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
 class Tracker:
     """Issues on the work tracker, pull requests on the code host. `run` is injected."""
 
@@ -194,6 +218,14 @@ class Tracker:
         except ValueError as exc:
             raise HostError("%s gave no JSON: %s" % (what, out.strip()[:200])) from exc
 
+    @staticmethod
+    def _none_when_absent(err, out, what):
+        """None when the host says there is none; a HostError when it could not say."""
+        said = (err or out or "").strip()
+        if not said or NOT_THERE.search(said) and not UNREACHED.search(said):
+            return None
+        raise HostError("%s failed: %s" % (what, said[:400]))
+
     def _gh_issue_repo(self):
         return ["-R", self.work_slug] if self.work_slug and not self.code_same_as_work else []
 
@@ -202,9 +234,7 @@ class Tracker:
 
     def _gl_project(self, work=True):
         slug = self.work_slug if work else self.code_slug
-        if not slug:
-            raise HostError("the config names no GitLab owner and name")
-        return quote(slug, safe="")
+        return quote(slug, safe="") if slug else ":fullpath"  # glab fills in the project of this folder
 
     def _gl_api(self, path, method=None, fields=()):
         argv = ["glab", "api", path]
@@ -216,6 +246,49 @@ class Tracker:
         if host and host != "gitlab.com":
             argv += ["--hostname", host]
         return argv
+
+    def _gl_pages(self, path, what):
+        """Every row of a GitLab list, page by page."""
+        rows, page = [], 1
+        while True:
+            more = self._json(self._gl_api("%s%sper_page=%d&page=%d" % (path, "&" if "?" in path else "?", PAGE, page)), what) or []
+            rows += more
+            if len(more) < PAGE:
+                return rows
+            page += 1
+
+    # -- who said it
+    @staticmethod
+    def _gh_comments(rows):
+        return [{"author": (c.get("author") or {}).get("login"), "body": c.get("body") or "", "at": c.get("createdAt"),
+                 "member": True if c.get("viewerDidAuthor") or c.get("authorAssociation") in WRITERS
+                 else False if c.get("authorAssociation") else None} for c in rows or []]
+
+    def _gl_comments(self, rows, work):
+        known, out = {}, []
+        for n in rows:
+            if n.get("system"):
+                continue
+            who, body, comment = n.get("author") or {}, n.get("body") or "", {}
+            if COUNTS.search(body):
+                if who.get("id") not in known:
+                    known[who.get("id")] = self._gl_member(who.get("id"), work)
+                comment["member"] = known[who.get("id")]
+            out.append(dict(comment, author=who.get("username"), body=body, at=n.get("created_at")))
+        return out
+
+    def _gl_member(self, user, work):
+        """Is this person an active member of the project who may push? None when the host does not say."""
+        if user is None:
+            return None
+        code, out, err = self.run(self._gl_api("projects/%s/members/all/%s" % (self._gl_project(work=work), user)))
+        if code != 0:
+            return False if re.search(r"\b404\b", (err or "") + (out or "")) else None
+        try:
+            row = json.loads(out)
+            return int(row["access_level"]) >= DEVELOPER and row.get("state", "active") == "active"
+        except (ValueError, KeyError, TypeError):
+            return None
 
     # -- issues
     @staticmethod
@@ -242,23 +315,17 @@ class Tracker:
             argv = ["gh", "issue", "view", str(number), "--json", fields] + self._gh_issue_repo()
         else:
             argv = ["glab", "issue", "view", str(number), "--output", "json"]
-        code, out, _err = self.run(argv)
+        code, out, err = self.run(argv)
         if code != 0 or not out.strip():
-            return None
+            return self._none_when_absent(err, out, "view-issue")
         raw = json.loads(out)
         issue = self._issue(raw)
         if comments and self.issues_on == "github":
-            issue["comments"] = [{"author": (c.get("author") or {}).get("login"), "body": c.get("body") or "",
-                                  "at": c.get("createdAt")} for c in raw.get("comments") or []]
+            issue["comments"] = self._gh_comments(raw.get("comments"))
         elif comments:
-            issue["comments"] = self._gl_issue_notes(raw.get("iid", number))
+            issue["comments"] = self._gl_comments(self._gl_pages("projects/%s/issues/%s/notes?sort=asc" % (
+                self._gl_project(work=True), raw.get("iid", number)), "view-issue comments"), work=True)
         return issue
-
-    def _gl_issue_notes(self, iid):
-        out = self._call(self._gl_api("projects/%s/issues/%s/notes?sort=asc&per_page=100"
-                                      % (self._gl_project(work=True), iid)), "view-issue comments")
-        return [{"author": (n.get("author") or {}).get("username"), "body": n.get("body") or "",
-                 "at": n.get("created_at")} for n in json.loads(out or "[]") if not n.get("system")]
 
     def list_issues(self, label=None, limit=100):
         """The open issues, newest first; with `label`, only those that carry it."""
@@ -398,7 +465,7 @@ class Tracker:
             self._call(argv, "update-pr")
 
     GH_PR_FIELDS = ("number,title,body,url,state,isDraft,mergeable,reviewDecision,headRefName,"
-                    "headRefOid,baseRefName,mergeCommit,comments")
+                    "headRefOid,baseRefName,mergeCommit,isCrossRepository,reviews,comments")
 
     def view_pr(self, ref=None):
         """The pull request by number, or by its branch name; None when there is none."""
@@ -406,56 +473,87 @@ class Tracker:
             return self.local.view_pr(ref)
         ref = [str(ref)] if ref else []   # none: the current branch's pull request
         if self.code == "github":
-            code, out, _ = self.run(["gh", "pr", "view"] + ref + ["--json", self.GH_PR_FIELDS] + self._gh_code_repo())
-            if code != 0 or not out.strip():
-                return None
-            try:
-                return self._gh_pr(json.loads(out))
-            except ValueError:
-                return None
-        code, out, _ = self.run(["glab", "mr", "view"] + ref + ["--output", "json"])
+            code, out, err = self.run(["gh", "pr", "view"] + ref + ["--json", self.GH_PR_FIELDS] + self._gh_code_repo())
+        else:
+            code, out, err = self.run(["glab", "mr", "view"] + ref + ["--output", "json"])
         if code != 0 or not out.strip():
-            return None
+            return self._none_when_absent(err, out, "view-pr")
         try:
             raw = json.loads(out)
-        except ValueError:
-            return None
-        return self._gl_pr(raw, self._gl_notes(raw.get("iid")), self._gl_approved(raw.get("iid")))
+        except ValueError as exc:
+            raise HostError("view-pr gave no JSON: %s" % out.strip()[:200]) from exc
+        if self.code == "github":
+            return self._gh_pr(raw)
+        path = "projects/%s/merge_requests/%s" % (self._gl_project(work=False), raw.get("iid"))
+        notes = self._gl_pages(path + "/notes?sort=asc", "view-pr comments")
+        return self._gl_pr(raw, self._gl_comments(notes, work=False), self._gl_approval(raw, notes, path))
 
     @staticmethod
-    def _gh_pr(raw):
+    def _gh_review(raw):
+        """(approved | changes_requested | none, why an approval does not count or None)."""
+        decision = str(raw.get("reviewDecision") or "").upper()
+        if decision != "APPROVED":
+            return ("changes_requested" if decision == "CHANGES_REQUESTED" else "none"), None
+        last = {}
+        for r in sorted(raw.get("reviews") or [], key=lambda r: r.get("submittedAt") or ""):
+            if r.get("state") in ("APPROVED", "CHANGES_REQUESTED", "DISMISSED"):
+                last[(r.get("author") or {}).get("login")] = r
+        yes = {who: (r.get("commit") or {}).get("oid") for who, r in last.items()
+               if r["state"] == "APPROVED" and r.get("authorAssociation") in WRITERS}
+        if raw.get("headRefOid") in yes.values():
+            return "approved", None
+        return "none", "; ".join("%s approved commit %s, which is not the last one" % (who, str(sha)[:7]) for who, sha in yes.items()) \
+            or "the host does not say which commit was approved"
+
+    @classmethod
+    def _gh_pr(cls, raw):
         state = str(raw.get("state", "")).upper()
         mergeable = {"MERGEABLE": "yes", "CONFLICTING": "no"}.get(str(raw.get("mergeable", "")).upper(), "unknown")
-        review = {"APPROVED": "approved", "CHANGES_REQUESTED": "changes_requested"}.get(
-            str(raw.get("reviewDecision") or "").upper(), "none")
+        review, note = cls._gh_review(raw)
         merge = raw.get("mergeCommit") or {}
         return {"number": raw.get("number"), "title": raw.get("title", ""), "body": raw.get("body") or "",
                 "url": raw.get("url"), "state": {"OPEN": "open", "MERGED": "merged"}.get(state, "closed"),
                 "draft": bool(raw.get("isDraft")), "head": raw.get("headRefName"), "base": raw.get("baseRefName"),
-                "head_sha": raw.get("headRefOid"), "mergeable": mergeable, "review": review,
+                "head_sha": raw.get("headRefOid"), "mergeable": mergeable, "review": review, "review_note": note,
+                "fork": bool(raw.get("isCrossRepository")),
                 "merge_id": (merge.get("oid") if isinstance(merge, dict) else None) or None,
-                "comments": [{"author": (c.get("author") or {}).get("login"), "body": c.get("body") or "",
-                              "at": c.get("createdAt")} for c in raw.get("comments") or []]}
+                "comments": cls._gh_comments(raw.get("comments"))}
 
-    def _gl_notes(self, iid):
-        if iid is None or not self.code_slug:
-            return []
-        code, out, _ = self.run(self._gl_api("projects/%s/merge_requests/%s/notes?sort=asc&per_page=100"
-                                             % (self._gl_project(work=False), iid)))
-        if code != 0 or not out.strip():
-            return []
-        return [{"author": (n.get("author") or {}).get("username"), "body": n.get("body") or "",
-                 "at": n.get("created_at")} for n in json.loads(out) if not n.get("system")]
+    def _gl_read(self, path):
+        """One answer of GitLab, or None when it gives none."""
+        code, out, _ = self.run(self._gl_api(path))
+        try:
+            return json.loads(out) if code == 0 else None
+        except ValueError:
+            return None
 
-    def _gl_approved(self, iid):
-        if iid is None or not self.code_slug:
-            return False
-        code, out, _ = self.run(self._gl_api("projects/%s/merge_requests/%s/approvals"
-                                             % (self._gl_project(work=False), iid)))
-        return code == 0 and bool(out.strip()) and bool(json.loads(out).get("approved_by"))
+    def _gl_approval(self, raw, notes, path):
+        """(approved | none, why an approval does not count or None), for the commit that is the head now."""
+        given = self._gl_read(path + "/approvals")
+        if not isinstance(given, dict):
+            return "none", "the host did not say who approved it"
+        yes = {(a.get("user") or {}).get("username"): a.get("approved_at") for a in given.get("approved_by") or []}
+        if not yes:
+            return "none", None
+        project = self._gl_read("projects/%s/approvals" % self._gl_project(work=False))
+        if isinstance(project, dict) and project.get("reset_approvals_on_push") is True:
+            return "approved", None  # an approval here is always of the last push
+        for n in notes:
+            who = (n.get("author") or {}).get("username")
+            if n.get("system") and n.get("body") == "approved this merge request" and who in yes:
+                yes[who] = max(yes[who] or "", n.get("created_at") or "")  # an older host gives no approved_at
+        pushes = self._gl_read(path + "/versions")
+        last = max(pushes, key=lambda v: moment(v.get("created_at")) or 0) if isinstance(pushes, list) and pushes else {}
+        pushed = moment(last.get("created_at")) if last.get("head_commit_sha") == raw.get("sha") else None
+        names = " and ".join(str(w) for w in yes)
+        if pushed is None or not any(yes.values()):
+            return "none", "%s approved it, and the host cannot tell whether that was before or after the last push" % names
+        if any((moment(at) or 0) > pushed for at in yes.values()):
+            return "approved", None
+        return "none", "%s approved before the last push" % names
 
     @staticmethod
-    def _gl_pr(raw, notes, approved):
+    def _gl_pr(raw, notes, review):
         state = str(raw.get("state", "")).lower()
         status = str(raw.get("detailed_merge_status") or raw.get("merge_status") or "").lower()
         if raw.get("has_conflicts") or status in ("cannot_be_merged", "conflict", "broken_status"):
@@ -468,7 +566,8 @@ class Tracker:
                 "url": raw.get("web_url"), "state": {"opened": "open", "merged": "merged"}.get(state, "closed"),
                 "draft": bool(raw.get("draft") or raw.get("work_in_progress")),
                 "head": raw.get("source_branch"), "base": raw.get("target_branch"), "head_sha": raw.get("sha"),
-                "mergeable": mergeable, "review": "approved" if approved else "none",
+                "mergeable": mergeable, "review": review[0], "review_note": review[1],
+                "fork": raw.get("source_project_id") != raw.get("target_project_id"),
                 "merge_id": raw.get("merge_commit_sha") or raw.get("squash_commit_sha") or None,
                 "comments": notes, "pipeline": (raw.get("head_pipeline") or {}).get("status")}
 
@@ -491,7 +590,7 @@ class Tracker:
         else:
             query = ("source_branch=%s" % quote(branch, safe="")) if branch else ("search=%s" % issue)
             path = "projects/%s/merge_requests?state=all&per_page=%d&%s" % (self._gl_project(work=False), limit, query)
-            found = [self._gl_pr(raw, [], False) for raw in (self._json(self._gl_api(path), "find-prs") or [])]
+            found = [self._gl_pr(raw, [], ("none", None)) for raw in (self._json(self._gl_api(path), "find-prs") or [])]
         if issue is not None and branch is None:
             own = re.compile(r"(?:^|/)%s-" % re.escape(str(issue)))
             named = re.compile(r"#%s(?!\d)" % re.escape(str(issue)))

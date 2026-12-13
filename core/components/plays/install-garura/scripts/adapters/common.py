@@ -61,7 +61,7 @@ SHARED_KINDS = ("commands", "skills", "agents")
 _SHARED_SKIP = shutil.ignore_patterns("test_*", "*.test.js", "__pycache__")
 
 
-def lay_shared(components, skills_root, rel_root, paths, info):
+def lay_shared(components, skills_root, rel_root, paths, info, keeper=None):
     """Lay commands/_shared/, skills/_shared/ and agents/_shared/ as one <skills_root>/_shared/,
     where the installed commands, skills and agents point to the blocks they share. A folder
     starting with `_` is otherwise never deployed (agents/_shared/ is never an agent)."""
@@ -70,6 +70,8 @@ def lay_shared(components, skills_root, rel_root, paths, info):
     if not sources:
         return
     dest = os.path.join(skills_root, SHARED)
+    if keeper:
+        keeper.aside(os.path.join(rel_root, SHARED))
     if os.path.isdir(dest):
         shutil.rmtree(dest)
     for src in sources:
@@ -85,10 +87,17 @@ SKILLS_GITIGNORE = (
 )
 
 
-def lay_skills_gitignore(skills_root, rel_root, paths):
-    """Write <skills_root>/.gitignore so scripts' caches never make the tree unclean."""
-    write_text(os.path.join(skills_root, ".gitignore"), SKILLS_GITIGNORE)
-    paths.append(os.path.join(rel_root, ".gitignore"))
+def lay_skills_gitignore(skills_root, rel_root, paths, keeper=None):
+    """Write <skills_root>/.gitignore so scripts' caches never make the tree unclean. A person's own lines stay
+    in it, above Garura's: what they ignored stays ignored."""
+    rel = os.path.join(rel_root, ".gitignore")
+    theirs = None
+    if keeper:
+        keeper.aside(rel)
+        theirs = keeper.text_of(rel)
+    write_text(os.path.join(skills_root, ".gitignore"),
+               SKILLS_GITIGNORE if theirs in (None, SKILLS_GITIGNORE) else theirs.rstrip("\n") + "\n\n" + SKILLS_GITIGNORE)
+    paths.append(rel)
 
 
 def skippable(name):

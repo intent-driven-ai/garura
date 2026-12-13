@@ -18,11 +18,14 @@ blocker it finds (S1):
   approval    an approving review-work verdict for the head commit (its comment on the pull
               request), or a person's approval on the host. A verdict on an older commit counts
               only when every later commit is a merge of the base into the branch, or
-              changes nothing but the issue's run records (S11).
+              changes nothing but the issue's run records (S11). Only a comment with review-work's mark, from
+              someone who may write to the repository, is a verdict; a person's approval counts only for the
+              head commit. One that does not count is named under `notes`, with the reason.
   verdict     the newest review-work verdict reads "changes requested" and it holds a must-fix
               finding no person accepted, or a person requested changes: a blocker even when someone
               else approved. A finding a person accepted (accept_findings.py) blocks no longer, until
-              its end date; `owed` lists each one, and says so when the quality guard was off (S14).
+              its end date; only an acceptance on the pull request counts, never one that is only in a file of the
+              branch. `owed` lists each one, and says so when the quality guard was off (S14).
   checks      the host's checks fail, or are still running. No checks at all is not a blocker.
   conflicts   the host says the branch conflicts with its base.
   pushed      the branch here and the branch on the host point at different commits.
@@ -64,11 +67,6 @@ import tracker  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
 SLEEP = time.sleep
-VERDICT = re.compile(r"(?im)^(?!.*\bqa\b).*\bverdict\b[^\n]*?"
-                     r"\b(approved?|approves|changes[ _-]requested|request(?:ed)?[ _-]changes)\b")
-VERDICT_SHA = re.compile(r"(?i)(?:commit|sha|head)[\s:=`*#]*([0-9a-f]{7,40})\b")
-
-
 NO_REMOTE = "There is no git remote, so nothing was pulled or pushed and no remote branch was deleted."
 
 
@@ -130,23 +128,7 @@ def view(client, ref, tries=3, wait=2):
     return pr
 
 
-def newest_verdict(comments):
-    """The newest review-work verdict among the comments: {"value", "sha", "at", "data"} or None.
-    review-work writes `<!-- review-work:verdict <head> -->` and `## Review: approved` or
-    `## Review: changes requested`; a plain "Verdict: approve" line is read too."""
-    for c in reversed(comments or []):
-        body = c.get("body") or ""
-        marked = rr.newest_review([c])
-        if marked:
-            return marked
-        m = VERDICT.search(body)
-        if not m:
-            continue
-        word = m.group(1).lower()
-        sha = VERDICT_SHA.search(c["body"])
-        return {"value": "approve" if word.startswith("approv") else "changes_requested",
-                "sha": sha.group(1).lower() if sha else None, "at": c.get("at"), "data": None}
-    return None
+newest_verdict = rr.newest_review  # the marked comment, and no other words
 
 
 def verdict_is_fresh(repo, verdict_sha, head_sha):
@@ -163,10 +145,22 @@ def open_tasks(todo):
     return [tasklist.label(i) for i in tasklist.open_items(found["items"])] + found["mismatches"]
 
 
-def is_behind(client, repo, base, head):
-    at = fetch(client, repo, base, head)
-    code, _, _ = git(repo, "merge-base", "--is-ancestor", at + base, at + head)
-    return code != 0
+def ends_of(client, repo, pr):
+    """The base and the head of the pull request as git names them here, brought up to date. A fork's branch is
+    not on this remote, where another branch can have its name, so its head is named by its commit."""
+    if not pr.get("fork"):
+        at = fetch(client, repo, pr["base"], pr["head"])
+        return at + pr["base"], at + pr["head"]
+    at = fetch(client, repo, pr["base"])
+    if git(repo, "cat-file", "-e", "%s^{commit}" % pr["head_sha"])[0] != 0:
+        for ref in ("refs/pull/%s/head", "refs/merge-requests/%s/head"):
+            git(repo, "fetch", "--quiet", "origin", ref % pr["number"])
+    return at + pr["base"], pr["head_sha"]
+
+
+def is_behind(client, repo, pr):
+    base, head = ends_of(client, repo, pr)
+    return git(repo, "merge-base", "--is-ancestor", base, head)[0] != 0
 
 
 def check(client, ref, repo=".", todo="tasks/todo.md", issue_dir=None, stop_on=True, settings=None):
@@ -184,7 +178,7 @@ def check(client, ref, repo=".", todo="tasks/todo.md", issue_dir=None, stop_on=T
         block({"kind": "state", "plain": "The pull request is closed."})
     if pr.get("draft"):
         block({"kind": "state", "plain": "The pull request is still a draft."})
-    result["behind"] = is_behind(client, repo, pr["base"], pr["head"])  # fetches both, so the verdict's commit is here
+    result["behind"] = is_behind(client, repo, pr)  # fetches both, so the verdict's commit is here
 
     verdict = newest_verdict(pr.get("comments"))
     fresh, why = verdict_is_fresh(repo, verdict["sha"], pr["head_sha"]) if verdict else (False, "")
@@ -196,7 +190,9 @@ def check(client, ref, repo=".", todo="tasks/todo.md", issue_dir=None, stop_on=T
     result["owed"] = [rr.owed_line(r) for r in rr.owed(accepted) if str(r["pr"]) == str(pr["number"])]
     unguarded = rr.guard_off(pr.get("comments"), settings)
     result["owed"] += [unguarded] if unguarded else []
-    left_open = rr.not_accepted(verdict, accepted, pr["number"])
+    # what blocks is read from the pull request alone: the record is a file of the branch, whoever wrote the branch
+    left_open = rr.not_accepted(verdict, rr.acceptances(pr.get("comments")), pr["number"])
+    result["notes"] += rr.not_counted(pr.get("comments"))
     result["must_fix"] = [{"id": f["id"], "severity": f["severity"], "place": rr.place(f), "what": f["what"],
                            "needs_end_date": rr.needs_end_date(f)} for f in left_open]
     asks = bool(left_open) or bool(verdict and verdict["value"] == "changes_requested" and not verdict["data"])
@@ -212,6 +208,8 @@ def check(client, ref, repo=".", todo="tasks/todo.md", issue_dir=None, stop_on=T
         plain = "No approving review-work verdict for the head commit and no approval by a person."
         if verdict and not fresh:
             plain += " The last verdict is out of date: %s." % why
+        if pr.get("review_note"):
+            plain += " An approval on the host does not count: %s." % pr["review_note"]
         block({"kind": "approval", "plain": plain})
 
     checks = client.pr_checks(pr["number"])
@@ -264,14 +262,15 @@ def need(client, ref, repo=".", issue_dir=None):
     verdict = newest_verdict(pr.get("comments"))
     fresh, why = verdict_is_fresh(repo, verdict["sha"], head) if verdict else (False, "")
     if verdict and fresh:
-        left = rr.not_accepted(verdict, rr.acceptances(pr.get("comments"), issue_dir), pr["number"])
+        left = rr.not_accepted(verdict, rr.acceptances(pr.get("comments")), pr["number"])
         if left or verdict["value"] == "changes_requested" and not verdict["data"]:
             return dict(out, review=False, changes=True, to_fix=[f["id"] for f in left], why="The review of this commit asks for changes.")
         return dict(out, review=False, why="A review already approved this exact commit, so it is not reviewed again."
                     if verdict["value"] == "approve" else "Every finding of its review was accepted, so it is not reviewed again.")
     if pr.get("review") == "approved" and pr["head_sha"] == head:
         return dict(out, review=False, why="A person approved this exact commit on the host, so it is not reviewed again.")
-    return dict(out, why="Its last review is out of date: %s." % why if verdict else "Nobody has reviewed it yet.")
+    left_out = rr.not_counted(pr.get("comments")) + (["%s." % pr["review_note"]] if pr.get("review_note") else [])
+    return dict(out, why=" ".join(["Its last review is out of date: %s." % why if verdict else "Nobody has reviewed it yet."] + left_out))
 
 
 def update(client, ref, repo="."):
@@ -279,6 +278,8 @@ def update(client, ref, repo="."):
     pr = client.view_pr(ref)
     if not pr or pr["state"] != "open":
         raise CannotRun("no open pull request for %s" % ref)
+    if pr.get("fork"):  # pushing here would make, or move, a branch of this project that only shares the name
+        raise CannotRun("the pull request comes from a fork, so merge %s into the branch there" % pr["base"])
     at = fetch(client, repo, pr["base"], pr["head"])
     if must(repo, "rev-parse", "--abbrev-ref", "HEAD") != pr["head"]:
         raise CannotRun("the checkout is not on %s" % pr["head"])

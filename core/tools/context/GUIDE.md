@@ -28,7 +28,9 @@ The rest of this guide is for the gatherer, for the commands' scripts, and for a
 - **Project context** is this project's own: `core/context`, then the product folder (`product`). It holds
   what people promoted into it. A new project starts with none, so lookups go up.
 - **Phoenix context** is the global context, one copy on each machine (`~/.phoenix/core/memory`; the folder
-  keeps its old name until a person promotes the rename). The tool downloads it when it is first needed.
+  keeps its old name until a person promotes the rename). The tool downloads it when it is first needed. When
+  it cannot be reached, or lacks a page once it is up to date, the pages that came with the install stand in:
+  the tier stays `phoenix` and the version starts with `shipped-`. Phoenix wins for every page it holds.
 
 ## Find and gather
 

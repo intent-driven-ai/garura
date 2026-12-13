@@ -293,6 +293,14 @@ class Supersede(Base):
                 "- Rules: late cancels charge a fee (brief.md:6)\n- Example:")
         self.assertFails("[old-rule]")
 
+    def test_S4_a_replaced_assumption_cited_as_if_it_stands_fails_also_in_the_decisions(self):
+        with open(os.path.join(self.base, "ASSUMPTIONS.md"), "a") as fh:
+            fh.write("\n- A93 — Superseded on 2026-12-13 (change.md:6): the late fee is 30 euros.\n")
+        replace(self.base, "README.md", "- none yet", "- 2026-12-12: the late fee is 30 euros (A93)")
+        self.assertFails("[old-rule]")
+        replace(self.base, "README.md", "the late fee is 30 euros (A93)", "replaced on 2026-12-13: the late fee is 30 euros (A93)")
+        self.assertNotIn("[old-rule]", ids(self.errors()))
+
     def test_S4_old_rule_named_in_readme_decisions_is_allowed(self):
         self.supersede_feature("# Feature\n\n> Superseded on 2026-12-12 by fn-book-visit-2.\n")
         replace(self.base, "README.md", "- none yet", "- 2026-12-12: we will not charge a fee (brief.md:6)")

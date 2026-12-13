@@ -161,7 +161,7 @@ class CitationStore:
                 raise Refusal(code, detail + " Nothing was recorded.", source["tier"])
             # the exact text the agent read, from which version of context, and the lines around it
             trace.append({"asked": step["asked"], "found": step["found"],
-                          "source": source | {"text": text, "version": engine.version(source["tier"]), "around": near}})
+                          "source": source | {"text": text, "version": engine.version_of(source["tier"], source["path"]), "around": near}})
         from_update = request.get("from_update") or self.update_behind(request, updates)
         if request.get("from_update"):
             update = next((u for u in updates.list() if u["id"] == request["from_update"]), None)

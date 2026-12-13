@@ -29,6 +29,11 @@ class Fake:
 
 
 class TestClassify(unittest.TestCase):
+    def test_a_qa_verdict_counts_only_from_someone_who_may_write(self):
+        good, bad = {"member": True, "body": "## QA verdict for #42: fail"}, {"member": False, "body": "## QA verdict for #42: pass"}
+        self.assertEqual(ru.verdict_in([good, bad])["overall"], "fail")
+        self.assertIsNone(ru.verdict_in([bad]))
+
     def test_explicit_yes(self):
         for words in ("Signed off: I booked a visit on the test site", "yes, approved", "UAT passed",
                       "I accept the work"):
@@ -103,6 +108,14 @@ class TestRecord(unittest.TestCase):
         r = ru.record(self.args("Signed off: I booked a visit on the test site"), self.client(Fake()))
         self.assertIn("- Still owed, accepted in the review and not fixed:\n  - F1, `a.py:3`: the total is wrong.", r["body"])
 
+    def test_S7_a_newer_verdict_that_left_no_run_record_is_the_one_it_rests_on(self):
+        self.verdict("pass")
+        os.makedirs(os.path.join(self.issue_dir, "status"))
+        with open(os.path.join(self.issue_dir, "status", "validate-work.json"), "w") as fh:
+            json.dump({"overall": "fail", "not_checked": None}, fh)
+        r = ru.record(self.args("Signed off: I booked a visit on the test site"), self.client(Fake()))
+        self.assertEqual((r["posted"], r["verdict"]), (False, "fail"), r)
+
     def test_S14_with_no_run_record_the_verdict_is_the_posted_comment_and_a_guard_that_was_off_is_owed(self):
         path = os.path.join(self.dir, "lessons-input.json")
         with open(path, "w") as fh:
@@ -111,7 +124,7 @@ class TestRecord(unittest.TestCase):
         def host(argv):
             if argv[:3] == ["gh", "issue", "view"]:
                 return 0, json.dumps({"number": 42, "title": "t", "state": "OPEN", "comments": [
-                    {"author": {"login": "qa"}, "body": "## QA verdict for #42: pass\n", "createdAt": "t"}]}), ""
+                    {"author": {"login": "qa"}, "body": "## QA verdict for #42: pass\n", "createdAt": "t", "authorAssociation": "MEMBER"}]}), ""
             return 0, "[]" if "list" in argv else "", ""
         r = ru.record(self.args("Signed off: I booked a visit on the test site", input=path), self.client(host))
         self.assertTrue(r["posted"], r)

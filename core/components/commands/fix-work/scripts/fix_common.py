@@ -7,6 +7,10 @@ import json
 import os
 import re
 import subprocess
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "_shared"))
+import git_plain  # noqa: E402
 
 ISSUES_DIR = ".garura/project/issues/"
 PROTECTED = ("product/", "design/")
@@ -57,13 +61,10 @@ def changes(repo, start):
     """{path: "A" | "M" | "D"} of everything changed since the start commit, untracked included."""
     git(repo, "rev-parse", "--verify", start + "^{commit}")
     out = {}
-    for line in git(repo, "diff", "--name-status", "--no-renames", start).splitlines():
-        parts = line.split("\t")
-        if len(parts) >= 2:
-            out[norm(parts[-1])] = parts[0][0]
-    for line in git(repo, "ls-files", "--others", "--exclude-standard").splitlines():
-        if line.strip():
-            out[norm(line)] = "A"
+    for state, path in git_plain.pairs(git(repo, "diff", "--name-status", "--no-renames", "-z", start)):
+        out[norm(path)] = state[0]
+    for path in git_plain.names(git(repo, "ls-files", "-z", "--others", "--exclude-standard")):
+        out[norm(path)] = "A"
     return out
 
 

@@ -99,6 +99,18 @@ class StageTask(unittest.TestCase):
                                     os.path.join(self.repo, "tasks/plan.md"), "--task", "2")
         self.assertEqual(out["outside_plan"], ["src/payments.py"])
 
+    def test_S5_a_rename_names_both_places_and_any_letter_can_be_in_a_name(self):
+        self.write("caf\u00e9 au lait.py", "x = 1\n")
+        self.run_script("start", "--out", self.start)
+        self.git("mv", "src/clinic.py", "src/surgery.py")
+        self.write("\u65e5\u672c.py", "x = 1\n")
+        code, out = self.run_script("files", "--start", self.start)
+        self.assertEqual(out["stage"], ["src/clinic.py", "src/surgery.py", "\u65e5\u672c.py"])
+        self.assertEqual([x["path"] for x in out["left_out"] if not x["path"].startswith(".garura/")], ["caf\u00e9 au lait.py"])
+        self.git("add", "src", "\u65e5\u672c.py")
+        self.git("commit", "-qm", "done")
+        self.assertEqual(self.run_script("files", "--start", self.start)[1]["stage"], ["src/clinic.py", "src/surgery.py", "\u65e5\u672c.py"])
+
     def test_other_task_files_are_not_staged(self):
         self.run_script("start", "--out", self.start)
         self.write("tasks/plan.md", PLAN + "\nedited\n")

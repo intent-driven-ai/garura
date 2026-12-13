@@ -8,8 +8,8 @@ Usage (from the project's root; <I> is the issue's folder):
     python3 left_behind.py check --issue-dir <I> [--out <W>/clean.json]
 
 sort   lists every uncommitted and untracked file, ignored ones left out, and puts each in one place:
-         secret  it looks like a secret or an environment file, by its name or by what is in it. It is never
-                 committed: the command names it and stops for the person
+         secret  it looks like a secret or an environment file, by its name or by what is in it
+                 (_shared/secret_check.py). It is never committed: the command names it and stops for the person
          work    it belongs to this work: a file the plan names ("Files likely touched"), a file this branch already
                  changed, a test of either, product/, design/, tasks/, docs/adr/, CONSTRAINTS.md, CHANGELOG.md,
                  or a committed record of this issue
@@ -20,12 +20,16 @@ sort   lists every uncommitted and untracked file, ignored ones left out, and pu
 aside  sets the files a person leaves out of this work aside, so the tree is clean for the review and the
        merge: a copy in <W>/aside/, and the tree as the last commit has it. Nothing is lost. --unsure takes
        every file `sort` was not sure about: what the command does when no person is asked (the stop is off).
-back   puts them back as they were, at the end of the run, whatever its end. A file the merge also changed is
-       not written over: its copy stays in <W>/aside/, and the answer says where.
+back   puts them back as they were, at the end of the run, whatever its end. A file that changed meanwhile, by
+       the merge or by the person, is not written over: it stays, its copy stays in <W>/aside/, and the answer
+       names both places.
 check  is the tree clean? `kept` lists what a person left out, which is theirs and is no problem.
 
 It prints one line of JSON. Exit 0 done (check: clean), 1 something needs a person (check: not clean), 2 git
 or a file cannot be read. It commits nothing and deletes nothing.
+
+Running sort again is harmless. After the person answered about the files (<W>/files/answer.json), a sort that
+finds nothing they were not asked about says "answered": true and leaves --out as it was.
 
 Python 3 with PyYAML.
 """
@@ -40,22 +44,15 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import rollback  # noqa: E402
+import secret_check  # noqa: E402
 import tasks as tasklist  # noqa: E402
 import tracker  # noqa: E402
 
-SECRET_NAME = re.compile(r"(^|/)(\.env([._-][\w.-]+)?|\.netrc|\.npmrc|\.pypirc|\.htpasswd|id_(rsa|dsa|ecdsa|ed25519)|"
-                         r"[^/]*(credentials?|secrets?|service[-_]?account)[^/]*\.(json|ya?ml|txt|ini|toml|env|csv))$|"
-                         r"\.(pem|key|p12|pfx|jks|keystore|kdbx)$", re.I)
-EXAMPLE = re.compile(r"\.(example|sample|template|dist)$", re.I)
-SECRET_TEXT = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----|\bAKIA[0-9A-Z]{16}\b|\bgh[pousr]_[A-Za-z0-9]{30,}|\bglpat-[\w-]{20,}|"
-                         r"\bxox[abprs]-[\w-]{10,}|\bsk-[A-Za-z0-9_-]{24,}|"
-                         r"(?i:\b(?:password|passwd|secret|api[_-]?key|access[_-]?token)\b[\"']?\s*[:=]\s*[\"'][^\"'\s$<{]{12,}[\"'])")
 MADE = re.compile(r"(^|/)(__pycache__|node_modules|\.pytest_cache|\.mypy_cache|\.ruff_cache|\.venv|venv|dist|build|coverage|htmlcov|target|"
                   r"\.next|\.idea|\.vscode)/|(^|/)(\.DS_Store|Thumbs\.db|\.coverage)$|\.(log|tmp|swp|pyc|bak|orig)$")
 DOCUMENTS = ("product/", "design/", "docs/adr/")
 DOCUMENT_FILES = ("CONSTRAINTS.md", "CHANGELOG.md")
 LOCAL = re.compile(r"^\.garura/project/issues/[^/]+/(status|briefs|context/[a-z]+-(work|product|ux|tech))/")  # a run's own, never committed
-BIG = 1_000_000
 
 
 class CannotRead(Exception):
@@ -77,23 +74,6 @@ def changes(repo):
             state, path = entry[:2], entry[3:]
             out[path] = "new" if state == "??" or state[0] == "A" else "deleted" if "D" in state else "changed"
     return out
-
-
-def words_in(repo, path):
-    full = os.path.join(repo, path)
-    if not os.path.isfile(full) or os.path.getsize(full) > BIG:
-        return ""
-    with open(full, encoding="utf-8", errors="ignore") as fh:
-        return fh.read()
-
-
-def secret(repo, path, state):
-    """Why a file looks like a secret, or None. Nothing of what is in it is ever printed."""
-    if SECRET_NAME.search(path) and not EXAMPLE.search(path):
-        return "its name is the name of a secret or an environment file"
-    if state != "deleted" and SECRET_TEXT.search(words_in(repo, path)):
-        return "it holds something that looks like a key or a password"
-    return None
 
 
 def subject(path):
@@ -153,7 +133,9 @@ def sort(root, issue_dir, base):
         os.remove(os.path.join(root, left_out_file(issue_dir)))  # what an earlier run left out is asked about again
     found = changes(root)
     own = issue_dir.rstrip("/") + "/"
-    out = {"ok": True, "ask": False, "branch": here, "secret": [], "work": [], "unsure": [], "groups": [], "put_back": put["back"]}
+    out = {"ok": True, "ask": False, "branch": here, "secret": [], "work": [], "unsure": [], "groups": [], "answered": False,
+           "put_back": put["back"], "stayed": put["stayed"]}
+    out.update({"note": put["plain"]} if put["stayed"] else {})
     if not found:
         return out
     if here in (base, "HEAD"):
@@ -162,12 +144,11 @@ def sort(root, issue_dir, base):
     plan = planned(root)
     ref = next((r for r in ("origin/" + base, base) if subprocess.run(["git", "-C", root, "rev-parse", "--verify", "--quiet", r],
                                                                    capture_output=True).returncode == 0), None)
-    branch = set(git(root, "diff", "--name-only", "%s...HEAD" % ref).split("\n")) - {""} if ref else set()
-    groups = {}
+    branch = set(git(root, "diff", "--name-only", "--no-renames", "-z", "%s...HEAD" % ref).split("\0")) - {""} if ref else set()
+    groups, looks_secret = {}, {h["file"]: h["why"] for h in secret_check.found(root, found)}
     for path, state in sorted(found.items()):
-        why = secret(root, path, state)
-        if why:
-            out["secret"].append({"file": path, "state": state, "why": why})
+        if path in looks_secret:
+            out["secret"].append({"file": path, "state": state, "why": looks_secret[path]})
             continue
         mine = place(path, state, own, plan, branch)
         if mine:
@@ -219,17 +200,28 @@ def blob(root, path, ref="HEAD"):
     return p.stdout.strip() if p.returncode == 0 else None
 
 
+def kept_copy(root, issue_dir, path):
+    """A free place on the shelf for a file: a copy an earlier run could not put back is never written over."""
+    place, n = os.path.join(shelf(issue_dir), "files", path), 1
+    while os.path.lexists(os.path.join(root, place)):
+        n += 1
+        place = os.path.join(shelf(issue_dir), "files", "%s.%d" % (path, n))
+    return place
+
+
 def aside(root, issue_dir, files):
     found, rows = changes(root), read_shelf(root, issue_dir)
     strange = [f for f in files if f not in found]
     if strange:
         raise CannotRead("no uncommitted change is in %s" % ", ".join(strange))
     for path in files:
-        copy = os.path.join(root, shelf(issue_dir), "files", path)
+        row = {"file": path, "state": found[path], "was": blob(root, path), "copy": None}
         if found[path] != "deleted":
+            row["copy"] = kept_copy(root, issue_dir, path)
+            copy = os.path.join(root, row["copy"])
             os.makedirs(os.path.dirname(copy), exist_ok=True)
-            shutil.copy2(os.path.join(root, path), copy)
-        rows.append({"file": path, "state": found[path], "was": blob(root, path)})
+            shutil.copy2(os.path.join(root, path), copy, follow_symlinks=False)
+        rows.append(row)
         write_shelf(root, issue_dir, rows)  # the list first, so a run that breaks off here still puts it back
         if blob(root, path):
             git(root, "checkout", "--quiet", "HEAD", "--", path)
@@ -240,26 +232,33 @@ def aside(root, issue_dir, files):
 
 
 def back(root, issue_dir):
-    """Put every file back that can be. {"ok", "back", "stayed", "plain"}"""
-    done, stayed = [], []
-    for row in read_shelf(root, issue_dir):
+    """Put every file back whose place is still as the last commit has it; a file that changed since, in a commit or
+    not, is the person's and stays, and so does the copy. {"ok", "back", "stayed", "plain"}"""
+    done, stayed, said = [], [], []
+    for row in reversed(read_shelf(root, issue_dir)):  # the newest copy of a file first
         path, full = row["file"], os.path.join(root, row["file"])
-        copy = os.path.join(root, shelf(issue_dir), "files", path)
-        if blob(root, path) != row["was"] or (row["was"] is None and os.path.exists(full)):
-            stayed.append(row)  # the merge, or someone, changed it since
+        copy = row.get("copy", os.path.join(shelf(issue_dir), "files", path) if row["state"] != "deleted" else None)
+        if row["state"] == "deleted" and not os.path.lexists(full):
+            done.append(path)  # it is gone already
+        elif blob(root, path) != row["was"] or path in changes(root) or row["was"] is None and os.path.lexists(full):
+            stayed.append(row)
+            said.append("%s, which stays as it is now. %s" % (path, "Your copy is in %s." % copy if copy
+                                                              else "You had deleted it when it was set aside."))
         elif row["state"] == "deleted":
             os.remove(full)
             done.append(path)
         else:
             os.makedirs(os.path.dirname(full) or ".", exist_ok=True)
-            shutil.copy2(copy, full)
-            os.remove(copy)
+            if os.path.lexists(full):
+                os.remove(full)
+            shutil.copy2(os.path.join(root, copy), full, follow_symlinks=False)
+            os.remove(os.path.join(root, copy))
             done.append(path)
     if done or stayed:
-        write_shelf(root, issue_dir, stayed)
-    out = {"ok": not stayed, "back": done, "stayed": [r["file"] for r in stayed]}
+        write_shelf(root, issue_dir, stayed[::-1])
+    out = {"ok": not stayed, "back": sorted(done), "stayed": sorted(r["file"] for r in stayed)}
     if stayed:
-        out["plain"] = "Not put back, because the file changed meanwhile: %s. Your copy is in %s/files." % (", ".join(out["stayed"]), shelf(issue_dir))
+        out["plain"] = "Not put back, because the file changed meanwhile: %s" % " Also ".join(said)
     return out
 
 
@@ -275,6 +274,18 @@ def check(root, issue_dir):
     if left:
         out["plain"] = "The tree is not clean: %s." % ", ".join(left)
     return out
+
+
+def asked_already(root, issue_dir, kept, now):
+    """Did the person already answer about every file this sort is not sure about?"""
+    answer = os.path.join(root, issue_dir, "context", "merge-work", "files", "answer.json")
+    try:
+        with open(kept, encoding="utf-8") as fh:
+            before = json.load(fh)
+        return os.path.getmtime(answer) >= os.path.getmtime(kept) and before["ok"] and now["ok"] and \
+            {u["file"] for u in now["unsure"]} <= {u["file"] for u in before["unsure"]}
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
 
 
 def main(argv=None):
@@ -305,7 +316,9 @@ def main(argv=None):
             result = check(a.repo, folder)
     except (CannotRead, OSError, KeyError) as exc:
         result = {"ok": False, "cannot_run": str(exc)}
-    if a.out:
+    if a.do == "sort" and a.out and "cannot_run" not in result and asked_already(a.repo, folder, a.out, result):
+        result["answered"] = True
+    elif a.out:
         os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
         with open(a.out, "w", encoding="utf-8") as fh:
             fh.write(json.dumps(result, indent=1) + "\n")

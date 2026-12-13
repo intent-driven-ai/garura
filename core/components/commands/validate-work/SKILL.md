@@ -33,8 +33,8 @@ python3 <C>/scripts/lens_plan.py --issue-dir <I> [--lens <the lenses typed>] [--
 With no `--lens`, the plan holds functional plus every lens with a row in `CONSTRAINTS.md`'s Enforced table (S4).
 Performance runs only on rows with a number and a tool; any other row is listed as not usable, and a lens with nothing
 usable is skipped with its reason (S5, S11). Accessibility is skipped when `design/ux/NO-SURFACE.md` exists (S6), and
-functional when `checks.hidden-tests` is `off`, as it is at light (S16). With nothing left to run, the plan holds
-`own-tests`: the project's own test suite, once (S18). Exit 2 (an unknown lens): say which lenses exist and stop. Never
+functional when `checks.hidden-tests` is `off`, as it is at light (S16). Then the plan always holds `own-tests`, beside
+any other lens: the project's own test suite, once (S18). Exit 2 (an unknown lens): say which lenses exist and stop. Never
 add a number or a tool the file does not hold.
 
 **The gatherer (S17).** Start the `context-gatherer` agent with the `gather` line that script prints and no other word,
@@ -59,7 +59,8 @@ Only this lens reads the eval. No agent runs it and nothing in it is scored.
    pass (S3). The lens passes only when every scenario passes (S1).
 
 **The project's own tests (S18).** When the plan runs `own-tests`: `python3 <C>/scripts/own_tests.py --plan
-<W>/lens-plan.json --out <W>/own-tests.json`. Call them the project's own tests everywhere, never the hidden ones.
+<W>/lens-plan.json --out <W>/own-tests.json`. A failing suite fails the whole verdict. Say "the project's own tests, n
+passed" everywhere, never that a hidden check passed.
 
 ## Step 4: The auditors, at once (S7, S11)
 

@@ -240,6 +240,14 @@ class TestCommitDocs(unittest.TestCase):
         self.write("product/a.md")
         self.assertEqual(ri.commit_docs(self.root, 7)["action"], "committed")
 
+    def test_S16_a_document_that_holds_a_secret_is_not_committed(self):
+        self.write("design/DESIGN.md", 'The database: `DB_PASSWORD = "%s"`\n' % ("a1B2c3D4" * 4))
+        before = self.git("rev-parse", "HEAD")
+        result = ri.commit_docs(self.root, 7)
+        self.assertEqual((result["ok"], self.git("rev-parse", "HEAD")), (False, before))
+        self.assertIn("design/DESIGN.md looks like a secret", result["reason"])
+        self.assertNotIn("a1B2c3D4", json.dumps(result))
+
     def test_S16_a_clean_tree_commits_nothing(self):
         before = self.git("rev-parse", "HEAD")
         self.assertEqual(ri.commit_docs(self.root, 7), {"ok": True, "action": "none"})

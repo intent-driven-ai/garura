@@ -65,6 +65,8 @@ None.
 ## Full files
 - [the product model](product/fn-book.md)
 """
+FILES_QUESTION = ("`stranger.txt` is a note with one line. I propose to leave it out, because no task names it. "
+                  "Type: commit it, leave it out, or ignore it.\n")
 DOUBT_PAGE = PAGE.replace("## Open questions", "## What the doubt check found\nIt found no fault.\n\n## Open questions")
 INDEX = "features: [{id: fn-book, stage: confirmed, page: fn-book.md}]\n"
 FEATURE = """# Feature: Book a visit
@@ -213,6 +215,7 @@ class Project:
         """An answer beside the command's own stop (risky work, or files nobody can place): its page, checked
         and shown, and the answer."""
         place = stop_page.folder_of(self.command, self.issue, task, files)
+        page = FILES_QUESTION if files else page
         draft = os.path.join(place, "stop-draft.md")
         write(draft, page)
         more = ["--files"] if files else ["--doubt"] + (["--task", task] if task else [])

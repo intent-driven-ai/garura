@@ -47,7 +47,7 @@ risky task (3a) stops after this.
 
 Do 3a to 3e for the task `first.next` names. Its `checks.test-writer` says who builds it: at `same` this session does
 ("In one session"), at `separate` the two agents of 3b and 3c do. A checkpoint item instead runs "The checkpoint check";
-when it passes, end it as in 3e (`chore(tasks): checkpoint <n> passes`).
+when it passes, end it as in 3e (`chore(tasks): checkpoint <n> passes`); both answers below must be there, ok and new.
 
 **Each agent starts from a brief (S13).** `python3 <S>/agent_brief.py --agent <name> --job <tests, code, tidy, setup or
 checkpoint> --task <id> --run <W> --input "<what it is>"=<path> ...` writes it and refuses what the agent must never
@@ -59,7 +59,7 @@ guard. The full suite, the build and the outside checks run at each checkpoint a
 --depth-file <W>/depth.json --base <base branch> --task <id> --out <T>/outside.json --log <T>/outside.txt` (S14).
 
 **In one session (S14).** Start no agent and write no brief. Before the first one, read once for the whole run:
-`design/DESIGN.md`, `CONSTRAINTS.md`, the `capability.md` of each capability the open tasks name, and the skills
+`design/DESIGN.md`, `CONSTRAINTS.md`, `design/ux/SCREENS.md`, the `capability.md` of each open task's capability, and the skills
 `author-failing-tests`, `author-code` and `commit-files` with the copied pages they name. Read the skills as files
 (`.claude/skills/<name>/SKILL.md`): starting one moves the session to its model. Open none of these again. Then:
 1. 3a, then read the task's own feature pages and the code it touches, no other page.
@@ -106,17 +106,17 @@ when it is still red, stop and ask.
 **3e. End the task: the guard, its own commit, the next one (S5, S6).** One call:
 `python3 <C>/scripts/task_step.py finish --issue-dir <I> --task <id> [--auto] --message "<message>"`
 The message follows the `commit-files` skill's rules: `feat(<scope>): <task title>` (or `fix`, `refactor`), and a body
-naming each criterion the task now meets; no trailer. The script wants the red and green results, runs the floor guard
-on what changed since `start_head`, ticks the task, commits its own files alone and begins the next item. Exit 1:
-nothing was ticked or committed; show its `plain` line, stop and ask, and never undo a finding by hand. `guard: off`
-(`checks.quality-guard`): say in the reply that it stays owed. Keep `outside_plan` for the reply. In one-task mode, stop
-here (S1). In auto mode, go back to 3a with the item it names.
+naming each criterion the task now meets; no trailer. The script wants the red and green results, runs the floor guard,
+ticks the task, commits its own files alone and begins the next item. Exit 1 with `unplanned`: new files the plan does not
+name. Run it again at once, also in auto mode: `--made` names the ones you or this task's agents wrote, by their answers,
+and `--leave` the others, which stay out. Never guess. Any other exit 1: nothing was ticked or committed; show its `plain`
+line, stop and ask, and never undo a finding by hand. `guard: off`: say in the reply that it stays owed. Keep
+`outside_plan` and `left_out` for the reply. In one-task mode, stop here (S1). In auto mode, go back to 3a.
 
 ## The checkpoint check: at a checkpoint, and once more before the run ends (S10)
 
 1. `python3 <C>/scripts/outside_checks.py --depth-file <W>/depth.json --base <base branch> --out <W>/outside-checks.json
-   --log <W>/outside-checks.txt`: the Enforced table of `CONSTRAINTS.md`, on the change since the base branch: types and
-   secrets only when `checks.quality-bar` is `basic` for every task since the last checkpoint, else all (S14).
+   --log <W>/outside-checks.txt`: the Enforced table of `CONSTRAINTS.md`, on the change since the base branch (S14).
 2. `python3 <C>/scripts/run_checks.py --product product --test-file <every test file> --round 1 --tries <tries>` with no
    `--focus`, and `--out <W>/bar.json`: the full suite and the build (add `--skip-build` only when the first answer says
    `"covers": "types and secrets"`).

@@ -26,7 +26,7 @@ project turned `human.merge-work` off) and `evidence`. Not `ok`: tell the person
 1. `python3 <C>/scripts/left_behind.py sort --issue-dir <I> --out <W>/left.json`
    - Not `ok`: a file looks like a secret, or the checkout is on the base. Tell the person its `plain` line and stop;
      nothing was committed. Never print what is in such a file, and never commit it.
-   - `unsure` is not empty: do what `reference/left-behind.md` says, and only then go on.
+   - `unsure` is not empty: do what `reference/left-behind.md` says, one short question a file, and only then go on.
 2. Commit `work` through the `commit-files` skill with `pages: <W>/pages/`, a commit for each of `groups`: a task's code
    and tests together (`feat` or `fix`, named after the task), the documents, the plan, the records (`docs(runs)`).
    With nothing uncommitted, say nothing about it.
@@ -44,7 +44,8 @@ project turned `human.merge-work` off) and `evidence`. Not `ok`: tell the person
 ## Step 4: Is it ready? (S1, S2, S14)
 
 `python3 <C>/scripts/ready_check.py check --pr <pr> --issue-dir <I> --out <W>/ready.json`
-(a verdict stays good when only its run records or merges of the base came after it, S11)
+(a verdict stays good when only its run records or merges of the base came after it, S11; say each line of `notes`: it
+names a verdict, an acceptance or an approval that does not count, and why)
 
 - Exit 0: ready. Go on.
 - **The review asked for changes** (`must_fix`; S19). This command fixes nothing. With `stop` on (`needs_acceptance`), the
@@ -94,16 +95,18 @@ is what the person said yes to. Not ready any more: go back to Step 4.
 
 `python3 <C>/scripts/merge_run.py merge --pr <pr> --issue <n> --issue-dir <I> > <W>/merge.json`
 
-It merges in the project's style, only while the head is the commit that was checked (S4). After an error from the host
-it reads the pull request's state again: merged means it recovered and goes on, still open means it stops with the host's
-words and deletes nothing (S5). It records the merge commit the host gives, never an empty one (S5), pulls the base (in
-the other worktree when it is checked out there), deletes the branch here and on the remote, and closes the issue when
-`Closes #n` did not (S6). It keeps the rollback plan with the real merge commit in it, in `<I>/runs/rollback.md` and on
+It merges in the project's style, and only the commit the newest ready check read: with no such check, one that was not
+ready or one of an older head it merges nothing, and nothing while the stop is on and no yes to this page is on record
+(S3, S4). After an error from the host it reads the pull request's state again: merged means it recovered and goes on,
+still open means it stops with the host's words and deletes nothing (S5). It records the merge commit the host gives,
+never an empty one (S5), pulls the base (in the other worktree when it is checked out there), deletes the branch here and
+on the remote when all its commits landed (one with later commits is kept and named), and closes the issue when `Closes
+#n` did not (S6). It keeps the rollback plan with the real merge commit in it, in `<I>/runs/rollback.md` and on
 the pull request, at every value of `evidence` (S16). No push in it carries a force flag (S7). With no git remote it
 merges here, pulls and pushes nothing, and deletes only the local branch (S10); tell the person each line of `notes`. On
 a pull request that was merged already it merges nothing twice and finishes what is left (S9).
 
-- `ok: true`: go on. `merged: false`: stop and show the host's words; the person decides whether to run again.
+- `ok: true`: go on. `merged: false`: stop and show its `plain` line; the person decides whether to run again.
 - `merged: true` with `problems`: go on, and name each in the reply.
 
 Files set aside in Step 2 go back now: `python3 <C>/scripts/left_behind.py back --issue-dir <I>`. Then `check --issue-dir

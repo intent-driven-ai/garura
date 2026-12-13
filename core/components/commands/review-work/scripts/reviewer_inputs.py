@@ -69,6 +69,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import depth as depths  # noqa: E402
 import garura_install  # noqa: E402
 import gather  # noqa: E402
+import git_plain  # noqa: E402
 import review_record as rr  # noqa: E402
 import tasks as tasklist  # noqa: E402
 import tracker  # noqa: E402
@@ -85,7 +86,7 @@ NEVER_RECEIVES = [
 
 
 def git(args, repo):
-    done = subprocess.run(["git", "-C", repo] + list(args), capture_output=True, text=True)
+    done = subprocess.run(["git", "-C", repo, *git_plain.PLAIN] + list(args), capture_output=True, text=True)
     return done.returncode, done.stdout, done.stderr
 
 
@@ -153,7 +154,7 @@ def changed_lines(args, repo):
     out, path, before = {}, None, ""
     for line in text.splitlines():
         if line.startswith("+++ ") and before.startswith("--- "):
-            path = line[6:] if line.startswith("+++ b/") else None
+            path = line[6:].rstrip("\t") if line.startswith("+++ b/") else None  # git ends a name that holds a space with a tab
         hunk = re.match(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", line)
         if hunk and path:
             first, count = int(hunk.group(1)), int(hunk.group(2) or 1)
@@ -192,10 +193,10 @@ def again(last, merge_base, criteria, names, repo, level=None, exclude=tuple(EXC
     named = [f.get("criterion") for f in earlier if f.get("criterion")]
     before = last["data"].get("criteria") or []
     review["criteria"] = [c for c in criteria if c in named or c not in before]
-    code, text, err = git(["diff", "--name-only", "--no-renames", "%s..HEAD" % last["commit"], "--", "."] + list(exclude), repo)
+    code, text, err = git(["diff", "--name-only", "--no-renames", "-z", "%s..HEAD" % last["commit"], "--", "."] + list(exclude), repo)
     if code != 0:
         raise RuntimeError("git diff failed: %s" % err.strip())
-    return review, last["commit"], [n for n in text.splitlines() if n in names]
+    return review, last["commit"], [n for n in git_plain.names(text) if n in names]
 
 
 # --- the scan's matches, as places to look at (S14) ------------------------------------------------
@@ -243,7 +244,7 @@ def for_the_risky(tasks, inputs, files, start, out_dir, product, repo="."):
     mine = [b for b in plan["blocks"] if b["id"] in tasks]
     files = [f for f in files if any(in_task(f, b["files"]) for b in mine)] or files
     criteria = [c for c in inputs["criteria"] if any(c in b["covers"] for b in mine)]
-    code, diff, err = git(["diff", "--no-color", "%s..HEAD" % start, "--"] + files, repo)
+    code, diff, err = git(["--literal-pathspecs", "diff", "--no-color", "%s..HEAD" % start, "--"] + files, repo)
     if code != 0:
         raise RuntimeError("git diff failed: %s" % err.strip())
     pages = [p for p in feature_pages(os.path.join(repo, product), feature_ids([c for b in mine for c in b["covers"]]))[0]]
@@ -266,11 +267,11 @@ def collect(merge_base, out_dir, criteria, product, repo=".", last=None, level=N
     exclude = EXCLUDE + [":(exclude,literal)" + p for p in sorted(laid) if not p.startswith(LEFT_OUT)]
 
     def names(*more):
-        code, text, err = git(["diff", "--name-only", "--no-renames"] + list(more) + ["%s..HEAD" % merge_base, "--", "."]
+        code, text, err = git(["diff", "--name-only", "--no-renames", "-z"] + list(more) + ["%s..HEAD" % merge_base, "--", "."]
                               + EXCLUDE, repo)
         if code != 0:
             raise RuntimeError("git diff failed: %s" % err.strip())
-        return [n for n in text.splitlines() if n and not n.startswith(LEFT_OUT)]
+        return [n for n in git_plain.names(text) if not n.startswith(LEFT_OUT)]
     review, start, files = {"round": "first"}, merge_base, names()
     not_reviewed = garura_install.line(sum(1 for n in files if garura_install.ours(n, laid)))
     files = [n for n in files if not garura_install.ours(n, laid)]

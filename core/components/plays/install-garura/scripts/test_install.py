@@ -249,6 +249,17 @@ class LaysTheCommandsSkillsAndAgents(Installed):
         self.assertIn("\n  quality-guard: on\n", text)
         self.assertEqual(config_system.add_missing(text, self.source_config()), (text, []))  # a second upgrade adds nothing
 
+    def test_a_config_keeps_its_own_line_endings(self):
+        path = os.path.join(self.work, "config.yaml")
+        mine = b"# mine\r\nplatform: local\r\n\r\nhuman:\r\n  build-work: on\r\n"
+        with open(path, "wb") as fh:
+            fh.write(mine)
+        config_system.update(path, self.source_config(), lambda m: None)
+        with open(path, "rb") as fh:
+            now = fh.read()
+        self.assertTrue(now.startswith(mine))
+        self.assertEqual(now.count(b"\n"), now.count(b"\r\n"))
+
     def test_what_a_person_set_is_never_touched_and_only_the_rest_is_added(self):
         mine = "depth: light\nchecks:\n    fresh-review: off   # enough\n\n    quality-guard: off\n\nmodels:\n  writer: opus\n"
         text, names = config_system.add_missing(mine, self.source_config())
@@ -578,6 +589,154 @@ class TheCheck(Installed):
                 install.main(self.args())
         self.assertEqual(stop.exception.code, 1)
         self.assertTrue(os.path.isfile(self.path(".garura", "install-manifest.json")))
+
+
+def text_of(path):
+    with open(path, encoding="utf-8") as fh:
+        return fh.read()
+
+
+class KeepsWhatThePersonHad(Installed):
+    """A path that was there and that no Garura manifest lists is the person's: kept beside, and put back."""
+
+    AGENT, SKILL = (".claude", "agents", "demo-agent.md"), (".claude", "skills", "demo-skill")
+    SHARED, IGNORE = (".claude", "skills", "_shared"), (".claude", "skills", ".gitignore")
+
+    def mine(self):
+        write(self.path(*self.AGENT), "my own agent\n")
+        write(self.path(*self.SKILL, "SKILL.md"), "---\nname: demo-skill\n---\nmy own skill\n")
+        write(self.path(*self.SKILL, "notes", "a.txt"), "my notes\n")
+        write(self.path(*self.SHARED, "mine.md"), "my shared page\n")
+        write(self.path(*self.IGNORE), "drafts/\n")
+
+    def as_i_left_it(self):
+        self.assertEqual(text_of(self.path(*self.AGENT)), "my own agent\n")
+        self.assertIn("my own skill", text_of(self.path(*self.SKILL, "SKILL.md")))
+        self.assertEqual(text_of(self.path(*self.SKILL, "notes", "a.txt")), "my notes\n")
+        self.assertEqual(os.listdir(self.path(*self.SHARED)), ["mine.md"])
+        self.assertEqual(text_of(self.path(*self.IGNORE)), "drafts/\n")
+
+    def uninstall(self, **how):
+        return uninstall.uninstall(self.target, **dict({"purge": False, "quiet": True, "dry": False}, **how))
+
+    def test_the_first_install_keeps_them_beside_and_says_so_and_uninstall_puts_them_back(self):
+        self.mine()
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            install.main([a for a in self.args() if a != "--quiet"])
+        self.assertIn("name: demo-agent", text_of(self.path(*self.AGENT)))
+        self.assertEqual(text_of(self.path(*self.AGENT) + ".before-garura"), "my own agent\n")
+        self.assertEqual(text_of(self.path(*self.SKILL) + ".before-garura/notes/a.txt"), "my notes\n")
+        self.assertFalse(os.path.exists(self.path(*self.SKILL) + ".before-garura/SKILL.md"))  # the host would load the same skill twice
+        self.assertIn("drafts/", text_of(self.path(*self.IGNORE)))  # what they ignored stays ignored
+        self.assertIn("__pycache__/", text_of(self.path(*self.IGNORE)))
+        for path in (self.AGENT, self.SKILL, self.SHARED, self.IGNORE):
+            self.assertIn("%s.before-garura" % "/".join(path), out.getvalue())
+        self.run_main()  # again, and again nothing of theirs is lost and nothing of Garura's is taken for theirs
+        self.assertEqual(sorted(n for n in os.listdir(self.path(".claude", "agents"))), ["demo-agent.md", "demo-agent.md.before-garura"])
+        self.assertIn("drafts/", text_of(self.path(*self.IGNORE)))
+        self.uninstall()
+        self.as_i_left_it()
+        self.assertFalse([n for n in os.listdir(self.path(".claude", "skills")) if "before-garura" in n])
+
+    def test_a_dry_run_of_the_uninstall_moves_nothing(self):
+        self.mine()
+        self.run_main()
+        self.uninstall(dry=True)
+        self.assertTrue(os.path.exists(self.path(*self.AGENT) + ".before-garura"))
+
+    def test_an_upgrade_by_the_manifest_takes_its_own_parts_for_its_own(self):
+        self.run_main()
+        write(os.path.join(self.source_tree, "core", "components", "agents", "demo-agent.md"), "---\nname: demo-agent\n---\nnewer\n")
+        self.run_main()
+        self.assertIn("newer", text_of(self.path(*self.AGENT)))
+        self.assertFalse([n for at, _, names in os.walk(self.target) for n in names if "before-garura" in n])
+
+    def test_the_same_text_is_not_kept_twice(self):
+        self.run_main()
+        os.remove(self.path(".garura", "install-manifest.json"))  # laid by an install that left no list
+        self.run_main()
+        self.assertFalse([n for at, dirs, names in os.walk(self.target) for n in names + dirs if "before-garura" in n])
+
+    def test_a_part_the_source_retired_gives_the_person_their_own_back(self):
+        self.mine()
+        self.run_main()
+        os.remove(os.path.join(self.source_tree, "core", "components", "agents", "demo-agent.md"))
+        self.run_main()
+        self.assertEqual(text_of(self.path(*self.AGENT)), "my own agent\n")
+        self.uninstall()
+        self.as_i_left_it()
+
+    def test_the_codex_adapter_keeps_them_too(self):
+        root = self.path(".agents", "skills")
+        for name in ("demo-skill", "demo-agent", "_shared"):
+            write(os.path.join(root, name, "SKILL.md"), "my own %s\n" % name)
+        _, _, kept = codex.lay_components(os.path.join(self.source_tree, "core", "components"), self.target, lambda m: None)
+        self.assertEqual({k["path"] for k in kept}, {os.path.join(".agents", "skills", n) for n in ("demo-skill", "demo-agent", "_shared")})
+        self.assertEqual(text_of(os.path.join(root, "demo-skill.before-garura", "SKILL.md.before-garura")), "my own demo-skill\n")
+
+    def test_a_skill_of_the_person_that_has_an_old_garura_name_is_kept(self):
+        write(os.path.join(self.source_tree, "core", "components", "context", "standards", "rules", "rename-map.yaml"),
+              "skills:\n  old-skill: demo-skill\n")
+        write(self.path(".claude", "skills", "old-skill", "SKILL.md"), "---\nname: old-skill\n---\nmy own words\n")
+        self.run_main()
+        self.assertIn("my own words", text_of(self.path(".claude", "skills", "old-skill.before-garura", "SKILL.md.before-garura")))
+        self.uninstall()
+        self.assertIn("my own words", text_of(self.path(".claude", "skills", "old-skill", "SKILL.md")))
+
+    def test_purge_takes_only_what_the_install_laid_and_never_a_folder_of_the_person(self):
+        shared = os.path.join(self.work, "shared-context")
+        write(os.path.join(shared, "my-diary.md"), "private\n")
+        self.run_main()
+        self.uninstall(purge=True)
+        self.assertEqual((os.listdir(shared), text_of(os.path.join(shared, "my-diary.md"))), (["my-diary.md"], "private\n"))
+
+    def test_uninstall_never_steps_outside_the_project(self):
+        outside = os.path.join(self.work, "outside")
+        write(os.path.join(outside, "a.md"), "theirs\n")
+        home = os.path.join(self.work, "home")
+        write(os.path.join(home, "b.md"), "theirs\n")
+        write(self.path(".garura", "install-manifest.json"), json.dumps({"record": {
+            "components": ["../outside", outside], "tools": ["../outside"], "config": "../outside/a.md", "context": "~",
+            "context_system": {"tool": "../outside"}}}))
+        old = os.environ["HOME"]
+        os.environ["HOME"] = home
+        self.addCleanup(os.environ.__setitem__, "HOME", old)
+        self.uninstall(purge=True)
+        self.assertTrue(os.path.isfile(os.path.join(outside, "a.md")) and os.path.isfile(os.path.join(home, "b.md")))
+
+
+class ShippedPages(Installed):
+    """The pages that came with the install stand in for a Phoenix context this machine cannot reach (#1084)."""
+
+    SAYS = "Phoenix context cannot be reached; the pages that came with this install are used"
+
+    def settings(self):
+        return json.loads(text_of(self.path(".garura", "core", "tools", "context", "settings.json")))
+
+    def test_with_no_phoenix_context_the_tool_finds_the_shipped_page_and_the_check_says_so(self):
+        self.source = os.path.join(self.work, "no-such-repository")
+        write(os.path.join(self.source_tree, "core", "components", "commands", "demo-command", "reference", "run.yaml"),
+              "command: demo-command\ncontext:\n  work: [x]\n  must:\n"
+              "    - {page: knowledge/note.md, for: [demo-skill], why: x}\n    - {page: standards/gone.md, for: [demo-skill], why: x}\n  may: []\n")
+        check = self.install()["context_system"]["check"]
+        self.assertTrue(check["ok"])
+        self.assertIn(self.SAYS, " ".join(check["messages"]))
+        self.assertEqual(check["missing_pages"], ["standards/gone.md"])
+        answer = self.tool("gather", "--issue", "1", "--for-command", "demo-command", "--page", "knowledge/note.md", "--for", "x", "--why", "y", "--must")
+        self.assertTrue(answer["complete"], answer)
+        self.assertRegex(answer["pages"][0]["version"], r"^shipped-\S+$")
+        self.assertNotEqual(answer["pages"][0]["version"], "shipped-unknown")
+
+    def test_older_settings_get_the_place_and_keep_what_a_person_set(self):
+        self.install()
+        path = self.path(".garura", "core", "tools", "context", "settings.json")
+        mine = {"short-term": "../../../project/issues", "project": "../../..", "phoenix": "/my/own/place", "phoenix_source": "git@host:mine"}
+        write(path, json.dumps(mine))
+        self.install()
+        self.assertEqual(self.settings(), dict(mine, shipped=os.path.join(self.work, "shared-context")))
+        write(path, json.dumps(dict(mine, shipped="/elsewhere")))
+        self.install()
+        self.assertEqual(self.settings()["shipped"], "/elsewhere")
 
 
 class Uninstall(Installed):
@@ -1292,6 +1451,57 @@ class PublicInstaller(unittest.TestCase):
         self.assertEqual(run.returncode, 1)
         self.assertIn("the context check failed", run.stderr)
         self.assertTrue(os.path.isfile(self.path(".garura", "core", "garura-version")))
+
+    def uninstall(self):
+        uninstall.uninstall(self.target, purge=False, quiet=True, dry=False)
+
+    def test_a_first_install_keeps_the_persons_claude_md_agent_and_skill_and_uninstall_puts_them_back(self):
+        write(self.path("CLAUDE.md"), "my own rules\n")
+        write(self.path(".claude", "agents", "code-builder.md"), "my own agent\n")
+        write(self.path(".claude", "skills", "demo-command", "SKILL.md"), "my own skill\n")
+        write(self.path(".claude", "skills", "_shared", "mine.md"), "my shared page\n")
+        for _ in range(2):  # a first install, and an upgrade after it
+            run = self.run_installer(self.archive())
+            self.assertEqual(run.returncode, 0, run.stderr)
+            self.assertEqual(text_of(self.path("CLAUDE.md")), "my own rules\n")
+            new = text_of(self.path("CLAUDE.md.new"))
+            self.assertTrue(new.startswith("# CLAUDE.md — shop"), new[:80])
+            self.assertIn("How commands run", new)
+            self.assertNotIn("core/components", new)  # not Garura's own development guide
+            self.assertEqual(text_of(self.path(".claude", "agents", "code-builder.md.before-garura")), "my own agent\n")
+            self.assertEqual(text_of(self.path(".claude", "skills", "demo-command.before-garura", "SKILL.md.before-garura")), "my own skill\n")
+            self.assertFalse(os.path.exists(self.path(".claude", "skills", "_shared", "mine.md")))
+            self.assertEqual(len([n for n in os.listdir(self.path(".claude", "agents")) if "before-garura" in n]), 1)
+        self.uninstall()
+        self.assertEqual(text_of(self.path("CLAUDE.md")), "my own rules\n")
+        self.assertEqual(text_of(self.path(".claude", "agents", "code-builder.md")), "my own agent\n")
+        self.assertEqual(text_of(self.path(".claude", "skills", "demo-command", "SKILL.md")), "my own skill\n")
+        self.assertEqual(os.listdir(self.path(".claude", "skills", "_shared")), ["mine.md"])
+        self.assertEqual(sorted(os.listdir(self.path(".claude", "skills"))), ["_shared", "demo-command"])
+        self.assertEqual(os.listdir(self.path(".claude", "agents")), ["code-builder.md"])
+
+    def test_a_project_with_no_claude_md_gets_the_project_instructions(self):
+        self.assertEqual(self.run_installer(self.archive()).returncode, 0)
+        self.assertIn("How commands run", text_of(self.path("CLAUDE.md")))
+        self.assertFalse(os.path.exists(self.path("CLAUDE.md.new")))
+
+    def test_an_upgrade_over_an_install_that_left_no_list_loses_nothing(self):
+        self.run_installer(self.archive())
+        os.remove(self.path(".garura", "install-manifest.json"))
+        write(self.path(".claude", "agents", "code-builder.md"), "an older Garura's, or mine\n")
+        run = self.run_installer(self.archive())
+        self.assertEqual(run.returncode, 0, run.stderr)
+        kept = [n for n in os.listdir(self.path(".claude", "agents")) if "before-garura" in n]
+        self.assertEqual(kept, ["code-builder.md.before-garura"])  # the parts that are the same are not kept twice
+        self.assertIn("code-builder.md.before-garura", run.stdout)
+
+    def test_the_shipped_pages_are_named_in_the_settings_with_their_version(self):
+        self.assertEqual(self.run_installer(self.archive()).returncode, 0)
+        settings = json.loads(text_of(self.path(".garura", "core", "tools", "context", "settings.json")))
+        self.assertEqual(settings["shipped"], "~/.garura/core/context")
+        laid = json.loads(text_of(os.path.join(self.work, "home", ".garura", "core", "context", ".garura-shipped.json")))
+        self.assertEqual(laid["version"], "main@01234567")
+        self.assertIn("standards/rules/commits.md", laid["files"])
 
     def test_an_upgrade_keeps_settings_a_person_edited(self):
         archive = self.archive()

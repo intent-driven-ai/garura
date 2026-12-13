@@ -17,7 +17,8 @@ the tests were shown to fail; `check` later confirms that no one changed them si
   - sits in the issue's own folder (.garura/project/issues/<n>/), or is tasks/todo.md with
     nothing changed but a ticked box;
 and when nothing under product/ or design/ and not CONSTRAINTS.md changed, every snapshot file
-is a test by its name or folder, and each still has the sha256 it had at the snapshot.
+is a test by its name or folder, and each still has the sha256 it had at the snapshot. A changed file that looks like
+a secret (secret_check.py) is never ok.
 For a test on code that is right (the analysis's outcome is "test") the scope is empty, so no product
 code may have changed. With --restored (a lowered bar was put back) only the files restore_bar.py names,
 and the issue's own folder, may have changed; CONSTRAINTS.md too, when it is one of them.
@@ -42,6 +43,7 @@ from fix_common import (ISSUES_DIR, BadInput, bad, changes, emit, git, is_protec
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "_shared"))
 import depth as depths  # noqa: E402
 import doubt  # noqa: E402
+import secret_check  # noqa: E402
 
 TODO = "tasks/todo.md"
 
@@ -92,6 +94,8 @@ def check(args):
                     if not p.startswith(own) and p not in back]
         if not set(back) & set(changed):
             problems.append("Nothing was put back.")
+        secret = secret_check.refusal(args.repo, sorted(changed))
+        problems += [secret + "."] if secret else []
         return {"ok": not problems, "mode": "bar", "changed": sorted(changed), "scope": back, "tests": [], "problems": problems}
 
     a = read_json(args.analysis, "analysis")
@@ -114,6 +118,9 @@ def check(args):
             continue
         else:
             problems.append("%s changed, but it is not in the analysis's scope." % path)
+    secret = secret_check.refusal(args.repo, sorted(changed))
+    if secret:
+        problems.append(secret + ".")
     if args.work:
         work = os.path.join(args.repo, args.work)
         decided = os.path.join(work, "depth.json")

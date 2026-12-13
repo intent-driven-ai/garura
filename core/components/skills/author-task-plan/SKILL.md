@@ -48,7 +48,7 @@ The run check records them.
 Read only; write nothing yet. Read `product/README.md`, `product/DATA.md`, every capability's
 Actions table and every live feature page the `criteria` list names; skip superseded and dropped
 pages. Read `design/DESIGN.md` (stack, structure, data, interfaces, test approach), the screens
-in `design/ux/` when they exist, and `CONSTRAINTS.md`. Read the code: the patterns it already
+in `design/ux/` when they exist (a task that builds a screen names its flow page, or its row of `SCREENS.md`), and `CONSTRAINTS.md`. Read the code: the patterns it already
 uses, where each part lives, the test and build commands. Note the risks and the unknowns.
 
 Decide the scope: the features this issue delivers. By default it is every live feature in

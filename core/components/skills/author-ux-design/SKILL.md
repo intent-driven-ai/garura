@@ -18,7 +18,7 @@ The command hands you:
 
 | Field | Meaning |
 |---|---|
-| `mode` | `surface`, `write` or `fix` |
+| `mode` | `surface`, `screens`, `write` or `fix` |
 | `product` | the product model folder, usually `product/` |
 | `ux` | the folder to write, `design/ux/` |
 | `repo` | the repository's root, to find what it already has |
@@ -55,6 +55,19 @@ When there is none, write only `design/ux/NO-SURFACE.md`: one heading, what the 
 the lines of `product/` that say so (`(product/README.md:12)`), and what would change the
 answer (for example "a person who reads the results on a page"). Write nothing else and return.
 When there is a surface, say so in one line and return; the command then calls `write` mode.
+
+### 2b. Screens mode: one page for the features with no flow
+
+Write `design/ux/SCREENS.md` for every live feature whose `screen-flows` is `off`, at most 900 words, from the
+feature pages alone (their "What the person sees and enters" and the Actions table); read no practice page for it:
+
+- two or three lines first: how a person moves between the screens, what every screen shares, and the shape
+  (one column on a phone, a table on the desk);
+- one table, a row for each screen, no cell blank: `| Screen | Who | Shows | The person can | Features |`. "Shows" names
+  the facts as DATA.md does, in the order they appear, and what is there when there is nothing yet. "The person
+  can" gives the main action first, and where a refusal shows. "Features" names the ids the screen serves.
+
+A screen two features share is one row. Never describe a look, and never repeat a refusal's message.
 
 ### 3. Follow what the repository already has
 

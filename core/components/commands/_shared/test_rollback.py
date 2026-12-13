@@ -94,9 +94,18 @@ class Signs(Base):
         self.put("product/cancel.md", FEATURE)
         self.put("tasks/plan.md", PLAN)
         signs = rb.signs(self.root, "main", "")
-        self.assertEqual(signs[:2], ["This happens: a cancelled slot stays blocked (fn-cancel/never-2).",
-                                     "This happens: a patient cancels someone else's visit (fn-cancel/never-1)."])
+        said = 'Someone sees what this line of the product rules out: "Must never: %s" (fn-cancel/never-%d).'
+        self.assertEqual(signs[:2], [said % ("a cancelled slot stays blocked", 2), said % ("a patient cancels someone else's visit", 1)])
         self.assertTrue(2 <= len(signs) <= 4)
+
+    def test_a_must_never_line_is_quoted_as_it_is_written_whatever_its_shape(self):
+        self.put("product/_index.yaml", "features: [{id: fn-cancel, page: cancel.md}]\n")
+        self.put("product/cancel.md", "# Feature: x\n\n- Must never: a refused booking leave anything in the book.\n- Must never: a refused booking leaves a trace.\n")
+        self.put("tasks/plan.md", PLAN)
+        signs = " ".join(rb.signs(self.root, "main", ""))
+        for line in ('"Must never: a refused booking leave anything in the book" (fn-cancel/never-1)', '"Must never: a refused booking leaves a trace" (fn-cancel/never-2)'):
+            self.assertIn(line, signs)
+        self.assertNotIn("This happens", signs)
 
     def test_with_neither_there_are_still_two_and_no_invented_number(self):
         signs = rb.signs(self.root, "main", "")

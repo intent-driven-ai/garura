@@ -105,7 +105,8 @@ def download(source, phoenix):
     if code is None:
         why = [f"no answer from {source} within {DOWNLOAD_SECONDS} seconds"]
     else:
-        why = err.decode(errors="replace").strip().splitlines() if code else None
+        said = err.decode(errors="replace").strip().splitlines()
+        why = [s for s in said if s.startswith(("fatal:", "ERROR:", "remote:"))][:1] or said if code else None
     if why is not None:
         shutil.rmtree(part, ignore_errors=True)
         raise Refusal("tier_missing", "Phoenix context is not on this machine, and downloading it "

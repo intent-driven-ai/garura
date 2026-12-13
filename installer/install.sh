@@ -133,6 +133,40 @@ copy_dir() {
   cp -R "$src"/* "$dest"/ 2>/dev/null || true
 }
 
+# --- What the person had already ---
+# A path that exists and that no earlier Garura manifest lists is the person's. It is kept beside as
+# <name>.before-garura, and uninstall-garura puts it back, by the same script the install-garura tool uses.
+# A release without the script has no manifest either: a first install of it keeps the path the same way, and an
+# upgrade of it replaces its own parts as before.
+
+LAID=()
+
+make_room() {
+  local rel="$1" persons="$COMPONENTS_DIR/plays/install-garura/scripts/persons_files.py" laid
+  for laid in ${LAID[@]+"${LAID[@]}"}; do
+    if [ "$laid" = "$rel" ]; then return 0; fi
+  done
+  LAID+=("$rel")
+  if [ ! -e "$TARGET_DIR/$rel" ] && [ ! -L "$TARGET_DIR/$rel" ]; then
+    return 0
+  fi
+  if [ -f "$persons" ]; then
+    python3 "$persons" aside --target "$TARGET_DIR" --path "$rel"
+  elif [ "$MODE" = "init" ] && [ ! -e "$TARGET_DIR/$rel.before-garura" ]; then
+    mv "$TARGET_DIR/$rel" "$TARGET_DIR/$rel.before-garura"
+    warn "  KEPT YOURS: $rel was there already. It is now $rel.before-garura."
+  fi
+}
+
+# The manifest of the install: what uninstall-garura takes away and puts back, and what the next install knows
+# for its own.
+write_manifest() {
+  local persons="$COMPONENTS_DIR/plays/install-garura/scripts/persons_files.py"
+  [ -f "$persons" ] || return 0
+  python3 "$persons" record --target "$TARGET_DIR" --components ${LAID[@]+"${LAID[@]}"} \
+    --context "~/.garura/core/context" --files .garura/core/garura-version ${SURFACE:+--surface "$SURFACE"}
+}
+
 # --- Transform config.yaml ---
 
 transform_config() {
@@ -170,6 +204,41 @@ update_config() {
   local script="$COMPONENTS_DIR/plays/install-garura/scripts/config_system.py"
   [ -f "$script" ] && [ -f "$TARGET_DIR/.garura/core/config.yaml" ] || return 0
   python3 "$script" --target "$TARGET_DIR" --source "$SRC_CONFIG" "$@" || warn "  Could not bring the config up to date."
+}
+
+# --- The project's instructions ---
+# The text is the project's own instructions, project-instructions.md, as install.py lays them, never Garura's
+# development guide. A CLAUDE.md the project has is never changed: Garura's goes beside it as CLAUDE.md.new.
+# A release made before that file falls back to its CLAUDE.md with the parts about Garura's source taken out.
+# (Only the Codex adapter writes an AGENTS.md, by the same rule.)
+
+write_claude_md() {
+  local own="$COMPONENTS_DIR/plays/install-garura/project-instructions.md"
+  SURFACE="CLAUDE.md"
+  if [ -e "$TARGET_DIR/CLAUDE.md" ] || [ -L "$TARGET_DIR/CLAUDE.md" ] || [ "$MODE" = "upgrade" ]; then
+    SURFACE="CLAUDE.md.new"
+  fi
+  if [ -f "$own" ]; then
+    python3 -c '
+import re, sys
+with open(sys.argv[1], encoding="utf-8") as fh:
+    text = fh.read()
+title = "# CLAUDE.md \u2014 " + sys.argv[2]
+text = re.sub(r"(?m)^# .*$", lambda m: title, text, count=1) if re.search(r"(?m)^# .*$", text) else title + "\n\n" + text
+with open(sys.argv[3], "w", encoding="utf-8") as fh:
+    fh.write(text)
+' "$own" "$PROJECT_NAME" "$TARGET_DIR/$SURFACE"
+  elif [ -f "$SRC_DIR/CLAUDE.md" ]; then
+    transform_claude_md "$(cat "$SRC_DIR/CLAUDE.md")" "$PROJECT_NAME" > "$TARGET_DIR/$SURFACE"
+  else
+    SURFACE=""
+    return 0
+  fi
+  if [ "$SURFACE" = "CLAUDE.md.new" ]; then
+    info "  Wrote CLAUDE.md.new: your CLAUDE.md is kept as it is. Review and merge them by hand."
+  else
+    info "  Wrote CLAUDE.md"
+  fi
 }
 
 # --- Transform CLAUDE.md ---
@@ -244,7 +313,9 @@ install_context_system() {
     return 0
   fi
   info "  Installing the context system..."
-  python3 "$script" --target "$TARGET_DIR" --tool claude --source "$SRC_DIR" || CONTEXT_CHECK_FAILED=1
+  local version=()  # the pages laid on this machine carry the installed version, where the release can say it
+  if grep -q -- "--shipped-version" "$script"; then version=(--shipped-version "$INSTALLED_VERSION"); fi
+  python3 "$script" --target "$TARGET_DIR" --tool claude --source "$SRC_DIR" ${version[@]+"${version[@]}"} || CONTEXT_CHECK_FAILED=1
   if [ "$MODE" = "upgrade" ]; then
     rm -f "$TARGET_DIR/.claude/rules/garura-memory.md"
     rm -rf "$TARGET_DIR/.garura/core/tools/memory"
@@ -329,6 +400,7 @@ deploy_agents() {
     if is_skipped_part "$agent_file"; then
       continue
     fi
+    make_room ".claude/agents/$(basename "$agent_file")"
     cp "$agent_file" "$dest/"
   done
 }
@@ -346,6 +418,7 @@ deploy_skills() {
     if is_skipped_part "$skill_dir"; then
       continue
     fi
+    make_room ".claude/skills/$skill_name"
     copy_dir "$skill_dir" "$dest/$skill_name"
   done
 }
@@ -383,6 +456,7 @@ if [ "$MODE" = "init" ]; then
       if is_skipped_part "$command_dir"; then
         continue
       fi
+      make_room ".claude/skills/$local_name"
       copy_dir "$command_dir" "$TARGET_DIR/.claude/skills/$local_name"
     done
   fi
@@ -407,12 +481,8 @@ if [ "$MODE" = "init" ]; then
   mkdir -p "$TARGET_DIR/.garura/project/issues"
   mkdir -p "$TARGET_DIR/src"
 
-  # 7. Transform and write CLAUDE.md
-  if [ -f "$SRC_DIR/CLAUDE.md" ]; then
-    info "  Writing CLAUDE.md..."
-    claude_content="$(cat "$SRC_DIR/CLAUDE.md")"
-    transform_claude_md "$claude_content" "$PROJECT_NAME" > "$TARGET_DIR/CLAUDE.md"
-  fi
+  # 7. The project's instructions: CLAUDE.md, or CLAUDE.md.new beside one that is there
+  write_claude_md
 
   # 8. The context system
   install_context_system
@@ -422,6 +492,7 @@ if [ "$MODE" = "init" ]; then
   # 9. Record the installed version
   mkdir -p "$(dirname "$VERSION_FILE")"
   echo "$INSTALLED_VERSION" > "$VERSION_FILE"
+  write_manifest
   stop_if_context_check_failed
 
   ok ""
@@ -436,11 +507,11 @@ if [ "$MODE" = "init" ]; then
   ok "  .garura/core/    — Context and config"
   ok "  .garura/project/ — Project artifacts"
   ok "  src/                 — Source code"
-  ok "  CLAUDE.md            — AI instructions"
+  ok "  $(printf '%-21s' "$SURFACE")— AI instructions"
   ok "  .garura/core/garura-version — the installed Garura version"
   ok ""
   ok "Next steps:"
-  ok "  1. Review and customize CLAUDE.md for your project"
+  ok "  1. Review and customize ${SURFACE:-CLAUDE.md} for your project"
   ok "  2. Update .garura/core/config.yaml with your repo details"
   ok "  3. Start developing with Claude Code!"
 
@@ -483,6 +554,7 @@ else
       if is_skipped_part "$command_dir"; then
         continue
       fi
+      make_room ".claude/skills/$local_name"
       copy_dir "$command_dir" "$TARGET_DIR/.claude/skills/$local_name"
     done
   fi
@@ -502,11 +574,7 @@ else
   fi
 
   # 6. Write CLAUDE.md.new for user to diff/merge
-  if [ -f "$SRC_DIR/CLAUDE.md" ]; then
-    info "  Writing CLAUDE.md.new (review and merge manually)..."
-    claude_content="$(cat "$SRC_DIR/CLAUDE.md")"
-    transform_claude_md "$claude_content" "$PROJECT_NAME" > "$TARGET_DIR/CLAUDE.md.new"
-  fi
+  write_claude_md
 
   # 7. The context system (the tool is replaced; its settings are kept)
   install_context_system
@@ -515,6 +583,7 @@ else
 
   # 8. Record the installed version
   echo "$INSTALLED_VERSION" > "$VERSION_FILE"
+  write_manifest
   stop_if_context_check_failed
 
   ok ""

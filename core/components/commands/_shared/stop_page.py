@@ -37,8 +37,12 @@ What it checks:
   - every link leads to a file that exists, or is an address, and there is at least one.
 
 With --doubt it is the page before risky work (doubt-check.md): it also has a part "## What the doubt check
-found", and with --task it is kept in <W>/task-<id>/. With --files it is merge-work's page about uncommitted files
-nobody can place, kept in <W>/files/.
+found", and with --task it is kept in <W>/task-<id>/.
+
+With --files it is no page: it is merge-work's question about uncommitted files nobody can place, kept in
+<W>/files/. One short paragraph for each file <W>/left.json is not sure about, with no heading: what the file
+is, what is proposed and why, and what to type ("commit it", "leave it out" or "ignore it"), in at most 60 words
+a file.
 
 It writes <W>/stop.md and <W>/stop.json ({"ok", "words", "sha256", "questions"}) and prints one line
 of JSON. With a problem it writes no page and takes away an older one, so a person never approves a
@@ -191,6 +195,30 @@ def check(text, waiting, root="."):
     return {"ok": not errors, "words": words, "questions": shown, "also_open": listed, "errors": errors}
 
 
+WORDS_A_FILE = 60
+TO_TYPE = ("commit it", "leave it out", "ignore it")
+
+
+def check_files(text, files):
+    """The question about files nobody can place: short, plain, and about every one of them."""
+    errors, words = [], len(LINK.sub(r"\1", text).split())
+    if re.search(r"(?m)^#", text):
+        errors.append("it has a heading; ask in one short paragraph for each file, and no page around it")
+    blocks = [b for b in re.split(r"\n\s*\n", text) if b.strip()]
+    if words > WORDS_A_FILE * max(len(files), 1) or any(
+            len(b.split()) > WORDS_A_FILE * max(1, sum(f in b for f in files)) for b in blocks):
+        errors.append("it has %d words; at most %d words a file" % (words, WORDS_A_FILE))
+    for name in files:
+        about = next((b for b in blocks if name in b), None)
+        if about is None:
+            errors.append("it does not ask about %s" % name)
+            continue
+        missing = [t for t in TO_TYPE if t not in about.lower()]
+        if missing:
+            errors.append("for %s it does not say that the person can type: %s" % (name, ", ".join(missing)))
+    return {"ok": not errors, "words": words, "questions": files, "errors": errors}
+
+
 def digest(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -220,10 +248,14 @@ def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=
     work = os.path.join(root, place)
     page, kept = os.path.join(work, "stop.md"), os.path.join(work, "stop.json")
     text = read(os.path.join(root, draft)).strip() + "\n"
-    waiting = {}
-    for path in questions or [default_questions(command, issue_dir)]:
-        waiting.update(open_questions(os.path.join(root, path)))
-    result = check(text, waiting, root)
+    if files:
+        left = json.loads(read(os.path.join(root, issue_dir, "context", command, "left.json")))
+        result = check_files(text, [u["file"] for u in left["unsure"]])
+    else:
+        waiting = {}
+        for path in questions or [default_questions(command, issue_dir)]:
+            waiting.update(open_questions(os.path.join(root, path)))
+        result = check(text, waiting, root)
     if doubt and not dict(sections(text, "##")).get(DOUBTED):
         result["errors"].append("the page has no part '## %s'; say each finding and what changed, or that it found no fault" % DOUBTED)
         result["ok"] = False
@@ -253,7 +285,7 @@ def main(argv=None):
     a = p.parse_args(argv)
     try:
         result = keep(a.command, a.issue_dir.rstrip("/"), a.draft, a.questions, doubt=a.doubt, task=a.task, files=a.files)
-    except OSError as exc:
+    except (OSError, ValueError, KeyError, TypeError) as exc:
         print(json.dumps({"ok": False, "cannot_run": str(exc)}))
         return 2
     print(json.dumps(result))

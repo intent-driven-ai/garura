@@ -41,6 +41,16 @@ class OwnTests(unittest.TestCase):
         with open(self.out) as fh:
             self.assertEqual(json.load(fh), out)
 
+    def test_S18_the_number_of_tests_that_passed_is_said_and_one_nobody_gave_is_not_made_up(self):
+        for said, count in (("===== 12 passed, 1 skipped in 0.1s =====", 12), ("Tests:       7 passed, 7 total", 7), ("Ran 9 tests in 0.1s\n\nOK (skipped=2)", 7),
+                            ("ok   clinic/book 0.2s", None)):
+            code, out = self.run_it("printf '%s\n'" % said)
+            self.assertEqual((code, out["passed"]), (0, count), said)
+            self.assertIn("the project's own tests, %d passed" % count if count else "how many ran, it did not say", out["reason"])
+
+    def test_S18_a_suite_that_hides_its_failure_behind_a_zero_is_no_pass(self):
+        self.assertEqual(self.run_it("echo '2 failed, 10 passed in 0.4s'")[1]["verdict"], "fail")
+
     def test_S18_a_failing_suite_fails_and_shows_its_last_words(self):
         code, out = self.run_it("echo '1 failed: books twice'; exit 1")
         self.assertEqual((code, out["verdict"], out["tail"]), (1, "fail", "1 failed: books twice"))

@@ -23,9 +23,10 @@ holds functional plus every lens that CONSTRAINTS.md's "## Enforced" table has a
                  mode (reading the source) without.
   security       runs on the running product or the code; the tool rows go to the auditor.
 
-  own-tests      only when the hidden tests are off and no other lens has anything to run: the project's own
-                 test suite, once, so that the run checks something (S18). These are the tests the builder
-                 wrote, and the verdict says so. The command is the "Test command:" line of design/DESIGN.md.
+  own-tests      whenever checks.hidden-tests turned the functional lens off, whatever other lens runs: the
+                 project's own test suite, once, so that something checks what the features do (S18). These are
+                 the tests the builder wrote, and the verdict says so. The command is the "Test command:" line of
+                 design/DESIGN.md.
 
 `not_planned` names each lens that is not in the plan, with why, so the verdict can say that nobody checked it.
 Each lens also gets `gives`, what the command passes its worker, and `never`, what it must never
@@ -89,7 +90,7 @@ def budget(row):
 
 
 def own_tests(design):
-    """The lens that runs the project's own test suite, when nothing else would be checked."""
+    """The lens that runs the project's own test suite, when the hidden tests are off."""
     try:
         with open(design, encoding="utf-8") as fh:
             found = TEST_COMMAND.search(fh.read())
@@ -125,6 +126,8 @@ def plan(issue_dir, lenses=None, constraints="CONSTRAINTS.md", ux="design/ux", a
             entry.update(mode="script, no agent", gives=[eval_dir, "the project at the branch head"],
                          never=["the builder's reasoning", "the review findings"])
             out.append(entry)
+            if entry.get("turned_off"):
+                out.append(own_tests(design))
             continue
         entry["never"] = never
         tools = [budget(r)[0] for r in by_lens[lens]]
@@ -158,8 +161,6 @@ def plan(issue_dir, lenses=None, constraints="CONSTRAINTS.md", ux="design/ux", a
         gives += {"accessibility": [ux], "security": ["product/ (the Must never lines)"]}.get(lens, [])
         entry["gives"] = gives + ([address] if address else [])
         out.append(entry)
-    if any(e.get("turned_off") for e in out) and not any(e["run"] for e in out):
-        out.append(own_tests(design))
     left = [{"lens": l, "why": "it was not asked for" if lenses else "CONSTRAINTS.md sets no check for it"} for l in LENSES if l not in wanted]
     return {"ok": True, "lenses": out, "not_planned": left, "constraints": constraints if rows is not None else None}
 

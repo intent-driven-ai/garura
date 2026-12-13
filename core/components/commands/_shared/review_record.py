@@ -10,6 +10,10 @@ accept_findings.py writes one comment for each acceptance, and the same text in 
     <!-- review-work:accepted {"pr": 7, "by": ..., "at": ..., "why": ..., "until": null,
          "findings": [...]} -->
 
+Anyone can write a comment, so both blocks count only from someone who may write to the repository
+(`member` of tracker.py; `not_counted` names the ones left out), and a verdict only when the comment
+starts with its mark. A verdict that names no commit is about no commit.
+
 An acceptance stands until its end date; one with no end date stands. An accepted finding no longer
 blocks the merge, and it is owed until the work is done. An id means one finding of one pull
 request, in every later review too.
@@ -54,12 +58,27 @@ def unpack(kind, text):
     return out
 
 
+def trusted(comments):
+    """The comments of people who may write to the repository. One with no `member` was not read from a host."""
+    return [c for c in comments or [] if c.get("member", True) is True]
+
+
+def not_counted(comments):
+    """One line for each verdict or acceptance that does not count because of who wrote it."""
+    return ["%s by %s does not count: %s." % (
+        "A verdict" if MARK.match((c.get("body") or "").lstrip()) else "An acceptance", c.get("author") or "someone",
+        "%s may not write to this repository" % (c.get("author") or "the author") if c["member"] is False
+        else "the host cannot tell whether %s may write to this repository" % (c.get("author") or "the author"))
+        for c in comments or [] if c.get("member", True) is not True
+        and (MARK.match((c.get("body") or "").lstrip()) or unpack("accepted", c.get("body")))]
+
+
 def newest_review(comments):
     """The newest review-work verdict: {"value": "approve"|"changes_requested", "sha", "at", "data"},
     or None. `data` is its findings block, None in a comment that holds none."""
-    for c in reversed(comments or []):
-        body = c.get("body") or ""
-        mark, said = MARK.search(body), SAID.search(body)
+    for c in reversed(trusted(comments)):
+        body = (c.get("body") or "").lstrip()
+        mark, said = MARK.match(body), SAID.search(body)
         if mark and said:
             blocks = unpack("findings", body)
             return {"value": "approve" if said.group(1).lower().startswith("approv") else "changes_requested",
@@ -76,7 +95,7 @@ def acceptances(comments=(), issue_dir=None, text=None):
         except OSError:
             text = None
     found = {}
-    for body in [c.get("body") for c in comments or []] + [text]:
+    for body in [c.get("body") for c in trusted(comments)] + [text]:
         for a in unpack("accepted", body):
             if a.get("findings") and a.get("at"):
                 found[json.dumps(a, sort_keys=True)] = a
@@ -161,7 +180,7 @@ def is_fresh(git, sha, head):
     """(is the verdict still about this head, why). `git` takes the arguments of one git call and
     gives (exit code, text). Merges of the base and commits that hold only run records may follow."""
     if not sha:
-        return True, "the verdict names no commit; it is taken as the verdict on the head"
+        return False, "the verdict names no commit"
     if head and head.lower().startswith(sha):
         return True, "the verdict is on the head commit"
     code, out = git("rev-list", "--first-parent", "--no-merges", "%s..%s" % (sha, head))
@@ -181,6 +200,6 @@ def is_fresh(git, sha, head):
 
 def only_run_records(git, commit):
     """True when the commit changes at least one file and every file is an issue's run record."""
-    code, out = git("show", "--no-renames", "--name-only", "--format=", commit)
-    files = [f for f in (out or "").splitlines() if f.strip()]
+    code, out = git("show", "--no-renames", "--name-only", "-z", "--format=", commit)
+    files = [f.strip() for f in (out or "").split("\0") if f.strip()]
     return code == 0 and bool(files) and all(RUN_RECORD.match(f) for f in files)

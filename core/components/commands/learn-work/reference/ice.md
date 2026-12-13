@@ -43,13 +43,13 @@ Fails if:
 
 ## Expectation
 
-- Scenario: S1 — the merged commits and tasks, the review and validate verdicts, the approvals, the fix-work runs, the noticed lists and the To set up items are collected by script, for one issue or a range of merged pull requests; with no run records it says plainly what is not kept to learn from
+- Scenario: S1 — the merged commits and tasks, the review and validate verdicts of people who may write to the repository, the approvals, the fix-work runs, the noticed lists and the To set up items are collected by script, for one issue or a range of merged pull requests; with no run records it says plainly what is not kept to learn from
 - Scenario: S2 — each lesson is a rule "when X, do Y, because Z" that cites evidence the script collected
 - Scenario: S3 — lessons go to the project's context only as proposals a person approves, each one a waiting context update
 - Scenario: S4 — nothing is written to Garura's or the global context; promotion is a person's act
 - Scenario: S5 — a changelog entry is appended, never rewritten
 - Scenario: S6 — an ADR is drafted through the author-decision skill and stays proposed
-- Scenario: S7 — UAT is recorded only on an explicit yes, as one issue comment with who, when, what was checked, the QA verdict and what that verdict did not check, such as the hidden tests when they are off
+- Scenario: S7 — UAT is recorded only on an explicit yes, as one issue comment with who, when, what was checked, the newest QA verdict and what that verdict did not check, such as the hidden tests when they are off
 - Scenario: S8 — the person is asked once; with human.learn-work on nothing is proposed or written before a plain yes, and with it off the skipped stop is recorded
 - Scenario: S9 — the run writes down about itself what `evidence` says: at off no run record, no status after each step and nothing checked at the end; at summary one record of at most 150 words and one check; at full a status, a full record and every step proved; the approval (who, when, their words) is kept in runs/approvals.md at each
 - Scenario: S10 — a doc that names a changed file and was not changed after it is listed as stale, or "can't tell" when the order cannot be read

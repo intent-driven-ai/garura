@@ -128,14 +128,16 @@ def load_entries(a):
 
 def cmd_add(a):
     entries = load_entries(a)
-    old = None
+    old, end = None, "\n"
     if os.path.isfile(a.file):
-        with open(a.file, encoding="utf-8") as fh:
+        with open(a.file, encoding="utf-8", newline="") as fh:
             old = fh.read()
+        end = "\r\n" if "\r\n" in old else "\n"  # the file keeps the line endings it has
+        old = old.replace("\r\n", "\n")
     new, added, skipped = add(old, entries)
     if not a.dry_run and added:
-        with open(a.file, "w", encoding="utf-8") as fh:
-            fh.write(new)
+        with open(a.file, "w", encoding="utf-8", newline="") as fh:
+            fh.write(new.replace("\n", end))
     return {"ok": True, "file": a.file, "created": old is None and bool(added), "added": added,
             "skipped_as_present": skipped, "written": bool(added) and not a.dry_run}
 

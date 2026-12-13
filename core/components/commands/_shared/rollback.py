@@ -31,6 +31,7 @@ import re
 
 import yaml
 
+import git_plain
 import tasks as tasklist
 
 FILE = os.path.join("runs", "rollback.md")
@@ -128,13 +129,12 @@ def flag_lines(found):
 def changed(git, span):
     """{path: {"state", "added", "removed"}} of a span of commits, such as main...feature/12-x; None when git
     cannot read it."""
-    code, names = git("diff", "--no-renames", "--name-status", span)[:2]
-    code2, text = git("diff", "--no-renames", "--unified=0", span)[:2]
+    code, listed = git("diff", "--no-renames", "--name-status", "-z", span)[:2]
+    code2, text = git(*git_plain.PLAIN, "diff", "--no-renames", "--unified=0", span)[:2]
     if code or code2:
         return None
     out, here, head = {}, None, True
-    for line in names.splitlines():
-        state, _, path = line.partition("\t")
+    for state, path in git_plain.pairs(listed):
         out[path] = {"state": state[:1], "added": [], "removed": []}
     for line in text.splitlines():
         m = re.match(r"^diff --git a/(.*) b/\1$", line)
@@ -239,7 +239,9 @@ def never_lines(root):
 def signs(root, base, added):
     found = watched(read(root, "design/DESIGN.md"), added)[:4]
     if not found:
-        found = ["This happens: %s (%s)." % (text.rstrip(". "), fid) for fid, text in never_lines(root)[:3]]
+        # quoted with its own first words, so it reads right whether the line says "leaves" or "leave"
+        found = ['Someone sees what this line of the product rules out: "Must never: %s" (%s).' % (text.rstrip(". "), fid)
+                 for fid, text in never_lines(root)[:3]]
     if len(found) < 4:
         found.append("A test or the build fails on `%s` after this merge." % base)
     if len(found) < 2:

@@ -83,16 +83,21 @@ def checked_from(words, checked):
 
 def last_verdict(issue_dir):
     """{"overall", "source", "not_checked"} from the newest validate-work run record, else its status; or None."""
-    status = read_json(os.path.join(issue_dir, "status", "validate-work.json"))
+    kept = os.path.join(issue_dir, "status", "validate-work.json")
+    status = read_json(kept)
+    of_status = {"overall": status.get("overall"), "source": "the validate-work status file", "not_checked": status.get("not_checked")}
     for path in sorted(glob.glob(os.path.join(issue_dir, "runs", "validate-work-*.md")), reverse=True):
         with open(path, encoding="utf-8") as fh:
             text = fh.read()
         m, left = VERDICT.search(text), NOT_CHECKED.search(text)
+        at = re.search(r"-(\d{8}-\d{4})", path)
+        if m and of_status["overall"] not in (None, m.group(1).lower().rstrip(".")) and at and \
+                datetime.datetime.fromtimestamp(os.path.getmtime(kept)) >= datetime.datetime.strptime(at.group(1), "%Y%m%d-%H%M"):
+            return of_status  # a later run left no run record, and its verdict is another one
         if m:
             return {"overall": m.group(1).lower().rstrip("."), "source": "the validate-work run record %s" % os.path.basename(path),
                     "not_checked": status.get("not_checked") or (left.group(1).strip() if left else None)}
-    overall = status.get("overall")
-    return {"overall": overall, "source": "the validate-work status file", "not_checked": status.get("not_checked")} if overall else None
+    return of_status if of_status["overall"] else None
 
 
 def comment(issue, by, when, checked, words, verdict, despite, owed=(), unguarded=False):
@@ -125,7 +130,7 @@ def comments_of(client, issue):
 
 
 def verdict_in(comments):
-    for c in reversed(comments):
+    for c in reversed(rr.trusted(comments)):
         m, left = QA_HEAD.search(c.get("body") or ""), NOT_CHECKED.search(c.get("body") or "")
         if m:
             return {"overall": m.group(1).lower(), "source": "the verdict comment", "not_checked": left.group(1).strip() if left else None}

@@ -35,6 +35,10 @@ issue notes, specs and evidence a person produced, which the installer never cre
 script keeps them, and the `.garura/` shell around them, and says so. Empty folders the removal
 leaves behind are pruned; a folder that still holds work is left alone.
 
+What the person had in a place the install needed is put back: the install kept it as `<name>.before-garura`. When
+something else is in that place by now, it stays where it is and the script names it. Nothing outside the target is
+touched, whatever the manifest says.
+
 ## What a default uninstall removes
 
 Each only if the manifest recorded it:
@@ -60,7 +64,7 @@ did not put it there, and other projects use it.
 
 The **shared context** (machine-wide, recorded in the manifest) is kept by default, because
 other projects on the machine share it. It is removed only on an explicit, confirmed `--purge`,
-and only the exact path the manifest recorded.
+and only the files the install laid there, by its list `.garura-shipped.json`; anything else in the folder stays.
 
 ## Before running
 

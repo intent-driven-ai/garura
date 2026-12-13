@@ -19,7 +19,8 @@ files  the files to stage for the task: every file changed since the start that 
        under tasks/, and a file that was already changed before the task and changed again (it
        mixes the task's work with work that was there; the command asks the person). With --plan
        and --task it also names the staged files the task's "Files likely touched" line does not
-       name, so the command can say so; that alone stops nothing.
+       name, and in `unplanned` the new ones among them that are no test of a file it names: nothing
+       says who made such a file, so task_step.py wants to be told before it commits one.
 
 related the tests to run after a task's builder round (S10): the test files the task changed or
        added, plus the existing test files named after each other file it changed
@@ -58,15 +59,21 @@ def git(repo, *args):
     return p.stdout
 
 
+def states(repo):
+    """{path: git's two letters} of every uncommitted change, untracked files included. A moved file is there twice:
+    gone from its old place, new in the other."""
+    entries = git(repo, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all").split("\0")
+    return {e[3:]: e[:2] for e in entries if len(e) > 3}
+
+
 def changed(repo):
-    """Every path with an uncommitted change, untracked files included, as the repo names it."""
-    out = []
-    for line in git(repo, "status", "--porcelain", "--untracked-files=all").splitlines():
-        if len(line) < 4:
-            continue
-        path = line[3:].split(" -> ")[-1].strip().strip('"')
-        out.append(path)
-    return sorted(set(out))
+    """Every path with an uncommitted change, as the repo names it."""
+    return sorted(states(repo))
+
+
+def names_of(repo, *args):
+    """The paths a git command lists, read with -z, so any character can be in one."""
+    return [p for p in git(repo, *args).split("\0") if p]
 
 
 def fingerprint(repo, path):
@@ -88,6 +95,8 @@ def cmd_start(a):
     head = git(a.repo, "rev-parse", "HEAD").strip()
     dirty = {p: fingerprint(a.repo, p) for p in changed(a.repo)}
     record = {"head": head, "dirty_at_start": dirty}
+    if getattr(a, "task", None):
+        record["task"] = a.task
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as fh:
         json.dump(record, fh, indent=2)
@@ -111,8 +120,9 @@ def cmd_files(a):
         start = json.load(fh)
     head = start["head"]
     before = start.get("dirty_at_start", {})
-    committed = git(a.repo, "diff", "--name-only", head, "HEAD").split()
-    now = sorted(set(changed(a.repo)) | set(committed))
+    committed = names_of(a.repo, "diff", "--name-only", "--no-renames", "-z", head, "HEAD")
+    state = states(a.repo)
+    now = sorted(set(state) | set(committed))
     stage, left_out = [], []
     for p in now:
         if p == TODO:
@@ -131,10 +141,14 @@ def cmd_files(a):
     result = {"ok": bool(stage), "stage": stage, "left_out": left_out}
     if a.plan and a.task:
         named = files_named_in_plan(a.plan, a.task)
+        outside = [p for p in stage if p != TODO and not any(
+            p == n or p.startswith(n.rstrip("/") + "/") or n.endswith("*") and p.startswith(n.rstrip("*"))
+            for n in named or [])]
         if named is not None:
-            result["outside_plan"] = [p for p in stage if p != TODO and not any(
-                p == n or p.startswith(n.rstrip("/") + "/") or n.endswith("*") and p.startswith(n.rstrip("*"))
-                for n in named)]
+            result["outside_plan"] = outside
+        new = {p for p in outside if state.get(p, "  ") == "??" or state.get(p, "  ")[0] == "A"}
+        known = {stem_of(p).lower() for p in list(named or []) + [p for p in stage if p not in new] if not is_test_file(p)}
+        result["unplanned"] = [p for p in outside if p in new and not (is_test_file(p) and test_subject(p) in known)]
     return (0 if stage else 1), result
 
 
@@ -157,10 +171,10 @@ def cmd_related(a):
     with open(a.start, encoding="utf-8") as fh:
         start = json.load(fh)
     before = start.get("dirty_at_start", {})
-    committed = git(a.repo, "diff", "--name-only", start["head"], "HEAD").split()
+    committed = names_of(a.repo, "diff", "--name-only", "--no-renames", "-z", start["head"], "HEAD")
     touched = [p for p in sorted(set(changed(a.repo)) | set(committed))
                if not p.startswith((".garura/", "tasks/")) and not (p in before and before[p] == fingerprint(a.repo, p))]
-    tracked = git(a.repo, "ls-files", "--cached", "--others", "--exclude-standard").split("\n")
+    tracked = names_of(a.repo, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
     all_tests = [p for p in tracked if p and is_test_file(p)]
     focus = {p for p in touched if is_test_file(p) and os.path.isfile(os.path.join(a.repo, p))}
     for p in touched:

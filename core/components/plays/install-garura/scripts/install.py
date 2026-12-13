@@ -69,6 +69,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import config_system  # noqa: E402
 import context_system  # noqa: E402
+import persons_files  # noqa: E402
 import tools_system  # noqa: E402
 from adapters import common, get_adapter, known  # noqa: E402
 
@@ -302,7 +303,8 @@ def install(source, target, tool, force, quiet, context_dest,
     }
 
     # 1. components — the host surface, owned by the adapter
-    paths, counts, _ = adapter.lay_components(components, target, _info)
+    #    what a person already had in one of these places is kept beside it (persons_files.py)
+    paths, counts, record["kept"] = adapter.lay_components(components, target, _info)
     record["components"] = paths
     record["counts"] = counts
     record["kinds"] = component_kinds(components, paths)
@@ -316,6 +318,7 @@ def install(source, target, tool, force, quiet, context_dest,
         ctx_dest = os.path.abspath(os.path.expanduser(context_dest))
         common.copy_tree_merge(src, ctx_dest)
         record["context"] = portable(ctx_dest)
+        context_system.list_shipped(src, ctx_dest, context_system.version_of(source))
         _info(f"  context: {ctx_dest}")
 
     # 4. target-local garura config.yaml (transformed from the source core/config.yaml, ADR 040);
@@ -358,7 +361,8 @@ def install(source, target, tool, force, quiet, context_dest,
     #    context folder, short-term context's folder and the guide every agent reads — then a
     #    check that the tool runs and reaches the project's tiers. The install brings no
     #    context: the tool downloads Phoenix context the first time it needs it.
-    record["context_system"] = context_system.lay(source, target, tool, phoenix_place, phoenix_source, _info)
+    record["context_system"] = context_system.lay(source, target, tool, phoenix_place, phoenix_source, _info,
+                                                  shipped=portable(os.path.abspath(os.path.expanduser(context_dest))))
     record["context_system"]["check"] = context_system.check(target, _info)
 
     # 8. the tools (decision 6 of #860): every tool but the context tool (laid above), in
@@ -408,12 +412,14 @@ def retire_stale(target, new_paths, quiet):
     return removed
 
 
-def retire_renamed(source, target, new_paths, quiet):
+def retire_renamed(source, target, new_paths, quiet, kept=None):
     """Rename-map retirement (#748): a component a Garura install placed under its OLD name
     (standards/rules/rename-map.yaml) is removed once its new name is laid. It covers projects
     installed before the install manifest existed, which retire_stale cannot see. A path is
-    removed only when its file still says `name: <old name>` — proof Garura placed it; a
-    folder the project wrote itself never carries Garura's old name line."""
+    taken away only when its file still says `name: <old name>`; a folder the project wrote itself
+    rarely carries Garura's old name line. When no manifest says whose it is, it is kept beside, as
+    everything else the install finds, and added to `kept`. Returns the paths taken away."""
+    keeper = persons_files.Keeper(target, lambda m: info(quiet, m))
     map_path = os.path.join(source, "core", "components", "context", "standards", "rules", "rename-map.yaml")
     if not os.path.isfile(map_path):
         return []
@@ -442,12 +448,13 @@ def retire_renamed(source, target, new_paths, quiet):
                 continue
             if not re.search(rf"^name:\s*(?:garura:)?{re.escape(old)}\s*$", text, re.M):
                 continue
-            if os.path.isdir(full):
-                shutil.rmtree(full)
-            else:
-                os.remove(full)
             removed.append(old_rel)
             info(quiet, f"  retired: {old_rel} (old name; now {rel})")
+            if keeper.aside(old_rel) is None:  # an earlier manifest lists it: Garura's
+                shutil.rmtree(full) if os.path.isdir(full) else os.remove(full)
+    before = len(keeper.kept)
+    if kept is not None:
+        kept += keeper.settle()[before:]
     return removed
 
 
@@ -491,8 +498,14 @@ def main(argv=None):
                      args.context_dest,
                      phoenix_place=args.phoenix_place, phoenix_source=args.phoenix_source)
     record["retired"] = retire_stale(target, record["components"] + record["tools"], args.quiet)
-    record["retired"] += [r for r in retire_renamed(source, target, record["components"], args.quiet)
+    renamed = []
+    record["retired"] += [r for r in retire_renamed(source, target, record["components"], args.quiet, renamed)
                           if r not in record["retired"]]
+    record.setdefault("kept", []).extend(renamed)
+    # a place Garura no longer needs goes back to the person who had it
+    free = [k for k in record["kept"] if k["path"] in record["retired"] and k not in renamed]
+    stays = persons_files.put_back(target, free, lambda m: info(args.quiet, m))
+    record["kept"] = [k for k in record["kept"] if k not in free or k in stays]
     write_manifest(target, record, args.quiet)
 
     c = record["counts"]

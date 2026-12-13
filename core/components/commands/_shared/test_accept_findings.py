@@ -122,6 +122,29 @@ class Accept(unittest.TestCase):
         self.assertEqual(af.read_answer("accept all: we ship today"), (["all"], "we ship today", None))
         self.assertEqual(af.read_answer("I accept f2 as the tool is broken")[:2], (["F2"], "the tool is broken"))
 
+    def test_an_end_date_given_before_the_reason_is_kept(self):
+        for words in ("accept F1, F2 until %s because the tool is fixed in January", "accept all, until %s: the tool is fixed in January"):
+            self.assertEqual(af.read_answer(words % day(30))[1:], ("the tool is fixed in January", day(30)), words)
+        code, out = self.answer("accept F1, F2 until %s because the tool is fixed in January" % day(30))
+        self.assertEqual((code, out["accepted"], out["until"]), (0, ["F1", "F2"], day(30)), out)
+
+    def test_a_record_that_is_only_in_the_branch_is_no_acceptance_yet(self):
+        self.run_it("--accept", "F1", "--reason", "the report is gone next week")
+        self.host.comments.pop()
+        code, out = self.run_it("--accept", "F1", "--reason", "the report is gone next week")
+        self.assertEqual((code, out["accepted"], len(self.host.comments)), (0, ["F1"], 2), out)
+
+    def test_the_record_of_a_fork_is_never_pushed_to_this_projects_remote(self):
+        remote = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, remote, ignore_errors=True)
+        subprocess.run(["git", "init", "-q", "--bare", remote], check=True)
+        self.git("remote", "add", "origin", remote)
+        view = self.host.view_pr
+        self.host.view_pr = lambda ref: dict(view(ref), fork=True)
+        out = self.run_it("--accept", "F1", "--reason", "the report is gone next week")[1]
+        self.assertIn("fork", " ".join(out["notes"]))
+        self.assertEqual(subprocess.run(["git", "-C", remote, "branch"], capture_output=True, text=True).stdout, "")
+
     def test_the_record_is_never_committed_on_another_branch(self):
         self.git("checkout", "-q", "-b", "other")
         code, out = self.run_it("--accept", "F1", "--reason", "the report is gone next week")

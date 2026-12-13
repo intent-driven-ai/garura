@@ -146,5 +146,38 @@ class Page(unittest.TestCase):
         self.refused(PAGE.replace("[the product model](product/README.md)", "the product model"), "holds no link")
 
 
+ASK = ("`notes/todo.txt` is a shopping note with one new line. I propose to leave it out, because no task names it. "
+       "Type: commit it, leave it out, or ignore it.\n")
+
+
+class AboutFiles(unittest.TestCase):
+    """merge-work S17: a file nobody can place gets one short question in plain words, not a page."""
+
+    put, run_page = Page.put, Page.run_page
+
+    def setUp(self):
+        Page.setUp(self)
+        self.work = ".garura/project/issues/9/context/merge-work"
+        self.put(self.work + "/left.json", json.dumps({"unsure": [{"file": "notes/todo.txt"}]}))
+
+    def ask(self, text=ASK):
+        return self.run_page(text, "merge-work", "--files")
+
+    def test_one_short_question_is_kept_and_stands(self):
+        code, out = self.ask()
+        self.assertEqual((code, out["ok"]), (0, True), out)
+        self.assertEqual(stop_page.standing(self.work + "/files"), (None, ASK))
+
+    def test_a_heading_too_many_words_a_file_left_out_or_no_word_to_type_is_refused(self):
+        self.put(self.work + "/left.json", json.dumps({"unsure": [{"file": "notes/todo.txt"}, {"file": "debug.log"}]}))
+        two = ASK + "\n`debug.log` is what a tool wrote. I propose to ignore it, because tools make such files. Type: commit it, leave it out, or ignore it.\n"
+        self.assertEqual(self.ask(two)[0], 0)
+        for text, words in ((ASK, "debug.log"), ("# Approve\n\n" + two, "heading"), (two.replace("ignore it.\n", "\n"), "ignore it"),
+                            (two.replace("a shopping note", "a shopping note " + "word " * 60), "60 words")):
+            code, out = self.ask(text)
+            self.assertEqual(code, 1, words)
+            self.assertIn(words, " ".join(out["errors"]))
+
+
 if __name__ == "__main__":
     unittest.main()

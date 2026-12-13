@@ -33,7 +33,7 @@ steps:
     when: {path: "<W>/lens-plan.json", key: "lenses[lens=functional].run", is: true}
     outputs: ["<W>/eval-result.json"]
   - id: own-tests
-    says: the project's own tests run once, because nothing else would be checked
+    says: the project's own tests run once, because the hidden ones are off
     when: {path: "<W>/lens-plan.json", key: "lenses[lens=own-tests].run", is: true}
     outputs: ["<W>/own-tests.json"]
   - id: performance

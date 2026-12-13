@@ -167,6 +167,34 @@ class TestComment(Files):
         self.assertIn("1 failed: books twice", v["comment"])
         self.assertIn("/fix-work #42", v["comment"])
 
+    def test_S18_beside_another_lens_a_failing_own_suite_fails_the_whole_and_a_green_one_is_counted_as_its_own(self):
+        plan = planned("functional", "own-tests", "security", skipped={"functional": "not run: hidden tests are off at light"})
+        plan["lenses"][0]["turned_off"] = True
+        for result, whole, words in (({"verdict": "fail", "reason": "they fail", "command": "npm test"}, "fail", "/fix-work #42"),
+                                     ({"verdict": "pass", "passed": 12, "reason": "the project's own tests, 12 passed", "command": "npm test"},
+                                      "pass", "**Checked:** the project's own tests, 12 passed (the ones written with the code, run once); security.")):
+            args = ["collect", "--plan", self.put("plan.json", plan), "--own-tests", self.put("own.json", result), "--audit",
+                    "security=" + self.put("sec.json", {"findings": []}), "--issue", "42", "--out", os.path.join(self.tmp, "v.json"),
+                    "--comment", os.path.join(self.tmp, "c.md")]
+            with redirect_stdout(io.StringIO()):
+                vd.main(args)
+            with open(os.path.join(self.tmp, "v.json")) as fh:
+                v = json.load(fh)
+            self.assertEqual(v["overall"], whole)
+            self.assertIn(words, v["comment"])
+            self.assertIn("by hidden tests the builder never saw (not run", v["comment"])
+
+    def test_S9_a_result_of_an_earlier_run_is_no_result_of_this_one(self):
+        functional, audit = self.put("func.json", FUNC_PASS), self.put("sec.json", {"findings": []})
+        for path in (functional, audit):
+            os.utime(path, (1000, 1000))
+        with redirect_stdout(io.StringIO()):
+            vd.main(["collect", "--plan", self.put("plan.json", planned("functional", "security")), "--functional", functional, "--audit",
+                     "security=" + audit, "--issue", "42", "--out", os.path.join(self.tmp, "v.json"), "--comment", os.path.join(self.tmp, "c.md")])
+        with open(os.path.join(self.tmp, "v.json")) as fh:
+            v = json.load(fh)
+        self.assertEqual((v["overall"], [l["verdict"] for l in v["lenses"]]), ("incomplete", ["incomplete", "incomplete"]))
+
     def test_the_whole_verdict_is_kept_for_the_sign_off_with_no_run_record(self):
         issue = os.path.join(self.tmp, "42")
         vd.keep_overall(issue, "## QA verdict for #42: pass, for what was checked\n\n**Not checked:** security (no row).\n")
@@ -236,7 +264,14 @@ class TestPost(unittest.TestCase):
         run = FakeRunner(pr={"iid": 7, "state": "merged"})
         r = vd.post(vd.AdapterClient("gitlab", run), "body", "42", "main", "off")
         self.assertEqual((r["on"], r["number"]), ("issue", 42))
-        self.assertEqual(run.seen[1][:4], ["glab", "issue", "note", "42"])
+        self.assertEqual(run.seen[-1][:4], ["glab", "issue", "note", "42"])
+
+    def test_S9_a_host_that_does_not_answer_is_named_and_nothing_is_posted(self):
+        def down(argv):
+            return 1, "", "HTTP 502"
+        r = vd.post(vd.AdapterClient("github", down), "body", "42", "feature/42-x", "off")
+        self.assertEqual((r["ok"], r["posted"]), (False, False))
+        self.assertIn("HTTP 502", r["reason"])
 
     def test_S9_nothing_to_post_on(self):
         r = vd.post(vd.AdapterClient("github", FakeRunner()), "body", "_unfiled", "main", "off")

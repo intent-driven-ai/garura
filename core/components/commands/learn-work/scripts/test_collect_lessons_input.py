@@ -66,7 +66,7 @@ class Fake:
             return 0, json.dumps([dict(p, comments=[]) for p in self.listed]), ""
         if argv[:3] == ["gh", "issue", "view"]:
             return 0, json.dumps({"number": int(argv[3]), "title": "Book a visit", "state": "CLOSED",
-                                  "comments": [{"author": {"login": "qa"}, "body": b, "createdAt": "t"}
+                                  "comments": [{"author": {"login": "qa"}, "body": b, "createdAt": "t", "authorAssociation": "MEMBER"}
                                                for b in self.issue_comments]}), ""
         return 1, "", "unexpected"
 
@@ -113,8 +113,8 @@ class TestCollect(unittest.TestCase):
                 "isDraft": False, "mergeable": "UNKNOWN", "reviewDecision": "", "headRefName": "feature/42-bookings",
                 "headRefOid": "abc", "baseRefName": "main",
                 "mergeCommit": {"oid": self.merge} if merge else None,
-                "comments": [{"author": {"login": "bot"}, "body": REVIEW, "createdAt": "t"},
-                             {"author": {"login": "bot"}, "body": QA, "createdAt": "t"}]}
+                "comments": [{"author": {"login": "bot"}, "body": REVIEW, "createdAt": "t", "authorAssociation": "MEMBER"},
+                             {"author": {"login": "bot"}, "body": QA, "createdAt": "t", "authorAssociation": "MEMBER"}]}
 
     def collect(self, fake, *args):
         out = os.path.join(self.root, "out.json")
@@ -146,6 +146,13 @@ class TestCollect(unittest.TestCase):
         self.assertEqual([e["text"] for e in self.kinds(data)["approval"]],
                          ['the owner approved at /merge-work on 2026-12-13: "yes, merge"'])
         self.assertEqual(data["owed"], [cli.rr.GUARD_OFF])
+
+    def test_S1_a_verdict_of_someone_who_may_not_write_is_no_evidence(self):
+        pr = self.pr()
+        for c in pr["comments"]:
+            c["authorAssociation"] = "NONE"
+        _, data, _ = self.collect(Fake({"17": pr}), "--issue", "42")
+        self.assertFalse([k for k in ("review", "qa") if any("pull request #17" in e["source"] for e in self.kinds(data).get(k, []))])
 
     def test_one_issue_collects_everything(self):
         """S1 — commits and tasks, review and validate verdicts, fix-work runs, noticed lists, To set up."""

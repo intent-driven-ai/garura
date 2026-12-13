@@ -16,6 +16,7 @@ LIMITS = {
     "feature page": 350,       # one thing a person does
     "flow page": 400,          # one journey on screen
     "design-system page": 450,
+    "screens page": 900,       # every screen no flow page covers, a few lines each
     "assumption": 35,          # one line, its basis included
     "open question": 110,      # question, proposed answer, what it rests on, why, example
     "settled question": 40,    # one line: the question, the answer, when, the assumption
@@ -32,6 +33,7 @@ INSTEAD = {
     "flow page": "name the refusal's Actions row, say what every screen shares once in DESIGN-SYSTEM.md, "
                  "and split a flow that holds two journeys",
     "design-system page": "keep the tokens and the shared states; a table holds them shorter than prose",
+    "screens page": "a row for each screen; what two screens share is said once above the table",
     "assumption": "one line and its basis; split it when it holds two assumptions",
     "open question": "one thing to decide, one sentence for each part",
     "settled question": "one line: the question, the answer, the date and the assumption; git keeps the rest",
