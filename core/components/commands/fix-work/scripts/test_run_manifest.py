@@ -15,6 +15,8 @@ from test_manifest_support import ManifestCase  # noqa: E402
 
 class FixWorkRun(ManifestCase, unittest.TestCase):
     command = "fix-work"
+    page_scenario = "S16"
+    depth_scenario = "S15"
 
 
 if __name__ == "__main__":

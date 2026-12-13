@@ -23,6 +23,9 @@ addyosmani/agent-skills@57d90c8 skills/interview-me/SKILL.md (MIT).
 - **Interview mode is the one exception.** When the input is too thin to name the user, the need
   and a measure of success, `specify-product` asks one question at a time, each with its own
   guess, until it can state the intent back.
+- **On one page.** At a stop, the questions are part of the one page the person approves ("The page at
+  a stop" in `_shared/asking-a-person.md`), and `_shared/stop_page.py` refuses a page that leaves an
+  open question out.
 - **Ask only what blocks the work.** A question whose answer would not change what the command
   writes is not asked. It becomes an assumption, tagged as one, and stays visible to the person.
 

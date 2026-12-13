@@ -34,7 +34,9 @@ lines pytest, go test, jest and vitest print.
   true when the round that just ran was the last try and something still fails (S7).
 --expect red (after the test writer, S3): exit 0 when every criterion in --criteria has at least
   one test and none of its tests passes; 1 when a criterion has no test or a test of it passes.
-  The build is not run: the code does not exist yet.
+  The build is not run: the code does not exist yet. It keeps the fingerprint of each test file.
+--since-red <red.json> (the light depth, where one agent writes the tests and the code): the green
+  check fails when a test file is not as it was when it was seen to fail.
   It also warns (it does not fail) when the task's new tests are more than three times as many as
   its criteria: one test per criterion is the aim, an edge case only where the design names a
   boundary (S11). The count is the tests that name a criterion of --criteria.
@@ -54,6 +56,7 @@ Python 3, standard library only.
 """
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -280,6 +283,28 @@ def plain_result(r):
 
 # ---------------------------------------------------------------- the check
 
+def fingerprints(repo, files):
+    out = {}
+    for f in files:
+        path = os.path.join(repo, f)
+        if os.path.isfile(path):
+            with open(path, "rb") as fh:
+                out[f] = hashlib.sha256(fh.read()).hexdigest()
+    return out
+
+
+def changed_since_red(repo, red_file):
+    """The test files that are not as they were when the red check saw them fail."""
+    try:
+        with open(red_file, encoding="utf-8") as fh:
+            red = json.load(fh)
+    except (OSError, ValueError) as exc:
+        raise CannotRun("the red check's answer cannot be read: %s" % exc)
+    if not red.get("ok") or not red.get("test_files"):
+        raise CannotRun("no test was seen to fail before the code was written")
+    return [f for f, before in red["test_files"].items() if fingerprints(repo, [f]).get(f) != before]
+
+
 def check(a):
     repo = os.path.abspath(a.repo)
     design_test, design_build = commands_from_design(os.path.join(repo, a.design) if a.design else None)
@@ -403,11 +428,16 @@ def check(a):
         ok = tests["failed"] == 0 and code == 0 and build["result"] != "fail"
         if code != 0 and tests["failed"] == 0:
             problems.append("the test command exited with %d although no test failed" % code)
+        for f in changed_since_red(repo, a.since_red) if a.since_red else []:
+            ok = False
+            problems.append("%s changed after it was seen to fail; undo that and change the code" % f)
 
     result = {"ok": ok, "expect": a.expect, "test_command": shown_cmd,
               "scope": "task" if a.focus or a.skip_build else "full",
               "tests": tests, "build": build, "criteria": criteria, "other_failures": others,
               "problems": problems, "warnings": warnings}
+    if a.expect == "red":
+        result["test_files"] = fingerprints(repo, a.test_file)
     if a.expect == "green":
         result["round"], result["tries"] = a.round, a.tries
         result["stop_and_ask"] = not ok and a.round >= a.tries
@@ -429,6 +459,7 @@ def main(argv=None):
     ap.add_argument("--tries", type=int, default=3)
     ap.add_argument("--focus", action="append", default=[])
     ap.add_argument("--skip-build", action="store_true")
+    ap.add_argument("--since-red")
     ap.add_argument("--timeout", type=int, default=900)
     ap.add_argument("--repo", default=".")
     ap.add_argument("--out")

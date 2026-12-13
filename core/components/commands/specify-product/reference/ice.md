@@ -12,6 +12,7 @@
   - It writes only the features a source asks for or a stated need requires.
   - A decision the person states is applied, not held open; what it replaces becomes a stub.
   - It asks once, all questions together, except in interview mode.
+  - What a person has to read stays short: one page at the stop, and size limits on the pages behind it.
   - A proposed answer names what it rests on; with nothing behind it there is no proposal.
   - It confirms nothing without the person's explicit yes.
 - **Fails if:**
@@ -45,9 +46,13 @@
 - Scenario: S6 — no page names a technology, a framework, a vendor, a database or an endpoint
 - Scenario: S7 — the person is asked once: every open question in one brief, each with a proposed answer and what it rests on, or with no proposal when nothing backs one, and the count of those shown
 - Scenario: S8 — a feature no source asks for and no stated need requires goes under "Not asked for, may be needed" in the README, never on a page of its own
-- Scenario: S9 — the fresh-eyes review gets only product/ and the questions, never the author's reasoning, and runs a second round only for a source line reflected nowhere or a replaced rule still stated
+- Scenario: S9 — the fresh-eyes review gets only product/ and the questions, never the author's reasoning, and runs a second round only at the deep depth
 - Scenario: S10 — with human.specify-product off, nothing is confirmed: stages stay proposed and the run record says the stop was skipped
 - Scenario: S11 — every run writes its status and one run record under the issue's folder, or under _unfiled when no issue is known
 - Scenario: S12 — an assumption fills a gap and never changes a rule a source states: a limit, an expiry, an exception or a different way of counting becomes a question to the person, with the rule as written as its default
 - Scenario: S13 — a live feature page whose acceptance criteria the shared reader cannot read (a label other than exactly "Acceptance criteria:") fails the check, naming the page and the label it found
 - Scenario: S14 — a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing
+- Scenario: S15 — every refusal has exactly one message, in its row of the Actions table; a feature page names the row and never words the refusal itself, and one no person sees says why it has no message
+- Scenario: S16 — what a person reads stays short, by script: a feature page about 350 words, an assumption one line with its basis, a settled question one line; warned over the limit, refused over 1.25 times it
+- Scenario: S17 — the depth comes from depth.py, never from prose: light skips the fresh-eyes review and puts the screen notes in the feature pages, standard reviews once, deep twice, and a feature that touches sign-in, permissions, money, personal data, deletion or secrets is at least standard
+- Scenario: S18 — the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is: what they approve, what changed, the assumptions that matter most, the open questions and the links

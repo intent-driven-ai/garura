@@ -28,6 +28,11 @@ receives" list as paths), and the command then gives the agent one sentence and 
           brief as never to open, and refused as an input
 Words from --text, --say and --plain are refused too when they name a path the agent must never open.
 
+At the light depth one builder agent writes the failing test and the code. That is not asked for
+here: when <W>/depth.json (depth.py) says the task, or the defect of fix-work, is light, the brief of
+an agent with "light" limits is written by those limits and says "Depth: light". run_check.py checks
+that depth.py still says so.
+
 The brief carries a hash of itself, so a brief written or changed by hand is found by
 run_check.py. --check reads one brief again: its hash, and its inputs against the limits.
 
@@ -49,6 +54,7 @@ import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import depth as depths  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
 LIMITS = os.path.join(HERE, "agent_limits.yaml")
@@ -83,10 +89,12 @@ def to_regex(pattern):
 class Limits:
     """One agent's limits. `denied` holds paths refused for one brief only."""
 
-    def __init__(self, agent, data, root=".", denied=()):
+    def __init__(self, agent, data, root=".", denied=(), light=False):
         if agent not in (data.get("agents") or {}):
             raise BadLimits("the agent %s has no entry in agent_limits.yaml; add its Never receives list there" % agent)
         entry = data["agents"][agent] or {}
+        self.light = light and bool(entry.get("light"))
+        entry = entry["light"] if self.light else entry
         self.agent, self.root = agent, os.path.realpath(root)
         self.kinds = entry.get("never") or []
         self.says = {}
@@ -196,6 +204,8 @@ def compose(agent, number, limits, inputs, words, purpose):
     lines = ["# Brief: %s %d" % (agent, number), "", "Agent: %s" % agent]
     if purpose:
         lines.append("For: %s" % purpose)
+    if limits.light:
+        lines.append("Depth: light")
     lines += ["", "## What you receive", ""]
     lines += ["- %s: `%s`" % (label, path) for label, path in inputs] or ["Only what this brief says."]
     lines += ["", "## What to do", ""]
@@ -230,12 +240,22 @@ def refusals(limits, inputs, words):
     return out
 
 
+def is_light(run, task=None):
+    """Does depth.py say the work of this brief is light?"""
+    path = os.path.join(run, "depth.json")
+    if not os.path.exists(path):
+        return False
+    decided = depths.load(path)
+    part = task or (depths.DEFECT if decided.get("command") == "fix-work" else None)
+    return part is not None and depths.of(decided, part) == "light"
+
+
 def write_brief(args, root="."):
     data = read_limits(args.limits)
     denied = []
     if args.base:
         denied = [f for f in changed_since(root, args.base) if not is_test(f, data)]
-    limits = Limits(args.agent, data, root, denied)
+    limits = Limits(args.agent, data, root, denied, is_light(args.run, args.task))
     inputs = []
     for pair in args.input or []:
         label, eq, path = pair.partition("=")
@@ -276,13 +296,16 @@ def read_brief(path, limits_path=LIMITS, root="."):
     agent = re.search(r"^Agent: (\S+)$", text, re.M)
     purpose = re.search(r"^For: (.*)$", text, re.M)
     out = {"path": path, "agent": agent.group(1) if agent else None,
-           "for": purpose.group(1).strip() if purpose else None, "text": text, "limits": None, "problems": problems}
+           "for": purpose.group(1).strip() if purpose else None, "text": text, "limits": None, "light": False,
+           "problems": problems}
     if not agent:
         return out
     received = text.partition("## What you receive\n")[2].partition("\n## What to do\n")[0]
     never = text.rpartition("\n## Never open\n")[2]
     denied = re.findall(r"^- written since the tests were asked for: `(.*)`$", never, re.M)
-    out["limits"] = limits = Limits(agent.group(1), read_limits(limits_path), root, denied)
+    out["limits"] = limits = Limits(
+        agent.group(1), read_limits(limits_path), root, denied, bool(re.search(r"^Depth: light$", text, re.M)))
+    out["light"] = limits.light
     for item in re.findall(r"^- .*?: `(.*)`$", received, re.M):
         reason = limits.why(item)
         if reason:
@@ -313,7 +336,7 @@ def main(argv=None):
             raise BadLimits("--agent and --run are needed")
         else:
             result = write_brief(args)
-    except (BadLimits, OSError, ValueError, KeyError) as exc:
+    except (BadLimits, depths.BadDepth, OSError, ValueError, KeyError) as exc:
         print(json.dumps({"ok": False, "cannot_run": str(exc)}))
         return 2
     print(json.dumps(result))

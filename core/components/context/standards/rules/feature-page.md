@@ -22,13 +22,25 @@ This rule replaces the old ICE rubric, which described ICE as a page of its own.
 
 - **Allowed input:** kinds, sizes, limits and how many, each traced to a source line or tagged as
   an assumption.
-- **Refusals:** each refusal and the exact message the person sees.
+- **Refusals:** each refusal, named by its row of the capability's Actions table, `Book a visit > the
+  time is taken`. The message the person sees is written once, in that row, and never on the page.
 - **What the product keeps:** the facts it records, named the way `DATA.md` names them.
 - **What it sends:** each message, to whom, and its wording when the wording matters.
 - **Acceptance criteria:** at most five Given / When / Then lines for what must work, and at least
   two "Must never" lines for what must not happen. Each one is testable by someone who did not
   build it. These lines are what a hidden eval covers (`eval-format.md`).
 - **Example:** one concrete case, with personas, times and results.
+
+## Length
+
+A feature page is about 350 words. The check warns over that and fails over 437. What makes a page
+long is said elsewhere: the message of a refusal (the Actions table), a rule of the whole capability
+(its page), a rule of the whole product (the README), what another feature does (its own page). When
+it is still too long, it holds two things a person does. No fact a builder or a check needs is dropped
+to make it shorter.
+
+An assumption is one line with its basis, at most 35 words. A question that is settled is one line:
+the question, the answer, the date and the assumption it became.
 
 ## Numbering and ids
 
@@ -53,6 +65,8 @@ suggests it, use an assumption tag instead.
 - **Technology on the page.** A framework, vendor, database, endpoint or screen component belongs
   in `design-tech`'s output, never on a feature page.
 - **"Done means: all acceptance criteria pass."** It adds nothing; leave it out.
+- **A refusal worded on the page.** Then the same refusal has two messages the day one of them
+  changes. Name the Actions row.
 - **A rule for the whole product copied onto the page.** It is written once, in the model's README.
 - **A feature nobody asked for.** It goes in the README under "Not asked for, may be needed".
 - **An old rule left standing.** When a stated decision replaces a feature, the page shrinks to a

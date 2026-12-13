@@ -2,21 +2,24 @@
 """Prove that a command's run did every step, and that each sub-agent got only what it may see.
 
 Usage (from the project's root; <I> is the issue's folder):
-    python3 run_check.py start --command <name> --issue-dir <I> [--new]
+    python3 run_check.py start --command <name> --issue-dir <I> [--new] [--depth light|standard|deep]
     python3 run_check.py stop  --command <name> --issue-dir <I> (--answer "<their words>" | --skipped)
     python3 run_check.py skip  --command <name> --issue-dir <I> --step <id> --why "<reason>"
     python3 run_check.py check --command <name> --issue-dir <I> [--record <run record>]
 
 start   notes when the run began, its session, and the tasks already ticked, in
         <I>/context/<command>/run.json. A run that never closed goes on from where it was; --new
-        begins another one.
+        begins another one. --depth is the level the person typed; start has depth.py decide the depth
+        of the run and prints it.
 stop    records the person's answer at the command's stop, in their own words as typed, or that the
         stop was skipped because its setting (human.<command>) is off. It refuses a skip while the
-        setting is on, and an answer that decides nothing ("sounds good", "whatever you think").
+        setting is on, an answer that decides nothing ("sounds good", "whatever you think"), and an
+        answer when the step names a page and stop_page.py has not written it.
 skip    records why a step the manifest calls optional was not done. Any other step is refused.
 check   reads the command's manifest, reference/run.yaml, and closes the run: it writes the step
         "done" or "incomplete" to <I>/status/<command>.json, with what is missing, and adds a
-        "## Run check" part to the run record when --record names it.
+        "## Run check" part to the run record when --record names it, and a "## Depth" part that
+        names the depth used and everything that was raised.
 
 What check proves, for each step of the manifest that applies to this run:
   - each output is there, was made in this run, and is not older than the step before it;
@@ -24,7 +27,10 @@ What check proves, for each step of the manifest that applies to this run:
     inputs are checked again), and an agent was started from it with no other words;
   - no such agent opened what its limits forbid (agent_limits.yaml), as the Claude Code session
     record shows it;
-  - the person's stop was answered, in words the session record holds, or skipped by its setting.
+  - the person's stop was answered, in words the session record holds, or skipped by its setting;
+  - an answered stop has its page (stop_page.py), unchanged since the answer, and the session record
+    shows that the page was shown as it is;
+  - depth.json is what depth.py says now, so a level no person and no setting chose changes nothing.
 
 It prints one line of JSON and exits 0 when the run may close as done, 1 when not, 2 when the
 manifest cannot be read:
@@ -50,14 +56,16 @@ A step holds one or more of:
             ticked something there. "predates: true" beside a path: it may be older
             than the run
   agent     the agent (or a list) the step starts; "text" names a file beside the manifest that its
-            brief must hold word for word
+            brief must hold word for word; "briefs": N asks for at least N briefs of it in the run
   stop      the setting of the person's stop, human.<command>; "default" is its value when the
-            config holds none
+            config holds none; "page" is the page the person approves, <W>/stop.md
   when,     conditions, all of which must hold (when) or none (unless): {file: <glob>},
   unless    {path, key, is}, {status, is}, {setting, is}, {ticked: true} (a task was finished in this
-            run), {task: setup} (inside for_each)
+            run), {task: setup} (inside for_each), {depth: light} or a list of levels: the task's own level
+            inside for_each, else the deepest level any part of the run needs
   optional  why the step may be left out; leaving it out must be recorded with skip
-  after     the id of the one step it must follow; without it, the step before it in the list
+  after     the id of the one step it must follow (of a list, the one this run did); without it,
+            the step before it in the list
   order     "free": later steps may change its outputs, so they are only checked to be of this run
   counts    "last": the next step must follow this step's last brief, not its first
 {for_each: task, steps: [...]} repeats its steps for each task this run ticked or wrote a brief for;
@@ -80,7 +88,9 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import agent_brief  # noqa: E402
+import depth as depths  # noqa: E402
 import session_reads  # noqa: E402
+import stop_page  # noqa: E402
 import tasks as tasklist  # noqa: E402
 import tracker  # noqa: E402
 
@@ -197,7 +207,12 @@ class Run:
         return tracker.human_stop(config, name, default or "on")
 
 
-STEP_KEYS = {"id", "says", "outputs", "agent", "text", "stop", "default", "when", "unless", "optional", "order", "counts", "after"}
+STEP_KEYS = {"id", "says", "outputs", "agent", "text", "stop", "default", "when", "unless", "optional", "order", "counts", "after",
+             "page", "briefs"}
+
+
+def as_list(value):
+    return value if isinstance(value, list) else [value] if value else []
 
 
 def all_steps(data):
@@ -221,10 +236,13 @@ def manifest_problems(data, command=None):
         unknown = set(step) - STEP_KEYS
         if unknown:
             out.append("the step %s has the unknown key %s" % (step["id"], ", ".join(sorted(unknown))))
-        if step.get("after") and step["after"] not in {s.get("id") for s in all_steps(data) if isinstance(s, dict)}:
-            out.append("the step %s follows %s, which is not a step" % (step["id"], step["after"]))
+        for other in as_list(step.get("after")):
+            if other not in {s.get("id") for s in all_steps(data) if isinstance(s, dict)}:
+                out.append("the step %s follows %s, which is not a step" % (step["id"], other))
         if not any(step.get(k) for k in ("outputs", "agent", "stop")):
             out.append("the step %s leaves nothing to check" % step["id"])
+        if step.get("stop") and not step.get("page"):
+            out.append("the step %s stops for a person and names no page" % step["id"])
     return out
 
 
@@ -235,17 +253,23 @@ def stamp(seconds):
     return at.strftime("%Y-%m-%dT%H:%M:%S.") + "%03dZ" % (at.microsecond // 1000)
 
 
-def start(run, projects=None, new=False):
+def start(run, projects=None, new=False, level=None):
     session = session_reads.current_session(projects, run.root)
     resumed = bool(run.data.get("started")) and not run.data.get("closed") and not new
     if not resumed:
         run.data = {"command": run.command, "started": time.time(), "sessions": [], "stops": [], "skips": [],
                     "head": git(run.root, "rev-parse", "HEAD").strip() or None, "ticked": ticked(run.root)}
+        old_page = os.path.join(run.work, "stop.json")
+        if os.path.exists(old_page):
+            os.remove(old_page)  # a page of an earlier run was approved then, never now
+    if level:
+        run.data["depth"] = depths.level(level, "the command")
     if session and session not in run.data["sessions"]:
         run.data["sessions"].append(session)
     run.save()
+    decided = depths.write(run.command, run.dir, root=run.root)
     return {"ok": True, "resumed": resumed, "started": stamp(run.data["started"]), "run": run.file,
-            "session": session, "stops": run.data["stops"]}
+            "session": session, "stops": run.data["stops"], "depth": decided["plain"]}
 
 
 def stop_steps(run):
@@ -265,6 +289,11 @@ def record_stop(run, answer=None, skipped=False):
     if not skipped and (not words_of(answer) or words_of(answer) in DECIDES_NOTHING):
         return {"ok": False, "plain": "That reply decides nothing; ask again with what each choice changes."}
     entry = {"stop": "human." + name, "setting": setting, "at": time.time()}
+    if not skipped and steps[0].get("page"):
+        problem, text = stop_page.standing(run.work)
+        if problem:
+            return {"ok": False, "plain": "No answer was recorded: %s. Write the page, show it and ask again." % problem}
+        entry["page"] = stop_page.digest(text)
     entry.update({"skipped": True} if skipped else {"answer": answer})
     run.data["stops"].append(entry)
     run.save()
@@ -297,6 +326,7 @@ class Check:
         self.unseen = []
         self.previous = {"says": "the run's start", "at": self.started}
         self.times = {}
+        self.depth = depths.decide(run.command, run.dir, run.data.get("depth"), run.root)
         now = ticked(run.root)
         self.done = [i for i in now if i not in (run.data.get("ticked") or [])]
         self.setup = set()
@@ -331,6 +361,8 @@ class Check:
             return False  # an answer of an earlier run says nothing about this one
         if "file" in cond:
             return bool(glob.glob(self.path(cond["file"], task), recursive=True))
+        if "depth" in cond:
+            return same(depths.of(self.depth, task), cond["depth"])
         if "ticked" in cond:
             return bool(self.done) == bool(cond["ticked"])
         if "task" in cond:
@@ -448,6 +480,9 @@ class Check:
             if not mine:
                 self.lack(step, "a brief for %s, written by agent_brief.py" % name, task)
                 continue
+            if len(mine) < int(step.get("briefs") or 1):
+                self.lack(step, "%d briefs for %s, written by agent_brief.py (it has %d)" % (step["briefs"], name, len(mine)), task)
+                continue
             at = [b["at"] for b in mine]
             times.append([t for t in at if t + SLACK >= before] or at)
         if not times:
@@ -459,6 +494,10 @@ class Check:
         for b in self.briefs:
             for problem in b["problems"]:
                 self.leaks.append({"agent": b["agent"], "brief": b["name"], "what": problem})
+            part = b["for"][5:] if re.match(r"^task \d+$", b["for"] or "") else depths.DEFECT
+            if b["light"] and depths.of(self.depth, part) != "light":
+                self.leaks.append({"agent": b["agent"], "brief": b["name"],
+                                   "what": "it saw the tests, and %s is not light work" % (b["for"] or part)})
             if not self.session.found:
                 continue
             ref = "briefs/" + os.path.basename(b["name"])
@@ -526,14 +565,38 @@ class Check:
                 entry["why"] = "it was skipped, and its setting is on"
             return last["at"]
         entry.update(ok=True, answer=last.get("answer"))
+        text = None
+        if step.get("page"):
+            problem, text = stop_page.standing(self.run.work)
+            if problem or stop_page.digest(text) != last.get("page"):
+                entry.update(ok=False, why=problem or "the page changed after the person answered; show it and ask again")
+                return last["at"]
         if not self.session.found:
             entry["in_session"] = "not checked"
+            return last["at"]
+        if text and not self.session.showed(words_of(text), words_of):
+            entry.update(ok=False, why="the person was not shown the page as it is; show %s word for word and ask again"
+                         % self.run.fill(step["page"]))
             return last["at"]
         wanted = words_of(last.get("answer"))
         entry["in_session"] = any(" %s " % wanted in " %s " % words_of(t) for t in self.session.typed())
         if not entry["in_session"]:
             entry.update(ok=False, why="the person typed no such words in this run; record the reply exactly as they typed it")
         return last["at"]
+
+    # the depth
+
+    def check_depth(self):
+        """depth.json, which the other scripts worked by, says what depth.py says now."""
+        path = depths.file_of(self.run.dir, self.run.command)
+        kept = read_json(os.path.join(self.run.root, path)) or {}
+        step = {"id": "depth", "says": "the depth is decided by depth.py"}
+        if any(kept.get(k) != self.depth[k] for k in ("depth", "parts")):
+            self.lack(step, "%s does not say what depth.py says now; run depth.py again and do the steps it names" % path)
+        typed = self.run.data.get("depth")
+        if typed and self.session.found and not any(
+                " %s " % typed in " %s " % words_of(t) for t in self.session.typed(before_too=True)):
+            self.lack(step, "the run worked at the level %s, and the person typed no such level" % typed)
 
     # the whole
 
@@ -546,7 +609,8 @@ class Check:
         firsts, lasts = [], []
         before = self.previous
         if step.get("after"):
-            before = self.times.get((step["after"], task)) or self.times.get((step["after"], None))
+            before = next((t for t in (self.times.get((i, w)) for i in as_list(step["after"]) for w in (task, None)) if t),
+                          None)
         if step.get("agent"):
             times = self.agent_times(step, task, before["at"] if before else 0.0)
             if times:
@@ -581,6 +645,7 @@ class Check:
             else:
                 self.step(item)
         self.check_briefs()
+        self.check_depth()
         if not self.session.found:
             leaks = {"checked": "not checked", "why": "the Claude Code session record cannot be read", "found": self.leaks}
         elif self.unseen:
@@ -589,7 +654,7 @@ class Check:
             leaks = {"checked": True, "found": self.leaks}
         ok = not (self.missing or self.out_of_order or self.leaks or any(not s["ok"] for s in self.stops))
         out = {"ok": ok, "missing": self.missing, "out_of_order": self.out_of_order, "leaks": leaks,
-               "stops": self.stops, "skipped": self.skipped}
+               "stops": self.stops, "skipped": self.skipped, "depth": self.depth["plain"]}
         out["plain"] = in_words(out)
         return out
 
@@ -624,7 +689,9 @@ def close(run, result, record=None):
     run.save()
     if record:
         with open(record, encoding="utf-8") as fh:
-            text = re.sub(r"\n+## Run check\n.*?(?=\n## |\Z)", "", fh.read(), flags=re.S).rstrip()
+            text = re.sub(r"\n+## (?:Depth|Run check)\n.*?(?=\n## |\Z)", "", fh.read(), flags=re.S).rstrip()
+        if result.get("depth"):
+            text += "\n\n## Depth\n\n%s" % result["depth"]
         with open(record, "w", encoding="utf-8") as fh:
             fh.write("%s\n\n## Run check\n\n%s\n" % (text, result["plain"]))
 
@@ -650,6 +717,7 @@ def main(argv=None):
     p.add_argument("--command", required=True)
     p.add_argument("--issue-dir", required=True)
     p.add_argument("--new", action="store_true")
+    p.add_argument("--depth")
     p.add_argument("--answer")
     p.add_argument("--skipped", action="store_true")
     p.add_argument("--step")
@@ -662,13 +730,13 @@ def main(argv=None):
     try:
         if a.do == "start":
             run.manifest()
-            return emit(start(run, a.projects_dir, a.new))
+            return emit(start(run, a.projects_dir, a.new, a.depth))
         if a.do == "stop":
             return emit(record_stop(run, a.answer, a.skipped))
         if a.do == "skip":
             return emit(record_skip(run, a.step, a.why))
         return emit(check(run, a.projects_dir, a.record))
-    except (BadManifest, agent_brief.BadLimits, OSError) as exc:
+    except (BadManifest, agent_brief.BadLimits, depths.BadDepth, OSError) as exc:
         return emit({"ok": False, "cannot_run": str(exc)}, 2)
 
 

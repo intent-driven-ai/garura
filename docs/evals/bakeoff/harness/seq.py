@@ -2,7 +2,7 @@
 """Run one arm's full sequence on one brief: first ask, fixed answer, change in a new session, fixed answer.
 usage: seq.py <kind: lite|addy|garura> <variant> <brief: clinic|tax> <rep>
 Writes runs/<name>/ (the project) and runs/<name>.steps.json (cost, turns, time per step)."""
-import json, os, shutil, subprocess, sys, time
+import json, os, re, shutil, subprocess, sys, time
 
 import os as _os
 T = _os.environ.get("BAKEOFF_ROOT", _os.path.abspath("bakeoff-run"))  # working folder for runs and results
@@ -29,6 +29,10 @@ if kind == "commands":
     subprocess.run(["python3", "core/components/plays/install-garura/scripts/install.py", "--target", proj,
                     "--tool", "claude", "--context-dest", f"{T}/garura-shared-context",
                     "--phoenix-place", f"{T}/phoenix-place", "--quiet"], cwd=GARURA, check=True, capture_output=True)
+if kind == "commands" and variant.split("-")[0] in ("light", "deep"):
+    cfg = f"{proj}/.garura/core/config.yaml"          # the depth this arm runs at
+    open(cfg, "a").write("") ; t = open(cfg).read()
+    open(cfg, "w").write(re.sub(r"(?m)^depth:.*$", "depth: " + variant.split("-")[0], t))
 if kind == "garura":
     subprocess.run(["python3", "core/components/plays/install-garura/scripts/install.py", "--target", proj,
                     "--tool", "claude", "--memory-dest", f"{T}/garura-shared-mem", "--quiet"], cwd=GARURA, check=True, capture_output=True)

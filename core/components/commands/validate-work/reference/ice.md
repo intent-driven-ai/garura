@@ -55,3 +55,5 @@ Fails if:
 - Scenario: S12 — every run writes its status and one run record under the issue's folder
 - Scenario: S13 — the run changes no code, test, eval, CONSTRAINTS.md, product/ or design/; the eval runs on a fresh copy of the project
 - Scenario: S14 — a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing
+- Scenario: S15 — with human.validate-work on, the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is
+- Scenario: S16 — the depth comes from depth.py: at light a feature's "Must never" scenarios are the only ones run, and the verdict names that; a feature that touches sign-in, permissions, money, personal data, deletion or secrets runs every scenario

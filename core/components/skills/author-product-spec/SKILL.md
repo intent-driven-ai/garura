@@ -29,6 +29,7 @@ The command gives you:
 | `mode` | `new`, `change` or `fix` |
 | `sources` | the files to keep: the person's input, and an interview restatement or one-pager when there was one |
 | `answers` | questions already answered: each answer is a fact |
+| `depth` | `depth.json` of the run: a feature its `parts` call `light` gets no UX flow later, so its page holds the screen notes |
 | `findings` | in fix mode: the check script's errors and warnings, or the reviewer's findings |
 
 ## Process
@@ -46,8 +47,11 @@ The command gives you:
 2. **Only what was asked.** Write a feature only when a source asks for it or a need it states
    cannot work without it. Anything else the product may need goes in README under "Not asked
    for, may be needed", one line each, never as a page.
-3. **Say it once.** A rule for the whole product ("store nothing about health") is written once,
-   in README under "Rules for the whole product", never copied onto pages.
+3. **Say it once, and short.** A rule for the whole product ("store nothing about health") is written
+   once, in README, and a rule of a capability once, on its page. A refusal has exactly one message,
+   in its Actions row; every other page names the row. A feature page is about 350 words, an
+   assumption one line. The check warns over the limit and fails over 1.25 times it. Cut what is said
+   elsewhere, never a fact a builder or a check needs.
 4. **One truth.** When something is replaced, its page shrinks to a stub, and no other page
    still states the old rule as current.
 5. **A builder can start.** Each feature settles the product decisions a builder would otherwise
@@ -102,9 +106,12 @@ Outcomes, not features. When the source gives no number, write
 
   | Action | Who | Gives | Gets back | Refused when (and the message) |
   |---|---|---|---|---|
-  | Book an appointment | patient, front desk | physiotherapist, start, visit type | the appointment | the time is taken: "That time has just gone, pick another" |
+  | Book an appointment | patient, front desk | physiotherapist, start, visit type | the appointment | the time is taken: "That time has just gone, pick another"; it has started: "That time has passed" |
+  | Book for a caller | front desk | phone number, start, visit type | the appointment | the time is taken: as in Book an appointment |
+  | Send a reminder | the product | nothing | a text | the visit is cancelled: no message, because the product works by itself |
 
-  Name inputs and results by the facts in `DATA.md`. Never name an endpoint, function, screen
+  Each refusal is `<case>: "<message>"`, split by semicolons. The same refusal in another row says `as in
+  <action>`; one no person sees says `no message, because <why>`. Name inputs and results by the facts in `DATA.md`. Never name an endpoint, function, screen
   component or technology.
 - `DATA.md` lists each thing the product keeps: its facts in plain words, the states it moves
   through and what moves it ("booked -> cancelled, by a patient or the front desk"), who may see
@@ -128,8 +135,10 @@ Serves: bi-<n>   ·   Stage: proposed
 - Out of scope: <what this feature does not do>
 
 ## Expectation
-- What the person sees and enters: <what input is allowed: kinds, sizes, limits, how many>
-- When it is refused: <each refusal and the message the person sees>
+- What the person sees and enters: <what input is allowed: kinds, sizes, limits, how many; for a
+  light feature also what shows before, while and after, and where the focus goes>
+- When it is refused:
+  - <action> > <case>          (a row of the Actions table, never its message)
 - What the product keeps: <the facts it records, named as DATA.md names them>
 - What it sends: <message, to whom, and its wording when it matters>
 - Rules: <each traced or tagged>
@@ -171,7 +180,8 @@ and proof), Tree (domains, capabilities, features), Who uses it, Rules for the w
 Decisions (each with its date and source), Not asked for, may be needed, Open questions
 (pointing to `QUESTIONS.md`). Keep it to one page for every six intents.
 
-`ASSUMPTIONS.md`: one line each, `- A<n> — <the assumption>. Basis: <what it rests on>`.
+`ASSUMPTIONS.md`: one line each, at most 35 words, `- A<n> — <the assumption>. Basis: <what it rests on>`.
+Two assumptions are two lines.
 
 `QUESTIONS.md`: only what no source, answer or assumption settles, and only what would change
 what you write. Each question, by the shared rule for asking a person:
@@ -186,7 +196,9 @@ what you write. Each question, by the shared rule for asking a person:
 - Blocking: yes | no
 ```
 
-A proposed answer with nothing behind it is not written: write `none` and why.
+A proposed answer with nothing behind it is not written: write `none` and why. Once it is settled, a
+question is one line under `## Settled`, at most 40 words, and its block goes (git keeps it):
+`- Q<n> — <the question>: <the answer>. Decided <date> (A<n>)`.
 
 ### Change mode: when the person changes something
 

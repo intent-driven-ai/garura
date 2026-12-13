@@ -2,9 +2,8 @@
 
 ## Intent
 
-Goal: turn the product model and the technical design into one issue, one branch and a plan of
-small, ordered tasks that a builder can take one at a time, with a hidden eval kept apart for
-the people who check the work. This is step 4 of doneness: stories ready.
+Goal: turn the product model and the technical design into one issue, one branch and a plan of small, ordered
+tasks that a builder can take one at a time, with a hidden eval kept apart. Step 4 of doneness: stories ready.
 
 Limits:
 - One issue for the work: found when it exists, created with a short body when it does not.
@@ -13,10 +12,8 @@ Limits:
 - Every task is small enough for one focused session, delivers one vertical path, and says how
   it is checked. The riskiest work comes first.
 - It never overwrites a plan that still has open tasks for other work.
-- The hidden eval is written from the feature pages only and is never given to a builder or to
-  the reviewer.
-- It asks the person once. The only earlier stops are the two that block the plan: an open
-  plan for other work, and two issues that match equally well.
+- The hidden eval is written from the feature pages only and is never given to a builder or to the reviewer.
+- It asks the person once. The only earlier stops block the plan: an open plan for other work, and two issues that match.
 
 Fails if:
 - a live acceptance criterion or "Must never" line of a planned feature is covered by no task;
@@ -48,8 +45,8 @@ Fails if:
 - Scenario: S5 — no XL task, no "and" in a title, no task with more than three criteria or covering more than three of different features, and every task has a check
 - Scenario: S6 — riskiest first, a checkpoint after every three tasks, no dependency cycle, and the first task installs what CONSTRAINTS.md lists under To set up
 - Scenario: S7 — tasks/plan.md starts with "Source spec: product/" and "Issue: #n"
-- Scenario: S8 — the hidden eval has one scenario per criterion and Must-never line, or an Untestable line with its reason, uses only step-library sentences, and lives outside tasks/
-- Scenario: S9 — the fresh-eyes reviewer gets product/, design/, tasks/ and the questions, never the eval or the author's reasoning, for one round
+- Scenario: S8 — the hidden eval has one scenario per criterion and Must-never line (for a light feature, per Must-never line), or an Untestable line with its reason, uses only step-library sentences, and lives outside tasks/
+- Scenario: S9 — the fresh-eyes reviewer gets product/, design/, tasks/ and the questions, never the eval or the author's reasoning
 - Scenario: S10 — asks once, at one stop that follows human.shape-work; on yes it commits tasks/ on the branch and marks the issue body with a link to the plan
 - Scenario: S11 — nothing under product/ or design/, and not CONSTRAINTS.md, is changed by the run
 - Scenario: S12 — every run writes its status and one run record under the issue's folder
@@ -58,3 +55,6 @@ Fails if:
 - Scenario: S15 — a task that only tests what earlier tasks built (its files are only tests and every id it covers is covered by an earlier task) is an error: that check belongs to the checkpoint after them
 - Scenario: S16 — when the run cuts or is on the issue's branch and specify-product, design-ux or design-tech left uncommitted changes in product/, design/, CONSTRAINTS.md or docs/adr/, it commits them as one commit "docs: the product model and the design for #n" before its own, so build-work starts from a clean tree; any other uncommitted file stops the run and is named
 - Scenario: S17 — a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing
+- Scenario: S18 — the depth comes from depth.py, never from prose: light skips the fresh-eyes review and gives a feature a hidden scenario for each "Must never" line only, standard reviews once, deep twice, and a risky feature is at least standard
+- Scenario: S19 — a task block is about 110 words, the set-up task left out: the check warns over that and fails over 1.25 times it
+- Scenario: S20 — the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is, with every open question, the assumptions that matter most and links to the full files

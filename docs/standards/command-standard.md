@@ -32,7 +32,7 @@ command does. An agent never calls another agent; only the command composes them
    every time (a check, an index, a count, a git or tracker call) is a script with a test.
 3. **A sub-agent only where something must stay unseen.** The fresh-eyes reviewer never sees
    the author's reasoning, only the work and what it must meet. The test writer never sees the
-   code. The builder never sees the tests. The reviewers never see each other's findings until
+   code. The builder never sees the tests, except for light work, where it writes them (rule 15). The reviewers never see each other's findings until
    the command collects them. Every agent file has a **Never receives** list, and the command
    passes it nothing on that list.
 4. **Context is read through the context tool.** Agents and skills reach Garura's engineering
@@ -47,7 +47,7 @@ command does. An agent never calls another agent; only the command composes them
    user, the need and a measure: then it asks one question at a time, each with a guess.
    An answer like "whatever you think" or "sounds good" is not a yes.
 7. **A person's stop is a setting.** Each stop for a person has a key under `human:` in
-   `.garura/core/config.yaml` (`on` or `off`). With it `off`, the command records that the stop
+   `.garura/core/config.yaml` (`on` or `off`), and one page to approve (rule 14). With it `off`, the command records that the stop
    was skipped and goes on. Merging to `main` is `on` unless the project turns it off.
 8. **Every decision names what it rests on.** A rule cites the line of the source it came from;
    a guess carries an assumption tag; a decision drawn from context cites it through the
@@ -73,6 +73,22 @@ command does. An agent never calls another agent; only the command composes them
     setting, and no agent opened a forbidden path in the session record. Otherwise it closes as
     incomplete and names what is missing. A session record that cannot be read is reported as "not
     checked", never as a pass.
+
+14. **One page at every stop.** The person approves one page, never a set of files: at most 600
+    words, in plain words, with what they approve, what changed since last time, the assumptions that
+    matter most, every open question with its proposed answer and what it rests on, and links to the
+    full files. The shape is in `_shared/asking-a-person.md`. `_shared/stop_page.py` checks the page and
+    keeps it as `<W>/stop.md`, the command shows exactly that page, and the run check accepts an answer
+    only when the page was there, unchanged and shown. What is behind the page is short too: the limits
+    are in `_shared/word_limits.py`, a warning over the limit and an error over 1.25 times it. A refusal
+    has one message, in its row of the Actions table, and every other page names the row.
+15. **The depth is a setting.** `depth:` in `.garura/core/config.yaml` is `light`, `standard` (the
+    default) or `deep`, and `--depth` after a command sets it for one run. `_shared/depth.py` decides it,
+    and a command, a manifest or a script asks that script; no command decides by prose. A part that
+    touches sign-in, permissions, money, personal data, deletion or secrets is never below `standard`.
+    The product model, trace-or-label, the floor guard, the run check and every stop stay on at each
+    level. The run record names the depth and everything that was raised. What each level does is in
+    the [usage guide](../usage/README.md#how-deep-to-work).
 
 ## Practice adapted from Addy Osmani's agent-skills
 

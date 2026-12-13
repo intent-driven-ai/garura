@@ -46,7 +46,9 @@ Fails if:
 - Scenario: S7 — the command asks once, at one stop that follows human.design-tech, every question with a proposed answer, the quality bar at most four questions
 - Scenario: S8 — every thing in DATA.md is mapped to storage, with the rules that protect correctness kept in the data layer
 - Scenario: S9 — every interface says how a retried state change is recognised, or why a repeat is safe or unsafe
-- Scenario: S10 — one fresh-eyes review round checks the design against product/ without the author's reasoning, and every problem it finds is fixed or shown
-- Scenario: S11 — a product owner can review the design in about 20 minutes: DESIGN.md is about 300 lines and never over 350, interfaces are one compact table for each capability, at most four ADRs are written, and every other choice is one line in the Decisions table
+- Scenario: S10 — a fresh-eyes review checks the design against product/ without the author's reasoning, and every problem it finds is fixed or shown
+- Scenario: S11 — a product owner can review the design in about 20 minutes: DESIGN.md is about 300 lines and never over 350, interfaces are one compact table for each capability, at most four ADRs of about 350 words are written, and every other choice is one line in the Decisions table
 - Scenario: S12 — every outside check in CONSTRAINTS.md runs on the change since the base branch, never on the whole repository history; the check flags an Enforced row whose command scans the whole history
 - Scenario: S13 — a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing
+- Scenario: S14 — the depth comes from depth.py, never from prose: light skips the fresh-eyes review, standard reviews once, deep twice, and a risky feature is reviewed whatever the setting
+- Scenario: S15 — the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is, with every open question, the assumptions that matter most and links to the full files

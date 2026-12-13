@@ -4,7 +4,7 @@
 Usage:
     check_ux_design.py snapshot --product product/ --out <hashes.json>
     check_ux_design.py check --product product/ --ux design/ux/ [--hashes <hashes.json>]
-                             [--run-record <run-record.md>]
+                             [--run-record <run-record.md>] [--depth-file <W>/depth.json]
 
 `snapshot` writes the sha256 of every file under product/, before the run designs anything.
 `check` prints one line of JSON and exits 0 when the design passes, 1 when it does not, and 2
@@ -14,20 +14,28 @@ on a usage error:
 What `check` tests:
   - every live feature in product/_index.yaml is named on the Features line of a flow page, and
     no flow names a feature that is unknown or not live (S1);
-  - every quoted message under "When it is refused" on a live feature page appears, word for
-    word, in an Error state of a flow that names the feature (S2);
+  - every refusal of a live feature page is named in an Error or Empty state of a flow that names
+    the feature, by its row of the Actions table, "Book a visit > the time is taken", and the row is
+    there; no flow copies the message, which stays in that one row (S2);
+  - a flow page is at most 400 words, the design-system page 450, an open question 110 and a settled
+    one 40: over the limit is a warning, over 1.25 times it an error (S11);
   - design/ux/NO-SURFACE.md, when present, is the only file under design/ux/ (S3);
   - nothing under product/ changed: against the hash list when given, else against git (S4);
   - every flow page has an Accessibility section that states the keyboard path, the focus
     order, the labels, the contrast and the motion (S5);
   - every question in design/ux/QUESTIONS.md has a proposed answer and what it rests on (S6);
   - every screen of a flow has Empty, Loading, Error and Success states, none of them blank,
-    and each Error state gives a quoted message or says it does not apply (S7);
+    and each Error state names a refusal, gives a message of its own in quotes, says "As the design
+    system" or says it does not apply (S7). "As the design system" holds only when
+    DESIGN-SYSTEM.md has a Shared states section with that state, its message in quotes;
   - the run record, when given, has Read, Did, Decided and Left open, and the stop setting (S8);
+  - with --depth-file, only the features depth.py puts at standard or deep need a flow: at the light
+    depth the screen notes of the others are in their feature pages, which must say what the person
+    sees and enters (S12);
   - DESIGN-SYSTEM.md has Follows, Layout grid, Type scale, Colour roles, Spacing and
     Components used, none of them blank (S9).
 
-Python 3, standard library only (PyYAML is used when it is there).
+Python 3 with PyYAML.
 """
 
 import hashlib
@@ -37,14 +45,20 @@ import re
 import subprocess
 import sys
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import actions as actions_table  # noqa: E402
+import depth as depths  # noqa: E402
+import word_limits  # noqa: E402
+from actions import norm, quoted  # noqa: E402
+
 STATES = ("empty", "loading", "error", "success")
 FLOOR = ("keyboard path", "focus order", "labels", "contrast", "motion")
 SYSTEM_PARTS = ("follows", "layout grid", "type scale", "colour roles", "spacing", "components used")
 RECORD_PARTS = ("read", "did", "decided", "left open")
 NOT_LIVE = ("superseded", "dropped")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
-QUOTED = re.compile(r"\"([^\"\n]+)\"|“([^”\n]+)”")
-REFUSED = re.compile(r"^(\s*)[-*]\s+(?:\*\*)?When it is refused(?:\*\*)?\s*:?(?:\*\*)?\s*(.*)$", re.I)
+AS_SYSTEM = re.compile(r"\bas the design system\b", re.I)
 FEATURES_LINE = re.compile(r"^\s*(?:\*\*)?Features(?:\*\*)?\s*:\s*(?:\*\*)?\s*(.*)$", re.I)
 
 
@@ -53,14 +67,6 @@ FEATURES_LINE = re.compile(r"^\s*(?:\*\*)?Features(?:\*\*)?\s*:\s*(?:\*\*)?\s*(.
 def read(path):
     with open(path, encoding="utf-8", errors="replace") as fh:
         return fh.read()
-
-
-def norm(text):
-    """Lower case, straight quotes, one kind of dash, single spaces, no closing stop."""
-    text = text.replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
-    text = re.sub(r"[–—-]+", "-", text)
-    text = re.sub(r"\s+", " ", text).strip().lower()
-    return text.rstrip(".!")
 
 
 def headings(text):
@@ -176,6 +182,19 @@ def parse_index_fallback(text):
     return features
 
 
+def live_capability_pages(product):
+    """The Actions tables' pages: those the index names live, else every capability.md."""
+    try:
+        import yaml  # noqa: WPS433 (optional)
+        data = yaml.safe_load(read(os.path.join(product, "_index.yaml"))) or {}
+        named = [c.get("page") for c in data.get("capabilities") or []
+                 if isinstance(c, dict) and c.get("page") and c.get("stage") not in NOT_LIVE]
+    except ImportError:
+        named = []
+    return named or [os.path.relpath(os.path.join(r, f), product) for r, _d, fs in os.walk(product)
+                     for f in fs if f == "capability.md"]
+
+
 def load_features(product):
     path = os.path.join(product, "_index.yaml")
     if not os.path.isfile(path):
@@ -189,36 +208,6 @@ def load_features(product):
         return parse_index_fallback(text)
 
 
-# ---------- the feature pages: refusals ----------
-
-def refusals(page_text):
-    """Each item under "When it is refused": (its text, its quoted messages)."""
-    lines = page_text.splitlines()
-    items = []
-    for i, line in enumerate(lines):
-        m = REFUSED.match(line)
-        if not m:
-            continue
-        base = len(m.group(1))
-        inline = m.group(2).strip()
-        nested = []
-        for nxt in lines[i + 1:]:
-            if not nxt.strip():
-                continue
-            if len(nxt) - len(nxt.lstrip()) <= base:
-                break
-            if re.match(r"^\s*[-*]\s", nxt) or not nested:
-                nested.append(nxt.strip().lstrip("-* ").strip())
-            else:
-                nested[-1] += " " + nxt.strip()
-        texts = nested or ([inline] if inline else [])
-        for t in texts:
-            if norm(t) in ("none", "nothing", "nothing is refused", "never refused"):
-                continue
-            items.append((t, [a or b for a, b in QUOTED.findall(t)]))
-    return items
-
-
 # ---------- the flow pages ----------
 
 def flow_features(text):
@@ -229,8 +218,10 @@ def flow_features(text):
     return []
 
 
-def check_flow(rel, text, errors):
-    """Check one flow page's screens, states and floor. Returns its error-state text."""
+def check_flow(rel, text, errors, shared=()):
+    """Check one flow page's screens, states and floor. Returns the text of its Error and Empty
+    states, where a refusal shows. `shared` holds
+    the states that DESIGN-SYSTEM.md writes once for every screen."""
     heads, lines = headings(text)
     error_text = []
     screens = [k for k, (lv, t, _i) in enumerate(heads) if lv == 3 and plain(t).startswith("screen")]
@@ -253,11 +244,18 @@ def check_flow(rel, text, errors):
                 errors.append("%s: screen '%s' has no %s state (S7)" % (rel, name, state.capitalize()))
             elif not seen[state].strip():
                 errors.append("%s: screen '%s' has a blank %s state (S7)" % (rel, name, state.capitalize()))
+        for state, words in seen.items():
+            if AS_SYSTEM.search(words) and state not in shared:
+                errors.append("%s: screen '%s' leaves its %s state to the design system, and DESIGN-SYSTEM.md "
+                              "gives none under Shared states (S7)" % (rel, name, state.capitalize()))
+        error_text.append(seen.get("empty", ""))
         err = seen.get("error", "")
         if err.strip():
             error_text.append(err)
-            if not QUOTED.search(err) and "does not apply" not in err.lower():
-                errors.append("%s: screen '%s' has an Error state with no quoted message (S7)" % (rel, name))
+            if not quoted(err) and "does not apply" not in err.lower() and not AS_SYSTEM.search(err) and \
+                    not any(actions_table.REFERENCE.match(line) for line in err.splitlines()):
+                errors.append("%s: screen '%s' has an Error state with no refusal of an Actions row and no quoted "
+                              "message (S7)" % (rel, name))
     access = [k for k, (lv, t, _i) in enumerate(heads) if lv == 2 and plain(t).startswith("accessibility")]
     if not access:
         errors.append("%s: no '## Accessibility' section (S5)" % rel)
@@ -284,10 +282,33 @@ def check_parts(rel, text, parts, what, scenario, errors):
             errors.append("%s: the '%s' section is blank (%s)" % (rel, part.capitalize(), scenario))
 
 
-def check_questions(rel, text, errors):
+def shared_states(text):
+    """The states DESIGN-SYSTEM.md writes once, under "## Shared states": {"error", "loading"}. An
+    Error state counts only with its message in quotes."""
     heads, lines = headings(text)
+    out = set()
+    for k, (lv, t, _i) in enumerate(heads):
+        if lv == 2 and plain(t).startswith("shared states"):
+            body = section_body(heads, lines, k)
+            for state in STATES:
+                m = re.search(r"^\s*(?:#{3,4}\s+|[-*]\s+(?:\*\*)?)%s\b(.*)" % state, body, re.I | re.M)
+                if m and (state != "error" or quoted(body[m.start():])):
+                    out.add(state)
+    return out
+
+
+def check_questions(rel, text, errors, warnings):
+    heads, lines = headings(text)
+    for line in lines:
+        m = re.match(r"^\s*[-*]\s+\**(Q\d+)\b", line)
+        if m:
+            word_limits.judge("settled question", "%s: %s" % (rel, m.group(1)), line, errors, warnings)
     for k, (lv, t, _i) in enumerate(heads):
         if lv == 2 and re.match(r"^q\d+", plain(t)):
+            whole = t + "\n" + section_body(heads, lines, k)
+            settled = re.search(r"^\s*[-*]\s+\**(?:Decided|Answer \((?!proposed))", whole, re.I | re.M)
+            word_limits.judge("settled question" if settled else "open question", "%s: question '%s'" % (rel, t),
+                              whole, errors, warnings)
             body = section_body(heads, lines, k).lower()
             if not re.search(r"proposed answer\W*:", body):
                 errors.append("%s: question '%s' has no proposed answer (S6)" % (rel, t))
@@ -349,15 +370,61 @@ def check_unchanged(product, hash_file, errors, warnings):
 
 # ---------- the whole check ----------
 
-def check(product, ux, hash_file=None, run_record=None):
+def check_refusals(product, live, errors_by_feature, flow_texts, errors, warnings):
+    """Every refusal of a live feature is named by its Actions row in a flow's Error state, every row a
+    flow names is there, and no flow copies a message (S2)."""
+    table = actions_table.Refusals(actions_table.capability_pages(product, live_capability_pages(product)))
+    for rel, (text, err_text) in sorted(flow_texts.items()):
+        for line in err_text.splitlines():
+            if table.find(line) is False and not AS_SYSTEM.search(line):
+                errors.append("%s: \"%s\" names no refusal of an Actions table (S2)" % (rel, line.strip(" -*")[:120]))
+        said = {norm(m) for m in quoted(text)}
+        for entry in table.cases.values():
+            if entry["message"] and not entry["as_in"] and norm(entry["message"]) in said:
+                errors.append("%s: copies the message of a refusal; write \"%s > %s\" and leave the words in the "
+                              "Actions table (S2)" % (rel, entry["action"], entry["case"]))
+    for fid, f in sorted(live.items()):
+        page = os.path.join(product, f.get("page") or "")
+        if not f.get("page") or not os.path.isfile(page):
+            warnings.append("feature %s: page %r not found, its refusals were not checked (S2)" % (fid, f.get("page")))
+            continue
+        shown = errors_by_feature.get(fid, "")
+        named = {table.first(k) for k in (table.find(line) for line in shown.splitlines()) if k}
+        for item in actions_table.refusal_items(read(page)):
+            key, messages = table.find(item), quoted(item)
+            if not key and messages:
+                key = table.by_message(messages[0])
+            if key:
+                if table.first(key) not in named and not table.cases[key]["silent"]:
+                    entry = table.cases[key]
+                    errors.append("feature %s: the refusal \"%s > %s\" is in no Error or Empty state of a "
+                                  "flow that names the feature (S2)" % (fid, entry["action"], entry["case"]))
+            elif not messages:
+                warnings.append("feature %s: the refusal '%s' names no Actions row and gives no message; ask for it "
+                                "in QUESTIONS.md (S2)" % (fid, item))
+            else:  # a model written before the messages moved to the Actions table
+                for msg in messages:
+                    if norm(msg) not in norm(shown):
+                        errors.append("feature %s: the refusal message \"%s\" is in no Actions table and in no Error "
+                                      "state of a flow that names the feature (S2)" % (fid, msg))
+
+
+def check_screen_notes(product, light, errors):
+    """A feature at the light depth has no flow, so its own page says what the person sees (S12)."""
+    for fid, f in sorted(light.items()):
+        page = os.path.join(product, f.get("page") or "")
+        notes = depths.bullet(read(page), "what the person sees and enters") if os.path.isfile(page) else ""
+        if not re.sub(r"(?i)^what the person sees and enters\W*", "", notes).strip():
+            errors.append("feature %s: the depth is light, and its page does not say what the person sees and "
+                          "enters (S12)" % fid)
+
+
+def check(product, ux, hash_file=None, run_record=None, decided=None):
     errors, warnings = [], []
     check_unchanged(product, hash_file, errors, warnings)
     if run_record:
         check_record(run_record, errors)
     result = {"errors": errors, "warnings": warnings, "flows": 0, "live_features": 0}
-    if not os.path.isdir(ux):
-        errors.append("%s does not exist" % ux)
-        return finish(result)
     no_surface = os.path.join(ux, "NO-SURFACE.md")
     if os.path.isfile(no_surface):
         others = [os.path.relpath(os.path.join(r, f), ux) for r, _d, fs in os.walk(ux) for f in fs
@@ -374,20 +441,32 @@ def check(product, ux, hash_file=None, run_record=None):
         errors.append("%s has no _index.yaml" % product)
         return finish(result)
     live = {f.get("id"): f for f in features if f.get("id") and f.get("stage") not in NOT_LIVE}
+    need = {i: f for i, f in live.items() if depths.of(decided, i) != "light"}
+    check_screen_notes(product, {i: f for i, f in live.items() if i not in need}, errors)
+    if live and not need:  # the light depth: no UX folder is written, and one that is there stays as it was
+        result.update(light=True, live_features=len(live))
+        return finish(result)
+    if not os.path.isdir(ux):
+        errors.append("%s does not exist" % ux)
+        return finish(result)
     known = {f.get("id") for f in features if f.get("id")}
     result["live_features"] = len(live)
 
+    system = os.path.join(ux, "DESIGN-SYSTEM.md")
+    shared = shared_states(read(system)) if os.path.isfile(system) else set()
     flows_dir = os.path.join(ux, "flows")
     flow_files = sorted(f for f in os.listdir(flows_dir) if f.endswith(".md")) if os.path.isdir(flows_dir) else []
     result["flows"] = len(flow_files)
-    named, errors_by_feature = set(), {}
+    named, errors_by_feature, flow_texts = set(), {}, {}
     for name in flow_files:
         rel = "flows/" + name
         text = read(os.path.join(flows_dir, name))
         ids = flow_features(text)
         if not ids:
             errors.append("%s: no 'Features:' line naming the features it covers (S1)" % rel)
-        err_text = check_flow(rel, text, errors)
+        word_limits.judge("flow page", rel, text, errors, warnings)
+        err_text = check_flow(rel, text, errors, shared)
+        flow_texts[rel] = (text, err_text)
         for fid in ids:
             if fid not in known:
                 errors.append("%s: names %s, which is not in product/_index.yaml (S1)" % (rel, fid))
@@ -395,33 +474,20 @@ def check(product, ux, hash_file=None, run_record=None):
                 errors.append("%s: names %s, which is superseded or dropped (S1)" % (rel, fid))
             else:
                 named.add(fid)
-                errors_by_feature.setdefault(fid, []).append(err_text)
-    for fid in sorted(set(live) - named):
+                errors_by_feature[fid] = errors_by_feature.get(fid, "") + "\n" + err_text
+    for fid in sorted(set(need) - named):
         errors.append("live feature %s has no flow page that names it (S1)" % fid)
 
-    for fid, f in sorted(live.items()):
-        page = os.path.join(product, f.get("page") or "")
-        if not f.get("page") or not os.path.isfile(page):
-            warnings.append("feature %s: page %r not found, its refusals were not checked (S2)" % (fid, f.get("page")))
-            continue
-        flow_errors = norm("\n".join(errors_by_feature.get(fid, [])))
-        for item, messages in refusals(read(page)):
-            if not messages:
-                warnings.append("feature %s: the refusal '%s' gives no quoted message; ask for it in QUESTIONS.md (S2)"
-                                % (fid, item))
-            for msg in messages:
-                if norm(msg) not in flow_errors:
-                    errors.append("feature %s: the refusal message \"%s\" is in no Error state of a flow "
-                                  "that names the feature (S2)" % (fid, msg))
+    check_refusals(product, need, errors_by_feature, flow_texts, errors, warnings)
 
-    system = os.path.join(ux, "DESIGN-SYSTEM.md")
     if os.path.isfile(system):
+        word_limits.judge("design-system page", "DESIGN-SYSTEM.md", read(system), errors, warnings)
         check_parts("DESIGN-SYSTEM.md", read(system), SYSTEM_PARTS, "the design system", "S9", errors)
     else:
         errors.append("design/ux/DESIGN-SYSTEM.md does not exist (S9)")
     questions = os.path.join(ux, "QUESTIONS.md")
     if os.path.isfile(questions):
-        check_questions("QUESTIONS.md", read(questions), errors)
+        check_questions("QUESTIONS.md", read(questions), errors, warnings)
     return finish(result)
 
 
@@ -461,7 +527,12 @@ def main(argv):
     if not ux:
         sys.stderr.write("check needs --ux <folder>\n")
         return 2
-    result = check(product, ux, arg(argv, "--hashes"), arg(argv, "--run-record"))
+    try:
+        decided = depths.load(arg(argv, "--depth-file"))
+    except depths.BadDepth as exc:
+        sys.stderr.write("%s\n" % exc)
+        return 2
+    result = check(product, ux, arg(argv, "--hashes"), arg(argv, "--run-record"), decided)
     print(json.dumps(result))
     return 0 if result["ok"] else 1
 

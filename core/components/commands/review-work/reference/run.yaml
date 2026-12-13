@@ -19,9 +19,22 @@ steps:
     after: inputs
     outputs: ["<W>/floor.json", "<W>/scan/findings.json"]
   - id: review
-    says: three reviewers read the change, each on its own
-    agent: [code-reviewer, security-auditor, coverage-reviewer]
-    outputs: ["<W>/code.json", "<W>/security.json", "<W>/coverage.json"]
+    says: the code reviewer reads the change
+    agent: code-reviewer
+    outputs: ["<W>/code.json"]
+  - id: more-reviewers
+    says: the security auditor and the coverage reviewer read the change, each on its own
+    when: {depth: [standard, deep]}
+    after: scripts
+    agent: [security-auditor, coverage-reviewer]
+    outputs: ["<W>/security.json", "<W>/coverage.json"]
+  - id: second-reviewer
+    says: at the deep level a second code reviewer, on another model, reads the change
+    when: {depth: deep}
+    after: scripts
+    agent: code-reviewer
+    briefs: 2
+    outputs: ["<W>/second.json"]
   - id: verdict
     says: the findings are merged and the verdict is decided by rule
     outputs: ["<W>/review.json", "<W>/comment.md"]
@@ -29,6 +42,7 @@ steps:
     says: the person sees the verdict before it is posted
     stop: human.review-work
     default: "off"
+    page: "<W>/stop.md"
   - id: post
     says: the verdict is posted once
     outputs: [{status: posted}]

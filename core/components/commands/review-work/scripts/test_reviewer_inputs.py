@@ -32,6 +32,7 @@ class ReviewerInputs(unittest.TestCase):
         sh(self.repo, "config", "user.name", "Dev")
         self.write("product/_index.yaml", INDEX)
         self.write("product/booking/fn-book-visit.md", "# Feature: Book a visit\n")
+        self.write("product/booking/capability.md", "# Capability: Booking\n")
         self.write("design/DESIGN.md", "Test command: pytest\n")
         self.write("CONSTRAINTS.md", "# Constraints\n")
         self.write("src/old.py", "x = 1\n")
@@ -69,6 +70,7 @@ class ReviewerInputs(unittest.TestCase):
             inputs = json.load(fh)
         self.assertEqual(inputs["touched"], ["src/book.py", "tests/test_book.py"])
         self.assertEqual(inputs["feature_pages"], ["product/booking/fn-book-visit.md"])
+        self.assertEqual(inputs["actions_tables"], ["product/booking/capability.md"])
         self.assertEqual(inputs["contract"], ["design/DESIGN.md", "CONSTRAINTS.md"])
         self.assertEqual(inputs["criteria"], ["fn-book-visit/criterion-1", "fn-book-visit/never-1"])
 

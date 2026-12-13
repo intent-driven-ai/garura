@@ -15,6 +15,7 @@ ap.add_argument("out")
 ap.add_argument("--repo", default="")
 ap.add_argument("--answer-file", required=True)
 ap.add_argument("--max-answers", type=int, default=6)
+ap.add_argument("--depth", choices=["light", "standard", "deep"], help="set depth in the project config first")
 args = ap.parse_args()
 
 GH = (f" You have my yes, in this turn, for every GitHub write this command makes in the throwaway "
@@ -22,6 +23,10 @@ GH = (f" You have my yes, in this turn, for every GitHub write this command make
 ANSWER = "approved." + GH + " " + open(args.answer_file).read()
 WAITING = re.compile(r"\b(reply|answer|confirm|approve|approved|yes|go ahead|proceed)\b|\?\s*$", re.I)
 steps = []
+if args.depth:
+    cfg = args.project + "/.garura/core/config.yaml"
+    t = open(cfg).read()
+    open(cfg, "w").write(re.sub(r"(?m)^depth:.*$", "depth: " + args.depth, t))
 
 
 def run(label, prompt, resume=None):

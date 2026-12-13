@@ -31,6 +31,7 @@ steps:
   - id: stop
     says: the person agrees
     stop: human.demo
+    page: "<W>/stop.md"
   - id: record
     says: the record is written
     outputs: ["<I>/runs/demo-*.md"]
@@ -153,6 +154,7 @@ class Runs(unittest.TestCase):
         path, at = self.until_agent()
         self.p.agent("code-builder", "Read %s and do what it says." % path, (), at)
         self.rest(answer=None)
+        self.p.page()
         run_check.record_stop(self.p.run, "yes, approved by them")
         code, out = self.p.check()
         self.assertEqual(code, 1)
@@ -170,6 +172,74 @@ class Runs(unittest.TestCase):
             self.assertFalse(run_check.record_stop(self.p.run, words)["ok"], words)
         off = self.project(setting="off")
         self.assertTrue(run_check.record_stop(off.run, skipped=True)["ok"])
+
+    # the page of a stop
+
+    def test_an_answer_without_its_page_is_refused(self):
+        out = run_check.record_stop(self.p.run, "yes, build it")
+        self.assertFalse(out["ok"])
+        self.assertIn("not written by stop_page.py", out["plain"])
+
+    def test_a_page_the_person_was_not_shown_is_found(self):
+        path, at = self.until_agent()
+        self.p.agent("code-builder", "Read %s and do what it says." % path, (), at)
+        self.rest(answer=None)
+        self.p.page(show=False)
+        self.p.answer("yes, build it", page=False)
+        code, out = self.p.check()
+        self.assertEqual(code, 1)
+        self.assertIn("not shown the page", out["stops"][0]["why"])
+
+    def test_a_page_changed_after_the_answer_is_found(self):
+        self.whole()
+        with open(self.p.work + "/stop.md", "a", encoding="utf-8") as fh:
+            fh.write("One more thing.\n")
+        _, out = self.p.check()
+        self.assertIn("changed after", out["stops"][0]["why"])
+
+    def test_a_page_of_an_earlier_run_is_not_the_page_of_this_one(self):
+        self.p.page()
+        run_check.start(self.p.run, self.p.projects, new=True)
+        self.assertFalse(run_check.record_stop(self.p.run, "yes, build it")["ok"])
+
+    def test_a_stop_whose_setting_is_off_needs_no_page(self):
+        off = self.project(setting="off")
+        self.assertTrue(run_check.record_stop(off.run, skipped=True)["ok"])
+
+    def test_a_stop_with_no_page_in_the_manifest_is_a_wrong_manifest(self):
+        write("run.yaml", MANIFEST.replace('    page: "<W>/stop.md"\n', ""))
+        self.assertEqual(self.p.check()[0], 2)
+
+    # the depth
+
+    def test_the_run_record_names_the_depth_and_what_was_raised(self):
+        self.whole()
+        record = self.p.issue + "/runs/demo-1.md"
+        self.p.check("--record", record)
+        with open(record, encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertEqual(text.count("## Depth"), 1)
+        self.assertIn("Depth: standard, from the default.", text)
+
+    def test_a_level_nobody_typed_is_found_and_one_they_typed_is_not(self):
+        self.p.run.data["depth"] = "deep"
+        self.p.run.save()
+        run_check.depths.write("demo", self.p.issue)
+        _, out = self.whole()
+        self.assertIn("typed no such level", out["missing"][-1]["what"])
+        self.p = self.project()
+        self.p.say("/demo --depth deep", at=self.p.began - 30)
+        self.p.run.data["depth"] = "deep"
+        self.p.run.save()
+        run_check.depths.write("demo", self.p.issue)
+        code, out = self.whole()
+        self.assertEqual(code, 0, out)
+        self.assertIn("Depth: deep, from what the person typed.", out["depth"])
+
+    def test_a_depth_file_written_by_hand_is_found(self):
+        write(self.p.work + "/depth.json", {"depth": "light", "parts": {}})
+        _, out = self.whole()
+        self.assertIn("does not say what depth.py says now", out["missing"][0]["what"])
 
     # leaks
 

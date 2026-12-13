@@ -38,6 +38,7 @@ steps:
     says: the person sees the verdict before it is posted
     stop: human.validate-work
     default: "off"
+    page: "<W>/stop.md"
   - id: post
     says: the verdict is posted, or the reason it was not is kept
     outputs: ["<W>/posted.json"]

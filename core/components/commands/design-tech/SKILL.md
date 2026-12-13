@@ -3,15 +3,14 @@ name: design-tech
 description: Turn the product model that specify-product wrote into the technical design a builder starts from without asking - the stack with versions and a source for each choice, the structure, how every kept thing is stored, the interfaces as one compact table for each capability with one error format and a code per refusal, the test approach and the risks, in a design a product owner reads in about 20 minutes - plus the project's quality bar (CONSTRAINTS.md) and an ADR for each of at most four choices that are truly hard to undo. Step 3 of doneness. Never changes product/ and writes no task list. Use when someone types /design-tech, says "design the tech" or "set the quality bar", or the product model is ready and building comes next.
 user-invocable: true
 model: opus
-argument-hint: "[issue number]"
+argument-hint: "[--depth light|standard|deep] [issue number]"
 ---
 
 # /design-tech
 
-The product model under `product/` says what the product must do. This command decides how it
-will be built, so a coding agent can start without asking. It never changes `product/`: when the
-model is wrong or silent, that becomes a question, not an edit. It writes no application code
-and no task list; `/shape-work` cuts the tasks next.
+The product model under `product/` says what the product must do. This command decides how it will be built, so a coding
+agent can start without asking. It never changes `product/`: when the model is wrong or silent, that becomes a question,
+not an edit. It writes no application code and no task list; `/shape-work` cuts the tasks next.
 
 What it writes:
 
@@ -21,9 +20,9 @@ CONSTRAINTS.md        the quality bar, at the repo root, where every later comma
 docs/adr/NNN-*.md     one proposed ADR per truly hard-to-undo choice, at most four (the project's ADR folder)
 ```
 
-Size budget (S11): `design/DESIGN.md` is about 300 lines and never over 350 lines, so a product
-owner can review it in about 20 minutes while a builder can still start. Every other choice is one
-line in the Decisions table, not an ADR.
+Size budget (S11): `design/DESIGN.md` is about 300 lines and never over 350 lines, so a product owner can review it in
+about 20 minutes while a builder can still start; an ADR is about 350 words. Every other choice is one line in the
+Decisions table, not an ADR.
 
 `<C>` below is this command's folder (`.claude/skills/design-tech/`), `<S>` is
 `.claude/skills/_shared/`, `<I>` the issue's folder, `.garura/project/issues/<issue>/`, and `<W>` its
@@ -35,7 +34,8 @@ working folder, `<I>/context/design-tech/`.
    (`feature/<n>-...`), else the folder `_unfiled` until `/shape-work` files the issue.
 2. Write `<I>/status/design-tech.json` with `{"step": 1, "started": <time>}`. If it already says a
    later step, resume there and say so. Update it at the end of each step. Then run
-   `python3 <S>/run_check.py start --command design-tech --issue-dir <I>` (S13).
+   `python3 <S>/run_check.py start --command design-tech --issue-dir <I> [--depth <the level typed>]` (S13). Its `depth`
+   line says how deep this run works; `depth.py` decides that, never you (S14).
 3. Stop if `product/` does not exist: say plainly that `/specify-product` comes first.
 4. Fingerprint the product model, so the run can prove it changed nothing (S6):
    `python3 <C>/scripts/check_tech_design.py snapshot --product product --out <I>/status/design-tech-product.json`
@@ -52,14 +52,12 @@ made. When `product/` holds UX pages from `/design-ux`, read them too.
 
 ## Step 3: Write the design
 
-Use the `author-tech-design` skill. Hand it the issue number, the paths of `product/` and the
-repository, and the `detect` answer. It writes `design/DESIGN.md` within the size budget and returns the
-truly hard-to-undo choices (at most four) and its open questions. It looks each stack choice up
-once, in one official page, and does not look it up again. It follows the stack the repository and the person already
-chose (S3), cites a source or says UNVERIFIED for every choice (S2), maps every DATA.md thing to
-storage with its protecting rules in the data layer (S8), and gives every Actions row its
-interface, every refusal one code from one error list (S1), and every interface its Retry line
-(S9).
+Use the `author-tech-design` skill. Hand it the issue number, the paths of `product/` and the repository, and the
+`detect` answer. It writes `design/DESIGN.md` within the size budget and returns the truly hard-to-undo choices (at most
+four) and its open questions. It looks each stack choice up once, in one official page. It follows the stack the
+repository and the person already chose (S3), cites a source or says UNVERIFIED for every choice (S2), maps every DATA.md
+thing to storage with its protecting rules in the data layer (S8), and gives every Actions row its interface, every
+refusal one code from one error list (S1), and every interface its Retry line (S9).
 
 ## Step 4: Write the quality bar
 
@@ -87,32 +85,30 @@ a question for the person, and the design does not rely on it. Save the list of 
 1. Run the check and fix every error it names, until it passes (S1, S2, S4, S5, S6, S8, S9, S11, S12):
    `python3 <C>/scripts/check_tech_design.py check --product product --design design --constraints CONSTRAINTS.md --snapshot <I>/status/design-tech-product.json --repo . > <W>/check.json`
    Each S3 warning is either named in the design or explained under Risks.
-2. Write the brief of the `fresh-eyes-reviewer` agent: the work (`design/`, `CONSTRAINTS.md` and the
-   new ADRs), the contract (`product/`, sources included) and the questions, word for word (S10):
+2. `does.rounds` in `<W>/depth.json` is 0 at the light depth (go to step 7), 1 at standard or when a feature was raised,
+   2 at deep (S14). Write the brief of the `fresh-eyes-reviewer` agent: the work (`design/`, `CONSTRAINTS.md` and the new
+   ADRs), the contract (`product/`, sources included) and the questions, word for word (S10), with `--say "<does.say>"`
+   when it is not empty:
    `python3 <S>/agent_brief.py --agent fresh-eyes-reviewer --run <W> --input "the work"=design --input "the quality bar"=CONSTRAINTS.md [--input "an ADR"=<file> ...] --input "the contract"=product --text <C>/reference/review-questions.md`
-   Start the agent with the `prompt` line it prints and no other word. Never pass it the skills'
-   answers, this run's notes, the open questions or any claim that the design is done. Save its
-   answer to `<W>/review.md`.
-3. Fix each problem it lists, through the skill that wrote that part. One round: run the check
-   once more, and carry anything left over into step 7 as an open point.
+   Start the agent with the `prompt` line it prints and no other word. Never pass it the skills' answers, this run's
+   notes, the open questions or any claim that the design is done. Save its answer to `<W>/review.md`.
+3. Fix each problem it lists, through the skill that wrote that part, and run the check once more. The second round of
+   the deep depth is a new brief, and its answer goes to `<W>/review-2.md`. Carry anything left into step 7.
 
-## Step 7: Ask once
+## Step 7: One page, then ask once (S7, S15)
 
-Gather every open question from steps 3 to 6 into one list: the design's questions, the quality
-bar's questions (at most four, each with its default), any ADR folder conflict, and anything the
-review left. Drop every question the product, the repository or the context already answers.
-Write each one to `<I>/context/grounding-questions.md` before showing it (user-questions rule).
+Gather every open question from steps 3 to 6 into one list: the design's questions, the quality bar's questions (at
+most four, each with its default), any ADR folder conflict, and anything the review left. Drop every question the
+product, the repository or the context already answers. Write each one to `<I>/context/grounding-questions.md` before
+showing it (user-questions rule). Then read `human.design-tech` in `.garura/core/config.yaml`.
 
-Read `human.design-tech` in `.garura/core/config.yaml`.
-
-- **`on`:** show the person, following `_shared/asking-a-person.md`: an opening of two or three
-  sentences on what they decide; then the stack, the main data decisions, the error format, the
-  quality bar and each proposed ADR in one line; then every question at once, each with its
-  proposed answer and what it rests on (S7). Wait for their reply. "Whatever you think" or
-  "sounds good" is not a yes: ask again as the shared rule says. Fold each answer in, rerun the
-  check, and show what changed.
-- **`off`:** the stop is skipped: apply the defaults the questions carry, and leave every ADR
-  `Proposed`.
+- **`on`:** write the page by `_shared/asking-a-person.md` ("The page at a stop") to `<W>/stop-draft.md`: what the
+  product is built with and why, where its data lives, what the quality bar holds and each proposed ADR in one line,
+  then every question at once, each with its proposed answer and what it rests on (S7). Run
+  `python3 <S>/stop_page.py --command design-tech --issue-dir <I> --draft <W>/stop-draft.md`, show `<W>/stop.md` exactly
+  as it is, and wait for their reply (S15). "Whatever you think" or "sounds good" is not a yes: ask again as the shared
+  rule says. Fold each answer in, rerun the check, and show a new page with what changed.
+- **`off`:** the stop is skipped, with no page: apply the defaults the questions carry, and leave every ADR `Proposed`.
 
 Record it: `python3 <S>/run_check.py stop --command design-tech --issue-dir <I> --answer "<their words, as typed>"`,
 or `--skipped` with the setting off.
@@ -131,13 +127,13 @@ On an explicit yes:
 
 ## Step 8: Record the run
 
-Write `<I>/runs/design-tech-<time>.md`: what it read (product pages, repository files, context
-lines cited), what it wrote, each decision with what it rests on, the review's findings and what
-was done with each, the questions and their answers, and what is left open. Then close the run:
+Write `<I>/runs/design-tech-<time>.md`: what it read (product pages, repository files, context lines cited), what it
+wrote, each decision with what it rests on, the review's findings and what was done with each, the questions and their
+answers, and what is left open. Then close the run, which adds the depth to the record:
 `python3 <S>/run_check.py check --command design-tech --issue-dir <I> --record <that file>` (S13).
-It sets the status to `done` only when every step left its output, in order, and the reviewer opened
-nothing it may not see. Not `ok`: do the step it names and run it again; what cannot be put right
-leaves the run **incomplete**, and the reply says what is missing. Never write `done` by hand.
+It sets the status to `done` only when every step left its output, in order, and the reviewer opened nothing it may not
+see. Not `ok`: do the step it names and run it again; what cannot be put right leaves the run **incomplete**, and the
+reply says what is missing. Never write `done` by hand.
 
 Reply to the person in plain words: what the product will be built with and why, what the
 quality bar holds, which decisions wait for their yes, and that `/shape-work` comes next. File

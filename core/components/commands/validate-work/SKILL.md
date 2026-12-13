@@ -2,7 +2,7 @@
 name: validate-work
 description: QA the built work of an issue, on its branch or after it merged, through lenses - functional (the hidden eval that shape-work wrote, run by a script with no agent and no score; it passes only when every scenario passes, a step outside the step library fails, an untestable scenario is listed and never counted as a pass), performance (web pages, API responses, start-up and setup, batch jobs, each measured with the tools CONSTRAINTS.md names against its numbers), accessibility (WCAG 2.2 AA, skipped when the product has no screen) and security. --lens picks lenses; by default it runs functional plus every lens CONSTRAINTS.md enforces. A lens with no number or no tool is skipped with its reason, never invented. The auditors work at once in fresh contexts and never see each other's findings or the eval. Gives one verdict per lens and overall, posts it as one comment on the pull request or the issue, and points each failure to /fix-work. Step 9 of doneness, QA tested. Changes no code. Use when someone types /validate-work, asks to "QA this", "test the build" or "check performance, accessibility or security".
 user-invocable: true
-argument-hint: "[#issue] [--lens functional,performance,accessibility,security] [--address <running address>]"
+argument-hint: "[--depth light|standard|deep] [#issue] [--lens functional,performance,accessibility,security] [--address <running address>]"
 ---
 Adapted from addyosmani/agent-skills@57d90c8 .claude/commands/test.md, .claude/commands/webperf.md, .claude/commands/a11y.md, skills/security-and-hardening/SKILL.md (MIT)
 
@@ -21,7 +21,8 @@ command must do and never do is in `reference/ice.md`. `<C>` is this command's f
    they did not.
 2. **Status.** Read `<I>/status/validate-work.json`; when it names a step not done, say where the
    last run stopped and start there. Rewrite it after each step: `{"step", "lenses", "updated"}`. Then
-   `python3 <S>/run_check.py start --command validate-work --issue-dir <I>` (S14).
+   `python3 <S>/run_check.py start --command validate-work --issue-dir <I> [--depth <the level typed>]` (S14).
+   It writes `<W>/depth.json`, which step 3 works by.
 3. **Settings** from `.garura/core/config.yaml`: `human.validate-work` (`off` when absent) and
    `models.reviewer` (the auditors' model).
 4. **Nothing changes (S13).** Record `git rev-parse HEAD` and
@@ -54,7 +55,8 @@ Only this lens reads the eval. No agent runs it and nothing in it is scored.
    points; a setup name (`[x] is set up`) to the shell command that sets it up. A name the sources
    do not settle stays out, and its steps fail (S2). Never pick a value so a step passes.
 3. **Run.**
-   `python3 <C>/scripts/run_eval.py run --eval <I>/eval --steps <each library> --project . --names <W>/names.yaml --out <W>/eval-result.json`
+   `python3 <C>/scripts/run_eval.py run --eval <I>/eval --steps <each library> --project . --names <W>/names.yaml --depth-file <W>/depth.json --out <W>/eval-result.json`
+   A feature at the light depth runs its "Must never" scenarios only, and the verdict says so (S16).
    Each scenario runs on a fresh copy of the project (S13). A step outside the library fails its
    scenario and is never done another way (S2). `@untestable` scenarios and Untestable lines are
    listed with their reasons and never counted as a pass (S3). The lens passes only when every
@@ -96,10 +98,11 @@ the script wrote.
 
 ## Step 6: Stop for the person, then post (S10, S9)
 
-- **`human.validate-work: on`:** show the person, by `_shared/asking-a-person.md`, an opening of
-  two or three sentences (what was checked and what the verdict means for the work), the verdict
-  of each lens, the comment as it will be posted, and what is left open. Wait for their reply.
-  Post only on a plain yes: "sounds good" or "whatever you think" is not one (S10).
+- **`human.validate-work: on`:** write the page by `_shared/asking-a-person.md` ("The page at a stop")
+  to `<W>/stop-draft.md`: what was checked and what the verdict means for the work, the verdict of
+  each lens, what is left open, and a link to the comment. Run `python3 <S>/stop_page.py --command
+  validate-work --issue-dir <I> --draft <W>/stop-draft.md`, show `<W>/stop.md` exactly as it is and
+  wait (S15). Post only on a plain yes: "sounds good" or "whatever you think" is not one (S10).
   `python3 <C>/scripts/verdict.py post --comment <W>/comment.md --issue <n> --branch "$(git branch --show-current)" --stop on --reply "<their words>" > <W>/posted.json`
 - **`off`:** run the same line with `--stop off` and no reply (S10).
 

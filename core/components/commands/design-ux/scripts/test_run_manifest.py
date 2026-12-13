@@ -15,6 +15,8 @@ from test_manifest_support import ManifestCase  # noqa: E402
 
 class DesignUxRun(ManifestCase, unittest.TestCase):
     command = "design-ux"
+    page_scenario = "S13"
+    depth_scenario = "S12"
     not_here = ("no-surface",)
 
 

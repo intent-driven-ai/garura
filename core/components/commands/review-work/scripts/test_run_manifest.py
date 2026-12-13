@@ -15,6 +15,8 @@ from test_manifest_support import ManifestCase  # noqa: E402
 
 class ReviewWorkRun(ManifestCase, unittest.TestCase):
     command = "review-work"
+    page_scenario = "S13"
+    depth_scenario = "S12"
 
 
 if __name__ == "__main__":

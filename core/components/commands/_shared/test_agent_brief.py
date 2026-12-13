@@ -62,6 +62,22 @@ class Briefs(unittest.TestCase):
             self.assertIn("test files", self.refused("code-builder", path))
         self.assertEqual(self.brief("code-builder", "--input", "the design=design/DESIGN.md")[0], 0)
 
+    def test_light_work_lets_the_builder_see_the_tests_and_nothing_else_does(self):
+        def decide(level):
+            write(self.w + "/depth.json", {"command": "build-work", "depth": "light", "highest": level, "parts": {"2": level}})
+        decide("light")
+        code, out = self.brief("code-builder", "--task", "2", "--input", "the tests=tests")
+        self.assertEqual(code, 0, out)
+        brief = agent_brief.read_brief(out["brief"])
+        self.assertTrue(brief["light"])
+        self.assertEqual(brief["problems"], [])
+        self.assertIn("tests/test_book.py", brief["text"])  # the task keeps its test paths
+        self.assertIsNone(brief["limits"].why(self.w + "/task-2/red.json"))
+        write(self.i + "/eval/fn-book.feature", "x\n")
+        self.assertIn("hidden eval", self.brief("code-builder", "--task", "2", "--input", "x=" + self.i + "/eval")[1]["refused"][0]["why"])
+        decide("standard")
+        self.assertIn("test files", self.brief("code-builder", "--task", "2", "--input", "x=tests")[1]["refused"][0]["why"])
+
     def test_the_test_writer_gets_neither_the_analysis_nor_the_fix(self):
         fix = self.i + "/context/fix-work/"
         for name in ("analysis.json", "parts/builder.md", "parts/tests.md"):

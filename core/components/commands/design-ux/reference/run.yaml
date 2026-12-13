@@ -13,19 +13,32 @@ steps:
   - id: design
     says: the flows and the design-system page are written
     unless: {file: design/ux/NO-SURFACE.md}
+    when: {depth: [standard, deep]}
     outputs: ["design/ux/flows/*.md", {path: design/ux/DESIGN-SYSTEM.md, predates: true}]
     order: free
   - id: review
     says: fresh eyes compare the design with the product model
     unless: {file: design/ux/NO-SURFACE.md}
+    when: {depth: [standard, deep]}
     agent: fresh-eyes-reviewer
     text: reference/review-questions.md
     outputs: ["<W>/review.md"]
+  - id: second-review
+    says: at the deep level, new fresh eyes read the work again after the fixes
+    unless: {file: design/ux/NO-SURFACE.md}
+    when: {depth: deep}
+    after: review
+    agent: fresh-eyes-reviewer
+    briefs: 2
+    text: reference/review-questions.md
+    outputs: ["<W>/review-2.md"]
   - id: stop
     says: the person approves the design
     unless: {file: design/ux/NO-SURFACE.md}
+    when: {depth: [standard, deep]}
     stop: human.design-ux
     default: "on"
+    page: "<W>/stop.md"
   - id: record
     says: the run record is written
     outputs: ["<I>/runs/design-ux-*.md"]

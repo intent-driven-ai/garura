@@ -25,6 +25,7 @@ The command hands you:
 | `ux` | the folder to write, `design/ux/` |
 | `repo` | the repository's root, to find what it already has |
 | `issue` | the issue number, for the context tool |
+| `depth` | `depth.json` of the run: design flows only for the features its `parts` do not call `light` |
 | `fixes` | in `fix` mode only: the check's errors, the reviewer's findings, or the person's correction, each as given |
 
 ## Process
@@ -34,7 +35,7 @@ The command hands you:
 Read `product/README.md` (who uses it and how they get in, the rules for the whole product),
 `product/_index.yaml`, `product/DATA.md`, the Actions table of every live capability, and
 every live feature page. Live means a stage other than `superseded` or `dropped`; skip the
-rest. Note each refusal under "When it is refused" with its message, word for word.
+rest. Note each refusal under "When it is refused" with its row of the Actions table.
 
 Read the UX context through the context tool, as its guide says (`tools/context/GUIDE.md`,
 installed at `.garura/core/tools/context/GUIDE.md`): `technology/ux-accessibility-floor.md`,
@@ -64,7 +65,7 @@ exists. When you find nothing, say so, and propose the smallest set that does th
 
 ### 4. Write `DESIGN-SYSTEM.md`
 
-Short: one screen of text. Six sections, each filled:
+Short: about 450 words. Seven sections, each filled:
 
 - `## Follows` — what in the repository this follows (paths), or "Nothing found".
 - `## Layout grid` — mobile first: one column on a phone, the breakpoints the repository uses
@@ -78,6 +79,10 @@ Short: one screen of text. Six sections, each filled:
 - `## Components used` — each component the flows use, by name (Button, Text field, List,
   Dialog, Toast, Skeleton), which flows use it, and whether the repository already has it.
   Named, never built.
+- `## Shared states` — what every screen does the same way, said once: `- Loading: ...`, `- Error: ...`
+  with the exact words when the network fails and when the session ends, `- Empty: ...`, and the parts
+  of the accessibility floor that hold everywhere (how errors are announced, the ratios of the roles,
+  target sizes, reduced motion). A flow then says `As the design system` and adds only what differs.
 
 Avoid the generic generated look: no default purple, no gradients, no rounding and padding
 everywhere, no card grids where a list reads better, no placeholder text. Content comes first.
@@ -115,7 +120,8 @@ Sources: <the product pages and lines this flow rests on>
 #### Loading
 <what shows while it loads: a skeleton in the shape of the content; status announced>
 #### Error
-- <when>: "<the exact message>" (product/<page>:<line>)
+- <action> > <case>: <where it shows and where focus goes>      (a row of the Actions table)
+- <what the model does not word>: "<the exact message>" (proposed)
 #### Success
 <what the person sees and where focus goes; a confirmation they can read>
 
@@ -129,12 +135,14 @@ Sources: <the product pages and lines this flow rests on>
 
 Rules for the screens and states:
 
+- **About 400 words a page.** The check warns over that and fails over 500. Name what another page
+  holds instead of repeating it. A flow that is still too long holds two journeys: make it two.
 - **Every state is written.** A state that cannot happen says `Does not apply: <why>`. Add a
   `#### Partial` or `#### Permission` state when data can lag or a person may lack the right.
-- **Refusals are copied, never reworded.** Each refusal on a feature page this flow names goes
-  into the Error state of the screen where it happens, with its message word for word, quoted,
-  and its citation. When the page gives a refusal no message, propose one, mark it
-  `(proposed)`, and add a question.
+- **Refusals are named, never worded.** Each refusal on a feature page this flow names goes into the
+  Error (or Empty) state of the screen where it happens, as its Actions row: `Book a visit > the time
+  is taken`. The builder reads the message in that row; the check fails a flow that copies it. When
+  the table gives a refusal no message, propose one, mark it `(proposed)`, and add a question.
 - **Errors the model does not word** (the network fails, the session ends) get a plain message
   that says what happened and what to do, marked `(proposed)`. Never a code, never blame.
 - **Forms:** check each field when the person leaves it, put the error beside the field, keep
@@ -180,6 +188,7 @@ Only what the product model does not settle and what would change a screen. Each
 - Example: <how it would look in two or three different products>
 ```
 
+Once answered, a question is one line under `## Settled`: `- Q<n>: <question>: <answer> (person, <date>)`.
 A proposed answer with nothing behind it is left out: write the question, say no answer is
 proposed, and say why. Never ask about something `product/` already says.
 

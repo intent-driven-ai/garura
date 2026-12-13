@@ -2,7 +2,7 @@
 name: learn-work
 description: After work merges, for one issue or a range of merged pull requests, write down what it taught and record the person's acceptance. A script collects what happened - the merged commits and their tasks, review-work's and validate-work's verdicts, fix-work runs, the "Noticed but not touching" and "Left open" lists, the "To set up" items, docs that drifted from the code. Each lesson is drafted as a rule ("when X, do Y, because Z") that cites that evidence, and sorted into the project's context (proposed through the context tool for a person to approve, never written directly), an ADR (drafted through author-decision, proposed) or CHANGELOG.md (appended in Keep a Changelog style, never rewritten). Nothing goes to Garura's own or the global context; promotion is a person's act. With --uat and the person's words, records the UAT sign-off on the issue (who, when, what was checked, the QA verdict it rests on) only on an explicit yes. Asks once. Steps 7 and 10 of doneness. Use when someone types /learn-work, asks "what did we learn", "update the changelog" or "UAT is signed off".
 user-invocable: true
-argument-hint: "[#issue | --prs 17,18-20] [--uat \"<your sign-off and what you checked>\"]"
+argument-hint: "[--depth light|standard|deep] [#issue | --prs 17,18-20] [--uat \"<your sign-off and what you checked>\"]"
 ---
 Adapted from addyosmani/agent-skills@57d90c8 skills/documentation-and-adrs/SKILL.md, skills/shipping-and-launch/SKILL.md (MIT)
 
@@ -24,7 +24,8 @@ are drafted is in the `author-lessons` skill. `<C>` is this command's folder
 2. **Status.** Read `<I>/status/learn-work.json`; when it names a step not done, say where the last
    run stopped and resume there. After each step: `python3 <C>/scripts/lessons.py status --issue-dir <I> --step <step>`.
 3. **Settings.** `human.learn-work` in `.garura/core/config.yaml` (`on` when absent). Then start the run:
-   `python3 <S>/run_check.py start --command learn-work --issue-dir <I>` (S12).
+   `python3 <S>/run_check.py start --command learn-work --issue-dir <I> [--depth <the level typed>]` (S12). The depth
+   changes no step here; the run record names it.
 
 ## Step 2: Collect, by script (S1, S10, S11)
 
@@ -76,12 +77,13 @@ python3 <C>/scripts/record_uat.py --issue <n> --issue-dir <I> --words "<their wo
 Write every open question (the skill's, and the sign-off's) to
 `<I>/context/grounding-questions.md` first, by `user-questions.md`.
 
-- **`human.learn-work: on`:** show one brief, by `_shared/asking-a-person.md`: an opening of two
-  or three sentences (what was learned and what their yes writes where); then the lessons grouped
-  by place, each with its rule and the evidence lines it rests on; the changelog lines as they
-  will appear; each ADR's decision; the UAT comment as it will be posted; what was left out and
-  why; then every question at once, each with its proposed answer and what it rests on. Wait.
-  Fold each correction in through the skill's fix mode, check again and show what changed. Then:
+- **`human.learn-work: on`:** write the page by `_shared/asking-a-person.md` ("The page at a stop") to
+  `<W>/stop-draft.md`: what was learned and what their yes writes where; the lessons grouped by
+  place, each as its rule; the changelog lines as they will appear; each ADR's decision; the UAT
+  comment; what was left out; then every question at once, each with its proposed answer and what
+  it rests on; and a link to the lessons with their evidence. Run `python3 <S>/stop_page.py --command
+  learn-work --issue-dir <I> --draft <W>/stop-draft.md`, show `<W>/stop.md` exactly as it is and wait
+  (S13). Fold each correction in through the skill's fix mode, check again and show a new page. Then:
   `python3 <C>/scripts/lessons.py gate --stop on --reply "<their words>"`. Only `ok` goes on;
   "sounds good" or "whatever you think" is not a yes (S8).
 - **`off`:** `python3 <C>/scripts/lessons.py gate --stop off`, and go on; the run record says the

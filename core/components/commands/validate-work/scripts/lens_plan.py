@@ -32,6 +32,10 @@ import os
 import re
 import sys
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+from constraints import COMMAND, enforced_rows  # noqa: E402
+
 LENSES = ("functional", "performance", "accessibility", "security")
 AUDITOR = {"performance": "performance-auditor", "accessibility": "accessibility-auditor",
            "security": "security-auditor"}
@@ -49,32 +53,6 @@ KINDS = (
     ("start-up or setup", r"start-?up|start up|setup|install|launch|cold start|ready|--help"),
     ("batch job", r"batch|job|records per second|throughput|import|export|memory"),
 )
-COMMAND = re.compile(r"`([^`]+)`")
-
-
-def read(path):
-    with open(path, encoding="utf-8", errors="replace") as fh:
-        return fh.read()
-
-
-def enforced_rows(constraints):
-    """The rows of the '## Enforced' table, each as a dict keyed by the lower-case header."""
-    if not constraints or not os.path.isfile(constraints):
-        return None
-    rows, header, inside = [], None, False
-    for line in read(constraints).splitlines():
-        if line.startswith("## "):
-            inside = line[3:].strip().lower().startswith("enforced")
-            header = None
-            continue
-        if not inside or not line.strip().startswith("|"):
-            continue
-        cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if header is None:
-            header = [c.lower() for c in cells]
-        elif not all(re.match(r"^:?-+:?$", c) for c in cells if c):
-            rows.append(dict(zip(header, cells)))
-    return rows
 
 
 def lens_of(row):

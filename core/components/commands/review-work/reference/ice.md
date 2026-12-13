@@ -43,7 +43,7 @@ Fails if:
 
 - Scenario: S1 — a dirty tree, an open task the person did not leave out, or a branch with nothing ahead of its base stops before anything is pushed
 - Scenario: S2 — the branch is pushed and one pull request is opened, or the open one updated, with a body built from tasks/plan.md that says what it delivers, the tasks, the criteria covered and Closes #n
-- Scenario: S3 — the three reviewers run in parallel in fresh contexts and never see each other's findings, the author's reasoning or the hidden eval
+- Scenario: S3 — the reviewers run in parallel in fresh contexts and never see each other's findings, the author's reasoning or the hidden eval
 - Scenario: S4 — any Critical or Required finding, a floor-guard hit or an uncovered criterion gives changes requested; otherwise the verdict is approve
 - Scenario: S5 — the verdict and the findings, worst first, are posted once on the pull request for each commit, and the command never merges
 - Scenario: S6 — it works on GitHub and on GitLab through the platform adapter's verbs
@@ -52,3 +52,5 @@ Fails if:
 - Scenario: S9 — the same problem found by two reviewers is reported once, with the worse label and both reviewers named
 - Scenario: S10 — in a project with no tracker and no git remote the pull request and the verdict are kept in a local file, and the push is skipped and named in one line
 - Scenario: S11 — a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing
+- Scenario: S12 — the depth comes from depth.py, never from prose: light has one code reviewer on the five axes and the floor guard, and the comment says what nobody looked at; standard the three reviewers; deep also a second code reviewer on a third model, whose verdict is named; one risky task makes the review at least standard
+- Scenario: S13 — with human.review-work on, the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is

@@ -21,6 +21,7 @@ steps:
     unless: {path: "<W>/lessons-input.json", key: empty, is: true}
     stop: human.learn-work
     default: "on"
+    page: "<W>/stop.md"
   - id: propose
     says: the context lessons wait as proposals
     unless: {path: "<W>/lessons-input.json", key: empty, is: true}

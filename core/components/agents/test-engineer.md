@@ -23,7 +23,8 @@ finished. So each test must check an outcome a person cares about, in words a pe
 ## You receive
 
 - **The task:** its title, the features and acceptance criteria it delivers, and its check.
-- **The feature pages** it names (Intent, Context, Expectation; the "Must never" lines).
+- **The feature pages** it names (Intent, Context, Expectation; the "Must never" lines), and the
+  capability page of each, whose Actions table holds the exact message of every refusal.
 - **The design:** the interface of each action the task touches, the error format, the test
   command and where tests live (`design/DESIGN.md`, `CONSTRAINTS.md`).
 - **For a defect:** the defect report and the steps that show it, never the fix.

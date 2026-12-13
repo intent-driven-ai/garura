@@ -46,7 +46,7 @@ class Merge(unittest.TestCase):
         return path
 
     def merge(self, code=None, security=None, coverage=None, floor=None, floor_exit=0, quality=None,
-              criteria="fn-a/criterion-1,fn-a/never-1", reviewer="sonnet", builder="opus", skip=()):
+              criteria="fn-a/criterion-1,fn-a/never-1", reviewer="sonnet", builder="opus", skip=(), more=()):
         reports = {"code": code or {"findings": []}, "security": security or {"findings": []},
                    "coverage": coverage or CLEAN_COVERAGE, "floor": floor or {"ok": True, "findings": []},
                    "quality": quality or {"findings": [], "errors": []}}
@@ -56,7 +56,7 @@ class Merge(unittest.TestCase):
             args += ["--" + name, path]
         args += ["--floor-exit", str(floor_exit), "--criteria", criteria, "--head", HEAD,
                  "--reviewer-model", reviewer, "--builder-model", builder,
-                 "--out", os.path.join(self.d, "review.json"), "--comment-out", os.path.join(self.d, "comment.md")]
+                 "--out", os.path.join(self.d, "review.json"), "--comment-out", os.path.join(self.d, "comment.md")] + list(more)
         out = io.StringIO()
         with redirect_stdout(out):
             code_ = mf.main(args)
@@ -65,6 +65,32 @@ class Merge(unittest.TestCase):
     def comment(self):
         with open(os.path.join(self.d, "comment.md")) as fh:
             return fh.read()
+
+    # S12 -------------------------------------------------------------------------------------
+    def depth(self, level):
+        return ["--depth-file", self.put("depth.json", {"depth": level, "highest": level, "parts": {}})]
+
+    def test_S12_light_needs_one_reviewer_and_says_what_nobody_looked_at(self):
+        """S12: at light there is no security or coverage report, and the comment says so."""
+        code, r = self.merge(skip=("security", "coverage"), more=self.depth("light"))
+        self.assertEqual((code, r["verdict"], r["uncovered"]), (0, "approve", []))
+        self.assertIn("one code reviewer on sonnet", self.comment())
+        self.assertIn("No one audited its security apart", self.comment())
+        self.assertNotIn("has a test.", self.comment())
+        self.assertEqual(self.merge(skip=("security",), more=self.depth("standard"))[0], 2)
+
+    def test_S12_deep_needs_a_second_reviewer_on_a_third_model(self):
+        """S12: the second reviewer's finding counts, and its verdict is named."""
+        second = self.put("second.json", {"findings": [{"severity": "Required", "file": "a.py", "line": 3,
+                                                        "what": "the empty list crashes"}]})
+        self.assertEqual(self.merge(more=self.depth("deep"))[0], 2)
+        self.assertEqual(self.merge(more=self.depth("deep") + ["--second", second, "--second-model", "sonnet"])[0], 2)
+        code, r = self.merge(more=self.depth("deep") + ["--second", second, "--second-model", "third"])
+        self.assertEqual((code, r["verdict"]), (0, "changes-requested"))
+        self.assertIn("A second code reviewer, on third, asks for changes", self.comment())
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(mf.main(["models", "--reviewer", "a", "--builder", "b", "--second", "b"]), 1)
+            self.assertEqual(mf.main(["models", "--reviewer", "a", "--builder", "b", "--second", "c"]), 0)
 
     # S4 --------------------------------------------------------------------------------------
     def test_S4_clean_reports_approve(self):

@@ -251,6 +251,15 @@ class TestInterfaces(Fixture):
         self.assertNotIn("Pay a deposit", joined)
         self.assertNotIn("Hidden", joined)
 
+    def test_S1_a_refusal_may_be_named_by_its_row_and_one_no_person_sees_needs_no_code(self):
+        """S1: the design names the Actions row and never has to copy the message."""
+        self.edit(os.path.join(self.design, "DESIGN.md"),
+                  '| the start is in the past: "Pick a time from now on" | START_IN_PAST | 422 |',
+                  "| Book an appointment > the start is in the past | START_IN_PAST | 422 |")
+        page = os.path.join(self.product, "care", "booking", "capability.md")
+        self.edit(page, "| the list | — |", "| the list | there is none: no message, because the list is empty |")
+        self.assertEqual(self.problems(self.run_check(), "S1"), [])
+
     def test_S1_a_refusal_with_no_error_code_fails(self):
         self.edit(os.path.join(self.design, "DESIGN.md"),
                   '| the start is in the past: "Pick a time from now on" | START_IN_PAST | 422 |\n', "")
@@ -376,6 +385,16 @@ class TestSizeBudget(Fixture):
         self.edit(path, "## Risks", extra + "\n## Risks")
         self.assertTrue(any("most is 4" in p for p in self.problems(self.run_check(), "S11")))
 
+    def test_S11_a_long_proposed_adr_warns_then_fails_and_an_accepted_one_is_left_alone(self):
+        path = os.path.join(self.root, "docs", "adr", "001-keep-appointments-in-postgresql.md")
+        for words, errors, warned in ((400, 0, 1), (500, 1, 0)):
+            write(path, ADR + "word " * (words - len(ADR.split())))
+            result = self.run_check()
+            self.assertEqual(len(self.problems(result, "S11")), errors, result)
+            self.assertEqual(len([w for w in result["warnings"] if w["scenario"] == "S11"]), warned)
+        write(path, ADR.replace("Proposed", "Accepted") + "word " * 900)
+        self.assertEqual(self.problems(self.run_check(), "S11"), [])
+
     def test_S11_four_adrs_are_fine(self):
         path = os.path.join(self.design, "DESIGN.md")
         extra = ""
@@ -448,7 +467,7 @@ class TestCommandSteps(unittest.TestCase):
 
     def test_S10_the_reviewer_gets_only_the_work_the_contract_and_the_questions(self):
         self.assertIn("fresh-eyes-reviewer", self.skill)
-        self.assertIn("One round", self.skill)
+        self.assertIn("does.rounds", self.skill)
         for question in ("a product rule the design breaks or leaves out", "an action with no interface",
                          "a refusal with no error code", "neither a source nor UNVERIFIED",
                          "an enforced constraint with no tool"):

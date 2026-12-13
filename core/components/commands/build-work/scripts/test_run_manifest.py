@@ -15,6 +15,8 @@ from test_manifest_support import ManifestCase  # noqa: E402
 
 class BuildWorkRun(ManifestCase, unittest.TestCase):
     command = "build-work"
+    page_scenario = "S15"
+    depth_scenario = "S14"
     settings = {"build-work": "on"}
     status = {"mode": "auto"}
     not_here = ("tasks",)

@@ -106,6 +106,19 @@ class RunChecks(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertTrue(any("criterion-2 has no test" in p for p in out["problems"]))
 
+    def test_S14_light_work_never_changes_a_test_after_it_was_seen_to_fail(self):
+        """S14: at the light depth one agent writes tests and code, so the green check compares the tests."""
+        red = os.path.join(self.dir, "red.json")
+        both = [{"name": "test_books_a_free_slot", "result": "fail"}]
+        self.run_check(both, "--expect", "red", "--criteria", "fn-book-visit:criterion-1", "--out", red)
+        passing = [{"name": "test_books_a_free_slot", "result": "pass"}]
+        self.assertEqual(self.run_check(passing, "--since-red", red)[0], 0)
+        self.write("tests/test_booking.py", "def test_books_a_free_slot():\n    assert True\n")
+        code, out = self.run_check(passing, "--since-red", red)
+        self.assertEqual(code, 1)
+        self.assertIn("changed after it was seen to fail", " ".join(out["problems"]))
+        self.assertEqual(self.run_check(passing, "--since-red", os.path.join(self.dir, "none.json"))[0], 2)
+
     def test_S4_plain_result_holds_no_test_code_or_path(self):
         """S4: the builder never receives test code or the eval: the plain result has the criterion
         words and the message, never a test file's path, an assert line or the eval folder."""

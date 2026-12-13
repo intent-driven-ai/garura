@@ -147,6 +147,17 @@ class TestFunctionalLens(Base):
         self.assertEqual((code, result["verdict"]), (1, "fail"))
         self.assertEqual(self.scenario(result, "says goodbye")["status"], "failed")
 
+    def test_S16_at_the_light_depth_only_the_must_never_scenarios_run_and_the_reason_says_so(self):
+        """S16: a light feature runs its never scenarios; a raised one runs all; a light pass is named."""
+        self.add("fn-greet.feature", PASSING)
+        path = os.path.join(self.tmp, "depth.json")
+        for level, passed, left in (("light", 1, ["fn-greet/criterion-1"]), ("standard", 2, [])):
+            with open(path, "w") as fh:
+                json.dump({"depth": "light", "highest": level, "parts": {"fn-greet": level}}, fh)
+            code, result = self.run_eval("--depth-file", path)
+            self.assertEqual((code, result["counts"]["passed"], result["left_out"]), (0, passed, left), result)
+            self.assertEqual("at the light depth" in result["reason"], level == "light")
+
     def test_S2_a_step_not_in_the_library_fails_and_is_never_improvised(self):
         self.add("fn-part.feature", FAILING)
         _code, result = self.run_eval("--in-place")

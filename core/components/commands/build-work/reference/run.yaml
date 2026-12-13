@@ -8,19 +8,34 @@ steps:
     when: {status: mode, is: auto}
     stop: human.build-work
     default: "off"
+    page: "<W>/stop.md"
   - id: tasks
     says: at least one item of the task list is finished
     outputs: [{ticked: true}]
   - for_each: task
     steps:
+      - id: light
+        says: at the light level one builder writes the failing test, then the code
+        unless: {task: setup}
+        when: {depth: light}
+        agent: code-builder
+        text: reference/light-request.md
+        outputs: [{path: "<W>/task-<task>/red.json", key: ok, is: true}]
+      - id: light-code
+        says: the task's tests pass after the builder saw them fail
+        unless: {task: setup}
+        when: {depth: light}
+        outputs: [{path: "<W>/task-<task>/green.json", key: ok, is: true}]
       - id: red
         says: the test writer writes failing tests first
         unless: {task: setup}
+        when: {depth: [standard, deep]}
         agent: test-engineer
         outputs: [{path: "<W>/task-<task>/red.json", key: ok, is: true}]
       - id: code
         says: the builder writes the code, and the task's tests pass
         unless: {task: setup}
+        when: {depth: [standard, deep]}
         agent: code-builder
         counts: last
         outputs: [{path: "<W>/task-<task>/green.json", key: ok, is: true}]
@@ -32,13 +47,17 @@ steps:
       - id: guard
         says: the floor guard finds no weakening of the quality bar
         outputs: [{path: "<W>/task-<task>/floor.json", key: ok, is: true}]
+      - id: outside
+        says: at the deep level the full quality bar passes for the task
+        when: {depth: deep}
+        outputs: [{path: "<W>/task-<task>/outside.json", key: ok, is: true}]
       - id: commit
         says: the task has its own commit, with its tick
         outputs: [{commit: own}]
   - id: bar
-    says: the full tests, the build and every outside check pass after the last task
+    says: the full tests and the checks the depth asks for pass after the last task
     when: {ticked: true}
-    outputs: [{path: "<W>/bar.json", key: ok, is: true}, "<W>/outside-checks.txt"]
+    outputs: [{path: "<W>/bar.json", key: ok, is: true}, {path: "<W>/outside-checks.json", key: ok, is: true}]
   - id: record
     says: the run record is written
     outputs: ["<I>/runs/build-work-*.md"]

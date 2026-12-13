@@ -21,9 +21,18 @@ steps:
     order: free
   - id: review
     says: fresh eyes compare the model with its sources
+    when: {depth: [standard, deep]}
     agent: fresh-eyes-reviewer
     text: reference/review-questions.md
     outputs: ["<W>/review.md"]
+  - id: second-review
+    says: at the deep level, new fresh eyes read the work again after the fixes
+    when: {depth: deep}
+    after: review
+    agent: fresh-eyes-reviewer
+    briefs: 2
+    text: reference/review-questions.md
+    outputs: ["<W>/review-2.md"]
   - id: check
     says: the model passes the check after the review's fixes
     after: review
@@ -32,6 +41,7 @@ steps:
     says: the person confirms the model
     stop: human.specify-product
     default: "on"
+    page: "<W>/stop.md"
   - id: record
     says: the run record is written
     outputs: ["<I>/runs/specify-product-*.md"]

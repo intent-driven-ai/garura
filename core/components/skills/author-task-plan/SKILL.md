@@ -85,7 +85,7 @@ exactly:
 ```markdown
 ## Task <n>: <short title, no "and">
 
-**Delivers:** <one paragraph: what a person or a test can see working after it, for which feature>
+**Delivers:** <two or three sentences: what a person or a test can see working after it, for which feature>
 **Covers:** <feature-id>/criterion-<n>, <feature-id>/never-<n>   (or "setup" for the set-up task)
 **Files likely touched:** <paths, comma-separated>
 **Check:**
@@ -100,6 +100,9 @@ exactly:
 The criteria a task must meet are the lines its Covers ids name on the feature pages; do not copy
 them into the block. The boxes in a block say what to check; they are never ticked. Only
 `tasks/todo.md` is ticked.
+
+A block is about 110 words, the set-up task left out; the check warns over that and fails over 137
+(`[task-size]`). Point to the feature page, the flow and DESIGN.md's section; the builder reads them.
 
 The rules each task must meet:
 

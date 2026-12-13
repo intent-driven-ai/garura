@@ -111,4 +111,6 @@ This skill runs `number`, `overlaps` and `lint`. The command runs `accept`, `poi
   the history.
 - **Never change `product/`.** A choice that needs the product to change is an open question for
   the person.
+- **About 350 words** for an ADR of a product: the decision, its reasons and why each alternative lost.
+  design-tech's check warns over that and fails over 437. Point to the design for the rest.
 - **Plain words.** Written for the person who reads it cold.

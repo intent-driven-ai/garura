@@ -19,7 +19,7 @@ screen behaves.
 
 **Fails if.**
 - a live feature has no flow, or a flow names a feature that is not live;
-- a flow breaks a product rule, or words a refusal differently from its feature page;
+- a flow breaks a product rule, or words a refusal itself instead of naming its Actions row;
 - a state shows the person nothing, or an error state gives no message;
 - a flow page lacks any part of the accessibility floor;
 - the fresh-eyes reviewer is handed the author's reasoning, or a second review round runs;
@@ -40,12 +40,15 @@ screen behaves.
 ## Expectation
 
 - Scenario: S1 — every live feature in product/_index.yaml has a flow page that names it
-- Scenario: S2 — every refusal message on a live feature page appears word for word in an error state of a flow that names the feature
+- Scenario: S2 — every refusal of a live feature page is named in an error or empty state of a flow that names the feature, by its row of the Actions table; the row is there, and no flow copies its message
 - Scenario: S3 — a product with no human-facing surface gets one page, design/ux/NO-SURFACE.md, and the command stops there
 - Scenario: S4 — nothing under product/ changes during the run
 - Scenario: S5 — every flow page states the accessibility floor: keyboard path, focus order, labels, contrast and motion
 - Scenario: S6 — the person is asked once, and every open question in design/ux/QUESTIONS.md carries a proposed answer and what it rests on
-- Scenario: S7 — every screen of a flow has its empty, loading, error and success states, and each error state gives its exact message
+- Scenario: S7 — every screen of a flow has its empty, loading, error and success states, and each error state names a refusal, gives its own message, or says which state of the design system it follows
 - Scenario: S8 — the run leaves a run record that says what it read, did, decided and left open, and how the stop was set
 - Scenario: S9 — the design-system page holds the layout grid, type scale, colour roles, spacing and components used, and says what in the repository it follows
 - Scenario: S10 — a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing
+- Scenario: S11 — a flow page is about 400 words and the design-system page about 450: the check warns over the limit and fails over 1.25 times it, and what every screen shares is written once
+- Scenario: S12 — the depth comes from depth.py, never from prose: light writes no UX folder, says so and stops when every feature page holds its screen notes; a raised feature gets its flow; standard reviews once, deep twice
+- Scenario: S13 — the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is, with every open question, the assumptions that matter most and links to the full files

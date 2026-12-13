@@ -90,6 +90,28 @@ class FromADiff(unittest.TestCase):
         self.assertEqual(self.moves(diff("tests/test_a.py", added=["        self.skipTest('later')"]))[1], [2])
         self.assertEqual(self.moves(diff("src/list.js", added=["const rest = items.skip(1);"]))[0], 0)
 
+    def test_S6_an_assertion_moved_to_another_test_file_is_not_lost(self):
+        """S6: the case of a real task, which moved a helper and its pytest.fail line out of a test file
+        into tests/helpers.py; only the spaces around it changed."""
+        helper = ["def refusal_of(call: Callable[[], object]) -> BookingError:",
+                  '    """Run a call that must be refused, and return the refusal."""',
+                  "    try:", "        call()", "    except BookingError as error:", "        return error",
+                  '    pytest.fail("The request was accepted, but it should have been refused.")']
+        moved = diff("tests/helpers.py", added=helper) + diff(
+            "tests/test_set_working_hours.py", removed=helper, added=["from tests.helpers import refusal_of"])
+        self.assertEqual(self.guard(moved), (0, {"ok": True, "findings": [], "files": 2}))
+        renamed = diff("tests/test_a.py", removed=["    assert a == 1", "    assert b == 2"]) + \
+            diff("tests/deep/test_b.py", added=["        assert a == 1"])
+        code, out = self.guard(renamed)
+        self.assertEqual((code, [f["text"] for f in out["findings"]]), (1, ["1 assertion lines removed, 0 added"]))
+
+    def test_S6_one_added_line_answers_for_one_removed_line_only(self):
+        twice = diff("tests/test_a.py", removed=["    assert a == 1"]) + diff("tests/test_b.py", removed=["    assert a == 1"]) + \
+            diff("tests/test_c.py", added=["    assert a == 1"])
+        self.assertEqual(len(self.guard(twice)[1]["findings"]), 1)
+        in_code = diff("tests/test_a.py", removed=["    assert a == 1"]) + diff("src/a.py", added=["    assert a == 1"])
+        self.assertEqual(self.guard(in_code)[0], 1)
+
     def test_S6_move_2_assertions_removed(self):
         text = diff("tests/test_booking.py", removed=["    assert a == 1", "    assert b == 2"], added=["    pass"])
         self.assertEqual(self.moves(text)[1], [2])

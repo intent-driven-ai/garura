@@ -24,7 +24,7 @@ its existing tests.
 | `mode` | yes | `task` (build-work), `defect` (fix-work) or `sent_back` (either) |
 | `issue` | yes | The issue the run works on, for the context tool |
 | `task` | in `task` | The task's block in `tasks/plan.md`: what it delivers, the criterion ids it covers, its check |
-| `feature_pages` | yes | The paths of the feature pages the task names (in `defect`: the one page the defect breaks) |
+| `feature_pages` | yes | The paths of the feature pages the task names (in `defect`: the one page the defect breaks), and the `capability.md` beside each: its Actions table holds the exact message of every refusal a page names as `<action> > <case>` |
 | `design` | in `task` | `design/DESIGN.md`: the interfaces, the error codes, the test command, where tests live |
 | `constraints` | no | `CONSTRAINTS.md`, for what the floor forbids in a test (skips, suppressions) |
 | `defect` | in `defect` | fix-work's `parts/tests.md`: the steps that reproduce the defect, the wrong result and the right result. Nothing more |

@@ -55,7 +55,7 @@ A patient books a free slot with a physiotherapist, and never a slot that is tak
 
 ## Expectation
 - What the person sees and enters: a physiotherapist, a day and a start time; a first visit is 45 minutes (brief.md:5)
-- When it is refused: the time is taken: "That time has just gone, pick another"
+- When it is refused: Book a visit > the time is taken
 - What the product keeps: the appointment: patient, physiotherapist, start, visit type
 - What it sends: a confirmation to the patient
 - Acceptance criteria:
@@ -489,6 +489,67 @@ class Questions(Base):
         self.assertFails("[unbacked]")
 
 
+class Refusals(Base):
+    """S15: each refusal has exactly one message, in the Actions table, and pages name its row."""
+
+    def cell(self, text):
+        replace(self.base, "care/booking/capability.md", 'the time is taken: "That time has just gone"', text)
+
+    def page(self, text):
+        replace(self.base, "care/booking/book-visit.md", "Book a visit > the time is taken", text)
+
+    def test_S15_a_refusal_with_no_message_or_with_two_fails(self):
+        self.cell("the time is taken: say it is gone")
+        self.assertFails("[refusal]")
+
+    def test_S15_two_messages_for_one_refusal_fail(self):
+        self.cell('the time is taken: "Gone" or "Taken"')
+        self.assertFails("[refusal]")
+
+    def test_S15_a_row_may_point_to_another_or_say_why_no_one_sees_it(self):
+        replace(self.base, "care/booking/capability.md", "\n| Book a visit |",
+                "\n| Book for a caller | front desk | a start | the visit | the time is taken: as in Book a visit |"
+                "\n| Send a reminder | the product | nothing | a text | the visit is cancelled: no message, because "
+                "the product sends it by itself |\n| Book a visit |")
+        self.page("Book for a caller > the time is taken")
+        self.assertEqual(self.errors(), [])
+
+    def test_S15_a_page_that_names_no_row_fails(self):
+        self.page("the clinic is shut")
+        self.assertFails("[refusal]")
+
+    def test_S15_a_page_that_words_it_differently_fails_and_a_copy_warns(self):
+        self.page('Book a visit > the time is taken: "Sorry, gone"')
+        self.assertFails("[refusal]")
+        replace(self.base, "care/booking/book-visit.md", '"Sorry, gone"', '"That time has just gone"')
+        self.assertEqual(self.errors(), [])
+        self.assertTrue([w for w in cpm.check(self.base)["warnings"] if "copies the message" in w])
+
+
+class Sizes(Base):
+    """S16: what a person has to read stays short: warned over the limit, refused over 1.25 times it."""
+
+    def test_S16_a_long_feature_page_warns_then_fails(self):
+        path = os.path.join(self.base, "care/booking/book-visit.md")
+        with open(path, encoding="utf-8") as fh:
+            size = len(fh.read().split())
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write("word " * (360 - size))
+        self.assertEqual(self.errors(), [])
+        self.assertTrue([w for w in cpm.check(self.base)["warnings"] if "is 360 words" in w])
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write("word " * 80)
+        self.assertFails("[size]")
+
+    def test_S16_an_assumption_is_one_line_with_its_basis(self):
+        replace(self.base, "ASSUMPTIONS.md", " Basis: brief.md:3 names the calls.", "")
+        self.assertFails("[size]")
+
+    def test_S16_a_settled_question_is_one_line(self):
+        replace(self.base, "QUESTIONS.md", "- Blocking: no", "- Blocking: no\n- Decided: no fee, on 2026-12-13 (A1)")
+        self.assertFails("[size]")
+
+
 class CommandText(unittest.TestCase):
     """The command states the steps the script cannot see; these tests hold its text to them."""
 
@@ -511,7 +572,7 @@ class CommandText(unittest.TestCase):
     def test_S9_reviewer_gets_no_reasoning_and_one_round(self):
         self.assertIn("fresh-eyes-reviewer", self.skill)
         self.assertRegex(self.skill, r"(?i)never .*reasoning")
-        self.assertRegex(self.skill, r"(?i)second round only")
+        self.assertRegex(" ".join(self.skill.split()), r"second round, .{0,80}only at the deep depth")
 
     def test_S10_stop_off_confirms_nothing(self):
         self.assertIn("human.specify-product", self.skill)

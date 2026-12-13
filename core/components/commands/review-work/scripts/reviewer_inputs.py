@@ -8,8 +8,9 @@ Usage:
 The three reviewers (code reviewer, security auditor, coverage reviewer) get the same inputs:
   - change.diff   the branch's diff from its merge base to HEAD, with no commit message;
   - touched.txt   the files the diff adds or changes, one a line (deleted files left out);
-  - the feature pages the criteria name (from product/_index.yaml), design/DESIGN.md and
-    CONSTRAINTS.md when they exist;
+  - the feature pages the criteria name (from product/_index.yaml) and the capability page of each,
+    whose Actions table holds the message of every refusal; design/DESIGN.md and CONSTRAINTS.md when
+    they exist;
   - the criteria ids the change claims to cover.
 Everything under .garura/ and tasks/ is left out of the diff and of the files: that is where the
 hidden eval, the builder's run records, the review's own findings and the author's plan live.
@@ -74,6 +75,12 @@ def feature_pages(product, ids):
     return pages, missing
 
 
+def capability_pages(pages):
+    """The capability.md beside each feature page: its Actions table holds every refusal's message."""
+    found = [os.path.join(os.path.dirname(p), "capability.md") for p in pages]
+    return [p for p in dict.fromkeys(found) if os.path.isfile(p)]
+
+
 def collect(merge_base, out_dir, criteria, product, repo="."):
     code, diff, err = git(["diff", "--no-color", "%s..HEAD" % merge_base, "--", "."] + EXCLUDE, repo)
     if code != 0:
@@ -84,6 +91,7 @@ def collect(merge_base, out_dir, criteria, product, repo="."):
         raise RuntimeError("git diff failed: %s" % err.strip())
     touched = [n for n in names.splitlines() if n and not n.startswith(LEFT_OUT)]
     pages, missing = feature_pages(os.path.join(repo, product), feature_ids(criteria))
+    actions = [os.path.relpath(p, repo) for p in capability_pages(pages)]
     pages = [os.path.relpath(p, repo) for p in pages]
     extra = [p for p in ("design/DESIGN.md", "CONSTRAINTS.md") if os.path.isfile(os.path.join(repo, p))]
     refused = [p for p in touched + pages + extra if FORBIDDEN.search(p)]
@@ -95,6 +103,7 @@ def collect(merge_base, out_dir, criteria, product, repo="."):
         fh.write("".join(p + "\n" for p in touched))
     inputs = {"diff": os.path.join(out_dir, "change.diff"), "touched": touched,
               "feature_pages": [p for p in pages if p not in refused],
+              "actions_tables": actions,
               "contract": [p for p in extra if p not in refused], "criteria": criteria,
               "merge_base": merge_base, "never_receives": NEVER_RECEIVES}
     with open(os.path.join(out_dir, "inputs.json"), "w", encoding="utf-8") as fh:

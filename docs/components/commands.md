@@ -15,12 +15,25 @@ Every command finds its issue the same way (the `#n` typed, else the number in t
 else the folder `_unfiled`), writes its status to `.garura/project/issues/<n>/status/<command>.json`
 so a new run resumes where the last one stopped, and writes one run record to
 `.garura/project/issues/<n>/runs/<command>-<time>.md`. Each stop for a person has a key under
-`human:` in `.garura/core/config.yaml`; the default is given below.
+`human:` in `.garura/core/config.yaml`; the default is given below. At a stop the person approves one
+page of at most 600 words. Each command also works at a depth, `light`, `standard` (the default) or
+`deep`, set by `depth:` in the config or `--depth` after the command; what each level changes is in
+the [usage guide](../usage/README.md#how-deep-to-work), and below is what `standard` does.
 
-Six files are shared by the commands, in `commands/_shared/`: `check_command.py` (the intent
-check), `tracker.py` (every issue and pull request call, on GitHub, GitLab or, with
-no tracker, as files in the project), `local_tracker.py` (those files), `tasks.py` (the one reader of `tasks/plan.md` and `tasks/todo.md`), `floor_guard.py` (the five weakening moves) and
-their tests. The rule for asking a person is `skills/_shared/asking-a-person.md`.
+These files are shared by the commands, in `commands/_shared/`, each with its tests:
+
+- `check_command.py`: the intent check;
+- `tracker.py` and `local_tracker.py`: every issue and pull request call, on GitHub, GitLab or, with no
+  tracker, as files in the project;
+- `tasks.py`: the one reader of `tasks/plan.md` and `tasks/todo.md`; `actions.py`: the one reader of the
+  Actions tables, where each refusal has its message; `constraints.py`: the one reader of the quality bar;
+- `depth.py`: how deep a command works, and what is raised because it is risky;
+- `stop_page.py`: the one page of a stop; `word_limits.py`: how long each thing a person reads may be;
+- `agent_brief.py` with `agent_limits.yaml`, `run_check.py` and `session_reads.py`: what each agent is
+  given, and the proof that a run did every step;
+- `floor_guard.py`: the five weakening moves.
+
+The rule for asking a person, with the shape of the page, is `skills/_shared/asking-a-person.md`.
 
 ---
 
@@ -52,7 +65,7 @@ behaves.
 - **Reads:** `product/` (never changes it); the repository's own styles, tokens and components;
   the UX shelves through the context tool.
 - **Writes:** `design/ux/flows/<flow>.md` (each screen with its empty, loading, error and success
-  states, every refusal's message word for word, and the WCAG 2.2 AA floor),
+  states, every refusal named by its row of the Actions table, and the WCAG 2.2 AA floor),
   `design/ux/DESIGN-SYSTEM.md`, `design/ux/QUESTIONS.md`; or only `design/ux/NO-SURFACE.md` when
   the product has no screen.
 - **Skills:** `author-ux-design`.
@@ -110,7 +123,7 @@ guard, a tidy, and one commit per task.
 - **Agents:** `test-engineer` on `models.test-writer`; `code-builder` on `models.builder`, which
   never receives a test file, its path or its code.
 - **Scripts:** `next_task.py`, `run_checks.py` (red, then green, in plain words for the builder),
-  `stage_task.py`, and the shared `floor_guard.py`.
+  `outside_checks.py` (the rest of the quality bar, at each checkpoint), `stage_task.py`, and the shared `floor_guard.py`.
 - **Stop:** `human.build-work`, off by default (it applies to the one approval of auto mode). It
   always stops and asks when a task is ambiguous, risky, cannot be undone with `git revert`, or
   still fails after `build-work.tries` rounds.

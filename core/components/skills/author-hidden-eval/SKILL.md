@@ -21,6 +21,7 @@ can test, and nothing about how to pass them. No builder ever reads what you wri
 | `issue` | yes | The issue number, for the context tool |
 | `criteria` | yes | For each planned feature: its page, its title and its ids (`<feature-id>/criterion-<n>`, `<feature-id>/never-<n>`) with the text of each line |
 | `product` | yes | The product model's folder, to read each feature page in full |
+| `depth` | yes | `depth.json` of the run: a feature its `parts` call `light` gets a scenario for each "Must never" line only |
 | `design` | yes | `design/DESIGN.md` (its interfaces, errors and commands), and `design/ux/` when it exists |
 | `eval_dir` | yes | The issue's eval folder, `.garura/project/issues/<n>/eval/` |
 | `fix` | no | Problems the command's check found, each with its file. When given, fix only these |
@@ -58,12 +59,13 @@ for one. Never invent a step sentence.
 
 ### 3. Turn each line into a scenario
 
-For each id in `criteria`, write one scenario. Read the line as a success criterion and make it
+For each id in `criteria` (for a light feature, each `never` id), write one scenario. Read the line as a success criterion and make it
 concrete: who acts, with which input, and what a tester sees after.
 
 - **An acceptance criterion** (`@criterion-<n>`): the Given sets up the state the line names,
   the When does the action, and each Then is one exact result from the line or from the page's
-  Expectation (the refusal message word for word, the fact kept, the message sent).
+  Expectation (the refusal's message, word for word from its row of the Actions table
+  in the `capability.md` beside the page; the fact kept; the message sent).
 - **A "Must never" line** (`@never-<n>`): the When tries the thing that must not happen, and the
   Then shows that it did not: the refusal, the exit code, the file that is not written, the text
   that is not in the output.

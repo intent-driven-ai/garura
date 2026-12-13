@@ -3,7 +3,7 @@ name: merge-work
 description: Land an issue's reviewed pull request on its base - a script checks it is ready (an approving review-work verdict for the head commit or a person's approval, passing checks, no conflict, the branch up to date with its base, every task in tasks/todo.md ticked), brings a branch that is behind up to date and waits for its checks, shows the person what will land and the command that rolls it back, waits for their yes (human.merge-work, on by default), merges in the project's style (squash by default) through the shared tracker client, recovers from a host error by reading the pull request's state again, records the real merge commit id, then switches to the base, pulls it, deletes the branch here and on the remote and closes the issue if the host did not. Never force-pushes; never merges with failing checks or a "changes requested" verdict. Step 6 of doneness, merged. Use when someone types /merge-work, says "merge it" or "land it", or review-work approved the change.
 user-invocable: true
 model: sonnet
-argument-hint: "[#issue] [pull request number]"
+argument-hint: "[--depth light|standard|deep] [#issue] [pull request number]"
 ---
 Adapted from addyosmani/agent-skills@57d90c8 skills/git-workflow-and-versioning/SKILL.md, .claude/commands/ship.md (MIT)
 
@@ -21,7 +21,8 @@ folder, `.garura/project/issues/<n>/`, and `<W>` is `<I>/context/merge-work/`. A
 
 1. The issue: the `#n` typed, else the number in the branch name (`feature/<n>-...`,
    `fix/<n>-...`), else `_unfiled`. The pull request: the number typed, else the branch's own.
-2. Run `python3 <S>/run_check.py start --command merge-work --issue-dir <I>` (S12), then read
+2. Run `python3 <S>/run_check.py start --command merge-work --issue-dir <I> [--depth <the level typed>]` (S12; the depth
+   changes no step here, and the run record names it), then read
    `<I>/status/merge-work.json`. When it says `merged`, say the merge already happened and
    go to Step 5 to finish the tidy-up (S9).
 3. Settings from `.garura/core/config.yaml`: `human.merge-work` (`on` when absent) and
@@ -54,14 +55,15 @@ the merge style and the rollback; show any line in `notes` with them.
 
 Read `human.merge-work`:
 
-- **`on`** (the default): show the person, by `_shared/asking-a-person.md`, in two or three
-  sentences what they decide: that this change lands on the base and what it delivers, in the
-  product's words. Then: the pull request and its title, the commits and files in brief, the
-  style, the checks and the verdict, and the rollback plan: when to use it (the base breaks
-  after this lands) and the command, `git revert <merge commit>` (`git revert -m 1 ...` for a
-  merge commit), opened as its own pull request. Wait for their explicit yes. "Sounds good" or
-  "whatever you think" is not a yes; ask again.
-- **`off`**: the stop is skipped; go on.
+- **`on`** (the default): write the page by `_shared/asking-a-person.md` ("The page at a stop") to
+  `<W>/stop-draft.md`: that this change lands on the base and what it delivers, in the product's
+  words; the pull request and its title, the commits and files in brief, the style, the checks and
+  the verdict; and the rollback plan: when to use it (the base breaks after this lands) and the
+  command, `git revert <merge commit>` (`git revert -m 1 ...` for a merge commit), opened as its own
+  pull request. Run `python3 <S>/stop_page.py --command merge-work --issue-dir <I> --draft
+  <W>/stop-draft.md` and show `<W>/stop.md` exactly as it is (S13). Wait for their explicit yes.
+  "Sounds good" or "whatever you think" is not a yes; ask again.
+- **`off`**: the stop is skipped, with no page; go on.
 
 Record it: `python3 <S>/run_check.py stop --command merge-work --issue-dir <I> --answer "<their words, as typed>"`, or
 `--skipped` with the setting off.

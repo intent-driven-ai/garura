@@ -17,17 +17,30 @@ steps:
     says: the person agrees with the cause and the scope
     stop: human.fix-work
     default: "on"
+    page: "<W>/stop.md"
+  - id: light
+    says: at the light level one builder writes the failing test, then the fix
+    when: {depth: light}
+    agent: code-builder
+    text: reference/light-request.md
+    outputs: [{path: "<W>/checks/red.json", key: ok, is: true}]
   - id: red
     says: a test shows the defect on the code as it is
+    when: {depth: [standard, deep]}
     agent: test-engineer
     text: reference/test-request.md
     outputs: [{path: "<W>/checks/red.json", key: ok, is: true}]
   - id: freeze
     says: the tests are frozen before the fix
-    after: red
+    after: [red, light]
     outputs: ["<W>/tests-snapshot.json"]
+  - id: light-fix
+    says: the defect's test passes after the builder saw it fail
+    when: {depth: light}
+    outputs: [{path: "<W>/checks/green.json", key: ok, is: true}]
   - id: fix
     says: the builder removes the cause, and the defect's test passes
+    when: {depth: [standard, deep]}
     agent: code-builder
     counts: last
     outputs: [{path: "<W>/checks/green.json", key: ok, is: true}]

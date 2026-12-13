@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Read the Claude Code session record of a run: what each sub-agent was told and what it opened,
-and what the person typed. run_check.py uses it; it is not run on its own.
+what the person typed and what they were shown. run_check.py uses it; it is not run on its own.
 
 Claude Code writes each session as <projects>/<folder>/<session>.jsonl, one record a line, and each
 sub-agent as <projects>/<folder>/<session>/subagents/agent-<id>.jsonl with an agent-<id>.meta.json
@@ -234,18 +234,33 @@ class Session:
                 if not (since and agent.started and agent.started < since):
                     self.agents.append(agent)
 
-    def typed(self):
-        """What the person typed since the run began."""
+    def typed(self, before_too=False):
+        """What the person typed since the run began; with before_too, in the whole session, which
+        holds the command they started the run with."""
         out = []
         for f in self.files:
             for rec in records(f):
                 at = rec.get("timestamp") or (rec.get("attachment") or {}).get("timestamp")
-                if self.since and at and at < self.since:
+                if self.since and at and at < self.since and not before_too:
                     continue
                 words = said(rec, people_only=True)
                 if words:
                     out.append(words)
         return out
+
+    def showed(self, wanted, words_of):
+        """Did Claude show the person these words, in one message of the main conversation?"""
+        for f in self.files:
+            for rec in records(f):
+                at = rec.get("timestamp")
+                if rec.get("type") != "assistant" or (self.since and at and at < self.since):
+                    continue
+                content = (rec.get("message") or {}).get("content")
+                parts = [content] if isinstance(content, str) else [
+                    p.get("text", "") for p in content or [] if isinstance(p, dict) and p.get("type") == "text"]
+                if " %s " % wanted in " %s " % words_of("\n".join(parts)):
+                    return True
+        return False
 
     def asked(self):
         """The prompt of each agent the main session started."""

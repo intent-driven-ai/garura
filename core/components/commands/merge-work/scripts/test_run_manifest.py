@@ -15,6 +15,7 @@ from test_manifest_support import ManifestCase  # noqa: E402
 
 class MergeWorkRun(ManifestCase, unittest.TestCase):
     command = "merge-work"
+    page_scenario = "S13"
 
 
 if __name__ == "__main__":

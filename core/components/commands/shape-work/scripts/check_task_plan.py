@@ -8,6 +8,7 @@ Usage:
     check_task_plan.py check    --product product --tasks tasks --issue 42
                                 [--constraints CONSTRAINTS.md] [--eval <issue folder>/eval]
                                 [--steps steps-command-line.yaml ...] [--snapshot <file>]
+                                [--depth-file <W>/depth.json]
 
 Each subcommand prints one JSON object. `check` exits 0 when there is no error and 1 when there
 is one; every finding starts with the id of the check that raised it, in square brackets.
@@ -31,6 +32,8 @@ The checks of `check`:
   [title-and]    no task title holds "and"                                                  (S5)
   [criteria]     no task covers more than three ids that belong to different features, and a
                  task that lists its own acceptance criteria lists at most three            (S5)
+  [task-size]    a task block is at most 110 words, the set-up task left out: a warning over it, an
+                 error over 1.25 times it                                                 (S19)
   [files]        (warning) a task touches more than five files
   [task-count]   (warning) the plan holds more than twice as many tasks as planned features, the
                  set-up task left out: aim for about one task per feature                 (S13)
@@ -44,7 +47,9 @@ The checks of `check`:
                  and names each tool                                                       (S6)
   [eval]         with --eval: one <feature-id>.feature per planned feature, one scenario per
                  criterion and Must-never id or an Untestable line with its reason, every step
-                 a sentence of the step library, every [name] listed under Names            (S8)
+                 a sentence of the step library, every [name] listed under Names            (S8).
+                 With --depth-file, a feature that depth.py says is light needs a scenario for its
+                 "Must never" lines only                                                   (S18)
   [eval-place]   the eval is outside tasks/, and nothing under tasks/ points to it          (S8)
   [unchanged]    with --snapshot: product/, design/ and CONSTRAINTS.md are as they were    (S11)
 
@@ -68,7 +73,9 @@ except ImportError:  # pragma: no cover - reported to the person, not a crash
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import depth as depths  # noqa: E402
 import tasks as tasklist  # noqa: E402
+import word_limits  # noqa: E402
 
 LIVE_OFF = ("superseded", "dropped")
 SIZES = ("XS", "S", "M", "L", "XL")
@@ -276,6 +283,8 @@ def check_tasks(tasks, items, wanted, known_ids, tools, errors, warnings, featur
             errors.append("[size] %s is XL; split it" % name)
         elif size == "L":
             warnings.append("[size] %s is L; split it where you can" % name)
+        if not t["setup"]:
+            word_limits.judge("task", name, t["section"], errors, warnings, "[task-size] ")
         files = t["files"]
         if len(files) > 5:
             warnings.append("[files] %s touches %d files; a task touches about five at most" % (name, len(files)))
@@ -405,8 +414,9 @@ def parse_eval(text):
     return scenarios, untestable, names, covered_lines
 
 
-def check_eval(eval_dir, plan, patterns, errors, warnings):
+def check_eval(eval_dir, plan, patterns, errors, warnings, decided=None):
     for fid, feature in sorted(plan.items()):
+        light = depths.of(decided, fid) == "light"
         path = os.path.join(eval_dir, "%s.feature" % fid)
         if not os.path.isfile(path):
             errors.append("[eval] %s has no hidden eval: %s.feature is missing" % (fid, fid))
@@ -418,6 +428,8 @@ def check_eval(eval_dir, plan, patterns, errors, warnings):
                 tags.setdefault(t, []).append(s)
         for i, text in feature["ids"].items():
             tag = "@" + i.split("/")[1]
+            if light and tag.startswith("@criterion") and tag not in tags:
+                continue  # the light depth: only what must never happen
             if tag not in tags and tag not in untestable:
                 errors.append("[eval] %s: %s has no scenario and no Untestable line" % (fid, i))
             if tag in untestable and not untestable[tag]:
@@ -569,7 +581,7 @@ def check(args):
         if not os.path.isdir(args.eval):
             errors.append("[eval] the eval folder %s does not exist" % args.eval)
         else:
-            check_eval(args.eval, plan, step_patterns(args.steps), errors, warnings)
+            check_eval(args.eval, plan, step_patterns(args.steps), errors, warnings, depths.load(args.depth_file))
     check_eval_place(args.tasks, args.eval, errors)
     if args.snapshot:
         compare(args.snapshot, errors)
@@ -598,6 +610,7 @@ def main(argv):
     k.add_argument("--eval")
     k.add_argument("--steps", nargs="*")
     k.add_argument("--snapshot")
+    k.add_argument("--depth-file")
     args = ap.parse_args(argv[1:])
 
     if args.cmd == "criteria":
@@ -615,7 +628,10 @@ def main(argv):
             json.dump({"paths": paths, "files": fingerprint(paths)}, fh, indent=1)
         print(json.dumps({"ok": True, "paths": paths}))
         return 0
-    result = check(args)
+    try:
+        result = check(args)
+    except depths.BadDepth as exc:
+        result = {"ok": False, "errors": ["[depth] %s" % exc], "warnings": []}
     print(json.dumps(result, indent=2))
     return 0 if result["ok"] else 1
 

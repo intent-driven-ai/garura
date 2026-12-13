@@ -55,3 +55,4 @@ Fails if:
 - Scenario: S10 — a doc that names a changed file and was not changed after it is listed as stale, or "can't tell" when the order cannot be read
 - Scenario: S11 — a run with nothing merged and no run record says so plainly
 - Scenario: S12 — a run that skipped a step, or whose stop the person neither answered nor switched off, cannot close as done: the run check closes it as incomplete and names what is missing
+- Scenario: S13 — with human.learn-work on, the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is, with every open question and links to the evidence

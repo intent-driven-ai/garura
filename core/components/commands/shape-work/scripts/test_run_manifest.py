@@ -15,6 +15,8 @@ from test_manifest_support import ManifestCase  # noqa: E402
 
 class ShapeWorkRun(ManifestCase, unittest.TestCase):
     command = "shape-work"
+    page_scenario = "S20"
+    depth_scenario = "S18"
 
 
 if __name__ == "__main__":

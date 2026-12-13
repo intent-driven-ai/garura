@@ -102,9 +102,10 @@ says. Columns: Action | Call | Input | Result | Retry | Errors. What each column
 
 Then write `## Errors`: the one error format used everywhere (for HTTP, a body of
 `{error: {code, message, details?}}`) and ONE table, `| Code | Status | Refused when |`, with one row
-per code. Its Refused when cell holds each refusal the code covers, with the condition and the
-message as the product page words them. Each refusal appears under exactly one code. Do not
-write any other prose about errors. The message a person sees comes from the feature page. Never
+per code. Its Refused when cell names each refusal the code covers by its row of the Actions table,
+`<action> > <case>`, never its message. Each refusal appears under exactly one code; one that the table
+gives `no message` needs none. Do not write any other prose about errors. The message a person sees
+stays in the Actions table. Never
 expose internal detail (table names, stack traces) in an error.
 
 Contract first: the interface is the spec, and later code matches it. Add, don't change: a later
@@ -150,7 +151,7 @@ Product: product/ (read <date>)
 | Action (as the Actions row words it) | Call | Input | Result | Retry | Errors |
 |---|---|---|---|---|---|
 ## Errors
-| Code | Status | Refused when (condition and message) |
+| Code | Status | Refused when (<action> > <case>) |
 |---|---|---|
 ## Tests
 Test command: `<command>`

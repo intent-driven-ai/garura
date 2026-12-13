@@ -15,6 +15,8 @@ from test_manifest_support import ManifestCase  # noqa: E402
 
 class ValidateWorkRun(ManifestCase, unittest.TestCase):
     command = "validate-work"
+    page_scenario = "S15"
+    depth_scenario = "S16"
     files = {"lens-plan.json": {"lenses": [{"lens": n, "run": True} for n in (
         "functional", "performance", "accessibility", "security")]}}
 

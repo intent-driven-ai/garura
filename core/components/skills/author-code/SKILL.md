@@ -24,7 +24,7 @@ The code-builder agent hands these over. Read nothing else apart from the projec
 | `issue` | yes | The issue the run works on, for the context tool |
 | `task` | in `build`, `tidy` | The task's block in `tasks/plan.md`: what it delivers, the criterion ids it covers |
 | `builder_part` | in `fix`, `fix_tidy` | fix-work's `parts/builder.md`: the feature, the cause, the files in scope and what the fix must change |
-| `feature_pages` | yes | The feature pages the work serves, under `product/` |
+| `feature_pages` | yes | The feature pages the work serves, under `product/`, and the `capability.md` beside each: its Actions table holds the exact message of every refusal a page or a flow names as `<action> > <case>` |
 | `design` | in `build`; when it exists otherwise | `design/DESIGN.md`: the structure, the interfaces, the error codes |
 | `constraints` | when it exists | `CONSTRAINTS.md`: the quality bar, never to be weakened |
 | `check_result` | yes | The command's check result in plain words: which criteria still fail and the message. On the first round of a build, all of the task's criteria |
@@ -41,6 +41,10 @@ Do not open, list or search the project's test folders (`tests/`, `test/`, `__te
 search would cover them, narrow it to the code folders first. If any of these reaches you, say so
 in one line under `refused_inputs` and do not use it. Never run the test suite yourself; the
 command's check runs it. You may build, type-check, lint and start the app.
+
+**At the light depth** the agent's brief says `Depth: light`: the same agent wrote the failing tests
+just before, through `author-failing-tests`, and runs them itself. It may read and run those tests; it
+never changes one to make it pass, and never opens the eval folder. Everything else here holds.
 
 ## Process
 

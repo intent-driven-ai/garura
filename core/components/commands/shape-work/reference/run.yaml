@@ -20,14 +20,23 @@ steps:
     outputs: [tasks/plan.md, tasks/todo.md]
     order: free
   - id: eval
-    says: the hidden eval is written
+    says: the hidden eval is written, as much of it as the depth asks for
     outputs: ["<I>/eval/*.feature"]
     order: free
   - id: review
     says: fresh eyes compare the plan with the product model and the design
+    when: {depth: [standard, deep]}
     agent: fresh-eyes-reviewer
     text: reference/review-questions.md
     outputs: ["<W>/review.md"]
+  - id: second-review
+    says: at the deep level, new fresh eyes read the work again after the fixes
+    when: {depth: deep}
+    after: review
+    agent: fresh-eyes-reviewer
+    briefs: 2
+    text: reference/review-questions.md
+    outputs: ["<W>/review-2.md"]
   - id: check
     says: the plan and the eval pass the check after the review's fixes
     after: review
@@ -36,6 +45,7 @@ steps:
     says: the person approves the plan
     stop: human.shape-work
     default: "on"
+    page: "<W>/stop.md"
   - id: mark
     says: the issue links to the plan
     outputs: [{path: "<W>/mark.json", key: ok, is: true}]

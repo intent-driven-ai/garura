@@ -2,18 +2,23 @@
 """Merge the reviewers' findings, decide the verdict by rule, write and post the comment.
 
 Usage:
-    python3 merge_findings.py models --reviewer sonnet --builder opus
+    python3 merge_findings.py models --reviewer sonnet --builder opus [--second fable]
     python3 merge_findings.py merge --code code.json --security security.json \
         --coverage coverage.json --floor floor.json --floor-exit 0 --quality quality.json \
         --criteria fn-a/criterion-1,fn-a/never-1 --head <sha> --reviewer-model sonnet \
-        --builder-model opus --out review.json --comment-out comment.md
+        --builder-model opus --out review.json --comment-out comment.md \
+        [--depth-file <W>/depth.json] [--second second.json --second-model fable]
     python3 merge_findings.py post --comment comment.md --head <sha> --pr 12 \
         --status <issue>/status/review-work.json [--config .garura/core/config.yaml]
 
 models  The reviewers run on models.reviewer, never on the builder's model (S8). Exit 1 when
-        the two are the same.
+        the two are the same. With --second (the deep review), that model must be a third one.
 
-merge   Reads every report; each one must be there and readable, or there is no verdict (S7):
+merge   Reads every report; each one must be there and readable, or there is no verdict (S7).
+        --depth-file says which ones the review has (S12): at light, the code reviewer, the floor
+        guard and the scan, and the comment says that no one compared the promised criteria with the
+        tests; at standard, all of them; at deep, also the report of a second code reviewer on
+        another model, whose findings count like any other and whose own verdict is named.
           code-reviewer     {"findings": [{"severity": "Critical|Required|Optional|Nit",
                              "axis", "file", "line", "what", "fix"}], ...}
           security-auditor  {"lens": "security", "findings": [{"severity":
@@ -60,12 +65,13 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import depth as depths  # noqa: E402
 import tracker  # noqa: E402
 
 ORDER = {"Critical": 0, "Required": 1, "Optional": 2, "Nit": 3}
 SECURITY = {"critical": "Critical", "high": "Required", "medium": "Optional", "low": "Nit"}
 QUALITY = {"P1": "Required", "P2": "Optional", "P3": "Nit"}
-WHO = {"code-reviewer": "code reviewer", "security-auditor": "security auditor",
+WHO = {"code-reviewer": "code reviewer", "second-reviewer": "second code reviewer", "security-auditor": "security auditor",
        "coverage-reviewer": "coverage reviewer", "floor-guard": "floor guard",
        "mechanical-scan": "mechanical scan"}
 SOURCE_ORDER = list(WHO)
@@ -396,7 +402,20 @@ def count_words(n, one, many):
     return "%d %s" % (n, one if n == 1 else many)
 
 
-def comment(head, verdict, findings, uncovered, model):
+def who_reviewed(level, model, second):
+    """The last line of the comment: who read the change, and what nobody looked at."""
+    if level == "light":
+        return ("by one code reviewer on %s, who did not write the change, with the floor guard (the light "
+                "depth). No one audited its security apart or compared each promised behaviour with a test" % model)
+    text = "by a code reviewer, a security auditor and a coverage reviewer on %s, none of which wrote the change" % model
+    if second:
+        text += ". A second code reviewer, on %s, %s" % (
+            second["model"], "would approve it" if second["verdict"] == "approve" else "asks for changes too"
+            if second["agrees"] else "asks for changes")
+    return text
+
+
+def comment(head, verdict, findings, uncovered, model, level="standard", second=None):
     must = [f for f in findings if ORDER[f["severity"]] <= 1 and not is_floor(f)]
     floor = [f for f in findings if is_floor(f)]
     optional = [f for f in findings if f["severity"] == "Optional"]
@@ -405,7 +424,8 @@ def comment(head, verdict, findings, uncovered, model):
     if verdict == "approve":
         out += ["## Review: approved", "",
                 "This change can merge. No reviewer found a problem that must be fixed first, the "
-                "quality bar holds, and every behaviour the change promises has a test."]
+                "quality bar holds%s." % ("" if level == "light" else
+                                          ", and every behaviour the change promises has a test")]
     else:
         parts = []
         if must:
@@ -437,9 +457,8 @@ def comment(head, verdict, findings, uncovered, model):
             for f in group:
                 n += 1
                 out.append(item_line(n, f))
-    out += ["", "---", "Reviewed at commit `%s` by a code reviewer, a security auditor and a coverage "
-            "reviewer on %s, none of which wrote the change. This review never merges the change; a "
-            "person merges it." % (head[:12], model), ""]
+    out += ["", "---", "Reviewed at commit `%s` %s. This review never merges the change; a person merges "
+            "it." % (head[:12], who_reviewed(level, model, second)), ""]
     return "\n".join(out)
 
 
@@ -481,24 +500,40 @@ def post(comment_text, head, pr, status_path, platform, run=tracker.default_run)
 def run_merge(ns):
     if ns.reviewer_model and ns.reviewer_model == ns.builder_model:
         raise Missing("the reviewers ran on %s, the builder's own model" % ns.reviewer_model)
+    try:
+        level = depths.of(depths.load(ns.depth_file))
+    except depths.BadDepth as exc:
+        raise Missing(str(exc))
     found = from_reviewer(load(ns.code, "code reviewer"), "code-reviewer")
-    found += from_security(load(ns.security, "security auditor"))
-    cov = load(ns.coverage, "coverage reviewer")
-    found += from_reviewer(cov, "coverage-reviewer")
+    first, second = list(found), None
+    if level == "deep":
+        if not ns.second_model or ns.second_model in (ns.reviewer_model, ns.builder_model):
+            raise Missing("the second code reviewer needs a model of its own, and it ran on %s"
+                          % (ns.second_model or "no model that was named"))
+        more = from_reviewer(load(ns.second, "second code reviewer"), "second-reviewer")
+        second = {"model": ns.second_model, "verdict": decide(more, [])[0],
+                  "agrees": decide(more, [])[0] == decide(first, [])[0]}
+        found += more
+    cov = None
+    if level != "light":
+        found += from_security(load(ns.security, "security auditor"))
+        cov = load(ns.coverage, "coverage reviewer")
+        found += from_reviewer(cov, "coverage-reviewer")
     found += from_floor(load(ns.floor, "floor guard"), ns.floor_exit)
     found += from_quality(load(ns.quality, "mechanical scan"))
     claimed = [c.strip() for c in (ns.criteria or "").split(",") if c.strip()]
-    uncovered = coverage(cov, claimed)
+    uncovered = coverage(cov, claimed) if cov is not None else []
     findings = merge(found)
     verdict, reasons = decide(findings, uncovered)
     counts = {k: sum(1 for f in findings if f["severity"] == k) for k in ORDER}
-    result = {"ok": True, "verdict": verdict, "reasons": reasons, "head": ns.head,
+    result = {"ok": True, "verdict": verdict, "reasons": reasons, "head": ns.head, "depth": level, "second": second,
               "reviewer_model": ns.reviewer_model, "counts": counts, "uncovered": uncovered,
               "findings": findings}
     with open(ns.out, "w", encoding="utf-8") as fh:
         json.dump(result, fh, indent=2)
     with open(ns.comment_out, "w", encoding="utf-8") as fh:
-        fh.write(comment(ns.head, verdict, findings, uncovered, ns.reviewer_model or "the reviewer model"))
+        fh.write(comment(ns.head, verdict, findings, uncovered, ns.reviewer_model or "the reviewer model",
+                         level, second))
     return {"ok": True, "verdict": verdict, "reasons": reasons, "counts": counts,
             "uncovered": uncovered, "review": ns.out, "comment": ns.comment_out}
 
@@ -509,9 +544,12 @@ def main(argv=None, run=tracker.default_run):
     m = sub.add_parser("models")
     m.add_argument("--reviewer", required=True)
     m.add_argument("--builder", required=True)
+    m.add_argument("--second", default="")
     g = sub.add_parser("merge")
-    for name in ("code", "security", "coverage", "floor", "quality", "out", "comment-out", "head"):
+    for name in ("code", "floor", "quality", "out", "comment-out", "head"):
         g.add_argument("--" + name, required=True)
+    for name in ("security", "coverage", "second", "second-model", "depth-file"):
+        g.add_argument("--" + name, default="")
     g.add_argument("--floor-exit", type=int, default=0)
     g.add_argument("--criteria", default="")
     g.add_argument("--reviewer-model", default="")
@@ -523,10 +561,13 @@ def main(argv=None, run=tracker.default_run):
     ns = ap.parse_args(argv)
 
     if ns.cmd == "models":
-        same = ns.reviewer.strip().lower() == ns.builder.strip().lower()
-        print(json.dumps({"ok": not same, "reviewer": ns.reviewer, "builder": ns.builder,
-                          "problem": "the reviewers would run on the builder's own model" if same else None}))
-        return 1 if same else 0
+        reviewer, builder, second = (m.strip().lower() for m in (ns.reviewer, ns.builder, ns.second))
+        problem = "the reviewers would run on the builder's own model" if reviewer == builder else None
+        if not problem and second in (reviewer, builder):
+            problem = "the second reviewer would run on the %s's model" % ("reviewer" if second == reviewer else "builder")
+        print(json.dumps({"ok": not problem, "reviewer": ns.reviewer, "builder": ns.builder, "second": ns.second or None,
+                          "problem": problem}))
+        return 1 if problem else 0
     if ns.cmd == "merge":
         try:
             result = run_merge(ns)

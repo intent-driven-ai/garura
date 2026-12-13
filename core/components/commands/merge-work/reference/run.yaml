@@ -16,6 +16,7 @@ steps:
     unless: {path: "<W>/ready.json", key: already_merged, is: true}
     stop: human.merge-work
     default: "on"
+    page: "<W>/stop.md"
   - id: merge
     says: the change is merged, with its merge commit recorded
     outputs: [{path: "<W>/merge.json", key: merged, is: true}]

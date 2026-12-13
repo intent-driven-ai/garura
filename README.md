@@ -157,6 +157,9 @@ Everything a team changes is in `.garura/core/config.yaml`:
   person confirms the product model, the UX, the technical design, the task list, the merge and
   the lessons; building, fixing, reviewing and validating run without a stop. "Sounds good" or
   "whatever you think" is never taken as a yes.
+- **`depth:`** how deep the commands work: `light`, `standard` (the default) or `deep`. Work that
+  touches sign-in, permissions, money, personal data, deletion or secrets is never below `standard`.
+  What each level gives up is in the [usage guide](docs/usage/README.md#how-deep-to-work).
 - **`models:`** which model does which job: `writer` for the specify, design and shape commands,
   `test-writer` and `builder` for the two agents that build (never the same model), and
   `reviewer` for every reviewer and auditor.

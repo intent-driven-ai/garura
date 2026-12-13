@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests for check_ux_design.py. Run: python3 test_check_ux_design.py
 
-Each test names the scenario of reference/ice.md it checks (S1 to S9).
+Each test names the scenario of reference/ice.md it checks (S1 to S9, S11 and S12).
 """
 
 import json
@@ -41,6 +41,14 @@ CANCEL = """# Feature: Cancel a visit
 
 ## Expectation
 - When it is refused: less than a day before the visit: “It is too late to cancel online — call the clinic”
+"""
+
+CAPABILITY = """# Capability: Booking
+
+| Action | Who | Gives | Gets back | Refused when (and the message) |
+|---|---|---|---|---|
+| Book a visit | patient | a time | the visit | the time is taken: "That time has just gone; pick another."; the patient already holds a visit that day: "You already have a visit that day" |
+| Book for a caller | front desk | a time | the visit | the time is taken: as in Book a visit |
 """
 
 STATES_OK = """#### Empty
@@ -115,6 +123,12 @@ def write(base, rel, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(text)
+
+
+NAMED = """- When it is refused:
+  - Book a visit > the time is taken
+  - Book a visit > the patient already holds a visit that day
+"""
 
 
 class Base(unittest.TestCase):
@@ -192,15 +206,55 @@ class TestS2Refusals(Base):
 
     def test_S2_a_refusal_with_no_quoted_message_is_a_warning(self):
         write(self.product, "clinic/booking/cancel-visit.md", "- When it is refused: when the clinic is shut\n")
+        write(self.ux, "flows/cancel-visit.md", CANCEL_FLOW)
         with open(self.hashes, "w") as fh:
             json.dump(cux.hashes(self.product), fh)
         r = self.run_check()
         self.assertTrue(r["ok"], r["errors"])
-        self.assertTrue(any("gives no quoted message" in w for w in r["warnings"]))
+        self.assertTrue(any("names no Actions row and gives no message" in w for w in r["warnings"]))
 
     def test_S2_wrapped_lines_join_their_item(self):
-        items = cux.refusals('- When it is refused:\n  - the time is taken:\n    "Gone"\n  - closed: "Shut"\n- Rules: x\n')
-        self.assertEqual([m for _t, m in items], [["Gone"], ["Shut"]])
+        items = cux.actions_table.refusal_items(
+            '- When it is refused:\n  - the time is taken:\n    "Gone"\n  - closed: "Shut"\n- Rules: x\n')
+        self.assertEqual([cux.quoted(i) for i in items], [["Gone"], ["Shut"]])
+
+
+class TestS2NamedRows(Base):
+    """S2 with an Actions table: the flow names the row, and the message stays in the table."""
+
+    def setUp(self):
+        super().setUp()
+        book = BOOK.split("- When it is refused")[0] + NAMED
+        write(self.product, "_index.yaml", INDEX + "capabilities:\n  - {id: cap-booking, page: clinic/booking/capability.md}\n")
+        write(self.product, "clinic/booking/capability.md", CAPABILITY)
+        write(self.product, "clinic/booking/book-visit.md", book)
+        self.flow = BOOK_FLOW.replace('- The time is taken: "That time has just gone - pick another" (book-visit.md:6)',
+                                      "- Book a visit > the time is taken: beside the times, which are read again") \
+            .replace('- The patient already holds a visit: "You already have a visit that day." (book-visit.md:7)',
+                     "- Book a visit > the patient already holds a visit that day")
+        write(self.ux, "flows/book-visit.md", self.flow)
+        with open(self.hashes, "w") as fh:
+            json.dump(cux.hashes(self.product), fh)
+
+    def test_S2_a_flow_that_names_each_row_passes(self):
+        r = self.run_check()
+        self.assertTrue(r["ok"], r["errors"])
+
+    def test_S2_a_flow_that_copies_the_message_fails(self):
+        write(self.ux, "flows/book-visit.md", self.flow.replace(
+            "- Book a visit > the time is taken: beside the times", '- "That time has just gone; pick another."'))
+        self.assertFound(self.run_check(), "copies the message of a refusal",
+                         '"Book a visit > the time is taken" is in no Error or Empty state')
+
+    def test_S2_a_row_the_actions_table_does_not_hold_fails(self):
+        write(self.ux, "flows/book-visit.md", self.flow.replace("holds a visit that day", "is blocked"))
+        self.assertFound(self.run_check(), "names no refusal of an Actions table")
+
+    def test_S2_a_row_that_points_to_another_counts_as_the_same_refusal(self):
+        write(self.ux, "flows/book-visit.md", self.flow.replace("Book a visit > the time is taken",
+                                                                "Book for a caller > the time is taken"))
+        r = self.run_check()
+        self.assertTrue(r["ok"], r["errors"])
 
 
 class TestS3NoSurface(Base):
@@ -268,7 +322,7 @@ class TestS7States(Base):
 
     def test_S7_an_error_state_with_no_message_fails(self):
         write(self.ux, "flows/cancel-visit.md", CANCEL_FLOW.replace('- Too late: "It is too late to cancel online - call the clinic"', "- Something went wrong."))
-        self.assertFound(self.run_check(), "Error state with no quoted message")
+        self.assertFound(self.run_check(), "no quoted message")
 
     def test_S7_an_error_state_that_does_not_apply_passes(self):
         flow = BOOK_FLOW + "\n### Screen 2: Done\n#### Empty\nDoes not apply: nothing is listed.\n#### Loading\nDoes not apply.\n" \
@@ -304,6 +358,54 @@ class TestS9DesignSystem(Base):
     def test_S9_no_design_system_page_fails(self):
         os.remove(os.path.join(self.ux, "DESIGN-SYSTEM.md"))
         self.assertFound(self.run_check(), "DESIGN-SYSTEM.md does not exist")
+
+
+class TestS11Size(Base):
+    def test_S11_a_long_flow_warns_and_a_much_longer_one_fails(self):
+        """S11: warned over 400 words, refused over 500."""
+        size = len(BOOK_FLOW.split())
+        write(self.ux, "flows/book-visit.md", BOOK_FLOW + "\n" + "word " * (430 - size))
+        r = self.run_check()
+        self.assertTrue(r["ok"], r["errors"])
+        self.assertIn("flows/book-visit.md is 430 words", "\n".join(r["warnings"]))
+        write(self.ux, "flows/book-visit.md", BOOK_FLOW + "\n" + "word " * (501 - size))
+        self.assertFound(self.run_check(), "flows/book-visit.md is 501 words")
+
+    def test_S11_a_settled_question_is_one_line(self):
+        long = QUESTIONS_OK + "- Answer (person, 2026-12-13): no, only free times.\n"
+        write(self.ux, "QUESTIONS.md", long + "- " + "word " * 30)
+        self.assertFound(self.run_check(), "a settled question is at most 40")
+        write(self.ux, "QUESTIONS.md", "# Questions\n\n## Settled\n- Q1: booked times of others: never shown (person, 2026-12-13)\n")
+        self.assertTrue(self.run_check()["ok"])
+
+    def test_S11_a_state_left_to_the_design_system_must_be_there(self):
+        flow = BOOK_FLOW.replace("Three grey rows stand where the times will be.", "As the design system.")
+        write(self.ux, "flows/book-visit.md", flow)
+        self.assertFound(self.run_check(), "leaves its Loading state to the design system")
+        write(self.ux, "DESIGN-SYSTEM.md", SYSTEM + "## Shared states\n- Loading: grey rows in the shape of the content.\n")
+        self.assertTrue(self.run_check()["ok"])
+
+
+class TestS12Light(Base):
+    def decided(self, **parts):
+        return {"depth": "light", "highest": "light", "parts": parts}
+
+    def test_S12_the_light_depth_needs_no_ux_folder(self):
+        shutil.rmtree(self.ux)
+        write(self.product, "clinic/booking/cancel-visit.md", "- What the person sees and enters: the visit\n" + CANCEL)
+        with open(self.hashes, "w") as fh:
+            json.dump(cux.hashes(self.product), fh)
+        light = self.decided(**{"fn-book-visit": "light", "fn-cancel-visit": "light"})
+        r = cux.check(self.product, self.ux, self.hashes, None, light)
+        self.assertTrue(r["ok"], r["errors"])
+        self.assertTrue(r["light"])
+
+    def test_S12_a_light_feature_with_no_screen_notes_fails_and_a_raised_one_needs_its_flow(self):
+        os.remove(os.path.join(self.ux, "flows/book-visit.md"))
+        r = cux.check(self.product, self.ux, self.hashes, None,
+                      self.decided(**{"fn-book-visit": "standard", "fn-cancel-visit": "light"}))
+        self.assertFound(r, "fn-cancel-visit: the depth is light, and its page does not say what the person sees",
+                         "live feature fn-book-visit has no flow page")
 
 
 class TestCommandLine(Base):

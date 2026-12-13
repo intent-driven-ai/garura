@@ -7,9 +7,9 @@ time, so that each task ends with its tests passing, the build clean and one com
 can revert on its own. This is step 5 of doneness: developed and unit-tested.
 
 Limits:
-- A task's tests are written, and seen to fail, before any of its code exists.
-- The person who writes the code works from what the product must do and how it is designed,
-  never from the tests or the hidden eval.
+- A task's tests are written, and seen to fail, before any of its code exists, at every depth.
+- The agent that writes the code works from what the product must do and how it is designed, never from the hidden
+  eval, and never from the tests unless the task is light.
 - The quality bar in `CONSTRAINTS.md` is never lowered to make a task pass.
 - Each task's commit holds only that task's files and its tick in `tasks/todo.md`.
 - When a task cannot be finished safely, the work stops and a person decides; it never pushes
@@ -18,7 +18,7 @@ Limits:
 Fails if:
 - a task is ticked while a test fails or the build breaks;
 - a commit holds work from two tasks, or work that was in the tree before the task began;
-- the code-writing agent was handed a test file, a test's code or path, or anything from the
+- the code-writing agent of a task that is not light was handed a test file, a test's code or path, or anything from the
   issue's `eval/` folder;
 - a task's diff skips or deletes a test, adds a suppression comment, leaves a stub, lowers a
   threshold or adds an exception, and the task was still committed;
@@ -42,7 +42,7 @@ Fails if:
 - Scenario: S1 — the default command does the next open task and stops after that one task
 - Scenario: S2 — auto mode starts only on a clean tree outside tasks/ and after one approval, then does every open task in dependency order
 - Scenario: S3 — a task's tests are written and each fails, for the reason the behaviour is missing, before any code is written
-- Scenario: S4 — the builder receives the task, the feature pages, the design and the check result in plain words, never test code, a test path or the eval
+- Scenario: S4 — unless the task is light (S14), the builder receives the task, the feature pages, the design and the check result in plain words, never test code, a test path or the eval
 - Scenario: S5 — each task ends in one commit that holds only its own files and its tick in tasks/todo.md
 - Scenario: S6 — the floor guard stops a task whose diff makes any of the five weakening moves
 - Scenario: S7 — a task whose tests still fail, or whose build still breaks, after build-work.tries rounds stops and asks the person
@@ -52,3 +52,5 @@ Fails if:
 - Scenario: S11 — the test writer writes one test for each criterion and each Must-never line, an edge case only where the design names a boundary, and reports its count against the criteria; the red check warns when a task's new tests are more than three times its criteria
 - Scenario: S12 — a task whose Covers is `setup` is built without asking: its check is the task's own Check line, there is no red test step, and it is done when that check passes and the floor guard is clean
 - Scenario: S13 — a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing
+- Scenario: S14 — the depth comes from depth.py for each task, never from prose: at light one builder writes the failing tests, sees them fail and then writes the code, and checkpoints run tests, types and secrets; at standard the writer and the builder are apart and checkpoints run the full bar; at deep the full bar runs after every task; a risky task is never light
+- Scenario: S15 — with human.build-work on, the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is

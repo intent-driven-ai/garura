@@ -6,7 +6,8 @@
 #         commands that show it. In a path, * stays inside one folder, ** crosses folders, and a
 #         path that starts with ~/ is outside the project.
 # agents  the kinds each agent never gets, and the few paths it may open although a kind covers
-#         them. An agent may always open its own brief.
+#         them. An agent may always open its own brief. "light" holds the agent's limits for work
+#         that depth.py says is light, where one agent writes the failing test and the code.
 
 kinds:
   eval:
@@ -48,6 +49,15 @@ agents:
   code-builder:
     never: [tests, eval, run-records, working-files, conversation]
     may_open: [".garura/project/issues/*/context/fix-work/parts/builder.md"]
+    light:
+      never: [eval, run-records, working-files, conversation]
+      may_open:
+        - ".garura/project/issues/*/context/build-work/task-*/red.json"
+        - ".garura/project/issues/*/context/build-work/task-*/green.json"
+        - ".garura/project/issues/*/context/fix-work/parts/*.md"
+        - ".garura/project/issues/*/context/fix-work/report.md"
+        - ".garura/project/issues/*/context/fix-work/checks/**"
+        - ".garura/project/issues/*/context/fix-work/tests-snapshot.json"
   test-engineer:
     never: [eval, run-records, working-files, conversation]
     may_open:

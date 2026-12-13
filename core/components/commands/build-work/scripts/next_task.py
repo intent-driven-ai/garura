@@ -38,7 +38,9 @@ Each answer is one line of JSON. Exit 0 ok, 1 a problem with the list (an unknow
 already ticked, a dependency on a task that does not exist, a cycle, the files disagree), 2 a
 file cannot be read.
 
-Python 3, standard library only.
+The risk words are depth.py's, the ones that also raise the depth of a task.
+
+Python 3 with PyYAML.
 """
 
 import json
@@ -48,12 +50,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import depth as depths  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
-RISK = re.compile(
-    r"\b(auth\w*|log ?in|sign[- ]?in|permissions?|roles?|passwords?|secrets?|tokens?|credentials?|"
-    r"api keys?|migrat\w*|schema change|drop|delet\w*|purge|erase|payments?|billing|charg\w*|refund\w*|"
-    r"deploy\w*|releas\w*|production|irreversible|encrypt\w*)\b", re.I)
 Problem = tasklist.Problem
 
 
@@ -95,7 +94,7 @@ def cmd_next(args):
                 "waits_on": found["waits_on"]}
     it = found["next"]
     section = (it["block"] or {}).get("section", "")
-    risk = sorted({w.lower() for w in RISK.findall(it["title"] + "\n" + section)})
+    risk = depths.ask_words(it["title"] + "\n" + section)
     block = it["block"] or {}
     setup = bool(block.get("setup"))
     checks = [re.sub(r"^\s*[-*]\s+\[[ xX]\]\s*", "", i).strip()

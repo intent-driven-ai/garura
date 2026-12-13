@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""The one page of a stop: its length, its parts, its questions and its links.
+
+    python3 test_stop_page.py
+"""
+import contextlib
+import io
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import stop_page  # noqa: E402
+
+PAGE = """# Approve: what the clinic's booking does
+
+## What you approve
+Patients book and cancel their own visits. Your yes lets the design start.
+
+## What changed since last time
+First time.
+
+## Assumptions that matter most
+- A patient gets in with a code by text (A2).
+
+## Open questions
+
+### Q1: Is a late move counted like a late cancellation?
+- Answer (proposed): No.
+- Rests on: change.md:6, which speaks of cancelling only.
+- Why it matters: A patient could move a visit late and then cancel it in time.
+- Example: A clinic counts both; a hairdresser allows one late move; an airline counts each change.
+
+## Full files
+- [the product model](product/README.md)
+"""
+QUESTIONS = """# Questions
+
+## Q1 — Late moves
+- Question: Is a late move counted?
+- Proposed answer: No.
+- Rests on: change.md:6
+- Blocking: no
+
+## Q2 — The fee
+- Question: How large is the fee?
+- Proposed answer: none: no source gives a number
+- Blocking: no
+
+## Q3 — Reminders
+- Question: When do reminders go out?
+- Proposed answer: The day before.
+- Rests on: brief.md:10
+
+## Q4 — Texts or email
+- Question: Texts or email?
+- Decided: texts (A30)
+
+## Settled
+- Q5: The name of the clinic: not shown (person, 2026-12-13)
+"""
+
+
+class Page(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.root)
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.root)
+        self.put("product/README.md", "# Model\n")
+        self.work = ".garura/project/issues/9/context/specify-product"
+
+    def put(self, path, text):
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+
+    def run_page(self, text=PAGE, command="specify-product", *more):
+        self.put(self.work + "/stop-draft.md", text)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            code = stop_page.main(["--command", command, "--issue-dir", ".garura/project/issues/9",
+                                   "--draft", self.work + "/stop-draft.md"] + list(more))
+        return code, json.loads(out.getvalue())
+
+    def refused(self, text, words, **how):
+        code, out = self.run_page(text, **how)
+        self.assertEqual(code, 1, out)
+        self.assertIn(words, " ".join(out["errors"]))
+
+    def test_a_whole_page_is_kept_and_stands(self):
+        code, out = self.run_page()
+        self.assertEqual((code, out["ok"], out["questions"]), (0, True, ["Q1"]), out)
+        self.assertEqual(stop_page.standing(self.work), (None, PAGE))
+        self.put(self.work + "/stop.md", PAGE + "more\n")
+        self.assertIn("changed after", stop_page.standing(self.work)[0])
+
+    def test_over_600_words_is_refused_and_takes_the_older_page_away(self):
+        self.run_page()
+        self.refused(PAGE.replace("First time.", "word " * 600), "at most 600")
+        self.assertIn("not written", stop_page.standing(self.work)[0])
+
+    def test_each_part_must_be_there_filled_and_in_order(self):
+        for part in stop_page.PARTS:
+            self.refused(PAGE.replace("## " + part, "## Other"), "no part '## %s'" % part)
+        self.refused(PAGE.replace("First time.", ""), "is blank")
+        swapped = PAGE.replace("## What you approve", "## X").replace(
+            "## What changed since last time", "## What you approve").replace("## X", "## What changed since last time")
+        self.refused(swapped, "in this order")
+
+    def test_the_first_part_speaks_in_the_persons_words(self):
+        self.refused(PAGE.replace("Your yes", "README.md holds it. Your yes"), "names the file README.md")
+
+    def test_each_question_has_its_parts(self):
+        for part in ("Answer (proposed)", "Rests on", "Why it matters", "Example"):
+            line = next(ln for ln in PAGE.splitlines() if ln.startswith("- " + part))
+            self.refused(PAGE.replace(line + "\n", ""), "has no '%s' line" % part.split(" (")[0])
+        self.refused(PAGE.replace("### Q1: Is", "### Is"), "does not start with its id")
+
+    def test_no_proposed_answer_needs_its_reason_and_rests_on_nothing(self):
+        bare = PAGE.replace("- Rests on: change.md:6, which speaks of cancelling only.\n", "")
+        self.refused(bare.replace("Answer (proposed): No.", "Answer: none."), "does not say why")
+        self.assertEqual(self.run_page(bare.replace(
+            "Answer (proposed): No.", "Answer: none proposed, because no source says it."))[0], 0)
+
+    def test_no_open_question_is_left_out(self):
+        self.put("product/QUESTIONS.md", QUESTIONS)
+        self.assertEqual(stop_page.open_questions("product/QUESTIONS.md"), {"Q1": True, "Q2": False, "Q3": True})
+        self.refused(PAGE, "Q3 is open and is not on the page")
+        also = PAGE.replace("## Full files", "Also open, each with its proposed answer in the file: Q2, Q3\n\n## Full files")
+        self.refused(also, "Q2 is only named")
+        self.put("product/QUESTIONS.md", QUESTIONS.replace("none: no source gives a number", "20 euros\n- Rests on: brief.md:3"))
+        self.assertEqual(self.run_page(also)[0], 0)
+
+    def test_the_other_commands_keep_their_questions_with_the_issue(self):
+        self.put(".garura/project/issues/9/context/grounding-questions.md",
+                 "- id: Q-scale-1\n  question: How many?\n  proposed_answer: null\n  basis: null\n  user_decision: null\n"
+                 "- id: Q-scale-2\n  question: Now?\n  user_decision: in_scope\n  user_answer: yes\n")
+        self.refused(PAGE, "Q-scale-1 is open", command="design-tech")
+
+    def test_a_link_leads_somewhere(self):
+        self.refused(PAGE.replace("product/README.md", "product/GONE.md"), "leads to no file")
+        self.refused(PAGE.replace("[the product model](product/README.md)", "the product model"), "holds no link")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -18,7 +18,9 @@ looks for each in the lines the change adds or removes. Each finding names its m
                      table. kind bar: with `--bar fixed` (fix-work), any change to CONSTRAINTS.md
   move 2 test        kind skip: a skip, an "only" or a disabled mark added; kind deleted-test: a
                      test file deleted; kind assertions: a test file that loses more assertion
-                     lines than it gains
+                     lines than it gains. An assertion moved to another test file or to a test
+                     helper in the same change is not lost: a removed line is matched with the same
+                     line (spaces aside) added in any test file, each added line once
   move 3 silence     kind suppression: a new suppression comment (noqa, type: ignore, ts-ignore,
                      eslint-disable, pragma: no cover, istanbul or c8 ignore, nolint, nosec, ...)
   move 4 unfinished  kind stub: a stub that throws "not implemented", an empty catch, an except
@@ -44,6 +46,7 @@ import os
 import re
 import subprocess
 import sys
+from collections import Counter
 
 NAMES = {1: "threshold", 2: "test", 3: "silence", 4: "unfinished", 5: "exception"}
 SKIP_PATHS = ("tasks/", ".garura/")
@@ -224,8 +227,28 @@ def constraints_findings(path, f, new_text, bar):
     return out
 
 
+def lost_assertions(files):
+    """{test file: (lost, gained)} once every assertion that only moved is taken out. A removed line
+    is matched first in its own file, then in the other test files; an added line answers for one
+    removed line only."""
+    def left(f, side):
+        return Counter(" ".join(t.split()) for _, t in f[side] if ASSERTION.search(t))
+    tests = {p: f for p, f in files.items() if is_test(p) and not p.startswith(SKIP_PATHS)}
+    removed = {p: left(f, "removed") for p, f in tests.items() if not f["deleted"]}
+    added = {p: left(f, "added") for p, f in tests.items()}
+    for home_first in (True, False):
+        for path, lines in removed.items():
+            for other, gained in added.items():
+                if (other == path) == home_first:
+                    moved = lines & gained
+                    lines -= moved
+                    gained -= moved
+    return {p: (sum(removed[p].values()), sum(added[p].values())) for p in removed}
+
+
 def scan(files, read_new=lambda p: None, bar="guarded"):
     findings = []
+    moved = lost_assertions(files)
     for path, f in sorted(files.items()):
         if path.startswith(SKIP_PATHS):
             continue
@@ -239,9 +262,8 @@ def scan(files, read_new=lambda p: None, bar="guarded"):
         if path.endswith(".md"):
             continue
         findings += threshold_findings(path, f)
-        lost = sum(1 for _, t in f["removed"] if ASSERTION.search(t))
-        gained = sum(1 for _, t in f["added"] if ASSERTION.search(t))
-        if test and lost > gained:
+        lost, gained = moved.get(path, (0, 0))
+        if lost > gained:
             findings.append((2, "assertions", path, 0, "%d assertion lines removed, %d added" % (lost, gained)))
         added = f["added"]
         for i, (no, text) in enumerate(added):

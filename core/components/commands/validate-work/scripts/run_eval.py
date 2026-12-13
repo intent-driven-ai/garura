@@ -5,6 +5,7 @@ Usage:
     run_eval.py names --eval <issue>/eval
     run_eval.py run   --eval <issue>/eval --steps steps-command-line.yaml [--steps ...]
                       --project . [--names names.yaml] [--timeout 120] [--in-place] [--out result.json]
+                      [--depth-file <W>/depth.json]
 
 `names` lists every [name] the eval files use, with the line under `## Names` that says what it
 stands for, so the command can write the names map (a name -> a literal value, or, for a
@@ -22,6 +23,10 @@ sections Names, Untestable and Lines covered). For each scenario it:
 The lens passes only when every scenario passes and none is untestable (S1). A failing scenario
 records its criterion ids, the page line it covers, and the failed step in plain words: the
 library's description of the step and what was seen, never the expected value (S8).
+
+With --depth-file, a feature that depth.py says is light runs the scenarios of its "Must never"
+lines only (S16). The others are listed under "left_out", and the reason of the verdict says how many,
+so a light pass never reads as a full one.
 
 It prints one JSON object (and writes it to --out): verdict pass | fail | incomplete | skipped.
 Exit 0 on pass, 1 on fail or incomplete, 2 when the eval cannot be read at all.
@@ -41,6 +46,10 @@ try:
 except ImportError:  # pragma: no cover - reported, not a crash
     print(json.dumps({"ok": False, "verdict": "skipped", "reason": "PyYAML is not installed: pip install pyyaml"}))
     sys.exit(2)
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import depth as depths  # noqa: E402
 
 TAG_LINE = re.compile(r"^`(@[\w-]+(?:\s+@[\w-]+)*)`\s*$")
 SCENARIO_HEAD = re.compile(r"^##\s+Scenario\s*:\s*(.*)$", re.I)
@@ -308,14 +317,20 @@ def run(args):
     names = {}
     if args.names and os.path.isfile(args.names):
         names = yaml.safe_load(read(args.names)) or {}
-    scenarios, untestable = [], []
+    scenarios, untestable, left_out = [], [], []
+    decided = depths.load(args.depth_file)
     for name in files:
         path = os.path.join(eval_dir, name)
         parsed = parse_eval(read(path))
         fid = feature_id(path, parsed)
         listed = set()
+        light = depths.of(decided, fid) == "light"
         for sc in parsed["scenarios"]:
             ids = criterion_ids(fid, sc["tags"])
+            if light and ids and not any("/never-" in i for i in ids):
+                left_out += ids
+                listed.update(sc["tags"])
+                continue
             rec = {"feature": fid, "title": sc["title"], "criteria": ids,
                    "lines": [parsed["covered"].get(t, "") for t in sc["tags"] if t in parsed["covered"]]}
             if "@untestable" in sc["tags"]:
@@ -348,7 +363,9 @@ def run(args):
                 rec["failed_step"] = failed
             scenarios.append(rec)
         for tag, reason in parsed["untestable"].items():
-            if tag not in listed:
+            if light and tag.startswith("@criterion"):
+                left_out.append("%s/%s" % (fid, tag[1:]))
+            elif tag not in listed:
                 untestable.append({"id": "%s/%s" % (fid, tag[1:]), "reason": reason or "no reason given"})
                 scenarios.append({"feature": fid, "title": "(no scenario)", "criteria": ["%s/%s" % (fid, tag[1:])],
                                   "lines": [parsed["covered"].get(tag, "")], "status": "untestable",
@@ -360,8 +377,12 @@ def run(args):
         verdict, reason = "incomplete", "every scenario that ran passed, and %d could not be run" % counts["untestable"]
     else:
         verdict, reason = "pass", "all %d scenarios passed" % counts["passed"]
+    light_features = [f[:-8] for f in files if depths.of(decided, f[:-8]) == "light"]
+    if light_features:
+        reason += "; at the light depth only the \"Must never\" lines of %d of %d features were checked" % (
+            len(light_features), len(files))
     return {"ok": verdict == "pass", "verdict": verdict, "reason": reason, "files": len(files),
-            "scenarios": scenarios, "untestable": untestable, "counts": counts}, 0 if verdict == "pass" else 1
+            "scenarios": scenarios, "untestable": untestable, "left_out": left_out, "counts": counts}, 0 if verdict == "pass" else 1
 
 
 def names_used(eval_dir):
@@ -390,13 +411,14 @@ def main(argv):
     r.add_argument("--timeout", type=int, default=120)
     r.add_argument("--in-place", action="store_true")
     r.add_argument("--out")
+    r.add_argument("--depth-file")
     args = p.parse_args(argv)
     if args.cmd == "names":
         print(json.dumps({"ok": True, "names": names_used(args.eval)}))
         return 0
     try:
         result, code = run(args)
-    except (OSError, yaml.YAMLError, KeyError) as exc:
+    except (OSError, yaml.YAMLError, KeyError, depths.BadDepth) as exc:
         result, code = {"ok": False, "verdict": "skipped", "reason": "the eval could not be read: %s" % exc}, 2
     text = json.dumps(result, indent=1)
     if args.out:

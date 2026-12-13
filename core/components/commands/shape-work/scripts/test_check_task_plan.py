@@ -487,6 +487,37 @@ class TestEval(Fixture):
         self.assertFinding(self.run_check(), "eval-place", "points to the hidden eval")
 
 
+class TestDepth(Fixture):
+    def test_S18_at_the_light_depth_only_the_must_never_lines_need_a_scenario(self):
+        """S18: a light feature keeps its never scenarios; a raised one keeps every line."""
+        path = os.path.join(self.eval, "fn-book.feature")
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        cut = text[:text.index("`@criterion-1`\n")] + text[text.index("`@never-1`\n"):]
+        cut = cut.replace(cut[cut.index("- `@criterion-1`"):cut.index("- `@never-1`")], "")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(cut)
+        write(self.base, "depth.json", json.dumps({"depth": "light", "highest": "standard",
+                                                   "parts": {"fn-book": "light", "fn-cancel": "standard"}}))
+        decided = ctp.depths.load(os.path.join(self.base, "depth.json"))
+        plan_ = ctp.criteria(self.product)
+        for level, missing in ((decided, 0), (None, 4)):
+            errors = []
+            ctp.check_eval(self.eval, plan_, [], errors, [], level)
+            self.assertEqual(len(errors), missing, errors)
+
+    def test_S19_a_long_task_block_warns_then_fails(self):
+        """S19: warned over 110 words, refused over 137; the set-up task is left out."""
+        for words, errors, warnings in ((120, 0, 1), (150, 1, 0)):
+            found = ([], [])
+            block = task(2, "A patient books", "fn-book/criterion-1", depends="1")
+            block = block.replace("**Delivers:** A patient books.", "**Delivers:** " + "word " * (words - len(block.split()) + 3))
+            items = ctp.plan_items(plan(task(1, "Set up", "setup") + "word " * 300, block, CHECKPOINT))
+            tasks = [i for i in items if i["kind"] == "task"]
+            ctp.check_tasks(tasks, items, set(), {"fn-book/criterion-1"}, [], *found)
+            self.assertEqual([len([m for m in f if "[task-size]" in m]) for f in found], [errors, warnings], found)
+
+
 class TestGuard(Fixture):
     def guard(self, issue):
         out = io.StringIO()
@@ -617,7 +648,7 @@ class TestCommandSteps(unittest.TestCase):
         self.assertIn("fresh-eyes-reviewer", step)
         self.assertIn("Never pass it", step)
         self.assertIn("<I>/eval/", step.split("Never pass it")[1])
-        self.assertIn("One round only", step)
+        self.assertIn("second round of the deep", step)
 
     def test_S10_asks_once_at_one_stop_that_follows_the_config(self):
         step = self.skill.split("## Step 8")[1].split("## Step 9")[0]

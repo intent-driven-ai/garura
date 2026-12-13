@@ -14,7 +14,8 @@ and the quality bar never asks what can be read (S3, S7).
 when it cannot run (no product folder or no DESIGN.md). Each problem names its scenario:
 
   S1  every live Actions row of product/ has an interface in DESIGN.md; every refusal of the row
-      maps to exactly one error code, and every code is in the one error list (## Errors)
+      maps to exactly one error code, and every code is in the one error list (## Errors). The
+      design names a refusal by its row, "Book a visit > the time is taken", or by its message
   S2  every line of ## Stack cites a web address or says UNVERIFIED
   S3  (warning) a runtime dependency the repository already uses is not named in DESIGN.md
   S4  CONSTRAINTS.md has the Floor, Enforced, Measured and Exceptions sections; every Enforced
@@ -26,9 +27,10 @@ when it cannot run (no product folder or no DESIGN.md). Each problem names its s
   S12 an Enforced row whose command scans the whole repository history (for example `gitleaks git .`
       with no range): an outside check runs on the change since the base branch, never on the
       history, for example `gitleaks git --log-opts="<base>..HEAD" --redact`
-  S11 size budget: DESIGN.md is at most 350 lines, and ## Decisions links at most four ADRs
+  S11 size budget: DESIGN.md is at most 350 lines, ## Decisions links at most four ADRs, and an ADR
+      that is still Proposed is at most 350 words (a warning over it, an error over 1.25 times it)
 
-Python 3, standard library only (PyYAML and tomllib are used when present).
+Python 3 (PyYAML and tomllib are used when present).
 """
 import argparse
 import hashlib
@@ -46,6 +48,12 @@ try:
 except ImportError:
     tomllib = None
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import actions as actions_table  # noqa: E402
+import word_limits  # noqa: E402
+from actions import cells, split_refusals as refusals  # noqa: E402
+
 SKIP_DIRS = {"sources", "__pycache__", ".git", "node_modules"}
 DEAD = re.compile(r"(?im)^\W*(?:stage:?\**\s*)?(superseded|dropped)\b|stage:\**\s*(superseded|dropped)")
 QUOTE = re.compile(r"[\"“]([^\"”]+)[\"”]")
@@ -54,8 +62,6 @@ URL = re.compile(r"https?://\S+")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MAX_DESIGN_LINES = 350
 MAX_ADRS = 4
-EMPTY = {"", "-", "—", "none", "n/a", "nothing"}
-
 
 HISTORY_SCANNERS = (
     (re.compile(r"\bgitleaks\s+(?:git|detect)\b"), re.compile(r"--log-opts[= ]\s*[\"']?[^\s\"']*\.\.")),
@@ -104,13 +110,6 @@ def section(text, name, level=2):
         if title.lower().startswith(name.lower()):
             return body
     return None
-
-
-def cells(line):
-    inner = line.strip()
-    inner = inner[1:] if inner.startswith("|") else inner
-    inner = inner[:-1] if inner.endswith("|") else inner
-    return [c.strip() for c in re.split(r"(?<!\\)\|", inner)]
 
 
 def tables(text):
@@ -168,22 +167,6 @@ def dead_pages(product):
     return out
 
 
-def refusals(text):
-    """Split a 'Refused when' cell into its refusals."""
-    text = re.sub(r"(?i)<br\s*/?>", "\n", text)
-    parts, cur, quoted = [], "", False
-    for ch in text:
-        if ch in "\"“”":
-            quoted = not quoted if ch == '"' else ch == "“"
-        if (ch == ";" or ch == "\n") and not quoted:
-            parts.append(cur)
-            cur = ""
-        else:
-            cur += ch
-    parts.append(cur)
-    return [p.strip() for p in parts if p.strip().strip(".").lower() not in EMPTY]
-
-
 def refusal_key(text):
     m = QUOTE.search(text)
     return m.group(1) if m else text.rstrip(":. ")
@@ -191,7 +174,7 @@ def refusal_key(text):
 
 def actions(product):
     """Every row of every live capability's Actions table."""
-    dead, out = dead_pages(product), []
+    dead, pages = dead_pages(product), {}
     for path in walk(product):
         if os.path.basename(path) != "capability.md":
             continue
@@ -199,16 +182,27 @@ def actions(product):
         text = read(path)
         if os.path.normpath(rel) in dead or DEAD.search(text[:600]):
             continue
-        for t in tables(text):
-            a, r = column(t["header"], "action"), column(t["header"], "refused")
-            if a is None or t["header"][a] != "action":
-                continue
-            for row in t["rows"]:
-                name = cell(row, a)
-                if name:
-                    out.append({"capability": rel, "action": name,
-                                "refusals": refusals(cell(row, r)) if r is not None else []})
+        pages[rel] = text
+    table, out = actions_table.Refusals(pages), []
+    for rel, text in pages.items():
+        for row in actions_table.rows(text):
+            out.append({"capability": rel, "action": row["action"],
+                        "refusals": [refusal_names(table, row["action"], r) for r in row["refusals"]]})
+    for act in out:  # a refusal no person sees needs no error code
+        act["refusals"] = [r for r in act["refusals"] if r]
     return out
+
+
+def refusal_names(table, action, refusal):
+    """(the refusal as written, every way a design may name it), or None when no person sees it."""
+    key = (actions_table.norm(action), actions_table.norm(actions_table.case_of(refusal)))
+    entry = table.cases.get(key)
+    if entry and entry["silent"]:
+        return None
+    names = [refusal_key(refusal)]
+    for k in {key, table.first(key)} if entry else ():
+        names += ["%s %s" % k] + ([table.cases[k]["message"]] if table.cases[k]["message"] else [])
+    return refusal, names
 
 
 def data_things(product):
@@ -379,9 +373,8 @@ def check(product, design_dir, constraints=None, snapshot=None, repo=None):
             c, r = column(t["header"], "code"), column(t["header"], "refused", "refusal", "when")
             if c is not None:
                 rows += [(cell(x, r if r is not None else 0), cell(x, c)) for x in t["rows"]]
-        for ref in act["refusals"]:
-            key = refusal_key(ref)
-            codes = {code for text, code in rows if holds(text, key)}
+        for ref, names in act["refusals"]:
+            codes = {code for text, code in rows if any(holds(text, key) for key in names)}
             if not codes:
                 err("S1", "%s: the refusal %r has no error code" % (where, ref))
             elif len(codes) > 1:
@@ -449,6 +442,18 @@ def check(product, design_dir, constraints=None, snapshot=None, repo=None):
             m = re.search(r"(?m)^\*\*Status:\*\*\s*(\w+)", read(path))
             if not m or m.group(1).lower() not in ("proposed", "accepted"):
                 err("S5", "%s is not Proposed or Accepted" % link)
+            elif m.group(1).lower() == "proposed":
+                long, near = [], []
+                word_limits.judge("ADR", link, read(path), long, near)
+                for msg in long:
+                    err("S11", msg)
+                warnings += [{"scenario": "S11", "problem": w} for w in near]
+
+    long, near = [], []
+    word_limits.judge("DESIGN.md", "design/DESIGN.md", design, long, near)
+    for msg in long:
+        err("S11", msg)
+    warnings += [{"scenario": "S11", "problem": w} for w in near]
 
     # S4: the quality bar
     if constraints is not None:

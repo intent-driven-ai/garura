@@ -25,6 +25,13 @@ them up if you need them elsewhere. `/merge-work` merges with git into your base
 command says in one line which remote step it skipped. To move to GitHub or GitLab later, set
 `platform:` and `trackers.work` in the config.
 
+**How deep to work.** `depth: standard` in the config is right for most work; see
+[How deep to work](#how-deep-to-work) for `light` and `deep`.
+
+**What you read.** At each stop a command shows you one page of at most 600 words: what you approve,
+what changed since last time, the assumptions that matter most, the questions that are open, each with
+a proposed answer, and links to the full files. Your reply is recorded in your own words.
+
 At any point, `/view-work` tells you where the work stands and which command comes next.
 
 ## 1. Say what you want: `/specify-product`
@@ -51,7 +58,7 @@ months"), so the command writes the model straight away. It keeps the brief byte
 Every number cites its line of the brief, such as `(brief.md:14-15)` for the 24-hour free
 cancellation; anything the brief does not say carries an assumption tag. Nothing names a
 technology. A fresh-eyes reviewer compares the model with the brief, and then the command shows one
-brief with every open question at once, each with a proposed answer:
+page with every open question at once, each with a proposed answer:
 
 ```
 Q2  How does a patient prove who they are without a password?
@@ -73,8 +80,9 @@ names what replaced it, and every page that still mentioned the fee is rewritten
 ```
 
 It writes one flow page per journey (book a visit, move it, cancel it, the front desk's day view),
-each screen with its empty, loading, error and success states. Every refusal message from the
-feature pages appears word for word in an error state. Each flow states its accessibility floor
+each screen with its empty, loading, error and success states. Every refusal of the feature pages is
+named in an error state by its row of the Actions table, `Cancel a visit > less than a day is left`;
+the words the person reads stay in that one row. Each flow states its accessibility floor
 (keyboard path, focus order, labels, contrast, motion). It never changes `product/`; where the
 model is silent it writes a question instead.
 
@@ -181,6 +189,44 @@ drafts each lesson as a rule, such as "When a refusal has no quoted message in t
 propose one in design-ux, because the builder will otherwise invent it". You approve which lessons
 become context updates, which become ADRs, and which changelog lines are added. With `--uat`, it
 records the product owner's sign-off on the issue, with what they checked and the QA verdict.
+
+## How deep to work
+
+Garura can work at three depths. Set it for the project with `depth:` in `.garura/core/config.yaml`,
+or for one run after the command:
+
+```
+/build-work auto --depth light
+/review-work #42 --depth deep
+```
+
+`standard` is the default. `light` costs less and is faster, and you give something up for it. `deep`
+costs more, and is for work where a mistake is expensive.
+
+| Step | `light` | `standard` | `deep` |
+|---|---|---|---|
+| Fresh eyes on the product model, the UX, the design and the plan | nobody reads them but you | one round | two rounds |
+| UX design | no UX folder; each feature page says what the person sees | a flow page for each journey | the same |
+| The hidden eval | the "Must never" lines only | every criterion and "Must never" line | the same |
+| Building and fixing | one builder writes the failing test, sees it fail, then writes the code | a test writer and a builder who never sees the tests | the same |
+| The quality bar while building | tests, types and secrets at each checkpoint | everything in `CONSTRAINTS.md` at each checkpoint | everything, after every task |
+| Review | one code reviewer and the floor guard | three reviewers and the floor guard | the three, and a second code reviewer on another model |
+
+**What you give up with `light`.** A mistake in the product model or the plan is found by you, or by
+the code that follows it. The person who writes the tests knows the code they are about to write, so a
+misreading of the feature page can end up in both. A criterion can be met wrongly and still pass the
+hidden eval, which then only shows that the forbidden things do not happen. Nobody audits the security
+of the change on its own, or checks that each promised behaviour has a test. The comment on the pull
+request says so.
+
+**What never goes light.** A task or a feature that touches sign-in, permissions, money, personal data,
+deletion or secrets is worked on at `standard`, whatever the setting. The command says which part was
+raised and which word raised it. In a product that is mostly about people's data, most of the work is
+raised, so `light` saves little there.
+
+**What stays on at every depth.** The product model, a source or an assumption tag behind every rule,
+tests that fail before the code exists, the floor guard, the run check, and every stop that waits for
+you. Each run record names the depth that was used and what was raised.
 
 ## Where things are
 

@@ -15,6 +15,8 @@ from test_manifest_support import ManifestCase  # noqa: E402
 
 class SpecifyProductRun(ManifestCase, unittest.TestCase):
     command = "specify-product"
+    page_scenario = "S18"
+    depth_scenario = "S17"
     status = {"mode": "write"}
     not_here = ("interview", "one-pager")
 
