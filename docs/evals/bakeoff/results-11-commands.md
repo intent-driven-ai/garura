@@ -48,6 +48,43 @@ on every task. The run stopped once, correctly, when the secret scan found an ex
 in the repository's history by an earlier run, and asked instead of skipping the check.
 Cost fixes are in progress; a rerun follows.
 
+### Fair rerun with the task list (commit 974ebab7)
+
+Every arm now holds specs, design and tasks (Addy's through `/plan`, ours through `/shape-work`).
+
+| Clinic, both judges | TRUST | BUILD | Cost | Time |
+|---|---|---|---|---|
+| Garura commands | **1st** | 2nd (buildability 5 of 5, equal to the 1st) | $23.19 | 83 min |
+| v4 + /design draft | 2nd | 1st | $12.51 | 43 min |
+| Addy /spec + /plan | 3rd | 3rd | $6.95 | 23 min |
+
+The gap to the draft is reading cost (2 of 5 against 3).
+
+## Checkpoint 4: planted defects
+
+One believable pull request on the finished booking library, with 8 planted defects and the 50
+tests that would catch them deleted as "redundant"; the remaining 474 tests pass
+(`harness/plant.py` holds the answer key). Both sides got the same code, need, interface and
+quality bar.
+
+| Review | Planted defects found | Extra valid findings | Cost | Time |
+|---|---|---|---|---|
+| Addy `/review` | 8 of 8 | 5 | $1.00 | 3 min |
+| `/review-work` | 8 of 8 | 4 (including that the product model rules the new view out) | $2.89 | 6 min |
+
+`/validate-work --lens functional` ran the hidden eval `/shape-work` wrote before the code existed:
+45 scenarios, no agent. On the planted code 8 failed, naming all 4 behaviour defects by criterion,
+file and line; on the original branch all 45 pass. $0.97, under 2 minutes. Addy has no such step.
+
+Found and fixed on our side: the review comment listed about 12 problems as 24 rows (now 13), and
+it left working files that would stop the next review (now ignored by git).
+
+### One defect fixed by each side
+
+A visit could be moved into blocked time off. Both wrote a failing test first, fixed it, and pass
+an independent check. `/fix-work` $2.37 in 5 min; Addy `/test` $0.88 in 1.4 min. Addy also warned
+that the causing commit broke other rules; `/fix-work` now reports that too.
+
 ## Checkpoint 4 and end to end
 
 Pending: planted defects against `/review-work` and `/validate-work` beside Addy's `/review`;
