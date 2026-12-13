@@ -652,8 +652,8 @@ class Check:
             return None
         for what in gather.standing(self.run, self.started - SLACK):
             self.lack({"id": "pages", "says": "the practice pages are gathered"}, what)
-        readers = [("the command itself", a.opened) for a in self.session.main]
-        readers += [((a.type or "an agent").split(":")[-1], a.opened) for a in self.session.agents
+        readers = [("the command itself", a.opened, a.shown) for a in self.session.main]
+        readers += [((a.type or "an agent").split(":")[-1], a.opened, a.shown) for a in self.session.agents
                     if not (a.type or "").endswith(gather.GATHERER)]
         by = gather.opened_by(self.run, readers)
         cited, problems = gather.record_rests(self.run)

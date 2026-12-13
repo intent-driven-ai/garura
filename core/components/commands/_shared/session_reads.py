@@ -16,7 +16,8 @@ only while nothing reads what it names: `find x -exec cat`, `find x | xargs cat`
 `ls x | while read` open the files. A path after `cd x` is read from x.
 
 Not seen: a file a script opens by itself, a path held in a shell variable, and what a test run
-prints without a file and line.
+prints without a file and line. `shown` keeps the text each call gave back, so a caller that holds
+a file can see whether its words reached the reader, however the path was written.
 
 Python 3, standard library only.
 """
@@ -254,7 +255,7 @@ class Agent:
                 self.type = json.load(fh).get("agentType")
         except (OSError, ValueError):
             self.type = None
-        self.told, self.opened, self.commands, self.started = [], [], [], None
+        self.told, self.opened, self.commands, self.shown, self.started = [], [], [], [], None
         by_id = {}
         for rec in records(path):
             if since and rec.get("timestamp") and rec["timestamp"] < since:
@@ -279,6 +280,8 @@ class Agent:
                         self.opened.append((os.path.join(given.get("path") or "", glob_path), cwd, tool, tool in LIST_TOOLS))
             for call_id, text in results(rec):
                 tool, cwd2 = by_id.get(call_id, (None, None))
+                if tool in ("Bash", "Read"):
+                    self.shown.append(text)
                 if tool in ("Bash", "Grep"):
                     shown = RESULT_LINE.findall(text) + DIFF_LINE.findall(text)
                     self.opened += [(p, cwd2, tool, False) for p in dict.fromkeys(shown)]

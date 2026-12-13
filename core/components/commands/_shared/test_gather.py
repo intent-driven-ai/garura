@@ -10,6 +10,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -171,6 +172,26 @@ class Pages(unittest.TestCase):
             text = fh.read()
         self.assertEqual(text.count("## Practice pages"), 1)
         self.assertIn("Code-builder read %s." % TESTS, text)
+
+    def test_a_page_read_through_a_shell_variable_counts_as_read(self):
+        with open(self.copy(NAMES), encoding="utf-8") as fh:
+            words = fh.read()
+        at = run_check.stamp(self.p.now())
+        self.p.records += [
+            {"type": "assistant", "timestamp": at, "cwd": self.p.root, "message": {"content": [
+                {"type": "tool_use", "id": "v", "name": "Bash", "input": {"command": "cat $W/pages/standards/rules/*.md"}}]}},
+            {"type": "user", "timestamp": at, "message": {"content": [{"type": "tool_result", "tool_use_id": "v", "content": words}]}}]
+        self.p.say("go on")
+        _, out = self.whole()
+        self.assertEqual(out["pages"]["by"], {NAMES: ["the command itself"]})
+
+    def test_a_run_with_no_issue_says_once_where_its_decisions_are_kept(self):
+        run = self.p.run
+        self.p.put(self.p.work + "/rests-on/author-code.json", [{"question": "a", "answer": "b", "page": TESTS, "lines": "1"}] * 2)
+        with unittest.mock.patch.object(gather, "issue_of", return_value=None):
+            done, problems = gather.record_rests(run)
+        self.assertEqual((done, len(problems)), ([], 1))
+        self.assertIn("rests-on/", problems[0])
 
     def test_a_page_nobody_opened_is_named_and_the_run_still_closes(self):
         code, out = self.whole(("Bash", {"command": "ls %s/pages/standards/rules" % self.p.work}))

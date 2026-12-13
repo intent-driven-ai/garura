@@ -317,17 +317,32 @@ def standing(run, since=0.0):
     return out
 
 
+def marks_of(path):
+    """The five longest lines of a page: words that are in no other file, so whoever was shown two of
+    them was shown the page."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            lines = {line.strip() for line in fh}
+    except OSError:
+        return []
+    return sorted((l for l in lines if len(l) > 30), key=lambda l: (-len(l), l))[:5]
+
+
 def opened_by(run, readers):
-    """{page: [who read it]} from [(name, its opened paths)]; a name that was only listed was not read."""
+    """{page: [who read it]} from [(name, its opened paths, the texts it was shown)]. A page counts as
+    read when its path was opened or its words were shown, because `cat $W/pages/*.md` names no path. A
+    name that was only listed was not read."""
     data = read_list(run.work, run.root) or {"pages": []}
     out = {p["page"]: [] for p in data["pages"]}
-    by_path = {os.path.realpath(os.path.join(run.root, copy_of(run.work, p))): p for p in out}
-    for name, opened in readers:
-        for path, cwd, _tool, listed in opened:
-            if listed:
-                continue
-            page = by_path.get(os.path.realpath(os.path.join(cwd or run.root, os.path.expanduser(path))))
-            if page and name not in out[page]:
+    copies = {p: os.path.realpath(os.path.join(run.root, copy_of(run.work, p))) for p in out}
+    by_path, marks = {c: p for p, c in copies.items()}, {p: marks_of(c) for p, c in copies.items()}
+    for name, opened, shown in readers:
+        read = {by_path.get(os.path.realpath(os.path.join(cwd or run.root, os.path.expanduser(path))))
+                for path, cwd, _tool, listed in opened if not listed}
+        words = "\n".join(shown)
+        read |= {p for p, m in marks.items() if m and sum(l in words for l in m) >= min(2, len(m))}
+        for page in out:
+            if page in read and name not in out[page]:
                 out[page].append(name)
     return out
 
@@ -341,6 +356,9 @@ def record_rests(run):
     are in <W>/rests-on/<who>.json: [{"question", "answer", "page", "lines": "12-14"}, ...].
     Returns ([each decision recorded in this run, in a line], [what could not be])."""
     done, problems = run.data.setdefault("cited", {}), []
+    if issue_of(run) is None:  # a decision record belongs to an issue, and this run has none yet
+        kept = glob.glob(os.path.join(run.root, run.work, "rests-on", "*.json"))
+        return [], ["the run has no issue yet, so what its decisions rest on stays in %s/rests-on/" % run.work] if kept else []
     there = {p["page"]: p for p in (read_list(run.work, run.root) or {"pages": []})["pages"]}
     for path in sorted(glob.glob(os.path.join(run.root, run.work, "rests-on", "*.json"))):
         who = os.path.splitext(os.path.basename(path))[0]
@@ -368,8 +386,6 @@ def cite(run, who, row, there):
     entry = there.get(row["page"])
     if entry is None:
         raise BadGather("%s was not gathered for this run" % row["page"])
-    if issue_of(run) is None:
-        raise BadGather("the run has no issue yet, and a decision record belongs to one")
     start, _, end = str(row["lines"]).partition("-")
     start, end = int(start), int(end or start)
     with open(os.path.join(run.root, copy_of(run.work, row["page"])), encoding="utf-8", newline="") as fh:
