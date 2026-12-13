@@ -27,6 +27,7 @@ import tempfile
 CONTRACT_VERSION = "5"
 SAFE_PATH = re.compile(r"^(?!/)(?!.*\.\.)[^\\\n\r]+\Z")
 DOWNLOAD_SECONDS = 600  # the longest a first-use download may take
+REFRESH_SECONDS = 30  # how long an update of a copy already here may take
 
 
 class Refusal(Exception):
@@ -116,6 +117,20 @@ def download(source, phoenix):
         if not os.path.isdir(phoenix):  # not another first run that got there first: say why
             raise Refusal("tier_missing", "Phoenix context was downloaded but could not be put in "
                           f"its place, {phoenix}: {exc}.", "phoenix") from exc
+
+
+def refresh(phoenix, ref):
+    """Bring the approved version of a copy that is already on this machine up to its source, and say
+    whether it moved. Only git's record of the source changes, never the copy's own files or branches.
+    With no source, no network or no answer in time the copy stays as it is: a page it lacks is then
+    named as missing, as before."""
+    remote, _, branch = ref.partition("/")
+    if not branch or remote not in git(phoenix, "remote").stdout.decode().split():
+        return False
+    before = git(phoenix, "rev-parse", "--verify", "--quiet", ref).stdout
+    code, _ = run_limited(["git", "-C", phoenix, "fetch", "--quiet", remote], REFRESH_SECONDS,
+                          dict(os.environ, GIT_TERMINAL_PROMPT="0"))
+    return code == 0 and git(phoenix, "rev-parse", "--verify", "--quiet", ref).stdout != before
 
 
 def version(phoenix, ref="HEAD"):

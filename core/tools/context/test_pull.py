@@ -51,6 +51,36 @@ class Tiers(unittest.TestCase):
         return pull.version(self.phoenix)
 
 
+class Refresh(Tiers):
+    """A copy already on this machine follows its source; its own files and branches never change."""
+
+    def setUp(self):
+        super().setUp()
+        self.copy = os.path.join(scratch(self), "copy")
+        pull.download(self.phoenix, self.copy)
+        self.was = pull.version(self.copy, "origin/main")
+        write(self.phoenix, "standards/rules/new.md", "# New\n")
+        self.now = self.commit("a new page")
+
+    def test_the_approved_version_moves_to_the_sources_and_nothing_else_does(self):
+        self.assertIsNone(pull.show(self.copy, "standards/rules/new.md", "origin/main"))
+        self.assertTrue(pull.refresh(self.copy, "origin/main"))
+        self.assertEqual(pull.version(self.copy, "origin/main"), self.now)
+        self.assertEqual(pull.show(self.copy, "standards/rules/new.md", "origin/main"), b"# New\n")
+        self.assertEqual(pull.version(self.copy), self.was)
+        self.assertFalse(os.path.exists(os.path.join(self.copy, "standards/rules/new.md")))
+        self.assertFalse(pull.refresh(self.copy, "origin/main"))  # nothing new: it says so
+
+    def test_with_no_answer_from_the_source_the_copy_stays(self):
+        shutil.rmtree(self.phoenix)
+        self.assertFalse(pull.refresh(self.copy, "origin/main"))
+        self.assertEqual(pull.version(self.copy, "origin/main"), self.was)
+
+    def test_a_repository_with_no_source_is_left_alone(self):
+        self.assertFalse(pull.refresh(self.phoenix, "origin/main"))
+        self.assertFalse(pull.refresh(self.phoenix, "main"))
+
+
 class PhoenixSide(Tiers):
     """Phoenix context is read at its approved version only, and nothing here writes."""
 

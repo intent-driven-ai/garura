@@ -493,6 +493,23 @@ class TheCheck(Installed):
         self.assertEqual(report["missing_pages"], [])
         self.assertIn("all 2 that the commands must have are there", " ".join(report["messages"]))
 
+    def test_a_page_added_to_phoenix_context_later_is_found_by_the_tool_and_by_the_install(self):
+        write(os.path.join(self.source_tree, "core", "components", "commands", "demo-command", "reference", "run.yaml"),
+              "command: demo-command\ncontext:\n  work: [x]\n  must:\n"
+              "    - {page: standards/rules/new.md, for: [demo-skill], why: x}\n  may: []\n")
+        self.install()
+        self.tool("find", "--glob", "knowledge/**")  # downloads the copy, which lacks the page
+        write(os.path.join(self.source, "standards", "rules", "new.md"), "# New\n")
+        git(self.source, "add", "-A")
+        git(self.source, "commit", "-q", "-m", "a new page")
+        self.assertEqual(self.install()["context_system"]["check"]["missing_pages"], [])
+        write(os.path.join(self.source, "standards", "rules", "newer.md"), "# Newer\n")
+        git(self.source, "add", "-A")
+        git(self.source, "commit", "-q", "-m", "a newer page")
+        answer = self.tool("gather", "--issue", "1", "--for-command", "demo-command", "--page", "standards/rules/newer.md",
+                           "--for", "demo-skill", "--why", "x", "--must")
+        self.assertTrue(answer["complete"], answer)
+
     def test_a_failed_check_makes_the_install_exit_1_after_writing_the_manifest(self):
         old = context_system.check
         context_system.check = lambda target, info=print: {"ok": False, "messages": ["FAIL: test"], "tiers": {}}

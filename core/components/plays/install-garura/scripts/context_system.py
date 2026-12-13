@@ -209,6 +209,7 @@ def check(target, info=print):
     env = {k: v for k, v in os.environ.items() if not k.startswith(("MEMORY_", "CONTEXT_"))}
     if not _python_ok(report, env):
         return _say(report, info)
+    _refresh_phoenix(target, env)
     run = subprocess.run(["python3", TOOL_CALL, "health"], capture_output=True, text=True, env=env, cwd=target)
     try:
         answer = json.loads(run.stdout.splitlines()[0])
@@ -252,6 +253,14 @@ def must_pages(target):
         for entry in (data.get("context") or {}).get("must") or []:
             out.setdefault(entry["page"], []).append("/" + str(data.get("command")))
     return out
+
+
+def _refresh_phoenix(target, env):
+    """Bring a copy of Phoenix context that is already on this machine up to its source, through the
+    installed tool's own code. An older copy would lack the pages this version's commands need."""
+    code = ("import sys; sys.path.insert(0, sys.argv[1]); import context, pull; s = context.load_settings(); "
+            "import os; p = s.get('phoenix'); p and os.path.isdir(p) and pull.refresh(p, s['phoenix_ref'])")
+    subprocess.run(["python3", "-c", code, os.path.join(target, TOOL_DEST)], capture_output=True, env=env, cwd=target)
 
 
 def _page_lines(target, env):

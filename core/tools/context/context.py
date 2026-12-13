@@ -467,7 +467,9 @@ def cmd_citations(engine, request):
 
 
 def cmd_gather(engine, request):
-    """Copy each page to the run's own folder from the first tier that holds it."""
+    """Copy each page to the run's own folder from the first tier that holds it. A page no tier holds
+    may be newer than this machine's copy of Phoenix context, so that copy is brought up to date once
+    and the pages are gathered again, all from the one version."""
     issue = request.get("issue")
     tiers = [t for t in ORDER if t != "short-term" or issue is not None]
 
@@ -482,6 +484,8 @@ def cmd_gather(engine, request):
 
     listed = engine.gathered(issue, request["for_command"])
     pages, missing = listed.gather(request["pages"], source, request.get("fresh", False))
+    if missing and phoenix_git.refresh(engine.root("phoenix"), engine.s["phoenix_ref"]):
+        pages, missing = listed.gather(request["pages"], source, request.get("fresh", False))
     return ok("gather", list=listed.list_path, complete=not any(m["must"] for m in missing),
               pages=pages, missing=missing)
 

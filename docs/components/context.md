@@ -10,7 +10,7 @@ the three tiers and the rules did not change with the name.
 |------|---------------|----------------|
 | **Short-term** | The current issue's own folder: its questions and answers, working files, context updates waiting for a person, and decision records | `.garura/project/issues/<n>/` |
 | **Project** | What this project knows: what was promoted into it, and the product model | `.garura/core/context/`, then `product/` |
-| **Phoenix** | The global context: everything Garura ships, shared by every project on the machine | one copy per machine, downloaded by the tool the first time a command needs it |
+| **Phoenix** | The global context: everything Garura ships, shared by every project on the machine | one copy per machine, downloaded by the tool the first time a command needs it, and brought up to date by an install and whenever a page a command must have is not in it |
 
 A lookup goes short-term, then project, then Phoenix, and stops at the first tier that answers; the
 answer names that tier. A lookup reads only the issue being worked, never another issue's folder.
