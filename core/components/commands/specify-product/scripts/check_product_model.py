@@ -26,6 +26,10 @@ The checks:
   [intent-parts]     each intent page holds outcome, why, asked by, proof, must not, stage, source
   [feature-parts]    each live feature page holds Intent, Context, Expectation, Sources,
                      "When it is refused" and "Must never"; no "Done means: all" filler
+  [criteria]         each live feature page's acceptance criteria can be read by the shared
+                     reader (the rule of shape-work's check_task_plan.py `criteria`): the label
+                     is exactly "Acceptance criteria:" on its own line, with the criteria under
+                     it; the error names the page and the label it found instead
   [actions]          each live capability page holds an Actions table
   [technology]       no page names a technology (framework, vendor, database, endpoint ...)
   [citation]         every "file.ext:line" names a source file that exists and a line it has
@@ -73,6 +77,58 @@ RULE_CHANGE = re.compile(r"\b(expires?|expiry|after|only if|except|unless|until|
 TAG_Q = re.compile(r"(?<![\w-])Q(\d+)\b")
 STAGE_ON_PAGE = re.compile(r"Stage:\**\s*([a-z]+)", re.I)
 TALKS_OF_CHANGE = re.compile(r"superseded|replaced|no longer|instead of|dropped", re.I)
+
+
+ACCEPT_LABEL = re.compile(r"^\**Acceptance criteria:?\**:?\s*$", re.I)
+ACCEPT_HEADING = re.compile(r"^#{3,}\s+Acceptance criteria", re.I)
+ACCEPT_START = re.compile(r"^\**Acceptance criteria", re.I)
+MUST_NEVER = re.compile(r"^\**Must never\**:?\**\s*(.*)$", re.I)
+BULLET = re.compile(r"^(\s*)[-*]\s+(.*)$")
+
+
+def expectation_lines(text):
+    out, inside = [], False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            inside = line[3:].strip().lower().startswith("expectation")
+            continue
+        if inside:
+            out.append(line)
+    return out
+
+
+def read_criteria(text):
+    """The acceptance criteria and the labels near them, read by the shared reader's rule.
+
+    Returns (criteria, labels): the criteria it can read, and every bullet or heading that starts
+    with "Acceptance criteria" (the words as the page has them). The rule is the one of
+    shape-work's check_task_plan.py `page_lines`; a test keeps the two the same.
+    """
+    criteria, labels = [], []
+    in_ac, ac_indent, heading_form = False, 0, False
+    for line in expectation_lines(text):
+        if ACCEPT_HEADING.match(line):
+            in_ac, heading_form = True, True
+            labels.append(line.strip().lstrip("#").strip())
+            continue
+        if heading_form and line.startswith("#"):
+            in_ac, heading_form = False, False
+        m = BULLET.match(line)
+        if not m:
+            continue
+        indent, body = len(m.group(1)), m.group(2).strip()
+        if ACCEPT_START.match(body):
+            labels.append(body)
+        if ACCEPT_LABEL.match(body):
+            in_ac, ac_indent = True, indent
+            continue
+        if in_ac and not heading_form and indent <= ac_indent:
+            in_ac = False
+        if MUST_NEVER.match(body):
+            continue
+        if in_ac:
+            criteria.append(body)
+    return criteria, labels
 
 
 def read(path):
@@ -222,6 +278,16 @@ def check(base):
         for part in FEATURE_PARTS:
             if part not in t:
                 errors.append("[feature-parts] %s: missing %s" % (f.get("page"), part))
+        crit, labels = read_criteria(t)
+        if not crit:
+            bad = [l for l in labels if not ACCEPT_LABEL.match(l)]
+            if bad:
+                errors.append("[criteria] %s: the shared reader cannot read the acceptance criteria; it found "
+                              "the label %r, and the label must be exactly 'Acceptance criteria:' on its own "
+                              "line (put any note on its own bullet)" % (f.get("page"), bad[0]))
+            else:
+                errors.append("[criteria] %s: no acceptance criteria under a label 'Acceptance criteria:'"
+                              % f.get("page"))
         if re.search(r"done means:\s*all", t, re.I):
             errors.append("[feature-parts] %s: 'Done means: all criteria pass' adds nothing" % f.get("page"))
     for c in entries["capabilities"]:

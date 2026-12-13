@@ -142,6 +142,11 @@ Serves: bi-<n>   ·   Stage: proposed
 - brief.md:<lines>
 ```
 
+The label is exactly `- Acceptance criteria:` on a line of its own, with the criteria and the
+Must-never lines indented under it. Never add words to the label, not even in brackets: the shared
+reader of the plan and the build cannot read the criteria under a longer label. A note that holds
+for every criterion goes on its own bullet before the label.
+
 Acceptance criteria and Must-never lines are numbered by their order, from 1, as `feature-page.md`
 says ("Numbering and ids").
 

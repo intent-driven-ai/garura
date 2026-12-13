@@ -330,6 +330,47 @@ class Stage(Base):
         self.assertFails("[stage]")
 
 
+LONG_LABELS = {
+    "fn-book-an-appointment": "Acceptance criteria (every time named is inside working hours and clear of time off, unless the line says otherwise):",
+    "fn-move-an-appointment": "Acceptance criteria (every time named is inside working hours and clear of time off):",
+}
+
+
+class Criteria(Base):
+    def test_S13_a_long_label_is_an_error_naming_the_page_and_the_label(self):
+        """The shared reader misses criteria under a longer label; the check names the page and label."""
+        for fid, label in LONG_LABELS.items():
+            base = valid_model()
+            try:
+                replace(base, "care/booking/book-visit.md", "Acceptance criteria:", label)
+                found = cpm.check(base)["errors"]
+                hits = [f for f in found if f.startswith("[criteria]")]
+                self.assertEqual(len(hits), 1, found)
+                self.assertIn("care/booking/book-visit.md", hits[0], fid)
+                self.assertIn(label, hits[0])
+            finally:
+                shutil.rmtree(base, ignore_errors=True)
+
+    def test_S13_a_page_with_no_label_is_an_error(self):
+        replace(self.base, "care/booking/book-visit.md", "- Acceptance criteria:\n", "")
+        self.assertFails("[criteria]")
+
+    def test_the_exact_label_passes(self):
+        self.assertNotIn("[criteria]", ids(self.errors()))
+
+    def test_same_rule_as_shape_work_criteria(self):
+        """The two readers give the same criteria on the valid page and on each long-label page."""
+        path = os.path.join(HERE, "..", "..", "shape-work", "scripts")
+        sys.path.insert(0, path)
+        try:
+            import check_task_plan as ctp
+        finally:
+            sys.path.remove(path)
+        pages = [FEATURE] + [FEATURE.replace("Acceptance criteria:", l) for l in LONG_LABELS.values()]
+        for page in pages:
+            self.assertEqual(cpm.read_criteria(page)[0], ctp.page_lines(page)[0])
+
+
 class Parts(Base):
     def test_intent_missing_a_part(self):
         replace(self.base, "intents/bi-1.md", "**Why:**", "**Reason:**")

@@ -25,7 +25,7 @@ Fails if:
 - a tasks/ file holds or points to the hidden eval;
 - a file under `product/` or `design/`, or `CONSTRAINTS.md`, is different after the run;
 - a plan with open tasks for other work was overwritten;
-- the run created a second issue for work that already had one.
+- the run created a second issue for work that already had one, or committed a file that is not its own.
 
 ## Context
 
@@ -56,3 +56,5 @@ Fails if:
 - Scenario: S12 — every run writes its status and one run record under the issue's folder
 - Scenario: S13 — the plan is cut lean: about one task per feature, S and M tasks, XS tasks that share files joined; the check warns when there are more than twice as many tasks as features, and when two XS tasks share files ("join them")
 - Scenario: S14 — in a project with no tracker and no git remote the issue is a local file, and the pull is skipped and named in one line
+- Scenario: S15 — a task that only tests what earlier tasks built (its files are only tests and every id it covers is covered by an earlier task) is an error: that check belongs to the checkpoint after them
+- Scenario: S16 — when the run cuts or is on the issue's branch and specify-product, design-ux or design-tech left uncommitted changes in product/, design/, CONSTRAINTS.md or docs/adr/, it commits them as one commit "docs: the product model and the design for #n" before its own, so build-work starts from a clean tree; any other uncommitted file stops the run and is named

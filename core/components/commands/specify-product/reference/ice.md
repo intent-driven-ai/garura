@@ -22,7 +22,8 @@
   - the reviewer sees the author's reasoning;
   - an assumption narrows, widens, adds an exception to, or puts a time limit on a rule a source
     states, instead of asking the person with the rule as written as the default;
-  - a part is marked confirmed without the person's explicit yes.
+  - a part is marked confirmed without the person's explicit yes;
+  - a live feature page has acceptance criteria that shape-work and build-work cannot read.
 
 ## Context
 
@@ -48,3 +49,4 @@
 - Scenario: S10 — with human.specify-product off, nothing is confirmed: stages stay proposed and the run record says the stop was skipped
 - Scenario: S11 — every run writes its status and one run record under the issue's folder, or under _unfiled when no issue is known
 - Scenario: S12 — an assumption fills a gap and never changes a rule a source states: a limit, an expiry, an exception or a different way of counting becomes a question to the person, with the rule as written as its default
+- Scenario: S13 — a live feature page whose acceptance criteria the shared reader cannot read (a label other than exactly "Acceptance criteria:") fails the check, naming the page and the label it found

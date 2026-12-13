@@ -38,6 +38,8 @@ The checks of `check`:
   [depends]      a task depends only on tasks that exist and come before it; no cycle      (S6)
   [risk-order]   a riskier task never comes after a less risky one it does not depend on   (S6)
   [checkpoint]   a checkpoint after every three tasks at most, and after the last task      (S6)
+  [test-only]    no task whose files are only tests and whose Covers ids are all covered by
+                 earlier tasks: such a check belongs to the checkpoint after them          (S15)
   [setup]        when CONSTRAINTS.md lists tools under "To set up", task 1 covers "setup"
                  and names each tool                                                       (S6)
   [eval]         with --eval: one <feature-id>.feature per planned feature, one scenario per
@@ -238,10 +240,23 @@ def to_set_up(constraints):
     return [t for t in tools if t and not t.startswith("<")]
 
 
+TEST_FILE = re.compile(
+    r"(^|/)(tests?|__tests__|spec|specs|e2e)/|(^|/)test_[^/]*$|_test\.[\w]+$|\.(test|spec)\.[\w]+$"
+    r"|(^|/)conftest\.py$", re.I)
+
+
+def only_tests(files):
+    return bool(files) and all(TEST_FILE.search(f) for f in files)
+
+
 def check_tasks(tasks, items, wanted, known_ids, tools, errors, warnings, feature_count=None):
     covered = set()
     for t in tasks:
         n, name = t["n"], "Task %d" % t["n"]
+        if t["covers"] and only_tests(t["files"]) and set(t["covers"]) <= covered:
+            errors.append("[test-only] %s only tests what earlier tasks built: its files are only tests and "
+                          "every id it covers is covered already; move the check to the checkpoint after "
+                          "them and drop the task" % name)
         for part in TASK_PARTS:
             if part not in t["fields"]:
                 errors.append("[task-parts] %s has no **%s:** line" % (name, part.capitalize()))

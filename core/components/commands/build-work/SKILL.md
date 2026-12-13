@@ -55,39 +55,38 @@ Do these steps for the task `next` named. A checkpoint item instead runs the ful
 touched, and the floor guard (a cheap script). Run the full suite, the build and every outside
 check in `CONSTRAINTS.md` at each checkpoint and before the run ends, never after every task.
 
-**3a. Ask before starting (S9).** `next_task.py show --task <id>` gives the task's block in `tasks/plan.md`.
-Stop and ask, before any code, when `risk_words` is not empty and the task really touches sign-in,
-permissions, secrets, a data migration, a deletion, payments, a deploy or anything git revert
-cannot undo; or when the task covers no criterion id, names no feature page, or its pages
-contradict each other or the design.
+**3a. Ask before starting (S9).** `next_task.py show --task <id>` gives the task's block in `tasks/plan.md`. Stop and
+ask, before any code, when `risk_words` is not empty and the task really touches sign-in, permissions, secrets, a data
+migration, a deletion, payments, a deploy or anything git revert cannot undo; or when the task covers no criterion id
+(a task whose Covers is `setup` is accepted: see 3b), names no feature page, or its pages contradict each other or the
+design.
 
-Then `python3 <C>/scripts/stage_task.py start --out <I>/status/build-work-task.json` records the
-starting commit (`start_head`).
+Then `python3 <C>/scripts/stage_task.py start --out <I>/status/build-work-task.json` records `start_head`.
 
-**3b. Red: the tests first (S3).** Start the `test-engineer` agent on `models.test-writer`. Pass
-it the task's plan section, the paths of the feature pages it names, `design/DESIGN.md` and
-`CONSTRAINTS.md`. Never pass it anything from `<I>/eval/`, the builder's reports, or another
-task's unmerged tests. It writes the tests through the `author-failing-tests` skill and returns
-each test with the id of the line it checks (`<feature-id>/criterion-<n>` or `<feature-id>/never-<n>`,
-numbered as `feature-page.md` says). The test writer writes one test for each criterion and each "Must never" line and reports its
-count against the criteria (S11). Then the check:
+**3b. Red: the tests first (S3).** When `next` says `"setup": true` (the task's Covers is `setup`), skip 3b, 3c and
+3e: nothing can fail first. Do the work (through `code-builder`), run each line in `setup_checks` (the task's own
+Check line) and go to 3d. It is done when those checks pass and the floor guard is clean; 3f commits it (S12).
+Otherwise start the `test-engineer` agent on `models.test-writer`. Pass it the task's plan section, the paths of the
+feature pages it names, `design/DESIGN.md` and `CONSTRAINTS.md`. Never pass it anything from `<I>/eval/`, the
+builder's reports, or another task's unmerged tests. It writes the tests through the `author-failing-tests` skill and
+returns each test with the id of the line it checks (`<feature-id>/criterion-<n>` or `<feature-id>/never-<n>`,
+numbered as `feature-page.md` says). The test writer writes one test for each criterion and each "Must never" line and
+reports its count against the criteria (S11). Then the check:
 
 ```
 python3 <C>/scripts/run_checks.py --expect red --product product --criteria <fn-x:criterion-1,fn-x:never-1,...> --test-file <each file>
 ```
 
-When it reports a criterion with no test, or a test that does not fail, send exactly those back
-to the agent once. When it warns of more than three times as many tests as criteria, send the
-agent back once to cut the fan-out (S11). When the check still does not pass, stop and ask. A test that errors is red
-only when its message shows the behaviour is missing (a missing module or function), never a
-typo of the test's own.
+A criterion with no test, or a test that does not fail: send exactly those back to the agent once.
+More than three times as many tests as criteria: send it back once to cut the fan-out (S11). Still
+failing: stop and ask. A test that errors is red only when its message shows the behaviour is
+missing (a missing module or function), never a typo of the test's own.
 
-**3c. Green: the code, in rounds (S4, S7).** Start the `code-builder` agent on `models.builder`.
-Pass it only: the task's plan section, the feature pages, `design/DESIGN.md`, `CONSTRAINTS.md`
-and the check result's `plain` field. Never a test file, a test's code or path, the
-test-engineer's answer, or anything from `<I>/eval/`. It writes the code through the
-`author-code` skill in build mode. After each round, run only the task's tests (S10); `stage_task.py related --start
-<I>/status/build-work-task.json` names them.
+**3c. Green: the code, in rounds (S4, S7).** Start the `code-builder` agent on `models.builder`. Pass it only: the
+task's plan section, the feature pages, `design/DESIGN.md`, `CONSTRAINTS.md` and the check result's `plain` field.
+Never a test file, a test's code or path, the test-engineer's answer, or anything from `<I>/eval/`. It writes the code
+through the `author-code` skill in build mode. After each round, run only the task's tests (S10); `stage_task.py
+related --start <I>/status/build-work-task.json` names them.
 
 ```
 python3 <C>/scripts/run_checks.py --product product --test-file <each file> --focus <each related test file> --skip-build --round <n> --tries <build-work.tries>

@@ -87,8 +87,8 @@ the decisions it applied and the parts it superseded. A skill never asks the per
 
 Run `python3 .claude/skills/specify-product/scripts/check_product_model.py product/`. Hand every
 error back to `author-product-spec` to fix, and run the check again until it reports `"ok": true`.
-Warnings go to the skill once; those it keeps get a line in `ASSUMPTIONS.md` saying why. Never
-edit the script to make it pass.
+`[criteria]` (S13): the label is exactly `Acceptance criteria:`, alone on its line. Warnings go to the
+skill once; those it keeps get a line in `ASSUMPTIONS.md` saying why. Never edit the script to pass.
 
 ## Step 5: Doubt it with fresh eyes (S9)
 

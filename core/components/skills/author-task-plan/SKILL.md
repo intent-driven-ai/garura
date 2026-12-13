@@ -110,6 +110,9 @@ The rules each task must meet:
 - **About one task per feature.** A feature too big for an M is split into more tasks; a small
   one is a single task. Join XS tasks that touch the same files into one task. The check warns
   when the plan holds more than twice as many tasks as features, and when two XS tasks share files.
+- **No task that only tests.** A task whose files are only tests, for ids earlier tasks already
+  cover, is never planned: that check belongs to the checkpoint after those tasks (put it in
+  the checkpoint's boxes). The check fails such a task as `[test-only]`.
 - **Split** a task when its title needs "and", when it covers more than three ids of different
   features, when it touches two parts
   that do not depend on each other, or when it would take more than one focused session.

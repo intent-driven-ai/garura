@@ -27,6 +27,10 @@ next  the first open item, in dependency order, whose dependencies are all done;
       does this one task and stops (S1); /build-work auto walks the whole order (S2), and a
       rerun after a stop starts again here, at the next open task (S8). When the two files
       disagree, next refuses and names each mismatch: shape-work fixes the plan first.
+      "setup" is true for a task whose Covers is `setup` (it installs tools and covers no
+      criterion): it is built with no red test step and is done when its own Check lines
+      pass, listed in "setup_checks", and the floor guard is clean; the command does not ask
+      about it for covering no criterion.
 show  the plan block of one task, word for word, for the agents.
 tick  marks one open item done in tasks/todo.md and changes nothing else in the file (S5).
 
@@ -92,7 +96,12 @@ def cmd_next(args):
     it = found["next"]
     section = (it["block"] or {}).get("section", "")
     risk = sorted({w.lower() for w in RISK.findall(it["title"] + "\n" + section)})
+    block = it["block"] or {}
+    setup = bool(block.get("setup"))
+    checks = [re.sub(r"^\s*[-*]\s+\[[ xX]\]\s*", "", i).strip()
+              for i in (block.get("fields", {}).get("check") or {}).get("items", [])]
     return {"ok": True, "next": public(it), "all_done": False, "risk_words": risk,
+            "setup": setup, "setup_checks": checks if setup else [],
             "open_left": len(tasklist.open_items(items))}
 
 

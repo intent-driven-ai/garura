@@ -50,3 +50,4 @@ Fails if:
 - Scenario: S9 — an ambiguous task, a high-risk task or one git revert cannot undo stops and asks before any code
 - Scenario: S10 — per task only the task's own new tests, the tests of the files it touched and the floor guard run; the full suite, the build and every outside check in CONSTRAINTS.md, scoped to the change since the base branch, run at each checkpoint and before the run ends
 - Scenario: S11 — the test writer writes one test for each criterion and each Must-never line, an edge case only where the design names a boundary, and reports its count against the criteria; the red check warns when a task's new tests are more than three times its criteria
+- Scenario: S12 — a task whose Covers is `setup` is built without asking: its check is the task's own Check line, there is no red test step, and it is done when that check passes and the floor guard is clean

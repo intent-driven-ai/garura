@@ -163,6 +163,93 @@ class TestMarkPlan(unittest.TestCase):
         self.assertEqual(ri.mark_plan(t, 12, link)["action"], "comment")
 
 
+class TestCommitDocs(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.root, True)
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.email", "t@example.com")
+        self.git("config", "user.name", "t")
+        self.write("README.md", "start\n")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "start")
+        self.git("checkout", "-qb", "feature/7-the-work")
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", self.root] + list(args), capture_output=True, text=True,
+                              check=True).stdout
+
+    def write(self, rel, text="x\n"):
+        path = os.path.join(self.root, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as fh:
+            fh.write(text)
+
+    def test_S16_the_models_and_designs_files_are_committed_as_one_commit(self):
+        for rel in ("product/_index.yaml", "product/a/b.md", "design/DESIGN.md", "design/ux/flow.md",
+                    "CONSTRAINTS.md", "docs/adr/001-choice.md"):
+            self.write(rel)
+        before = self.git("rev-list", "--count", "HEAD").strip()
+        result = ri.commit_docs(self.root, 7)
+        self.assertEqual(result["action"], "committed", result)
+        self.assertEqual(len(result["files"]), 6)
+        self.assertEqual(int(self.git("rev-list", "--count", "HEAD")), int(before) + 1)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assertEqual(self.git("log", "-1", "--format=%s").strip(),
+                         "docs: the product model and the design for #7")
+        self.assertNotIn("Co-Authored", self.git("log", "-1", "--format=%B"))
+
+    def test_S16_a_changed_tracked_file_and_a_deleted_one_are_committed_too(self):
+        self.write("product/a.md")
+        self.write("design/old.md")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "earlier")
+        self.write("product/a.md", "changed\n")
+        os.remove(os.path.join(self.root, "design", "old.md"))
+        result = ri.commit_docs(self.root, 7)
+        self.assertEqual(result["action"], "committed", result)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_S16_any_other_uncommitted_file_stops_and_is_named_and_nothing_is_committed(self):
+        self.write("product/a.md")
+        self.write("src/app.py")
+        before = self.git("rev-parse", "HEAD")
+        result = ri.commit_docs(self.root, 7)
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["action"], "stop")
+        self.assertEqual(result["others"], ["src/app.py"])
+        self.assertEqual(self.git("rev-parse", "HEAD"), before)
+        self.assertIn("product/", self.git("status", "--porcelain"))
+
+    def test_S16_a_file_git_ignores_is_not_in_the_way(self):
+        self.write(".gitignore", ".garura/project/issues/*/status/\n")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "ignore")
+        self.write(".garura/project/issues/7/status/shape-work.json", "{}")
+        self.write("product/a.md")
+        self.assertEqual(ri.commit_docs(self.root, 7)["action"], "committed")
+
+    def test_S16_a_clean_tree_commits_nothing(self):
+        before = self.git("rev-parse", "HEAD")
+        self.assertEqual(ri.commit_docs(self.root, 7), {"ok": True, "action": "none"})
+        self.assertEqual(self.git("rev-parse", "HEAD"), before)
+
+    def test_S16_never_commits_on_the_default_branch(self):
+        self.git("checkout", "-q", "main")
+        self.write("product/a.md")
+        result = ri.commit_docs(self.root, 7)
+        self.assertFalse(result["ok"])
+        self.assertIn("product/", self.git("status", "--porcelain"))
+
+    def test_S16_the_command_line_prints_json_and_exits_1_on_a_stop(self):
+        self.write("src/app.py")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = ri.main(["x", "commit-docs", "--issue", "7", "--root", self.root])
+        self.assertEqual(code, 1)
+        self.assertEqual(json.loads(out.getvalue())["action"], "stop")
+
+
 class TestCommandLine(unittest.TestCase):
     """The real client is the shared tracker client; its own cases live in _shared/test_tracker.py."""
 

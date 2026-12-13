@@ -5,6 +5,7 @@ Usage:
     resolve_issue.py resolve   [--issue N] [--branch NAME] [--title T] [--summary S] [--config C]
     resolve_issue.py branch    --number N --title T
     resolve_issue.py mark-plan --issue N --branch NAME [--config C]
+    resolve_issue.py commit-docs --issue N [--root .]
 
 `resolve` decides, in this order (S1):
   1. an issue number typed by the person (`--issue`), else the number in a branch named
@@ -22,6 +23,14 @@ pull or push, S14) and `default_branch`, the branch the work is cut from.
 It replaces its own line on a later run, so the body holds one link. Where the tracker cannot
 edit a body, it posts the link as a comment instead.
 
+`commit-docs` runs on the issue's branch, before shape-work's own commit. The earlier commands
+(specify-product, design-ux, design-tech) leave their files uncommitted. When product/, design/,
+CONSTRAINTS.md or docs/adr/ hold uncommitted changes, it commits exactly those as one commit,
+"docs: the product model and the design for #n", so build-work starts from a clean tree (S16).
+Any other uncommitted file (that is not ignored by git) is never committed: nothing is
+committed, and the answer names each one ("action": "stop"). On the default branch it also
+stops. With nothing to commit it says "none".
+
 Every call to the tracker goes through a client object. The real one is the shared tracker
 client (`_shared/tracker.py`), for GitHub, GitLab and `local` (issues kept as files). Tests pass their own client and never
 reach a tracker.
@@ -33,6 +42,7 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -137,6 +147,64 @@ def mark_plan(client, number, link):
         return {"ok": True, "action": "comment"}
 
 
+DOC_PATHS = ("product/", "design/", "docs/adr/")
+DOC_FILES = ("CONSTRAINTS.md",)
+
+
+def is_doc_path(path):
+    return path in DOC_FILES or path.startswith(DOC_PATHS)
+
+
+def git(root, *args):
+    p = subprocess.run(["git", "-C", root] + list(args), capture_output=True, text=True)
+    return p.returncode, p.stdout, p.stderr
+
+
+def uncommitted(root):
+    """Every path with an uncommitted change (untracked files named one by one, ignored ones left out)."""
+    code, out, err = git(root, "status", "--porcelain", "-z", "-uall")
+    if code != 0:
+        raise RuntimeError(err.strip() or "git status failed")
+    paths, parts = [], out.split("\0")
+    i = 0
+    while i < len(parts):
+        entry = parts[i]
+        i += 1
+        if len(entry) < 4:
+            continue
+        paths.append(entry[3:])
+        if entry[0] in "RC":  # a rename or copy names its old path next
+            if i < len(parts) and parts[i]:
+                paths.append(parts[i])
+            i += 1
+    return paths
+
+
+def commit_docs(root, number):
+    """Commit the earlier commands' uncommitted product model and design as one commit (S16)."""
+    code, branch, _ = git(root, "branch", "--show-current")
+    branch = branch.strip()
+    if code != 0 or not branch.startswith("feature/"):
+        return {"ok": False, "action": "stop", "branch": branch,
+                "reason": "not on the issue's feature branch; switch to it first"}
+    paths = uncommitted(root)
+    mine = sorted({p for p in paths if is_doc_path(p)})
+    others = sorted({p for p in paths if not is_doc_path(p)})
+    if others:
+        return {"ok": False, "action": "stop", "others": others,
+                "reason": "uncommitted files outside product/, design/, CONSTRAINTS.md and docs/adr/; "
+                          "commit or set them aside, and run again"}
+    if not mine:
+        return {"ok": True, "action": "none"}
+    code, _, err = git(root, "add", "-A", "--", *mine)
+    if code == 0:
+        code, _, err = git(root, "commit", "-m", "docs: the product model and the design for #%d" % number)
+    if code != 0:
+        return {"ok": False, "action": "stop", "reason": "git could not commit: %s" % err.strip()}
+    _, head, _ = git(root, "rev-parse", "--short", "HEAD")
+    return {"ok": True, "action": "committed", "files": mine, "commit": head.strip()}
+
+
 def main(argv, client=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -153,8 +221,15 @@ def main(argv, client=None):
     m.add_argument("--issue", type=int, required=True)
     m.add_argument("--branch", required=True)
     m.add_argument("--config", default=".garura/core/config.yaml")
+    c = sub.add_parser("commit-docs")
+    c.add_argument("--issue", type=int, required=True)
+    c.add_argument("--root", default=".")
     args = ap.parse_args(argv[1:])
 
+    if args.cmd == "commit-docs":
+        result = commit_docs(args.root, args.issue)
+        print(json.dumps(result))
+        return 0 if result["ok"] else 1
     if args.cmd == "branch":
         print(json.dumps({"branch": branch_for(args.number, args.title)}))
         return 0

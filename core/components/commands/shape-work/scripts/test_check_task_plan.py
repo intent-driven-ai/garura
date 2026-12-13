@@ -533,6 +533,31 @@ class TestUnchanged(Fixture):
         self.assertFinding(result, "unchanged", "new.md was added")
 
 
+class TestTestOnly(Fixture):
+    def test_S15_a_task_that_only_tests_what_earlier_tasks_built_fails(self):
+        result = self.with_todo(*GOOD_BLOCKS[:4], task(4, "Check the whole book together",
+                                "fn-book/criterion-1, fn-cancel/never-1", risk="low", depends="3",
+                                files="tests/test_whole_book.py"), CHECKPOINT)
+        hits = [e for e in result["errors"] if e.startswith("[test-only]")]
+        self.assertEqual(len(hits), 1, result["errors"])
+        self.assertIn("Task 4", hits[0])
+
+    def test_S15_a_test_only_task_with_a_new_id_passes(self):
+        result = self.with_todo(task(1, "Set up the linter", "setup", risk="low"),
+                                task(2, "Book a slot", "fn-book/criterion-1, fn-book/never-1", risk="high",
+                                     depends="1", files="src/book.py"),
+                                task(3, "Test the rest of booking", "fn-book/criterion-2, fn-book/never-2",
+                                     depends="2", files="tests/test_book.py"), CHECKPOINT,
+                                task(4, "A patient cancels", "fn-cancel/criterion-1, fn-cancel/never-1",
+                                     depends="3", files="src/cancel.py"), CHECKPOINT)
+        self.assertFalse([e for e in result["errors"] if e.startswith("[test-only]")], result["errors"])
+
+    def test_S15_a_task_with_code_and_tests_passes(self):
+        result = self.with_todo(*GOOD_BLOCKS[:4], task(4, "Cancel again", "fn-cancel/never-1", risk="low",
+                                depends="3", files="src/cancel.py, tests/test_cancel.py"), CHECKPOINT)
+        self.assertFalse([e for e in result["errors"] if e.startswith("[test-only]")])
+
+
 class TestLean(Fixture):
     def test_S13_more_than_twice_as_many_tasks_as_features_warns(self):
         blocks = [task(1, "Set up the linter", "setup", risk="low")]

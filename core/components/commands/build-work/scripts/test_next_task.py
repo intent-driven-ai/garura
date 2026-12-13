@@ -152,6 +152,28 @@ class NextTask(unittest.TestCase):
         self.assertIn("secret", out["risk_words"])
         self.assertIn("token", out["risk_words"])
 
+    def test_S12_a_setup_task_is_flagged_with_its_own_check_lines(self):
+        """A task whose Covers is setup names its Check lines, so no red test is asked for."""
+        plan = ("# Plan\n\nSource spec: product/\nIssue: #1\n\n## Task 1: Set up the tools\n\n"
+                "**Delivers:** the tools are installed.\n\n**Covers:** setup\n\n**Check:**\n"
+                "- [ ] `uv --version` prints a version\n- [ ] `python3 --version` prints 3.12\n\n"
+                "**Depends on:** none\n\n## Task 2: Book\n\n**Covers:** fn-a/criterion-1\n\n"
+                "**Depends on:** 1\n")
+        d = tempfile.mkdtemp()
+        todo, pl = os.path.join(d, "todo.md"), os.path.join(d, "plan.md")
+        open(todo, "w").write("- [ ] Task 1: Set up the tools\n- [ ] Task 2: Book\n")
+        open(pl, "w").write(plan)
+        code, out = run("next", "--todo", todo, "--plan", pl)
+        self.assertEqual(out["next"]["id"], "1")
+        self.assertTrue(out["setup"])
+        self.assertEqual(out["setup_checks"], ["`uv --version` prints a version",
+                                                "`python3 --version` prints 3.12"])
+        run("tick", "--todo", todo, "--task", "1")
+        code, out = run("next", "--todo", todo, "--plan", pl)
+        self.assertFalse(out["setup"])
+        self.assertEqual(out["setup_checks"], [])
+        shutil.rmtree(d)
+
     def test_plain_task_has_no_risk_words(self):
         code, out = run("next", "--todo", self.todo, "--plan", self.plan)
         self.assertEqual(out["risk_words"], [])
