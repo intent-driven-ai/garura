@@ -5,27 +5,63 @@ merged, checked and accepted code. Each command finishes one step of the work, s
 knows what is done and what to type next.
 
 The commands are small, hand-written skills built in the style of Addy Osmani's agent-skills,
-with real engineering practice behind each one. Underneath, they keep the parts of Garura's
-design that held up in a measured head-to-head test on 2026-12-12
-([findings](docs/evals/bakeoff/findings-2026-12-12.md)):
+with real engineering practice behind each one. What sets Garura apart is the set of features
+below. Where one was measured against Addy's commands on the same work, the result is given
+([all the results](docs/evals/bakeoff/results-11-commands.md)).
 
-- **A product model a product owner can trust.** `specify-product` writes the business intents
-  and one page per feature with its Intent, Context and Expectation, plus the data the product
-  keeps and an Actions table for each capability. Every rule and number cites the line of the
-  brief it came from, or carries an assumption tag ([IDSD](docs/philosophy/idsd.md)).
-- **Tests and code written apart.** The agent that writes the failing tests never sees the code,
-  and the agent that writes the code never sees the tests.
-- **A hidden eval that runs with no agent.** `shape-work` writes a check of each feature where no
-  builder reads it, and `validate-work` runs it as a script, with no score: it passes only when
-  every scenario passes.
-- **Context through one tool.** Agents read Garura's engineering practice and the project's own
-  knowledge only through the context tool, and every decision names the lines it rests on.
-- **One issue, one branch, one pull request.** The detail of the work lives in `tasks/plan.md`
-  and `tasks/todo.md` on the branch, and every command ticks the list as it goes.
-- **Stops for a person are settings.** Each command that waits for a person has an `on`/`off`
-  switch in the project's config.
-- **A record of every run.** Each run writes what it read, what it did, what it decided and what
-  it left open.
+## What makes Garura different
+
+### It keeps what was asked
+
+- **Living Product Model.** `/specify-product` turns a brief into business intents with a
+  measurable proof, one page per feature (its Intent, Context and Expectation), the data the
+  product keeps, and every action with each way it can be refused. The model is the record of what
+  was asked, in the product owner's words ([IDSD](docs/philosophy/idsd.md)). *In a blind comparison
+  two judges ranked it first as a record of what was asked.*
+- **Traced to the Source.** Every rule and number cites the line of the brief it came from, or
+  carries a tag that says it is an assumption. An assumption may fill a gap, but never change a
+  rule the person stated. *Traceability scored 5 of 5.*
+- **One Truth.** When the person changes their mind, the new decision replaces the old rule on
+  every page that stated it, and the old page shrinks to a short note. No page is left telling a
+  builder to build what was dropped. *Scored 5 of 5 after a change that reversed an earlier rule.*
+
+### It proves the work
+
+- **Sealed Eval.** Before any code exists, `/shape-work` writes a check for every acceptance
+  criterion and every "must never" rule, and keeps it where no builder looks. `/validate-work`
+  runs it as a script, with no agent and no score: it passes only when every scenario passes.
+  *On code with planted defects it named all 4 that changed behaviour, by rule, file and line.*
+- **Kept Apart.** The agent that writes the tests never sees the code, the agent that writes the
+  code never sees the tests, and reviewers never see each other's findings, so no one marks their
+  own work. *The code passed 38 of 38 hidden acceptance tests.*
+- **Fresh Eyes.** Before a specification or a design is shown to the person, a reviewer who saw
+  none of the reasoning behind it compares it with the sources and lists only what is wrong.
+- **Floor Guard.** A script reads every change for the five ways a quality bar gets lowered
+  quietly: a threshold moved down, a test skipped or deleted, a check silenced, a stub left behind,
+  or a new exception nobody discussed. *It caught a lowered coverage bar and 50 deleted tests.*
+
+### It runs on scripts where a script will do
+
+- **Scripted Core.** Anything a machine can do the same way every time is a tested script:
+  checking the model and the plan, picking the next task, running the tests, deciding a verdict by
+  rule, merging. The model is left for judgment: writing, designing, finding causes.
+- **Decision Trail.** Every decision names what it rests on, the line of the source or the
+  project's own knowledge, with a fingerprint that a later check reads again to see whether it
+  still holds.
+- **Nothing Without a Reason.** When a command cannot say what backs a recommendation, it says
+  so and recommends nothing, instead of offering a default that hides the gap.
+
+### It fits the way you work
+
+- **Knowledge That Grows.** Lessons from finished work move up one step at a time: this issue,
+  then this project, then the shared knowledge of every project. Only a person moves one up.
+- **Any Tracker, or None.** The same commands run on GitHub, on GitLab, or on plain files in the
+  repository with no tracker at all.
+- **Your Stops, Your Choice.** Each place a command waits for a person is a switch in the
+  project's config, on or off. A stop that was skipped is always recorded.
+- **Pick Up Where You Left Off.** Each run keeps its status apart from its record, so a command
+  that stopped continues from there, and the record of what was read, done and decided stays in
+  the repository.
 
 ## The 11 commands
 
