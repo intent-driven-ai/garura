@@ -5,8 +5,6 @@ user-invocable: false
 model: opus
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 ---
-Adapted from addyosmani/agent-skills@57d90c8 skills/constraint-driven-development/SKILL.md, skills/constraint-driven-development/references/floor-guard.md, .claude/commands/constraints.md (MIT)
-
 # author-quality-floor
 
 Agents write more code than a person reads, so "good enough to ship" has to live in checks
@@ -86,8 +84,7 @@ existing linter (`eslint .`, `biome check`, `ruff check`), the test runner's cov
 for secrets, on the branch's commits only (it must report the rule and the place, never the secret), osv-scanner for
 dependencies, axe-core for accessibility, Lighthouse for page speed, size-limit for bundles,
 dependency-cruiser for boundaries, Stryker for assertion quality. Accessibility and performance
-need a running address: when `has_url` is false, say so and drop the dimension rather than
-invent a check that cannot run.
+need a running address: if `has_url` is false, say so and leave the dimension out; never make up a check that cannot run.
 
 Keep at least one outside check in the Enforced table (an accessibility engine, a vulnerability
 database, a real browser's measurements): a bar made only of the project's own tests is
@@ -117,11 +114,11 @@ and a switched-off gate is worse than none.
 Last reviewed: <date> by <role>
 
 ## Floor (always enforced, no setup needed)
-- No new suppression comments (`@ts-ignore`, `eslint-disable`, `# noqa`, `# type: ignore`)
-- No unfinished stubs (`throw new Error("Not implemented")`, an empty `catch {}`)
-- No skipped or deleted tests without a reason in the commit message
-- No secrets in source
-- This file is not weakened to make a change pass
+- Suppression comments may not be added (`@ts-ignore`, `eslint-disable`, `# noqa`, `# type: ignore`)
+- Stubs may not be left unfinished (`throw new Error("Not implemented")`, an empty `catch {}`)
+- A test is skipped or deleted only when the commit message says why
+- Source code holds no secrets
+- Nothing in this file is loosened to get a change through
 
 Garura's floor guard, run by /build-work after each task and by /review-work on the whole change,
 looks for the five weakening moves: a threshold moved down; a test made easier

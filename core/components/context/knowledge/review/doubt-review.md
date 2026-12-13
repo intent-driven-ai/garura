@@ -1,5 +1,3 @@
-Adapted from addyosmani/agent-skills@57d90c8 skills/doubt-driven-development/SKILL.md (MIT)
-
 # Doubt review: a fresh reviewer tries to disprove a claim
 
 ## When this applies
@@ -15,10 +13,10 @@ reasoning and claim away from it. A doubt review runs while the work can still c
 
 ## What counts as non-trivial
 
-A decision is non-trivial when at least one holds:
+A decision counts as non-trivial when any one of these is true:
 
-- it adds or changes branching logic;
-- it crosses a module or service boundary;
+- it adds branching logic or changes it;
+- it reaches across the boundary of a module or a service;
 - it claims a property no compiler checks (thread safety, idempotency, ordering, an invariant);
 - it is right only because of context a later reader cannot see;
 - it cannot be undone easily (a data migration, a public interface change, a release).
@@ -39,7 +37,7 @@ Doubting every keystroke ships nothing.
 
 2. **Extract the artifact and its contract, with your reasoning stripped.** The reviewer gets
    the smallest unit it can hold in one read:
-   - code: the diff or the function, not the whole file;
+   - code: the diff, or the one function, and never the whole file;
    - a decision: the proposal in three to five sentences, and the limits it must meet;
    - an assertion: the statement and the evidence offered for it.
 
@@ -53,8 +51,7 @@ Doubting every keystroke ships nothing.
    and earlier findings. Handing over the claim buys agreement. The prompt is adversarial:
 
    ```
-   Find what is wrong with this artifact. Assume the author is overconfident.
-   Look for unstated assumptions, unhandled edges, hidden shared state, ways the
+   Find the faults in this artifact. Treat the author as overconfident. Hunt for assumptions nobody wrote down, unhandled edges, hidden shared state, ways the
    contract can be broken, conventions it breaks, and failure under odd input.
    Do not validate and do not summarise. List the issues, or say plainly that
    you found none after a full read.

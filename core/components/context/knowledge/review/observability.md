@@ -1,5 +1,3 @@
-Adapted from addyosmani/agent-skills@57d90c8 skills/observability-and-instrumentation/SKILL.md, references/observability-checklist.md (MIT)
-
 # Reviewing for observability
 
 ## When this applies
@@ -31,8 +29,8 @@ raises a Required finding: the instrumentation cannot be judged.
 | Signal | Answers | Cost | Example |
 |---|---|---|---|
 | Structured log | What happened in this one case? | Grows with traffic | `payment_failed` with the provider's error code |
-| Metric | How often, how fast, in total? | Fixed per series | p99 latency of calls to the provider |
-| Trace | Where did the time go across services? | Per request, usually sampled | One slow checkout, step by step |
+| Metric | How frequent, how slow, summed up? | Fixed per series | p99 latency of calls to the provider |
+| Trace | Where was the time spent across services? | One per request, normally sampled | A single slow checkout, step by step |
 
 Metrics show **that** something is wrong, traces show **where**, logs show **why**.
 
@@ -46,8 +44,7 @@ Metrics show **that** something is wrong, traces show **where**, logs show **why
 - When several entry points (a scheduler, a replay endpoint, a manual run) write to one log, each
   line names its entry point, set where the run starts and passed on with the correlation ID.
 - Levels mean one thing each: `error` when an invariant broke and someone may need to act, `warn`
-  when something degraded but was handled, `info` for a significant business event, `debug` off in
-  production.
+  when something degraded but was handled, `info` for a business event that matters, and `debug` left off in production.
 - No secret, token, password or unmasked personal data appears in any line. Fields are allowlisted;
   whole request bodies and auth headers are never logged. External calls log endpoint, status,
   latency and attempt count only.
@@ -57,7 +54,7 @@ Metrics show **that** something is wrong, traces show **where**, logs show **why
 - Every resource (queue, pool, host) has utilisation, saturation and errors; every queue has depth
   and processing time.
 - Latency is a histogram read at p50, p95 and p99, never an average.
-- Labels come from small fixed sets (route template, status class such as `5xx`, provider name).
+- A label takes its value from a small fixed set: the route template, a status class such as `5xx`, a provider name.
   A user ID, tenant ID, email, raw URL, request ID or error text as a label is a defect: each
   distinct value makes a new series.
 
@@ -65,7 +62,7 @@ Metrics show **that** something is wrong, traces show **where**, logs show **why
 - Tracing starts before anything else loads, with automatic instrumentation for HTTP, RPC and
   database clients.
 - Trace context crosses every boundary, including queue messages.
-- Hand-made spans wrap only meaningful units of work, with the attributes on-call filters by, and
+- Hand-made spans wrap only meaningful units of work, carrying the attributes the on-call person filters on, and
   never secrets or personal data.
 - Sampling is low by default and keeps every error where the tooling allows it.
 
@@ -81,7 +78,7 @@ Metrics show **that** something is wrong, traces show **where**, logs show **why
 Instrumentation is code and can be wrong. The change shows evidence that an error forced in a test
 environment was found in the logs by its correlation ID, that test traffic produced the expected
 metric series with sane values, that one request was followed end to end with no broken spans, and
-that an induced failure was diagnosed from telemetry alone.
+that a failure caused on purpose could be diagnosed from the telemetry and nothing else.
 
 ## Severity
 

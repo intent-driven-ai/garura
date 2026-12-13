@@ -4,8 +4,6 @@ description: Turn what a person gives (a brief, a document, plain words, or a ch
 user-invocable: true
 argument-hint: "[--interview] [--depth light|standard|deep] [#issue] <brief, file or plain words>"
 ---
-Adapted from addyosmani/agent-skills@57d90c8 .claude/commands/spec.md, skills/interview-me/SKILL.md, skills/idea-refine/SKILL.md (MIT)
-
 # /specify-product
 
 A product owner tells you what they want. This command writes it down under `product/` so that the owner trusts it
@@ -50,14 +48,12 @@ context (the want-versus-should-want check and what counts as a yes).
 
 1. Write your hypothesis in one sentence and a confidence number. Below about 70 %, say on the same line what is
    still missing.
-2. Ask **one question at a time**, each followed by your guess and the reasoning behind it. Wait for the answer before
+2. Ask **one question at a time**. After each, say what you would guess and why. Wait for the answer before
    the next question. Record each question and answer in `<I>/context/grounding-questions.md` before you show the next.
-3. When an answer sounds like best practice rather than a want ("scalable", "the standard way"), ask: "If you did not
-   have to justify this to anyone, what would you want?"
+3. When an answer sounds like best practice rather than a want ("scalable", "the standard way"), ask: "Suppose nobody would ever ask you to defend this. What would you pick?"
 4. Stop asking when you can predict the person's reaction to the next three questions. After several rounds with no
    rise in confidence, say that something basic is missing and ask whether to step back.
-5. Restate the intent in 5 to 8 lines, in the person's words: Outcome, User, Why now, Success, Constraint, Out of
-   scope. Ask "Yes, no, or what would you change?"
+5. Restate the intent in 5 to 8 lines, in the person's words: Outcome, User, Why now, Success, Constraint and Out of scope. Then ask "Is this right, wrong, or what would you change?"
 6. Go on only after an **explicit yes**. "Whatever you think", "sounds good" and silence are not a yes. Fold each
    correction in and restate.
 

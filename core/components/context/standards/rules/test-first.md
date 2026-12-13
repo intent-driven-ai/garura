@@ -1,5 +1,3 @@
-Adapted from addyosmani/agent-skills@57d90c8 skills/test-driven-development/SKILL.md (MIT)
-
 # Test First
 
 A failing test comes before the code that makes it pass. For a bug, a test that reproduces it comes
@@ -13,8 +11,7 @@ does not apply to pure configuration, documentation or static content with no be
 
 Never assume a default such as `npm test`. Before the first test, find:
 
-- the language and build system (`package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`,
-  `pom.xml` or `build.gradle`, `Gemfile`, a `Makefile`);
+- the language and build system (`go.mod`, `Cargo.toml`, `pyproject.toml`, `package.json`, `pom.xml` or `build.gradle`, `Gemfile`, a `Makefile`);
 - a checked-in wrapper, which wins over a global tool (`./gradlew`, `./mvnw`, `make test`, a
   script in the repo);
 - how the framework runs one focused test and how it runs the whole suite;
@@ -51,6 +48,18 @@ Do not start by fixing it.
 
 For a hard bug, a separate agent that has not seen the fix writes the reproduction test
 (`fix-work`). `knowledge/review/debugging.md` covers finding the cause.
+
+## Prove it the other way, for a test that was missing
+
+Code that is right today can have no test that guards it, and a review then asks for one. No test can fail
+on that code, so its first green proves nothing by itself. Prove it the other way round:
+
+1. Write the test. Run it on the code as it is and see it pass. When it fails, the code is wrong: it is a
+   bug, and the part above applies.
+2. Break the one line that gives the behaviour, in a throwaway copy and never in the working files.
+3. Run the test there and see it fail. A test that stays green guards nothing: write it again.
+
+`fix-work` does steps 2 and 3 by script (`guard_check.py`). Change no product code for such a test.
 
 ## How much of each kind
 
@@ -108,7 +117,7 @@ requirement, and every one of them is run again at each check.
 
 - Code with no test for its new behaviour.
 - A test command assumed rather than found.
-- A test that passed on its first run, unexplained.
+- A test that passed on its first run, unexplained, and was never seen to fail.
 - "All tests pass" when no test ran (zero tests collected).
 - A bug fix with no reproduction test.
 - A test skipped, deleted or weakened to make the suite pass (`quality-floor.md`).
@@ -118,6 +127,7 @@ requirement, and every one of them is run again at each check.
 ## Done means
 
 - Every new behaviour has a test, and each new test failed before its code existed.
-- Every bug fix has a reproduction test that failed before the fix.
+- Every bug fix has a reproduction test that failed until the fix went in.
+- A test added to code that was already right was seen to fail with that code broken in a copy.
 - The full suite passes with the project's own command, at each checkpoint and before the run ends.
 - No test was skipped or disabled, and coverage did not fall where it is tracked.

@@ -1,5 +1,3 @@
-Adapted from addyosmani/agent-skills@57d90c8 skills/accessibility-engineering/SKILL.md, references/accessibility-checklist.md, agents/accessibility-auditor.md (MIT)
-
 # Reviewing for accessibility
 
 ## When this applies
@@ -19,8 +17,7 @@ reviewers' findings.
 1. **Automated checks first.** Run an axe-based checker and an HTML checker against each changed
    page, at pinned versions so results repeat. Keep the JSON report. Open each violation in the
    browser to confirm it is real before reporting it.
-2. **Then by hand.** Automated checks are a smoke test, not proof. A page can pass every automated
-   rule and still be unusable with a keyboard or a screen reader. The hand checks below add to the
+2. **Then by hand.** Automated checks only give a first signal; they prove nothing alone. A page may clear every automated rule and yet be impossible to use with a keyboard or a screen reader. The hand checks below add to the
    automated ones; they never replace them.
 3. **Fix the cause, then bridge.** The proposed fix is the semantic element first (a `<button>` for
    a clickable `<div>`, a `<label>` for an input). ARIA is proposed only where no native element
@@ -105,7 +102,7 @@ or a positive `tabindex` as a fix.
 |---|---|
 | "The automated check passed." | It cannot see keyboard or screen-reader behaviour. Test by hand. |
 | "It is an internal tool." | Staff and contractors with disabilities use internal tools too. |
-| "Add `aria-label` everywhere." | ARIA is a bridge, not a base. Wrong ARIA makes things worse. |
+| "Add `aria-label` everywhere." | ARIA patches gaps and is no foundation; wrong ARIA does more harm than none. |
 | "The design system handles it." | Accessible parts can still be put together badly. |
 | "We will fix it later." | Each later fix touches more components. Fix before merge. |
 

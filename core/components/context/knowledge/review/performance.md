@@ -1,5 +1,3 @@
-Adapted from addyosmani/agent-skills@57d90c8 skills/performance-optimization/SKILL.md, references/performance-checklist.md, agents/web-performance-auditor.md (MIT)
-
 # Reviewing for performance
 
 ## When this applies
@@ -70,8 +68,7 @@ points, to be replaced by the project's own measurements.
 **Data access**
 - No query runs once per row; related data comes in the same query or one batch.
 - Every list endpoint pages with a limit and a stable order.
-- A new index comes with the query plan before and after; an index that did not change the plan is
-  removed. Write-heavy tables count the write cost of every index.
+- A new index arrives with the query plan from before and after it; remove an index that left the plan unchanged. Write-heavy tables count the write cost of every index.
 - One connection pool per process, with `instances × pool size` under the database's limit and a
   timeout that fails fast. Pool exhaustion is diagnosed (long transactions, a missing `await`, a
   leaked client) before the pool is enlarged.
@@ -81,7 +78,7 @@ points, to be replaced by the project's own measurements.
 - The cache key holds every input the result depends on: tenant, viewer, locale, permissions, flags.
 - One invalidation strategy, a written staleness window, a memory ceiling, protection against a
   stampede on hot keys, and a hit rate someone watches.
-- Nothing is cached whose staleness is a correctness bug (balances, permissions, stock at checkout).
+- Never cache a value whose staleness would be a correctness bug, such as balances, permissions or stock at checkout.
   An origin error is never cached.
 
 **Web pages**

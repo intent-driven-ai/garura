@@ -1,5 +1,3 @@
-Adapted from addyosmani/agent-skills@57d90c8 skills/source-driven-development/SKILL.md (MIT)
-
 # Source Grounding for Technology Choices
 
 ## When this applies
@@ -93,7 +91,7 @@ how to read a page safely.
 ## Red flags
 
 - Framework code written before the dependency files were read.
-- "I believe" or "I think" about an API, with no source.
+- A claim about an API that starts "I believe" or "I think" and names no source.
 - A pattern used without knowing which version it belongs to.
 - A citation to a question-and-answer site or a blog instead of the official page.
 - A deprecated API used because it was familiar.

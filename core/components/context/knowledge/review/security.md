@@ -1,5 +1,3 @@
-Adapted from addyosmani/agent-skills@57d90c8 skills/security-and-hardening/SKILL.md, references/security-checklist.md, agents/security-auditor.md (MIT)
-
 # Reviewing for security
 
 ## When this applies
@@ -15,12 +13,11 @@ other reviewers' findings.
 ## Start from the threat model, not the checklist
 
 A control added without a threat model is a guess. Before listing findings, the reviewer spends a
-few minutes thinking like an attacker:
+few minutes thinking the way an attacker would:
 
-1. **Map the trust boundaries.** Name every place untrusted data enters: requests, form fields,
+1. **Draw the trust boundaries.** Name every place untrusted data enters: requests, form fields,
    uploads, webhooks, queues, third-party responses, model output, and local values another process
-   wrote (its command line, its environment, a file name on a shared folder, a path in a job). Trust
-   follows who wrote a value, not which channel carried it.
+   wrote (its command line, its environment, a file name on a shared folder, a path in a job). Whether to trust a value depends on who wrote it, whatever channel brought it in.
 2. **Name the assets.** Credentials, personal data, payment data, admin actions, money movement.
 3. **Ask the six questions at each boundary.**
 
@@ -29,7 +26,7 @@ few minutes thinking like an attacker:
 | Spoofing | Can someone pass as another user or service? | Authentication, signature checks |
 | Tampering | Can data change in transit or at rest? | Integrity checks, parameterised queries, HTTPS |
 | Repudiation | Can someone deny an action later? | An audit log of security events |
-| Disclosure | Can data leak? | Encryption, field allowlists, generic errors |
+| Disclosure | Can data leak? | Encrypt it, allowlist fields, return generic errors |
 | Denial of service | Can it be overwhelmed? | Rate limits, size caps, timeouts |
 | Elevation | Can a user gain rights they should not have? | Authorisation on every request, least privilege |
 
@@ -51,7 +48,7 @@ design is not ready to secure.
 - Redirects go only to allowed destinations. A server-side fetch of a URL a user can influence
   allows only listed schemes and hosts, rejects private and reserved addresses after resolving every
   DNS record, and does not follow redirects.
-- A delete, move or overwrite whose target comes from data resolves symlinks first, then checks
+- When the target of a delete, move or overwrite comes from data, the code first resolves symlinks, then checks
   that the target sits under an allowed root, at least one level below it, with ownership evidence
   read before the call. On refusal it logs and stops; it never falls back to a wider path.
 
@@ -89,8 +86,8 @@ design is not ready to secure.
 **Language-model features**
 - Model output is untrusted input: it never reaches `eval`, a query, a shell, the page's HTML or a
   file path without validation and encoding.
-- The system prompt is not a security boundary; permissions are enforced in code.
-- Secrets, other tenants' data and the full system prompt stay out of the context window.
+- Permissions are enforced in code, because the system prompt cannot act as a security boundary.
+- The context window never holds secrets, another tenant's data or the whole system prompt.
 - Tools the model can call have narrow permissions, and a destructive action needs a confirmation.
 - Tokens, request rate and recursion depth have caps. Retrieval data is split by tenant.
 

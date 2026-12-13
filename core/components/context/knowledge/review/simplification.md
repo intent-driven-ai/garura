@@ -1,5 +1,3 @@
-Adapted from addyosmani/agent-skills@57d90c8 skills/code-simplification/SKILL.md (MIT)
-
 # Simplification: same behaviour, easier to read
 
 ## When this applies
@@ -31,7 +29,7 @@ first:
 
 - What is this code responsible for? What calls it, and what does it call?
 - What are its edge cases and error paths, and which tests pin its behaviour?
-- Why might it have been written this way: speed, a platform limit, an old bug?
+- What could explain the way it was written: speed, a platform limit, an old bug?
 - What does `git blame` and `git log -p` on those lines say about when and why it was added?
 
 If you cannot answer, read more before you change it. Often the answer is that nothing needs the

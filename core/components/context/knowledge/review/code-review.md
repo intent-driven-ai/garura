@@ -1,5 +1,3 @@
-Adapted from addyosmani/agent-skills@57d90c8 skills/code-review-and-quality/SKILL.md, agents/code-reviewer.md (MIT)
-
 # Code review: five axes, labelled findings, a checked verification story
 
 ## When this applies
@@ -21,14 +19,11 @@ or a structure that makes the code worse.
 1. **Read the intent first.** What is the change for, which task or feature page does it serve,
    and what behaviour should change? Review nothing until you can say this in two lines.
 2. **Review the tests before the code.** Tests show what the author thought the change must do.
-   Ask: do tests exist for the change, do they test behaviour rather than inner calls, do they
-   cover the edges, and would they fail if the code broke? Answer the last question by
-   experiment: invert one condition the change adds, run the suite, and restore the file. A
-   mutation that stays green is a finding: name the missing test. `tests.md` says when it must be
+   Ask four things: is there a test for the change, does it check behaviour instead of inner calls, does it cover the edges, and would it fail if the code broke? Answer the last question by
+   experiment: invert one condition the change adds, run the suite, and restore the file. If the suite stays green after that mutation, report it as a finding and name the missing test. `tests.md` says when it must be
    fixed before the merge.
 3. **Walk each changed file along the five axes** (below).
-4. **Check each finding before you report it.** Read the callers, guards and tests that reach
-   the changed line, and drop the finding if they rule it out. Mark a defect that was already in
+4. **Check each finding before you report it.** Read the callers, the guards and the tests that lead to the changed line. If they rule the finding out, drop it. Mark a defect that was already in
    the base apart from one this change brings in. Zero findings is a valid result; never invent
    one.
 5. **Check the verification story** (below).
@@ -46,8 +41,7 @@ or a structure that makes the code worse.
 When you flag a structural problem, name the move that fixes it: replace a chain of conditions
 with a model or a dispatcher, merge duplicate branches, split orchestration from business logic,
 move feature logic to the module that owns it, reuse the existing helper, make a type boundary
-explicit, delete a pass-through wrapper, or split a large file. Prefer the move that makes parts
-disappear over one that spreads the same complexity around.
+explicit, delete a pass-through wrapper, or split a large file. Choose the move that makes parts go away, not the one that moves the same complexity somewhere else.
 
 ## Labelling findings
 
@@ -58,7 +52,7 @@ and Required finding carries the fix you propose.
 |-------|---------|----------------------|
 | **Critical** | Blocks the merge: a security hole, lost or corrupted data, broken behaviour | Fixes it before merge |
 | **Required** | Must change before merge: a defect, a promised behaviour with no test, a wrong abstraction, poor error handling | Fixes it, or a person accepts it with a stated reason, and it stays on the list of what is owed |
-| **Optional** | Worth doing, not required: a simpler design, a useful refactor | Decides |
+| **Optional** | Worth doing, not required: a simpler design or a refactor that would help | Decides |
 | **Nit** | Style or naming taste | May ignore |
 
 Lead with what matters: correctness and security first, then structure, then the rest. One
@@ -76,8 +70,7 @@ A review checks what the author ran and what it proves:
 
 Before you run anything yourself, confirm the working copy is clean and on the reviewed commit
 (`git status --short` prints nothing; `git rev-parse HEAD` matches the change's head), and name
-that commit in the review. Uncommitted edits from another session make your evidence describe
-code that is not in the change.
+that commit in the review. Edits left uncommitted by another session would make your evidence describe code the change does not contain.
 
 ## Change size
 

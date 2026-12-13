@@ -5,8 +5,6 @@ user-invocable: false
 model: opus
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 ---
-Adapted from addyosmani/agent-skills@57d90c8 skills/planning-and-task-breakdown/SKILL.md (MIT)
-
 # author-task-plan
 
 You cut one issue's work into tasks a builder can take one at a time. Each task is small enough
@@ -118,7 +116,7 @@ The rules each task must meet:
   the checkpoint's boxes). The check fails such a task as `[test-only]`.
 - **Split** a task when its title needs "and", when it covers more than three ids of different
   features, when it touches two parts
-  that do not depend on each other, or when it would take more than one focused session.
+  that do not depend on each other, or when it cannot be done inside a single focused session.
 - **Check** names the project's own commands, found as `test-first.md` says, never assumed. A
   check that cannot fail is not a check.
 - **Risk** is high when the task rests on something unproven: an outside service, a tool not yet

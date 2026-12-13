@@ -1,5 +1,3 @@
-Adapted from addyosmani/agent-skills@57d90c8 skills/incremental-implementation/SKILL.md (MIT)
-
 # Increments
 
 Build in thin pieces: make one piece, test it, check it, commit it, then go on. Never write a whole
@@ -72,7 +70,7 @@ can decide whether it becomes an issue. The command never fixes it in the same c
 
 ### 1. One thing at a time
 
-Each increment changes one logical thing. A new component, a refactor of an old one, and a build
+An increment holds one logical change and nothing else. A new component, a refactor of an old one, and a build
 setting change are three increments and three commits, never one.
 
 ### 2. Always compiles

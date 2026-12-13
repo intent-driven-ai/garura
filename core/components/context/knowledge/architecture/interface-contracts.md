@@ -1,5 +1,3 @@
-Adapted from addyosmani/agent-skills@57d90c8 skills/api-and-interface-design/SKILL.md (MIT)
-
 # Interface Contracts
 
 ## When this applies
@@ -88,21 +86,18 @@ the old shape stops working.
 ## 6. Idempotency keys
 
 A state-changing call that a client may retry (a payment, a booking, a message sent) either honours
-an idempotency key or is documented as unsafe to retry. Accepting the key is the contract;
-honouring it is the work, and a key accepted but handled carelessly is worse than none, because the
-client now believes retrying is safe.
+an idempotency key or is documented as unsafe to retry. Taking the key is the contract and honouring it is the real work. A key that is taken and then handled carelessly does more harm than no key, since the client now thinks a retry is safe.
 
 | Rule | Right | Wrong |
 |------|-------|-------|
-| Derive the key from the intent, not the attempt | a key the client makes once and reuses on every retry; `charge:v1:<order id>` | a new random id per attempt; `<user>:<amount>` (two real charges of the same amount collapse); an id plus the current time |
-| Claim the key in one atomic step | insert the key with a unique constraint; the store picks the winner | read "not seen", then act, then write: two retries both act |
-| Guard the payload | same key with a different body fails with `422 IDEMPOTENCY_KEY_REUSED` | serve the first response to a different request |
+| Build the key from the intent, never from the attempt | one key the client creates once and sends again on every retry; `charge:v1:<order id>` | a fresh random id on each attempt; `<user>:<amount>` (two genuine charges of one amount merge into one); an id mixed with the current time |
+| Claim the key in one atomic step | insert the key under a unique constraint, so the store picks the winner | read "not seen", act, then write: two retries can both act |
+| Guard the payload | the same key sent with another body fails with `422 IDEMPOTENCY_KEY_REUSED` | answer a different request with the first response |
 | Decide what an in-flight duplicate gets | reject with 409, wait a bounded time for the result, or return 202 with a status link | let the second call through because the first "seems stuck" |
-| Treat a timeout as "unknown" | record the intent before calling out, so a crash leaves something to resolve | assume a timeout means it failed and retry |
+| Treat a timeout as "unknown" | write down the intent before the outside call, so a crash leaves something to settle | take a timeout as a failure and retry |
 | Keep keys long enough | retention outlives the longest path that can deliver the request again, including a dead-letter queue replayed days later | a 24-hour key behind a 7-day replay window |
 
-The key comes from the client or from the event that started the work, never from the layer that
-retries. A store that cannot enforce uniqueness in one operation cannot back this. No queue
+The key comes from the client, or from the event that started the work, and never from the layer that retries. This needs a store that can enforce uniqueness in a single operation. No queue
 delivers exactly once across a consumer crash: design for at-least-once delivery with idempotent
 handling.
 

@@ -1,5 +1,3 @@
-Adapted from addyosmani/agent-skills@57d90c8 skills/interview-me/SKILL.md (MIT)
-
 # Questions a Command Asks a Person
 
 Every question a command asks a person is a record. The command keeps it, with the answer, so the
@@ -11,8 +9,7 @@ Consumers: every command that shows a person something it inferred, and the skil
 those questions for it. A skill never asks a person anything itself; the command asks (command
 standard, "What a command is").
 
-The "want versus should want" check and the explicit-yes rule are adapted from
-addyosmani/agent-skills@57d90c8 skills/interview-me/SKILL.md (MIT).
+
 
 ## When to ask
 
@@ -35,11 +32,11 @@ The riskiest answer is the one that sounds like what a careful person is suppose
 than what this person wants. Listen for these signs:
 
 - best-practice talk with no specifics ("it should be scalable", "clean architecture");
-- deferring to habit ("the way most apps do it", "the standard approach");
-- "I should probably…", "I think I'm supposed to…", "good practice says…";
+- falling back on habit ("what most apps do", "the usual way");
+- "I should probably…", "I believe I'm meant to…", "good practice says…";
 - a buzzword in place of an outcome ("modern", "fast", "simple" with no number or example).
 
-When you hear one, ask: "If you did not have to justify this to anyone, what would you want?"
+When you hear one, ask: "Suppose nobody would ever ask you to defend this. What would you pick?"
 Then write the answer as a specific outcome the person can check, for example "a clinic
 manager sees tomorrow's bookings in under two seconds", "a shop owner gets an email when stock
 falls below ten", "a loan officer can export a month of applications as one file".

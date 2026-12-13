@@ -1,5 +1,3 @@
-Adapted from addyosmani/agent-skills@57d90c8 skills/planning-and-task-breakdown/SKILL.md (MIT)
-
 # Task Sizing
 
 How `shape-work` cuts the work of one issue into tasks, and how big each task may be. Every task
@@ -15,8 +13,8 @@ no code.
 
 | Size | Files | Scope | Example |
 |------|-------|-------|---------|
-| XS | 1 | one function or one setting | add a validation rule |
-| S | 1–2 | one component or one endpoint | add an endpoint |
+| XS | 1 | one function or one setting | a new input check |
+| S | 1–2 | one component or one endpoint | a new endpoint |
 | M | 3–5 | one feature path | a sign-up flow |
 | L | 5–8 | a feature across several parts | search with filters and pages |
 | XL | 8+ | too large: split it | — |
@@ -34,7 +32,7 @@ two XS tasks that share files ("join them"). The task that sets up tools is not 
 
 Split a task when any one of these holds:
 
-- it would take more than one focused session (about two hours of agent work);
+- it cannot be done inside a single focused session (about two hours of agent work);
 - its title has "and" in it: that is two tasks;
 - it needs more than three acceptance criteria;
 - it touches two or more parts that do not depend on each other (for example sign-in and billing).
@@ -58,12 +56,10 @@ interface to be committed first.
 
 ## Never overwrite an open plan
 
-Before writing `tasks/plan.md` or `tasks/todo.md`, check whether they exist and still hold
-unticked tasks.
+Look first at `tasks/plan.md` and `tasks/todo.md`: do they exist, and do they still hold unticked tasks? Do this before you write either file.
 
-- **The same work is being re-planned** (the person asked to revise or extend it): update the files
-  in place.
-- **Different work:** stop and ask. The unticked tasks may be in progress in another session. Never
+- **The same work is being re-planned** (the person asked to revise or extend it): edit the existing files where they are.
+- **Different work:** do not go on; ask. The unticked tasks may be in progress in another session. Never
   delete, overwrite or rename the files yourself; show the conflict and let the person choose: finish
   the old plan, drop it on purpose, or put the new one elsewhere.
 

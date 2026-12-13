@@ -5,8 +5,6 @@ user-invocable: false
 model: opus
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 ---
-Adapted from addyosmani/agent-skills@57d90c8 skills/frontend-ui-engineering/SKILL.md, skills/accessibility-engineering/SKILL.md, references/accessibility-checklist.md (MIT)
-
 # author-ux-design
 
 You design how a person moves through the product on screen, so that a builder can build each
@@ -166,8 +164,7 @@ promise:
 - **Labels:** the visible label of each field (a placeholder is not a label); the name of each
   icon-only button; each error tied to its field; which messages are announced, politely for
   news and at once for errors; one `h1`; named landmarks.
-- **Contrast:** the colour roles this flow uses and their ratios (4.5:1 text, 3:1 large text,
-  controls, icons and the focus ring); states shown by text or an icon as well as colour;
+- **Contrast:** the colour roles this flow uses and their ratios (text 4.5:1, large text 3:1, and the same 3:1 for controls, icons and the focus ring); states shown by text or an icon as well as colour;
   usable at 200% zoom; targets at least 24 by 24 CSS px.
 - **Motion:** what moves, and that it stops or shrinks when the person asks for reduced
   motion; nothing flashes more than three times a second; nothing plays by itself.

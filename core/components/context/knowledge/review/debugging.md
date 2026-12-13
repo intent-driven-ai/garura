@@ -1,5 +1,3 @@
-Adapted from addyosmani/agent-skills@57d90c8 skills/debugging-and-error-recovery/SKILL.md, skills/test-driven-development/SKILL.md (MIT)
-
 # Debugging: reproduce, localise, fix the cause, guard it
 
 ## When this applies
@@ -65,7 +63,7 @@ usually makes the cause plain and stops you fixing a symptom.
 
 ### 4. Fix the root cause
 
-Ask "why does this happen?" until you reach the cause, not the place it shows. Duplicate rows on
+Keep asking what causes it until you reach the cause itself, and not the place where it shows. Duplicate rows on
 a list are fixed in the query that makes them, not by removing duplicates on the screen. Keep the
 fix minimal and make no other change while debugging: unrelated edits hide what fixed it.
 
