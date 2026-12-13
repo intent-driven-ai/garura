@@ -55,9 +55,9 @@ TOOL = os.path.join(".garura", "core", "tools", "context", "context.py")
 GATHERER = "context-gatherer"
 JOB = "gather"
 AT_MOST = 2  # pages of one shelf, when the manifest names no number: every page costs reading
-# a call of the context tool, or of `add`, in a shell command: only the gatherer makes one
+# a call of the context tool, or of `add` or `none`, in a shell command: only the gatherer makes one
 CALLS = re.compile(r"(?:tools/context/)?\bcontext\.py[\"']?\s+(?:health|find|search|read|gather|propose|updates|decide|apply|"
-                   r"cite|citations)\b|=\s*[\"']?\S*tools/context/context\.py|\bgather\.py[\"']?\s+add\b")
+                   r"cite|citations)\b|=\s*[\"']?\S*tools/context/context\.py|\bgather\.py[\"']?\s+(?:add|none)\b")
 
 
 class BadGather(Exception):
@@ -250,6 +250,24 @@ def add(run, pages, why):
     return out
 
 
+def none_more(run, why):
+    """Keep the gatherer's decision that the work needs no page beyond the ones it must have. A choice
+    of nothing is still a choice: without it, nobody can tell it from a gatherer that never looked."""
+    if not (why or "").strip() or "\n" in why.strip():
+        return {"ok": False, "plain": "Say why the work needs no other page, in one line."}
+    path = os.path.join(run.root, list_file(run.work))
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except FileNotFoundError:
+        data = {"issue": issue_of(run), "for_command": run.command, "pages": [], "missing": []}
+    data["nothing_more"] = why.strip()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
+    return {"ok": True, "nothing_more": why.strip()}
+
+
 def words_for_gatherer(run, block):
     there = (read_list(run.work, run.root) or {"pages": []})["pages"]
     issue = "--issue %s " % issue_of(run) if issue_of(run) is not None else ""
@@ -263,13 +281,15 @@ def words_for_gatherer(run, block):
             e["shelf"], e.get("at_most", AT_MOST))
         lines.append("- %s, for %s: %s" % (name, " and ".join(as_list(e["for"])), e["when"]))
     if not block["may"]:
-        lines.append("- none: every page of this command is there. Return what is there and stop.")
+        lines.append("- none: every page of this command is there. Say so with `none` and stop.")
     lines += ["", "Look and gather with these, and no other way:", "", "```",
               "python3 %s find %s--glob \"<shelf>/*.md\"" % (TOOL, issue),
               "python3 %s search %s--pattern \"<words of the work>\" --ignore-case --glob \"<shelf>/*.md\"" % (TOOL, issue),
               "python3 %s add --command %s --issue-dir %s --page <path> --why \"<one line>\"" % (
                   os.path.relpath(os.path.join(HERE, "gather.py"), os.path.realpath(run.root)) if HERE.startswith(os.path.realpath(run.root) + os.sep)
-                  else ".claude/skills/_shared/gather.py", run.command, run.dir), "```"]
+                  else ".claude/skills/_shared/gather.py", run.command, run.dir), "```", "",
+              "When the work needs none of them, run the last command with `none` in place of `add` and no `--page`: "
+              "`--why` says in one line why not. End with one of the two, so the run shows that you chose."]
     return "\n".join(lines)
 
 
@@ -402,7 +422,7 @@ def main(argv=None):
     import agent_brief
     import run_check
     p = argparse.ArgumentParser(description="Gather the practice pages of one run.")
-    p.add_argument("do", choices=("must", "brief", "add"))
+    p.add_argument("do", choices=("must", "brief", "add", "none"))
     p.add_argument("--command", required=True)
     p.add_argument("--issue-dir", required=True)
     p.add_argument("--page", action="append", default=[])
@@ -411,7 +431,8 @@ def main(argv=None):
     a = p.parse_args(argv)
     run = run_check.Run(a.command, a.issue_dir, manifest=a.manifest)
     try:
-        out = gather_must(run) if a.do == "must" else brief(run) if a.do == "brief" else add(run, a.page, a.why)
+        out = gather_must(run) if a.do == "must" else brief(run) if a.do == "brief" \
+            else none_more(run, a.why) if a.do == "none" else add(run, a.page, a.why)
     except (BadGather, run_check.BadManifest, agent_brief.BadLimits, depths.BadDepth, OSError) as exc:
         print(json.dumps({"ok": False, "cannot_run": str(exc)}))
         return 2

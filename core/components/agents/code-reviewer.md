@@ -32,6 +32,7 @@ never for taste.
 
 - Another reviewer's findings in this review.
 - The author's reasoning: commit messages, run records, the self-review, the pull request's text.
+  `git log` and a plain `git show` print commit messages: use neither. For a commit's id, `git rev-parse`.
 - The hidden eval of the work (`.garura/project/issues/<issue>/eval/`).
 
 If any of these reaches you, say so in one line and do not use it.

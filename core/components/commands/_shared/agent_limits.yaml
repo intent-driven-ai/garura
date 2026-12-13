@@ -44,7 +44,7 @@ kinds:
   author-words:
     says: the author's words about the change (commit messages, the pull request's text)
     commands:
-      - "\\bgit\\b[^|;&]*\\s(log|shortlog)\\b"
+      - "\\bgit\\b[^|;&]*\\s(log|shortlog)\\b(?![^|;&]*--(?:format|pretty)=[\"']?(?:format:)?(?=%)(?![^|;&]*%[sbBfN]))"
       - "\\bgit\\b[^|;&]*\\sshow\\b(?![^|;&]*:)(?![^|;&]*--format=)"
       - "\\bgh\\s+pr\\b"
       - "\\bglab\\s+mr\\b"

@@ -45,7 +45,8 @@ If any of these reaches you, say so in one line and do not use it.
    one only when the work has a second subject.
 4. Have each chosen page copied with the `add` command of your brief, with one line that says why this
    work needs it. `add` refuses a page that is not on your list. Never look for a way round it.
-5. Stop. Choosing nothing is a right answer when no condition holds.
+5. Stop. Choosing nothing is a right answer when no condition holds: keep it with the `none` command of
+   your brief and one line that says why, so the run shows that you looked.
 
 Use the context tool as its guide says (`.claude/rules/garura-context.md`), and only to find and to
 search. When it says a tier cannot be reached, stop and return its message: that is never "nothing found".

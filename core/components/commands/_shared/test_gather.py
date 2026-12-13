@@ -6,6 +6,7 @@ they are for, and proved by the run check.
 """
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -116,6 +117,16 @@ class Pages(unittest.TestCase):
         self.assertEqual(self.cli("add", *two[2:])[0], 0)  # the same page again is no second page
         self.assertEqual(self.cli("add", *two[:2], "--why", "x")[0], 1)
         self.assertEqual(self.cli("add", "--page", WATCH)[0], 1)  # no reason given
+
+    def test_a_choice_of_nothing_is_kept_with_its_reason(self):
+        before = gather.read_list(self.p.work)["pages"]
+        self.assertEqual(self.cli("none")[0], 1)  # no reason given
+        code, out = self.cli("none", "--why", "the work adds nothing that runs")
+        self.assertEqual(code, 0, out)
+        with open(gather.list_file(self.p.work), encoding="utf-8") as fh:
+            kept = json.load(fh)
+        self.assertEqual((kept["nothing_more"], kept["pages"]), ("the work adds nothing that runs", before))
+        self.assertTrue(gather.CALLS.search("python3 .claude/skills/_shared/gather.py none --why x"))
 
     def test_a_page_the_gatherer_made_up_is_named_and_not_copied(self):
         half = tempfile.mkdtemp()
@@ -261,6 +272,22 @@ class Pages(unittest.TestCase):
                          ("  work: [design/DESIGN.md, \"<W>/report.md\"]\n", "")):
             write("run.yaml", MANIFEST.replace(old, new))
             self.assertEqual(self.p.check()[0], 2, new)
+
+
+class AuthorsWords(unittest.TestCase):
+    def test_a_reviewer_may_see_a_commits_id_and_never_its_message(self):
+        commands = agent_brief.read_limits()
+        commands = next(v for k, v in walk(commands) if k == "author-words")["commands"]
+        for command, told in (("git log --oneline | head", True), ("git log -1 --format=%H", False), ("git log --format='%h %s'", True),
+                              ('git log --pretty="format:%H %ad" main..HEAD', False), ("git log -1 --format=oneline", True),
+                              ("git log -3 && git diff --format=%H", True), ("git rev-parse HEAD", False)):
+            self.assertEqual(any(re.search(c, command) for c in commands), told, command)
+
+
+def walk(data):
+    for key, value in data.items() if isinstance(data, dict) else []:
+        yield key, value
+        yield from walk(value)
 
 
 class MainSession(unittest.TestCase):

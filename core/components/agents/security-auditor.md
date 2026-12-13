@@ -28,7 +28,8 @@ work you did not write.
 ## Never receives
 
 - Another reviewer's or auditor's findings in this review.
-- The author's reasoning, notes or claim that the work is safe.
+- The author's reasoning, notes, commit messages or claim that the work is safe.
+  `git log` and a plain `git show` print commit messages: use neither. For a commit's id, `git rev-parse`.
 - The hidden eval of the work.
 
 ## What you check
