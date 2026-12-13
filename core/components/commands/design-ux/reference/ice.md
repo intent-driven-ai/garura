@@ -48,3 +48,4 @@ screen behaves.
 - Scenario: S7 — every screen of a flow has its empty, loading, error and success states, and each error state gives its exact message
 - Scenario: S8 — the run leaves a run record that says what it read, did, decided and left open, and how the stop was set
 - Scenario: S9 — the design-system page holds the layout grid, type scale, colour roles, spacing and components used, and says what in the repository it follows
+- Scenario: S10 — a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing

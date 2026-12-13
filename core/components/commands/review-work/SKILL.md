@@ -10,8 +10,8 @@ Adapted from addyosmani/agent-skills@57d90c8 .claude/commands/review.md, .claude
 
 The work is built and committed. This command puts it up as one pull request and asks reviewers
 who did not write it whether it may merge. What it must do and never do is in
-`reference/ice.md`. `<C>` is this command's folder (`.claude/skills/review-work/`), `<I>` the
-issue's folder (`.garura/project/issues/<issue>/`), `<W>` the run's folder
+`reference/ice.md`. `<C>` is this command's folder (`.claude/skills/review-work/`), `<S>` is
+`.claude/skills/_shared/`, `<I>` the issue's folder (`.garura/project/issues/<issue>/`), `<W>` the run's folder
 `<I>/context/review-work/`. Nothing here, and nothing handed to a reviewer, ever comes from
 `<I>/eval/`.
 
@@ -27,14 +27,15 @@ issue's folder (`.garura/project/issues/<issue>/`), `<W>` the run's folder
    Exit 1: stop and ask the person to set `models.reviewer` to a model other than the builder's.
 5. **Status.** Read `<I>/status/review-work.json`. When it names a step, say where the last run
    stopped and resume there. Rewrite it after every step (`step`, `head`, `pr`, `verdict`), and
-   keep its `posted` list as the post step wrote it.
+   keep its `posted` list as the post step wrote it. Then
+   `python3 <S>/run_check.py start --command review-work --issue-dir <I>` (S11).
 
 Every stop for the person below asks by `_shared/asking-a-person.md`: what they decide, then
 each question with a proposed answer and what it rests on.
 
 ## Step 1: Check before anything leaves the machine (S1)
 
-`python3 <C>/scripts/precheck.py --todo tasks/todo.md [--only <ids>]`
+`python3 <C>/scripts/precheck.py --todo tasks/todo.md [--only <ids>] > <W>/precheck.json`
 
 Both scripts of this step and the next read the task files through the shared reader
 (`_shared/tasks.py`): the ticks from `tasks/todo.md`, the criteria each task covers from its
@@ -77,16 +78,17 @@ Read-only fan-out (`concurrent-fanout.md`): every reviewer and check only reads 
 writes only its own file in `<W>`, and none reads another's. Start all of them in one message and
 wait for every one before Step 6.
 
-- **Agents, on `models.reviewer`, each in a fresh context.** Hand each the paths in
-  `<W>/inputs/inputs.json` (the diff, the touched files, the feature pages, the contract, the
-  criteria) and the commit `head`, and nothing else: never the self-review, the pull request's
-  text, a commit message, a run record, another reviewer's answer or anything from `<I>/eval/`.
+- **Agents, on `models.reviewer`, each in a fresh context.** Write each one's brief, with what `<W>/inputs/inputs.json`
+  names (the diff, the touched files, the feature pages, the contract, the criteria) and the commit `head`:
+  `python3 <S>/agent_brief.py --agent <name> --run <W> --input "the change and what it must meet"=<W>/inputs --say "The commit: <head>. Start from inputs.json."`
+  Start each with the `prompt` line it prints and no other word: never the self-review, the pull request's text,
+  a commit message, a run record, another reviewer's answer or anything from `<I>/eval/`.
   - `code-reviewer`: the five-axis review, tests first, with its verification story.
   - `security-auditor`: in code mode, on the diff.
   - `coverage-reviewer`: which promised criteria a test really checks, and the gaps.
   Save each answer as it came to `<W>/code.json`, `<W>/security.json`, `<W>/coverage.json`.
 - **The floor guard** on the whole change, the five weakening moves:
-  `python3 .claude/skills/_shared/floor_guard.py --base <merge_base> > <W>/floor.json`, and
+  `python3 .claude/skills/_shared/floor_guard.py --base <merge_base> --out <W>/floor.json`, and
   keep its exit code (2 means it could not run).
 - **The mechanical scan:** the `check-pr-quality` skill with the issue,
   `diff_path: <W>/inputs/change.diff`, `changed_paths: <W>/inputs/touched.txt`, `out_dir: <W>/scan`.
@@ -110,9 +112,10 @@ reviewer or check failed (S7). Never write or change a verdict by hand.
 
 ## Step 7: The person's stop
 
-With `human.review-work: on`, show the verdict and the comment and wait for an explicit yes
-("post it", "yes"); the person may add a note above the comment but not change the verdict. With
-it `off`, record that the stop was skipped. The verdict is posted either way.
+With `human.review-work: on`, show the verdict and the comment and wait for an explicit yes ("post it", "yes"); the
+person may add a note above the comment but not change the verdict. Record it:
+`python3 <S>/run_check.py stop --command review-work --issue-dir <I> --answer "<their words, as typed>"`, or `--skipped`
+with it `off`. The verdict is posted either way.
 
 ## Step 8: Post it once, never merge (S5, S6)
 
@@ -127,7 +130,10 @@ Write `<I>/runs/review-work-<YYYYMMDD-HHMM>.md`: the issue, the part reviewed an
 out, the pull request and whether it was opened or updated, which self-review and taxonomy rules
 the context tool gave (tier and path), each reviewer's model and count of findings, the floor
 guard's result, the verdict and its reasons, the stop (taken or skipped), and what is left open.
-Commit it alone through the `commit-files` skill (`docs(runs): review-work run for #<n>`), then
+Close the run: `python3 <S>/run_check.py check --command review-work --issue-dir <I> --record <that file>` (S11). It
+sets the status to `done` only when every step left its output, in order, and no reviewer opened what it may not see.
+Not `ok`: do the step it names and run it again; what cannot be put right leaves the run **incomplete**, and the
+reply says what is missing. Never write `done` by hand. Commit it alone through the `commit-files` skill (`docs(runs): review-work run for #<n>`), then
 push it with `open-pr`'s `push`. Never commit the status file.
 
 Reply in plain words: the verdict and why, the worst problem first, what the person does next

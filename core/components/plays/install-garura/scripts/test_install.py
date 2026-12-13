@@ -782,6 +782,27 @@ class WorkingFoldersAreIgnored(unittest.TestCase):
             self.assertIn(name, os.listdir(commands))
 
 
+class TheRunCheckIsLaid(unittest.TestCase):
+    """#1084: the files that prove a run did every step are laid, and they run from where they are laid."""
+
+    def test_the_run_check_the_brief_writer_and_the_limits_are_laid_without_their_tests(self):
+        from adapters import common
+        target = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, target, ignore_errors=True)
+        components = os.path.join(ROOT, "core", "components")
+        skills = os.path.join(target, ".claude", "skills")
+        common.lay_shared(components, skills, os.path.join(".claude", "skills"), [], lambda line: None)
+        laid = os.listdir(os.path.join(skills, "_shared"))
+        for name in ("run_check.py", "agent_brief.py", "session_reads.py", "agent_limits.yaml"):
+            self.assertIn(name, laid)
+        self.assertEqual([n for n in laid if n.startswith("test_")], [])
+        shutil.copytree(os.path.join(components, "commands", "design-ux"), os.path.join(skills, "design-ux"))
+        p = subprocess.run([sys.executable, ".claude/skills/_shared/run_check.py", "start", "--command", "design-ux",
+                            "--issue-dir", ".garura/project/issues/9"], cwd=target, capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertTrue(os.path.isfile(os.path.join(target, ".garura/project/issues/9/context/design-ux/run.json")))
+
+
 class AnEmptyProject(unittest.TestCase):
     """#860: install into a folder with no core/; every installed part runs from the install alone."""
 

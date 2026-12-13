@@ -1,0 +1,44 @@
+# What a run of /shape-work must leave, step by step. _shared/run_check.py reads it (its keys are
+# explained there) and closes the run as done only when all of it holds. The run starts in Step 2,
+# when the issue is known, so the snapshot of Step 1 is a little older than the run.
+command: shape-work
+steps:
+  - id: snapshot
+    says: the product model and the design are fingerprinted
+    outputs: [{path: "<I>/status/shape-work-snapshot.json", predates: true}]
+  - id: docs
+    says: the product model and the design are committed before the plan
+    outputs: [{path: "<W>/docs.json", key: ok, is: true}]
+  - id: guard
+    says: no open plan is overwritten
+    outputs: [{path: "<W>/guard.json", key: state, is: [none, done, same-issue]}]
+  - id: criteria
+    says: what the plan must cover is listed
+    outputs: ["<W>/criteria.json"]
+  - id: plan
+    says: the plan and the task list are written
+    outputs: [tasks/plan.md, tasks/todo.md]
+    order: free
+  - id: eval
+    says: the hidden eval is written
+    outputs: ["<I>/eval/*.feature"]
+    order: free
+  - id: review
+    says: fresh eyes compare the plan with the product model and the design
+    agent: fresh-eyes-reviewer
+    text: reference/review-questions.md
+    outputs: ["<W>/review.md"]
+  - id: check
+    says: the plan and the eval pass the check after the review's fixes
+    after: review
+    outputs: [{path: "<W>/check.json", key: ok, is: true}]
+  - id: stop
+    says: the person approves the plan
+    stop: human.shape-work
+    default: "on"
+  - id: mark
+    says: the issue links to the plan
+    outputs: [{path: "<W>/mark.json", key: ok, is: true}]
+  - id: record
+    says: the run record is written
+    outputs: ["<I>/runs/shape-work-*.md"]

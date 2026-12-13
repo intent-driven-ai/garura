@@ -25,15 +25,17 @@ Size budget (S11): `design/DESIGN.md` is about 300 lines and never over 350 line
 owner can review it in about 20 minutes while a builder can still start. Every other choice is one
 line in the Decisions table, not an ADR.
 
-`<C>` below is this command's folder (`.claude/skills/design-tech/`). `<I>` is the issue's
-folder, `.garura/project/issues/<issue>/`.
+`<C>` below is this command's folder (`.claude/skills/design-tech/`), `<S>` is
+`.claude/skills/_shared/`, `<I>` the issue's folder, `.garura/project/issues/<issue>/`, and `<W>` its
+working folder, `<I>/context/design-tech/`.
 
 ## Step 1: Start
 
 1. Find the issue: the `#n` typed after the command, else the number in the branch name
    (`feature/<n>-...`), else the folder `_unfiled` until `/shape-work` files the issue.
 2. Write `<I>/status/design-tech.json` with `{"step": 1, "started": <time>}`. If it already says a
-   later step, resume there and say so. Update it at the end of each step.
+   later step, resume there and say so. Update it at the end of each step. Then run
+   `python3 <S>/run_check.py start --command design-tech --issue-dir <I>` (S13).
 3. Stop if `product/` does not exist: say plainly that `/specify-product` comes first.
 4. Fingerprint the product model, so the run can prove it changed nothing (S6):
    `python3 <C>/scripts/check_tech_design.py snapshot --product product --out <I>/status/design-tech-product.json`
@@ -77,26 +79,20 @@ decision, its cited reasons, the alternatives and why each lost, and what it aff
 written `Proposed` (S5). Write at most four ADRs in one run; a fifth choice is one line in the
 Decisions table instead (S11). Add a link to each under `## Decisions` in `design/DESIGN.md`. A record
 whose business intent check says `instance` means the product would have to change: it becomes
-a question for the person, and the design does not rely on it.
+a question for the person, and the design does not rely on it. Save the list of the ADR files, or
+`[]`, to `<W>/adrs.json`.
 
 ## Step 6: Check, then fresh eyes
 
 1. Run the check and fix every error it names, until it passes (S1, S2, S4, S5, S6, S8, S9, S11, S12):
-   `python3 <C>/scripts/check_tech_design.py check --product product --design design --constraints CONSTRAINTS.md --snapshot <I>/status/design-tech-product.json --repo .`
+   `python3 <C>/scripts/check_tech_design.py check --product product --design design --constraints CONSTRAINTS.md --snapshot <I>/status/design-tech-product.json --repo . > <W>/check.json`
    Each S3 warning is either named in the design or explained under Risks.
-2. Start the `fresh-eyes-reviewer` agent. Pass it only the work (`design/`, `CONSTRAINTS.md`
-   and the new ADRs), the contract (`product/`, sources included) and these questions, word for
-   word. Never pass it the skills' answers, this run's notes, the open questions or any claim
-   that the design is done (S10).
-
-   > Adversarial review. Compare design/, CONSTRAINTS.md and the ADRs with product/. List each:
-   > a product rule the design breaks or leaves out; an action with no interface, or an
-   > interface no action needs; a refusal with no error code; a technology choice with
-   > neither a source nor UNVERIFIED; an enforced constraint with no tool or command; a
-   > thing in DATA.md with no storage; a part of the design a product owner would not need to
-   > read in order to approve it. Give the file and line for each. If you find
-   > nothing, say so.
-
+2. Write the brief of the `fresh-eyes-reviewer` agent: the work (`design/`, `CONSTRAINTS.md` and the
+   new ADRs), the contract (`product/`, sources included) and the questions, word for word (S10):
+   `python3 <S>/agent_brief.py --agent fresh-eyes-reviewer --run <W> --input "the work"=design --input "the quality bar"=CONSTRAINTS.md [--input "an ADR"=<file> ...] --input "the contract"=product --text <C>/reference/review-questions.md`
+   Start the agent with the `prompt` line it prints and no other word. Never pass it the skills'
+   answers, this run's notes, the open questions or any claim that the design is done. Save its
+   answer to `<W>/review.md`.
 3. Fix each problem it lists, through the skill that wrote that part. One round: run the check
    once more, and carry anything left over into step 7 as an open point.
 
@@ -115,8 +111,11 @@ Read `human.design-tech` in `.garura/core/config.yaml`.
   proposed answer and what it rests on (S7). Wait for their reply. "Whatever you think" or
   "sounds good" is not a yes: ask again as the shared rule says. Fold each answer in, rerun the
   check, and show what changed.
-- **`off`:** record that the stop was skipped, apply the defaults the questions carry, and leave
-  every ADR `Proposed`.
+- **`off`:** the stop is skipped: apply the defaults the questions carry, and leave every ADR
+  `Proposed`.
+
+Record it: `python3 <S>/run_check.py stop --command design-tech --issue-dir <I> --answer "<their words, as typed>"`,
+or `--skipped` with the setting off.
 
 On an explicit yes:
 
@@ -134,8 +133,11 @@ On an explicit yes:
 
 Write `<I>/runs/design-tech-<time>.md`: what it read (product pages, repository files, context
 lines cited), what it wrote, each decision with what it rests on, the review's findings and what
-was done with each, the questions and their answers, and what is left open. Set the status file
-to `{"step": "done"}`.
+was done with each, the questions and their answers, and what is left open. Then close the run:
+`python3 <S>/run_check.py check --command design-tech --issue-dir <I> --record <that file>` (S13).
+It sets the status to `done` only when every step left its output, in order, and the reviewer opened
+nothing it may not see. Not `ok`: do the step it names and run it again; what cannot be put right
+leaves the run **incomplete**, and the reply says what is missing. Never write `done` by hand.
 
 Reply to the person in plain words: what the product will be built with and why, what the
 quality bar holds, which decisions wait for their yes, and that `/shape-work` comes next. File

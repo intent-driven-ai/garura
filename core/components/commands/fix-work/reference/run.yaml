@@ -1,0 +1,45 @@
+# What a run of /fix-work that ends with a fix must leave, step by step. _shared/run_check.py reads it
+# (its keys are explained there) and closes the run as done only when all of it holds. A run that
+# stops to ask closes as stopped, and this is not checked.
+command: fix-work
+steps:
+  - id: report
+    says: the defect is copied word for word
+    outputs: ["<W>/report.md"]
+  - id: analysis
+    says: the cause is found and the analysis passes its check
+    outputs:
+      - {path: "<W>/analysis.json", key: outcome, is: fix}
+      - "<W>/parts/tests.md"
+      - "<W>/parts/builder.md"
+      - {path: "<W>/checks/analysis.json", key: ok, is: true}
+  - id: stop
+    says: the person agrees with the cause and the scope
+    stop: human.fix-work
+    default: "on"
+  - id: red
+    says: a test shows the defect on the code as it is
+    agent: test-engineer
+    text: reference/test-request.md
+    outputs: [{path: "<W>/checks/red.json", key: ok, is: true}]
+  - id: freeze
+    says: the tests are frozen before the fix
+    after: red
+    outputs: ["<W>/tests-snapshot.json"]
+  - id: fix
+    says: the builder removes the cause, and the defect's test passes
+    agent: code-builder
+    counts: last
+    outputs: [{path: "<W>/checks/green.json", key: ok, is: true}]
+  - id: scope
+    says: only the files of the scope and the tests changed
+    outputs: [{path: "<W>/checks/scope.json", key: ok, is: true}]
+  - id: floor
+    says: the floor guard finds no weakening of the quality bar
+    outputs: [{path: "<W>/checks/floor.json", key: ok, is: true}]
+  - id: suite
+    says: the full test suite passes
+    outputs: [{path: "<W>/checks/suite.json", key: ok, is: true}]
+  - id: record
+    says: the run record is written
+    outputs: ["<I>/runs/fix-work-*.md"]

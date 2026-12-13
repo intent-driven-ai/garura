@@ -31,17 +31,19 @@ And for the run (command standard, rule 9), with `<I>` the issue's folder
 
 - `<I>/status/design-ux.json` — the step reached, for resume (local, never committed);
 - `<I>/status/design-ux.product-hashes.json` — the fingerprint of `product/` at the start;
-- `<I>/runs/design-ux-<time>.md` — the run record (committed).
+- `<I>/runs/design-ux-<time>.md` — the run record (committed);
+- `<W>` = `<I>/context/design-ux/` — the run's working files: the brief, the findings, the checks.
 
 The issue is the number the person gives (`/design-ux 42`); else the number in the branch name
 (`feature/42-...`); else the folder `_unfiled`. The product folder is `product.base-path` in
 `.garura/core/config.yaml` (default `product/`). `C` below is
-`.claude/skills/design-ux/scripts/check_ux_design.py`.
+`.claude/skills/design-ux/scripts/check_ux_design.py`, and `<S>` is `.claude/skills/_shared/`.
 
 ## Step 0: Resume or start
 
 Read `<I>/status/design-ux.json`. When it names a step that is not `done`, go on from that
 step. Otherwise start at Step 1. After each step, write the step's name and the time there.
+Both ways, first run `python3 <S>/run_check.py start --command design-ux --issue-dir <I>` (S10).
 
 ## Step 1: Read the model and fingerprint it (S4)
 
@@ -71,7 +73,8 @@ and puts what the model does not settle in `QUESTIONS.md` with a proposed answer
 
 ## Step 4: Check (S1, S2, S3, S4, S5, S6, S7, S9)
 
-Run `python3 C check --product product/ --ux design/ux/ --hashes <I>/status/design-ux.product-hashes.json`.
+Run `python3 C check --product product/ --ux design/ux/ --hashes <I>/status/design-ux.product-hashes.json > <W>/check.json`
+and read the answer.
 
 - `"ok": false`: hand the errors to the skill in its `fix` mode, then run the check again.
   Repeat until it passes. Never edit the script, and never write a file only to pass it.
@@ -82,25 +85,15 @@ Run `python3 C check --product product/ --ux design/ux/ --hashes <I>/status/desi
 
 ## Step 5: Fresh eyes, one round
 
-Agent: fresh-eyes-reviewer. Hand it only these three things:
+Agent: fresh-eyes-reviewer. Write its brief: the work, the contract (with `product/sources/`) and
+the questions of `reference/review-questions.md`, word for word:
 
-- the work: `design/ux/`;
-- the contract: `product/` (with `product/sources/`);
-- the questions, word for word:
+`python3 <S>/agent_brief.py --agent fresh-eyes-reviewer --run <W> --input "the work"=design/ux --input "the contract"=product --text .claude/skills/design-ux/reference/review-questions.md`
 
-> Adversarial review. Compare design/ux/ with product/. List each: a live feature in
-> product/_index.yaml that no flow covers; a flow or screen that breaks a product rule, or
-> lets a person do what a feature page refuses; a refusal on a feature page whose message a
-> flow words differently or leaves out; a state that shows the person nothing or an error
-> state with no message; a flow whose accessibility floor leaves out the keyboard path, the
-> focus order, the labels, the contrast or the motion, or states one that would not hold;
-> a screen, action or fact that product/ does not hold (say which page would have to
-> change); anything that would require changing product/. Give the file and line for each.
-> Do not praise and do not summarise. If you find nothing, say so.
-
-Never pass it the skill's summary, your reasoning, the check's output, or your view that the
-work is done (the agent's **Never receives** list). Hand the findings to the skill in `fix`
-mode, run Step 4 again, and record each finding not fixed with why it stands. One round only.
+Start the agent with the `prompt` line it prints and no other word. Never pass it the skill's
+summary, your reasoning, the check's output, or your view that the work is done (the agent's
+**Never receives** list). Save its answer to `<W>/review.md`, hand the findings to the skill in
+`fix` mode, run Step 4 again, and record each finding not fixed with why it stands. One round only.
 
 ## Step 6: Ask once, then stop for the person
 
@@ -121,9 +114,10 @@ Then read `human.design-ux` in `.garura/core/config.yaml`:
   "whatever you think" is not a yes (`user-questions` rule). On a correction, have the skill
   apply it in `fix` mode, run Step 4, and show only what changed; do not run Step 5 again.
   Ask nothing new that the brief did not hold.
-- `off`: record that the stop was skipped, with the time, and go on.
+- `off`: the stop is skipped; go on.
 
-On a yes, write each answer under its question in `QUESTIONS.md`
+Record it: `python3 <S>/run_check.py stop --command design-ux --issue-dir <I> --answer "<their words,
+as typed>"`, or `--skipped` with the setting off. On a yes, write each answer under its question in `QUESTIONS.md`
 (`- Answer (person, <date>): ...`) and put `Status: approved - <date>` at the top of
 `DESIGN-SYSTEM.md` and of every flow page. Never mark them approved without the yes.
 
@@ -134,8 +128,13 @@ and what happened at it, then four sections: `## Read` (the product pages, the r
 style files, the context shelves), `## Did` (the files written, the check's rounds, the
 review's findings and what became of each), `## Decided` (each design decision and the line it
 rests on), and `## Left open` (unanswered questions, findings that stand). Run Step 4's check
-with `--run-record <that file>` added, and fix the record until it passes. Set the status
-file's step to `done`.
+with `--run-record <that file>` added, and fix the record until it passes. Then close the run (S10):
+
+`python3 <S>/run_check.py check --command design-ux --issue-dir <I> --record <that file>`
+
+It sets the status to `done` only when every step left its output, in order, and the reviewer opened
+nothing it may not see. Not `ok`: do the step it names and run it again; what cannot be put right
+leaves the run **incomplete**, and the reply says what is missing. Never write `done` by hand.
 
 Reply to the person: the outcome in a sentence, then the flows, then where the files are.
 

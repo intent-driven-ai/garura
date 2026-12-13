@@ -210,7 +210,7 @@ class TestRecord(Files):
         self.assertIn("- Accessibility: skipped. the product has no screen", text)
         self.assertIn("Posted as one comment on the pull request #7. The person's stop was skipped.", text)
         with open(os.path.join(issue, "status", "validate-work.json")) as fh:
-            self.assertEqual(json.load(fh)["step"], "done")
+            self.assertEqual(json.load(fh)["step"], "recorded")
 
 
 if __name__ == "__main__":

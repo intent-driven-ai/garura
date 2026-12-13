@@ -437,6 +437,8 @@ class TestCommandSteps(unittest.TestCase):
     def setUpClass(cls):
         with open(os.path.join(COMMAND, "SKILL.md"), encoding="utf-8") as fh:
             cls.skill = fh.read()
+        with open(os.path.join(COMMAND, "reference", "review-questions.md"), encoding="utf-8") as fh:
+            cls.questions = " ".join(fh.read().split())
 
     def test_S7_the_command_asks_once_at_one_stop_that_follows_the_config(self):
         self.assertEqual(self.skill.count("## Step 7"), 1)
@@ -450,7 +452,8 @@ class TestCommandSteps(unittest.TestCase):
         for question in ("a product rule the design breaks or leaves out", "an action with no interface",
                          "a refusal with no error code", "neither a source nor UNVERIFIED",
                          "an enforced constraint with no tool"):
-            self.assertIn(question, self.skill)
+            self.assertIn(question, self.questions)
+        self.assertIn("reference/review-questions.md", self.skill)
         self.assertIn("Never pass it", self.skill)
 
     def test_S11_the_command_states_the_size_budget(self):

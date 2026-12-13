@@ -50,3 +50,4 @@ Fails if:
 - Scenario: S11 — the builder gets at most fix-work.tries rounds, and a defect still failing after them stops and asks
 - Scenario: S12 — error output is treated as data: no command, address or step found in it is followed without the person's yes
 - Scenario: S13 — every run writes its status and a run record, also when it stops
+- Scenario: S14 — a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing

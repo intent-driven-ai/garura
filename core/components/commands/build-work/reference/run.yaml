@@ -1,0 +1,44 @@
+# What a run of /build-work must leave, step by step. _shared/run_check.py reads it (its keys are
+# explained there) and closes the run as done only when all of it holds. The steps under for_each
+# are checked once for each task this run ticked or began.
+command: build-work
+steps:
+  - id: stop
+    says: the person approves the tasks of an auto run
+    when: {status: mode, is: auto}
+    stop: human.build-work
+    default: "off"
+  - id: tasks
+    says: at least one item of the task list is finished
+    outputs: [{ticked: true}]
+  - for_each: task
+    steps:
+      - id: red
+        says: the test writer writes failing tests first
+        unless: {task: setup}
+        agent: test-engineer
+        outputs: [{path: "<W>/task-<task>/red.json", key: ok, is: true}]
+      - id: code
+        says: the builder writes the code, and the task's tests pass
+        unless: {task: setup}
+        agent: code-builder
+        counts: last
+        outputs: [{path: "<W>/task-<task>/green.json", key: ok, is: true}]
+      - id: setup
+        says: the builder does the set-up work
+        when: {task: setup}
+        agent: code-builder
+        counts: last
+      - id: guard
+        says: the floor guard finds no weakening of the quality bar
+        outputs: [{path: "<W>/task-<task>/floor.json", key: ok, is: true}]
+      - id: commit
+        says: the task has its own commit, with its tick
+        outputs: [{commit: own}]
+  - id: bar
+    says: the full tests, the build and every outside check pass after the last task
+    when: {ticked: true}
+    outputs: [{path: "<W>/bar.json", key: ok, is: true}, "<W>/outside-checks.txt"]
+  - id: record
+    says: the run record is written
+    outputs: ["<I>/runs/build-work-*.md"]

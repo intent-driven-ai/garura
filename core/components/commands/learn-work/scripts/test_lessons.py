@@ -211,7 +211,7 @@ class TestRecord(unittest.TestCase):
                          "Signed off and recorded on #42", "the person replied: \"yes\"", "E1,"):
                 self.assertIn(part, text)
             with open(os.path.join(issue_dir, "status", "learn-work.json")) as fh:
-                self.assertEqual(json.load(fh)["step"], "done")
+                self.assertEqual(json.load(fh)["step"], "recorded")
         finally:
             shutil.rmtree(root)
 

@@ -1,0 +1,37 @@
+# What a run of /review-work must leave, step by step. _shared/run_check.py reads it (its keys are
+# explained there) and closes the run as done only when all of it holds.
+command: review-work
+steps:
+  - id: precheck
+    says: the tree is clean, the tasks are ticked and the branch is ahead of its base
+    outputs: [{path: "<W>/precheck.json", key: ok, is: true}]
+  - id: body
+    says: the self-review and the pull request's body are written
+    outputs: ["<W>/self-review.md", "<W>/pr-body.md"]
+  - id: pull-request
+    says: the pull request is open
+    outputs: ["<W>/pr.json"]
+  - id: inputs
+    says: what the reviewers receive is collected
+    outputs: ["<W>/inputs/inputs.json", "<W>/inputs/change.diff"]
+  - id: scripts
+    says: the floor guard and the mechanical scan read the change
+    after: inputs
+    outputs: ["<W>/floor.json", "<W>/scan/findings.json"]
+  - id: review
+    says: three reviewers read the change, each on its own
+    agent: [code-reviewer, security-auditor, coverage-reviewer]
+    outputs: ["<W>/code.json", "<W>/security.json", "<W>/coverage.json"]
+  - id: verdict
+    says: the findings are merged and the verdict is decided by rule
+    outputs: ["<W>/review.json", "<W>/comment.md"]
+  - id: stop
+    says: the person sees the verdict before it is posted
+    stop: human.review-work
+    default: "off"
+  - id: post
+    says: the verdict is posted once
+    outputs: [{status: posted}]
+  - id: record
+    says: the run record is written
+    outputs: ["<I>/runs/review-work-*.md"]

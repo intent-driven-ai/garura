@@ -10,19 +10,20 @@ Adapted from addyosmani/agent-skills@57d90c8 .claude/commands/spec.md, skills/in
 
 A product owner tells you what they want. This command writes it down under `product/` so that
 the owner trusts it as the record of what they asked, and a builder can start from it without
-asking again. It writes what the product must do and for whom, never how to build it. What it
-must do and never do is in `reference/ice.md`; the practice of writing the model is in the
-`author-product-spec` skill.
+asking again. It writes what the product must do and for whom, never how to build it. What it must do and
+never do is in `reference/ice.md`; how to write the model is in the `author-product-spec` skill.
 
 ## Step 0: Set up the run
 
 1. **The issue.** Take it from `#<n>` in the arguments, else from the branch name
    (`<prefix>/<n>-...`). With none, the run folder is `.garura/project/issues/_unfiled/`
-   (S11). Call the issue folder `<I>` and the working folder `<W>` = `<I>/context/specify-product/`.
+   (S11). Call the issue folder `<I>`, the working folder `<W>` = `<I>/context/specify-product/`, and
+   `.claude/skills/_shared/` `<S>`.
 2. **The stop.** Read `human.specify-product` from `.garura/core/config.yaml` (`on` when absent).
-3. **The status.** Write `<I>/status/specify-product.json` with `{"step": 0, "mode": null,
-   "review_round": 0, "updated": <time>}`, and rewrite it at the end of every step (S11). When it
-   already exists from an unfinished run, say where that run stopped and go on from there.
+3. **The status.** Write `<I>/status/specify-product.json` with `{"step": 0, "mode": null | "interview" |
+   "refine" | "write", "review_round": 0, "updated": <time>}`, and rewrite it at the end of every step (S11).
+   When it already exists from an unfinished run, say where that run stopped and go on from there. Then run
+   `python3 <S>/run_check.py start --command specify-product --issue-dir <I>` (S14).
 4. **What came before.** Read `<I>/context/grounding-questions.md` if it exists: an answered
    question is a fact and is not asked again.
 
@@ -85,26 +86,19 @@ the decisions it applied and the parts it superseded. A skill never asks the per
 
 ## Step 4: Check until clean
 
-Run `python3 .claude/skills/specify-product/scripts/check_product_model.py product/`. Hand every
-error back to `author-product-spec` to fix, and run the check again until it reports `"ok": true`.
+Run `python3 .claude/skills/specify-product/scripts/check_product_model.py product/ > <W>/check.json`
+and read it. Hand every error back to `author-product-spec` to fix, and run the check again until it reports `"ok": true`.
 `[criteria]` (S13): the label is exactly `Acceptance criteria:`, alone on its line. Warnings go to the
 skill once; those it keeps get a line in `ASSUMPTIONS.md` saying why. Never edit the script to pass.
 
 ## Step 5: Doubt it with fresh eyes (S9)
 
-Start the `fresh-eyes-reviewer` agent. Give it only the path `product/` (sources included) and
-these questions, word for word. It never receives your reasoning, the skill's notes, `<W>`,
-the run record, or your view of whether the model is good.
+Write the brief of the `fresh-eyes-reviewer` agent: only `product/` (sources included) and the questions, word
+for word. It never receives your reasoning, the skill's notes, `<W>`, the run record, or your view of the model.
 
-> Compare everything under product/ with the files in product/sources/. List each: a line of a
-> source reflected nowhere; a number or rule that differs from its source; a statement given as
-> fact with neither a source line nor an assumption tag; a page that still states something a
-> later source or decision replaced; a citation whose line does not say what the page claims; a
-> feature no source asks for and no stated need requires; an assumption that narrows, widens,
-> adds an exception to, or puts a time limit on a rule a source states; a feature a builder could not start
-> without asking (say what they would ask); any "how to build"; two pages that contradict each
-> other, or a page that contradicts an assumption or DATA.md; an action, fact or state a feature
-> uses that DATA.md or the Actions tables do not hold. Give the file and line for each.
+`python3 <S>/agent_brief.py --agent fresh-eyes-reviewer --run <W> --input "the model and its sources"=product --text .claude/skills/specify-product/reference/review-questions.md`
+
+Start the agent with the `prompt` line it prints and no other word. Save its answer to `<W>/review.md`.
 
 An assumption never narrows, widens, adds an exception to or limits in time a rule a source
 states (S12): that is a question, and the page keeps the rule as written, the question's default.
@@ -129,15 +123,21 @@ no proposal (S7). For a change, show only what changed. Then wait for their repl
 - **A dropped part:** run the same script with `--stage dropped --why "<their reason>"`.
 - Answers go into `product/QUESTIONS.md` as decided, and into `README.md` under Decisions.
 
-Never confirm without the person's explicit yes.
+Never confirm without the person's explicit yes. Record how the stop went:
+`python3 <S>/run_check.py stop --command specify-product --issue-dir <I> --answer "<their words, as typed>"`,
+or `--skipped` with the setting off.
 
-## Step 7: Write the run record (S11)
+## Step 7: Write the run record and close the run (S11, S14)
 
 Write `<I>/runs/specify-product-<YYYYMMDD-HHMM>.md`, in plain words: what was read (the
 sources, with their names), the mode and why, what was written or changed, the decisions applied
 and the parts superseded, the check's last result, what the review found and what was done
 about each finding, how the stop went (answered, corrected, or skipped), and what is left open.
-Set the status to `{"step": 7, "done": true}`.
+Then close the run:
+`python3 <S>/run_check.py check --command specify-product --issue-dir <I> --record <that file>`.
+It sets the status to `done` only when every step left its output, in order, and the reviewer opened
+nothing it may not see. Not `ok`: do the step it names and run it again; what cannot be put right
+leaves the run **incomplete**, and the reply says what is missing. Never write `done` by hand.
 
 Reply to the person in their words: what the model now says and what waits on them. Paths go
 after, never first.

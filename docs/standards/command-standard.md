@@ -64,6 +64,15 @@ command does. An agent never calls another agent; only the command composes them
     reads only installed files.
 12. **Names follow the naming standard** (`core/components/context/standards/rules/naming.md`):
     commands and skills are `<verb>-<object>`, agents are `<domain>-<role>`.
+13. **A run proves what it did.** Every command but `view-work` lists its steps in
+    `reference/run.yaml`, with the output each must leave. The command starts each agent with one
+    sentence, "Read <brief> and do what it says", and `_shared/agent_brief.py` writes the brief and
+    refuses what the agent must never receive (`_shared/agent_limits.yaml`, the **Never receives**
+    lists as paths). The last step runs `_shared/run_check.py`: the run closes as done only when
+    every step left its output in order, every stop was answered by the person or skipped by its
+    setting, and no agent opened a forbidden path in the session record. Otherwise it closes as
+    incomplete and names what is missing. A session record that cannot be read is reported as "not
+    checked", never as a pass.
 
 ## Practice adapted from Addy Osmani's agent-skills
 
@@ -77,6 +86,8 @@ the bake-off of 2026-12-12 backed it (`docs/evals/bakeoff/findings-2026-12-12.md
 ## How a command is tested
 
 - `scripts/test_*.py` for every script.
+- `scripts/test_run_manifest.py` in every command with a `run.yaml`: a run with every step closes
+  as done, and a run with any one step left out does not.
 - `commands/_shared/check_command.py` for the intent coverage, and the component linter
   (`node core/tools/lint-components/index.js --target core/components`).
 - A bake-off against Addy's matching command in `docs/evals/bakeoff/`: blind judging for the

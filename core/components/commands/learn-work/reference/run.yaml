@@ -1,0 +1,43 @@
+# What a run of /learn-work must leave, step by step. _shared/run_check.py reads it (its keys are
+# explained there) and closes the run as done only when all of it holds. A run that found nothing
+# to learn from needs only its input and its record.
+command: learn-work
+steps:
+  - id: collect
+    says: what happened is collected by script
+    outputs: ["<W>/lessons-input.json"]
+  - id: lessons
+    says: the lessons are drafted
+    unless: {path: "<W>/lessons-input.json", key: empty, is: true}
+    outputs: ["<W>/lessons.json"]
+    order: free
+  - id: check
+    says: every lesson is a rule with its evidence
+    unless: {path: "<W>/lessons-input.json", key: empty, is: true}
+    after: collect
+    outputs: [{path: "<W>/lessons-check.json", key: ok, is: true}]
+  - id: stop
+    says: the person approves what is written where
+    unless: {path: "<W>/lessons-input.json", key: empty, is: true}
+    stop: human.learn-work
+    default: "on"
+  - id: propose
+    says: the context lessons wait as proposals
+    unless: {path: "<W>/lessons-input.json", key: empty, is: true}
+    outputs: ["<W>/proposed.json"]
+  - id: changelog
+    says: the changelog gained lines and lost none
+    unless: {path: "<W>/lessons-input.json", key: empty, is: true}
+    outputs: ["<W>/changelog.json", {path: "<W>/changelog-check.json", key: ok, is: true}]
+  - id: decisions
+    says: each ADR lesson has its drafted record
+    when: {path: "<W>/lessons.json", key: "lessons[goes_to=adr].id"}
+    outputs: ["<W>/adrs.json"]
+  - id: uat
+    says: the person's sign-off is recorded
+    unless: {path: "<W>/lessons-input.json", key: empty, is: true}
+    optional: the person gave no sign-off
+    outputs: ["<W>/uat.json"]
+  - id: record
+    says: the run record is written
+    outputs: ["<I>/runs/learn-work-*.md"]

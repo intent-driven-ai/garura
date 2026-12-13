@@ -2,7 +2,7 @@
 """Run one of the project's test commands and say whether it ended the way it had to.
 
 Usage:
-    python3 run_check.py --cmd "<the project's test command>" --expect fail|pass
+    python3 run_tests.py --cmd "<the project's test command>" --expect fail|pass
                          --log <W>/checks/<name>.log --out <W>/checks/<name>.json
                          [--says "<the wrong result, in plain words>"] [--repo .] [--timeout 900]
 
@@ -88,7 +88,7 @@ def main(argv=None):
     try:
         return emit(run(args), args.out)
     except OSError as exc:
-        return bad("run_check.py", exc)
+        return bad("run_tests.py", exc)
 
 
 if __name__ == "__main__":

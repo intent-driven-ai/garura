@@ -12,8 +12,9 @@ Merged work leaves traces: findings, fixes, things set aside, choices made. This
 them into rules the next run follows, a changelog a user can read, and decision records, and it
 records the person's sign-off. What it must do and never do is in `reference/ice.md`; how lessons
 are drafted is in the `author-lessons` skill. `<C>` is this command's folder
-(`.claude/skills/learn-work/`), `<I>` the issue's folder (`.garura/project/issues/<n>/`; for a
-range, the first issue's) and `<W>` its working folder, `<I>/context/learn-work/`.
+(`.claude/skills/learn-work/`), `<S>` is `.claude/skills/_shared/`, `<I>` the issue's folder
+(`.garura/project/issues/<n>/`; for a range, the first issue's) and `<W>` its working folder,
+`<I>/context/learn-work/`.
 
 ## Step 1: Start (S9)
 
@@ -22,7 +23,8 @@ range, the first issue's) and `<W>` its working folder, `<I>/context/learn-work/
    for the issue or the pull requests and stop.
 2. **Status.** Read `<I>/status/learn-work.json`; when it names a step not done, say where the last
    run stopped and resume there. After each step: `python3 <C>/scripts/lessons.py status --issue-dir <I> --step <step>`.
-3. **Settings.** `human.learn-work` in `.garura/core/config.yaml` (`on` when absent).
+3. **Settings.** `human.learn-work` in `.garura/core/config.yaml` (`on` when absent). Then start the run:
+   `python3 <S>/run_check.py start --command learn-work --issue-dir <I>` (S12).
 
 ## Step 2: Collect, by script (S1, S10, S11)
 
@@ -46,7 +48,7 @@ Use the `author-lessons` skill with the issue, `input: <W>/lessons-input.json` a
 `out: <W>/lessons.json`. Then check it:
 
 ```
-python3 <C>/scripts/lessons.py check --input <W>/lessons-input.json --lessons <W>/lessons.json
+python3 <C>/scripts/lessons.py check --input <W>/lessons-input.json --lessons <W>/lessons.json > <W>/lessons-check.json
 ```
 
 Hand every error back to the skill in fix mode until the check passes; at most two rounds, then
@@ -85,6 +87,10 @@ Write every open question (the skill's, and the sign-off's) to
 - **`off`:** `python3 <C>/scripts/lessons.py gate --stop off`, and go on; the run record says the
   stop was skipped. The sign-off still needs the person's own explicit words (S7).
 
+Record it: `python3 <S>/run_check.py stop --command learn-work --issue-dir <I> --answer "<their words, as typed>"`, or
+`--skipped` with the setting off. With no `--uat`, record that too: `python3 <S>/run_check.py skip --command learn-work
+--issue-dir <I> --step uat --why "no sign-off was given"`.
+
 ## Step 6: Write, each in its own way (S3, S4, S5, S6, S7)
 
 1. **Context, as proposals (S3, S4).**
@@ -95,11 +101,11 @@ Write every open question (the skill's, and the sign-off's) to
    context: the person approves each update, and promoting it is their act, later.
 2. **Changelog (S5).**
    `python3 <C>/scripts/changelog.py add --file CHANGELOG.md --entries <W>/lessons.json > <W>/changelog.json`
-   then `python3 <C>/scripts/changelog.py verify --file CHANGELOG.md`. Exit 1 on either: stop and
+   then `python3 <C>/scripts/changelog.py verify --file CHANGELOG.md > <W>/changelog-check.json`. Exit 1 on either: stop and
    name the line; never edit the changelog by hand to make it pass.
 3. **ADRs (S6).** For each ADR lesson, use the `author-decision` skill with the issue and the
    lesson's brief (`decision`, `reasons`, `alternatives`, `affects`). It writes the record as
-   proposed. Never run `adr.py accept`; accepting is the person's act.
+   proposed. Save the list of files to `<W>/adrs.json`. Never run `adr.py accept`; accepting is the person's act.
 4. **UAT (S7).** When Step 4 gave an explicit yes, run the same `record_uat.py` line without
    `--dry-run` (with `--despite <verdict>` only when the person said so), and keep its answer in
    `<W>/uat.json`. It posts one comment on the issue through the shared tracker client.
@@ -110,8 +116,11 @@ Write every open question (the skill's, and the sign-off's) to
 python3 <C>/scripts/lessons.py record --issue-dir <I> --time <YYYYMMDD-HHMM> --input <W>/lessons-input.json --lessons <W>/lessons.json --proposed <W>/proposed.json --changelog <W>/changelog.json [--adr <each ADR file>] [--uat <W>/uat.json] --stop <on|off> [--reply "<their words>"]
 ```
 
-It writes `<I>/runs/learn-work-<time>.md` and sets the status to done. On the issue's branch,
-commit the run record, the waiting context updates, `CHANGELOG.md` and the ADR files through the
+It writes `<I>/runs/learn-work-<time>.md`. Close the run: `python3 <S>/run_check.py check --command learn-work
+--issue-dir <I> --record <that file>` (S12). It sets the status to `done` only when every step left its output, in order,
+and the person's stop was answered or skipped by its setting. Not `ok`: do the step it names and run it again; what
+cannot be put right leaves the run **incomplete**, and the reply says what is missing. Never write `done` by hand.
+On the issue's branch, commit the run record, the waiting context updates, `CHANGELOG.md` and the ADR files through the
 `commit-files` skill (`docs(learn): lessons of #<n>`). On the default branch, leave them
 uncommitted and say so. Never commit the status file or `<W>`.
 

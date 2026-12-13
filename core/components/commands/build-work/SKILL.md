@@ -10,29 +10,29 @@ Adapted from addyosmani/agent-skills@57d90c8 .claude/commands/build.md, skills/i
 
 The task list says what to build, in what order. This command builds it in thin, safe pieces:
 tests first, then code, then a check by a script, then one commit per task. What it must do and
-never do is in `reference/ice.md`. `<C>` is this command's folder (`.claude/skills/build-work/`),
-`<I>` the issue's folder (`.garura/project/issues/<issue>/`). Nothing here, and nothing handed to
-an agent, ever comes from `<I>/eval/`: that folder is never opened.
+never do is in `reference/ice.md`. `<C>` is this command's folder (`.claude/skills/build-work/`), `<S>` is
+`.claude/skills/_shared/`, `<I>` the issue's folder (`.garura/project/issues/<issue>/`), `<W>` its working folder
+`<I>/context/build-work/` and `<T>` the task's own, `<W>/task-<id>/`. Nothing here, and nothing handed to an agent,
+ever comes from `<I>/eval/`: that folder is never opened.
 
 ## Step 0: Start
 
-1. **Mode.** `auto` or `all` in the arguments: auto mode. Anything else: one task (S1).
-2. **Issue.** The `#n` typed, else the number in the branch name, else `_unfiled`.
-3. **Settings** from `.garura/core/config.yaml`: `human.build-work` (`off` when absent),
+1. **Mode.** `auto` or `all` in the arguments: auto mode; else one task (S1). **Issue.** The `#n` typed, else the
+   number in the branch name, else `_unfiled`.
+2. **Settings** from `.garura/core/config.yaml`: `human.build-work` (`off` when absent),
    `build-work.tries` (3 when absent), `models.test-writer` and `models.builder`.
-4. **Status.** Read `<I>/status/build-work.json`. When it names a task left mid-way, say where the
-   last run stopped and start from the next open task (S8). Rewrite it after every step:
-   `{"mode", "task", "step", "round", "start_head", "updated"}`.
+3. **Status.** Read `<I>/status/build-work.json`. When it names a task left mid-way, say where the last run stopped
+   and start from the next open task (S8). Rewrite it after every step: `{"mode": "one" | "auto", "task", "step",
+   "round", "start_head", "updated"}`. Then `python3 <S>/run_check.py start --command build-work --issue-dir <I>` (S13).
 
 ## Step 1: Read the plan
 
 1. Stop and say `/shape-work` comes first when `tasks/todo.md` or `tasks/plan.md` is missing.
-2. `python3 <C>/scripts/next_task.py next --todo tasks/todo.md --plan tasks/plan.md`
-   It reads both files through the shared reader (`_shared/tasks.py`): each task's block in
-   `tasks/plan.md`, and its line in `tasks/todo.md` (`- [ ] Task <n>: <title>`, ticked when done).
-   When it says the two files disagree, stop and say `/shape-work` must fix the plan first.
-   `"all_done": true`: say every task is done and `/review-work` comes next. `blocked`: name the
-   task and what it waits on, and stop.
+2. `python3 <C>/scripts/next_task.py next --todo tasks/todo.md --plan tasks/plan.md` reads both files through the
+   shared reader (`_shared/tasks.py`): each task's block in `tasks/plan.md`, and its line in `tasks/todo.md` (`- [ ]
+   Task <n>: <title>`, ticked when done). When it says the two files disagree, stop and say `/shape-work` must fix the
+   plan first. `"all_done": true`: say every task is done and `/review-work` comes next. `blocked`: name the task and
+   what it waits on, and stop.
 3. Read `design/DESIGN.md`. Stop and ask when it has no `Test command:` line; it is never guessed.
 
 ## Step 2: Auto mode only, one approval (S2)
@@ -41,15 +41,19 @@ an agent, ever comes from `<I>/eval/`: that folder is never opened.
    lists one, stop and ask the person to commit or set aside that work.
 2. Commit uncommitted changes in `tasks/` alone first (`chore(tasks): ...`, `commit-files`).
 3. `next_task.py list` gives the open tasks in dependency order. With `human.build-work: on`,
-   show them, one line each, and wait for an explicit yes ("go", "approved", "yes"). "Looks
-   reasonable" or "I guess" is not a yes. With it `off`, record that the stop was skipped.
-   This is the only stop between tasks; after it, the work runs to the end or to a stop below.
+   show them, one line each, and wait for an explicit yes ("go", "approved", "yes"). "Looks reasonable" or "I
+   guess" is not a yes. Record it: `python3 <S>/run_check.py stop --command build-work --issue-dir <I> --answer
+   "<their words, as typed>"`, or `--skipped` with it `off`. This is the only stop between tasks.
 
 ## Step 3: Build one task
 
-Do these steps for the task `next` named. A checkpoint item instead runs the full check (see
-"The checkpoint check" below); when it passes, tick it and commit the tick alone
-(`chore(tasks): checkpoint <n> passes`).
+**Each agent starts from a brief (S13).** `python3 <S>/agent_brief.py --agent <name> --run <W> --task <id> --input
+"<what it is>"=<path> ...` writes it, refuses what the agent must never receive, and takes the test paths out of the
+builder's copy of the task. Start the agent with the `prompt` line it prints and no other word. Refused: change what
+you hand over, never the limits.
+
+Do these steps for the task `next` named. A checkpoint item instead runs the full check (see "The checkpoint check"
+below); when it passes, tick it and commit the tick alone (`chore(tasks): checkpoint <n> passes`).
 
 **Check cadence (S10).** Per task, run only the task's own new tests, the tests of the files it
 touched, and the floor guard (a cheap script). Run the full suite, the build and every outside
@@ -59,59 +63,53 @@ check in `CONSTRAINTS.md` at each checkpoint and before the run ends, never afte
 ask, before any code, when `risk_words` is not empty and the task really touches sign-in, permissions, secrets, a data
 migration, a deletion, payments, a deploy or anything git revert cannot undo; or when the task covers no criterion id
 (a task whose Covers is `setup` is accepted: see 3b), names no feature page, or its pages contradict each other or the
-design.
-
-Then `python3 <C>/scripts/stage_task.py start --out <I>/status/build-work-task.json` records `start_head`.
+design. Then `python3 <C>/scripts/stage_task.py start --out <I>/status/build-work-task.json` records `start_head`.
 
 **3b. Red: the tests first (S3).** When `next` says `"setup": true` (the task's Covers is `setup`), skip 3b, 3c and
-3e: nothing can fail first. Do the work (through `code-builder`), run each line in `setup_checks` (the task's own
-Check line) and go to 3d. It is done when those checks pass and the floor guard is clean; 3f commits it (S12).
-Otherwise start the `test-engineer` agent on `models.test-writer`. Pass it the task's plan section, the paths of the
-feature pages it names, `design/DESIGN.md` and `CONSTRAINTS.md`. Never pass it anything from `<I>/eval/`, the
-builder's reports, or another task's unmerged tests. It writes the tests through the `author-failing-tests` skill and
+3e: nothing can fail first. Do the work (through `code-builder`, with a brief), run each line in `setup_checks` (the
+task's own Check line) and go to 3d. It is done when those checks pass and the floor guard is clean; 3f commits it
+(S12). Otherwise start the `test-engineer` agent on `models.test-writer`. Its brief holds the task, the feature pages
+it names, `design/DESIGN.md` and `CONSTRAINTS.md`, and never anything from `<I>/eval/`, the builder's reports, or
+another task's unmerged tests. It writes the tests through the `author-failing-tests` skill and
 returns each test with the id of the line it checks (`<feature-id>/criterion-<n>` or `<feature-id>/never-<n>`,
 numbered as `feature-page.md` says). The test writer writes one test for each criterion and each "Must never" line and
 reports its count against the criteria (S11). Then the check:
 
 ```
-python3 <C>/scripts/run_checks.py --expect red --product product --criteria <fn-x:criterion-1,fn-x:never-1,...> --test-file <each file>
+python3 <C>/scripts/run_checks.py --expect red --product product --criteria <fn-x:criterion-1,fn-x:never-1,...> --test-file <each file> --out <T>/red.json
 ```
 
-A criterion with no test, or a test that does not fail: send exactly those back to the agent once.
-More than three times as many tests as criteria: send it back once to cut the fan-out (S11). Still
-failing: stop and ask. A test that errors is red only when its message shows the behaviour is
-missing (a missing module or function), never a typo of the test's own.
+A criterion with no test, or a test that does not fail: send exactly those back once, in a new brief. More than three
+times as many tests as criteria: send it back once to cut the fan-out (S11). Still failing: stop and ask. A test that
+errors is red only when its message shows the behaviour is missing (a module or function), never a typo of its own.
 
-**3c. Green: the code, in rounds (S4, S7).** Start the `code-builder` agent on `models.builder`. Pass it only: the
-task's plan section, the feature pages, `design/DESIGN.md`, `CONSTRAINTS.md` and the check result's `plain` field.
-Never a test file, a test's code or path, the test-engineer's answer, or anything from `<I>/eval/`. It writes the code
-through the `author-code` skill in build mode. After each round, run only the task's tests (S10); `stage_task.py
-related --start <I>/status/build-work-task.json` names them.
+**3c. Green: the code, in rounds (S4, S7).** Start the `code-builder` agent on `models.builder`. Its brief holds only
+the task, the feature pages, `design/DESIGN.md`, `CONSTRAINTS.md` and the check result in plain words (`--plain
+<T>/red.json`, later `<T>/green.json`): never a test file, a test's code or path, the test-engineer's answer, or
+anything from `<I>/eval/`. It writes the code through the `author-code` skill in build mode. After each round, run only
+the task's tests (S10); `stage_task.py related --start <I>/status/build-work-task.json` names them.
 
 ```
-python3 <C>/scripts/run_checks.py --product product --test-file <each file> --focus <each related test file> --skip-build --round <n> --tries <build-work.tries>
+python3 <C>/scripts/run_checks.py --product product --test-file <each file> --focus <each related test file> --skip-build --round <n> --tries <build-work.tries> --out <T>/green.json
 ```
 
-Exit 0: go on. Exit 1: hand the new `plain` result to the builder for the next round, unless
-`stop_and_ask` is true; then stop and ask (S7). Exit 2 (no test ran, or unreadable): stop and ask.
+Exit 0: go on. Exit 1: write the builder a new brief for the next round, unless `stop_and_ask` is
+true; then stop and ask (S7). Exit 2 (no test ran, or unreadable): stop and ask.
 
-**3d. The floor guard (S6).**
-`python3 .claude/skills/_shared/floor_guard.py --base <start_head>`. Exit 1: stop and ask, and show
-each finding (the move, the file, the line). Exit 2: stop; never read it as clean. Never undo a
-finding by hand to get past the guard; the person decides.
+**3d. The floor guard (S6).** `python3 .claude/skills/_shared/floor_guard.py --base <start_head> --out
+<T>/floor.json`. Exit 1: stop and ask, and show each finding (the move, the file, the line). Exit 2: stop; never read
+it as clean. Never undo a finding by hand to get past the guard; the person decides.
 
-**3e. Tidy.** Start `code-builder` again with the same inputs, the last `plain` result and the
-`author-code` skill in tidy mode, which follows the simplification practice. Then run 3c's check
-(focused, as above) and 3d's guard once more. A tidy that turns a test red goes back to the builder once to be
-undone; when it is still red, stop and ask.
+**3e. Tidy.** Start `code-builder` again with a new brief: the same inputs, the last result, and `--say` to use the
+`author-code` skill in tidy mode. Then run 3c's check (focused, as above) and 3d's guard once more. A tidy that turns a
+test red goes back to the builder once to be undone; when it is still red, stop and ask.
 
 **3f. Commit the task alone (S5).**
 1. `python3 <C>/scripts/next_task.py tick --todo tasks/todo.md --task <id>`
 2. `python3 <C>/scripts/stage_task.py files --start <I>/status/build-work-task.json --plan tasks/plan.md --task <id>`
    A file it leaves out as "changed again": stop and ask. Note `outside_plan` in the run record.
-3. Through the `commit-files` skill, one group: exactly the `stage` list, a conventional message
-   (`feat(<scope>): <task title>`, or `fix`/`refactor` when that is what the task is), a body
-   that names each criterion the task now meets, and `Issue: #<n>`. No other trailer.
+3. Through the `commit-files` skill, one group: exactly the `stage` list, a conventional message (`feat(<scope>): <task
+   title>`, or `fix`/`refactor`), a body naming each criterion the task now meets, and `Issue: #<n>`. No other trailer.
 
 In one-task mode, stop here (S1). In auto mode, run `next` again and go back to 3a.
 
@@ -119,28 +117,31 @@ In one-task mode, stop here (S1). In auto mode, run `next` again and go back to 
 
 At a checkpoint, and once more before the run ends, run the whole bar:
 
-1. `python3 <C>/scripts/run_checks.py --product product --test-file <every test file> --round 1 --tries <build-work.tries>`
-   with no `--focus` and no `--skip-build`: the full suite and the build.
-2. Every outside check in the Enforced table of `CONSTRAINTS.md`, on the change since the base
-   branch, never the whole history (a secret scanner: `gitleaks git --log-opts="<base>..HEAD" --redact`).
+1. `python3 <C>/scripts/run_checks.py --product product --test-file <every test file> --round 1 --tries
+   <build-work.tries>` with no `--focus` and no `--skip-build`, and `--out <W>/bar.json`: the full suite and the build.
+2. Every outside check in the Enforced table of `CONSTRAINTS.md`, on the change since the base branch, never the whole
+   history (a secret scanner: `gitleaks git --log-opts="<base>..HEAD" --redact`). Save each result to
+   `<W>/outside-checks.txt`.
 3. A failure goes back to the builder like a failed round (3c) and stops after the tries (S7).
 
 ## Step 4: Stop and ask
 
-Stop, do not push through, when a step above says so. Leave the task unticked and uncommitted, set
-the status, and write each question to `<I>/context/grounding-questions.md` before showing it.
-Show the person, by `_shared/asking-a-person.md`: which task, what happened in plain words, what
-was tried, and each choice with a proposed answer and what it rests on. Once they decide, they run
-`/build-work` again, and it resumes from the next open task (S8).
+Stop, do not push through, when a step above says so. Leave the task unticked and uncommitted, set the status, and
+write each question to `<I>/context/grounding-questions.md` before showing it. Show the person, by
+`_shared/asking-a-person.md`: which task, what happened in plain words, what was tried, and each choice with a proposed
+answer and what it rests on. Once they decide, they run `/build-work` again, from the next open task (S8).
 
 ## Step 5: Record the run
 
 Run the checkpoint check first when tasks were done since the last checkpoint (S10). Write
-`<I>/runs/build-work-<YYYYMMDD-HHMM>.md`: the mode; each task done, with its commit, its tests
-(count against criteria) and rounds; each stop and why; what the guard found; the builder's
-"noticed but not touching" lists; files staged outside the plan; what is left open. Commit it on
-its own (`docs(runs): build-work run for #<n>`). Never commit the status file. Reply in plain
-words: what now works, which tasks are done and left, and what waits on the person.
+`<I>/runs/build-work-<YYYYMMDD-HHMM>.md`: the mode; each task done, with its commit, its tests (count against
+criteria) and rounds; each stop and why; what the guard found; the builder's "noticed but not touching" lists; files
+staged outside the plan; what is left open. Unless the run stopped to ask, close it (S13): `python3 <S>/run_check.py
+check --command build-work --issue-dir <I> --record <that file>`. It sets the status to `done` only when every task
+left its brief, red and green checks, guard and commit, in order, and no agent opened what it may not see. Not `ok`:
+do the step it names and run it again; what cannot be put right leaves the run **incomplete**, and the reply says what
+is missing. Never write `done` by hand. Commit the record on its own (`docs(runs): build-work run for #<n>`), never
+the status file. Reply in plain words: what now works, which tasks are done and left, and what waits on the person.
 
 ## Boundaries
 

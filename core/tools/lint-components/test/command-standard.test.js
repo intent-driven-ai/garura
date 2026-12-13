@@ -1,10 +1,11 @@
 'use strict';
 // The rules the command standard adds (docs/standards/command-standard.md): command/missing-ice,
-// command/too-long, command/missing-check, agent/missing-never-receives,
+// command/too-long, command/missing-check, command/missing-run-manifest, agent/missing-never-receives,
 // adapted/missing-attribution. The tree is test/fixtures/command-standard/:
 //   commands/build-work   meets every rule
-//   commands/shape-work   no reference/ice.md; a script with no test
-//   commands/fix-work     151 lines; ice.md has no ## Expectation, no Scenario line, and 61 lines
+//   commands/shape-work   no reference/ice.md; no reference/run.yaml; a script with no test
+//   commands/_shared      agent_limits.yaml, with the limits of code-reviewer only
+//   commands/fix-work     its run.yaml starts test-reviewer, which has no limits; 151 lines; ice.md has no ## Expectation, no Scenario line, and 61 lines
 //   skills/author-spec    250 lines, adapted, with the mark
 //   skills/author-tasks   251 lines, names agent-skills with no mark; its script has the mark
 //   agents/code-reviewer  has "## Never receives"
@@ -50,6 +51,14 @@ t('countLines counts a last line with or without a newline the same',
 t('missing-check: a command with scripts and no test_*.py fails; one with a test, or no scripts, passes',
   where('command/missing-check'), ['commands/shape-work/SKILL.md:error']);
 
+// command/missing-run-manifest
+t('missing-run-manifest: no run.yaml fails, and so does an agent with no limits; a manifest whose agent has limits passes',
+  where('command/missing-run-manifest'), ['commands/fix-work/SKILL.md:error', 'commands/shape-work/SKILL.md:error']);
+t('missing-run-manifest names the agent with no limits',
+  found.some((v) => v.rule === 'command/missing-run-manifest' && /agent test-reviewer/.test(v.message)), true);
+t('missing-run-manifest: view-work only reads, so it needs none',
+  command.checkRunManifest({ name: 'view-work', dir: '/nowhere', file: '/nowhere/SKILL.md' }, []), []);
+
 // agent/missing-never-receives
 t('missing-never-receives: only the agent with no Never receives heading or line fails',
   where('agent/missing-never-receives'), ['agents/spec-reviewer.md:error']);
@@ -78,7 +87,7 @@ try {
 const rules = [...new Set(out.violations.map((v) => v.rule))].sort();
 t('the command line reports each new rule',
   ['adapted/missing-attribution', 'agent/missing-never-receives', 'command/missing-check', 'command/missing-ice',
-    'command/too-long'].every((r) => rules.includes(r)), true);
+    'command/missing-run-manifest', 'command/too-long'].every((r) => rules.includes(r)), true);
 t('the fixture tree has no naming standard, and the output says so',
   (out.notes || []).some((n) => n.startsWith('naming rules skipped')), true);
 

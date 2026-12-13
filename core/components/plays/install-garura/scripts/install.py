@@ -230,6 +230,9 @@ def transform_config(content, project_name, tool, remote=None):
 # working folder would stop the next command that wants a clean tree, so the install ignores
 # every one of them (#1084). A command that gains a working folder is added here.
 WORKING_FOLDERS = (
+    "design-ux",        # the run check's run.json, the reviewer's brief and findings, the check's answer
+    "design-tech",      # the same, and the list of ADRs the run wrote
+    "build-work",       # run.json, the agents' briefs, each task's checks, the full bar's answer
     "shape-work",       # criteria.json, the step library copy the validator reads
     "specify-product",  # input/, a copy of what the person gave (the kept copy is product/sources/)
     "fix-work",         # report.md, analysis.json, parts/, repro/, checks/, the tests snapshot

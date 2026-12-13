@@ -1,0 +1,46 @@
+# What a run of /validate-work must leave, step by step. _shared/run_check.py reads it (its keys are
+# explained there) and closes the run as done only when all of it holds. A lens the plan skips
+# needs nothing; a lens it runs needs its result.
+command: validate-work
+steps:
+  - id: plan
+    says: the lenses are planned from the quality bar
+    outputs: [{path: "<W>/lens-plan.json", key: ok, is: true}]
+  - id: functional
+    says: the hidden eval is run by script
+    when: {path: "<W>/lens-plan.json", key: "lenses[lens=functional].run", is: true}
+    outputs: ["<W>/eval-result.json"]
+  - id: performance
+    says: the performance auditor measures the budgets
+    when: {path: "<W>/lens-plan.json", key: "lenses[lens=performance].run", is: true}
+    after: plan
+    agent: performance-auditor
+    text: reference/audit-request.md
+    outputs: ["<W>/audit-performance.json"]
+  - id: accessibility
+    says: the accessibility auditor checks the screens
+    when: {path: "<W>/lens-plan.json", key: "lenses[lens=accessibility].run", is: true}
+    after: plan
+    agent: accessibility-auditor
+    text: reference/audit-request.md
+    outputs: ["<W>/audit-accessibility.json"]
+  - id: security
+    says: the security auditor checks the product
+    when: {path: "<W>/lens-plan.json", key: "lenses[lens=security].run", is: true}
+    after: plan
+    agent: security-auditor
+    text: reference/audit-request.md
+    outputs: ["<W>/audit-security.json"]
+  - id: verdict
+    says: each lens gets its verdict
+    outputs: ["<W>/verdict.json", "<W>/comment.md"]
+  - id: stop
+    says: the person sees the verdict before it is posted
+    stop: human.validate-work
+    default: "off"
+  - id: post
+    says: the verdict is posted, or the reason it was not is kept
+    outputs: ["<W>/posted.json"]
+  - id: record
+    says: the run record is written
+    outputs: ["<I>/runs/validate-work-*.md"]

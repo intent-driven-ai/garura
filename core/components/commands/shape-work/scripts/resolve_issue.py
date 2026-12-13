@@ -25,7 +25,8 @@ edit a body, it posts the link as a comment instead.
 
 `commit-docs` runs on the issue's branch, before shape-work's own commit. The earlier commands
 (specify-product, design-ux, design-tech) leave their files uncommitted. When product/, design/,
-CONSTRAINTS.md or docs/adr/ hold uncommitted changes, it commits exactly those as one commit,
+CONSTRAINTS.md, docs/adr/ or the earlier commands' run records and questions hold uncommitted
+changes, it commits exactly those as one commit,
 "docs: the product model and the design for #n", so build-work starts from a clean tree (S16).
 Any other uncommitted file (that is not ignored by git) is never committed: nothing is
 committed, and the answer names each one ("action": "stop"). On the default branch it also
@@ -152,7 +153,8 @@ DOC_FILES = ("CONSTRAINTS.md",)
 
 
 def is_doc_path(path):
-    return path in DOC_FILES or path.startswith(DOC_PATHS)
+    return (path in DOC_FILES or path.startswith(DOC_PATHS)
+            or bool(re.match(r"^\.garura/project/issues/[^/]+/(runs/[^/]+\.md|context/grounding-questions\.md)$", path)))
 
 
 def git(root, *args):
@@ -192,7 +194,7 @@ def commit_docs(root, number):
     others = sorted({p for p in paths if not is_doc_path(p)})
     if others:
         return {"ok": False, "action": "stop", "others": others,
-                "reason": "uncommitted files outside product/, design/, CONSTRAINTS.md and docs/adr/; "
+                "reason": "uncommitted files outside product/, design/, CONSTRAINTS.md, docs/adr/ and the run records; "
                           "commit or set them aside, and run again"}
     if not mine:
         return {"ok": True, "action": "none"}

@@ -8,12 +8,18 @@
 //   command/too-long                 a command's SKILL.md is over 150 lines, a skill's over 250, an
 //                                    agent's over 120 (errors); an ice.md over 60 (a warning)
 //   command/missing-check            a command has scripts but no test_*.py among them (rule 2)
+//   command/missing-run-manifest     a command other than view-work, which only reads, has no
+//                                    reference/run.yaml, or it cannot be read or holds no steps; or
+//                                    an agent the command uses has no entry in
+//                                    _shared/agent_limits.yaml (rule 13)
 //   agent/missing-never-receives     an agent has no "Never receives" heading or list (rule 3)
 const fs = require('fs');
 const path = require('path');
+const yaml = require('js-yaml');
 
 const LIMITS = { command: 150, skill: 250, agent: 120 };
 const ICE_LIMIT = 60;
+const READS_ONLY = new Set(['view-work']);
 const ICE_HEADINGS = ['Intent', 'Context', 'Expectation'];
 const SCENARIO = /^\s*(?:[-*]\s+)?(?:\*\*)?Scenario\b[^:\n]*:/m;
 const NEVER_RECEIVES = /^\s*(?:#{1,6}\s+|[-*]\s+)?(?:\*\*)?Never receives\b/im;
@@ -84,6 +90,56 @@ function checkScriptsTested(part) {
     `The ${part.type} ${part.name} has scripts but no test_*.py beside them: every script has a test`)];
 }
 
+// The agents that have limits: agent_limits.yaml in the _shared/ folder beside the command.
+function limitedAgents(command) {
+  const dir = command.dir || path.dirname(command.file);
+  try {
+    const data = yaml.load(fs.readFileSync(path.join(dir, '..', '_shared', 'agent_limits.yaml'), 'utf8'));
+    return new Set(Object.keys((data && data.agents) || {}));
+  } catch (err) {
+    return new Set();
+  }
+}
+
+function checkRunManifest(command, agents) {
+  if (READS_ONLY.has(command.name)) return [];
+  const rule = 'command/missing-run-manifest';
+  const file = path.join(command.dir || path.dirname(command.file), 'reference', 'run.yaml');
+  const out = [];
+  const used = new Set();
+  if (!fs.existsSync(file)) {
+    out.push(v(command.file, rule, `The command ${command.name} has no reference/run.yaml: list its steps and what ` +
+      'each must leave, so run_check.py can prove a run did them'));
+  } else {
+    let data = null;
+    try {
+      data = yaml.load(fs.readFileSync(file, 'utf8'));
+    } catch (err) {
+      out.push(v(file, rule, `run.yaml cannot be read: ${err.message.split('\n')[0]}`));
+    }
+    if (data !== null || !out.length) {
+      const steps = (data && Array.isArray(data.steps) ? data.steps : []).flatMap((s) => (s && s.steps) || [s]);
+      if (!steps.length) out.push(v(file, rule, 'run.yaml holds no steps'));
+      if (data && data.command !== command.name) {
+        out.push(v(file, rule, `run.yaml names the command ${data.command}, not ${command.name}`));
+      }
+      steps.forEach((s) => [].concat((s && s.agent) || []).forEach((a) => used.add(a)));
+    }
+  }
+  const text = fs.readFileSync(command.file, 'utf8');
+  for (const a of agents || []) {
+    if (new RegExp(`(?<![\\w-])${a.name}(?![\\w-])`).test(text)) used.add(a.name);
+  }
+  const limited = limitedAgents(command);
+  for (const name of [...used].sort()) {
+    if (!limited.has(name)) {
+      out.push(v(command.file, rule, `The command ${command.name} uses the agent ${name}, which has no entry in ` +
+        '_shared/agent_limits.yaml: add its "Never receives" list there'));
+    }
+  }
+  return out;
+}
+
 function checkNeverReceives(agent) {
   const text = fs.readFileSync(agent.file, 'utf8');
   if (NEVER_RECEIVES.test(text)) return [];
@@ -97,7 +153,7 @@ function checkNeverReceives(agent) {
 function check(components) {
   let out = [];
   for (const c of components.commands || []) {
-    out = out.concat(checkIce(c), checkLength(c), checkScriptsTested(c));
+    out = out.concat(checkIce(c), checkLength(c), checkScriptsTested(c), checkRunManifest(c, components.agents));
   }
   for (const s of components.skills || []) {
     out = out.concat(checkLength(s));
@@ -108,4 +164,4 @@ function check(components) {
   return out;
 }
 
-module.exports = { check, checkIce, checkLength, checkScriptsTested, checkNeverReceives, countLines, LIMITS, ICE_LIMIT };
+module.exports = { check, checkIce, checkLength, checkScriptsTested, checkRunManifest, checkNeverReceives, countLines, LIMITS, ICE_LIMIT };

@@ -25,7 +25,7 @@ import floor_guard  # noqa: E402
 import check_scope  # noqa: E402
 import fix_common  # noqa: E402
 import fix_run  # noqa: E402
-import run_check  # noqa: E402
+import run_tests  # noqa: E402
 
 CODE = '''def total(basket, codes):
     taken = 0
@@ -268,35 +268,35 @@ class AnalysisTest(Repo):
 
 
 class ProveItTest(Repo):
-    def run_check(self, cmd, expect, says=None):
+    def run_tests(self, cmd, expect, says=None):
         args = ["--cmd", cmd, "--expect", expect, "--repo", self.repo,
                 "--log", os.path.join(self.work, "checks/x.log")]
         if says:
             args += ["--says", says]
-        return quiet(run_check.main, args)
+        return quiet(run_tests.main, args)
 
     def test_s1_the_defects_test_fails_on_the_code_as_it_is(self):
         """S1: the new test fails before any fix, and the check calls that a red."""
         write(self.repo, "tests/test_twice.py", NEW_TEST)
-        code, out = self.run_check("python3 -m unittest tests.test_twice", "fail")
+        code, out = self.run_tests("python3 -m unittest tests.test_twice", "fail")
         self.assertEqual((code, out["result"]), (0, "failed"), out)
 
     def test_s1_a_test_that_passes_today_does_not_show_the_defect(self):
         """S1: a test that passes on today's code is no proof."""
-        code, out = self.run_check("python3 -m unittest tests.test_discounts", "fail")
+        code, out = self.run_tests("python3 -m unittest tests.test_discounts", "fail")
         self.assertEqual((code, out["result"]), (1, "passed"))
         self.assertIn("does not show the defect", out["note"])
 
     def test_s1_an_import_error_is_not_a_red(self):
         """S1: a test that stops on an import error did not test the defect."""
         write(self.repo, "tests/test_broken.py", "from src.nothing import total\n")
-        code, out = self.run_check("python3 -m unittest tests.test_broken", "fail")
+        code, out = self.run_tests("python3 -m unittest tests.test_broken", "fail")
         self.assertEqual((code, out["result"]), (1, "did_not_run"), out)
 
     def test_s2_the_check_result_holds_no_line_of_the_test(self):
         """S2: the JSON the builder sees holds the verdict and plain words, never the test's output."""
         write(self.repo, "tests/test_twice.py", NEW_TEST)
-        _, out = self.run_check("python3 -m unittest tests.test_twice", "fail", says="the shopper pays 40, not 45")
+        _, out = self.run_tests("python3 -m unittest tests.test_twice", "fail", says="the shopper pays 40, not 45")
         text = json.dumps(out)
         self.assertNotIn("test_code_entered_twice", text)
         self.assertNotIn("assertEqual", text)
@@ -306,13 +306,13 @@ class ProveItTest(Repo):
         """S6: the defect's test passes, then the full suite passes."""
         write(self.repo, "tests/test_twice.py", NEW_TEST)
         write(self.repo, "src/discounts.py", FIXED_CODE)
-        self.assertEqual(self.run_check("python3 -m unittest tests.test_twice", "pass")[0], 0)
-        self.assertEqual(self.run_check("python3 -m unittest discover -s tests -t .", "pass")[0], 0)
+        self.assertEqual(self.run_tests("python3 -m unittest tests.test_twice", "pass")[0], 0)
+        self.assertEqual(self.run_tests("python3 -m unittest discover -s tests -t .", "pass")[0], 0)
 
     def test_s6_zero_tests_is_not_a_pass(self):
         """S6: a suite that ran no test did not pass."""
         os.makedirs(os.path.join(self.repo, "empty"))
-        code, out = self.run_check("python3 -m unittest discover -s empty", "pass")
+        code, out = self.run_tests("python3 -m unittest discover -s empty", "pass")
         self.assertEqual((code, out["result"]), (1, "did_not_run"), out)
 
 

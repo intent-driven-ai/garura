@@ -1,0 +1,35 @@
+# What a run of /design-ux must leave, step by step. _shared/run_check.py reads it (its keys are
+# explained there) and closes the run as done only when all of it holds.
+command: design-ux
+steps:
+  - id: fingerprint
+    says: the product model is fingerprinted before any design
+    outputs: ["<I>/status/design-ux.product-hashes.json"]
+  - id: no-surface
+    says: the product has no screen, and the page says so
+    when: {file: design/ux/NO-SURFACE.md}
+    outputs: [design/ux/NO-SURFACE.md]
+    order: free
+  - id: design
+    says: the flows and the design-system page are written
+    unless: {file: design/ux/NO-SURFACE.md}
+    outputs: ["design/ux/flows/*.md", {path: design/ux/DESIGN-SYSTEM.md, predates: true}]
+    order: free
+  - id: review
+    says: fresh eyes compare the design with the product model
+    unless: {file: design/ux/NO-SURFACE.md}
+    agent: fresh-eyes-reviewer
+    text: reference/review-questions.md
+    outputs: ["<W>/review.md"]
+  - id: stop
+    says: the person approves the design
+    unless: {file: design/ux/NO-SURFACE.md}
+    stop: human.design-ux
+    default: "on"
+  - id: record
+    says: the run record is written
+    outputs: ["<I>/runs/design-ux-*.md"]
+  - id: check
+    says: the design and the run record pass the check
+    after: record
+    outputs: [{path: "<W>/check.json", key: ok, is: true}]

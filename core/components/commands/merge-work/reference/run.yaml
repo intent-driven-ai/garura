@@ -1,0 +1,24 @@
+# What a run of /merge-work must leave, step by step. _shared/run_check.py reads it (its keys are
+# explained there) and closes the run as done only when all of it holds. A pull request that was
+# already merged needs no plan and no yes: the run only finishes the tidy-up.
+command: merge-work
+steps:
+  - id: ready
+    says: the ready check finds the change ready to merge
+    unless: {path: "<W>/ready.json", key: already_merged, is: true}
+    outputs: [{path: "<W>/ready.json", key: ready, is: true}]
+  - id: plan
+    says: what will land and how to roll it back is listed
+    unless: {path: "<W>/ready.json", key: already_merged, is: true}
+    outputs: ["<W>/plan.json"]
+  - id: stop
+    says: the person says yes to the merge
+    unless: {path: "<W>/ready.json", key: already_merged, is: true}
+    stop: human.merge-work
+    default: "on"
+  - id: merge
+    says: the change is merged, with its merge commit recorded
+    outputs: [{path: "<W>/merge.json", key: merged, is: true}]
+  - id: record
+    says: the run record is written
+    outputs: ["<I>/runs/merge-work-*.md"]

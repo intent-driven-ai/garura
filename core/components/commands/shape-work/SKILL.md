@@ -9,15 +9,14 @@ Adapted from addyosmani/agent-skills@57d90c8 .claude/commands/plan.md, skills/pl
 
 # /shape-work
 
-The product model says what to build and the design says how. This command cuts the work into tasks a builder takes
-one at a time, on one issue and one branch. The issue stays short; the detail lives on the branch: `tasks/plan.md`
-holds a block for each task and checkpoint, and `tasks/todo.md` is the checklist only, one line each (`- [ ] Task <n>:
-<title>`, `- [ ] Checkpoint: <name>`), which every later command ticks; all read it through `_shared/tasks.py`. What
-the command must do and never do is in `reference/ice.md`; how to cut tasks is in `author-task-plan`, and how to write
-the hidden eval is in `author-hidden-eval`.
+The product model says what to build and the design says how. This command cuts the work into tasks a builder takes one
+at a time, on one issue and one branch. The issue stays short; the detail lives on the branch: `tasks/plan.md` holds a
+block for each task and checkpoint, and `tasks/todo.md` is the checklist only, one line each (`- [ ] Task <n>: <title>`,
+`- [ ] Checkpoint: <name>`), which every later command ticks; all read it through `_shared/tasks.py`. What it must do and
+never do is in `reference/ice.md`; `author-task-plan` says how to cut tasks, `author-hidden-eval` how to write the eval.
 
-`<C>` is this command's folder (`.claude/skills/shape-work/`), `<I>` the issue's folder
-(`.garura/project/issues/<n>/`) and `<W>` is `<I>/context/shape-work/`.
+`<C>` is this command's folder (`.claude/skills/shape-work/`), `<S>` is `.claude/skills/_shared/`, `<I>` the issue's
+folder (`.garura/project/issues/<n>/`) and `<W>` is `<I>/context/shape-work/`.
 
 ## Step 1: Start (S11, S12)
 
@@ -36,10 +35,11 @@ the hidden eval is in `author-hidden-eval`.
 1. The title and summary: the words typed after the command, else drafted from
    `product/README.md`: the product's name and the live intents this work serves. The summary
    is one paragraph on what the work delivers, in the product's words.
-2. Run `python3 <C>/scripts/resolve_issue.py resolve [--issue <n>] --branch "$(git branch --show-current)" --title "<title>" --summary "<summary>"`.
-   It reads a typed or branch issue, else uses the open issue whose title matches, else creates
-   exactly one issue with a short body: the summary and a pointer to `tasks/plan.md` (S1).
-3. `read`, `found` or `created`: the issue is `#n`; move the status file into `<I>/status/`.
+2. Run `python3 <C>/scripts/resolve_issue.py resolve [--issue <n>] --branch "$(git branch --show-current)" --title
+   "<title>" --summary "<summary>"`. It reads a typed or branch issue, else uses the open issue whose title matches,
+   else creates exactly one issue with a short body: the summary and a pointer to `tasks/plan.md` (S1).
+3. `read`, `found` or `created`: the issue is `#n`; move the status and snapshot files into `<I>/status/`,
+   then run `python3 <S>/run_check.py start --command shape-work --issue-dir <I>` (S17).
    `ambiguous`: ask which issue it is, by `_shared/asking-a-person.md`, showing each candidate's
    number and title. `missing` or `closed`: say why and stop.
 
@@ -50,14 +50,14 @@ the remote, switch to it. Else switch to the default branch (`default_branch`), 
 pull and say so in one line, S14), and use `cut-branch` with the branch name `resolve` returned,
 the issue number and `push_to_origin: false` (S2).
 
-On the branch, run `python3 <C>/scripts/resolve_issue.py commit-docs --issue <n>`: it commits what
+On the branch, run `python3 <C>/scripts/resolve_issue.py commit-docs --issue <n> > <W>/docs.json`: it commits what
 the earlier commands left uncommitted in `product/`, `design/`, `CONSTRAINTS.md` and `docs/adr/`
 as one commit, "docs: the product model and the design for #<n>" (S16). On `stop`, show the
 other uncommitted files it names, ask the person to commit or set them aside, and stop.
 
 ## Step 4: Never overwrite an open plan (S3)
 
-Run `python3 <C>/scripts/check_task_plan.py guard --tasks tasks --issue <n>`.
+Run `python3 <C>/scripts/check_task_plan.py guard --tasks tasks --issue <n> > <W>/guard.json`.
 
 - `none` or `done`: write a new plan. Git keeps the old one.
 - `same-issue`: re-plan in place; ticked tasks stay ticked.
@@ -78,7 +78,7 @@ Plan in read-only mode: read, never write code. The only files this step writes 
    #<n>`, S7, then the task and checkpoint blocks) and `tasks/todo.md` (the matching checklist), and returns its open
    questions and the assumptions that matter most.
 3. Check, and hand every error back to the skill until the check passes (S4, S5, S6, S7, S11, S13):
-   `python3 <C>/scripts/check_task_plan.py check --product product --tasks tasks --issue <n> --constraints CONSTRAINTS.md --snapshot <I>/status/shape-work-snapshot.json`
+   `python3 <C>/scripts/check_task_plan.py check --product product --tasks tasks --issue <n> --constraints CONSTRAINTS.md --snapshot <I>/status/shape-work-snapshot.json > <W>/check.json`
    Each warning is fixed or named under Risks in `tasks/plan.md`. Never edit the script to pass.
    `[task-count]` or `[xs-join]`: join the tasks, about one task per feature (S13). `[test-only]`:
    drop the task and put its check in the checkpoint after the tasks it tests (S15).
@@ -94,26 +94,22 @@ The eval folder is never named in `tasks/` and never given to the reviewer or a 
 
 ## Step 7: Fresh eyes (S9)
 
-Start the `fresh-eyes-reviewer` agent. Pass it only the work (`tasks/`), the contract (`product/`, `design/`,
-`CONSTRAINTS.md`) and these questions, word for word. Never pass it `<I>/eval/`, `<W>`, the skills' answers, this
+Write the brief of the `fresh-eyes-reviewer` agent: only the work (`tasks/`), the contract (`product/`, `design/`,
+`CONSTRAINTS.md`) and the questions, word for word. Never pass it `<I>/eval/`, `<W>`, the skills' answers, this
 run's notes or any claim that the plan is done (S9).
 
-> Adversarial review. Compare tasks/plan.md and tasks/todo.md with product/, design/ and
-> CONSTRAINTS.md. List each: a live acceptance criterion or "Must never" line no task covers; a
-> task too big to make, test and check in one focused session, or with more than three
-> criteria; a task with no check, or a check that cannot fail; a dependency cycle, or a task
-> placed before what it needs; a task that changes something no feature asks for; a "To set up"
-> tool no early task installs. Give the file and line for each. If you find nothing, say so.
+`python3 <S>/agent_brief.py --agent fresh-eyes-reviewer --run <W> --input "the work"=tasks --input "the product model"=product --input "the design"=design --input "the quality bar"=CONSTRAINTS.md --text <C>/reference/review-questions.md`
+
+Start the agent with the `prompt` line it prints and no other word. Save its answer to `<W>/review.md`.
 
 Hand each problem to `author-task-plan` in fix mode, rerun the Step 5 and 6 checks once. One round only;
 what is left goes to Step 8 as an open point.
 
 ## Step 8: Ask once (S10)
 
-Gather every open question from Steps 5 to 7: the plan's questions, each Untestable reason only
-a person can clear, and what the review left. Drop each question that `product/`, `design/`,
-the repository or the context already answers. Write each one to
-`<I>/context/grounding-questions.md` before you show it.
+Gather every open question from Steps 5 to 7: the plan's questions, each Untestable reason only a person can clear,
+and what the review left. Drop each question that `product/`, `design/`, the repository or the context already
+answers. Write each one to `<I>/context/grounding-questions.md` before you show it.
 
 - **`human.shape-work: on`:** show the person one brief, by `_shared/asking-a-person.md`: an opening of two or three
    sentences on what they approve; the issue (found or created) and the branch; each task in one line (number, title,
@@ -121,21 +117,27 @@ the repository or the context already answers. Write each one to
    are untestable; then every question at once, each with its proposed answer and what it rests on (S10). Wait for
    their reply. "Whatever you think" or "sounds good" is not a yes: ask again as the shared rule says. Fold each
    correction in through the skill, rerun the checks and show what changed.
-- **`off`:** record that the stop was skipped, write each proposed answer under Open questions
-  in `tasks/plan.md` as an assumption, and go on.
+- **`off`:** the stop is skipped: write each proposed answer under Open questions in `tasks/plan.md`
+  as an assumption, and go on.
 
-## Step 9: Land the plan (S10, S12)
+Record it: `python3 <S>/run_check.py stop --command shape-work --issue-dir <I> --answer "<their words, as typed>"`,
+or `--skipped` with the setting off.
+
+## Step 9: Land the plan (S10, S12, S17)
 
 On an explicit yes, or with the stop off:
 
-1. Write `<I>/runs/shape-work-<YYYYMMDD-HHMM>.md`: what it read, the issue and how it was found, the branch, the tasks
+1. Mark the issue with a link to the plan (S10):
+   `python3 <C>/scripts/resolve_issue.py mark-plan --issue <n> --branch <branch> > <W>/mark.json`
+2. Write `<I>/runs/shape-work-<YYYYMMDD-HHMM>.md`: what it read, the issue and how it was found, the branch, the tasks
    and checkpoints, each decision with what it rests on, the check's last result, the review's findings and what was
    done with each, the questions and answers, and what is left open. It names the eval files by count only (S12).
-2. Commit `tasks/`, `<I>/eval/` and the run record on the branch, in one commit whose message names the issue
+3. Close the run: `python3 <S>/run_check.py check --command shape-work --issue-dir <I> --record <that file>`. It sets
+   the status to `done` only when every step left its output, in order, and the reviewer opened nothing it may not
+   see. Not `ok`: do the step it names and run it again; what cannot be put right leaves the run **incomplete**,
+   and the reply says what is missing. Never write `done` by hand (S17).
+4. Commit `tasks/`, `<I>/eval/` and the run record on the branch, in one commit whose message names the issue
    (`chore(plan): tasks for #<n>`). Nothing else rides along (S10).
-3. Mark the issue with a link to the plan (S10):
-   `python3 <C>/scripts/resolve_issue.py mark-plan --issue <n> --branch <branch>`
-4. Set the status to `{"step": "done"}`.
 
 Reply in plain words: what the work is, how many tasks and checkpoints it holds, which task is
 riskiest and why it comes first, what waits on them, and that `/build-work` comes next. With a

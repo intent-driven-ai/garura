@@ -50,3 +50,4 @@ Fails if:
 - Scenario: S9 — a re-run on a pull request already merged does no second merge and finishes the tidy-up
 - Scenario: S10 — in a project with no git remote the pull request is merged here with git, its issue closed and its branch deleted, and the skipped remote steps are named in one line
 - Scenario: S11 — run records committed after the verdict keep the approval standing; a later commit that changes anything else needs a new review
+- Scenario: S12 — a run that skipped a step, or whose stop the person neither answered nor switched off, cannot close as done: the run check closes it as incomplete and names what is missing

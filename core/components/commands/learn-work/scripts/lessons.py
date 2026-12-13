@@ -31,7 +31,7 @@ propose  each context lesson becomes one context update through the context tool
          update waits for a person; this script never decides or applies one, and never writes a
          context file itself (S3, S4). A lesson already proposed (in --out) is not proposed again.
 status   writes <I>/status/learn-work.json {"step", "updated"}, keeping what else it holds (S9).
-record   writes <I>/runs/learn-work-<time>.md and sets the status to done (S9).
+record   writes <I>/runs/learn-work-<time>.md and sets the status to recorded (S9).
 
 Prints one line of JSON. Exit 0 ok, 1 refused or problems found, 2 bad input.
 Python 3, standard library only.
@@ -282,7 +282,7 @@ def record(a):
     lines += ["- %s" % x for x in left] or ["Nothing."]
     path = os.path.join(a.issue_dir, "runs", "learn-work-%s.md" % a.time)
     write(path, "\n".join(lines).rstrip() + "\n")
-    status(a.issue_dir, "done", {"run_record": path})
+    status(a.issue_dir, "recorded", {"run_record": path})
     return {"ok": True, "run_record": path}
 
 

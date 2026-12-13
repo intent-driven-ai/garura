@@ -20,8 +20,7 @@ Limits:
 
 Fails if:
 - a live acceptance criterion or "Must never" line of a planned feature is covered by no task;
-- a task is XL, has "and" in its title, or has no check;
-- the tasks depend on each other in a cycle;
+- a task is XL, has "and" in its title or has no check, or the tasks depend on each other in a cycle;
 - a tasks/ file holds or points to the hidden eval;
 - a file under `product/` or `design/`, or `CONSTRAINTS.md`, is different after the run;
 - a plan with open tasks for other work was overwritten;
@@ -58,3 +57,4 @@ Fails if:
 - Scenario: S14 — in a project with no tracker and no git remote the issue is a local file, and the pull is skipped and named in one line
 - Scenario: S15 — a task that only tests what earlier tasks built (its files are only tests and every id it covers is covered by an earlier task) is an error: that check belongs to the checkpoint after them
 - Scenario: S16 — when the run cuts or is on the issue's branch and specify-product, design-ux or design-tech left uncommitted changes in product/, design/, CONSTRAINTS.md or docs/adr/, it commits them as one commit "docs: the product model and the design for #n" before its own, so build-work starts from a clean tree; any other uncommitted file stops the run and is named
+- Scenario: S17 — a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing

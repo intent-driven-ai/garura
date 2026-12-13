@@ -51,3 +51,4 @@ Fails if:
 - Scenario: S8 — the reviewers run on models.reviewer, and a reviewer model that is the builder's model stops the run
 - Scenario: S9 — the same problem found by two reviewers is reported once, with the worse label and both reviewers named
 - Scenario: S10 — in a project with no tracker and no git remote the pull request and the verdict are kept in a local file, and the push is skipped and named in one line
+- Scenario: S11 — a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing

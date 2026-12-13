@@ -199,6 +199,17 @@ class TestCommitDocs(unittest.TestCase):
                          "docs: the product model and the design for #7")
         self.assertNotIn("Co-Authored", self.git("log", "-1", "--format=%B"))
 
+    def test_S16_the_earlier_commands_run_records_and_questions_go_in_the_same_commit(self):
+        """specify-product runs before any issue exists, so its record sits under _unfiled."""
+        for rel in ("product/a.md", ".garura/project/issues/_unfiled/runs/specify-product-20261213-0900.md",
+                    ".garura/project/issues/_unfiled/context/grounding-questions.md"):
+            self.write(rel)
+        result = ri.commit_docs(self.root, 7)
+        self.assertEqual(result["action"], "committed", result)
+        self.assertEqual(len(result["files"]), 3)
+        self.write(".garura/project/issues/_unfiled/context/other.md")   # not a record: stops
+        self.assertEqual(ri.commit_docs(self.root, 7)["action"], "stop")
+
     def test_S16_a_changed_tracked_file_and_a_deleted_one_are_committed_too(self):
         self.write("product/a.md")
         self.write("design/old.md")

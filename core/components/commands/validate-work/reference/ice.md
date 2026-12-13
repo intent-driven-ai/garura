@@ -54,3 +54,4 @@ Fails if:
 - Scenario: S11 — performance is measured against CONSTRAINTS.md's numbers for web pages, API responses, start-up and setup, and batch jobs; what was not measured is said so
 - Scenario: S12 — every run writes its status and one run record under the issue's folder
 - Scenario: S13 — the run changes no code, test, eval, CONSTRAINTS.md, product/ or design/; the eval runs on a fresh copy of the project
+- Scenario: S14 — a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing

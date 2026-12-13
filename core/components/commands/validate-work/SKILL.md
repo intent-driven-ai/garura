@@ -11,8 +11,8 @@ Adapted from addyosmani/agent-skills@57d90c8 .claude/commands/test.md, .claude/c
 The builder never saw the hidden eval; this command runs it, and has auditors who never saw the
 build check speed, accessibility and security against the numbers the project set. What the
 command must do and never do is in `reference/ice.md`. `<C>` is this command's folder
-(`.claude/skills/validate-work/`), `<I>` the issue's folder (`.garura/project/issues/<n>/`) and
-`<W>` its working folder, `<I>/context/validate-work/`.
+(`.claude/skills/validate-work/`), `<S>` is `.claude/skills/_shared/`, `<I>` the issue's folder
+(`.garura/project/issues/<n>/`) and `<W>` its working folder, `<I>/context/validate-work/`.
 
 ## Step 1: Start (S12, S13)
 
@@ -20,7 +20,8 @@ command must do and never do is in `reference/ice.md`. `<C>` is this command's f
    `_unfiled`. On the default branch (merged work) the person must type `#n`; ask for it when
    they did not.
 2. **Status.** Read `<I>/status/validate-work.json`; when it names a step not done, say where the
-   last run stopped and start there. Rewrite it after each step: `{"step", "lenses", "updated"}`.
+   last run stopped and start there. Rewrite it after each step: `{"step", "lenses", "updated"}`. Then
+   `python3 <S>/run_check.py start --command validate-work --issue-dir <I>` (S14).
 3. **Settings** from `.garura/core/config.yaml`: `human.validate-work` (`off` when absent) and
    `models.reviewer` (the auditors' model).
 4. **Nothing changes (S13).** Record `git rev-parse HEAD` and
@@ -71,14 +72,14 @@ another's answer; wait for all before Step 5). Each runs on `models.reviewer`:
 | accessibility | `accessibility-auditor` | the mode (deep or quick), the tool rows, the address, `design/ux/` |
 | security | `security-auditor` | the mode (code or running product), the tool rows, the address, `product/` for the Must never lines |
 
-Give each one also `design/DESIGN.md`, `CONSTRAINTS.md` and the code. Never give any of them
-anything on its `never` list: the eval folder, `<I>/runs/`, `<I>/context/`, `<I>/status/`, another
-auditor's answer, the builder's or reviewers' notes, or a claim that the work is done (S7).
-Ask each to write measuring tools' output only to a temporary folder, and to answer with the JSON
-its agent file shows; the security auditor returns a list, so ask it for the same JSON
-(`lens`, `mode`, `tools_run`, `findings` with `severity`, `where`, `what`, `evidence`, `fix`).
-Save each answer as it is to `<W>/audit-<lens>.json`. A number the agent did not measure stays
-"not measured" (S11).
+Give each one also `design/DESIGN.md`, `CONSTRAINTS.md` and the code, all through its brief:
+
+`python3 <S>/agent_brief.py --agent <name> --run <W> --input "your lens of the plan"=<W>/lens-plan.json --input "the design"=design/DESIGN.md --input "the quality bar"=CONSTRAINTS.md [--input ...] --say "<the mode, the address>" --text <C>/reference/audit-request.md`
+
+Start it with the `prompt` line and no other word. Never give any of them anything on its `never` list: the eval
+folder, `<I>/runs/`, the rest of `<I>/context/`, `<I>/status/`, another auditor's answer, the builder's or
+reviewers' notes, or a claim that the work is done (S7). Save each answer as it is to `<W>/audit-<lens>.json`. A
+number the agent did not measure stays "not measured" (S11).
 
 ## Step 5: The verdict (S8, S9)
 
@@ -100,8 +101,10 @@ the script wrote.
   of each lens, the comment as it will be posted, and what is left open. Wait for their reply.
   Post only on a plain yes: "sounds good" or "whatever you think" is not one (S10).
   `python3 <C>/scripts/verdict.py post --comment <W>/comment.md --issue <n> --branch "$(git branch --show-current)" --stop on --reply "<their words>" > <W>/posted.json`
-- **`off`:** run the same line with `--stop off` and no reply; the script records that the stop
-  was skipped (S10).
+- **`off`:** run the same line with `--stop off` and no reply (S10).
+
+Before the post, record the stop: `python3 <S>/run_check.py stop --command validate-work --issue-dir <I> --answer
+"<their words, as typed>"`, or `--skipped` with the setting off.
 
 The script posts one comment on the branch's open pull request, else on the issue, through the
 platform adapter's verbs (S9). When it reports nothing to post on, say so; the verdict still
@@ -112,8 +115,12 @@ stands in the run record.
 1. Compare HEAD and the porcelain status with Step 1. Any change outside `<I>` is a failure of
    this run: name each file and stop; never undo it by hand (S13).
 2. `python3 <C>/scripts/verdict.py record --verdict <W>/verdict.json --issue-dir <I> --time <YYYYMMDD-HHMM> --read "<what the run read>" --posted <W>/posted.json`
-   It writes `<I>/runs/validate-work-<time>.md` and sets the status to done (S12).
-3. On the issue's branch, commit the run record alone through the `commit-files` skill
+   It writes `<I>/runs/validate-work-<time>.md` (S12).
+3. Close the run: `python3 <S>/run_check.py check --command validate-work --issue-dir <I> --record <that file>` (S14).
+   It sets the status to `done` only when every step left its output, in order, and no auditor opened what it may not see.
+   Not `ok`: do the step it names and run it again; what cannot be put right leaves the run **incomplete**, and the
+   reply says what is missing. Never write `done` by hand.
+4. On the issue's branch, commit the run record alone through the `commit-files` skill
    (`docs(runs): validate-work run for #<n>`). On the default branch, leave it uncommitted and
    say so. Never commit the status file or `<W>`.
 

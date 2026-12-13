@@ -1,0 +1,34 @@
+# What a run of /design-tech must leave, step by step. _shared/run_check.py reads it (its keys are
+# explained there) and closes the run as done only when all of it holds.
+command: design-tech
+steps:
+  - id: fingerprint
+    says: the product model is fingerprinted before any design
+    outputs: ["<I>/status/design-tech-product.json"]
+  - id: design
+    says: the technical design is written
+    outputs: [design/DESIGN.md]
+    order: free
+  - id: bar
+    says: the quality bar is there
+    outputs: [{path: CONSTRAINTS.md, predates: true}]
+  - id: decisions
+    says: each choice that is hard to undo has its ADR
+    outputs: ["<W>/adrs.json"]
+    order: free
+  - id: review
+    says: fresh eyes compare the design with the product model
+    agent: fresh-eyes-reviewer
+    text: reference/review-questions.md
+    outputs: ["<W>/review.md"]
+  - id: check
+    says: the design passes the check after the review's fixes
+    after: review
+    outputs: [{path: "<W>/check.json", key: ok, is: true}]
+  - id: stop
+    says: the person approves the design
+    stop: human.design-tech
+    default: "on"
+  - id: record
+    says: the run record is written
+    outputs: ["<I>/runs/design-tech-*.md"]

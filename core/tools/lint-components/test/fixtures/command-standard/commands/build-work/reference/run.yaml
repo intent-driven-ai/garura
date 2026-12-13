@@ -1,0 +1,5 @@
+command: build-work
+steps:
+  - id: review
+    says: the review is written
+    agent: code-reviewer

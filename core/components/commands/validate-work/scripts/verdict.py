@@ -258,7 +258,7 @@ def record(args):
     path = os.path.join(args.issue_dir, "runs", "validate-work-%s.md" % args.time)
     write(path, "\n".join(lines).rstrip() + "\n")
     write(os.path.join(args.issue_dir, "status", "validate-work.json"),
-          json.dumps({"step": "done", "run_record": path, "overall": verdict.get("overall")}) + "\n")
+          json.dumps({"step": "recorded", "run_record": path, "overall": verdict.get("overall")}) + "\n")
     print(json.dumps({"ok": True, "run_record": path}))
     return 0
 

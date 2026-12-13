@@ -13,15 +13,16 @@ A reviewed change lands on its base here. Every check and every git or tracker c
 script, so the same pull request gets the same answer each time; the one judgment is the
 person's yes. What the command must do and never do is in `reference/ice.md`.
 
-`<C>` is this command's folder (`.claude/skills/merge-work/`). `<I>` is the issue's folder,
-`.garura/project/issues/<n>/`. After every step, record it:
+`<C>` is this command's folder (`.claude/skills/merge-work/`), `<S>` is `.claude/skills/_shared/`, `<I>` the issue's
+folder, `.garura/project/issues/<n>/`, and `<W>` is `<I>/context/merge-work/`. After every step, record it:
 `python3 <C>/scripts/merge_run.py status --issue-dir <I> --step <step> [--set key=value ...]` (S8).
 
 ## Step 1: Start (S8, S9)
 
 1. The issue: the `#n` typed, else the number in the branch name (`feature/<n>-...`,
    `fix/<n>-...`), else `_unfiled`. The pull request: the number typed, else the branch's own.
-2. Read `<I>/status/merge-work.json`. When it says `merged`, say the merge already happened and
+2. Run `python3 <S>/run_check.py start --command merge-work --issue-dir <I>` (S12), then read
+   `<I>/status/merge-work.json`. When it says `merged`, say the merge already happened and
    go to Step 5 to finish the tidy-up (S9).
 3. Settings from `.garura/core/config.yaml`: `human.merge-work` (`on` when absent) and
    `merge-work.style` (`squash` when absent; `merge` or `rebase` when the project says so).
@@ -29,7 +30,7 @@ person's yes. What the command must do and never do is in `reference/ice.md`.
 
 ## Step 2: Is it ready? (S1, S2)
 
-`python3 <C>/scripts/ready_check.py check --pr <pr> --out <I>/context/merge-work/ready.json`
+`python3 <C>/scripts/ready_check.py check --pr <pr> --out <W>/ready.json`
 (a verdict stays good when only its run records or merges of the base came after it, S11)
 
 - Exit 0: ready. Go on.
@@ -48,7 +49,7 @@ person's yes. What the command must do and never do is in `reference/ice.md`.
 
 ## Step 3: Show what lands, and wait for the person (S3)
 
-`python3 <C>/scripts/merge_run.py plan --pr <pr> --style <style>` gives the commits, the files,
+`python3 <C>/scripts/merge_run.py plan --pr <pr> --style <style> > <W>/plan.json` gives the commits, the files,
 the merge style and the rollback; show any line in `notes` with them.
 
 Read `human.merge-work`:
@@ -59,12 +60,15 @@ Read `human.merge-work`:
   style, the checks and the verdict, and the rollback plan: when to use it (the base breaks
   after this lands) and the command, `git revert <merge commit>` (`git revert -m 1 ...` for a
   merge commit), opened as its own pull request. Wait for their explicit yes. "Sounds good" or
-  "whatever you think" is not a yes; ask again. Record the yes in the status (`--set yes=<words>`).
-- **`off`**: record that the stop was skipped (`--set stop=skipped`) and go on.
+  "whatever you think" is not a yes; ask again.
+- **`off`**: the stop is skipped; go on.
+
+Record it: `python3 <S>/run_check.py stop --command merge-work --issue-dir <I> --answer "<their words, as typed>"`, or
+`--skipped` with the setting off.
 
 ## Step 4: Merge (S4, S5, S6, S7)
 
-`python3 <C>/scripts/merge_run.py merge --pr <pr> --issue <n> --style <style>`
+`python3 <C>/scripts/merge_run.py merge --pr <pr> --issue <n> --style <style> > <W>/merge.json`
 
 It merges through the shared tracker client in the project's style, only while the head is the
 commit that was checked (S4). After an error from the host it reads the pull request's state
@@ -94,10 +98,13 @@ Write `<I>/runs/merge-work-<YYYYMMDD-HHMM>.md` in plain words: what it read (the
 the verdict and its commit, the checks, the task list), whether the branch was updated, the
 person's yes or the skipped stop, the style, the merge commit id, whether it recovered from a
 host error, what was deleted and closed, the rollback command with the real id, and what is
-left open. Commit it on the base and push it, never with force:
+left open. Close the run: `python3 <S>/run_check.py check --command merge-work --issue-dir <I> --record <file>` (S12).
+It sets the status to `done` only when every step left its output, in order, and the person's stop was answered or
+skipped by its setting. Not `ok`: do the step it names and run it again; what cannot be put right leaves the run
+**incomplete**, and the reply says what is missing. Never write `done` by hand. Then commit the record on the base
+and push it, never with force:
 `python3 <C>/scripts/merge_run.py record --issue-dir <I> --record <file> --issue <n>`.
-A refused push, or no remote, leaves the record committed here; say so. Set the status to
-`done`; the status file is never committed.
+A refused push, or no remote, leaves the record committed here; say so. The status file is never committed.
 
 Reply in plain words first: what landed and where, that the branch is gone and the issue is
 closed, and the one command that rolls it back. The pull request, the merge id and paths go after.
