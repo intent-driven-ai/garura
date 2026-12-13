@@ -84,6 +84,9 @@ answer as above, then:
 
 ## Step 4: Merge (S4, S5, S6, S7)
 
+Time passed since the first check? Check once more, into `<W>/ready-after.json` and never over `<W>/ready.json`, which is
+what the person said yes to. Not ready any more: go back to step 1.
+
 `python3 <C>/scripts/merge_run.py merge --pr <pr> --issue <n> --style <style> > <W>/merge.json`
 
 It merges through the shared tracker client in the project's style, only while the head is the commit that was checked
