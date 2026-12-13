@@ -16,7 +16,7 @@ not code that answers a guess at a test.
 
 ## Input
 
-The code-builder agent hands these over. Read nothing else apart from the project's code.
+The code-builder agent hands these over; at the light depth the command follows this skill itself. Read nothing else apart from the project's code.
 
 | Field | Required | Meaning |
 |-------|----------|---------|
@@ -42,9 +42,12 @@ search would cover them, narrow it to the code folders first. If any of these re
 in one line under `refused_inputs` and do not use it. Never run the test suite yourself; the
 command's check runs it. You may build, type-check, lint and start the app.
 
-**At the light depth** the agent's brief says `Depth: light`: the same agent wrote the failing tests
-just before, through `author-failing-tests`, and runs them itself. It may read and run those tests; it
-never changes one to make it pass, and never opens the eval folder. Everything else here holds.
+**At the light depth** there is no builder agent: the command's own session wrote the failing tests just
+before, by `author-failing-tests`, and now writes the code by this skill. It may read and run those
+tests; it never changes one to make it pass, and never opens the eval folder. It reads this skill, the
+practice pages, the design and the capability pages once for the whole run, and for each task only
+that task's feature pages. It returns no JSON: the run record says what the fields below would say.
+Everything else here holds.
 
 ## Process
 

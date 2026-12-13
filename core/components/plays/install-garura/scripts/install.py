@@ -228,11 +228,12 @@ def transform_config(content, project_name, tool, remote=None):
 # is a kept file of the issue's context/ itself: grounding-questions.md (the questions and the
 # answers) and lessons/ (the lessons learn-work files). Those are never ignored. An untracked
 # working folder would stop the next command that wants a clean tree, so the install ignores
-# every one of them (#1084). A command that gains a working folder is added here.
+# every one of them (#1084). A command that gains a working folder is added here. What each agent
+# was given to start from sits apart, in the issue's briefs/<command>/, and is ignored as a whole.
 WORKING_FOLDERS = (
-    "design-ux",        # the run check's run.json, the reviewer's brief and findings, the check's answer
+    "design-ux",        # the run check's run.json, the reviewer's findings, the check's answer
     "design-tech",      # the same, and the list of ADRs the run wrote
-    "build-work",       # run.json, the agents' briefs, each task's checks, the full bar's answer
+    "build-work",       # run.json, each task's checks, the full bar's answer
     "shape-work",       # criteria.json, the step library copy the validator reads
     "specify-product",  # input/, a copy of what the person gave (the kept copy is product/sources/)
     "fix-work",         # report.md, analysis.json, parts/, repro/, checks/, the tests snapshot
@@ -256,6 +257,8 @@ STATUS_GITIGNORE = (
     "# Each command's working folder under an issue's context/ — what one run needs while it runs,\n"
     "# never part of a change. context/grounding-questions.md and context/lessons/ are kept.\n"
     + "".join("project/issues/*/context/%s/\n" % name for name in WORKING_FOLDERS)
+    + "# What each agent of a run was given to start from (_shared/agent_brief.py).\n"
+    "project/issues/*/briefs/\n"
 )
 
 

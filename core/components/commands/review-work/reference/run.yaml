@@ -1,6 +1,7 @@
 # What a run of /review-work must leave, step by step. _shared/run_check.py reads it (its keys are
 # explained there) and closes the run as done only when all of it holds.
 command: review-work
+jobs: {review: [code-reviewer, security-auditor, coverage-reviewer]}
 steps:
   - id: precheck
     says: the tree is clean, the tasks are ticked and the branch is ahead of its base
@@ -21,18 +22,21 @@ steps:
   - id: review
     says: the code reviewer reads the change
     agent: code-reviewer
+    job: review
     outputs: ["<W>/code.json"]
   - id: more-reviewers
     says: the security auditor and the coverage reviewer read the change, each on its own
     when: {depth: [standard, deep]}
     after: scripts
     agent: [security-auditor, coverage-reviewer]
+    job: review
     outputs: ["<W>/security.json", "<W>/coverage.json"]
   - id: second-reviewer
     says: at the deep level a second code reviewer, on another model, reads the change
     when: {depth: deep}
     after: scripts
     agent: code-reviewer
+    job: review
     briefs: 2
     outputs: ["<W>/second.json"]
   - id: verdict

@@ -1,6 +1,6 @@
 ---
 name: fix-work
-description: Fix one reported defect the Prove-It way - read or file its issue, work on fix/<n>-<slug>, find the root cause (reproduce, locate, reduce, trace it to the logic that is wrong), name the feature and criterion of product/ it breaks, have a test writer who never sees the cause write a test that fails on today's code, have a builder who never sees the test make the smallest fix inside the named scope, then prove the test and the full suite pass and the quality floor holds, and commit the test and the fix together. Stops and asks when the defect cannot be reproduced, the cause needs a person's decision or the fix needs a design change; a report the product model does not cover goes to specify-product. Use when someone types /fix-work, reports a bug, or says "fix this defect".
+description: Fix one reported defect the Prove-It way - read or file its issue, work on fix/<n>-<slug>, find the root cause (reproduce, locate, reduce, trace it to the logic that is wrong), name the feature and criterion of product/ it breaks, have a test writer who never sees the cause write a test that fails on today's code and a builder who never sees the test make the smallest fix inside the named scope (at the light depth this session writes both, with no agent), then prove the test and the full suite pass and the quality floor holds, and commit the test and the fix together. Stops and asks when the defect cannot be reproduced, the cause needs a person's decision or the fix needs a design change; a report the product model does not cover goes to specify-product. Use when someone types /fix-work, reports a bug, or says "fix this defect".
 user-invocable: true
 argument-hint: "[--depth light|standard|deep] [#issue] [the defect in words]"
 ---
@@ -56,14 +56,15 @@ words, as typed>"`, or `--skipped` with it `off`.
 
 ## Step 3: Prove it (S1, S2)
 
-**A light defect (S15)** is one session of one agent, which does steps 3 and 4: write the `code-builder` brief with both
-parts (`<W>/parts/tests.md`, `<W>/parts/builder.md`), the feature and capability pages, `--text
-<C>/reference/light-request.md`, and `--say` with the two lines below that confirm the red and freeze the tests. It
-writes the test, sees it fail, freezes it, then fixes. Then go to step 5; a next round is a new brief.
+**A light defect (S15)** is written by this session, with no agent and no brief. Read the skills `author-failing-tests`
+and `author-code` as files (`.claude/skills/<name>/SKILL.md`; starting one moves the session to its model) and the
+feature and capability pages, each once. Write the test (`defect` mode), confirm the red and freeze the tests with the
+two commands below, and only then make the smallest fix inside the scope (`fix` mode). Then go to step 5; a check that
+fails there is yours to put right, within `tries` (S11). Never change a frozen test.
 
 Otherwise write the brief of the `test-engineer` agent, holding only `<W>/parts/tests.md`, the feature page the analysis
 names with the `capability.md` beside it (the refusal messages), and the request in `reference/test-request.md`:
-`python3 <S>/agent_brief.py --agent test-engineer --run <W> --input "the defect and its steps"=<W>/parts/tests.md --input "the feature page"=<page> --text <C>/reference/test-request.md`
+`python3 <S>/agent_brief.py --agent test-engineer --job test --run <W> --input "the defect and its steps"=<W>/parts/tests.md --input "the feature page"=<page> --text <C>/reference/test-request.md`
 Start the agent, on the model `models.test-writer` names, with the `prompt` line it prints and no other word. Never pass
 it the analysis, `parts/builder.md`, the cause, the location, the scope or `<W>/repro/`. Sent back after the builder has
 worked, it gets a new brief with `--base <start_head>`, which keeps the builder's files from it.
@@ -79,7 +80,7 @@ freeze the tests:
 
 Run at most `tries` rounds. In each, write a brief for the `code-builder` agent and start it, on the model
 `models.builder` names, with the `prompt` line and no other word:
-`python3 <S>/agent_brief.py --agent code-builder --run <W> --input "the cause and the scope"=<W>/parts/builder.md --input "the feature page"=<page> --text <C>/reference/fix-request.md --plain <W>/checks/red.json`
+`python3 <S>/agent_brief.py --agent code-builder --job fix --run <W> --input "the cause and the scope"=<W>/parts/builder.md --input "the feature page"=<page> --text <C>/reference/fix-request.md --plain <W>/checks/red.json`
 Add `design/DESIGN.md` and `CONSTRAINTS.md` as inputs when they exist. After round 1, put `--say` with what still fails,
 in the product's words, in place of `--plain`. Never pass it the test files, their paths, the test commands,
 `parts/tests.md` or any check's log; write the result in words, never paste the output.
@@ -101,8 +102,8 @@ All four must pass, in this order:
    <W>/checks/suite.json`.
 
 A floor or scope problem in the builder's files goes back to the builder as the next round; one in a test file goes back
-to the test writer. When all pass, the builder may tidy once (`author-code`, `fix_tidy` mode, only the files it
-changed); then run the guard again.
+to the test writer. When all pass, the builder (job `tidy`; at light you) may tidy once, only the files the fix changed
+(`author-code`, `fix_tidy` mode); then run the guard again.
 
 ## Step 6: Commit (S7)
 
@@ -110,7 +111,7 @@ changed); then run the guard again.
    [ ] Task 4: ... (#<n>)`), when one does.
 2. Write the run record (step 8) now, so it goes in the same commit, and close the run (S14):
    `python3 <S>/run_check.py check --command fix-work --issue-dir <I> --record <that file>`. It sets the status to
-   `done` only when every step left its output, in order, and no agent opened what it may not see. Not `ok`: do the step
+   `done` only when every step left its output, in order, and no agent read what it may not see. Not `ok`: do the step
    it names and run it again; what cannot be put right leaves the run **incomplete**, and the reply says what is
    missing. Never write `done` by hand.
 3. Commit once through the `commit-files` skill: one group holding the tests, the scope's changed files, `tasks/todo.md`

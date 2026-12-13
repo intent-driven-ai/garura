@@ -24,9 +24,10 @@ check   reads the command's manifest, reference/run.yaml, and closes the run: it
 What check proves, for each step of the manifest that applies to this run:
   - each output is there, was made in this run, and is not older than the step before it;
   - each agent of the step has a brief of this run that agent_brief.py wrote (its hash and its
-    inputs are checked again), and an agent was started from it with no other words;
-  - no such agent opened what its limits forbid (agent_limits.yaml), as the Claude Code session
-    record shows it;
+    inputs are checked again), and an agent was started from it with no other words. A brief is matched
+    to its step by its label (<brief>.json: agent, job, task), never by its words;
+  - no such agent read what its limits forbid (agent_limits.yaml), as the Claude Code session record
+    shows it. One that only listed the names there (ls, find, wc) is named as a warning;
   - the person's stop was answered, in words the session record holds, or skipped by its setting;
   - an answered stop has its page (stop_page.py), unchanged since the answer, and the session record
     shows that the page was shown as it is;
@@ -35,17 +36,22 @@ What check proves, for each step of the manifest that applies to this run:
 It prints one line of JSON and exits 0 when the run may close as done, 1 when not, 2 when the
 manifest cannot be read:
     {"ok": false, "missing": [...], "out_of_order": [...],
-     "leaks": {"checked": true, "found": [...]}, "stops": [...], "skipped": [...], "plain": "..."}
+     "leaks": {"checked": true, "found": [...]}, "warnings": [...], "stops": [...], "skipped": [...],
+     "plain": "..."}
 When the session record cannot be read, leaks say {"checked": "not checked", "why": ...}. That is
 not a pass: the command says it to the person.
 
 The manifest, reference/run.yaml
 --------------------------------
     command: design-ux
+    jobs: {review: fresh-eyes-reviewer}
     steps:
       - id: design                     an id, and "says": the step in plain words
         says: the design is written
         outputs: ["design/ux/flows/*.md"]
+`jobs` is the fixed list of what a brief of this command may be for: a name, and the agent (or a list)
+that does it, or {agent, task: true (it is for one task), depth: [...] (the only levels it is for)}.
+
 A step holds one or more of:
   outputs   what it must leave. A path (a glob; <I>, <W>, <issue> and <task> are filled in), or
             {path, key, is}: that JSON file holds that value at key (a.b, or lenses[lens=security].run
@@ -55,8 +61,9 @@ A step holds one or more of:
             this run ticks the task in tasks/todo.md, and no other task; {ticked: true}: this run
             ticked something there. "predates: true" beside a path: it may be older
             than the run
-  agent     the agent (or a list) the step starts; "text" names a file beside the manifest that its
-            brief must hold word for word; "briefs": N asks for at least N briefs of it in the run
+  agent     the agent (or a list) the step starts, and "job", the job its brief was written for; "text"
+            names a file beside the manifest that its brief must hold word for word; "briefs": N asks for
+            at least N briefs of it in the run
   stop      the setting of the person's stop, human.<command>; "default" is its value when the
             config holds none; "page" is the page the person approves, <W>/stop.md
   when,     conditions, all of which must hold (when) or none (unless): {file: <glob>},
@@ -68,8 +75,8 @@ A step holds one or more of:
             the step before it in the list
   order     "free": later steps may change its outputs, so they are only checked to be of this run
   counts    "last": the next step must follow this step's last brief, not its first
-{for_each: task, steps: [...]} repeats its steps for each task this run ticked or wrote a brief for;
-its briefs are those written with --task <id>.
+{for_each: task, steps: [...]} repeats its steps for each task this run ticked, wrote a brief for, or
+left a result for in <W>/task-<id>/; its briefs are those written with --task <id>.
 
 Python 3 with PyYAML.
 """
@@ -208,7 +215,7 @@ class Run:
 
 
 STEP_KEYS = {"id", "says", "outputs", "agent", "text", "stop", "default", "when", "unless", "optional", "order", "counts", "after",
-             "page", "briefs"}
+             "page", "briefs", "job"}
 
 
 def as_list(value):
@@ -223,7 +230,7 @@ def all_steps(data):
 def manifest_problems(data, command=None):
     if not isinstance(data, dict) or not isinstance(data.get("steps"), list) or not data["steps"]:
         return ["it holds no steps"]
-    out, seen = [], set()
+    out, seen, jobs = [], set(), agent_brief.jobs_in(data)
     if command and data.get("command") != command:
         out.append("it names the command %s" % data.get("command"))
     for step in all_steps(data):
@@ -241,6 +248,8 @@ def manifest_problems(data, command=None):
                 out.append("the step %s follows %s, which is not a step" % (step["id"], other))
         if not any(step.get(k) for k in ("outputs", "agent", "stop")):
             out.append("the step %s leaves nothing to check" % step["id"])
+        if step.get("agent") and not set(as_list(step["agent"])) <= set(jobs.get(step.get("job"), {}).get("agents", [])):
+            out.append("the step %s starts an agent for no job of the list" % step["id"])
         if step.get("stop") and not step.get("page"):
             out.append("the step %s stops for a person and names no page" % step["id"])
     return out
@@ -323,6 +332,7 @@ class Check:
         self.status = read_json(run.status_file) or {}
         self.session = session_reads.Session(run.data.get("sessions") or [], run.root, projects, stamp(self.started))
         self.missing, self.out_of_order, self.leaks, self.stops, self.skipped = [], [], [], [], []
+        self.warnings = []
         self.unseen = []
         self.previous = {"says": "the run's start", "at": self.started}
         self.times = {}
@@ -336,14 +346,18 @@ class Check:
         except OSError:
             pass
         self.briefs = self.read_briefs()
-        # the tasks of the run, in the order they were built, which is the order of their first briefs;
-        # a task with a brief and no tick was begun, so it counts too
+        # the tasks of the run, in the order they were built: by the first brief or the first result of
+        # each. A task with one of them and no tick was begun, so it counts too
         first = {}
-        for b in self.briefs:
-            first.setdefault(b["for"], b["at"])
+        begun = [(b["task"], b["at"]) for b in self.briefs if b["task"]]
+        begun += [(os.path.basename(os.path.dirname(f))[5:], os.path.getmtime(f))
+                  for f in glob.glob(os.path.join(run.root, run.work, "task-*", "*.json"))]
+        for task, at in begun:
+            if at + SLACK >= self.started:
+                first[task] = min(at, first.get(task, at))
         self.tasks = [i for i in self.done if not i.startswith("checkpoint")]
-        self.tasks += [w[5:] for w in first if w and re.match(r"^task \d+$", w) and w[5:] not in self.tasks]
-        self.tasks.sort(key=lambda i: first.get("task %s" % i, float("inf")))
+        self.tasks += [t for t in first if t not in self.tasks]
+        self.tasks.sort(key=lambda i: first.get(i, float("inf")))
 
     def path(self, text, task=None):
         return os.path.join(self.run.root, self.run.fill(text, task))
@@ -453,7 +467,7 @@ class Check:
 
     def read_briefs(self):
         out = []
-        for path in sorted(glob.glob(os.path.join(self.run.root, self.run.work, "briefs", "*.md"))):
+        for path in sorted(glob.glob(os.path.join(self.run.root, agent_brief.folder_of(self.run.work), "*.md"))):
             at = os.path.getmtime(path)
             if at + SLACK < self.started:
                 continue
@@ -466,19 +480,19 @@ class Check:
         """(first, last) time of the step's briefs. A step done again after an earlier one was redone
         counts from its first brief after that."""
         times = []
-        names = step["agent"] if isinstance(step["agent"], list) else [step["agent"]]
-        for name in names:
-            mine = [b for b in self.briefs if b["agent"] == name and (task is None or b["for"] == "task %s" % task)]
+        for name in as_list(step["agent"]):
+            mine = [b for b in self.briefs
+                    if (b["agent"], b["job"]) == (name, step["job"]) and (task is None or b["task"] == task)]
             if step.get("text"):
                 with open(os.path.join(os.path.dirname(self.run.manifest_file), "..", step["text"]), encoding="utf-8") as fh:
-                    asked = fh.read().strip()
-                wrong = [b for b in mine if asked not in b["text"]]
-                mine = [b for b in mine if asked in b["text"]]
-                if wrong and not mine:
+                    asked = agent_brief.text_hash(fh.read())
+                held = [b for b in mine if asked in [t["hash"] for t in b["texts"]]]
+                if mine and not held:
                     self.lack(step, "the brief of %s does not hold %s word for word" % (name, step["text"]), task)
                     continue
+                mine = held
             if not mine:
-                self.lack(step, "a brief for %s, written by agent_brief.py" % name, task)
+                self.lack(step, "a brief for %s with the job %s, written by agent_brief.py" % (name, step["job"]), task)
                 continue
             if len(mine) < int(step.get("briefs") or 1):
                 self.lack(step, "%d briefs for %s, written by agent_brief.py (it has %d)" % (step["briefs"], name, len(mine)), task)
@@ -494,14 +508,9 @@ class Check:
         for b in self.briefs:
             for problem in b["problems"]:
                 self.leaks.append({"agent": b["agent"], "brief": b["name"], "what": problem})
-            part = b["for"][5:] if re.match(r"^task \d+$", b["for"] or "") else depths.DEFECT
-            if b["light"] and depths.of(self.depth, part) != "light":
-                self.leaks.append({"agent": b["agent"], "brief": b["name"],
-                                   "what": "it saw the tests, and %s is not light work" % (b["for"] or part)})
             if not self.session.found:
                 continue
-            ref = "briefs/" + os.path.basename(b["name"])
-            tail = os.path.join("context", self.run.command, ref)
+            tail = os.path.join(os.path.basename(self.run.dir), "briefs", self.run.command, os.path.basename(b["name"]))
             mine = [a for a in self.session.agents if a.told and tail in a.told[0]]
             if not mine:
                 if any(tail in prompt for prompt in self.session.asked()):
@@ -513,19 +522,22 @@ class Check:
                 self.check_agent(agent, b)
         known = agent_brief.read_limits(self.limits)["agents"]
         for agent in self.session.agents:
-            if agent.told and re.search(r"context/[\w-]+/briefs/", agent.told[0]):
+            if agent.told and re.search(r"/briefs/[\w-]+/[\w-]+\.md\b", agent.told[0]):
                 continue  # it started from a brief: of this run, checked above, or of another command
             if (agent.type or "").split(":")[-1] in known:
                 self.leaks.append({"agent": agent.type, "brief": None,
                                    "what": "it was started without a brief of this run, so nothing shows what it was given"})
 
     def check_agent(self, agent, brief):
-        def leak(what, path=None):
+        def note(into, what, path=None):
             entry = {"agent": brief["agent"], "brief": brief["name"], "what": what}
             if path:
                 entry["path"] = path
-            if entry not in self.leaks:
-                self.leaks.append(entry)
+            if entry not in into:
+                into.append(entry)
+
+        def leak(what, path=None):
+            note(self.leaks, what, path)
         if agent.type == "fork":
             leak("it was started as a fork, so it holds the whole conversation")
         only = re.compile(r"^\W*Read\s+\S*%s\W*\s+and do what it says\W*$" % re.escape(os.path.basename(brief["name"])))
@@ -536,11 +548,13 @@ class Check:
         limits = brief["limits"]
         if not limits:
             return
-        own = os.path.realpath(brief["path"])
-        for path, cwd, tool in agent.opened:
+        own = {os.path.realpath(p) for p in (brief["path"], agent_brief.label_of(brief["path"]))}
+        for path, cwd, tool, listed in agent.opened:
             full = os.path.realpath(os.path.join(cwd or self.run.root, os.path.expanduser(path)))
-            reason = None if full == own else limits.why(path, cwd)
-            if reason:
+            reason = None if full in own else limits.why(path, cwd)
+            if reason and listed:
+                note(self.warnings, "it listed names, and read no text, in %s (%s)" % (reason, tool), limits.relative(path, cwd))
+            elif reason:
                 leak("it opened %s (%s)" % (reason, tool), limits.relative(path, cwd))
         for command in agent.commands:
             reason = limits.why_command(command)
@@ -654,7 +668,7 @@ class Check:
             leaks = {"checked": True, "found": self.leaks}
         ok = not (self.missing or self.out_of_order or self.leaks or any(not s["ok"] for s in self.stops))
         out = {"ok": ok, "missing": self.missing, "out_of_order": self.out_of_order, "leaks": leaks,
-               "stops": self.stops, "skipped": self.skipped, "depth": self.depth["plain"]}
+               "warnings": self.warnings, "stops": self.stops, "skipped": self.skipped, "depth": self.depth["plain"]}
         out["plain"] = in_words(out)
         return out
 
@@ -667,10 +681,12 @@ def in_words(out):
         parts += ["%s: %s%s" % (f["agent"], f["what"], " - " + f["path"] if f.get("path") else "") for f in out["leaks"]["found"]]
         parts += ["%s: %s" % (s["stop"], s["why"]) for s in out["stops"] if not s["ok"]]
         text = "The run is incomplete. " + "; ".join(parts) + "."
+    if out["warnings"]:
+        text += " Warning: " + "; ".join("%s: %s - %s" % (w["agent"], w["what"], w["path"]) for w in out["warnings"]) + "."
     if out["leaks"]["checked"] is not True:
         text += " What the agents opened was not checked: %s." % out["leaks"]["why"]
     elif out["ok"]:
-        text += " No agent opened what it may not see."
+        text += " No agent read what it may not see."
     if out["skipped"]:
         text += " Left out: " + "; ".join("%s (%s)" % (s["step"], s["why"]) for s in out["skipped"]) + "."
     return text
@@ -700,8 +716,8 @@ def check(run, projects=None, record=None, limits=agent_brief.LIMITS):
     if not run.data.get("started"):
         plain = "The run is incomplete. It was never started with run_check.py start, so nothing shows what it did."
         result = {"ok": False, "missing": [{"step": "start", "says": "the run is started", "what": run.file}], "out_of_order": [],
-                  "leaks": {"checked": "not checked", "why": "the run was never started", "found": []}, "stops": [],
-                  "skipped": [], "plain": plain}
+                  "leaks": {"checked": "not checked", "why": "the run was never started", "found": []}, "warnings": [],
+                  "stops": [], "skipped": [], "plain": plain}
     else:
         session = session_reads.current_session(projects, run.root)
         if session and session not in run.data["sessions"]:

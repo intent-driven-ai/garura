@@ -121,7 +121,7 @@ guard, a tidy, and one commit per task.
   clean, asks once, then does every open task in dependency order.
 - **Skills:** `author-failing-tests`, `author-code` (build and tidy modes), `commit-files`.
 - **Agents:** `test-engineer` on `models.test-writer`; `code-builder` on `models.builder`, which
-  never receives a test file, its path or its code.
+  never receives a test file, its path or its code. At `light`, none: the command writes both itself.
 - **Scripts:** `next_task.py`, `run_checks.py` (red, then green, in plain words for the builder),
   `outside_checks.py` (the rest of the quality bar, at each checkpoint), `stage_task.py`, and the shared `floor_guard.py`.
 - **Stop:** `human.build-work`, off by default (it applies to the one approval of auto mode). It
@@ -140,7 +140,7 @@ the smallest fix and commits the test with the fix.
 - **Skills:** `author-defect-analysis`, `author-failing-tests` (defect mode), `author-code` (fix
   mode), `cut-branch`, `commit-files`.
 - **Agents:** `test-engineer`, which never receives the cause or the scope; `code-builder`, which
-  never receives the test.
+  never receives the test. At `light`, none: the command writes both itself.
 - **Scripts:** `fix_run.py`, `check_analysis.py`, `run_check.py`, `check_scope.py`, and the shared
   `floor_guard.py`.
 - **Stop:** `human.fix-work`, off by default (it shows the cause before the fix). It always stops

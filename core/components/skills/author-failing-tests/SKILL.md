@@ -39,6 +39,12 @@ its existing tests.
   not open it; name it under `refused_inputs`.
 - Another task's tests that are not yet merged.
 
+**At the light depth** there is no test-engineer agent: the command's own session writes the tests by
+this skill and then the code by `author-code`. It has seen the code of the earlier tasks, and for a
+defect the cause; the test still checks what the feature page says, through the product's own
+interface, and fails before any of this task's code exists. It reads this skill, the practice pages,
+the design and the capability pages once for the whole run, and returns no JSON. The eval stays closed.
+
 ## Process
 
 ### 1. Read the practice through the context tool

@@ -30,11 +30,13 @@ command does. An agent never calls another agent; only the command composes them
    `SKILL.md`, in the same commit.
 2. **Mechanical work is a script; judgment is a model.** Anything a machine can do the same way
    every time (a check, an index, a count, a git or tracker call) is a script with a test.
-3. **A sub-agent only where something must stay unseen.** The fresh-eyes reviewer never sees
-   the author's reasoning, only the work and what it must meet. The test writer never sees the
-   code. The builder never sees the tests, except for light work, where it writes them (rule 15). The reviewers never see each other's findings until
-   the command collects them. Every agent file has a **Never receives** list, and the command
-   passes it nothing on that list.
+3. **A sub-agent only where something must stay unseen.** The fresh-eyes reviewer never sees the
+   author's reasoning, only the work and what it must meet. The test writer never sees the code. The
+   builder never sees the tests. At light nothing is kept apart between the tests and the code, so
+   `build-work` and `fix-work` start no agent there: the command writes both in its own session, the
+   test first (rule 15). The reviewers never see each other's findings until the command collects
+   them. Every agent file has a **Never receives** list, and the command passes it nothing on that
+   list.
 4. **Context is read through the context tool.** Agents and skills reach Garura's engineering
    context and the project's context only through `.garura/core/tools/context/`; they never
    read a context file by its path. A command reads the files of its own run directly.
@@ -68,11 +70,15 @@ command does. An agent never calls another agent; only the command composes them
     `reference/run.yaml`, with the output each must leave. The command starts each agent with one
     sentence, "Read <brief> and do what it says", and `_shared/agent_brief.py` writes the brief and
     refuses what the agent must never receive (`_shared/agent_limits.yaml`, the **Never receives**
-    lists as paths). The last step runs `_shared/run_check.py`: the run closes as done only when
-    every step left its output in order, every stop was answered by the person or skipped by its
-    setting, and no agent opened a forbidden path in the session record. Otherwise it closes as
-    incomplete and names what is missing. A session record that cannot be read is reported as "not
-    checked", never as a pass.
+    lists as paths). It names what the brief is for with `--job`, one of the `jobs` in the command's
+    `run.yaml`, and `--task`; the script keeps them in a label beside the brief, and the run check
+    matches a brief by its label, never by its words. Briefs are kept in `<I>/briefs/<command>/`,
+    apart from the working files an agent may not open. The last step runs `_shared/run_check.py`:
+    the run closes as done only when every step left its output in order, every stop was answered by
+    the person or skipped by its setting, and no agent read a forbidden file in the session record.
+    An agent that only listed the names in a forbidden folder is named as a warning. Otherwise it
+    closes as incomplete and names what is missing. A session record that cannot be read is reported
+    as "not checked", never as a pass.
 
 14. **One page at every stop.** The person approves one page, never a set of files: at most 600
     words, in plain words, with what they approve, what changed since last time, the assumptions that

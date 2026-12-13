@@ -98,7 +98,7 @@ deep. Write the brief of the `fresh-eyes-reviewer` agent: only the work (`tasks/
 `CONSTRAINTS.md`) and the questions, word for word, with `--say "<does.say>"` when it is not empty. Never pass it
 `<I>/eval/`, `<W>`, the skills' answers, this run's notes or any claim that the plan is done (S9).
 
-`python3 <S>/agent_brief.py --agent fresh-eyes-reviewer --run <W> --input "the work"=tasks --input "the product model"=product --input "the design"=design --input "the quality bar"=CONSTRAINTS.md --text <C>/reference/review-questions.md`
+`python3 <S>/agent_brief.py --agent fresh-eyes-reviewer --job review --run <W> --input "the work"=tasks --input "the product model"=product --input "the design"=design --input "the quality bar"=CONSTRAINTS.md --text <C>/reference/review-questions.md`
 
 Start the agent with the `prompt` line it prints and no other word. Save its answer to `<W>/review.md`.
 

@@ -208,13 +208,20 @@ costs more, and is for work where a mistake is expensive.
 | Fresh eyes on the product model, the UX, the design and the plan | nobody reads them but you | one round | two rounds |
 | UX design | no UX folder; each feature page says what the person sees | a flow page for each journey | the same |
 | The hidden eval | the "Must never" lines only | every criterion and "Must never" line | the same |
-| Building and fixing | one builder writes the failing test, sees it fail, then writes the code | a test writer and a builder who never sees the tests | the same |
+| Building and fixing | the command writes the failing test, sees it fail, then writes the code, all in your session and with no agent | a test writer and a builder who never sees the tests | the same |
 | The quality bar while building | tests, types and secrets at each checkpoint | everything in `CONSTRAINTS.md` at each checkpoint | everything, after every task |
 | Review | one code reviewer and the floor guard | three reviewers and the floor guard | the three, and a second code reviewer on another model |
 
+**How a light build goes.** `/build-work` reads the design, the quality bar and the capability pages
+once, and then, for each task, only that task's feature pages. It writes the tests, runs them and sees
+them fail, writes the code until they pass, runs the floor guard and makes one commit. A script checks
+the order: the failing result must be there first, and the tests may not change after it. Your session's
+own model does the work, so start the session on the model you want to build with. The run record says
+that the tests and the code were written in one session.
+
 **What you give up with `light`.** A mistake in the product model or the plan is found by you, or by
-the code that follows it. The person who writes the tests knows the code they are about to write, so a
-misreading of the feature page can end up in both. A criterion can be met wrongly and still pass the
+the code that follows it. The tests and the code are written in one session, so a misreading of the
+feature page can end up in both. A criterion can be met wrongly and still pass the
 hidden eval, which then only shows that the forbidden things do not happen. Nobody audits the security
 of the change on its own, or checks that each promised behaviour has a test. The comment on the pull
 request says so.

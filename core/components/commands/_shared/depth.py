@@ -72,7 +72,8 @@ DEFECT = "the defect"
 LEVELS_DO = {
     "review": {"light": "no fresh-eyes review", "standard": "one round of fresh-eyes review",
                "deep": "two rounds of fresh-eyes review, each with a new reviewer"},
-    "writer": {"light": "one builder agent writes the failing test, then the code, in one session",
+    "writer": {"light": "the tests and the code are written in one session, the command's own, and each test is seen to "
+                        "fail before its code",
                "standard": "a separate test writer, whose tests the builder never sees",
                "deep": "a separate test writer, whose tests the builder never sees"},
     "reviewers": {"light": "one code reviewer on the five axes, and the floor guard",

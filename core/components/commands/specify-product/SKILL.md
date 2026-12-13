@@ -99,7 +99,7 @@ except `[size]`. Never edit the script to pass.
 2. Write the brief of the `fresh-eyes-reviewer` agent: only `product/` (sources included) and the questions, word
    for word, with `--say "<does.say>"` when it is not empty. It never receives your reasoning, the skill's notes,
    `<W>`, the run record, or your view of the model.
-   `python3 <S>/agent_brief.py --agent fresh-eyes-reviewer --run <W> --input "the model and its sources"=product --text .claude/skills/specify-product/reference/review-questions.md`
+   `python3 <S>/agent_brief.py --agent fresh-eyes-reviewer --job review --run <W> --input "the model and its sources"=product --text .claude/skills/specify-product/reference/review-questions.md`
    Start the agent with the `prompt` line it prints and no other word. Save its answer to `<W>/review.md`.
 3. Hand its findings to `author-product-spec` to fix, or to record in `ASSUMPTIONS.md` why the line stands; then run
    Step 4 again. A second round, with a new brief and its answer in `<W>/review-2.md`, only at the deep depth.

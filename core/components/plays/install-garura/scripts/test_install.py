@@ -754,6 +754,9 @@ class WorkingFoldersAreIgnored(unittest.TestCase):
         for name in install.WORKING_FOLDERS:
             write(os.path.join(repo, ".garura", "project", "issues", "9", "context", name, "x", "a.json"), "{}")
             self.assertTrue(self.ignored(repo, ".garura/project/issues/9/context/%s/x/a.json" % name), name)
+        for name in ("code-builder-1.md", "code-builder-1.json"):
+            write(os.path.join(repo, ".garura", "project", "issues", "9", "briefs", "build-work", name), "x")
+            self.assertTrue(self.ignored(repo, ".garura/project/issues/9/briefs/build-work/" + name), name)
         kept = (".garura/project/issues/9/context/grounding-questions.md",
                 ".garura/project/issues/9/context/lessons/a-lesson.md",
                 ".garura/project/issues/9/runs/build-work-1.md",
@@ -1136,6 +1139,7 @@ class PublicInstaller(unittest.TestCase):
         self.assertEqual(text, install.STATUS_GITIGNORE)
         for name in install.WORKING_FOLDERS:
             self.assertIn("project/issues/*/context/%s/" % name, text)
+        self.assertIn("project/issues/*/briefs/\n", text)
         rules = [l for l in text.splitlines() if l and not l.startswith("#")]
         self.assertFalse([l for l in rules if "grounding-questions" in l or "lessons" in l])
         # an upgrade lays it again, so an older install gains the new folders

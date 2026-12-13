@@ -3,8 +3,8 @@
 
     python3 test_agent_brief.py
 """
+import json
 import os
-import re
 import subprocess
 import sys
 import unittest
@@ -15,6 +15,7 @@ import agent_brief  # noqa: E402
 from test_manifest_support import Project, call, write  # noqa: E402
 
 AGENTS = os.path.join(HERE, "..", "..", "agents")
+ANY = "command: build-work\njobs: {any: [%s]}\n" % ", ".join(agent_brief.read_limits()["agents"])
 
 
 class Briefs(unittest.TestCase):
@@ -22,14 +23,21 @@ class Briefs(unittest.TestCase):
         self.p = Project("build-work")
         self.addCleanup(self.p.close)
         self.i, self.w = self.p.issue, self.p.work
+        write(".garura/any.yaml", ANY)
 
     def brief(self, agent, *more, run=None):
-        return call(agent_brief.main, ["--agent", agent, "--run", run or self.w] + list(more))
+        """A brief for a job every agent may do; a test of the jobs names its own."""
+        own = () if "--job" in more else ("--job", "any", "--manifest", ".garura/any.yaml")
+        return call(agent_brief.main, ["--agent", agent, "--run", run or self.w] + list(own) + list(more))
+
+    def label(self, out):
+        with open(agent_brief.label_of(out["brief"]), encoding="utf-8") as fh:
+            return json.load(fh)
 
     def refused(self, agent, path, *more):
         code, out = self.brief(agent, "--input", "it=" + path, *more)
         self.assertEqual((code, out["ok"]), (1, False), (agent, path))
-        self.assertFalse(os.path.exists(os.path.join(self.w, "briefs")))
+        self.assertFalse(os.path.exists(self.i + "/briefs"))
         return out["refused"][0]["why"]
 
     def test_every_agent_file_has_its_limits_and_every_limit_its_agent(self):
@@ -41,12 +49,11 @@ class Briefs(unittest.TestCase):
         code, out = self.brief("fresh-eyes-reviewer", "--input", "the work=design", "--input", "the contract=product", "--text", "ask.md")
         self.assertEqual(code, 0, out)
         self.assertEqual(out["prompt"], "Read %s and do what it says." % out["brief"])
-        self.assertTrue(out["brief"].endswith("/briefs/fresh-eyes-reviewer-1.md"))
+        self.assertTrue(out["brief"].endswith("/issues/9/briefs/build-work/fresh-eyes-reviewer-1.md"))
         with open(out["brief"], encoding="utf-8") as fh:
             text = fh.read()
         for part in ("- the work: `design`", "- the contract: `product`", "Compare the two.", "the hidden eval of the work"):
             self.assertIn(part, text)
-        self.assertRegex(text, r"\nHash: sha256:[0-9a-f]{64}\n")
         self.assertTrue(self.brief("fresh-eyes-reviewer")[1]["brief"].endswith("-2.md"))
 
     def test_the_hidden_eval_is_refused_for_every_agent(self):
@@ -62,21 +69,40 @@ class Briefs(unittest.TestCase):
             self.assertIn("test files", self.refused("code-builder", path))
         self.assertEqual(self.brief("code-builder", "--input", "the design=design/DESIGN.md")[0], 0)
 
-    def test_light_work_lets_the_builder_see_the_tests_and_nothing_else_does(self):
+    def test_light_work_starts_no_agent(self):
         def decide(level):
             write(self.w + "/depth.json", {"command": "build-work", "depth": "light", "highest": level, "parts": {"2": level}})
         decide("light")
-        code, out = self.brief("code-builder", "--task", "2", "--input", "the tests=tests")
-        self.assertEqual(code, 0, out)
-        brief = agent_brief.read_brief(out["brief"])
-        self.assertTrue(brief["light"])
-        self.assertEqual(brief["problems"], [])
-        self.assertIn("tests/test_book.py", brief["text"])  # the task keeps its test paths
-        self.assertIsNone(brief["limits"].why(self.w + "/task-2/red.json"))
-        write(self.i + "/eval/fn-book.feature", "x\n")
-        self.assertIn("hidden eval", self.brief("code-builder", "--task", "2", "--input", "x=" + self.i + "/eval")[1]["refused"][0]["why"])
+        for agent, job in (("test-engineer", "tests"), ("code-builder", "code"), ("code-builder", "tidy"), ("code-builder", "setup")):
+            code, out = self.brief(agent, "--job", job, "--task", "2")
+            self.assertEqual(code, 1, job)
+            self.assertIn("task 2 is light work: write its tests and its code in this session, with no agent", out["plain"])
+        self.assertEqual(self.brief("code-builder", "--job", "checkpoint")[0], 1)
         decide("standard")
-        self.assertIn("test files", self.brief("code-builder", "--task", "2", "--input", "x=tests")[1]["refused"][0]["why"])
+        self.assertIn("test files", self.brief("code-builder", "--job", "code", "--task", "2", "--input", "x=tests")[1]["refused"][0]["why"])
+        self.assertEqual(self.brief("code-builder", "--job", "code", "--task", "2")[0], 0)
+
+    def test_the_label_says_what_the_brief_is_for(self):
+        write("ask.md", "Build it.\n")
+        call_it = ("--job", "code", "--task", "2", "--input", "the design=design/DESIGN.md", "--text", "ask.md")
+        code, out = self.brief("code-builder", *call_it)
+        self.assertEqual(code, 0, out)
+        label = self.label(out)
+        self.assertEqual([label[k] for k in ("agent", "job", "task", "round", "depth")], ["code-builder", "code", "2", 1, "standard"])
+        self.assertEqual(label["inputs"], [{"is": "the design", "path": "design/DESIGN.md"}])
+        self.assertRegex(label["hash"], "^[0-9a-f]{64}$")
+        self.assertEqual(self.label(self.brief("code-builder", *call_it)[1])["round"], 2)
+        self.assertEqual(self.label(self.brief("code-builder", "--job", "tidy", "--task", "2")[1])["round"], 1)
+
+    def test_only_a_job_of_the_commands_list_is_taken(self):
+        for agent, more, says in (("code-builder", ("--job", "the tests and the code of task 2"), "--job is one of: tests, code"),
+                                  ("code-builder", ("--job", "tests", "--task", "2"), "is done by test-engineer"),
+                                  ("code-builder", ("--job", "code"), "name it with --task")):
+            code, out = self.brief(agent, *more)
+            self.assertEqual(code, 2)
+            self.assertIn(says, out["cannot_run"])
+        self.assertEqual(call(agent_brief.main, ["--agent", "code-builder", "--run", self.w])[0], 2)
+        self.assertEqual(self.brief("code-builder", run="somewhere")[0], 2)
 
     def test_the_test_writer_gets_neither_the_analysis_nor_the_fix(self):
         fix = self.i + "/context/fix-work/"
@@ -123,7 +149,7 @@ class Briefs(unittest.TestCase):
             self.assertEqual(code, 0, out)
             with open(out["brief"], encoding="utf-8") as fh:
                 texts[agent] = fh.read()
-            self.assertIn("\nFor: task 2\n", texts[agent])
+            self.assertEqual(self.label(out)["task"], "2")
             self.assertIn("src/book.py", texts[agent])
         self.assertNotIn("test_book", texts["code-builder"])
         self.assertIn("[a test file]", texts["code-builder"])
@@ -136,20 +162,27 @@ class Briefs(unittest.TestCase):
         with open(out["brief"], encoding="utf-8") as fh:
             self.assertIn("Still failing: book a visit.", fh.read())
 
-    def test_a_brief_changed_by_hand_is_found(self):
-        path = self.brief("code-builder", "--input", "the design=design/DESIGN.md")[1]["brief"]
-        self.assertEqual(call(agent_brief.main, ["--check", path])[0], 0)
+    def test_a_brief_or_a_label_changed_by_hand_is_found(self):
+        out = self.brief("code-builder", "--input", "the design=design/DESIGN.md")[1]
+        path, side = out["brief"], agent_brief.label_of(out["brief"])
+        check = lambda: call(agent_brief.main, ["--check", path])  # noqa: E731
+        self.assertEqual(check()[0], 0)
         with open(path, encoding="utf-8") as fh:
             text = fh.read()
-        write(path, text.replace("- the design: `design/DESIGN.md`", "- the design: `tests/test_book.py`"))
-        code, out = call(agent_brief.main, ["--check", path])
-        self.assertEqual(code, 1)
-        self.assertIn("changed after", out["problems"][0])
-        self.assertIn("tests/test_book.py", out["problems"][1])
-        # a new hash over the forged words does not help: the inputs are checked again
-        forged = re.sub(r"(?m)^Hash: .*\n", "", text.replace("design/DESIGN.md", "tests/test_book.py"))
-        write(path, forged.replace("\nAgent:", "\nHash: sha256:%s\nAgent:" % agent_brief.digest(forged), 1))
-        self.assertEqual(len(call(agent_brief.main, ["--check", path])[1]["problems"]), 1)
+        label = self.label(out)
+        write(path, text + "The test checks x == 2.\n")
+        self.assertIn("changed after", check()[1]["problems"][0])
+        write(path, text)
+        write(side, dict(label, task="3"))
+        self.assertIn("changed after", check()[1]["problems"][0])
+        # a new hash over a forged label does not help: the inputs are checked again
+        forged = dict(label, inputs=[{"is": "the design", "path": "tests/test_book.py"}])
+        write(side, dict(forged, hash=agent_brief.digest(forged, text)))
+        code, out = check()
+        self.assertEqual((code, len(out["problems"])), (1, 1))
+        self.assertIn("tests/test_book.py", out["problems"][0])
+        os.remove(side)
+        self.assertEqual(check()[0], 1)
 
     def test_bad_calls_never_write(self):
         self.assertEqual(self.brief("nobody")[0], 2)

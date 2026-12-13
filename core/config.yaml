@@ -52,9 +52,9 @@ issues:
 
 # How deep the commands work: light, standard or deep. A command takes another level for one run:
 # /build-work --depth light. _shared/depth.py reads it, and no command decides it.
-#   light      no fresh-eyes review; one builder writes the failing test and the code; one code
-#              reviewer; the hidden eval covers the "Must never" lines only; no UX folder; tests, types
-#              and secrets at each checkpoint
+#   light      no fresh-eyes review; build-work and fix-work start no agent and write the failing test
+#              and the code in their own session, on its model; one code reviewer; the hidden eval covers
+#              the "Must never" lines only; no UX folder; tests, types and secrets at each checkpoint
 #   standard   one round of review; the test writer and the builder are apart; three reviewers; the
 #              whole hidden eval; a flow page for each journey; the full quality bar at each checkpoint
 #   deep       two rounds of review; a second code reviewer on another model; the full bar after every task

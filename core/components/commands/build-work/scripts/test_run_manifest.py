@@ -10,7 +10,7 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
-from test_manifest_support import ManifestCase  # noqa: E402
+from test_manifest_support import ManifestCase, write  # noqa: E402
 
 
 class BuildWorkRun(ManifestCase, unittest.TestCase):
@@ -20,6 +20,7 @@ class BuildWorkRun(ManifestCase, unittest.TestCase):
     settings = {"build-work": "on"}
     status = {"mode": "auto"}
     not_here = ("tasks",)
+    files = {"green.json": {"ok": True, "tests_unchanged": True}}
 
     def test_a_run_that_finished_no_task_closes_as_incomplete(self):
         p = self.project()
@@ -37,6 +38,52 @@ class BuildWorkRun(ManifestCase, unittest.TestCase):
         p.commit("feat: both", p.now())
         _, out = p.check()
         self.assertIn("one commit ticks it together", " ".join(m["what"] for m in out["missing"]))
+
+    def test_a_light_run_starts_no_agent_and_its_record_says_one_session_wrote_both(self):
+        """S14"""
+        p = self.project("light")
+        p.do_all()
+        self.assertFalse(os.path.exists(p.issue + "/briefs"))
+        self.assertEqual(p.agents, 0)
+        record = p.issue + "/runs/build-work-a.md"
+        code, out = p.check("--record", record)
+        self.assertEqual(code, 0, out)
+        with open(record, encoding="utf-8") as fh:
+            self.assertIn("the tests and the code are written in one session, the command's own", fh.read())
+
+    def test_at_light_the_code_never_comes_before_the_red_and_the_tests_never_change_after_it(self):
+        """S3, S14"""
+        p = self.project("light")
+        p.do_all()
+        green, red = p.work + "/task-2/green.json", p.work + "/task-2/red.json"
+        p.put(green, {"ok": True}, os.path.getmtime(green))
+        self.assertIn("does not say tests_unchanged", p.check()[1]["missing"][0]["what"])
+        p.put(green, {"ok": True, "tests_unchanged": True}, os.path.getmtime(red) - 30)
+        self.assertIn("light-green", [o["step"] for o in p.check()[1]["out_of_order"]])
+
+    def test_a_light_task_begun_and_not_finished_is_named(self):
+        p = self.project("light")
+        p.do_all(leave_out="commit")
+        _, out = p.check()
+        self.assertTrue([m for m in out["missing"] if m["step"] == "commit" and "task 2" in m["says"]])
+
+    def test_light_tasks_are_checked_in_the_order_they_were_built(self):
+        """S2: dependency order is not always the order of the list."""
+        p = self.project("light")
+        steps = p.run.manifest()["steps"]
+        write(p.run.status_file, p.status)
+        for item in steps:
+            for task in ("2", "1") if "for_each" in item else (None,):
+                for step in item.get("steps", [item]):
+                    p.do_step(step, task)
+        code, out = p.check()
+        self.assertEqual(code, 0, out)
+
+    def test_the_command_reads_the_shared_pages_once_for_a_light_run(self):
+        """S14"""
+        skill = self.skill()
+        for words in ("Start no agent and write no brief", "read once for the whole run", "Open none of these again", "--since-red <T>/red.json"):
+            self.assertIn(words, skill)
 
 
 if __name__ == "__main__":

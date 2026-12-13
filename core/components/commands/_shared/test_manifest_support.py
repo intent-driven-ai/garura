@@ -104,7 +104,7 @@ class Project:
         write(self.session, "")
         write(".garura/core/config.yaml", "platform: local\n%shuman:\n" % ("depth: %s\n" % level if level else "") + "".join(
             "  %s: %s\n" % kv for kv in (settings or {command: "on"}).items()))
-        write(".gitignore", ".garura/project/issues/*/context/\n.garura/project/issues/*/status/\n")
+        write(".gitignore", "".join(".garura/project/issues/*/%s/\n" % name for name in ("context", "status", "briefs")))
         write("product/fn-book.md", FEATURE)
         write("product/_index.yaml", INDEX)
         write("design/DESIGN.md", "# Design\n")
@@ -181,11 +181,13 @@ class Project:
         self.run.data["stops"][-1]["at"] = at
         self.run.save()
 
-    def brief(self, agent, *more):
-        code, out = call(agent_brief.main, ["--agent", agent, "--run", self.work] + list(more))
+    def brief(self, agent, job, *more):
+        code, out = call(agent_brief.main, ["--agent", agent, "--job", job, "--run", self.work, "--manifest",
+                                            self.run.manifest_file] + list(more))
         assert code == 0, out
         at = self.now()
-        os.utime(out["brief"], (at, at))
+        for path in (out["brief"], agent_brief.label_of(out["brief"])):
+            os.utime(path, (at, at))
         return out["brief"], at
 
     def agent(self, kind, prompt, calls=(), at=None, told=(), results=()):
@@ -215,7 +217,7 @@ class Project:
         names = step.get("agent") or []
         for name in names if isinstance(names, list) else [names]:
             more = ["--text", os.path.join(COMMANDS, self.command, step["text"])] if step.get("text") else []
-            path, at = self.brief(name, *(more + (["--task", task] if task else [])))
+            path, at = self.brief(name, step["job"], *(more + (["--task", task] if task else [])))
             self.agent(name, "Read %s and do what it says." % path, [("Read", {"file_path": path})], at)
         for spec in step.get("outputs") or []:
             spec = spec if isinstance(spec, dict) else {"path": spec}
@@ -283,8 +285,7 @@ class ManifestCase:
 
     def fits(self, step, level):
         """Does this level have the step? A setup task is built the same way at every level."""
-        when = step.get("when") or {}
-        wanted = when.get("depth") if isinstance(when, dict) else None
+        wanted = next((c["depth"] for c in run_check.as_list(step.get("when")) if "depth" in c), None)
         return wanted is None or level in run_check.as_list(wanted)
 
     def ids(self, level="standard"):

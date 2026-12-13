@@ -8,8 +8,8 @@ can revert on its own. This is step 5 of doneness: developed and unit-tested.
 
 Limits:
 - A task's tests are written, and seen to fail, before any of its code exists, at every depth.
-- The agent that writes the code works from what the product must do and how it is designed, never from the hidden
-  eval, and never from the tests unless the task is light.
+- Whoever writes the code works from what the product must do and how it is designed, never from the hidden eval, and
+  never from the tests unless the task is light.
 - The quality bar in `CONSTRAINTS.md` is never lowered to make a task pass.
 - Each task's commit holds only that task's files and its tick in `tasks/todo.md`.
 - When a task cannot be finished safely, the work stops and a person decides; it never pushes
@@ -34,8 +34,8 @@ Fails if:
 - What it never reads: `.garura/project/issues/<issue>/eval/`.
 - What it writes: the code and tests of each task, one commit per task, the ticks in
   `tasks/todo.md`, the run's status (local) and its run record (committed).
-- Who works apart: the test writer (never sees the code reasoning) and the code builder (never
-  sees the tests); the command alone composes them.
+- Who works apart: the test writer (never sees the code reasoning) and the code builder (never sees the tests); the
+  command alone composes them. At light nothing is kept apart, so the command builds the task itself.
 
 ## Expectation
 
@@ -51,6 +51,6 @@ Fails if:
 - Scenario: S10 — per task only the task's own new tests, the tests of the files it touched and the floor guard run; the full suite, the build and every outside check in CONSTRAINTS.md, scoped to the change since the base branch, run at each checkpoint and before the run ends
 - Scenario: S11 — the test writer writes one test for each criterion and each Must-never line, an edge case only where the design names a boundary, and reports its count against the criteria; the red check warns when a task's new tests are more than three times its criteria
 - Scenario: S12 — a task whose Covers is `setup` is built without asking: its check is the task's own Check line, there is no red test step, and it is done when that check passes and the floor guard is clean
-- Scenario: S13 — a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing
-- Scenario: S14 — the depth comes from depth.py for each task, never from prose: at light one builder writes the failing tests, sees them fail and then writes the code, and checkpoints run tests, types and secrets; at standard the writer and the builder are apart and checkpoints run the full bar; at deep the full bar runs after every task; a risky task is never light
+- Scenario: S13 — a run that skipped a step, or whose agent was given or read something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing
+- Scenario: S14 — the depth comes from depth.py for each task, never from prose: at light the command starts no agent and writes the failing tests, sees them fail and then writes the code in its own session, reading the design and the capability pages once for the run and each feature page once for its task, and checkpoints run tests, types and secrets; at standard the writer and the builder are apart and checkpoints run the full bar; at deep the full bar runs after every task; a risky task is never light
 - Scenario: S15 — with human.build-work on, the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is

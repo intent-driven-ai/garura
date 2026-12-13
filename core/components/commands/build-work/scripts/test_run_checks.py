@@ -112,10 +112,12 @@ class RunChecks(unittest.TestCase):
         both = [{"name": "test_books_a_free_slot", "result": "fail"}]
         self.run_check(both, "--expect", "red", "--criteria", "fn-book-visit:criterion-1", "--out", red)
         passing = [{"name": "test_books_a_free_slot", "result": "pass"}]
-        self.assertEqual(self.run_check(passing, "--since-red", red)[0], 0)
+        code, out = self.run_check(passing, "--since-red", red)
+        self.assertEqual((code, out["tests_unchanged"]), (0, True))
+        self.assertNotIn("tests_unchanged", self.run_check(passing)[1])
         self.write("tests/test_booking.py", "def test_books_a_free_slot():\n    assert True\n")
         code, out = self.run_check(passing, "--since-red", red)
-        self.assertEqual(code, 1)
+        self.assertEqual((code, out["tests_unchanged"]), (1, False))
         self.assertIn("changed after it was seen to fail", " ".join(out["problems"]))
         self.assertEqual(self.run_check(passing, "--since-red", os.path.join(self.dir, "none.json"))[0], 2)
 

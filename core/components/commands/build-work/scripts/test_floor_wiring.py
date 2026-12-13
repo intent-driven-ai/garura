@@ -22,7 +22,8 @@ class FloorWiring(unittest.TestCase):
     def test_S6_the_command_runs_the_shared_guard_against_the_task_start(self):
         with open(os.path.join(COMMAND, "SKILL.md"), encoding="utf-8") as fh:
             skill = fh.read()
-        self.assertIn("_shared/floor_guard.py --base <start_head>", skill)
+        self.assertIn("`<S>` is `.claude/skills/_shared/`", skill)
+        self.assertIn("<S>/floor_guard.py --base <start_head>", skill)
         self.assertFalse(os.path.exists(os.path.join(HERE, "floor_guard.py")), "no copy of the guard here")
 
     def test_S6_a_weakening_diff_stops_the_task(self):

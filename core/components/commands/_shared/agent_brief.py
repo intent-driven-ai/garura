@@ -2,11 +2,10 @@
 """Write the brief an agent starts from, and refuse anything that agent must never receive.
 
 Usage:
-    python3 agent_brief.py --agent <name> --run <W> [--for "<what it is for>"]
+    python3 agent_brief.py --agent <name> --job <name> --run <W> [--task <id> --plan tasks/plan.md]
                            [--input <label>=<path> ...] [--text <file> ...] [--say "<words>" ...]
-                           [--plain <a check's JSON answer>]
-                           [--task <id> --plan tasks/plan.md] [--base <commit>]
-                           [--limits agent_limits.yaml]
+                           [--plain <a check's JSON answer>] [--base <commit>]
+                           [--limits agent_limits.yaml] [--manifest reference/run.yaml]
     python3 agent_brief.py --check <brief>
 
 A command never writes an agent's instructions by hand. It names the inputs, this script checks
@@ -14,31 +13,34 @@ each one against the agent's limits (agent_limits.yaml, beside this file: the ag
 receives" list as paths), and the command then gives the agent one sentence and nothing else:
     Read <brief> and do what it says.
 
---run     the command's working folder, <I>/context/<command>; the brief goes to
-          <W>/briefs/<agent>-<n>.md, the next free number
+--run     the command's working folder, <I>/context/<command>. The brief goes beside it, to
+          <I>/briefs/<command>/<agent>-<n>.md, the next free number: an agent may open its own
+          brief, and nothing under <I>/context/
+--job     what the brief is for: one of the names under `jobs` in the command's reference/run.yaml
+--task    the task's number; its block of the plan is copied into the brief. For an agent that must
+          not know the tests, each test path in the block is replaced by "[a test file]"
 --input   a file or folder the agent works from, with what it is. It must exist. Refused when a
           limit names it, or when it is a folder that holds something a limit names
 --text    a file whose words go into the brief as they are: the request, the review questions
 --say     a short request or fact given on the command line
 --plain   the "plain" line of a check's saved JSON answer: what still fails, in the product's words
---task    the task's block of the plan, copied into the brief. For an agent that must not know
-          the tests, each test path in the block is replaced by "[a test file]"
 --base    for an agent that must not see the code written since <commit> (the test writer): every
           file changed since then, tests, product/, design/ and tasks/ left out, is named in the
           brief as never to open, and refused as an input
 Words from --text, --say and --plain are refused too when they name a path the agent must never open.
 
-At the light depth one builder agent writes the failing test and the code. That is not asked for
-here: when <W>/depth.json (depth.py) says the task, or the defect of fix-work, is light, the brief of
-an agent with "light" limits is written by those limits and says "Depth: light". run_check.py checks
-that depth.py still says so.
+Beside each brief this script writes its label, <agent>-<n>.json: the agent, the job, the task, the
+round (how many briefs this run wrote for that agent, job and task), the depth, the inputs, the texts
+and the files kept back, with a hash over the label and the brief. run_check.py reads the label and
+never the brief's words, so the words can say anything; a brief or a label written or changed by hand
+is found by the hash. --check reads one brief again: its hash, and its inputs against the limits.
 
-The brief carries a hash of itself, so a brief written or changed by hand is found by
-run_check.py. --check reads one brief again: its hash, and its inputs against the limits.
+A job can name the depths it is for. At the light depth the command writes the tests and the code in
+its own session, so a brief for that work is refused there.
 
 It prints one line of JSON. Exit 0 written: {"ok": true, "brief": ..., "prompt": "Read ..."};
-exit 1 refused: {"ok": false, "refused": [{"what", "why"}]}; exit 2 an unknown agent, or limits
-that cannot be read.
+exit 1 refused: {"ok": false, "refused": [{"what", "why"}]}; exit 2 an unknown agent or job, or
+limits that cannot be read.
 
 Python 3 with PyYAML.
 """
@@ -58,7 +60,6 @@ import depth as depths  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
 LIMITS = os.path.join(HERE, "agent_limits.yaml")
-HASH = re.compile(r"^Hash: sha256:([0-9a-f]{64})\n", re.M)
 NOT_CODE = (".garura/", ".claude/", "product/", "design/", "tasks/", "docs/")
 PATH_IN_WORDS = re.compile(r"(?:~|\.{1,2})?/?[\w.@<>*-]+(?:/[\w.@<>*-]+)+/?|[\w-]+\.[A-Za-z][\w.]{0,9}\b")
 
@@ -89,12 +90,10 @@ def to_regex(pattern):
 class Limits:
     """One agent's limits. `denied` holds paths refused for one brief only."""
 
-    def __init__(self, agent, data, root=".", denied=(), light=False):
+    def __init__(self, agent, data, root=".", denied=()):
         if agent not in (data.get("agents") or {}):
             raise BadLimits("the agent %s has no entry in agent_limits.yaml; add its Never receives list there" % agent)
         entry = data["agents"][agent] or {}
-        self.light = light and bool(entry.get("light"))
-        entry = entry["light"] if self.light else entry
         self.agent, self.root = agent, os.path.realpath(root)
         self.kinds = entry.get("never") or []
         self.says = {}
@@ -196,18 +195,86 @@ def task_block(plan_path, task, limits):
     return PATH_IN_WORDS.sub(hide, block["section"]).strip()
 
 
-def digest(text):
-    return hashlib.sha256(HASH.sub("", text, count=1).encode("utf-8")).hexdigest()
+def digest(label, text):
+    """The hash over a brief and its label."""
+    told = json.dumps({k: v for k, v in label.items() if k != "hash"}, sort_keys=True)
+    return hashlib.sha256((told + "\n" + text).encode("utf-8")).hexdigest()
 
 
-def compose(agent, number, limits, inputs, words, purpose):
-    lines = ["# Brief: %s %d" % (agent, number), "", "Agent: %s" % agent]
-    if purpose:
-        lines.append("For: %s" % purpose)
-    if limits.light:
-        lines.append("Depth: light")
+def text_hash(words):
+    return hashlib.sha256(words.strip().encode("utf-8")).hexdigest()
+
+
+def folder_of(run):
+    """The folder of a command's briefs, from its working folder <I>/context/<command>."""
+    context, command = os.path.split(os.path.normpath(run))
+    issue, name = os.path.split(context)
+    if name != "context" or not command:
+        raise BadLimits("--run is the command's working folder, <I>/context/<command>; got %s" % run)
+    return os.path.join(issue, "briefs", command)
+
+
+def label_of(brief):
+    return os.path.splitext(brief)[0] + ".json"
+
+
+def jobs_in(manifest):
+    """{job: {"agents": [...], "task": bool, "depth": [...] or None}} of a command's manifest."""
+    jobs = manifest.get("jobs") if isinstance(manifest, dict) else None
+    out = {}
+    for name, job in (jobs or {}).items():
+        job = job if isinstance(job, dict) else {"agent": job}
+        agents = job.get("agent") or []
+        out[name] = {"agents": agents if isinstance(agents, list) else [agents], "task": bool(job.get("task")),
+                     "depth": job.get("depth")}
+    return out
+
+
+def read_job(args):
+    """The job a brief is for, as the command's manifest holds it."""
+    path = args.manifest or os.path.join(HERE, "..", os.path.basename(os.path.normpath(args.run)), "reference", "run.yaml")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            jobs = jobs_in(yaml.safe_load(fh))
+    except (OSError, yaml.YAMLError) as exc:
+        raise BadLimits("the command's manifest cannot be read: %s" % exc) from exc
+    if args.job not in jobs:
+        raise BadLimits("%s is not a job of this command; --job is one of: %s" % (args.job or "nothing", ", ".join(jobs)))
+    job = jobs[args.job]
+    if args.agent not in job["agents"]:
+        raise BadLimits("the job %s is done by %s, not by %s" % (args.job, " or ".join(job["agents"]), args.agent))
+    if job["task"] and not args.task:
+        raise BadLimits("the job %s is for one task; name it with --task <id>" % args.job)
+    return job
+
+
+def depth_of(run, task=None):
+    path = os.path.join(run, "depth.json")
+    return depths.of(depths.load(path) if os.path.exists(path) else None, task)
+
+
+def round_of(folder, run, label):
+    """Which brief of this run it is for its agent, job and task."""
+    try:
+        with open(os.path.join(run, "run.json"), encoding="utf-8") as fh:
+            began = json.load(fh).get("started") or 0
+    except (OSError, ValueError):
+        began = 0
+    earlier = 0
+    for name in os.listdir(folder):
+        path = os.path.join(folder, name)
+        if name.endswith(".json") and os.path.getmtime(path) >= began:
+            with open(path, encoding="utf-8") as fh:
+                other = json.load(fh)
+            earlier += all(other.get(k) == label[k] for k in ("agent", "job", "task"))
+    return earlier + 1
+
+
+def compose(label, number, limits, words):
+    lines = ["# Brief: %s %d" % (label["agent"], number), "",
+             "Job: %s%s, round %d." % (label["job"], " for task %s" % label["task"] if label["task"] else "", label["round"])]
     lines += ["", "## What you receive", ""]
-    lines += ["- %s: `%s`" % (label, path) for label, path in inputs] or ["Only what this brief says."]
+    lines += ["- %s: `%s`" % (i["is"], i["path"]) for i in label["inputs"]] or ["Only what this brief says."]
     lines += ["", "## What to do", ""]
     lines += ["\n\n".join(w.strip() for w in words) or "Do the work your agent file describes, on what you received."]
     lines += ["", "## Never open", "",
@@ -215,8 +282,7 @@ def compose(agent, number, limits, inputs, words, purpose):
               "reaches you, say so in one line and do not use it.", ""]
     lines += ["- %s" % limits.says[k] for k in limits.kinds]
     lines += ["- written since the tests were asked for: `%s`" % d for d in limits.denied]
-    text = "\n".join(lines) + "\n"
-    return text.replace("\n\nAgent: ", "\n\nHash: sha256:%s\nAgent: " % digest(text), 1)
+    return "\n".join(lines) + "\n"
 
 
 def refusals(limits, inputs, words):
@@ -240,84 +306,82 @@ def refusals(limits, inputs, words):
     return out
 
 
-def is_light(run, task=None):
-    """Does depth.py say the work of this brief is light?"""
-    path = os.path.join(run, "depth.json")
-    if not os.path.exists(path):
-        return False
-    decided = depths.load(path)
-    part = task or (depths.DEFECT if decided.get("command") == "fix-work" else None)
-    return part is not None and depths.of(decided, part) == "light"
-
-
 def write_brief(args, root="."):
     data = read_limits(args.limits)
+    job, level = read_job(args), depth_of(args.run, args.task)
+    if job["depth"] and level not in job["depth"]:
+        why = "%s is %s work: write its tests and its code in this session, with no agent" % (
+            "task %s" % args.task if args.task else "this", level)
+        return {"ok": False, "refused": [{"what": args.job, "why": why}], "plain": "No brief was written: %s." % why}
+    folder = folder_of(args.run)
     denied = []
     if args.base:
         denied = [f for f in changed_since(root, args.base) if not is_test(f, data)]
-    limits = Limits(args.agent, data, root, denied, is_light(args.run, args.task))
+    limits = Limits(args.agent, data, root, denied)
     inputs = []
     for pair in args.input or []:
         label, eq, path = pair.partition("=")
         if not eq or not path.strip():
             raise BadLimits("--input is <label>=<path>; got %r" % pair)
         inputs.append((label.strip(), path.strip()))
-    words = [tasklist.read(t) for t in args.text or []] + list(args.say or [])
+    texts = [(t, tasklist.read(t)) for t in args.text or []]
+    words = [text for _, text in texts] + list(args.say or [])
     if args.plain:
         with open(args.plain, encoding="utf-8") as fh:
             words.append("What the check says now:\n\n" + str(json.load(fh)["plain"]))
-    purpose = args.purpose
     if args.task:
         words.insert(0, "The task:\n\n" + task_block(args.plan, args.task, limits))
-        purpose = purpose or "task %s" % args.task
     refused = refusals(limits, inputs, words)
     if refused:
         return {"ok": False, "refused": refused,
                 "plain": "No brief was written: " + "; ".join("%s (%s)" % (r["what"], r["why"]) for r in refused)}
-    folder = os.path.join(args.run, "briefs")
     os.makedirs(folder, exist_ok=True)
     numbers = [int(m.group(1)) for m in (re.match(r"%s-(\d+)\.md$" % re.escape(args.agent), f)
                                          for f in os.listdir(folder)) if m]
     number = max(numbers, default=0) + 1
     path = os.path.join(folder, "%s-%d.md" % (args.agent, number))
+    label = {"agent": args.agent, "job": args.job, "task": str(args.task) if args.task else None, "round": None,
+             "depth": level, "inputs": [{"is": what, "path": p} for what, p in inputs],
+             "texts": [{"path": t, "hash": text_hash(text)} for t, text in texts], "kept_back": limits.denied}
+    label["round"] = round_of(folder, args.run, label)
+    text = compose(label, number, limits, words)
+    label["hash"] = digest(label, text)
     with open(path, "x", encoding="utf-8") as fh:
-        fh.write(compose(args.agent, number, limits, inputs, words, purpose))
+        fh.write(text)
+    with open(label_of(path), "w", encoding="utf-8") as fh:
+        json.dump(label, fh, indent=1)
+        fh.write("\n")
     return {"ok": True, "brief": path, "prompt": "Read %s and do what it says." % path}
 
 
 def read_brief(path, limits_path=LIMITS, root="."):
-    """One brief, read again: {"agent", "for", "text", "limits", "problems"}."""
+    """One brief, read again by its label: the label's fields, with "path", "limits" and "problems"."""
+    out = {"path": path, "agent": None, "job": None, "task": None, "texts": [], "limits": None, "problems": []}
     with open(path, encoding="utf-8") as fh:
         text = fh.read()
-    found = HASH.search(text)
-    problems = []
-    if not found or found.group(1) != digest(text):
-        problems.append("the brief was not written by agent_brief.py, or was changed after")
-    agent = re.search(r"^Agent: (\S+)$", text, re.M)
-    purpose = re.search(r"^For: (.*)$", text, re.M)
-    out = {"path": path, "agent": agent.group(1) if agent else None,
-           "for": purpose.group(1).strip() if purpose else None, "text": text, "limits": None, "light": False,
-           "problems": problems}
-    if not agent:
+    try:
+        with open(label_of(path), encoding="utf-8") as fh:
+            label = json.load(fh)
+    except (OSError, ValueError):
+        label = None
+    if not isinstance(label, dict) or label.get("hash") != digest(label, text):
+        out["problems"].append("the brief was not written by agent_brief.py, or was changed after")
+    if not isinstance(label, dict) or not label.get("agent"):
         return out
-    received = text.partition("## What you receive\n")[2].partition("\n## What to do\n")[0]
-    never = text.rpartition("\n## Never open\n")[2]
-    denied = re.findall(r"^- written since the tests were asked for: `(.*)`$", never, re.M)
-    out["limits"] = limits = Limits(
-        agent.group(1), read_limits(limits_path), root, denied, bool(re.search(r"^Depth: light$", text, re.M)))
-    out["light"] = limits.light
-    for item in re.findall(r"^- .*?: `(.*)`$", received, re.M):
-        reason = limits.why(item)
+    out.update(label)
+    out["limits"] = limits = Limits(label["agent"], read_limits(limits_path), root, label.get("kept_back") or [])
+    for item in label.get("inputs") or []:
+        reason = limits.why(item["path"])
         if reason:
-            problems.append("it hands over %s: %s never receives %s" % (item, limits.agent, reason))
+            out["problems"].append("it hands over %s: %s never receives %s" % (item["path"], limits.agent, reason))
     return out
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="Write an agent's brief and refuse what it must never receive.")
     p.add_argument("--agent")
+    p.add_argument("--job")
     p.add_argument("--run")
-    p.add_argument("--for", dest="purpose")
     p.add_argument("--input", action="append")
     p.add_argument("--text", action="append")
     p.add_argument("--say", action="append")
@@ -327,6 +391,7 @@ def main(argv=None):
     p.add_argument("--base")
     p.add_argument("--check")
     p.add_argument("--limits", default=LIMITS)
+    p.add_argument("--manifest")
     args = p.parse_args(argv)
     try:
         if args.check:

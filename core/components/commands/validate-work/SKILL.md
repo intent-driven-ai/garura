@@ -76,7 +76,7 @@ another's answer; wait for all before Step 5). Each runs on `models.reviewer`:
 
 Give each one also `design/DESIGN.md`, `CONSTRAINTS.md` and the code, all through its brief:
 
-`python3 <S>/agent_brief.py --agent <name> --run <W> --input "your lens of the plan"=<W>/lens-plan.json --input "the design"=design/DESIGN.md --input "the quality bar"=CONSTRAINTS.md [--input ...] --say "<the mode, the address>" --text <C>/reference/audit-request.md`
+`python3 <S>/agent_brief.py --agent <name> --job audit --run <W> --input "your lens of the plan"=<W>/lens-plan.json --input "the design"=design/DESIGN.md --input "the quality bar"=CONSTRAINTS.md [--input ...] --say "<the mode, the address>" --text <C>/reference/audit-request.md`
 
 Start it with the `prompt` line and no other word. Never give any of them anything on its `never` list: the eval
 folder, `<I>/runs/`, the rest of `<I>/context/`, `<I>/status/`, another auditor's answer, the builder's or

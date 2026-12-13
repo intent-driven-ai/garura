@@ -7,10 +7,16 @@ sub-agent as <projects>/<folder>/<session>/subagents/agent-<id>.jsonl with an ag
 that names its type. The session is the one CLAUDE_CODE_SESSION_ID names, else the newest file of
 the current folder.
 
-What counts as opened: the path of a Read, Grep, Glob, Edit or Write; a path a shell command names;
-and a line of a search result that shows a file's text (`tests/test_a.py:12: ...`). A name in a
-list of files is not an open file. Not seen: a file a script opens by itself, a path held in a
-shell variable, and what a test run prints without a file and line.
+What counts as opened: the path of a Read, Grep, Edit or Write; a path a shell command names; and a
+line of a search result that shows a file's text (`tests/test_a.py:12: ...`).
+
+A listing is kept apart from a file opened, because it shows names and sizes and no file's text: a
+Glob, and the shell's ls, find, wc, tree, du, stat, cd, mkdir, touch and git ls-files. It is a listing
+only while nothing reads what it names: `find x -exec cat`, `find x | xargs cat`, `cat $(ls x)` and
+`ls x | while read` open the files. A path after `cd x` is read from x.
+
+Not seen: a file a script opens by itself, a path held in a shell variable, and what a test run
+prints without a file and line.
 
 Python 3, standard library only.
 """
@@ -30,6 +36,9 @@ SAYS_ONLY = {"echo", "printf", "export", "true", "false", "test", "["}
 SEARCHES = {"grep", "egrep", "fgrep", "rg", "ag", "sed", "awk", "jq"}
 OPENS = SEARCHES | {"cat", "head", "tail", "less", "more", "find", "ls", "cd", "tree", "cp", "mv",
                     "pytest", "wc", "diff", "python", "python3", "node", "open", "bat", "nl"}
+LISTS = {"ls", "find", "wc", "tree", "du", "stat", "cd", "pushd", "mkdir", "touch"}
+LIST_TOOLS = {"Glob", "LS"}
+FOR_EACH_FOUND = ("-exec", "-execdir", "-ok", "-okdir")
 LEAVES_OUT = re.compile(r"^--?(?:exclude|ignore|not-path|deselect|skip)[\w-]*(=|$)|^:\(exclude\)|^:!|^!")
 TAKES_NEXT = {"--exclude", "--exclude-dir", "--ignore", "--ignore-glob", "--deselect", "-not", "!", "-prune"}
 
@@ -105,7 +114,8 @@ def results(rec):
 
 
 def segments(command):
-    """The shell command as lists of words, one per simple command; None when it cannot be split."""
+    """The shell command, taken apart: a list of words for each simple command, and between them the
+    marks "|", "(", ")" and ";". None when it cannot be split."""
     lex = shlex.shlex(command.replace("\n", " ; "), posix=True, punctuation_chars=";|&()<>")
     lex.whitespace_split = True
     lex.commenters = ""
@@ -113,13 +123,42 @@ def segments(command):
     try:
         for word in lex:
             if word and set(word) <= set(";|&()"):
-                out.append(current)
+                out += [current] if current else []
+                out += list(word.replace("||", ";").replace("&", ";"))
                 current = []
             elif not (word and set(word) <= set("<>")):
                 current.append(word)
     except ValueError:
         return None
-    return [s for s in out + [current] if s]
+    return out + ([current] if current else [])
+
+
+def only_lists(words):
+    """Do these words run nothing but a program that shows names, never a file's text?"""
+    names = {os.path.basename(w) for w in words}
+    return bool(names & LISTS) and not names & (OPENS - LISTS)
+
+
+def is_listing(words, after, outer):
+    """Does this simple command show names only? `after` is what follows it, `outer` the words of the
+    command whose $( ) holds it."""
+    program = os.path.basename(words[0])
+    if program not in LISTS and not (program == "git" and {"ls-files", "ls-tree"} & set(words)):
+        return False
+    if "-delete" in words:
+        return False
+    for i, word in enumerate(words):
+        if word in FOR_EACH_FOUND and not only_lists(words[i + 1:i + 2]):
+            return False
+    if outer and not (re.match(r"^\w+=", outer[0]) or outer[0] in SAYS_ONLY or only_lists(outer[:1])):
+        return False
+    for item in after:
+        if item in (";", "(", ")"):
+            break
+        if isinstance(item, list) and (item[0] in ("while", "sh", "bash", "zsh", "parallel")
+                                       or item[0] == "xargs" and not only_lists(item[1:])):
+            return False
+    return True
 
 
 def in_script(text):
@@ -128,60 +167,83 @@ def in_script(text):
 
 
 def shell_paths(command):
-    """The paths a shell command names. The text it writes into a file is not a path, and neither is
-    a path it leaves out of a search."""
+    """(path, is it only listed) for each path a shell command names. The text it writes into a file is
+    not a path, and neither is a path it leaves out of a search."""
     found = []
 
     def body(m):
         writes = ">" in m.group(3) or re.search(r">\s*\S+\s*$", command[:m.start()].splitlines()[-1] if command[:m.start()] else "")
         if not writes:
-            found.extend(in_script(m.group(4)))
+            found.extend((p, False) for p in in_script(m.group(4)))
         return m.group(3) + "\n"
     command = HEREDOC.sub(body, command)
     parts = segments(command)
     if parts is None:
         parts = [command.split()]
-    for words in parts:
-        while words and (re.match(r"^\w+=", words[0]) or words[0] in ("sudo", "time", "env", "xargs", "command")):
+    base, outer, around = "", None, []  # the folder `cd` went to, and what a "(" came after
+    for at, words in enumerate(parts):
+        if words == "(":
+            around.append((base, outer))
+            before = parts[at - 1] if at else None
+            outer = before[:-1] if isinstance(before, list) and before[-1].endswith("$") else outer
+            if isinstance(before, list) and re.match(r"^\w+=\$$", before[-1]):
+                outer = None  # F=$(ls x): the names go into a variable
+        elif words == ")" and around:
+            base, outer = around.pop()
+        if not isinstance(words, list):
+            continue
+        while words and (re.match(r"^\w+=", words[0]) or words[0] in ("sudo", "time", "env", "xargs", "command", "do", "then", "{")):
             words = words[1:]
         if not words or words[0] in SAYS_ONLY:
             continue
-        program = os.path.basename(words[0])
-        pattern_next, skip = program in SEARCHES, False
-        if program == "find" and "-prune" in words:
-            words = [w for i, w in enumerate(words) if words[i - 1] not in ("-path", "-name")]
-        for i, word in enumerate(words):
-            if skip:
-                skip = False
-                continue
-            if word in TAKES_NEXT:
+        listed = is_listing(words, parts[at + 1:], outer)
+        for path in named_paths(words):
+            inside = base and not path.startswith(("/", "~", "$"))
+            found.append((os.path.join(base, path) if inside else path, listed))
+        if words[0] in ("cd", "pushd"):
+            to = next((w for w in words[1:] if not w.startswith("-")), "$")
+            base = "" if "$" in to or "`" in to else os.path.join(base, os.path.expanduser(to))
+    return found
+
+
+def named_paths(words):
+    """The paths one simple command names."""
+    found, program = [], os.path.basename(words[0])
+    pattern_next, skip = program in SEARCHES, False
+    if program == "find" and "-prune" in words:
+        words = [w for i, w in enumerate(words) if words[i - 1] not in ("-path", "-name")]
+    for i, word in enumerate(words):
+        if skip:
+            skip = False
+            continue
+        if word in TAKES_NEXT:
+            skip = True
+            if word in ("-not", "!") and i + 1 < len(words) and words[i + 1] in ("-path", "-name", "-ipath"):
+                words[i + 1], skip = "!", False
+            continue
+        if LEAVES_OUT.match(word) or i == 0 and "/" not in word:
+            continue
+        if word.startswith("-"):
+            if word == "-e" and program in SEARCHES:
+                skip, pattern_next = True, False
+            if "=" in word and "/" in word:
+                found.append(word.partition("=")[2])
+            if word in ("-m", "--message") and program == "git":
                 skip = True
-                if word in ("-not", "!") and i + 1 < len(words) and words[i + 1] in ("-path", "-name", "-ipath"):
-                    words[i + 1], skip = "!", False
-                continue
-            if LEAVES_OUT.match(word) or i == 0 and "/" not in word:
-                continue
-            if word.startswith("-"):
-                if word == "-e" and program in SEARCHES:
-                    skip, pattern_next = True, False
-                if "=" in word and "/" in word:
-                    found.append(word.partition("=")[2])
-                if word in ("-m", "--message") and program == "git":
-                    skip = True
-                if word == "-c" and program in ("python", "python3", "node", "bash", "sh"):
-                    found.extend(in_script(words[i + 1]) if i + 1 < len(words) else [])
-                    skip = True
-                continue
-            if i and pattern_next:
-                pattern_next = False
-                continue
-            if "/" in word or re.search(r"\w\.[A-Za-z]\w*$", word) or program in OPENS:
-                found.append(re.sub(r"^\w+:(?=[\w.]+/)", "", word))
+            if word == "-c" and program in ("python", "python3", "node", "bash", "sh"):
+                found.extend(in_script(words[i + 1]) if i + 1 < len(words) else [])
+                skip = True
+            continue
+        if i and pattern_next:
+            pattern_next = False
+            continue
+        if "/" in word or re.search(r"\w\.[A-Za-z]\w*$", word) or program in OPENS:
+            found.append(re.sub(r"^\w+:(?=[\w.]+/)", "", word))
     return found
 
 
 class Agent:
-    """One sub-agent of a session."""
+    """One sub-agent of a session. `opened` holds (path, folder, tool, is it only listed)."""
 
     def __init__(self, path, root):
         self.path, self.root = path, root
@@ -205,18 +267,18 @@ class Agent:
                 if tool == "Bash":
                     command = str(given.get("command") or "")
                     self.commands.append(command)
-                    self.opened += [(p, cwd, tool) for p in shell_paths(command)]
+                    self.opened += [(p, cwd, tool, listed) for p, listed in shell_paths(command)]
                     continue
-                self.opened += [(given[k], cwd, tool) for k in PATH_KEYS if isinstance(given.get(k), str)]
+                self.opened += [(given[k], cwd, tool, tool in LIST_TOOLS) for k in PATH_KEYS if isinstance(given.get(k), str)]
                 if tool in ("Grep", "Glob"):
                     glob_path = given.get("glob") if tool == "Grep" else given.get("pattern")
                     if isinstance(glob_path, str) and "/" in glob_path and not glob_path.startswith(("!", "*")):
-                        self.opened.append((os.path.join(given.get("path") or "", glob_path), cwd, tool))
+                        self.opened.append((os.path.join(given.get("path") or "", glob_path), cwd, tool, tool in LIST_TOOLS))
             for call_id, text in results(rec):
                 tool, cwd2 = by_id.get(call_id, (None, None))
                 if tool in ("Bash", "Grep"):
                     shown = RESULT_LINE.findall(text) + DIFF_LINE.findall(text)
-                    self.opened += [(p, cwd2, tool) for p in dict.fromkeys(shown)]
+                    self.opened += [(p, cwd2, tool, False) for p in dict.fromkeys(shown)]
 
 
 class Session:

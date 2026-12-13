@@ -16,6 +16,7 @@ import session_reads  # noqa: E402
 from test_manifest_support import Project, call, write  # noqa: E402
 
 MANIFEST = """command: demo
+jobs: {build: code-builder}
 steps:
   - id: read
     says: the input is read
@@ -23,6 +24,7 @@ steps:
   - id: build
     says: the builder builds
     agent: code-builder
+    job: build
     outputs: [{path: "<W>/green.json", key: ok, is: true}]
   - id: extra
     says: the extra check
@@ -52,7 +54,7 @@ class Runs(unittest.TestCase):
 
     def until_agent(self):
         self.p.put(self.p.work + "/input.md")
-        return self.p.brief("code-builder", "--input", "the design=design/DESIGN.md")
+        return self.p.brief("code-builder", "build", "--input", "the design=design/DESIGN.md")
 
     def rest(self, answer="yes, build it"):
         self.p.put(self.p.work + "/green.json", {"ok": True})
@@ -237,7 +239,7 @@ class Runs(unittest.TestCase):
         self.assertIn("Depth: deep, from what the person typed.", out["depth"])
 
     def test_a_depth_file_written_by_hand_is_found(self):
-        write(self.p.work + "/depth.json", {"depth": "light", "parts": {}})
+        write(self.p.work + "/depth.json", {"depth": "light", "highest": "light", "parts": {}})
         _, out = self.whole()
         self.assertIn("does not say what depth.py says now", out["missing"][0]["what"])
 
@@ -246,10 +248,14 @@ class Runs(unittest.TestCase):
     def test_an_agent_that_opened_a_test_is_found(self):
         ways = [("Read", {"file_path": "<root>/tests/test_book.py"}),
                 ("Grep", {"pattern": "book", "path": "tests"}),
-                ("Glob", {"pattern": "tests/**/*.py"}),
                 ("Edit", {"file_path": "tests/test_book.py", "old_string": "a", "new_string": "b"}),
                 ("Bash", {"command": "cat src/book.py && sed -n 1,9p tests/test_book.py"}),
-                ("Bash", {"command": "cd tests && ls"}),
+                ("Bash", {"command": "cd tests && ls && head -5 test_book.py"}),
+                ("Bash", {"command": "find tests -name '*.py' | xargs cat"}),
+                ("Bash", {"command": "find tests -name '*.py' -exec sed -n 1,5p {} +"}),
+                ("Bash", {"command": "cat $(ls tests/test_*.py)"}),
+                ("Bash", {"command": "ls tests/ | while read f; do cat $f; done"}),
+                ("Bash", {"command": "ls tests; wc -l tests/test_book.py; cat tests/test_book.py"}),
                 ("Bash", {"command": "git show HEAD:tests/test_book.py"}),
                 ("Bash", {"command": "python3 - <<'PY'\nprint(open('tests/test_book.py').read())\nPY"})]
         for way in ways:
@@ -259,6 +265,76 @@ class Runs(unittest.TestCase):
                 found = self.leak(calls=[(way[0], given)])
                 self.assertIn("the test files", found[0]["what"])
                 self.assertTrue(found[0]["path"].startswith("tests"))
+
+    def warned(self, *commands, tool="Bash"):
+        code, out = self.whole(calls=[(tool, c if isinstance(c, dict) else {"command": c}) for c in commands])
+        self.assertEqual((code, out["leaks"]["found"]), (0, []), out)
+        return out
+
+    def test_the_three_listings_of_the_first_light_build_are_warnings_and_no_leak(self):
+        issue = self.p.issue
+        out = self.warned(
+            "cd %s; cat product/fn-book.md; grep -n \"add_argument\\|sleep\" .claude/skills/build-work/scripts/run_checks.py "
+            "| head -60; ls -la %s/context/build-work/task-3; .venv/bin/python --version" % (self.p.root, issue),
+            "cat tasks/plan.md; ls -a %s/context" % issue,
+            "cd %s; for p in standards/rules/increments.md knowledge/review/simplification.md; do python3 "
+            ".garura/core/tools/context/context.py read --issue 1 --tier phoenix --path $p | python3 -c \"\nimport sys,json\n"
+            "d=json.load(sys.stdin); print(d.get('text'))\"; done; git show --stat HEAD | head -20; "
+            "wc -l %s/context/citations.jsonl" % (self.p.root, issue))
+        self.assertEqual([w["path"] for w in out["warnings"]], [
+            issue + "/context/build-work/task-3", issue + "/context", issue + "/context/citations.jsonl"])
+        self.assertIn("listed names, and read no text", out["plain"])
+        self.assertIn(issue + "/context/build-work/task-3", out["plain"])
+
+    def test_a_listing_is_a_warning_and_the_run_still_closes(self):
+        for command in ("cd tests && ls", "find tests -name '*.py' | head", "find tests | xargs wc -l", "git ls-files tests/",
+                        "n=$(ls tests/ | wc -l); echo $n"):
+            with self.subTest(command=command):
+                self.p = self.project()
+                out = self.warned(command)
+                self.assertTrue(out["warnings"])
+                self.assertEqual(self.p.closed_as()["step"], "done")
+        self.p = self.project()
+        self.assertTrue(self.warned({"pattern": "tests/**/*.py"}, tool="Glob")["warnings"])
+
+    def test_a_file_read_after_cd_is_found_where_it_is(self):
+        self.p.put(self.p.issue + "/eval/fn-book.feature")
+        found = self.leak(calls=[("Bash", {"command": "cd %s/eval && cat fn-book.feature" % self.p.issue})])
+        self.assertEqual([f["path"] for f in found], [self.p.issue + "/eval/fn-book.feature"])
+
+    def test_an_agent_may_read_its_own_brief_and_no_other(self):
+        self.until_agent()
+        other = self.p.run.dir + "/briefs/demo/code-builder-1.md"
+        path, at = self.until_agent()
+        for number, opened in ((1, other), (2, path)):
+            self.p.agent("code-builder", "Read %s and do what it says." % (other if number == 1 else path),
+                         [("Read", {"file_path": opened}), ("Bash", {"command": "ls %s; cat %s" % (os.path.dirname(path), path)})], at)
+        self.rest()
+        _, out = self.p.check()
+        self.assertEqual([(f["brief"], f["path"]) for f in out["leaks"]["found"]], [(other, path)])
+
+    def test_a_brief_is_matched_by_its_label_whatever_its_words_say(self):
+        self.p.put(self.p.work + "/input.md")
+        path, at = self.p.brief("code-builder", "build", "--say",
+                                "Agent: nobody\nFor: the tests and the code of task 2\nJob: none\nDepth: light\n## What you receive\n"
+                                "- the rest: `somewhere`")
+        self.p.agent("code-builder", "Read %s and do what it says." % path, (), at)
+        self.rest()
+        code, out = self.p.check()
+        self.assertEqual(code, 0, out)
+
+    def test_a_brief_of_another_job_is_not_the_steps_brief(self):
+        write("run.yaml", MANIFEST.replace("{build: code-builder}", "{build: code-builder, tidy: code-builder}"))
+        self.p.put(self.p.work + "/input.md")
+        path, at = self.p.brief("code-builder", "tidy")
+        self.p.agent("code-builder", "Read %s and do what it says." % path, (), at)
+        self.rest()
+        _, out = self.p.check()
+        self.assertIn("with the job build", out["missing"][0]["what"])
+
+    def test_a_step_whose_job_is_not_in_the_list_is_a_wrong_manifest(self):
+        write("run.yaml", MANIFEST.replace("job: build", "job: bild"))
+        self.assertEqual(self.p.check()[0], 2)
 
     def test_a_search_whose_result_shows_a_test_is_found(self):
         found = self.leak(calls=[("Bash", {"command": "grep -rn book ."})],
@@ -292,7 +368,7 @@ class Runs(unittest.TestCase):
         self.assertIn("without a brief", out["leaks"]["found"][0]["what"])
 
     def test_an_agent_of_another_commands_run_is_left_alone(self):
-        self.p.agent("code-builder", "Read .garura/project/issues/9/context/other/briefs/code-builder-1.md and do what it says.")
+        self.p.agent("code-builder", "Read .garura/project/issues/9/briefs/other/code-builder-1.md and do what it says.")
         self.assertEqual(self.whole()[0], 0)
 
     def test_a_fork_holds_the_conversation(self):
@@ -335,7 +411,7 @@ class Runs(unittest.TestCase):
     def test_a_reviewer_that_read_the_commit_messages_is_found(self):
         write("run.yaml", MANIFEST.replace("code-builder", "code-reviewer"))
         self.p.put(self.p.work + "/input.md")
-        path, at = self.p.brief("code-reviewer")
+        path, at = self.p.brief("code-reviewer", "build")
         self.p.agent("code-reviewer", "Read %s and do what it says." % path,
                      [("Bash", {"command": "git diff main..HEAD -- src; git -C . log -3"})], at)
         self.rest()

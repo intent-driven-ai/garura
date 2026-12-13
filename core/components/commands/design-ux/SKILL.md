@@ -96,7 +96,7 @@ and read the answer.
 fresh-eyes-reviewer. Write its brief: the work, the contract (with `product/sources/`) and the questions of
 `reference/review-questions.md`, word for word, with `--say "<does.say>"` when it is not empty:
 
-`python3 <S>/agent_brief.py --agent fresh-eyes-reviewer --run <W> --input "the work"=design/ux --input "the contract"=product --text .claude/skills/design-ux/reference/review-questions.md`
+`python3 <S>/agent_brief.py --agent fresh-eyes-reviewer --job review --run <W> --input "the work"=design/ux --input "the contract"=product --text .claude/skills/design-ux/reference/review-questions.md`
 
 Start the agent with the `prompt` line it prints and no other word. Never pass it the skill's
 summary, your reasoning, the check's output, or your view that the work is done (the agent's

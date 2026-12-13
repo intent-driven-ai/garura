@@ -2,6 +2,7 @@
 # explained there) and closes the run as done only when all of it holds. A lens the plan skips
 # needs nothing; a lens it runs needs its result.
 command: validate-work
+jobs: {audit: [performance-auditor, accessibility-auditor, security-auditor]}
 steps:
   - id: plan
     says: the lenses are planned from the quality bar
@@ -15,6 +16,7 @@ steps:
     when: {path: "<W>/lens-plan.json", key: "lenses[lens=performance].run", is: true}
     after: plan
     agent: performance-auditor
+    job: audit
     text: reference/audit-request.md
     outputs: ["<W>/audit-performance.json"]
   - id: accessibility
@@ -22,6 +24,7 @@ steps:
     when: {path: "<W>/lens-plan.json", key: "lenses[lens=accessibility].run", is: true}
     after: plan
     agent: accessibility-auditor
+    job: audit
     text: reference/audit-request.md
     outputs: ["<W>/audit-accessibility.json"]
   - id: security
@@ -29,6 +32,7 @@ steps:
     when: {path: "<W>/lens-plan.json", key: "lenses[lens=security].run", is: true}
     after: plan
     agent: security-auditor
+    job: audit
     text: reference/audit-request.md
     outputs: ["<W>/audit-security.json"]
   - id: verdict

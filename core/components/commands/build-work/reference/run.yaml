@@ -1,7 +1,15 @@
 # What a run of /build-work must leave, step by step. _shared/run_check.py reads it (its keys are
 # explained there) and closes the run as done only when all of it holds. The steps under for_each
 # are checked once for each task this run ticked or began.
+# At light no agent is started: the command writes the tests and the code itself, and what proves the
+# order is that the red result is there, the green result is newer, and the tests did not change between.
 command: build-work
+jobs:
+  tests: {agent: test-engineer, task: true, depth: [standard, deep]}
+  code: {agent: code-builder, task: true, depth: [standard, deep]}
+  tidy: {agent: code-builder, task: true, depth: [standard, deep]}
+  setup: {agent: code-builder, task: true, depth: [standard, deep]}
+  checkpoint: {agent: code-builder, depth: [standard, deep]}
 steps:
   - id: stop
     says: the person approves the tasks of an auto run
@@ -14,35 +22,38 @@ steps:
     outputs: [{ticked: true}]
   - for_each: task
     steps:
-      - id: light
-        says: at the light level one builder writes the failing test, then the code
+      - id: light-red
+        says: at the light level the command writes the failing tests and sees them fail
         unless: {task: setup}
         when: {depth: light}
-        agent: code-builder
-        text: reference/light-request.md
         outputs: [{path: "<W>/task-<task>/red.json", key: ok, is: true}]
-      - id: light-code
-        says: the task's tests pass after the builder saw them fail
+      - id: light-green
+        says: the task's tests pass, unchanged since they were seen to fail
         unless: {task: setup}
         when: {depth: light}
-        outputs: [{path: "<W>/task-<task>/green.json", key: ok, is: true}]
+        outputs:
+          - {path: "<W>/task-<task>/green.json", key: ok, is: true}
+          - {path: "<W>/task-<task>/green.json", key: tests_unchanged, is: true}
       - id: red
         says: the test writer writes failing tests first
         unless: {task: setup}
         when: {depth: [standard, deep]}
         agent: test-engineer
+        job: tests
         outputs: [{path: "<W>/task-<task>/red.json", key: ok, is: true}]
       - id: code
         says: the builder writes the code, and the task's tests pass
         unless: {task: setup}
         when: {depth: [standard, deep]}
         agent: code-builder
+        job: code
         counts: last
         outputs: [{path: "<W>/task-<task>/green.json", key: ok, is: true}]
       - id: setup
         says: the builder does the set-up work
-        when: {task: setup}
+        when: [{task: setup}, {depth: [standard, deep]}]
         agent: code-builder
+        job: setup
         counts: last
       - id: guard
         says: the floor guard finds no weakening of the quality bar

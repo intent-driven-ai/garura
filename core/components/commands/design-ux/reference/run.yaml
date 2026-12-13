@@ -1,6 +1,7 @@
 # What a run of /design-ux must leave, step by step. _shared/run_check.py reads it (its keys are
 # explained there) and closes the run as done only when all of it holds.
 command: design-ux
+jobs: {review: fresh-eyes-reviewer}
 steps:
   - id: fingerprint
     says: the product model is fingerprinted before any design
@@ -21,6 +22,7 @@ steps:
     unless: {file: design/ux/NO-SURFACE.md}
     when: {depth: [standard, deep]}
     agent: fresh-eyes-reviewer
+    job: review
     text: reference/review-questions.md
     outputs: ["<W>/review.md"]
   - id: second-review
@@ -29,6 +31,7 @@ steps:
     when: {depth: deep}
     after: review
     agent: fresh-eyes-reviewer
+    job: review
     briefs: 2
     text: reference/review-questions.md
     outputs: ["<W>/review-2.md"]

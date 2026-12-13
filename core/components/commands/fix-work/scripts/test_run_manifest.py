@@ -18,6 +18,16 @@ class FixWorkRun(ManifestCase, unittest.TestCase):
     page_scenario = "S16"
     depth_scenario = "S15"
 
+    def test_a_light_fix_starts_no_agent(self):
+        """S15"""
+        p = self.project("light")
+        p.do_all()
+        self.assertEqual((os.path.exists(p.issue + "/briefs"), p.agents), (False, 0))
+        code, out = p.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("written in one session, the command's own", out["depth"])
+        self.assertIn("is written by this session, with no agent and no brief", self.skill())
+
 
 if __name__ == "__main__":
     unittest.main()

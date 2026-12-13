@@ -50,7 +50,8 @@ The install also lays:
 - `.garura/core/config.yaml`: garura's config, changed for the target (name, type `Project`,
   component paths pointed at where the host tool finds them, the `platform` and `github` lines
   dropped). It is kept on a re-run unless `--force-config`.
-- `.garura/.gitignore`: keeps status and resume markers (`**/status/`, `**/_status/`) out of git.
+- `.garura/.gitignore`: keeps status and resume markers (`**/status/`, `**/_status/`), each command's
+  working folder and the agents' briefs (`project/issues/*/briefs/`) out of git.
 - `.garura/install-manifest.json`: the exact list of what was placed, so `uninstall-garura`
   can reverse precisely that. Its `tools` record lists each laid tool's folder; its `kinds`
   record names the kind of each component (command, skill or agent), because commands and

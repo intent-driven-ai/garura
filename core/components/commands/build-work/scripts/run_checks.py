@@ -35,8 +35,9 @@ lines pytest, go test, jest and vitest print.
 --expect red (after the test writer, S3): exit 0 when every criterion in --criteria has at least
   one test and none of its tests passes; 1 when a criterion has no test or a test of it passes.
   The build is not run: the code does not exist yet. It keeps the fingerprint of each test file.
---since-red <red.json> (the light depth, where one agent writes the tests and the code): the green
-  check fails when a test file is not as it was when it was seen to fail.
+--since-red <red.json> (the light depth, where one session writes the tests and the code): the green
+  check fails when a test file is not as it was when it was seen to fail. Its answer says
+  "tests_unchanged", which the run check asks for at that depth.
   It also warns (it does not fail) when the task's new tests are more than three times as many as
   its criteria: one test per criterion is the aim, an edge case only where the design names a
   boundary (S11). The count is the tests that name a criterion of --criteria.
@@ -428,7 +429,8 @@ def check(a):
         ok = tests["failed"] == 0 and code == 0 and build["result"] != "fail"
         if code != 0 and tests["failed"] == 0:
             problems.append("the test command exited with %d although no test failed" % code)
-        for f in changed_since_red(repo, a.since_red) if a.since_red else []:
+        changed = changed_since_red(repo, a.since_red) if a.since_red else []
+        for f in changed:
             ok = False
             problems.append("%s changed after it was seen to fail; undo that and change the code" % f)
 
@@ -440,6 +442,8 @@ def check(a):
         result["test_files"] = fingerprints(repo, a.test_file)
     if a.expect == "green":
         result["round"], result["tries"] = a.round, a.tries
+        if a.since_red:
+            result["tests_unchanged"] = not changed
         result["stop_and_ask"] = not ok and a.round >= a.tries
     result["plain"] = plain_result(result)
     return result

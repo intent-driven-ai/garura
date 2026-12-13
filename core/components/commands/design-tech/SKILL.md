@@ -89,7 +89,7 @@ a question for the person, and the design does not rely on it. Save the list of 
    2 at deep (S14). Write the brief of the `fresh-eyes-reviewer` agent: the work (`design/`, `CONSTRAINTS.md` and the new
    ADRs), the contract (`product/`, sources included) and the questions, word for word (S10), with `--say "<does.say>"`
    when it is not empty:
-   `python3 <S>/agent_brief.py --agent fresh-eyes-reviewer --run <W> --input "the work"=design --input "the quality bar"=CONSTRAINTS.md [--input "an ADR"=<file> ...] --input "the contract"=product --text <C>/reference/review-questions.md`
+   `python3 <S>/agent_brief.py --agent fresh-eyes-reviewer --job review --run <W> --input "the work"=design --input "the quality bar"=CONSTRAINTS.md [--input "an ADR"=<file> ...] --input "the contract"=product --text <C>/reference/review-questions.md`
    Start the agent with the `prompt` line it prints and no other word. Never pass it the skills' answers, this run's
    notes, the open questions or any claim that the design is done. Save its answer to `<W>/review.md`.
 3. Fix each problem it lists, through the skill that wrote that part, and run the check once more. The second round of

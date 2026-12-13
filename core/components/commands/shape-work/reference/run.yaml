@@ -2,6 +2,7 @@
 # explained there) and closes the run as done only when all of it holds. The run starts in Step 2,
 # when the issue is known, so the snapshot of Step 1 is a little older than the run.
 command: shape-work
+jobs: {review: fresh-eyes-reviewer}
 steps:
   - id: snapshot
     says: the product model and the design are fingerprinted
@@ -27,6 +28,7 @@ steps:
     says: fresh eyes compare the plan with the product model and the design
     when: {depth: [standard, deep]}
     agent: fresh-eyes-reviewer
+    job: review
     text: reference/review-questions.md
     outputs: ["<W>/review.md"]
   - id: second-review
@@ -34,6 +36,7 @@ steps:
     when: {depth: deep}
     after: review
     agent: fresh-eyes-reviewer
+    job: review
     briefs: 2
     text: reference/review-questions.md
     outputs: ["<W>/review-2.md"]

@@ -78,7 +78,7 @@ Read-only fan-out (`concurrent-fanout.md`): every reviewer and check only reads 
   Deep: all three, and a second `code-reviewer` with its own brief on `models.second-reviewer`, saved to
   `<W>/second.json` (S12). Write each one's brief, with what `<W>/inputs/inputs.json` names (the diff, the touched
   files, the feature pages, the contract, the criteria) and the commit `head`:
-  `python3 <S>/agent_brief.py --agent <name> --run <W> --input "the change and what it must meet"=<W>/inputs --say "The commit: <head>. Start from inputs.json."`
+  `python3 <S>/agent_brief.py --agent <name> --job review --run <W> --input "the change and what it must meet"=<W>/inputs --say "The commit: <head>. Start from inputs.json."`
   Start each with the `prompt` line it prints and no other word: never the self-review, the pull request's text, a
   commit message, a run record, another reviewer's answer or anything from `<I>/eval/`.
   - `code-reviewer`: the five-axis review, tests first, with its verification story.
