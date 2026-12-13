@@ -1,0 +1,766 @@
+#!/usr/bin/env python3
+"""One client for the tracker and the code host: GitHub through `gh`, GitLab through `glab`, or
+files in the project when there is neither.
+
+Every command and skill that reads or writes an issue or a pull request goes through this file,
+so the CLI text lives in one place. The platform comes from `.garura/core/config.yaml`:
+`trackers.work` names where issues live, and the top-level `platform` (with its `github:` or
+`gitlab:` block) names where the code and its pull requests live. They are usually the same.
+The third platform, `local`, keeps issues and pull requests as files under
+`.garura/project/issues/<n>/` and merges with git (local_tracker.py). It is used when the config
+names it, or when the config names no platform and the repository has no git remote.
+
+A command script imports it from the installed `_shared` folder, a sibling of the command's
+own folder under `.claude/skills/`:
+
+    HERE = os.path.dirname(os.path.abspath(__file__))
+    sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+    import tracker  # noqa: E402
+
+A skill runs it as a command, one verb at a time, and reads one line of JSON back:
+
+    python3 .claude/skills/_shared/tracker.py view-issue --number 12 [--comments]
+    python3 .claude/skills/_shared/tracker.py list-issues [--label bug]
+    python3 .claude/skills/_shared/tracker.py find-prs --issue 12 [--branch feature/12-x]
+    python3 .claude/skills/_shared/tracker.py create-issue --title T --body B --kind Bug --label bug
+    python3 .claude/skills/_shared/tracker.py merge-pr --number 7 --style squash --sha <head>
+
+Verbs: view-issue, list-issues, find-issues, create-issue, comment-issue, edit-issue-body,
+close-issue, open-pr, update-pr, view-pr, find-prs, comment-pr, merge-pr, pr-checks.
+
+Every call to a CLI goes through `run`, which is injected: tests pass their own and never reach
+`gh` or `glab`. Answers are normalised, so a caller never reads a platform's own field names:
+
+    issue  {"number", "title", "state": "open"|"closed", "body", "url", "labels", "type"},
+           and "comments": [{author, body, at, member}] when view_issue is asked for them
+    pr     {"number", "state": "open"|"merged"|"closed", "draft", "title", "body", "url",
+            "head", "base", "head_sha", "mergeable": "yes"|"no"|"unknown", "merge_id",
+            "review": "approved"|"changes_requested"|"none", "review_note": why an approval does
+            not count or None, "fork": true|false, "comments": [{author, body, at, member}]}
+           find_prs gives the same shape with "comments": [] (view_pr reads them) and no review
+    An approval on the host counts only when it was given on the commit that is the head now: GitHub
+    names the commit of each review; on GitLab the project resets approvals on a push, or the approval is
+    newer than the last push. `member` is true when the one who wrote the comment may write to the
+    repository, or is the account this runs under; null when the host does not say. On GitLab only a
+    comment that holds a block of review-work or a verdict of validate-work is looked up.
+    A read the host refuses is an error; only its "there is none" reads as none.
+    checks {"state": "pass"|"fail"|"pending"|"none", "checks": [{"name", "state"}]}
+
+Exit 0 when the verb worked, 1 when the host refused it (the JSON says why), 2 on bad input.
+Python 3, standard library only.
+"""
+import argparse
+import datetime
+import json
+import os
+import re
+import subprocess
+import sys
+from urllib.parse import quote
+
+import local_tracker
+
+STYLES = ("squash", "merge", "rebase")
+WRITERS = ("OWNER", "MEMBER", "COLLABORATOR")  # GitHub's word for who may write to the repository
+DEVELOPER = 30                                 # GitLab's lowest level that may push
+COUNTS = re.compile(r"<!--\s*review-work:|(?m:^##\s+QA verdict for #)")  # comments a command acts on
+PAGE = 100
+NOT_THERE = re.compile(r"(?i)\bno (?:open )?(?:pull|merge) requests?\b|could not resolve to an? (?:pull ?request|issue)\b|"
+                       r"\b404\b|\bnot found\b")
+UNREACHED = re.compile(r"(?i)could not resolve host|command not found|not installed|(?:repository|project) not found|"
+                       r"could not resolve to a repository")
+
+
+class Unsupported(Exception):
+    """The host has no such verb."""
+
+
+class HostError(RuntimeError):
+    """The CLI ran and the host refused, or the CLI could not run."""
+
+
+# --- the config --------------------------------------------------------------------------------
+
+def _scalar(value):
+    value = re.sub(r"\s+#.*$", "", value).strip()
+    return value.strip("\"'")
+
+
+def parse_config(text):
+    """A small reader for the nested `key: value` blocks of config.yaml (no lists needed)."""
+    root, stack = {}, [(-1, None)]
+    for raw in text.splitlines():
+        if not raw.strip() or raw.lstrip().startswith("#"):
+            continue
+        m = re.match(r"^(\s*)([\w.-]+):\s*(.*)$", raw)
+        if not m:
+            continue
+        indent, key, value = len(m.group(1)), m.group(2), _scalar(m.group(3))
+        while stack and stack[-1][0] >= indent:
+            stack.pop()
+        parent = stack[-1][1] if stack and stack[-1][1] is not None else root
+        if value == "":
+            parent[key] = {}
+            stack.append((indent, parent[key]))
+        else:
+            parent[key] = value
+    return root
+
+
+def has_remote(repo=".", name=None, run=None):
+    """True when the repository has a git remote; with `name`, that one."""
+    code, out, _ = (run or default_run)(["git", "-C", repo, "remote"])
+    remotes = (out or "").split() if code == 0 else []
+    return name in remotes if name else bool(remotes)
+
+
+def default_branch(repo=".", run=None):
+    """The branch work lands on: the remote's default, else the first usual name that exists here."""
+    run = run or default_run
+    code, out, _ = run(["git", "-C", repo, "symbolic-ref", "--short", "refs/remotes/origin/HEAD"])
+    if code == 0 and "/" in out.strip():
+        return out.strip().split("/", 1)[1]
+    for name in ("main", "master", "trunk", "develop"):
+        if run(["git", "-C", repo, "rev-parse", "--verify", "--quiet", "refs/heads/" + name])[0] == 0:
+            return name
+    return "main"
+
+
+def project_root(config_path):
+    """The folder that holds .garura/core/config.yaml, else the current one."""
+    path = os.path.abspath(config_path)
+    tail = os.path.join("", ".garura", "core", "config.yaml")
+    return path[:-len(tail) - 1] or os.sep if path.endswith(os.sep + tail) else "."
+
+
+def read_config(path=".garura/core/config.yaml", root=None):
+    """The code host and the work tracker, from the project's config. When it names no platform:
+    GitHub, or `local` in a repository with no git remote. `root` is the project's folder, taken
+    from the config's path when not given."""
+    root = root or project_root(path)
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = parse_config(fh.read())
+    except OSError:
+        data = {}
+    trackers = data.get("trackers") if isinstance(data.get("trackers"), dict) else {}
+    work = trackers.get("work") if isinstance(trackers.get("work"), dict) else {}
+    platform = data.get("platform")
+    if not platform:
+        hosted = work.get("platform") not in (None, {}, "local") or has_remote(root)
+        platform = "github" if hosted else "local"
+    block = data.get(platform) if isinstance(data.get(platform), dict) else {}
+    owner, name, host = block.get("owner"), block.get("name"), block.get("host")
+    repo = block.get("repo")
+    if not repo and owner and name:
+        repo = "https://%s/%s/%s" % (host or ("gitlab.com" if platform == "gitlab" else "github.com"), owner, name)
+    style = (data.get("merge-work") or {}).get("style") if isinstance(data.get("merge-work"), dict) else None
+    return {
+        "platform": platform, "owner": owner, "name": name, "host": host, "repo": repo,
+        "root": root,
+        "work": {"platform": work.get("platform") or platform, "owner": work.get("owner") or owner,
+                 "name": work.get("name") or name, "host": work.get("host") or host},
+        "merge_style": style if style in STYLES else "squash",
+        "human": data.get("human") if isinstance(data.get("human"), dict) else {},
+    }
+
+
+def human_stop(config, command, default="on"):
+    """A person's stop (command standard, rule 7): "on" or "off"."""
+    value = str((config.get("human") or {}).get(command, default)).lower()
+    return "off" if value in ("off", "false", "no") else "on"
+
+
+# --- the client --------------------------------------------------------------------------------
+
+def default_run(argv):
+    try:
+        done = subprocess.run(argv, capture_output=True, text=True)
+    except FileNotFoundError:
+        return 127, "", "%s is not installed" % argv[0]
+    return done.returncode, done.stdout, done.stderr
+
+
+def moment(text):
+    """A time the host gave, in seconds, or None."""
+    try:
+        return datetime.datetime.fromisoformat(str(text).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
+class Tracker:
+    """Issues on the work tracker, pull requests on the code host. `run` is injected."""
+
+    def __init__(self, config, run=default_run):
+        self.config = config
+        self.run = run
+        self.code = config.get("platform", "github")
+        self.local = local_tracker.LocalTracker(config.get("root"), run, HostError)
+        work = config.get("work") or {}
+        self.issues_on = work.get("platform", self.code)
+        self.work_slug = "/".join(p for p in (work.get("owner") or config.get("owner"),
+                                              work.get("name") or config.get("name")) if p) or None
+        self.code_slug = "/".join(p for p in (config.get("owner"), config.get("name")) if p) or None
+        self.code_same_as_work = self.work_slug == self.code_slug and self.issues_on == self.code
+
+    # -- plumbing
+    def _call(self, argv, what):
+        code, out, err = self.run(argv)
+        if code != 0:
+            raise HostError("%s failed: %s" % (what, (err or out or "exit %s" % code).strip()[:400]))
+        return out
+
+    def _json(self, argv, what):
+        out = self._call(argv, what)
+        try:
+            return json.loads(out) if out.strip() else None
+        except ValueError as exc:
+            raise HostError("%s gave no JSON: %s" % (what, out.strip()[:200])) from exc
+
+    @staticmethod
+    def _none_when_absent(err, out, what):
+        """None when the host says there is none; a HostError when it could not say."""
+        said = (err or out or "").strip()
+        if not said or NOT_THERE.search(said) and not UNREACHED.search(said):
+            return None
+        raise HostError("%s failed: %s" % (what, said[:400]))
+
+    def _gh_issue_repo(self):
+        return ["-R", self.work_slug] if self.work_slug and not self.code_same_as_work else []
+
+    def _gh_code_repo(self):
+        return ["-R", self.code_slug] if self.code_slug and not self.code_same_as_work else []
+
+    def _gl_project(self, work=True):
+        slug = self.work_slug if work else self.code_slug
+        return quote(slug, safe="") if slug else ":fullpath"  # glab fills in the project of this folder
+
+    def _gl_api(self, path, method=None, fields=()):
+        argv = ["glab", "api", path]
+        if method:
+            argv += ["-X", method]
+        for k, v in fields:
+            argv += ["-f", "%s=%s" % (k, v)]
+        host = (self.config.get("work") or {}).get("host") or self.config.get("host")
+        if host and host != "gitlab.com":
+            argv += ["--hostname", host]
+        return argv
+
+    def _gl_pages(self, path, what):
+        """Every row of a GitLab list, page by page."""
+        rows, page = [], 1
+        while True:
+            more = self._json(self._gl_api("%s%sper_page=%d&page=%d" % (path, "&" if "?" in path else "?", PAGE, page)), what) or []
+            rows += more
+            if len(more) < PAGE:
+                return rows
+            page += 1
+
+    # -- who said it
+    @staticmethod
+    def _gh_comments(rows):
+        return [{"author": (c.get("author") or {}).get("login"), "body": c.get("body") or "", "at": c.get("createdAt"),
+                 "member": True if c.get("viewerDidAuthor") or c.get("authorAssociation") in WRITERS
+                 else False if c.get("authorAssociation") else None} for c in rows or []]
+
+    def _gl_comments(self, rows, work):
+        known, out = {}, []
+        for n in rows:
+            if n.get("system"):
+                continue
+            who, body, comment = n.get("author") or {}, n.get("body") or "", {}
+            if COUNTS.search(body):
+                if who.get("id") not in known:
+                    known[who.get("id")] = self._gl_member(who.get("id"), work)
+                comment["member"] = known[who.get("id")]
+            out.append(dict(comment, author=who.get("username"), body=body, at=n.get("created_at")))
+        return out
+
+    def _gl_member(self, user, work):
+        """Is this person an active member of the project who may push? None when the host does not say."""
+        if user is None:
+            return None
+        code, out, err = self.run(self._gl_api("projects/%s/members/all/%s" % (self._gl_project(work=work), user)))
+        if code != 0:
+            return False if re.search(r"\b404\b", (err or "") + (out or "")) else None
+        try:
+            row = json.loads(out)
+            return int(row["access_level"]) >= DEVELOPER and row.get("state", "active") == "active"
+        except (ValueError, KeyError, TypeError):
+            return None
+
+    # -- issues
+    @staticmethod
+    def _issue(raw):
+        state = str(raw.get("state", "")).lower()
+        labels = raw.get("labels") or []
+        names = [l.get("name") if isinstance(l, dict) else l for l in labels]
+        itype = raw.get("issueType") or raw.get("issue_type") or raw.get("type")
+        if isinstance(itype, dict):
+            itype = itype.get("name")
+        return {"number": raw.get("number", raw.get("iid")), "title": raw.get("title", ""),
+                "state": "open" if state in ("open", "opened") else "closed",
+                "body": raw.get("body", raw.get("description")) or "",
+                "url": raw.get("url", raw.get("web_url")), "labels": [n for n in names if n],
+                "type": itype}
+
+    def view_issue(self, number, comments=False):
+        """The issue, or None when it does not exist. With `comments`, its comments too, oldest
+        first, as {author, body, at}."""
+        if self.issues_on == "local":
+            return self.local.view_issue(number, comments)
+        if self.issues_on == "github":
+            fields = "number,title,labels,state,body,url" + (",comments" if comments else "")
+            argv = ["gh", "issue", "view", str(number), "--json", fields] + self._gh_issue_repo()
+        else:
+            argv = ["glab", "issue", "view", str(number), "--output", "json"]
+        code, out, err = self.run(argv)
+        if code != 0 or not out.strip():
+            return self._none_when_absent(err, out, "view-issue")
+        raw = json.loads(out)
+        issue = self._issue(raw)
+        if comments and self.issues_on == "github":
+            issue["comments"] = self._gh_comments(raw.get("comments"))
+        elif comments:
+            issue["comments"] = self._gl_comments(self._gl_pages("projects/%s/issues/%s/notes?sort=asc" % (
+                self._gl_project(work=True), raw.get("iid", number)), "view-issue comments"), work=True)
+        return issue
+
+    def list_issues(self, label=None, limit=100):
+        """The open issues, newest first; with `label`, only those that carry it."""
+        if self.issues_on == "local":
+            return self.local.list_issues(label, limit)
+        if self.issues_on == "github":
+            argv = ["gh", "issue", "list", "--state", "open", "--json", "number,title,labels,state,url",
+                    "--limit", str(limit)]
+            argv += ["--label", label] if label else []
+            argv += self._gh_issue_repo()
+        else:
+            argv = ["glab", "issue", "list", "--output", "json", "--per-page", str(limit)]
+            argv += ["--label", label] if label else []
+        return [self._issue(i) for i in (self._json(argv, "list-issues") or [])]
+
+    def find_issues(self, query, limit=30):
+        """Open issues whose text matches the query (the host's own search)."""
+        if self.issues_on == "local":
+            return self.local.find_issues(query, limit)
+        argv = (["gh", "issue", "list", "--state", "open", "--search", query, "--json",
+                 "number,title,updatedAt,labels,state", "--limit", str(limit)] + self._gh_issue_repo()
+                if self.issues_on == "github" else
+                ["glab", "issue", "list", "--state", "opened", "--search", query, "--output", "json"])
+        return [self._issue(i) for i in (self._json(argv, "find-issues") or [])]
+
+    def create_issue(self, title, body, kind=None, labels=()):
+        """One new issue. `kind` (Bug, Task, Feature) is set as the issue's type where the host
+        has types (GitHub organisations); where it has none, it becomes a label instead."""
+        if self.issues_on == "local":
+            return self.local.create_issue(title, body, kind, labels)
+        labels = [l for l in labels if l]
+        if self.issues_on == "github":
+            argv = ["gh", "issue", "create", "--title", title, "--body", body, "--assignee", "@me"]
+            for label in labels:
+                argv += ["--label", label]
+            out = self._call(argv + self._gh_issue_repo(), "create-issue")
+        else:
+            argv = ["glab", "issue", "create", "--title", title, "--description", body, "--yes"]
+            all_labels = labels + ([kind.lower()] if kind and kind.lower() not in labels else [])
+            if all_labels:
+                argv += ["--label", ",".join(all_labels)]
+            out = self._call(argv, "create-issue")
+        m = re.search(r"\S+/issues/(\d+)", out)
+        if not m:
+            raise HostError("create-issue gave no issue address: %s" % out.strip()[:200])
+        issue = {"number": int(m.group(1)), "title": title, "state": "open", "body": body,
+                 "url": m.group(0), "labels": list(labels), "type": None}
+        if kind and self.issues_on == "github":
+            issue.update(self._set_type_or_label(issue["number"], kind, labels))
+        elif kind:
+            issue["labels"] = labels + [kind.lower()] if kind.lower() not in labels else labels
+        return issue
+
+    def _set_type_or_label(self, number, kind, labels):
+        if not self.work_slug:
+            return self._kind_label(number, kind, labels)
+        code, _out, _err = self.run(["gh", "api", "-X", "PATCH", "repos/%s/issues/%s" % (self.work_slug, number),
+                                     "-f", "type=%s" % kind])
+        if code == 0:
+            return {"type": kind}
+        return self._kind_label(number, kind, labels)
+
+    def _kind_label(self, number, kind, labels):
+        label = kind.lower()
+        if label in labels:
+            return {"type": None, "labels": list(labels)}
+        self._call(["gh", "issue", "edit", str(number), "--add-label", label] + self._gh_issue_repo(), "add-label")
+        return {"type": None, "labels": list(labels) + [label]}
+
+    def comment_issue(self, number, body):
+        if self.issues_on == "local":
+            return self.local.comment_issue(number, body)
+        argv = (["gh", "issue", "comment", str(number), "--body", body] + self._gh_issue_repo()
+                if self.issues_on == "github" else ["glab", "issue", "note", str(number), "--message", body])
+        self._call(argv, "comment-issue")
+
+    def edit_issue_body(self, number, body):
+        if self.issues_on == "local":
+            return self.local.edit_issue_body(number, body)
+        if self.issues_on == "github":
+            if not self.work_slug:
+                raise Unsupported("edit-issue-body needs the owner and name in the config")
+            self._call(["gh", "api", "-X", "PATCH", "repos/%s/issues/%s" % (self.work_slug, number),
+                        "-f", "body=%s" % body], "edit-issue-body")
+        else:
+            self._call(["glab", "issue", "update", str(number), "--description", body], "edit-issue-body")
+
+    def close_issue(self, number, comment=None, reason="completed"):
+        if self.issues_on == "local":
+            return self.local.close_issue(number, comment)
+        if self.issues_on == "github":
+            argv = ["gh", "issue", "close", str(number), "--reason",
+                    "not planned" if reason in ("not_planned", "not planned") else "completed"]
+            if comment:
+                argv += ["--comment", comment]
+            self._call(argv + self._gh_issue_repo(), "close-issue")
+        else:
+            if comment:
+                self.comment_issue(number, comment)
+            self._call(["glab", "issue", "close", str(number)], "close-issue")
+
+    # -- pull requests
+    def open_pr(self, head, base, title, body, draft=False):
+        """Open a pull request from `head` (the current branch when None) into `base`."""
+        if self.code == "local":
+            return self.local.open_pr(head, base, title, body, draft)
+        if self.code == "github":
+            argv = ["gh", "pr", "create", "--title", title, "--body", body, "--base", base]
+            argv += ["--head", head] if head else []
+            argv += ["--draft"] if draft else []
+            out = self._call(argv + self._gh_code_repo(), "open-pr")
+        else:
+            argv = ["glab", "mr", "create", "--title", title, "--description", body, "--target-branch", base]
+            argv += ["--source-branch", head] if head else []
+            argv += ["--draft"] if draft else []
+            out = self._call(argv + ["--yes"], "open-pr")
+        m = re.search(r"https?://\S+/(?:pull|merge_requests|mr)/(\d+)", out or "")
+        url = re.search(r"https?://\S+", out or "")
+        return {"number": int(m.group(1)) if m else None, "url": url.group(0) if url else None,
+                "head": head, "base": base}
+
+    def update_pr(self, number, title=None, body=None):
+        if self.code == "local":
+            return self.local.update_pr(number, title, body)
+        if self.code == "github":
+            if title:
+                self._call(["gh", "pr", "edit", str(number), "--title", title] + self._gh_code_repo(), "update-pr")
+            if body is not None and self.code_slug:  # a pull request is an issue on GitHub
+                self._call(["gh", "api", "-X", "PATCH", "repos/%s/issues/%s" % (self.code_slug, number),
+                            "-f", "body=%s" % body], "update-pr")
+            elif body is not None:
+                self._call(["gh", "pr", "edit", str(number), "--body", body], "update-pr")
+        else:
+            argv = ["glab", "mr", "update", str(number)]
+            argv += ["--title", title] if title else []
+            argv += ["--description", body] if body is not None else []
+            self._call(argv, "update-pr")
+
+    GH_PR_FIELDS = ("number,title,body,url,state,isDraft,mergeable,reviewDecision,headRefName,"
+                    "headRefOid,baseRefName,mergeCommit,isCrossRepository,reviews,comments")
+
+    def view_pr(self, ref=None):
+        """The pull request by number, or by its branch name; None when there is none."""
+        if self.code == "local":
+            return self.local.view_pr(ref)
+        ref = [str(ref)] if ref else []   # none: the current branch's pull request
+        if self.code == "github":
+            code, out, err = self.run(["gh", "pr", "view"] + ref + ["--json", self.GH_PR_FIELDS] + self._gh_code_repo())
+        else:
+            code, out, err = self.run(["glab", "mr", "view"] + ref + ["--output", "json"])
+        if code != 0 or not out.strip():
+            return self._none_when_absent(err, out, "view-pr")
+        try:
+            raw = json.loads(out)
+        except ValueError as exc:
+            raise HostError("view-pr gave no JSON: %s" % out.strip()[:200]) from exc
+        if self.code == "github":
+            return self._gh_pr(raw)
+        path = "projects/%s/merge_requests/%s" % (self._gl_project(work=False), raw.get("iid"))
+        notes = self._gl_pages(path + "/notes?sort=asc", "view-pr comments")
+        return self._gl_pr(raw, self._gl_comments(notes, work=False), self._gl_approval(raw, notes, path))
+
+    @staticmethod
+    def _gh_review(raw):
+        """(approved | changes_requested | none, why an approval does not count or None)."""
+        decision = str(raw.get("reviewDecision") or "").upper()
+        if decision != "APPROVED":
+            return ("changes_requested" if decision == "CHANGES_REQUESTED" else "none"), None
+        last = {}
+        for r in sorted(raw.get("reviews") or [], key=lambda r: r.get("submittedAt") or ""):
+            if r.get("state") in ("APPROVED", "CHANGES_REQUESTED", "DISMISSED"):
+                last[(r.get("author") or {}).get("login")] = r
+        yes = {who: (r.get("commit") or {}).get("oid") for who, r in last.items()
+               if r["state"] == "APPROVED" and r.get("authorAssociation") in WRITERS}
+        if raw.get("headRefOid") in yes.values():
+            return "approved", None
+        return "none", "; ".join("%s approved commit %s, which is not the last one" % (who, str(sha)[:7]) for who, sha in yes.items()) \
+            or "the host does not say which commit was approved"
+
+    @classmethod
+    def _gh_pr(cls, raw):
+        state = str(raw.get("state", "")).upper()
+        mergeable = {"MERGEABLE": "yes", "CONFLICTING": "no"}.get(str(raw.get("mergeable", "")).upper(), "unknown")
+        review, note = cls._gh_review(raw)
+        merge = raw.get("mergeCommit") or {}
+        return {"number": raw.get("number"), "title": raw.get("title", ""), "body": raw.get("body") or "",
+                "url": raw.get("url"), "state": {"OPEN": "open", "MERGED": "merged"}.get(state, "closed"),
+                "draft": bool(raw.get("isDraft")), "head": raw.get("headRefName"), "base": raw.get("baseRefName"),
+                "head_sha": raw.get("headRefOid"), "mergeable": mergeable, "review": review, "review_note": note,
+                "fork": bool(raw.get("isCrossRepository")),
+                "merge_id": (merge.get("oid") if isinstance(merge, dict) else None) or None,
+                "comments": cls._gh_comments(raw.get("comments"))}
+
+    def _gl_read(self, path):
+        """One answer of GitLab, or None when it gives none."""
+        code, out, _ = self.run(self._gl_api(path))
+        try:
+            return json.loads(out) if code == 0 else None
+        except ValueError:
+            return None
+
+    def _gl_approval(self, raw, notes, path):
+        """(approved | none, why an approval does not count or None), for the commit that is the head now."""
+        given = self._gl_read(path + "/approvals")
+        if not isinstance(given, dict):
+            return "none", "the host did not say who approved it"
+        yes = {(a.get("user") or {}).get("username"): a.get("approved_at") for a in given.get("approved_by") or []}
+        if not yes:
+            return "none", None
+        project = self._gl_read("projects/%s/approvals" % self._gl_project(work=False))
+        if isinstance(project, dict) and project.get("reset_approvals_on_push") is True:
+            return "approved", None  # an approval here is always of the last push
+        for n in notes:
+            who = (n.get("author") or {}).get("username")
+            if n.get("system") and n.get("body") == "approved this merge request" and who in yes:
+                yes[who] = max(yes[who] or "", n.get("created_at") or "")  # an older host gives no approved_at
+        pushes = self._gl_read(path + "/versions")
+        last = max(pushes, key=lambda v: moment(v.get("created_at")) or 0) if isinstance(pushes, list) and pushes else {}
+        pushed = moment(last.get("created_at")) if last.get("head_commit_sha") == raw.get("sha") else None
+        names = " and ".join(str(w) for w in yes)
+        if pushed is None or not any(yes.values()):
+            return "none", "%s approved it, and the host cannot tell whether that was before or after the last push" % names
+        if any((moment(at) or 0) > pushed for at in yes.values()):
+            return "approved", None
+        return "none", "%s approved before the last push" % names
+
+    @staticmethod
+    def _gl_pr(raw, notes, review):
+        state = str(raw.get("state", "")).lower()
+        status = str(raw.get("detailed_merge_status") or raw.get("merge_status") or "").lower()
+        if raw.get("has_conflicts") or status in ("cannot_be_merged", "conflict", "broken_status"):
+            mergeable = "no"
+        elif status in ("can_be_merged", "mergeable"):
+            mergeable = "yes"
+        else:
+            mergeable = "unknown"
+        return {"number": raw.get("iid"), "title": raw.get("title", ""), "body": raw.get("description") or "",
+                "url": raw.get("web_url"), "state": {"opened": "open", "merged": "merged"}.get(state, "closed"),
+                "draft": bool(raw.get("draft") or raw.get("work_in_progress")),
+                "head": raw.get("source_branch"), "base": raw.get("target_branch"), "head_sha": raw.get("sha"),
+                "mergeable": mergeable, "review": review[0], "review_note": review[1],
+                "fork": raw.get("source_project_id") != raw.get("target_project_id"),
+                "merge_id": raw.get("merge_commit_sha") or raw.get("squash_commit_sha") or None,
+                "comments": notes, "pipeline": (raw.get("head_pipeline") or {}).get("status")}
+
+    GH_PR_LIST_FIELDS = ("number,title,body,url,state,isDraft,mergeable,reviewDecision,headRefName,"
+                         "headRefOid,baseRefName,mergeCommit")
+
+    def find_prs(self, issue=None, branch=None, limit=50):
+        """Every pull request, open, merged or closed, from `branch`, or that belongs to `issue`
+        (its branch is <kind>/<issue>-..., or its title or body names #<issue>), newest first.
+        Comments are not read here: view_pr reads them for one pull request."""
+        if issue is None and branch is None:
+            raise ValueError("find-prs needs an issue or a branch")
+        if self.code == "local":
+            found = self.local.find_prs(branch)
+        elif self.code == "github":
+            argv = ["gh", "pr", "list", "--state", "all", "--json", self.GH_PR_LIST_FIELDS, "--limit", str(limit)]
+            argv += ["--head", branch] if branch else ["--search", str(issue)]
+            found = [self._gh_pr(dict(raw, comments=[])) for raw in (self._json(argv + self._gh_code_repo(),
+                                                                                  "find-prs") or [])]
+        else:
+            query = ("source_branch=%s" % quote(branch, safe="")) if branch else ("search=%s" % issue)
+            path = "projects/%s/merge_requests?state=all&per_page=%d&%s" % (self._gl_project(work=False), limit, query)
+            found = [self._gl_pr(raw, [], ("none", None)) for raw in (self._json(self._gl_api(path), "find-prs") or [])]
+        if issue is not None and branch is None:
+            own = re.compile(r"(?:^|/)%s-" % re.escape(str(issue)))
+            named = re.compile(r"#%s(?!\d)" % re.escape(str(issue)))
+            found = [p for p in found if own.search(p.get("head") or "")
+                     or named.search(p.get("title") or "") or named.search(p.get("body") or "")]
+        return sorted(found, key=lambda p: -(p.get("number") or 0))[:limit]
+
+    def comment_pr(self, number, body):
+        if self.code == "local":
+            return self.local.comment_pr(number, body)
+        argv = (["gh", "pr", "comment", str(number), "--body", body] + self._gh_code_repo()
+                if self.code == "github" else ["glab", "mr", "note", str(number), "--message", body])
+        self._call(argv, "comment-pr")
+
+    def landing_style(self, style):
+        """(the style a merge really uses here, why it differs from the one asked for or None)."""
+        return local_tracker.landing_style(style) if self.code == "local" else (style, None)
+
+    def merge_pr(self, number, style="squash", sha=None):
+        """Merge with the given style. With `sha`, the host merges only if the head is still that
+        commit, so what lands is what was checked. It never deletes the branch: the caller does.
+        A local merge gives back {"merge_id", "style", "note"}; a host's is read with view_pr."""
+        if style not in STYLES:
+            raise ValueError("merge style must be one of %s" % ", ".join(STYLES))
+        if self.code == "local":
+            return self.local.merge_pr(number, style, sha, close_issues=self.issues_on == "local")
+        if self.code == "github":
+            argv = ["gh", "pr", "merge", str(number), "--" + style]
+            argv += ["--match-head-commit", sha] if sha else []
+            self._call(argv + self._gh_code_repo(), "merge-pr")
+        else:
+            argv = ["glab", "mr", "merge", str(number), "--yes"]
+            argv += ["--squash"] if style == "squash" else (["--rebase"] if style == "rebase" else [])
+            argv += ["--sha", sha] if sha else []
+            self._call(argv, "merge-pr")
+
+    def pr_checks(self, number):
+        """The host's checks on the pull request's head: pass, fail, pending or none. Local: the
+        project's own test command, run now."""
+        if self.code == "local":
+            return self.local.pr_checks(number)
+        if self.code == "github":
+            code, out, err = self.run(["gh", "pr", "checks", str(number), "--json", "name,state,bucket"]
+                                      + self._gh_code_repo())
+            text = (out or "").strip()
+            if not text.startswith("["):
+                if "no checks" in ((out or "") + (err or "")).lower():
+                    return {"state": "none", "checks": []}
+                raise HostError("pr-checks failed: %s" % ((err or out or "exit %s" % code).strip()[:300]))
+            rows = [{"name": c.get("name"), "state": str(c.get("bucket") or c.get("state") or "").lower()}
+                    for c in json.loads(text)]
+            return {"state": self._sum_checks([r["state"] for r in rows]), "checks": rows}
+        raw = self._json(["glab", "mr", "view", str(number), "--output", "json"], "pr-checks") or {}
+        status = str((raw.get("head_pipeline") or {}).get("status") or "").lower()
+        if not status:
+            return {"state": "none", "checks": []}
+        bucket = {"success": "pass", "skipped": "pass", "manual": "pass", "failed": "fail",
+                  "canceled": "fail"}.get(status, "pending")
+        return {"state": bucket, "checks": [{"name": "pipeline", "state": bucket}]}
+
+    @staticmethod
+    def _sum_checks(states):
+        if not states:
+            return "none"
+        if any(s in ("fail", "failure", "cancel", "cancelled", "error", "timed_out", "action_required")
+               for s in states):
+            return "fail"
+        if any(s in ("pending", "queued", "in_progress", "waiting", "expected", "requested") for s in states):
+            return "pending"
+        return "pass"
+
+
+# --- the command line, for skills ---------------------------------------------------------------
+
+def main(argv=None, run=default_run):
+    ap = argparse.ArgumentParser(description="One client for the tracker and the code host.")
+    ap.add_argument("--config", default=".garura/core/config.yaml")
+    sub = ap.add_subparsers(dest="verb", required=True)
+    s = sub.add_parser("view-issue")
+    s.add_argument("--number", required=True)
+    s.add_argument("--comments", action="store_true")
+    s = sub.add_parser("list-issues")
+    s.add_argument("--label")
+    s = sub.add_parser("find-issues")
+    s.add_argument("--query", required=True)
+    s = sub.add_parser("create-issue")
+    s.add_argument("--title", required=True)
+    s.add_argument("--body", required=True)
+    s.add_argument("--kind")
+    s.add_argument("--label", action="append", default=[])
+    s = sub.add_parser("comment-issue")
+    s.add_argument("--number", required=True)
+    s.add_argument("--body", required=True)
+    s = sub.add_parser("edit-issue-body")
+    s.add_argument("--number", required=True)
+    s.add_argument("--body", required=True)
+    s = sub.add_parser("close-issue")
+    s.add_argument("--number", required=True)
+    s.add_argument("--comment")
+    s.add_argument("--reason", default="completed")
+    s = sub.add_parser("open-pr")
+    for k in ("--head", "--base", "--title", "--body"):
+        s.add_argument(k, required=True)
+    s = sub.add_parser("update-pr")
+    s.add_argument("--number", required=True)
+    s.add_argument("--title")
+    s.add_argument("--body")
+    s = sub.add_parser("view-pr")
+    s.add_argument("--ref", required=True, help="the number or the branch")
+    s = sub.add_parser("find-prs")
+    s.add_argument("--issue")
+    s.add_argument("--branch")
+    s = sub.add_parser("comment-pr")
+    s.add_argument("--number", required=True)
+    s.add_argument("--body", required=True)
+    s = sub.add_parser("merge-pr")
+    s.add_argument("--number", required=True)
+    s.add_argument("--style", choices=STYLES)
+    s.add_argument("--sha")
+    s = sub.add_parser("pr-checks")
+    s.add_argument("--number", required=True)
+    a = ap.parse_args(argv)
+
+    config = read_config(a.config)
+    t = Tracker(config, run=run)
+    try:
+        if a.verb == "view-issue":
+            found = t.view_issue(a.number, comments=a.comments)
+            result = {"ok": found is not None, "issue": found}
+        elif a.verb == "list-issues":
+            result = {"ok": True, "issues": t.list_issues(a.label)}
+        elif a.verb == "find-issues":
+            result = {"ok": True, "issues": t.find_issues(a.query)}
+        elif a.verb == "create-issue":
+            result = {"ok": True, "issue": t.create_issue(a.title, a.body, a.kind, a.label)}
+        elif a.verb == "comment-issue":
+            t.comment_issue(a.number, a.body)
+            result = {"ok": True}
+        elif a.verb == "edit-issue-body":
+            t.edit_issue_body(a.number, a.body)
+            result = {"ok": True}
+        elif a.verb == "close-issue":
+            t.close_issue(a.number, a.comment, a.reason)
+            result = {"ok": True}
+        elif a.verb == "open-pr":
+            result = {"ok": True, "pr": t.open_pr(a.head, a.base, a.title, a.body)}
+        elif a.verb == "update-pr":
+            t.update_pr(a.number, a.title, a.body)
+            result = {"ok": True}
+        elif a.verb == "view-pr":
+            found = t.view_pr(a.ref)
+            result = {"ok": found is not None, "pr": found}
+        elif a.verb == "find-prs":
+            result = {"ok": True, "prs": t.find_prs(a.issue, a.branch)}
+        elif a.verb == "comment-pr":
+            t.comment_pr(a.number, a.body)
+            result = {"ok": True}
+        elif a.verb == "merge-pr":
+            result = dict(t.merge_pr(a.number, a.style or config["merge_style"], a.sha) or {}, ok=True)
+        else:
+            result = {"ok": True, "checks": t.pr_checks(a.number)}
+    except (HostError, Unsupported) as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}))
+        return 1
+    except ValueError as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}))
+        return 2
+    print(json.dumps(result))
+    return 0 if result["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

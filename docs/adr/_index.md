@@ -77,3 +77,10 @@ may have no Status line.
 | [069](069-the-plan-is-where-the-product-model-meets-the-work.md) | The Plan Is Where the Product Model Meets the Work: the Model Knows No Plan, No Tracker and No Decision Record, One Epic and One Eval for Each Plan, and a Done Plan Lands on Main Only When Its Eval Passes | Accepted; amended in part by 070 | 2026-11-12 |
 | [070](070-each-feature-in-the-product-model-records-its-own-state.md) | Each Feature in the Product Model Records Its Own State, and Plays Read "Built" From the Model | Accepted | 2026-11-12 |
 | [071](071-the-refactor-work-play-is-dropped-refactoring-is-the-tidy-step-of-build-work-and-fix-work.md) | The /refactor-work Play Is Dropped; Refactoring Is the Tidy Step of /build-work and /fix-work | Accepted | 2026-12-11 |
+| [072](072-garura-is-one-edition-of-eleven-commands-and-the-product-management-version-is-removed.md) | Garura Is One Edition of Eleven Commands, and the Heavier Product-Management Version Is Removed | Proposed | 2026-12-12 |
+| [073](073-the-eleven-commands-are-named-verb-object-one-for-each-step-of-doneness.md) | The Eleven Commands Are Named Verb-Object, One for Each Step of Doneness | Proposed | 2026-12-12 |
+| [074](074-a-command-is-a-hand-written-skill-with-its-own-ice-and-a-check-and-there-is-no-compiler.md) | A Command Is a Hand-Written Skill With Its Own ICE and a Check, and There Is No Compiler | Proposed | 2026-12-12 |
+| [075](075-the-product-model-takes-the-idsd-v4-shape-with-ice-inside-each-feature-page.md) | The Product Model Takes the IDSD v4 Shape, With the ICE Inside Each Feature Page | Proposed | 2026-12-12 |
+| [076](076-memory-is-renamed-context-and-is-still-read-only-through-its-tool.md) | Memory Is Renamed Context, and Is Still Read Only Through Its Tool | Proposed | 2026-12-12 |
+| [077](077-engineering-practice-is-kept-as-context-pages-in-garuras-own-words.md) | Engineering Practice Is Kept as Context Pages in Garura's Own Words | Proposed | 2026-12-12 |
+| [078](078-how-much-a-run-checks-and-writes-down-is-a-setting.md) | How Much a Run Checks and Writes Down Is a Setting | Proposed | 2026-12-13 |

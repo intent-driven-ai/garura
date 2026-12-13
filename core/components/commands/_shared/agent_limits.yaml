@@ -1,0 +1,91 @@
+# What each agent must never be given or open: the "Never receives" list of each agent file, as
+# paths a script can check. agent_brief.py refuses an input that a limit names, and run_check.py
+# looks for an agent that opened one.
+#
+# kinds   a kind of thing: how to say it in plain words, the paths that hold it, and the shell
+#         commands that show it. In a path, * stays inside one folder, ** crosses folders, and a
+#         path that starts with ~/ is outside the project.
+# agents  the kinds each agent never gets, and the few paths it may open although a kind covers
+#         them. An agent may always open its own brief.
+#
+# The practice pages of a run are working files too: an agent opens only the ones its own brief lists.
+#
+# A listing (ls, find, wc) shows names and no text, so run_check.py names it as a warning, not a leak.
+# Where checks.test-writer is `same` the command writes its tests and its code itself, with no agent, so
+# nothing here applies to them. No other setting changes what an agent may not see.
+
+kinds:
+  eval:
+    says: the hidden eval of the work
+    paths: [".garura/project/issues/*/eval/**"]
+  tests:
+    says: the test files, their code or their paths
+    paths:
+      - "**/tests/**"
+      - "**/test/**"
+      - "**/__tests__/**"
+      - "**/spec/**"
+      - "**/specs/**"
+      - "**/test_*"
+      - "**/*_test.*"
+      - "**/*.test.*"
+      - "**/*.spec.*"
+      - "**/*Test.java"
+      - "**/*Tests.java"
+      - "**/*Tests.cs"
+  run-records:
+    says: the author's run records and the status of the run
+    paths: [".garura/project/issues/*/runs/**", ".garura/project/issues/*/status/**"]
+  working-files:
+    says: the command's working files (notes, drafts, analysis, briefs and answers of other agents)
+    paths: [".garura/project/issues/*/context/**", ".garura/project/issues/*/briefs/**"]
+  conversation:
+    says: the conversation the work was made in
+    paths: ["~/.claude/projects/**/*.jsonl"]
+  author-words:
+    says: the author's words about the change (commit messages, the pull request's text)
+    commands:
+      - "\\bgit\\b[^|;&]*\\s(log|shortlog)\\b(?![^|;&]*--(?:format|pretty)=[\"']?(?:format:)?(?=%)(?![^|;&]*%[sbBfN]))"
+      - "\\bgit\\b[^|;&]*\\sshow\\b(?![^|;&]*:)(?![^|;&]*--format=)"
+      - "\\bgh\\s+pr\\b"
+      - "\\bglab\\s+mr\\b"
+
+agents:
+  context-gatherer:
+    never: [eval, run-records, working-files, conversation, author-words]
+    may_open:
+      - ".garura/project/issues/*/context/*/gather.json"
+      - ".garura/project/issues/*/context/*/pages/**"
+      - ".garura/project/issues/*/context/specify-product/input/**"
+      - ".garura/project/issues/*/context/fix-work/report.md"
+      - ".garura/project/issues/*/context/fix-work/finding.json"
+      - ".garura/project/issues/*/context/review-work/inputs/**"
+      - ".garura/project/issues/*/context/validate-work/lens-plan.json"
+      - ".garura/project/issues/*/context/learn-work/lessons-input.json"
+  code-builder:
+    never: [tests, eval, run-records, working-files, conversation]
+    may_open: [".garura/project/issues/*/context/fix-work/parts/builder.md"]
+  test-engineer:
+    never: [eval, run-records, working-files, conversation]
+    may_open:
+      - ".garura/project/issues/*/context/fix-work/parts/tests.md"
+      - ".garura/project/issues/*/context/fix-work/report.md"
+  fresh-eyes-reviewer:  # in build-work and fix-work its brief holds the approach and the contract themselves
+    never: [eval, run-records, working-files, conversation, author-words]
+  code-reviewer:
+    never: [eval, run-records, working-files, conversation, author-words]
+    may_open: [".garura/project/issues/*/context/review-work/inputs/**"]
+  coverage-reviewer:
+    never: [eval, run-records, working-files, conversation, author-words]
+    may_open: [".garura/project/issues/*/context/review-work/inputs/**"]
+  security-auditor:
+    never: [eval, run-records, working-files, conversation, author-words]
+    may_open:
+      - ".garura/project/issues/*/context/review-work/inputs/**"
+      - ".garura/project/issues/*/context/validate-work/lens-plan.json"
+  performance-auditor:
+    never: [eval, run-records, working-files, conversation]
+    may_open: [".garura/project/issues/*/context/validate-work/lens-plan.json"]
+  accessibility-auditor:
+    never: [eval, run-records, working-files, conversation]
+    may_open: [".garura/project/issues/*/context/validate-work/lens-plan.json"]

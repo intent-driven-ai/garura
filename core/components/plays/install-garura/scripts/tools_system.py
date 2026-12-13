@@ -3,14 +3,15 @@
 tools_system.py — lay Garura's tools into a project (decision 6 of #860).
 
 Both install paths call this: the install-garura play (install.py) and the public installer
-(installer/install.sh). Plays, loops, agents and skills run the tools after the install, so
+(installer/install.sh). Commands, agents and skills run the tools after the install, so
 every tool goes to the project's install folder, and an installed part names only that place:
 
   .garura/core/tools/<name>/   one folder for each tool of the Garura checkout
 
-The memory tool is laid by memory_system.py (it also writes settings and the guide), so this
-script leaves it out. The play-reviewer prototype is never laid, and the naming tool is not
-either: it checks Garura's own repository only (decision 23). Test files (test_*.py,
+The context tool is laid by context_system.py (it also writes settings and the guide), so this
+script leaves it out. Today the only other tool is lint-components. A tool the rewrite removed
+(plan, rebuild-eval, lint-play, play-reviewer, naming) is never laid, even when an older
+checkout still holds it. Test files (test_*.py,
 *.test.js, a tool's own test/ folder) and caches are not laid.
 
 A laid tool must run (decision 20):
@@ -43,8 +44,10 @@ import subprocess
 import sys
 
 TOOLS_DEST = os.path.join(".garura", "core", "tools")
-# memory: memory_system.py lays it; play-reviewer: a prototype; naming: Garura's repository only
-NOT_LAID = {"memory", "play-reviewer", "naming"}
+# context: context_system.py lays it. The names after it are tools the rewrite removed (ADR 072);
+# they are listed so an older checkout that still holds one never lays it (play-reviewer was a
+# prototype, naming checks Garura's own repository only, the rest ran the removed plays).
+NOT_LAID = {"context", "memory", "play-reviewer", "naming", "plan", "rebuild-eval", "lint-play"}
 CACHES = {"__pycache__", ".ruff_cache", ".pytest_cache", ".mypy_cache"}
 GITIGNORE = os.path.join(TOOLS_DEST, ".gitignore")
 GITIGNORE_TEXT = ("# The tools' packages and caches, which the install lays or makes: never part of a change.\n"

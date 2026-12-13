@@ -29,12 +29,14 @@ developers.openai.com/codex, 2026), and this adapter absorbs all four:
      descriptions were the only skills Codex would not load.
 
 The instruction surface is `AGENTS.md` at the target root (Codex's equivalent of
-CLAUDE.md). Shared memory and garura's own `.garura/` tooling config are written
+CLAUDE.md). Shared context and garura's own `.garura/` tooling config are written
 by the orchestrator and are tool-agnostic.
 """
 
 import os
 import shutil
+
+import persons_files
 
 from . import common
 
@@ -90,7 +92,8 @@ def _codex_skill_text(name, description, tier, body, position=None):
     return fm + "\n" + note + position_note + "\n" + body.lstrip("\n")
 
 
-def _emit_skill(md_path, sid, src_dir, skills_root, paths):
+def _emit_skill(md_path, sid, src_dir, skills_root, paths, keeper):
+    keeper.aside(os.path.join(".agents", "skills", sid))
     parts = common.split_frontmatter(common.read_text(md_path))
     if parts:
         _, fm, _, body = parts
@@ -113,7 +116,7 @@ def _emit_skill(md_path, sid, src_dir, skills_root, paths):
     # Carry a skill/play's bundled dirs and root support artifacts (agents have
     # none). Compiled plays keep stop-condition.yaml beside SKILL.md.
     if src_dir:
-        for sub in ("scripts", "references", "assets"):
+        for sub in ("scripts", "reference", "references", "assets"):
             s = os.path.join(src_dir, sub)
             if os.path.isdir(s):
                 shutil.copytree(s, os.path.join(out_dir, sub))
@@ -126,28 +129,23 @@ def _emit_skill(md_path, sid, src_dir, skills_root, paths):
     paths.append(os.path.join(".agents", "skills", sid))
 
 
-def lay_components(components, target, info, allow=None):
-    """allow: per-kind name sets from the orchestrator's install scope
-    ({"plays": {...}, "loops": {...}, "skills": {...}, "agents": {...}}), or None for all.
-    A per-kind value may itself be None, meaning every component of that
-    kind installs."""
+def lay_components(components, target, info):
+    """Lay the commands, skills and agents of the source as Codex skills (the Codex install is
+    stopped for now, #863; install.py never calls this)."""
     skills_root = os.path.join(target, ".agents", "skills")
     os.makedirs(skills_root, exist_ok=True)
 
     paths = []
-    counts = {"agents": 0, "skills": 0, "plays": 0, "loops": 0}
-    skipped = 0
+    counts = {"agents": 0, "skills": 0, "commands": 0}
+    skipped, keeper = 0, persons_files.Keeper(target, info)
 
-    # skills, plays and loops — folders with a SKILL.md
+    # commands and skills — folders with a SKILL.md
     for kind in common.SKILL_KINDS:
         src = os.path.join(components, kind)
         if not os.path.isdir(src):
             continue
         for name in sorted(os.listdir(src)):
             if common.skippable(name) or name in common.EXCLUDED_SKILLS:
-                continue
-            if allow is not None and allow.get(kind) is not None \
-                    and name not in allow[kind]:
                 continue
             sp = os.path.join(src, name)
             md = os.path.join(sp, "SKILL.md")
@@ -156,12 +154,12 @@ def lay_components(components, target, info, allow=None):
             if common.file_is_skipped(md):
                 skipped += 1
                 continue
-            _emit_skill(md, name, sp, skills_root, paths)
+            _emit_skill(md, name, sp, skills_root, paths, keeper)
             counts[kind] += 1
         info(f"  {kind}: {counts[kind]}")
-    common.lay_skills_gitignore(skills_root, os.path.join(".agents", "skills"), paths)
-    if counts["plays"] or counts["loops"] or counts["skills"]:
-        common.lay_shared(components, skills_root, os.path.join(".agents", "skills"), paths, info)
+    common.lay_skills_gitignore(skills_root, os.path.join(".agents", "skills"), paths, keeper)
+    if counts["commands"] or counts["skills"]:
+        common.lay_shared(components, skills_root, os.path.join(".agents", "skills"), paths, info, keeper)
 
     # agents — single .md files, each emitted as a Codex skill (no agent type)
     src = os.path.join(components, "agents")
@@ -169,19 +167,16 @@ def lay_components(components, target, info, allow=None):
         for name in sorted(os.listdir(src)):
             if common.skippable(name) or not name.endswith(".md"):
                 continue
-            if allow is not None and allow["agents"] is not None \
-                    and name[:-3] not in allow["agents"]:
-                continue
             if common.file_is_skipped(os.path.join(src, name)):
                 skipped += 1
                 continue
-            _emit_skill(os.path.join(src, name), name[:-3], None, skills_root, paths)
+            _emit_skill(os.path.join(src, name), name[:-3], None, skills_root, paths, keeper)
             counts["agents"] += 1
         info(f"  agents: {counts['agents']}")
 
     if skipped:
         info(f"  (skipped {skipped} deprecated or stale component(s))")
-    return paths, counts, []
+    return paths, counts, keeper.settle()
 
 
 def _recast_for_codex(md):

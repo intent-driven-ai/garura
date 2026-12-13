@@ -1,0 +1,147 @@
+# What a run of /fix-work that ends with a fix must leave, step by step. _shared/run_check.py reads it
+# (its keys are explained there) and closes the run as done only when all of it holds. A run that
+# stops to ask closes as stopped, and this is not checked.
+# With checks.test-writer on `same` no agent is started: the command writes the test and the fix itself.
+# A run for a finding of the open review has <W>/finding.json, and its kind says how it is proved: wrong
+# behaviour as any defect; a missing test by breaking the line it guards in a copy; a lowered bar by
+# putting it back (reference/findings.md).
+command: fix-work
+before: ["<W>/report.md", "<W>/finding.json"]
+jobs:
+  gather: context-gatherer
+  test: {agent: test-engineer, when: {setting: checks.test-writer, is: separate}}
+  fix: {agent: code-builder, when: {setting: checks.test-writer, is: separate}}
+  tidy: {agent: code-builder, when: {setting: checks.test-writer, is: separate}}
+  guard: {agent: test-engineer, when: {setting: checks.test-writer, is: separate}}
+  doubt: {agent: fresh-eyes-reviewer, when: {setting: checks.doubt-check, is: "on"}}
+context:
+  work: ["<W>/report.md", "<W>/finding.json"]
+  must:
+    - {page: standards/rules/git.md, for: [cut-branch], why: how a branch is named}
+    - {page: knowledge/review/debugging.md, for: [author-defect-analysis], why: "how a cause is found, and not only a symptom"}
+    - {page: standards/rules/test-first.md, for: [author-defect-analysis, author-failing-tests, test-engineer], why: how a test is written before the code and seen to fail}
+    - {page: standards/rules/builder-isolation.md, for: [author-failing-tests, test-engineer], why: what the test writer and the builder never tell each other}
+    - {page: standards/rules/increments.md, for: [author-code, code-builder], why: small pieces that each leave the code working}
+    - {page: standards/rules/quality-floor.md, for: [author-code, code-builder], why: what may never be weakened}
+    - {page: knowledge/review/simplification.md, for: [author-code, code-builder], why: how to tidy without changing what the code does}
+    - {page: knowledge/review/doubt-review.md, for: [fresh-eyes-reviewer], why: how to look for what is wrong with an approach, when: {setting: checks.doubt-check, is: "on"}}
+    - {page: standards/rules/commits.md, for: [commit-files], why: the form of a commit message}
+    - {page: standards/templates/commit-message.md, for: [commit-files], why: the shape of a commit message}
+  may:
+    - page: knowledge/review/security.md
+      for: [author-defect-analysis]
+      when: the defect lets someone see, change or run what they may not
+    - page: knowledge/review/performance.md
+      for: [author-defect-analysis]
+      when: the defect is that something is slow, or fails as the data grows
+    - page: knowledge/review/accessibility.md
+      for: [author-defect-analysis]
+      when: the defect stops someone who uses a keyboard, a screen reader or a zoomed screen
+steps:
+  - id: finding
+    says: the finding of the open review is written for this run
+    when: {file: "<W>/finding.json"}
+    outputs: [{path: "<W>/finding.json", key: id}]
+  - id: report
+    says: the defect is copied word for word
+    outputs: ["<W>/report.md"]
+  - id: pages
+    says: the gatherer chose the practice pages this work needs
+    unless: {path: "<W>/finding.json", key: kind, is: bar}
+    agent: context-gatherer
+    job: gather
+    outputs: ["<W>/gather.json"]
+    order: free
+  - id: analysis
+    says: the cause is found and the analysis passes its check
+    unless: &other
+      - &test {path: "<W>/finding.json", key: kind, is: test}
+      - &bar {path: "<W>/finding.json", key: kind, is: bar}
+    outputs:
+      - {path: "<W>/analysis.json", key: outcome, is: fix}
+      - "<W>/parts/tests.md"
+      - "<W>/parts/builder.md"
+      - {path: "<W>/checks/analysis.json", key: ok, is: true}
+  - id: guard-analysis
+    says: the line that gives the promised behaviour is named, and the analysis passes its check
+    when: *test
+    outputs:
+      - {path: "<W>/analysis.json", key: outcome, is: test}
+      - "<W>/parts/tests.md"
+      - {path: "<W>/checks/analysis.json", key: ok, is: true}
+  - id: doubt
+    says: fresh eyes look for what is wrong with the approach to a risky fix, before its code
+    when: &risky [{setting: checks.doubt-check, is: "on"}, {path: "<W>/checks/analysis.json", key: risky, is: true}]
+    unless: &clear {path: "<W>/risk.json", key: touches, is: false}
+    agent: fresh-eyes-reviewer
+    job: doubt
+    outputs: ["<W>/doubt.md"]
+  - id: risky-yes
+    says: the person says yes to the approach to the risky fix, knowing what the doubt found
+    when: *risky
+    unless: *clear
+    outputs: [{path: "<W>/answer.json", key: words, typed: true, page: "<W>"}]
+  - id: stop
+    says: the person agrees with the cause and the scope
+    stop: human.fix-work
+    default: "on"
+    page: "<W>/stop.md"
+  - id: light-red
+    says: the command itself writes the test and sees it fail on the code as it is
+    when: {setting: checks.test-writer, is: same}
+    unless: *other
+    outputs: [{path: "<W>/checks/red.json", key: ok, is: true}]
+  - id: red
+    says: a test shows the defect on the code as it is
+    when: {setting: checks.test-writer, is: separate}
+    unless: *other
+    agent: test-engineer
+    job: test
+    text: reference/test-request.md
+    outputs: [{path: "<W>/checks/red.json", key: ok, is: true}]
+  - id: light-guard
+    says: the command itself writes the missing test, green today and red when its line is broken in a copy
+    when: [*test, {setting: checks.test-writer, is: same}]
+    outputs: [{path: "<W>/checks/guard.json", key: ok, is: true}]
+  - id: guard
+    says: the missing test passes on the code as it is and fails when its line is broken in a copy
+    when: [*test, {setting: checks.test-writer, is: separate}]
+    agent: test-engineer
+    job: guard
+    text: reference/guard-request.md
+    outputs: [{path: "<W>/checks/guard.json", key: ok, is: true}]
+  - id: freeze
+    says: the tests are frozen once they are proved
+    unless: *bar
+    after: [red, light-red, guard, light-guard]
+    outputs: ["<W>/tests-snapshot.json"]
+  - id: light-green
+    says: the defect's test passes after it was seen to fail
+    when: {setting: checks.test-writer, is: same}
+    unless: *other
+    outputs: [{path: "<W>/checks/green.json", key: ok, is: true}]
+  - id: fix
+    says: the builder removes the cause, and the defect's test passes
+    when: {setting: checks.test-writer, is: separate}
+    unless: *other
+    agent: code-builder
+    job: fix
+    counts: last
+    outputs: [{path: "<W>/checks/green.json", key: ok, is: true}]
+  - id: restore
+    says: the quality bar stands as it did before the change, and the floor guard finds nothing of the finding
+    when: *bar
+    outputs: [{path: "<W>/checks/restore.json", key: ok, is: true}]
+  - id: scope
+    says: only the files of the scope and the tests changed
+    outputs: [{path: "<W>/checks/scope.json", key: ok, is: true}]
+  - id: floor
+    says: the floor guard finds no weakening of the quality bar
+    unless: [*bar, {setting: checks.quality-guard, is: "off"}]
+    outputs: [{path: "<W>/checks/floor.json", key: ok, is: true}]
+  - id: suite
+    says: the full test suite passes
+    outputs: [{path: "<W>/checks/suite.json", key: ok, is: true}]
+  - id: record
+    says: the run record is written
+    outputs: ["<I>/runs/fix-work-*.md"]

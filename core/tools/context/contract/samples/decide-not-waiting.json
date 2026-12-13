@@ -1,0 +1,20 @@
+{
+  "command": "decide",
+  "request": {
+    "id": "mu-20261018-001",
+    "verdict": "reject",
+    "by": "the product owner",
+    "reply": "reject",
+    "decided_in": "review-tool"
+  },
+  "response": {
+    "ok": false,
+    "contract_version": "5",
+    "command": "decide",
+    "error": {
+      "code": "wrong_state",
+      "message": "Context update mu-20261018-001 is approved, not waiting; it was already decided.",
+      "tier": null
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "command": "gather",
+  "request": {
+    "issue": 12,
+    "for_command": "build-work",
+    "fresh": true,
+    "pages": [
+      {
+        "page": "standards/rules/test-first.md",
+        "for": [
+          "author-failing-tests"
+        ],
+        "why": "how a test is written before the code",
+        "must": true
+      },
+      {
+        "page": "standards/rules/gone.md",
+        "for": [
+          "author-code"
+        ],
+        "why": "an example of a page no tier holds",
+        "must": true
+      }
+    ]
+  },
+  "response": {
+    "ok": true,
+    "contract_version": "5",
+    "command": "gather",
+    "list": "12/context/build-work/gather.json",
+    "complete": false,
+    "pages": [
+      {
+        "page": "standards/rules/test-first.md",
+        "tier": "phoenix",
+        "path": "standards/rules/test-first.md",
+        "version": "4f1c2e9a7b3d",
+        "fingerprint": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "copy": "12/context/build-work/pages/standards/rules/test-first.md",
+        "for": [
+          "author-failing-tests"
+        ],
+        "why": "how a test is written before the code",
+        "must": true
+      }
+    ],
+    "missing": [
+      {
+        "page": "standards/rules/gone.md",
+        "for": [
+          "author-code"
+        ],
+        "why": "an example of a page no tier holds",
+        "must": true
+      }
+    ]
+  }
+}

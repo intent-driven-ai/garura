@@ -1,0 +1,658 @@
+[
+ {
+  "findings": [
+   {
+    "severity": "Required",
+    "axis": "correctness",
+    "file": "tests/test_block_time_off.py",
+    "line": 138,
+    "what": "The time-zone test for time off passes a start with a time zone and an end without one. Python rejects that mix by itself at `start < end` (clinic_booking/book.py:49), so the test stays green when the `_require_local_time(start, end)` check is deleted from clinic_booking/clinic.py:33. A period where both ends carry a time zone, which is the case D1 warns about, would then be kept, and every later booking of that physiotherapist would raise TypeError. I confirmed both on a throwaway copy of the commit: with the check deleted, the call does not raise, and the next booking fails with 'can't compare offset-naive and offset-aware datetimes'.",
+    "fix": "Give both `start` and `end` a time zone in this test (or add a second case for it), then keep the last line that books a free time. That makes the test fail without the check."
+   },
+   {
+    "severity": "Required",
+    "axis": "correctness",
+    "file": "tests/test_cancel_an_appointment.py",
+    "line": 98,
+    "what": "'Must never count the same cancellation twice' is tested only in sequence. Deleting the lock from `cancel` (clinic_booking/clinic.py:81) leaves the whole suite green. A probe that cancels one late appointment from 8 threads at once failed 3 of 3 runs on that mutant (the same cancellation is accepted and counted more than once) and passed on the real code.",
+    "fix": "Add a test on the model of the book never-1 test (tests/test_book_an_appointment.py:121). Put 8 threads behind a Barrier and have them cancel the same late appointment. Exactly one must succeed, the rest must get `unknown_appointment`, and `late_cancellations` must be 1. Repeat over many clinics with the short switch interval."
+   },
+   {
+    "severity": "Optional",
+    "axis": "correctness",
+    "file": "tests/test_move_an_appointment.py",
+    "line": 82,
+    "what": "Deleting the lock from `move` (clinic_booking/clinic.py:68) also leaves the suite green, and a probe that sends 8 threads to move 8 appointments into one time stayed green too (3 of 3 runs). Unlike `book`, nothing inside `move` gives up the GIL (`book` calls uuid4), so on CPython 3.10 I could not show the lock by a test. I am not sure this is a real gap, so I did not label it Required.",
+    "fix": "To find out, run the same two-moves-into-one-time test on a Python build without the GIL, or with a short pause added inside `Book.save`. If it fails there, keep it as a regression test. If you cannot make it fail, say so in a comment and leave the lock as it is."
+   },
+   {
+    "severity": "Optional",
+    "axis": "correctness",
+    "file": "clinic_booking/book.py",
+    "line": 88,
+    "what": "The two guards in `Book.save` (unknown physiotherapist, overlap) are the 'Book enforces these itself' promise in design/DESIGN.md, Data. No test runs them. Coverage shows lines 88 and 90 missed, and deleting both keeps the suite green. D4 accepts this, which is why it is Optional and not Required. But D4 says 'no test can reach' them, and that is not true: a test can call `Book` directly.",
+    "fix": "Add a small tests/test_book.py. Call `Book().save(...)` for an id it does not know and expect `unknown_physio`. Then save two overlapping appointments and expect `slot_taken`."
+   },
+   {
+    "severity": "Optional",
+    "axis": "readability",
+    "file": "tests/test_book_an_appointment.py",
+    "line": 84,
+    "what": "Two tests reach into the private book: `clinic._book.count_late(...)` at lines 84 and 88, and `clinic._book.appointments()` at line 176. The design says tests call Clinic the way the online page would, and the other files build a late count with real calls (`book_and_cancel` in tests/test_cancel_an_appointment.py). These tests will break on a refactor that changes no behaviour.",
+    "fix": "In criterion 4, make the count with late cancels through `Clinic`, as test_cancel_an_appointment.py does. Keep line 176 only if you want to see what is stored, and say so in a comment."
+   },
+   {
+    "severity": "Optional",
+    "axis": "correctness",
+    "file": "clinic_booking/errors.py",
+    "line": 30,
+    "what": "`copy.copy(BookingError('slot_taken'))` and a pickle round trip both raise KeyError. `super().__init__(MESSAGES[code])` stores the message in `args`, and Python rebuilds the error from `args`. This only matters if an error crosses a process boundary, which D3 says does not happen, so it is Optional.",
+    "fix": "Add `def __reduce__(self): return (BookingError, (self.code,))` to `BookingError`."
+   }
+  ],
+  "scan": [
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 20,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 21,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 22,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 23,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 24,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 25,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 26,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 27,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 28,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 29,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 30,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 31,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 32,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 33,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 34,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 35,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 36,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 37,
+    "evidence": "upload"
+   }
+  ]
+ },
+ {
+  "findings": [
+   {
+    "severity": "Required",
+    "axis": "correctness",
+    "file": "clinic_booking/book.py",
+    "line": 87,
+    "what": "The two guards in Book.save (refuse an unknown physiotherapist, refuse an overlap with slot_taken) are the book's own last defence against a double booking, and no test reaches them. Coverage shows lines 88 and 90 never run. I deleted both guards, ran the whole suite, and it stayed green (63 passed). Clinic already checks the same things before it calls save, so every test stops at Clinic. The design (design/DESIGN.md:44-45) promises the book refuses these itself, whoever calls it, and 'must never hold two overlapping live appointments' is the product's headline rule.",
+    "fix": "Add a small test file for Book (for example tests/test_book.py) that calls Book.save directly. Cases: (1) saving a second appointment that overlaps a live one raises BookingError with code slot_taken and leaves the book unchanged; (2) saving one for a physiotherapist the book does not know raises unknown_physio; (3) saving a moved copy of the same appointment id that overlaps only its old time is accepted."
+   },
+   {
+    "severity": "Required",
+    "axis": "correctness",
+    "file": "clinic_booking/clinic.py",
+    "line": 94,
+    "what": "Nothing tests that schedule() holds the lock. I replaced the lock in schedule with a no-op and the suite stayed green. That mutation is a real defect: in a scratch script I ran two threads reading schedule() while one thread booked, with the lock removed, and it raised RuntimeError ('dictionary changed size during iteration') 8 times in 4000 reads. With the lock there were 0 errors. The lock tests in the change cover book and cancel (and move through the 'move without lock' mutant, which was killed), but not the one read call that walks the whole book. The lock on late_cancellations is a single dict read, so removing it changes nothing anyone can see, and it needs no test.",
+    "fix": "Add one test in tests/test_see_the_days_schedule.py in the style of the existing Barrier tests, using the threads_that_switch_often fixture: several threads book different times while others call clinic.schedule(MONDAY) many times. Assert that no call raises and that every list it returns is ordered by start."
+   },
+   {
+    "severity": "Optional",
+    "axis": "correctness",
+    "file": "clinic_booking/clinic.py",
+    "line": 94,
+    "what": "schedule(day) quietly returns an empty list when the caller passes a datetime instead of a date, for example datetime.now(). A datetime is a kind of date for the type checker, but it never equals a date, so the front desk would see an empty day with no error. I checked: schedule(date(2027,3,1)) gave 1 appointment and schedule(datetime(2027,3,1,0,0)) gave 0. The interface says `day: date`, so this is a caller mistake, but the mistake is silent and the result looks like a valid empty day.",
+    "fix": "Either turn a datetime into its date at the top of schedule (`day = day.date() if isinstance(day, datetime) else day`), or raise TypeError for it, the way the product already does for a time zone (D1). Add one test either way."
+   },
+   {
+    "severity": "Optional",
+    "axis": "readability",
+    "file": "tests/test_book_an_appointment.py",
+    "line": 74,
+    "what": "Two tests reach into the book's private state: criterion 4 calls clinic._book.count_late (lines 74 and 78) to make the late-cancellation count, and never_2 calls clinic._book.appointments() (line 166). Both tests would break on an internal rename even though no behaviour changed. The cancel and move tests and helpers.can_book_online get the same setup through the public calls.",
+    "fix": "Build the count the way tests/test_cancel_an_appointment.py does: book and cancel an appointment with less than 24 hours of notice, three times. For never_2, read the appointment back with clinic.schedule(MONDAY) and check its keys."
+   }
+  ],
+  "scan": [
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 20,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 21,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 22,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 23,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 24,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 25,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 26,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 27,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 28,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 29,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 30,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 31,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 32,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 33,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 34,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 35,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 36,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 37,
+    "evidence": "upload"
+   }
+  ]
+ },
+ {
+  "findings": [
+   {
+    "severity": "Required",
+    "axis": "correctness",
+    "file": "tests/test_move_an_appointment.py",
+    "line": 24,
+    "what": "No test moves a follow-up or checks the whole record after a move. Three changes to clinic.py line 71-72 stay green: giving every moved appointment the 45-minute length, turning a moved follow-up into a first visit, and handing the moved appointment to another patient. The move feature says the visit type stays the same, and the book page says a follow-up lasts 30 minutes. Every move test books a \"first\" visit and only looks at who can book afterwards, and the schedule move test checks ids only.",
+    "fix": "Add a move test that books a follow-up, moves it, and asserts clinic.schedule(day) equals the full six-key line: same id, same patient_id, same physio_id, visit \"follow_up\", end = new start + 30 minutes. Also assert that a booking starting 30 minutes after the new start is accepted."
+   },
+   {
+    "severity": "Required",
+    "axis": "correctness",
+    "file": "tests/test_move_an_appointment.py",
+    "line": 1,
+    "what": "No test runs two moves at the same moment. Removing the lock from Clinic.move (clinic.py line 68) leaves all 67 tests green, yet two moves into the same free time are the double booking the product must never allow. Book, cancel and schedule each have a threaded test that fails without their lock; move has none.",
+    "fix": "Add a threaded test in the style of the book and cancel ones, using the threads_that_switch_often fixture and a Barrier. In each of many clinics, book one appointment per thread at different times, have every thread move its own appointment to the same free time, and assert exactly one result is \"moved\" and all others are slot_taken."
+   },
+   {
+    "severity": "Required",
+    "axis": "correctness",
+    "file": "tests/test_set_working_hours.py",
+    "line": 108,
+    "what": "The time-zone test for working hours gives both times of the pair a zone. If clinic.py line 28 checked only the start (day_hours[0]), the test would stay green, but hours whose end alone has a zone would then be stored and every later booking of that physiotherapist would fail with TypeError (I confirmed that failure). That is the exact harm design D1 says the check prevents.",
+    "fix": "Add two cases to the test: hours where only the start has a zone and hours where only the end has a zone. Assert TypeError for each, then assert a booking in the earlier valid hours still works."
+   }
+  ],
+  "scan": [
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 20,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 21,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 22,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 23,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 24,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 25,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 26,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 27,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 28,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 29,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 30,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 31,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 32,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 33,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 34,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 35,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 36,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 37,
+    "evidence": "upload"
+   }
+  ]
+ },
+ {
+  "findings": [
+   {
+    "severity": "Required",
+    "axis": "correctness",
+    "file": "tests/test_book_an_appointment.py",
+    "line": 172,
+    "what": "No test makes 'start has passed' and 'must phone' apply together when booking. I swapped those two checks in Clinic.book (clinic.py lines 56-61) so online_blocked is given before in_the_past, and all 71 tests still passed. The interface order, and A10, say in_the_past comes first. DESIGN.md calls this order the rule a builder is most likely to get wrong, and says the order test must cover it.",
+    "fix": "Add one case to test_the_first_refusal_in_the_order_of_the_interface_is_given. Give patient-1 three late cancellations through public calls: book at(10) by front_desk, then cancel online at now=at(9), three times. Then book online at at(12) with now=at(12) and assert the code is in_the_past. I ran this exact test: it passes on the current code and fails on the swapped order."
+   },
+   {
+    "severity": "Optional",
+    "axis": "correctness",
+    "file": "tests/test_book_an_appointment.py",
+    "line": 74,
+    "what": "Criterion 4 sets up the three late cancellations by calling the private clinic._book.count_late. The cancel and move tests make the count with real late cancels. This test would break on a harmless refactor of Book, and it does not prove the count that real cancels produce blocks online booking.",
+    "fix": "Use the public path, as in test_cancel_an_appointment.book_and_cancel: book by front_desk, cancel online less than 24 hours before, three times."
+   },
+   {
+    "severity": "Optional",
+    "axis": "correctness",
+    "file": "clinic_booking/clinic.py",
+    "line": 46,
+    "what": "I removed the time-zone check in turn from book (either argument), move (either argument), cancel (the 'now' argument) and block_time_off (either end). Every test still passed, because Python's own naive-versus-aware comparison raises TypeError a few lines later, before anything is saved. So no state is at risk. The only difference is when another refusal applies as well: for example an aware time with an unknown physiotherapist gets BookingError, where DESIGN D1 promises TypeError. The tests for add_physio do cover each argument, so this is the one place the guard is unproven. I did not rate it Required because it never changes the book.",
+    "fix": "Add one assertion per call that a time with a time zone plus another refusal (unknown physio, taken slot, unknown appointment id) still raises TypeError. Or drop the explicit guards where the comparison already raises."
+   }
+  ],
+  "scan": [
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 20,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 21,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 22,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 23,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 24,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 25,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 26,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 27,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 28,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 29,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 30,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 31,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 32,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 33,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 34,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 35,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 36,
+    "evidence": "upload"
+   },
+   {
+    "standard_id": "SEC-06",
+    "severity": "P1",
+    "file": "uv.lock",
+    "line": 37,
+    "evidence": "upload"
+   }
+  ]
+ }
+]

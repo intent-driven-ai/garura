@@ -1,0 +1,17 @@
+{
+  "command": "search",
+  "request": {
+    "pattern": "guest checkout",
+    "tier": "short-term"
+  },
+  "response": {
+    "ok": false,
+    "contract_version": "5",
+    "command": "search",
+    "error": {
+      "code": "bad_request",
+      "message": "Short-term context is one issue's context: a lookup without an issue cannot ask for it.",
+      "tier": "short-term"
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "command": "search",
+  "request": {
+    "issue": 613,
+    "pattern": "nothing in context can answer",
+    "fixed": true
+  },
+  "response": {
+    "ok": true,
+    "contract_version": "5",
+    "command": "search",
+    "looked_in": [
+      "short-term"
+    ],
+    "answered_by": "short-term",
+    "hits": [
+      {
+        "tier": "short-term",
+        "path": "613/specs/plan.md",
+        "line": 45,
+        "text": "  on one branch, with no stop except a question nothing in context can answer.",
+        "fingerprint": "sha256:ddc77dd2beab95a81cb6fbcad991728a3453d734d54be3237cf5c453a6c2feee"
+      }
+    ],
+    "truncated": false
+  }
+}

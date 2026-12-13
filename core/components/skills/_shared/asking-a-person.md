@@ -1,14 +1,12 @@
 # Asking a Person
 
-The rule for how a play, a skill or an agent asks a person a question — at a checkpoint, in a
-draft the person approves, or in a brief that ends with questions. It does not say *what* to
-ask; it says how each question is shown.
+The rule for how a command asks a person a question: at a stop for the person, in a draft
+the person approves, or in a brief that ends with questions. It does not say *what* to ask;
+it says how each question is shown. Only commands ask; skills and agents hand their open
+questions back to the command (command standard, rule 6).
 
-This file is not memory. The install lays it beside the installed skills, at
-`_shared/asking-a-person.md`, and each part that asks a person reads it there: the plays
-`specify-ontology`, `design-slice` and `reshape-plan` (its `place_feature.py` writes its questions in
-these four parts), the skills `author-product-ontology`, `find-slice-gaps`, `author-slice-brief`
-and `author-plan-changes`, and the `product-os-keeper` agent.
+This file is not context. The install lays it beside the installed skills, at
+`_shared/asking-a-person.md`, and every command that asks a person reads it there.
 
 ## The opening
 
@@ -30,6 +28,45 @@ Each question shows four parts, in this order:
 4. **Example** — several examples from different domains, never just one (for example a
    clinic, a shop and a bank). One example pulls the answer into that one domain.
 
+## The page at a stop
+
+A person approves one page, never a set of files. Before a command stops, it writes the page in this
+shape, at most 600 words, in the words the person would use:
+
+```markdown
+# Approve: <what it is, in one line>
+
+## What you approve
+<two or three sentences: what they decide, and what happens after their yes. No file names.>
+
+## What changed since last time
+<what is different from the page or the version they last approved, or "First time.">
+
+## Assumptions that matter most
+- <the few that would change the work if they are wrong, each with its tag, or "None.">
+
+## Open questions
+### Q3: <the one thing to decide>
+- Answer (proposed): <a real answer>
+- Rests on: <what is behind it>
+- Why it matters: <what goes wrong if it is wrong>
+- Example: <several, from different domains>
+
+Also open, each with its proposed answer in the file: Q7, Q8
+
+## Full files
+- [<what it is>](<path from the project's root>)
+```
+
+- With nothing behind an answer, write `- Answer: none proposed, because <why>` and no "Rests on".
+- When the open questions do not fit, show in full the ones whose answer changes the most, and name
+  the others on the "Also open" line. None is ever left off the page.
+- Show the page exactly as it is, in the reply itself, with nothing before it and nothing left out; the
+  run check looks for it in the session. `stop_page.py` (beside this file) holds it to this shape. Run
+  it on the draft before you show the page, at every value of `evidence`, and show the `<W>/stop.md` it keeps: a
+  person is never asked to say yes twice because a page was wrong.
+  After a correction, write the page again and show it again.
+
 ## Read it back
 
 Read each question back with no context: not the issue, not the earlier questions, not the
@@ -40,12 +77,8 @@ files. Ask it only when a stranger could answer it. If a stranger could not, rew
 - Plain English, in the style of ASD-STE100: short sentences, one idea each, common words.
 - Personas only (for example "the clinic manager"). Never a real person's name.
 
-## Checkpoints
+## Stops for a person
 
-A play's checkpoint shows its draft in this format. A draft that does not follow this rule is
+A command's stop shows its draft in this format, and asks every question at once (the
+exception is `specify-product`'s interview mode, which asks one at a time, each with a guess). A draft that does not follow this rule is
 not ready to show.
-
-## Related
-
-- `standards/rules/user-facing-voice.md` (memory) — the register of every reply to the user
-- `standards/templates/approval-prompt.md` (memory) — the checkpoint rendering

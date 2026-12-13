@@ -1,36 +1,35 @@
 'use strict';
 
-// The parts that ask a person a question must point to the shared rule for asking a person,
-// skills/_shared/asking-a-person.md, by the path it has when installed: _shared/asking-a-person.md
-// (beside the installed skills). #821 began the check; #854 moved the rule out of memory and
-// set the list of parts it checks.
+// asking-a-person/missing-pointer. A command asks the person; a skill never does (command
+// standard, "What a command is"). A command whose steps ask a person a question must point to
+// the shared rule for asking a person, skills/_shared/asking-a-person.md, by the path it has when
+// installed: _shared/asking-a-person.md (beside the installed skills).
 //
-// The check reads only the parts named in PARTS. Any other part is never an error under this
-// rule. A play names the rule in its own steps: the body after the frontmatter, in the
-// `## Workflow` section (with any `## Phase` / `## Step` headings inside it), never in the Role,
-// Constraints, Pre-flight, Task DAG or Arguments text before the workflow. A play or skill with
-// no `## Workflow` section is read whole, minus its reference and note sections. The frontmatter
-// is never read.
+// The rule runs only while that shared file exists: in the source layout under
+// <components>/skills/_shared/, in the installed layout under <target>/skills/_shared/. With no
+// such file there is nothing to point to, and the rule is skipped.
+//
+// A command asks a person when a line of its steps says so: "ask(s) the person / user / product
+// owner", "stop(s) for a person", "wait(s) for their yes", or a `human:` stop key (rule 7 of the
+// command standard). Its steps are the body after the front matter, minus the reference and
+// note sections (References, Related, Notes). The front matter is never read.
 
 const fs = require('fs');
+const path = require('path');
 
 const RULE_ID = 'asking-a-person/missing-pointer';
 const RULE_FILE = '_shared/asking-a-person.md';
 
-// The parts that ask a person and must name the rule, by kind.
-const PARTS = {
-  play: ['specify-ontology', 'design-slice'],
-  skill: ['author-product-ontology', 'find-slice-gaps', 'author-slice-brief'],
-};
+const NOT_STEPS = /^(?:references?|related|notes?|see also)\b/i;
+const ASKS = [
+  /\bask(?:s|ed|ing)?\b[^.\n]{0,40}\b(?:person|people|user|product owner|owner)\b/i,
+  /\bstops?\s+for\s+(?:a|the)\s+person\b/i,
+  /\bwaits?\s+for\s+(?:a|the|their)\s+(?:typed\s+)?(?:yes|reply|answer|approval)\b/i,
+  /(?:^|[\s`])human:/,
+];
 
-// Sections that are references or notes about the play, not its steps.
-const NOT_STEPS = /^(?:references?|related|compilation metadata|compiled from|compiled note|recompile note|direct-edit deviation note|per-environment migration note)\b/i;
-const WORKFLOW = /^workflow\b/i;
-const INSIDE_WORKFLOW = /^(?:phase|step)\b/i;
-
-// Split the file into level-2 sections, skipping the frontmatter and ignoring headings inside
-// code fences. Each section: { title, lines: [{ n, text }] }. Text before the first `## ` is
-// the section with title ''.
+// Split the file into level-2 sections, skipping the front matter and ignoring headings inside
+// code fences. Each section: { title, lines: [{ n, text }] }.
 function sections(content) {
   const lines = content.split('\n');
   let start = 0;
@@ -50,42 +49,47 @@ function sections(content) {
   return out;
 }
 
-// The play's steps: where a person may be asked, and the only place the pointer counts.
-function stepRegions(content) {
-  const all = sections(content);
-  const w = all.findIndex((s) => WORKFLOW.test(s.title));
-  if (w < 0) return all.filter((s) => !NOT_STEPS.test(s.title));
-  let end = w + 1;
-  while (end < all.length && INSIDE_WORKFLOW.test(all[end].title)) end++;
-  return all.slice(w, end);
+function stepLines(content) {
+  return sections(content).filter((s) => !NOT_STEPS.test(s.title)).flatMap((s) => s.lines);
+}
+
+function asksAPerson(content) {
+  return stepLines(content).some((l) => ASKS.some((re) => re.test(l.text)));
 }
 
 function namesTheRule(content) {
-  return stepRegions(content).some((s) => s.lines.some((l) => l.text.includes(RULE_FILE)));
+  return stepLines(content).some((l) => l.text.includes(RULE_FILE));
 }
 
 function checkPart(component) {
   const content = fs.readFileSync(component.file, 'utf8');
-  if (namesTheRule(content)) return [];
+  if (!asksAPerson(content) || namesTheRule(content)) return [];
   return [{
     file: component.file,
     rule: RULE_ID,
     severity: 'error',
-    message: `${component.type} "${component.name}" asks a person a question but does not point to the ` +
-      `shared rule ${RULE_FILE} (source: skills/${RULE_FILE}); name that file where it asks`,
+    message: `command "${component.name}" asks a person but does not point to the shared rule ${RULE_FILE} ` +
+      `(source: skills/${RULE_FILE}); name that file in the step where it asks`,
     line: 1,
   }];
 }
 
-function isChecked(component) {
-  return (PARTS[component.type] || []).includes(component.name);
+// The shared rule file, if it is there to point to.
+function ruleFileIn(targetDir) {
+  if (!targetDir) return null;
+  const file = path.join(targetDir, 'skills', RULE_FILE);
+  return fs.existsSync(file) ? file : null;
 }
 
-function check(components) {
-  const all = [].concat(components.plays || [], components.skills || []);
+/**
+ * @param {ReturnType<import('../discover')>} components
+ * @param {string} [targetDir] - when given, the rule runs only if the shared file exists there
+ */
+function check(components, targetDir) {
+  if (targetDir !== undefined && !ruleFileIn(targetDir)) return [];
   let out = [];
-  for (const c of all) if (isChecked(c)) out = out.concat(checkPart(c));
+  for (const c of components.commands || []) out = out.concat(checkPart(c));
   return out;
 }
 
-module.exports = { check, checkPart, isChecked, namesTheRule, PARTS, RULE_ID, RULE_FILE };
+module.exports = { check, checkPart, asksAPerson, namesTheRule, ruleFileIn, RULE_ID, RULE_FILE };

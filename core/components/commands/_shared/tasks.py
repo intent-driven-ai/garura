@@ -1,0 +1,316 @@
+#!/usr/bin/env python3
+"""The task plan and the task list, read the same way by every command.
+
+shape-work writes two files on the issue's branch, and every other command reads them through
+this file, so there is one format and one parser.
+
+tasks/plan.md is the plan document. Its first lines after the title are `Source spec: product/`
+and `Issue: #<n>`. It holds one block per task and one per checkpoint, in build order:
+
+    ## Task 3: Book a visit
+
+    **Delivers:** a patient books a free slot (product/care/booking/book-visit.md).
+    **Covers:** fn-book-visit/criterion-1, fn-book-visit/never-1      (or "setup")
+    **Files likely touched:** src/booking.py, tests/test_booking.py
+    **Check:**
+    - [ ] Tests pass: `pytest -q tests/test_booking.py`
+    **Depends on:** 1, 2                                             (or "none")
+    **Size:** S
+    **Risk:** medium: the slot store is new
+
+    ## Checkpoint: after tasks 1-3
+    - [ ] The tests pass and the build is clean
+
+A block ends at the next heading of level 1 or 2. The boxes inside a block say what to check;
+they are never ticked.
+
+tasks/todo.md is the checklist only: one line per task and per checkpoint, in the same order,
+ticked `- [x]` when the work is finished:
+
+    - [x] Task 1: Store the clinic's opening hours
+    - [ ] Task 2: Book a visit
+    - [ ] Checkpoint: after tasks 1-2
+
+Any other checklist line is a note (`- [ ] owed: ...`): it is listed and nothing builds it. A
+line that starts like a task or a checkpoint but is not written in this form is named as a
+mismatch, so it is never dropped without a word.
+
+Ids: a task's id is its number as text ("3"); the k-th checkpoint's id is "checkpoint-<k>".
+The two files are joined by task number, and checkpoints by their place; every place they
+disagree is reported as a mismatch.
+
+A command script imports it from the installed `_shared` folder, the way it imports tracker.py:
+
+    HERE = os.path.dirname(os.path.abspath(__file__))
+    sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+    import tasks as tasklist  # noqa: E402
+
+Python 3, standard library only.
+"""
+import re
+
+PLAN = "tasks/plan.md"
+TODO = "tasks/todo.md"
+
+ITEM = re.compile(r"^(\s*[-*]\s+\[)([ xX])(\]\s+)(.*?)\s*$")
+TODO_TASK = re.compile(r"^Task\s+(\d+)\s*:\s*(.+)$")
+TODO_CHECKPOINT = re.compile(r"^Checkpoint\s*:\s*(.+)$")
+LOOKS_LIKE = re.compile(r"^(?:\*\*)?(?:Task|Checkpoint)\b|^\d+[a-z]?[.:)]?\s", re.I)
+PLAN_TASK = re.compile(r"^##\s+Task\s+(\d+)\s*:\s*(.*?)\s*$")
+PLAN_CHECKPOINT = re.compile(r"^##\s+Checkpoint\s*:\s*(.*?)\s*$")
+HEADING = re.compile(r"^#{1,2}\s")
+FIELD = re.compile(r"^\s*(?:[-*]\s+)?\*\*([^*:]+):\*\*\s*(.*)$")
+BULLET = re.compile(r"^\s*[-*]\s+(.*)$")
+COVER_ID = re.compile(r"[A-Za-z0-9][\w.-]*/(?:criterion|never)-\d+")
+SOURCE_SPEC = re.compile(r"^Source spec:\s*`?([^`]*?)`?\s*$", re.M)
+ISSUE = re.compile(r"^Issue:\s*#(\d+)\b", re.M)
+
+
+class Problem(Exception):
+    """The task list cannot be used as it is: an unknown task, a cycle, a task ticked twice."""
+
+
+def read(path):
+    with open(path, encoding="utf-8") as fh:
+        return fh.read()
+
+
+def same(a, b):
+    return " ".join((a or "").split()).lower() == " ".join((b or "").split()).lower()
+
+
+def ids_in(text):
+    """The task numbers a 'Depends on' value names: '1, 2 and 3' -> ['1', '2', '3']; 'none' -> []."""
+    if re.match(r"^\s*(none|nothing|-|—)?\s*\.?\s*$", text or "", re.I):
+        return []
+    return re.findall(r"(?<![A-Za-z0-9/-])(\d+)(?![A-Za-z0-9])", text)
+
+
+def order_key(item_id):
+    m = re.match(r"(\d+)$", item_id)
+    return (int(m.group(1)), "") if m else (10 ** 9, item_id)
+
+
+# --- tasks/todo.md -----------------------------------------------------------------------------
+
+def parse_todo(text):
+    """{"items": [{id, kind, n, title, done, line}], "notes": [{line, text}], "mismatches": [...]}."""
+    items, notes, mismatches, checkpoints = [], [], [], 0
+    for n, line in enumerate((text or "").splitlines(), 1):
+        m = ITEM.match(line)
+        if not m:
+            continue
+        body, done = m.group(4).strip(), m.group(2) in "xX"
+        task, cp = TODO_TASK.match(body), TODO_CHECKPOINT.match(body)
+        if task:
+            items.append({"id": task.group(1), "kind": "task", "n": int(task.group(1)),
+                          "title": task.group(2).strip(), "done": done, "line": n})
+        elif cp:
+            checkpoints += 1
+            items.append({"id": "checkpoint-%d" % checkpoints, "kind": "checkpoint", "n": None,
+                          "title": cp.group(1).strip(), "done": done, "line": n})
+        elif LOOKS_LIKE.match(body):
+            mismatches.append("%s:%d is not written '- [ ] Task <n>: <title>' or '- [ ] Checkpoint: <name>': %s"
+                              % (TODO, n, body))
+        else:
+            notes.append({"line": n, "text": body})
+    seen = set()
+    for it in items:
+        if it["id"] in seen:
+            mismatches.append("%s lists task %s twice" % (TODO, it["id"]))
+        seen.add(it["id"])
+    return {"items": items, "notes": notes, "mismatches": mismatches}
+
+
+# --- tasks/plan.md -----------------------------------------------------------------------------
+
+def _field_list(field):
+    if not field:
+        return []
+    out = [BULLET.match(i).group(1).strip() for i in field["items"]]
+    if out:
+        return out
+    return [field["value"]] if field["value"] else []
+
+
+def parse_plan(text):
+    """{"title", "source_spec", "issue", "blocks": [block]} with blocks in file order. A block is
+    {id, kind, n, title, line, section, fields: {name: {value, items, line}}, depends_on,
+    covers, setup, files}; field names are lower case."""
+    text = text or ""
+    title = re.search(r"^#\s+(.*?)\s*$", text, re.M)
+    spec, issue = SOURCE_SPEC.search(text), ISSUE.search(text)
+    blocks, current, field, checkpoints = [], None, None, 0
+    for n, line in enumerate(text.splitlines(), 1):
+        task, cp = PLAN_TASK.match(line), PLAN_CHECKPOINT.match(line)
+        if task or cp or HEADING.match(line):
+            current, field = None, None
+            if task:
+                current = {"id": task.group(1), "kind": "task", "n": int(task.group(1)),
+                           "title": task.group(2), "line": n}
+            elif cp:
+                checkpoints += 1
+                current = {"id": "checkpoint-%d" % checkpoints, "kind": "checkpoint", "n": None,
+                           "title": cp.group(1), "line": n}
+            if current:
+                current.update(lines=[line], fields={})
+                blocks.append(current)
+            continue
+        if current is None:
+            continue
+        current["lines"].append(line)
+        fm = FIELD.match(line)
+        if fm:
+            field = fm.group(1).strip().lower()
+            current["fields"][field] = {"value": fm.group(2).strip(), "items": [], "line": n}
+        elif field and BULLET.match(line):
+            current["fields"][field]["items"].append(line)
+    for b in blocks:
+        b["section"] = "\n".join(b.pop("lines")).rstrip() + "\n"
+        covers = field_text(b, "covers")
+        b["depends_on"] = sorted(set(ids_in(field_text(b, "depends on") or "")), key=order_key)
+        b["covers"] = list(dict.fromkeys(COVER_ID.findall(covers or "")))
+        b["setup"] = bool(re.match(r"^\s*`?setup\b", covers or "", re.I))
+        files = _field_list(b["fields"].get("files likely touched"))
+        if len(files) == 1:
+            files = re.split(r",|\s+and\s+", files[0])
+        b["files"] = [f.strip(" `") for f in files if f.strip(" `")]
+    return {"title": title.group(1) if title else None, "source_spec": spec.group(1).strip() if spec else None,
+            "issue": int(issue.group(1)) if issue else None, "blocks": blocks}
+
+
+def field_text(block, name):
+    """A field's value and its bullets as one line of text, or None when the block lacks it."""
+    f = block["fields"].get(name)
+    if not f:
+        return None
+    return (f["value"] + " " + " ".join(BULLET.match(i).group(1) for i in f["items"])).strip()
+
+
+# --- the two joined ----------------------------------------------------------------------------
+
+def join(plan, todo):
+    """The todo items, each with its plan block ("block") and its dependencies, plus every place
+    the two files disagree. `plan` and `todo` are what parse_plan and parse_todo return; with no
+    plan (None), only the todo is read and the plan is not compared."""
+    items = [dict(i) for i in todo["items"]]
+    mismatches = list(todo["mismatches"])
+    blocks = {b["id"]: b for b in (plan or {}).get("blocks", [])}
+    if plan is not None:
+        plan_ids = [b["id"] for b in plan["blocks"]]
+        if len(set(plan_ids)) != len(plan_ids):
+            twice = sorted({i for i in plan_ids if plan_ids.count(i) > 1}, key=order_key)
+            mismatches.append("%s has two blocks for %s" % (PLAN, ", ".join(twice)))
+        for it in items:
+            b = blocks.get(it["id"])
+            what = "task %s" % it["id"] if it["kind"] == "task" else "checkpoint %s" % it["id"].split("-")[1]
+            if b is None:
+                mismatches.append("%s is in %s but has no block in %s" % (what.capitalize(), TODO, PLAN))
+            elif not same(b["title"], it["title"]):
+                mismatches.append("%s is '%s' in %s and '%s' in %s" % (what.capitalize(), it["title"], TODO,
+                                                                      b["title"], PLAN))
+        listed = {i["id"] for i in items}
+        for b in plan["blocks"]:
+            if b["id"] not in listed:
+                what = "Task %s" % b["id"] if b["kind"] == "task" else "Checkpoint %s" % b["id"].split("-")[1]
+                mismatches.append("%s has a block in %s but no line in %s" % (what, PLAN, TODO))
+        common = [i for i in plan_ids if i in listed]
+        if common != [i["id"] for i in items if i["id"] in blocks]:
+            mismatches.append("%s and %s list the tasks and checkpoints in a different order" % (TODO, PLAN))
+    above = []
+    for it in items:
+        b = blocks.get(it["id"])
+        it["block"] = b
+        if it["kind"] == "checkpoint":
+            it["depends_on"] = list(above)
+        else:
+            it["depends_on"] = list(b["depends_on"]) if b else []
+            above.append(it["id"])
+    return {"items": items, "notes": todo["notes"], "mismatches": mismatches,
+            "issue": (plan or {}).get("issue"), "title": (plan or {}).get("title")}
+
+
+def load(todo_path, plan_path=None):
+    """Read and join the two files. A missing todo raises OSError; a missing plan is an error too
+    when a path is given."""
+    todo = parse_todo(read(todo_path))
+    plan = parse_plan(read(plan_path)) if plan_path else None
+    return join(plan, todo)
+
+
+def check_dependencies(items):
+    """Raise Problem when a task depends on itself or on a task the list does not hold."""
+    known = {i["id"] for i in items}
+    for it in items:
+        for d in it["depends_on"]:
+            if d == it["id"]:
+                raise Problem("task %s depends on itself" % it["id"])
+            if d not in known:
+                raise Problem("task %s depends on task %s, which %s does not list" % (it["id"], d, TODO))
+
+
+def dependency_order(items):
+    """Every item in dependency order; among items free at the same time, the list's order."""
+    check_dependencies(items)
+    placed, order = set(), []
+    while len(order) < len(items):
+        free = [i for i in items if i["id"] not in placed and all(d in placed for d in i["depends_on"])]
+        if not free:
+            stuck = [i["id"] for i in items if i["id"] not in placed]
+            raise Problem("the dependencies of tasks %s form a cycle" % ", ".join(stuck))
+        pick = min(free, key=lambda i: i["line"])
+        placed.add(pick["id"])
+        order.append(pick)
+    return order
+
+
+def open_items(items):
+    return [i for i in items if not i["done"]]
+
+
+def done_items(items):
+    return [i for i in items if i["done"]]
+
+
+def next_open(items):
+    """The first open item, in dependency order, whose dependencies are all done:
+    {"next": item|None, "all_done": bool, "blocked": id|None, "waits_on": [ids]}."""
+    done = {i["id"] for i in items if i["done"]}
+    for it in dependency_order(items):
+        if it["done"]:
+            continue
+        waiting = [d for d in it["depends_on"] if d not in done]
+        if waiting:
+            return {"next": None, "all_done": False, "blocked": it["id"], "waits_on": waiting}
+        return {"next": it, "all_done": False, "blocked": None, "waits_on": []}
+    return {"next": None, "all_done": True, "blocked": None, "waits_on": []}
+
+
+def label(item):
+    """How an item is written in tasks/todo.md: 'Task 3: Book a visit' or 'Checkpoint: <name>'."""
+    if item["kind"] == "task":
+        return "Task %s: %s" % (item["id"], item["title"])
+    return "Checkpoint: %s" % item["title"]
+
+
+def tick_text(text, item_id):
+    """(new text, line number): the item's line ticked and nothing else changed."""
+    items = parse_todo(text)["items"]
+    match = [i for i in items if i["id"] == item_id]
+    if not match:
+        raise Problem("%s lists no item %s" % (TODO, item_id))
+    it = match[0]
+    if it["done"]:
+        raise Problem("%s %s is already ticked" % (it["kind"], item_id))
+    lines = text.split("\n")
+    m = ITEM.match(lines[it["line"] - 1])
+    lines[it["line"] - 1] = m.group(1) + "x" + lines[it["line"] - 1][m.end(2):]
+    return "\n".join(lines), it["line"]
+
+
+def tick(todo_path, item_id):
+    """Tick one open item in the file and change nothing else; return its line number."""
+    text, line = tick_text(read(todo_path), item_id)
+    with open(todo_path, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    return line

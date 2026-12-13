@@ -1,5 +1,10 @@
 # Intent-Driven Development: The Paradigm
 
+> **Note (2026-12-12):** the Garura machinery this page describes (plays, loops, drives, the
+> compiler, slices, plans and the product-model spine) was replaced by 11 hand-written commands
+> (ADR 072, ADR 073, ADR 074). The ideas about intent still hold; for what Garura runs today,
+> read [commands](../components/commands.md) and [IDSD](./idsd.md).
+
 > **Scope**: Foundational Paradigm — Tool-Agnostic
 > **Status**: Active
 > **Last Updated**: 2026-10-07
@@ -70,7 +75,7 @@ VIBE CODING                          SPEC-DRIVEN DEVELOPMENT
 
 ## PCAM: The Design That Drives ICE
 
-IDD's principles govern **ICE** — Intent, Context, Expectation — the model every piece of work takes, defined in the IDSD method ([`idsd.md`](./idsd.md#ice-the-idsd-model)). **PCAM** is the design of the agentic tool that drives ICE: four pillars, each a function the tool must perform (ADR 027).
+IDD's principles govern **ICE** — Intent, Context, Expectation — the model every piece of work takes, defined in the IDSD method ([`idsd.md`](./idsd.md#a-feature-holds-its-own-ice)). **PCAM** is the design of the agentic tool that drives ICE: four pillars, each a function the tool must perform (ADR 027).
 
 ```
             ┌──────────────────────── ICE (what moves) ────────────────────────┐
@@ -679,7 +684,7 @@ The four documents:
 - [Intent](./intent.md) — what an intent is, the decision space it gives an agent, how it differs from a spec, with examples
 - **IDD** (this document) — the principles, and the PCAM design that drives ICE
 - [IDSD — the dual-intent system](./idsd.md) — the two intents, ICE, and the loops that move them
-- [Garura — the reference implementation](./garura-reference-implementation.md) — how Garura implements IDSD and PCAM, with links to its commands, agents, and skills
+- [Garura's commands](../components/commands.md) — how the reference implementation carries IDSD and PCAM into its commands, agents and skills
 - [ADR 027](../adr/027-ice-model-pcam-design.md) — ICE is the IDSD model; PCAM is the design that drives it
 
 The IDD companions:
@@ -691,7 +696,6 @@ The IDD companions:
 
 ---
 
-**Author**: Kapil Viren Ahuja
 **Version**: 2.1.0
 **Last Updated**: 2026-10-07
 **Status**: Active

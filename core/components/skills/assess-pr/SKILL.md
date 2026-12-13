@@ -1,126 +1,94 @@
 ---
 name: assess-pr
-description: Analyze branch and generate context-aware quality checklist
+description: Run the author's self-review of a change before it goes up for review - check the branch's diff against the scope and quality checks of the self-review rules (a project's own copy wins over Garura's) and the commit rules, and write a short checklist that travels in the pull request's body. Each item is ticked, crossed or marked for a person, with the evidence that decided it. It informs; it is never the verdict, which comes from review-work's reviewers. Read-only. Used by review-work.
 user-invocable: false
 model: sonnet
-allowed-tools: Bash, Read
+allowed-tools: Read, Write, Bash, Grep, Glob
 ---
 
 # assess-pr
 
-Model-invocable skill for analyzing PR readiness with dynamic quality checklists.
-
-## Purpose
-
-Analyze the current branch against base and produce a context-aware quality checklist.
-
-You DO the analysis work. You do NOT make decisions about what to do with the results.
+You check the change the way its author should before asking anyone else to look: does it do
+what the issue's tasks say, and nothing else, and is it tidy enough to review? You write a
+checklist that rides in the pull request. You are not the reviewer: the verdict comes from
+reviewers who did not write the change, and they never see your checklist.
 
 ## Input
 
-Receive from agent:
-- Base branch (defaults to `main`)
-- Optional: specific commit range
-- Optional: pr_number (GitHub PR number; when provided, skill uses gh CLI to fetch PR diff and metadata instead of git diff)
-- `commits_rules_path` — the short-term copy of the memory rule `standards/rules/commits.md`
-  that the agent fetched through the memory tool
+| Field | Required | Meaning |
+|-------|----------|---------|
+| `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
+| `merge_base` | yes | The commit the branch left its base at (review-work's precheck gives it) |
+| `todo` | yes | `tasks/todo.md`, the tasks this change claims to finish |
+| `out` | yes | Where to write the checklist (review-work gives `<W>/self-review.md`) |
 
 ## Process
 
-### 0. Determine Analysis Mode
+### 1. Read the rules
 
-If `pr_number` was provided in the input:
-- Mode = **PR-scoped**. Skip Step 1; proceed to Step 0a.
+Read this run's copies: `<pages>/standards/rules/self-review.md` and `<pages>/standards/rules/commits.md`.
+They came from the most specific place that has them, so a project's own self-review rules win over
+Garura's. When one is not there, stop and name it. `gather.json`, beside the folder, gives each page's
+tier: the checklist names which rules it used.
 
-If `pr_number` was not provided:
-- Mode = **Branch-diff**. Proceed to Step 1 (unchanged).
+### 2. Read the change
 
-### 0a. Read PR State (PR-scoped mode only)
-
-Invoke the `platform-adapter` skill with `verb: diff-pr` and `args: {pr_number: {pr_number}}` to fetch the unified diff.
-
-Invoke the `platform-adapter` skill with `verb: view-pr` and `args: {pr_number: {pr_number}}` to fetch PR metadata (number, title, body, files, commits, baseRefName/target_branch, headRefName/source_branch).
-
-If the adapter returns a non-zero exit code, halt with error: "PR-scoped mode requires a configured platform CLI. Check platform configuration and authentication."
-
-Use the `files` list from the view-pr response as the changed files list (equivalent of `git diff --name-only`). Use the diff from the diff-pr response for content analysis. Use commit messages from the `commits` array for commit type analysis. Access the target branch via `baseRefName` (GitHub) or `target_branch` (GitLab) as appropriate for the active platform.
-
-Proceed to Step 2 with the PR-derived data.
-
-### 1. Read Branch State (branch-diff mode only)
-
-This step is skipped when pr_number is provided — PR-scoped mode uses Step 0a instead.
-
-```bash
-git diff --stat main..HEAD
-git diff --name-only main..HEAD
-git log --oneline main..HEAD
-git branch --show-current
+```
+git diff --stat <merge_base>..HEAD
+git diff --name-only <merge_base>..HEAD
+git log --format='%h %s' <merge_base>..HEAD
+git diff <merge_base>..HEAD
 ```
 
-### 2. Analyze Context
+Read `tasks/todo.md` for the tasks (one line each, ticked when done) and each task's block in
+`tasks/plan.md` for the criteria it covers (its `**Covers:**` line).
 
-Using the changed files list (from Step 0a in PR-scoped mode, or Step 1 in branch-diff mode), determine which file patterns are affected:
-- Code files (`*.ts`, `*.js`, `*.py`, `*.java`, `*.go`)
-- API files (`**/api/**`, `**/routes/**`, `**/controllers/**`)
-- Security files (`**/auth/**`, `**/security/**`, `*.pem`, `*.key`)
-- Database files (`**/migrations/**`, `*.sql`, `**/schema/**`)
-- UI components (`**/components/**`, `*.tsx`, `*.vue`)
-- Test files (`**/*.test.*`, `**/*.spec.*`, `**/test/**`)
-- Documentation (`*.md`, `**/docs/**`)
+### 3. Check each rule
 
-Determine branch pattern using: `reference/branch-patterns.md`
+Go through every Scope check and every Quality check of the self-review rules, in their order.
+For each one, decide from the change itself, and write the evidence:
 
-Determine commit types from commit messages using the file at `commits_rules_path`.
+- **Passes:** say what showed it (for example "every changed file maps to tasks 1 to 3").
+- **Fails:** name the file and line, or the commit, that breaks it.
+- **For a person:** when only a person can tell (for example whether a README change is
+  enough), say what they should look at.
 
-### 3. Load Rules
+Mechanical checks are run, not judged:
 
-Load quality rules from: `reference/quality-rules.md`
-- Contains all quality rules including project-specific disabled rules
-- Rules in the "Disabled Rules" section should be skipped
+- Secrets: search the added lines for keys, tokens and passwords; report the file and line,
+  never the value.
+- Stray work: search the added lines for debug prints, commented-out blocks and scratch files.
+- Commits: each subject follows the commit rules' format and names the issue.
+- Size: count the changed lines; past about 300, say so and whether the tasks explain it.
 
-### 4. Evaluate Triggered Rules
+### 4. Write the checklist
 
-For each rule in the loaded ruleset:
-1. Check if trigger conditions match the analyzed context
-2. If matched, add to the applicable checklist
-3. Apply branch-based overrides (hotfix demotes, release promotes)
+```markdown
+Rules: self-review (<tier>), commits (<tier>)
 
-### 5. Run Automated Verifications
+### Scope
+- [x] Matches the issue: every file maps to a task (tasks 1-3)
+- [ ] No stray artifacts: `src/app.py:40` keeps a debug print
+### Quality
+- [x] Tests present: each task adds a test file
+- [?] Docs in step: the booking screen changed; a person checks the help page
+```
 
-For items with automated verification:
-- **No merge conflicts**: Run `git merge-tree --write-tree main HEAD`
-- **No secrets committed**: Scan changed files for secret patterns
-- **Tests pass**: Check CI status or run test command
-- **Build succeeds**: Check CI status or run build command
-
-Mark manual items as `REVIEW` status requiring human sign-off.
-
-### 6. Produce Checklist
-
-Generate the context-specific checklist with:
-- Items grouped by priority (must-have vs nice-to-have)
-- Each item showing its trigger (why it applies)
-- Automated items with evidence
-- Blocking issues summary
-- Overall readiness assessment
+`[x]` passes, `[ ]` fails, `[?]` is for a person. One line each, evidence after the colon.
 
 ## Output
 
-Produce output using template: `templates/analysis-output.md`
+Write the checklist to `out` and return:
 
-**IMPORTANT**: This skill produces analysis data. The calling agent receives this output and decides what to do next. Do NOT instruct the agent to return or stop.
+```yaml
+self_review: <out>
+failed: <count of [ ] lines>
+for_a_person: <count of [?] lines>
+rules: [{page: self-review, tier: <tier>}, {page: commits, tier: <tier>}]
+```
 
-## Constraints
+## Boundaries
 
-- NEVER create the PR — only analyze
-- NEVER modify any files — read-only analysis
-- ALWAYS show trigger reason for each checklist item
-- ALWAYS provide evidence for automated checks
-
-## Version
-
-| Field | Value |
-|-------|-------|
-| Version | 1.0.0 |
-| Category | analysis |
+- Read-only: never change a file other than `out`, never commit, never push.
+- Never decide the verdict, never label a finding Critical or Required: that is the reviewers'.
+- Never ask a person anything; mark the item `[?]` and say what to look at.

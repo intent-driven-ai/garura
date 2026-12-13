@@ -1,5 +1,10 @@
 # IDD Decision Checklist: Before Adding a New Intent
 
+> **Note (2026-12-12):** the Garura machinery this page describes (plays, loops, drives, the
+> compiler, slices, plans and the product-model spine) was replaced by 11 hand-written commands
+> (ADR 072, ADR 073, ADR 074). The ideas about intent still hold; for what Garura runs today,
+> read [commands](../components/commands.md) and [IDSD](./idsd.md).
+
 > **Scope**: Garura Methodology
 > **Status**: Active
 > **Last Updated**: 2026-10-07
@@ -163,7 +168,6 @@ A shipped outcome does not prove the intent was well designed. Track the intent 
 
 ---
 
-**Author**: Kapil Viren Ahuja
 **Version**: 1.0.0
 **Last Updated**: 2026-10-07
 **Status**: Active

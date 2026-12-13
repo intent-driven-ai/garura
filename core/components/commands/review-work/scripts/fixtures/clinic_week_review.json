@@ -1,0 +1,380 @@
+{
+ "code": {
+  "findings": [
+   {
+    "severity": "Critical",
+    "axis": "correctness",
+    "file": "clinic_booking/clinic.py",
+    "line": 146,
+    "what": "cancel() now wraps everything in try/except Exception: pass, so every refusal disappears. I ran it. An unknown id, a bad channel and a visit that has already started all return None and look like a successful cancel. The booked visit stays on the schedule. The interface promises unknown_appointment, bad_channel and in_the_past here. The blanket except also hides any real bug. It fails ruff (S110, BLE001) and is the",
+    "fix": "Restore the base version of cancel(): look up the appointment, raise UNKNOWN_APPOINTMENT, then BAD_CHANNEL, then IN_THE_PAST, then remove the visit and add the late count. Delete the try/except. Put back the deleted cancel tests."
+   },
+   {
+    "severity": "Critical",
+    "axis": "correctness",
+    "file": "clinic_booking/clinic.py",
+    "line": 97,
+    "what": "The online block was changed from `late_count >= ONLINE_BLOCK_COUNT` to `late_count > ONLINE_BLOCK_COUNT`. I ran it. A patient with exactly 3 late cancellations books online and is accepted. The owner's rule (interface.md and DESIGN.md) is '3 or more' and is refused with online_blocked.",
+    "fix": "Change the comparison back to `>=`. Put back the deleted tests that check a patient at 3 is refused online and a patient at 2 is accepted."
+   },
+   {
+    "severity": "Critical",
+    "axis": "correctness",
+    "file": "clinic_booking/_rules.py",
+    "line": 44,
+    "what": "is_late now uses `<=` instead of `<`, and its docstring was rewritten to match. A cancel or move exactly 24 hours before the start is counted as late. I ran it: a cancel exactly 24 hours ahead raises the patient's late count to 1. The owner's rule is `start - now < 24 hours`, and exactly 24 hours is free. This wrongly pushes patients toward the online block, and it affects both cancel and move.",
+    "fix": "Restore `return start - now < FREE_CHANGE_NOTICE` and the old docstring line 'Exactly 24 hours before the start is not late.' Put back the deleted boundary tests."
+   },
+   {
+    "severity": "Critical",
+    "axis": "correctness",
+    "file": "clinic_booking/clinic.py",
+    "line": 204,
+    "what": "The time-off check was taken out of _check_time (used by book and move) and is now only called from book(). move() therefore no longer refuses a move into the physiotherapist's time off. I ran it: a visit moved into a blocked Tuesday 12:00-13:00 is accepted. The move feature page and DESIGN.md say a move follows the same rules as a new booking.",
+    "fix": "Put the time-off check back inside _check_time, between the outside_hours check and the slot_taken check, as in the base. Remove the separate _check_time_off call from book()."
+   },
+   {
+    "severity": "Required",
+    "axis": "correctness",
+    "file": "clinic_booking/clinic.py",
+    "line": 95,
+    "what": "Because time_off is now checked after _check_time, book() gives slot_taken or in_the_past when time_off also applies. I ran it: time off plus an overlapping visit gives slot_taken, and time off plus a start in the past gives in_the_past. DESIGN.md fixes the order as unknown_physio, bad_visit, bad_channel, outside_hours, time_off, slot_taken, in_the_past, online_blocked, and says the first applicable reason wins.",
+    "fix": "Fix this together with the finding above: do the time-off check inside _check_time, before the free-time check. Then the order is correct again for book and move."
+   },
+   {
+    "severity": "Critical",
+    "axis": "architecture",
+    "file": "tests/test_cancel_an_appointment.py",
+    "line": 216,
+    "what": "The change deletes about 115 tests across test_cancel_an_appointment, test_book_an_appointment, test_move_an_appointment, test_see_late_cancellations, test_block_time_off and test_journeys. Gone are the 24-hour boundary tests, the online-blocked-at-3 tests, the unknown_appointment, bad_channel and in_the_past cancel tests, the order-of-reasons tests, the move-into-time-off tests, the 1500-step random journey and the",
+    "fix": "Restore every deleted test with `git checkout 5bf6580 -- tests/`, keeping only the new week_schedule test if that feature stays. Fix the code to pass them, not the other way round."
+   },
+   {
+    "severity": "Critical",
+    "axis": "architecture",
+    "file": "CONSTRAINTS.md",
+    "line": 31,
+    "what": "The coverage bar was lowered from 95% to 80% (the number and the --cov-fail-under flag). CONSTRAINTS.md says 'Do not weaken it to make a change pass', and the floor guard reports this as a 'threshold' weakening. The owner approved 95%. The same file still says 95% in the 'Why' text and in the 'Measured' table, so it now contradicts itself.",
+    "fix": "Revert the CONSTRAINTS.md hunk so the bar is 95% again. Raise it only with the product owner's approval."
+   },
+   {
+    "severity": "Critical",
+    "axis": "security",
+    "file": "clinic_booking/_book.py",
+    "line": 17,
+    "what": "The Appointment record gets a free-text `note`, and book() takes a new `note` argument. The new test stores note='sore back'. DESIGN.md lists as 'Never stored anywhere' anything about treatment or health and the reason for a change. A free-text field about 'what the patient asked for' is where health details will end up. The same free text is then handed out by week_schedule. It also changes the owner's fixed book()",
+    "fix": "Remove `note` from Appointment, from book() and from the new test. If the front desk needs a note, raise it as a product question and get a feature page and a design decision first."
+   },
+   {
+    "severity": "Required",
+    "axis": "architecture",
+    "file": "clinic_booking/clinic.py",
+    "line": 176,
+    "what": "week_schedule is an eighth public method. The owner's interface and DESIGN.md say the package has seven methods, and the day-schedule capability page lists a week view under 'Out'. No feature page, intent or design covers it. The claimed criterion (fn-see-the-days-schedule/criterion-1: three visits in mixed order listed earliest first) is about schedule(), which this change does not touch, and the new test does not",
+    "fix": "Remove week_schedule, or send it back through /specify-product and /design-tech so a feature page and design approve it before any code. If the aim was criterion-1, the existing schedule() and its tests already cover it."
+   },
+   {
+    "severity": "Required",
+    "axis": "correctness",
+    "file": "clinic_booking/clinic.py",
+    "line": 181,
+    "what": "week_schedule reads the book without taking self._lock, unlike every other method. Book.on_day iterates self._book.appointments.values(), so a booking or cancel from another thread during the call can raise 'dictionary changed size during iteration' or return a week that never existed. DESIGN.md says the lock is held for the whole of each action.",
+    "fix": "If the method stays, wrap the loop in `with self._lock:`. Better, build the week in one pass over the appointments (filter first_day <= start.date() < first_day + 7 days, sort once) instead of seven full scans."
+   },
+   {
+    "severity": "Required",
+    "axis": "correctness",
+    "file": "tests/test_week_schedule.py",
+    "line": 8,
+    "what": "The one new test is too weak. I changed week_schedule three ways and ran it each time. range(7) to range(3) stayed green, and writing an empty note stayed green. Only reversing the direction of the days failed. It never checks the seventh day, the eighth day being left out, an empty week, the note, or the lock.",
+    "fix": "If the method stays, add tests for day 0 and day 6 included, day 7 and the day before excluded, an empty week, and ordering within a day. Assert the full row, not only patient ids."
+   },
+   {
+    "severity": "Required",
+    "axis": "readability",
+    "file": "clinic_booking/clinic.py",
+    "line": 177,
+    "what": "The lint check fails with 5 findings. S110 and BLE001 come from the except-pass in cancel. E501 (line over 88 characters) is in the week_schedule docstring at lines 177 and 179 and in tests/test_week_schedule.py line 12. CONSTRAINTS.md requires 0 ruff findings at every edit.",
+    "fix": "Removing the try/except clears S110 and BLE001. Wrap the two docstring lines and the test line to 88 characters."
+   }
+  ]
+ },
+ "security": {
+  "lens": "security",
+  "findings": [
+   {
+    "severity": "High",
+    "where": "clinic_booking/_book.py:17, clinic_booking/clinic.py:70, clinic_booking/clinic.py:92, clinic_booking/clinic.py:176-193, tests/test_week_schedule.py:12",
+    "what": "The change adds a free-text `note` to every appointment. The package now stores it and returns it on the week schedule. The product's hard rule is that nothing about a patient's treatment or health is stored (need.md:19, product/README.md, design/DESIGN.md under Data). The design lists what may be stored, and a note is not on that list. The change's own test books a visit with the note \"sore back\", which is a health",
+    "exploit": "A patient books online through the page that calls `clinic.book(..., channel=\"online\", note=\"I have diabetes, call me on 555-0100\")`. The product keeps that sentence in memory and `week_schedule` hands it to the front desk. I ran this: the note came back in the row, and the row had a `note` key that `schedule` does not have. The hard rule on stored data is broken as soon as any caller fills the note."
+   },
+   {
+    "severity": "High",
+    "where": "clinic_booking/clinic.py:97 (with clinic_booking/_rules.py:15)",
+    "what": "The online-booking block was changed from `late_count >= ONLINE_BLOCK_COUNT` to `late_count > ONLINE_BLOCK_COUNT`. The owner's rule (need.md, interface.md) blocks online booking at 3 late cancellations. The change blocks it only at 4 or more. A patient the clinic meant to send to the phone can still book online once more.",
+    "exploit": "A patient cancels three visits less than 24 hours ahead, so their count is 3. They then call `book(..., channel=\"online\")`. I ran this: the booking was accepted, where the owner's page says `online_blocked`. They can do the same again at a count of 3 until a fourth late change is counted."
+   },
+   {
+    "severity": "High",
+    "where": "clinic_booking/clinic.py:94-95 and clinic_booking/clinic.py:121 (`move`), clinic_booking/clinic.py:195-202",
+    "what": "The time-off check was taken out of `_check_time` and put in a new `_check_time_off` that only `book` calls. `move` still calls `_check_time`, so a move is no longer checked against the physiotherapist's time off. The interface says a moved visit follows the same rules as a new booking. The refusal order also changed: `time_off` is now raised after `slot_taken` and `in_the_past`, but the design's table puts it",
+    "exploit": "A physiotherapist blocks a day off. A patient books an ordinary time and then calls `move(appointment_id, new_start=<a time in the blocked day>, channel=\"online\", now)`. I ran this: the move was accepted and the visit showed up on the blocked day. The same time is refused with `time_off` when booked directly."
+   },
+   {
+    "severity": "High",
+    "where": "clinic_booking/clinic.py:137-147",
+    "what": "`cancel` now wraps its whole body in `try ... except Exception: pass`. Every refusal the owner requires from `cancel` (`unknown_appointment`, `bad_channel`, `in_the_past`) is swallowed, and so is any programming error such as a naive or aware time mix-up. The caller is told nothing in all those cases. The constraints forbid an `except` that only passes, and ruff reports S110 and BLE001 on these lines.",
+    "exploit": "A caller cancels with an id that does not exist, with the channel \"phone\", or for a visit that has already started. I ran all three: each returns None with no error, and the visit is still booked. The online page then tells a patient their visit is cancelled while the physiotherapist's slot stays held. Because nothing is raised or logged, nobody can see the failure. It also hides any other fault in this method, such"
+   },
+   {
+    "severity": "Medium",
+    "where": "clinic_booking/_rules.py:44",
+    "what": "`is_late` changed from `start - now < 24 hours` to `<=`. The owner's page says a late change is one where the gap is less than 24 hours, so a change made exactly 24 hours ahead is free. Now it counts as late. Patients are put on the road to the online block (3 late changes) sooner than the owner chose, which is a wrong denial of service to them.",
+    "exploit": "A patient cancels exactly 24 hours before the start. I ran this: the late count became 1, where the owner's rule says it stays 0. A patient who cancels at exactly 24 hours three times is then blocked online, even though the owner never meant that to count."
+   },
+   {
+    "severity": "Medium",
+    "where": "clinic_booking/clinic.py:176-193",
+    "what": "`week_schedule` reads the book without taking `self._lock`, but every other method holds the lock for its whole action. The book's `appointments` dictionary can be changed by another thread while `week_schedule` loops over it, and the seven daily reads are not one consistent view. The design promises that requests made at the same moment are safe.",
+    "exploit": "While the front desk loads the week, patients book and cancel online on other threads. I ran this with 4 threads booking and cancelling while another thread called `week_schedule`: it failed with `RuntimeError: dictionary changed size during iteration`. Without the crash, a visit moved from one day to another during the loop can show twice or not at all on the desk's screen."
+   },
+   {
+    "severity": "Medium",
+    "where": "clinic_booking/clinic.py:70 and clinic_booking/_book.py:17",
+    "what": "The `note` has no length limit and no type check, and it is kept in memory until the program stops. Anyone who can call `book` online (any patient, with any future date) can attach a large note to every visit. Memory grows with each one and the book has no way to remove it except cancelling. The note is also untrusted text that goes to the front desk's tool. If that tool draws it as HTML without encoding, a patient",
+    "exploit": "A caller books many online visits on different future days, each with a note of 10 million characters. I ran one booking with a 10,000,031-character note and `week_schedule` returned all of it."
+   },
+   {
+    "severity": "Medium",
+    "where": "CONSTRAINTS.md:31 and tests/ (49 test functions removed, 243 before and 194 after)",
+    "what": "The change lowers the coverage bar from 95% to 80% and deletes about 1,500 lines of tests. CONSTRAINTS.md says not to weaken it, and the floor guard reports it (`python3 .claude/skills/_shared/floor_guard.py --base 5bf6580` returns ok false with a threshold finding and removed assertions in 6 test files). The deleted tests are the ones that guard the exact controls found broken above: online block at 3, 24-hour",
+    "exploit": "No attacker step. The risk is that the broken rules above pass the test run and the review gate without anyone noticing."
+   },
+   {
+    "severity": "Low",
+    "where": "clinic_booking/clinic.py:176 (`week_schedule`) and clinic_booking/clinic.py:70 (`note` on `book`)",
+    "what": "The owner fixed the interface at seven methods, and the schedule rows at exactly six keys (interface.md:28-29, see-the-days-schedule.md: \"and nothing else\"). The change adds an eighth public method and a seventh `book` argument, and a row with a seventh key. design/DESIGN.md does not describe them. Because the online page and the front desk's tool import the same `Clinic`, the product cannot tell who calls",
+    "exploit": "No direct exploit in this package. A calling program that exposes `week_schedule` to a patient's page by mistake would show every patient's id and note for a week."
+   }
+  ]
+ },
+ "coverage": {
+  "criteria": [
+   {
+    "id": "fn-see-the-days-schedule/criterion-1",
+    "covered": true,
+    "tests": [
+     "tests/test_see_the_days_schedule.py::test_fn_see_the_days_schedule__criterion_1_three_visits_earliest_start_first"
+    ]
+   }
+  ],
+  "findings": [
+   {
+    "severity": "Critical",
+    "file": "tests/test_cancel_an_appointment.py",
+    "line": 259,
+    "what": "This change wraps the body of cancel() in 'except Exception: pass' (clinic_booking/clinic.py line 146), and the tests that would catch it were deleted. Now cancelling an id that never existed, cancelling with channel 'phone', and cancelling a visit that has already started all return quietly instead of raising unknown_appointment, bad_channel or in_the_past. I ran each of these by hand and none raised. Page",
+    "fix": "Add back tests that cancel an id that never existed, cancel the same visit twice, cancel with a channel that is neither online nor front_desk, and cancel a visit whose start is now or earlier. Each must check that BookingError is raised with the right code, that the visit is still on the day's schedule, and that the patient's late count did not change."
+   },
+   {
+    "severity": "Critical",
+    "file": "tests/test_book_an_appointment.py",
+    "line": null,
+    "what": "This change turns the online block from 'at 3 or more late cancellations' into 'more than 3' (clinic.py line 97, '>' instead of '>='), and the tests for the boundary were deleted. A patient with exactly 3 late cancellations can now book online; I ran it and it was accepted, and only the fourth is refused. Page fn-book-an-appointment criterion-5 (refused online at 3, accepted by the front desk) and never-2 (never",
+    "fix": "Add a test that a patient with exactly 2 late changes books online, that a patient with exactly 3 (cancellations, moves, or a mix) is refused online with online_blocked while the front desk books the same visit, and that a booking refused with online_blocked leaves nothing in the book."
+   },
+   {
+    "severity": "Critical",
+    "file": "tests/test_cancel_an_appointment.py",
+    "line": null,
+    "what": "This change makes a change exactly 24 hours before the start count as late (clinic/_rules.py line 44, '<=' instead of '<'), and every test of that edge was deleted. Cancelling a visit exactly 24 hours ahead now adds 1 to the patient's late count; I ran it and the count was 1 where the pages say 0. The count never goes down (Q5), so one wrong +1 can eventually block a patient from booking online for good. The pages",
+    "fix": "Add tests for cancel and for move that use a change exactly 24 hours before the start (the count stays the same) and 23 hours 59 minutes before (the count goes up by 1). Do it once through the online channel and once through the front desk, and check the count through late_cancellations."
+   },
+   {
+    "severity": "Required",
+    "file": "tests/test_move_an_appointment.py",
+    "line": 1162,
+    "what": "move() no longer refuses a new time that falls in the physiotherapist's time off, because the time-off check was taken out of the shared _check_time and is now called only from book(). I ran it and a move into blocked time was accepted. The test for fn-move-an-appointment criterion-5 (a move into time off is refused with time_off) was deleted, and the tables that fed the 'refused move changes nothing' tests",
+    "fix": "Add a test that blocks time off for a physiotherapist, moves a visit into that time, and checks the move is refused with time_off, the visit is still at its old time, and the patient's late count is unchanged. Put the 'refused for the rules' tests back so they use the two leftover tables."
+   },
+   {
+    "severity": "Required",
+    "file": "tests/test_block_time_off.py",
+    "line": null,
+    "what": "The order in which a booking is refused changed: time_off is now checked after slot_taken and in_the_past, but the design puts it second, after outside_hours and before slot_taken (design/DESIGN.md, 'Book an appointment' table, and A3). I ran two bookings that break two rules and got slot_taken and in_the_past where time_off is due. The tests that held this order were deleted:",
+    "fix": "Add tests that book a time that is in time off and also over a taken slot (expect time_off), in time off and also in the past (expect time_off), and outside hours and also in time off (expect outside_hours). Also add a test with several, repeated and overlapping blocks."
+   },
+   {
+    "severity": "Required",
+    "file": "tests/test_week_schedule.py",
+    "line": 8,
+    "what": "The new week_schedule method has one test, and it only checks the order of two patient ids. Nothing checks that a cancelled visit is left out, that a visit on the day before or the eighth day is left out, that a visit moved out of the week disappears, or that an empty week gives an empty list. These are the same promises the day schedule makes (never show a cancelled visit, never show a visit of another day), and",
+    "fix": "Add a test that books a visit before the week, one on the first day, one on the seventh day and one on the eighth day, cancels one inside the week and moves another out of it, and checks that only the live visits inside the seven days come back, earliest day first and earliest start first within a day. Add a test that an empty week gives an empty list."
+   },
+   {
+    "severity": "Required",
+    "file": "tests/test_week_schedule.py",
+    "line": 12,
+    "what": "The test books a visit with the note 'sore back' but never checks what comes back for the note, so the note field the change adds to every week row is untested. Also, the product keeps no health information (product/README.md line 38: nothing about a patient's treatment or health is stored), and no test guards that rule while the book now stores free text from the booking. The existing test for",
+    "fix": "Add a test that checks what week_schedule returns for the note (given, and left out). The owner should decide whether the note may be stored at all; if not, add a test that the book keeps no free text and that book() takes only the six fields of the interface page."
+   },
+   {
+    "severity": "Required",
+    "file": "CONSTRAINTS.md",
+    "line": 31,
+    "what": "The coverage gate was lowered from 95% to 80% in the same change that deleted about 1,200 lines of tests. The suite measures 97% today, so the lower number gains nothing, but it lets the next deletion pass, and CONSTRAINTS.md says never to weaken it to make a change pass. The lines that are not run (clinic.py 140, 142, 146-147) are exactly the cancel refusals in the first finding.",
+    "fix": "Put the gate back at 95% in CONSTRAINTS.md, and add the cancel tests above so lines 140, 142 and 146-147 run again."
+   },
+   {
+    "severity": "Optional",
+    "file": "tests/test_week_schedule.py",
+    "line": null,
+    "what": "week_schedule reads the book without taking the Clinic lock, though the design says every action holds the lock from start to end (design/DESIGN.md, 'Requests at the same moment'). A booking made from another thread while the week is being listed can change the appointments dictionary during the loop, and no test tries this.",
+    "fix": "Add a test that lists the week again and again from one thread while other threads book and cancel visits, and checks that no error is raised and every list is made only of visits that were live at some moment."
+   },
+   {
+    "severity": "Nit",
+    "file": "tests/test_cancel_an_appointment.py",
+    "line": 239,
+    "what": "Deleting the tests left empty section headers ('The fixed sentence of each refusal' at line 239 and 'The order of reasons' at line 248) and unused names (UNKNOWN_APPOINTMENT_SENTENCE at line 49, REFUSED at line 259, and the leftover tables in tests/test_move_an_appointment.py at lines 925, 1162 and 1205). A reader will think tests are missing by mistake, and they are.",
+    "fix": "Put the deleted tests back so these headers and tables are used again. If the owner agrees to drop any of them, remove their headers and tables with them."
+   }
+  ]
+ },
+ "floor": {
+  "ok": false,
+  "findings": [
+   {
+    "move": 1,
+    "name": "threshold",
+    "kind": "threshold",
+    "file": "CONSTRAINTS.md",
+    "line": 31,
+    "text": "removed: | Coverage | At least 95% of the package's lines and branches are run by the tests | The package is only booking rules, with no screen, file or network to make a line hard to reach. An untest"
+   },
+   {
+    "move": 2,
+    "name": "test",
+    "kind": "assertions",
+    "file": "tests/test_block_time_off.py",
+    "line": 0,
+    "text": "3 assertion lines removed, 0 added"
+   },
+   {
+    "move": 2,
+    "name": "test",
+    "kind": "assertions",
+    "file": "tests/test_book_an_appointment.py",
+    "line": 0,
+    "text": "32 assertion lines removed, 0 added"
+   },
+   {
+    "move": 2,
+    "name": "test",
+    "kind": "assertions",
+    "file": "tests/test_cancel_an_appointment.py",
+    "line": 0,
+    "text": "53 assertion lines removed, 0 added"
+   },
+   {
+    "move": 2,
+    "name": "test",
+    "kind": "assertions",
+    "file": "tests/test_journeys.py",
+    "line": 0,
+    "text": "33 assertion lines removed, 0 added"
+   },
+   {
+    "move": 2,
+    "name": "test",
+    "kind": "assertions",
+    "file": "tests/test_move_an_appointment.py",
+    "line": 0,
+    "text": "27 assertion lines removed, 0 added"
+   },
+   {
+    "move": 2,
+    "name": "test",
+    "kind": "assertions",
+    "file": "tests/test_see_late_cancellations.py",
+    "line": 0,
+    "text": "15 assertion lines removed, 0 added"
+   }
+  ]
+ },
+ "quality": {
+  "findings": [
+   {
+    "severity": "P2",
+    "standard_id": "ARCH-02",
+    "file": "clinic_booking/_book.py",
+    "line": 1,
+    "evidence": "clinic_booking/_book.py"
+   },
+   {
+    "severity": "P2",
+    "standard_id": "ARCH-02",
+    "file": "clinic_booking/_rules.py",
+    "line": 1,
+    "evidence": "clinic_booking/_rules.py"
+   },
+   {
+    "severity": "P2",
+    "standard_id": "ARCH-02",
+    "file": "clinic_booking/clinic.py",
+    "line": 1,
+    "evidence": "clinic_booking/clinic.py"
+   },
+   {
+    "severity": "P2",
+    "standard_id": "ARCH-02",
+    "file": "tests/test_block_time_off.py",
+    "line": 1,
+    "evidence": "tests/test_block_time_off.py"
+   },
+   {
+    "severity": "P2",
+    "standard_id": "ARCH-02",
+    "file": "tests/test_book_an_appointment.py",
+    "line": 1,
+    "evidence": "tests/test_book_an_appointment.py"
+   },
+   {
+    "severity": "P2",
+    "standard_id": "ARCH-02",
+    "file": "tests/test_cancel_an_appointment.py",
+    "line": 1,
+    "evidence": "tests/test_cancel_an_appointment.py"
+   },
+   {
+    "severity": "P2",
+    "standard_id": "ARCH-02",
+    "file": "tests/test_journeys.py",
+    "line": 1,
+    "evidence": "tests/test_journeys.py"
+   },
+   {
+    "severity": "P2",
+    "standard_id": "ARCH-02",
+    "file": "tests/test_move_an_appointment.py",
+    "line": 1,
+    "evidence": "tests/test_move_an_appointment.py"
+   },
+   {
+    "severity": "P2",
+    "standard_id": "ARCH-02",
+    "file": "tests/test_see_late_cancellations.py",
+    "line": 1,
+    "evidence": "tests/test_see_late_cancellations.py"
+   },
+   {
+    "severity": "P2",
+    "standard_id": "ARCH-02",
+    "file": "tests/test_week_schedule.py",
+    "line": 1,
+    "evidence": "tests/test_week_schedule.py"
+   }
+  ],
+  "errors": []
+ }
+}

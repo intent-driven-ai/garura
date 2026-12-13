@@ -1,25 +1,45 @@
 # CLAUDE.md
 
-This project uses Garura plays. These rules tell Claude Code how to run them here.
+This project uses Garura commands. These rules tell Claude Code how to run them here.
 
-## How plays run
+## How commands run
 
-A play is a slash command (`/<play>`). Claude Code runs the play, the play hands its
-domain work to agents through the Task tool, and the agents use skills to do the work. The
-play's results go to the project's short-term memory, under the issue it works on
-(`stm.base-path` in `.garura/core/config.yaml`).
+A command is a slash command (`/<command>`). It is a short written procedure with its own
+intent (what it must do, what it must never do, and the scenarios that check it). Claude Code
+reads it and follows it step by step. A command keeps the plan and the task list of the change in
+`tasks/plan.md` and `tasks/todo.md`, and what you approved and its run records under the issue it works on
+(`.garura/project/issues/<n>/`). How much a run checks and writes down is set in `.garura/core/config.yaml`.
 
-- **Agent-first.** Inside a play, hand domain work to the agent the play names. Do not do it
-  with tools directly when an agent covers it.
-- **Agents gather context; skills do the work.** An agent puts the context a skill needs on
-  disk, and the skill produces the result.
-- **Explicit approvals.** At a checkpoint, never use `AskUserQuestion`. Show a short summary
-  and wait for the person's typed reply.
+The 11 commands, one for each step of getting work to done:
 
-## Memory
+- `/specify-product` scopes a requirement into a product specification.
+- `/design-ux` designs how the product looks and behaves for the people who use it.
+- `/design-tech` designs the technical solution, with the quality bar and the decisions behind it.
+- `/shape-work` finds or opens the change's issue, and writes its plan and task list.
+- `/build-work` builds the change task by task and unit-tests it.
+- `/fix-work` finds the cause of a bug and fixes it.
+- `/merge-work` takes the finished change to the base branch: it commits what is left, reviews it, waits for one yes, merges and cleans up.
+- `/review-work` reviews the change and raises it as a pull request, without merging.
+- `/validate-work` checks the change from outside it: quality, performance, accessibility and security.
+- `/learn-work` updates the project's knowledge from what happened, and records the product owner's sign-off.
+- `/view-work` shows where the work stands.
 
-Agents reach memory only through the memory tool (`.garura/core/tools/memory/`), as its
-guide says. Never read a memory file by its path.
+Rules for every command:
+
+- **The command orchestrates; skills hold the practice.** Follow the command's steps in order.
+  When a step names a skill, use that skill for the work.
+- **Sub-agents only where something must stay unseen.** When a step names an agent (the test writer, the builder, a reviewer, the gatherer of the context), pass it exactly what the step lists and nothing on the
+  agent's "Never receives" list.
+- **Ask once, and wait for a plain yes.** Gather the questions, ask them together with a proposed
+  answer each, and wait for the person's typed reply. "Sounds good" is not a yes. Each stop can be
+  turned off in `human:` in `.garura/core/config.yaml`.
+
+## Context
+
+Each run gathers the practice pages it needs once. The command starts the `context-gatherer` agent, which
+alone calls the context tool; a script copies the pages into the run's `pages/` folder, and every skill
+and agent reads those copies. Never call the tool or read a context file anywhere else during a run. A
+run that stops because a page is missing says which one, and where to put it.
 
 ## Talking to the person
 

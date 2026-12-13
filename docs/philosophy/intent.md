@@ -1,9 +1,14 @@
 # Intent
 
+> **Note (2026-12-12):** the Garura machinery this page describes (plays, loops, drives, the
+> compiler, slices, plans and the product-model spine) was replaced by 11 hand-written commands
+> (ADR 072, ADR 073, ADR 074). The ideas about intent still hold; for what Garura runs today,
+> read [commands](../components/commands.md) and [IDSD](./idsd.md).
+
 > **Scope**: Garura Methodology
 > **Status**: Active
 > **Last Updated**: 2026-10-05
-> **Used by**: [IDD](./intent-driven-development.md) (the principles), [IDSD](./idsd.md) (the dual-intent system), [Garura](./garura-reference-implementation.md) (the reference implementation)
+> **Used by**: [IDD](./intent-driven-development.md) (the principles), [IDSD](./idsd.md) (the dual-intent system), [Garura's commands](../components/commands.md) (the reference implementation)
 
 Intent is the one idea everything else in this framework is built on. IDD gives the principles for working from intent, IDSD keeps two intents true across the lifecycle, and Garura runs it. This document says only what an intent is: the decisions it lets an agent make, how it differs from a spec, and what one looks like.
 
@@ -19,7 +24,7 @@ Every well-formed intent has exactly three elements:
 | **Constraints** | The boundaries the solution must respect | Business decisions, compliance, risk tolerance |
 | **Failure conditions** | The halt signals: when to stop | Risk appetite is a human judgment; an agent cannot infer when "enough is enough" |
 
-Success is not a fourth element. Success scenarios are *generated* from the intent and its context, then approved by a human (the Expectation layer of [ICE](./idsd.md#ice-the-idsd-model)). Writing them into the intent by hand would do the specifier's work for it, which is the spec-driven pattern this framework rejects.
+Success is not a fourth element. Success scenarios are *generated* from the intent and its context, then approved by a human (the Expectation layer of [ICE](./idsd.md#a-feature-holds-its-own-ice)). Writing them into the intent by hand would do the specifier's work for it, which is the spec-driven pattern this framework rejects.
 
 ## The Decision Space
 
@@ -76,17 +81,16 @@ Constraints:        The builder never sees the evals.
 Failure conditions: Done is claimed while a check is red.
 ```
 
-The first kind says what to build; the second says how a step of the lifecycle operates. Keeping the two apart is what [IDSD](./idsd.md#the-dual-intent-system) is about.
+The first kind says what to build; the second says how a step of the lifecycle operates. Keeping the two apart is what [IDSD](./idsd.md#two-kinds-of-intent) is about.
 
 ## Related Documentation
 
 - [IDSD](./idsd.md): the dual-intent system, ICE, and the loops that keep intent true
 - [IDD](./intent-driven-development.md): the eight principles, and PCAM, the design of the tool that drives ICE
-- [Garura](./garura-reference-implementation.md): where each intent lives in the reference implementation
+- [Garura's commands](../components/commands.md): where each intent lives in the reference implementation
 
 ---
 
-**Author**: Kapil Viren Ahuja
 **Version**: 1.0.0
 **Last Updated**: 2026-10-05
 **Status**: Active

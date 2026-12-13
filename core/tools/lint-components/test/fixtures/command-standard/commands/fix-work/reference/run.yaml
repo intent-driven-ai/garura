@@ -1,0 +1,7 @@
+command: fix-work
+steps:
+  - for_each: task
+    steps:
+      - id: test
+        says: the tests are reviewed
+        agent: test-reviewer

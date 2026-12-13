@@ -1,81 +1,75 @@
 ---
 name: commit-files
-description: Stage files and create one or more commits in a single pass
+description: Stage exactly the files of each group a command decided and make one conventional commit per group, all in one pass, then confirm what is left in the tree. Pure execution - the grouping, the type, the scope and the message were decided by the caller. Never stages with git add -A or git add ., never pushes, never adds an attribution trailer. Used by build-work, fix-work, review-work, merge-work and validate-work.
 user-invocable: false
 model: haiku
-allowed-tools: Bash
+allowed-tools: Bash, Read
 ---
 
 # commit-files
 
-Model-invocable skill for creating commits. The grouping and the messages are decided
-**before** this skill runs (by `assess-changes`); this skill only **executes** that
-plan. git is the tool and it is already known — so run it directly, in one pass. Do not
-reason between commits, do not re-decide grouping, do not invoke a sub-agent per commit.
-
-## Purpose
-
-Stage the decided files and create the decided commits. Pure execution, no
-decision-making. When handed several groups, commit **all of them in this one
-invocation** — never one call per group.
+You make the commits a command already planned. git is the tool and it is known, so run it
+directly, one group after another, in this one call, after one check for secrets. Do not regroup files or rewrite a message.
 
 ## Input
 
-Receive from the caller a **commit plan** — one or more groups, each:
-- `files`: list of files to stage for this group
-- `type`: conventional type (feat, fix, refactor, docs, chore, …)
-- `scope`: component/area
-- `subject`: imperative, present tense
-- `body`: optional description
-- `issue`: optional issue number
+| Field | Required | Meaning |
+|-------|----------|---------|
+| `issue` | yes | The issue number, for the `Issue:` line |
+| `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
+| `groups` | yes | One or more groups, in order, inline or as a path to a file that holds them |
 
-The plan may arrive inline or as a path to the analysis/groups file (e.g.
-`analysis.yaml`); read the file if a path is given. Either way, treat it as the final
-plan — execute, don't revise.
+Each group holds `files` (the exact paths), `type` (`feat`, `fix`, `refactor`, `docs`, `chore`,
+`test`, ...), `scope`, `subject` (imperative, present tense) and, when the caller gives one, `body`.
 
 ## Process
 
-Loop over the groups **in order**, in this single invocation. For each group, run the
-two git commands directly — no thinking step in between:
+### 1. Read the commit rules
 
-1. **Stage that group's files** (only the files listed — never `git add .` / `-A`)
-   ```bash
-   git add "file1" "file2" "file3"
-   ```
+Read this run's copies: `<pages>/standards/rules/commits.md` and
+`<pages>/standards/templates/commit-message.md`. When one is not there, stop and name it.
 
-2. **Commit** with the conventional message
-   ```bash
-   git commit -m "type(scope): subject
+A subject that breaks the conventional format stops the group: say which rule it breaks.
 
-   body
+### 2. Commit each group
 
-   Issue: #123"
-   ```
+First check every file of every group, once, before anything is staged:
+`python3 .claude/skills/_shared/secret_check.py --files "<file 1>" "<file 2>" ...`. Exit 1: a file looks like a
+secret. Stage nothing, commit nothing, and answer `ok: false` with its `plain` line as the error; never open or
+print what is in the file. Exit 2 stops the same way.
 
-3. **Record the hash**
-   ```bash
-   git rev-parse --short HEAD
-   ```
+Then, for each group, in order:
 
-After the last group, confirm the tree is clean (`git status --porcelain`). Do **not**
-push — pushing is the caller's separate step.
+```
+git add -- "<file 1>" "<file 2>"
+git commit -m "<type>(<scope>): <subject>" -m "<body>" -m "Issue: #<issue>"
+git rev-parse --short HEAD
+```
+
+Stage only the files the group lists. A file that has no change is left out and named in the
+output. A group with nothing staged makes no commit and says so.
+
+### 3. Confirm
+
+After the last group, `git status --porcelain`: list what is still changed. A clean tree is not
+required; the caller decides what the leftovers mean.
 
 ## Output
 
-Return using template: `templates/commit-output.md` — one entry per commit (hash +
-message), and the final clean-tree confirmation.
+```yaml
+commits:
+  - hash: a1b2c3d
+    message: "feat(booking): book a visit"
+    files: [src/book.py, tests/test_book.py]
+skipped_files: []
+left_in_tree: []        # paths git status still shows
+ok: true | false
+error: null | "what stopped it"
+```
 
-## Constraints
+## Never
 
-- ONLY stage files explicitly listed for each group.
-- NEVER use `git add .` or `git add -A`.
-- ALWAYS use conventional commit format.
-- Commit every group in ONE invocation — never a separate call (or sub-agent) per group.
-- NEVER push.
-
-## Version
-
-| Field | Value |
-|-------|-------|
-| Version | 2.0.0 |
-| Category | operations |
+- Never `git add -A` or `git add .`, and never stage a file the group does not list.
+- Never commit a file the secret check names, and never show what it holds.
+- Never push, amend, rebase or reset.
+- Never add a `Co-Authored-By` or any other attribution trailer.

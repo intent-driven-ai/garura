@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""The mechanical steps of a fix-work run: its issue, branch, settings, status, tick and commit check.
+
+Usage:
+    python3 fix_run.py issue --typed "<what the person typed>" [--repo .]
+    python3 fix_run.py read-issue --issue <n> [--config .garura/core/config.yaml]
+    python3 fix_run.py file-issue --title "<a few words>" --body "<the report>" [--config ...]
+    python3 fix_run.py branch --issue <n> --title "<the issue's title>"
+    python3 fix_run.py settings [--config .garura/core/config.yaml]
+    python3 fix_run.py status --issue-dir <I> --step <step> [--set key=value ...]
+    python3 fix_run.py tick --issue <n> [--todo tasks/todo.md]
+    python3 fix_run.py check-commit --start-head <sha> --issue <n> [--tests <file> ...] [--scope <file> ...]
+                                    [--finding F3] [--repo .]
+
+issue         the issue number: "#12" or "12" typed, else the number in the branch name
+              (fix/12-..., feature/12-...), else "_unfiled"
+read-issue    the issue's title, text and state, through the shared tracker client
+file-issue    files one issue of type Bug (a "bug" label where the tracker has no types)
+branch        fix/<n>-<slug>, the slug made of the title's first five words
+settings      fix-work.tries (3 when absent) and human.fix-work (on when absent)
+status        writes <I>/status/fix-work.json with the step, the time and any key=value given
+tick          ticks each open task or checkpoint of tasks/todo.md whose title names #<n>
+              ("- [ ] Task 4: Take each code off once (#12)"), through the shared reader
+              _shared/tasks.py; ticks nothing, and says so, when none names it
+check-commit  exactly one commit since the start commit; its message is a "fix" commit naming
+              #<n>; it holds at least one of the tests and at least one file of the scope; and
+              no test or scope file is left uncommitted. With --finding, the subject ends with
+              "(F3, #<n>)", and --scope is left out when only a test was missing, --tests when a
+              lowered bar was put back (the scope is then the files restore_bar.py names)
+
+Each prints one line of JSON. Exit 0 ok, 1 not ok, 2 cannot run.
+
+Python 3, standard library only.
+"""
+import argparse
+import datetime
+import json
+import os
+import re
+import sys
+
+from fix_common import BadInput, bad, emit, git, norm
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import git_plain  # noqa: E402
+import tracker  # noqa: E402
+import tasks as tasklist  # noqa: E402
+
+ISSUE_IN_BRANCH = re.compile(r"^[a-z]+/(\d+)-")
+
+
+def issue(args):
+    typed = (args.typed or "").strip()
+    m = re.match(r"^#?(\d+)\b", typed)
+    if m:
+        return {"ok": True, "issue": m.group(1), "from": "typed"}
+    try:
+        branch = git(args.repo, "rev-parse", "--abbrev-ref", "HEAD").strip()
+    except BadInput:
+        branch = ""
+    m = ISSUE_IN_BRANCH.match(branch)
+    if m:
+        return {"ok": True, "issue": m.group(1), "from": "branch", "branch": branch}
+    return {"ok": True, "issue": "_unfiled", "from": "none", "branch": branch}
+
+
+def read_issue(args, client):
+    found = client.view_issue(args.issue)
+    if not found:
+        return {"ok": False, "issue": None, "note": "issue #%s does not exist" % args.issue}
+    return {"ok": True, "issue": found}
+
+
+def file_issue(args, client):
+    made = client.create_issue(args.title.strip(), args.body.strip(), kind="Bug", labels=["bug"])
+    return {"ok": True, "issue": made, "created": True}
+
+
+def branch(args):
+    words = re.findall(r"[a-z0-9]+", args.title.lower())[:5]
+    slug = "-".join(words) or "defect"
+    return {"ok": True, "branch": "fix/%s-%s" % (args.issue, slug[:40].strip("-"))}
+
+
+def _setting(text, block, key):
+    m = re.search(r"^%s:\s*\n((?:[ \t]+.*\n?)*)" % re.escape(block), text, re.M)
+    if not m:
+        return None
+    k = re.search(r"^[ \t]+%s:\s*([^\s#]+)" % re.escape(key), m.group(1), re.M)
+    return k.group(1) if k else None
+
+
+def settings(args):
+    try:
+        with open(args.config, encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError:
+        text = ""
+    tries = _setting(text, "fix-work", "tries")
+    human = _setting(text, "human", "fix-work")
+    return {"ok": True, "tries": int(tries) if tries and tries.isdigit() and int(tries) > 0 else 3,
+            "human": "off" if (human or "on").lower() in ("off", "false", "no") else "on"}
+
+
+def status(args):
+    path = os.path.join(args.issue_dir, "status", "fix-work.json")
+    data = {}
+    if os.path.isfile(path):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                data = json.load(fh)
+        except ValueError:
+            data = {}
+    data["step"] = args.step
+    data["updated"] = datetime.datetime.now().isoformat(timespec="seconds")
+    for pair in args.set or []:
+        key, _, value = pair.partition("=")
+        data[key] = value
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, indent=2)
+        fh.write("\n")
+    return {"ok": True, "status": path, "data": data}
+
+
+def tick(args):
+    if not os.path.isfile(args.todo):
+        return {"ok": True, "ticked": [], "note": "no %s" % args.todo}
+    names = re.compile(r"#%s(?!\d)" % re.escape(str(args.issue)))
+    text = tasklist.read(args.todo)
+    ticked = []
+    for item in tasklist.open_items(tasklist.parse_todo(text)["items"]):
+        if names.search(item["title"]):
+            text, line = tasklist.tick_text(text, item["id"])
+            ticked.append(line)
+    if ticked:
+        with open(args.todo, "w", encoding="utf-8") as fh:
+            fh.write(text)
+    return {"ok": True, "ticked": ticked,
+            "note": None if ticked else "no open task names #%s" % args.issue}
+
+
+def check_commit(args):
+    problems = []
+    commits = git(args.repo, "rev-list", "%s..HEAD" % args.start_head).split()
+    if len(commits) != 1:
+        problems.append("There are %d commits since the start; the test and the fix go in one." % len(commits))
+        return {"ok": False, "problems": problems}
+    message = git(args.repo, "log", "-1", "--format=%B").strip()
+    files = {norm(f) for f in git_plain.names(git(args.repo, "show", "--no-renames", "--name-only", "-z", "--format=", "HEAD"))}
+    if not re.match(r"^fix(\([^)]*\))?!?: \S", message):
+        problems.append("The commit message is not a conventional 'fix' commit.")
+    if not re.search(r"#%s(?!\d)" % re.escape(str(args.issue)), message):
+        problems.append("The commit message does not name #%s." % args.issue)
+    if args.finding and not re.search(r"\(%s, #%s\)$" % (re.escape(args.finding), re.escape(str(args.issue))),
+                                      message.splitlines()[0].strip()):
+        problems.append("The commit's subject does not end with (%s, #%s), so the next review cannot tell what it fixed."
+                        % (args.finding, args.issue))
+    tests = {norm(t) for t in args.tests}
+    scope = {norm(s) for s in args.scope}
+    if not tests and not scope or not args.finding and not (tests and scope):
+        raise BadInput("name the tests and the scope; a finding may leave one of them out")
+    if tests and not files & tests:
+        problems.append("The commit holds none of the tests that prove the defect.")
+    if scope and not files & scope:
+        problems.append("The commit holds no file of the fix's scope.")
+    for line in git_plain.names(git(args.repo, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all")):
+        path = norm(line[3:])
+        if path in tests or path in scope:
+            problems.append("%s is changed but not in the commit." % path)
+    return {"ok": not problems, "commit": commits[0], "files": sorted(files), "problems": problems}
+
+
+def main(argv=None, client=None):
+    p = argparse.ArgumentParser(description="The mechanical steps of a fix-work run.")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("issue")
+    s.add_argument("--typed", default="")
+    s.add_argument("--repo", default=".")
+    s = sub.add_parser("read-issue")
+    s.add_argument("--issue", required=True)
+    s.add_argument("--config", default=".garura/core/config.yaml")
+    s = sub.add_parser("file-issue")
+    s.add_argument("--title", required=True)
+    s.add_argument("--body", required=True)
+    s.add_argument("--config", default=".garura/core/config.yaml")
+    s = sub.add_parser("branch")
+    s.add_argument("--issue", required=True)
+    s.add_argument("--title", required=True)
+    s = sub.add_parser("settings")
+    s.add_argument("--config", default=".garura/core/config.yaml")
+    s = sub.add_parser("status")
+    s.add_argument("--issue-dir", required=True)
+    s.add_argument("--step", required=True)
+    s.add_argument("--set", nargs="*")
+    s = sub.add_parser("tick")
+    s.add_argument("--issue", required=True)
+    s.add_argument("--todo", default="tasks/todo.md")
+    s = sub.add_parser("check-commit")
+    s.add_argument("--start-head", required=True)
+    s.add_argument("--issue", required=True)
+    s.add_argument("--tests", nargs="+", default=[])
+    s.add_argument("--scope", nargs="+", default=[])
+    s.add_argument("--finding")
+    s.add_argument("--repo", default=".")
+    args = p.parse_args(argv)
+    steps = {"issue": issue, "branch": branch, "settings": settings, "status": status,
+             "tick": tick, "check-commit": check_commit}
+    try:
+        if args.cmd in ("read-issue", "file-issue"):
+            client = client or tracker.Tracker(tracker.read_config(args.config))
+            step = read_issue if args.cmd == "read-issue" else file_issue
+            return emit(step(args, client))
+        return emit(steps[args.cmd](args))
+    except (tracker.HostError, tracker.Unsupported) as exc:
+        return emit({"ok": False, "error": str(exc)})
+    except BadInput as exc:
+        return bad("fix_run.py", exc)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

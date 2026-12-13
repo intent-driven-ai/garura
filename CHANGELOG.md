@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+**Garura becomes 11 commands (#1084).** The plays, the loops and the compiler that built them are gone; each command is a small hand-written skill, one for each step of the work.
+
+**Added**
+- The 11 commands: `/specify-product`, `/design-ux`, `/design-tech`, `/shape-work`, `/build-work`, `/fix-work`, `/review-work`, `/merge-work`, `/validate-work`, `/learn-work` and `/view-work`.
+- `depth` (`light`, `standard`, `deep`) as a preset for nine settings: what a run writes down about itself, who reviews what, who writes the tests, what the hidden tests cover, the doubt check on risky work and more.
+- Every merge has a rollback plan: the signs to watch, the steps, and what a revert does not undo.
+- Issues and pull requests as local files, for a project with no GitHub or GitLab.
+
+**Changed**
+- `/merge-work` commits what is left over, has the change reviewed, and merges on one yes.
+- The product model is a folder of plain pages, `product/`, with every rule traced to the line that asked for it.
+- "Memory" is now called "context". One agent gathers the pages a run needs; the others read copies.
+
+**Fixed**
+- The public installer no longer replaces a project's own `CLAUDE.md`; it writes `CLAUDE.md.new` beside it.
+
+**Removed**
+- Every play and loop of v3.0.0, and the skills, agents and tools only they used. v3.0.0 still installs with `--version v3.0.0`.
+
 ## v3.0.0 — Garura becomes the reference implementation of IDSD (7 October 2026)
 
 Tag: [`v3.0.0`](https://github.com/intent-driven-ai/garura/releases/tag/v3.0.0). The first release from the `intent-driven-ai` organization.

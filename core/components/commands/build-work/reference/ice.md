@@ -1,0 +1,59 @@
+# build-work: intent, context, expectation
+
+## Intent
+
+Goal: turn the open tasks of an issue's task list into working, tested code, one task at a
+time, so that each task ends with its tests passing, the build clean and one commit a person
+can revert on its own. This is step 5 of doneness: developed and unit-tested.
+
+Limits:
+- A task's tests are written, and seen to fail, before any of its code exists, at every depth.
+- Whoever writes the code works from what the product must do and how it is designed, never from the hidden eval, and
+  never from the tests unless checks.test-writer is `same` for the task.
+- The quality bar in `CONSTRAINTS.md` is never lowered to make a task pass.
+- Each task's commit holds only that task's files and its tick in `tasks/todo.md`.
+- When a task cannot be finished safely, the work stops and a person decides; it never pushes
+  through.
+
+Fails if:
+- a task is ticked while a test fails or the build breaks;
+- a commit holds work from two tasks, or work that was in the tree before the task began;
+- the code-writing agent was handed a test file, a test's code or path, or anything from the
+  issue's `eval/` folder;
+- a task's diff skips or deletes a test, adds a suppression comment, leaves a stub, lowers a
+  threshold or adds an exception, and the task was still committed;
+- work that git revert cannot undo was done without the person's yes, or that page did not say whether anyone doubted it.
+
+## Context
+
+- Who runs it: a developer or a tech lead, after `shape-work` wrote `tasks/plan.md` and
+  `tasks/todo.md` on the issue's branch and the person approved them.
+- What it reads: `tasks/plan.md`, `tasks/todo.md`, the feature pages under `product/` that a
+  task names, `design/DESIGN.md` (the test command and the build command), `CONSTRAINTS.md`,
+  and the repository's code. The practice pages gathered for
+  the run, as copies in its own folder.
+- What it never reads: `.garura/project/issues/<issue>/eval/`.
+- What it writes: the code and tests of each task, one commit per task, the ticks in
+  `tasks/todo.md`, the run's status (local) and its run record (committed).
+- Who works apart: the test writer (never sees the code reasoning), the code builder (never sees the tests) and, for
+  risky work, the fresh-eyes reviewer (never told why the approach is right); the command alone composes them. Where checks.test-writer is `same` the command builds the task itself.
+
+## Expectation
+
+- Scenario: S1 — the default command does the next open task and stops after that one task
+- Scenario: S2 — auto mode starts only on a clean tree outside tasks/ and after one approval, then does every open task in dependency order
+- Scenario: S3 — a task's tests are written and each fails, for the reason the behaviour is missing, before any code is written
+- Scenario: S4 — unless the task is light (S14), the builder receives the task, the feature pages, the design and the check result in plain words, never test code, a test path or the eval
+- Scenario: S5 — each task ends in one commit that holds only its own files and its tick in tasks/todo.md, made by the one call that also runs the guard and begins the next task; a file that looks like a secret stops it unprinted, a new file the plan does not name goes in only when the command says this task made it, what stays out is named, and a task with nothing but its tick to commit does not end
+- Scenario: S6 — the floor guard stops a task whose diff makes any of the five weakening moves, before it is ticked or committed; with checks.quality-guard off it does not run, and the reply says it stays owed
+- Scenario: S7 — a task whose tests still fail, or whose build still breaks, after build-work.tries rounds stops and asks the person
+- Scenario: S8 — a new run resumes from the next open task, not from the start, and a task begun again after a stop still owns its half-done files
+- Scenario: S9 — an ambiguous task, a high-risk task or one git revert cannot undo stops and asks before any code
+- Scenario: S10 — per task only the task's own new tests, the tests of the files it touched and the floor guard run; the full suite, the build and every outside check in CONSTRAINTS.md, scoped to the change since the base branch, run at each checkpoint and before the run ends, and a checkpoint is ticked only when both passed after the last commit of the work
+- Scenario: S11 — the test writer writes one test for each criterion and each Must-never line, an edge case only where the design names a boundary, and reports its count against the criteria; the red check warns when a task's new tests are more than three times its criteria
+- Scenario: S12 — a task whose Covers is `setup` is built without asking: its check is the task's own Check line, there is no red test step, and it is done when that check passes and the floor guard is clean
+- Scenario: S13 — at summary and full, a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing; it asks for no step a setting turned off, and names each check the person turned off. The run writes down about itself what `evidence` says: at off no run record, no status after each step and nothing checked at the end; at summary one record of at most 150 words and one check; at full a status, a full record and every step proved; the approval (who, when, their words) is kept in runs/approvals.md at each
+- Scenario: S14 — one script decides the settings for each task, never prose: where checks.test-writer is same (light) the command starts no agent and writes the failing tests, sees them fail and then writes the code in its own session, reading the design and the capability pages once for the run and each feature page once for its task; where it is separate the writer and the builder are apart; checks.quality-bar says whether checkpoints run tests, types and secrets or the full bar, or the full bar runs after every task; at light a risky task gets the standard values; a value the person set wins
+- Scenario: S15 — with human.build-work on, the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is
+- Scenario: S16 — the practice pages the run must have are copied into its own folder when it starts, the context-gatherer adds the ones this work needs, every skill and agent reads only those copies, and a must page that no tier of the context holds stops the run and is named
+- Scenario: S17 — with checks.doubt-check on (standard and deep) a risky task has its approach written in three to five sentences with the contract it must meet, a fresh-eyes reviewer that gets those and never a claim that it is right, at most two rounds, and then one stop, in auto mode too, whose page shows the approach, what the doubt found and what changed; no code comes before the yes, the task does not end without it, and words that do not mean risk are cleared with a reason; with it off (light) the stop stays and says that nobody doubted the approach

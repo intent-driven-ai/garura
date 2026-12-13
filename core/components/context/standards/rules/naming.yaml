@@ -1,0 +1,237 @@
+# naming.yaml — the machine half of the naming standard (standards/rules/naming.md, ADR 046, #736;
+# ADR 066, #1044; ADR 073, #1084). lint-components reads this file; it holds no naming rule of its own.
+# The `play` key holds the command verbs: a command is named the way a play was (ADR 073).
+industry_terms: [pr, mvp, nfr, rca, lld, kb, ice, ux, tech, ci, yaml, adr, env, perf, uat]
+play:
+  # Five roles own the command verbs (ADR 066). A verb belongs to one role; a role can have several.
+  roles:
+    specifier: [specify, learn]
+    designer: [design]
+    builder: [build, fix, refactor]
+    validator: [validate]
+    orchestrator: [shape, reshape, view, list]
+  # Verbs no role owns: the work commands, which anyone can run, the admin tools, and release,
+  # which is parked with deploy (ADR 073 §2).
+  no_role: [start, commit, review, merge, install, uninstall, release]
+  verbs:
+    specify: Specifier. Turn what a person gives into a spec — business intents, capabilities and features.
+    learn: Specifier. Read what the work taught, correct the spec and context, and record the person's sign-off.
+    design: Designer. Decide how a piece will be built.
+    build: Builder. Make something new — code, or a command.
+    fix: Builder. Fix a defect, or change what a command does.
+    refactor: Builder. Improve code without changing what it does.
+    validate: Validator. Prove a piece works.
+    shape: Orchestrator. Cut the work into tasks and write the plan that orders them.
+    reshape: Orchestrator. Change a plan that exists. No command uses it now.
+    view: Orchestrator. Show one thing.
+    list: Orchestrator. Show more than one thing.
+    start: No role. Open a unit of work. No command uses it now.
+    commit: No role. Commit the work. No command uses it now.
+    review: No role. Review the work and raise it for a person.
+    merge: No role. Take finished work to the base branch, reviewed and with a person's yes.
+    install: No role. Put Garura into a project.
+    uninstall: No role. Take Garura out of a project.
+    release: No role yet. Put it where people use it. Parked (ADR 073 §2).
+  one_word: []
+skill:
+  verbs:
+    author: Write a document from inputs.
+    infer: Read existing code and propose model pieces.
+    derive: Compute a piece from the model or other pieces.
+    scan: Read code mechanically and list what is there.
+    check: Test against rules, pass or fail.
+    judge: Give a verdict with reasons.
+    assess: Rate risk or quality, with no verdict.
+    find: Locate a thing in the model, the context or the sources.
+    link: Make links in the model.
+    enrich: Add detail to a piece that exists.
+    propose: Put forward something a person approves.
+    research: Look outside, on the web.
+    rank: Put options in order.
+    recommend: Pick one option.
+    collect: Gather many outputs into one.
+    walk: Use a prototype the way its people would.
+    deploy: Put a running increment on an environment.
+    track: Read and change tracker issues.
+    commit: Git — commit files.
+    open: Git — open a pull request.
+    merge: Git — merge a pull request.
+    cut: Git — cut a branch.
+    remove: Take a part out of the model, and repoint what named it.
+  exceptions: []
+agent:
+  roles: [keeper, reviewer, builder, operator, crafter, engineer, steward, resolver, checker, analyst, orchestrator, reader, gatherer, auditor, scriber, architect, designer, manager, runner]
+# Built-in commands of Claude Code and Codex (read 2026-10-22 from https://code.claude.com/docs/en/commands.md
+# and https://github.com/openai/codex/blob/main/codex-rs/tui/src/slash_command.rs). No name may be exactly
+# one of these; a name may start with one (ADR 066). `ship` was added on 2026-12-12 (ADR 073 §3).
+reserved:
+  - add-dir
+  - adddir
+  - advisor
+  - agents
+  - allowed-tools
+  - android
+  - app
+  - apps
+  - archive
+  - artifact-capabilities
+  - artifact-diagramming
+  - artifacts
+  - auto-mode-setup
+  - auto-review
+  - autocompact
+  - autofix-pr
+  - background
+  - bashes
+  - batch
+  - bg
+  - branch
+  - btw
+  - bug
+  - cd
+  - checkpoint
+  - checkup
+  - chrome
+  - claude-api
+  - claude-in-chrome
+  - clear
+  - code-review
+  - color
+  - compact
+  - config
+  - context
+  - continue
+  - copy
+  - cost
+  - daemon
+  - dataviz
+  - daybreak
+  - debug
+  - debug-config
+  - deep-research
+  - delete
+  - design
+  - design-login
+  - design-sync
+  - desktop
+  - diff
+  - doctor
+  - effort
+  - elevate-sandbox
+  - exit
+  - experimental
+  - export
+  - extra-usage
+  - fast
+  - feedback
+  - fewer-permission-prompts
+  - focus
+  - fork
+  - goal
+  - heapdump
+  - help
+  - hooks
+  - ide
+  - import
+  - init
+  - insights
+  - install-github-app
+  - install-slack-app
+  - ios
+  - keybindings
+  - keymap
+  - list-agents
+  - login
+  - logout
+  - loop
+  - mcp
+  - memories
+  - memory
+  - memory-drop
+  - memory-update
+  - mention
+  - mobile
+  - model
+  - multi-agents
+  - new
+  - output-style
+  - passes
+  - peers
+  - permissions
+  - pets
+  - plan
+  - plugin
+  - plugin-authoring
+  - plugins
+  - powerup
+  - pr-comments
+  - presets
+  - privacy-settings
+  - proactive
+  - ps
+  - pwd
+  - quit
+  - radio
+  - rate-limit-options
+  - raw
+  - rc
+  - recap
+  - release-notes
+  - reload-plugins
+  - reload-skills
+  - remote-control
+  - remote-env
+  - rename
+  - reset
+  - resume
+  - review
+  - rewind
+  - rollout
+  - routines
+  - run
+  - run-skill-generator
+  - sandbox
+  - schedule
+  - scroll-speed
+  - security-review
+  - settings
+  - setup-bedrock
+  - setup-vertex
+  - share
+  - ship
+  - side
+  - simplify
+  - skill-a
+  - skill-doctor
+  - skills
+  - slides
+  - stats
+  - status
+  - statusline
+  - stickers
+  - stop
+  - subtask
+  - tasks
+  - team-onboarding
+  - teleport
+  - terminal-setup
+  - test-approval
+  - theme
+  - title
+  - tp
+  - tui
+  - ultraplan
+  - ultrareview
+  - undo
+  - update-config
+  - upgrade
+  - usage
+  - usage-credits
+  - verify
+  - vim
+  - voice
+  - warnings
+  - web-setup
+  - workflow-authoring
+  - workflows
+  - worktree

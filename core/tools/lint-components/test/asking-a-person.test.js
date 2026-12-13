@@ -1,12 +1,13 @@
 'use strict';
-// #821, #854: the five parts that ask a person must point to _shared/asking-a-person.md.
-// No other part is ever an error under this rule.
+// #821, #854; command standard: a command asks the person, a skill never does. A command whose
+// steps ask a person must point to _shared/asking-a-person.md. The rule runs only while
+// skills/_shared/asking-a-person.md exists.
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { checkPart, check, RULE_ID } = require('../lib/rules/asking-a-person');
+const { checkPart, check, asksAPerson, RULE_ID } = require('../lib/rules/asking-a-person');
 let passed = 0;
 const madeDirs = [];
 function tempDir() {
@@ -16,78 +17,64 @@ function tempDir() {
 }
 function t(label, got, want) { assert.deepStrictEqual(got, want, label); passed++; console.log(`  [PASS] ${label}`); }
 
-const ASKS = '**Step 2 — Checkpoint 1** · Owner: play · Checkpoint (class: standard)\n' +
-  'Show the draft, and ask the product owner to type **yes**, or **change: <what>**.\n';
-const POINTER = 'Every draft shown follows `_shared/asking-a-person.md`.\n';
-const OLD_POINTER = 'Every draft shown follows `standards/rules/asking-a-person.md`.\n';
-const SILENT = '**Step 1 — Count the files** · Owner: play (script)\nRun the script; no one is asked.\n';
+const ASKS = '3. Show the draft, and ask the product owner to type **yes**, or **change: <what>**.\n';
+const POINTER = 'Every question asked follows `_shared/asking-a-person.md`.\n';
+const OLD_POINTER = 'Every question asked follows `standards/rules/asking-a-person.md`.\n';
+const SILENT = '1. Count the files with the script; no one is asked.\n';
 
 function part(kind, name, body, opts = {}) {
   const dir = opts.dir || tempDir();
-  const folder = kind === 'play' ? 'plays' : 'skills';
+  const folder = kind === 'command' ? 'commands' : 'skills';
   fs.mkdirSync(path.join(dir, folder, name), { recursive: true });
   const file = path.join(dir, folder, name, 'SKILL.md');
-  const before = opts.before || '';
-  const after = opts.after || '';
-  fs.writeFileSync(file, `---\nname: ${name}\ndescription: ${opts.description || 'x'}\n---\n\n# ${name}\n\n` +
-    `${before}## Workflow\n${body}${after}`);
+  fs.writeFileSync(file, `---\nname: ${name}\ndescription: ${opts.description || 'x'}\nuser-invocable: ${kind === 'command'}\n---\n\n# ${name}\n\n` +
+    `## Steps\n${body}${opts.after || ''}`);
   return { dir, file };
 }
 function rules(body, opts = {}) {
-  const kind = opts.kind || 'play';
-  const name = opts.name || 'design-slice';
+  const kind = opts.kind || 'command';
+  const name = opts.name || 'shape-work';
   const { file } = part(kind, name, body, opts);
-  return check({ [kind === 'play' ? 'plays' : 'skills']: [{ file, name, type: kind }] }).map((v) => v.rule);
+  return check({ [kind === 'command' ? 'commands' : 'skills']: [{ file, name, type: kind }] }).map((v) => v.rule);
 }
 
-// The five named parts.
-t('design-slice with no pointer fails', rules(ASKS), [RULE_ID]);
-t('design-slice with the pointer passes', rules(ASKS + POINTER), []);
-t('specify-ontology with no pointer fails', rules(ASKS, { name: 'specify-ontology' }), [RULE_ID]);
-t('a named play fails even when no step signal is found', rules(SILENT), [RULE_ID]);
+t('a command that asks the person with no pointer fails', rules(ASKS), [RULE_ID]);
+t('a command that asks the person with the pointer passes', rules(ASKS + POINTER), []);
+t('a command that asks no one passes', rules(SILENT), []);
 t('the old memory path does not count', rules(ASKS + OLD_POINTER), [RULE_ID]);
-for (const name of ['author-product-ontology', 'find-slice-gaps', 'author-slice-brief']) {
-  t(`skill ${name} with no pointer fails`, rules(SILENT, { kind: 'skill', name }), [RULE_ID]);
-  t(`skill ${name} with the pointer passes`, rules(SILENT + POINTER, { kind: 'skill', name }), []);
-}
+t('a skill is never checked: a skill does not ask a person', rules(ASKS, { kind: 'skill', name: 'author-thing' }), []);
+t('the signals of asking: ask the user, stop for a person, wait for their yes, a human: key',
+  ['Ask the user which file.', 'This stops for a person.', 'It waits for their yes.', 'The stop is `human: plan`.']
+    .map(asksAPerson), [true, true, true, true]);
+t('asking an agent is not asking a person', asksAPerson('Ask the reviewer agent for its findings.'), false);
+t('pointer only under References fails', rules(ASKS, { after: '\n## References\n- ' + POINTER }), [RULE_ID]);
+t('asking only under Notes is not a step', rules(SILENT, { after: '\n## Notes\n' + ASKS }), []);
+t('pointer only in the front matter fails', rules(ASKS, { description: 'Follows _shared/asking-a-person.md.' }), [RULE_ID]);
+t('checkPart names the command',
+  checkPart({ file: part('command', 'build-work', ASKS).file, name: 'build-work', type: 'command' })[0].message.includes('"build-work"'), true);
 
-// Any other part is never an error.
-t('another play that asks and has no pointer passes', rules(ASKS, { name: 'shape-thing' }), []);
-t('another skill with no pointer passes', rules(ASKS, { kind: 'skill', name: 'author-thing' }), []);
-t('a skill named like a checked play passes', rules(ASKS, { kind: 'skill', name: 'design-slice' }), []);
-
-// Where the pointer counts in a play: inside the workflow, never before it or in notes.
-t('pointer only under References fails',
-  rules(SILENT + ASKS, { after: '\n## References\n- ' + POINTER }), [RULE_ID]);
-t('pointer only in Pre-flight fails',
-  rules(ASKS, { before: '## Pre-flight\n' + POINTER + '\n' }), [RULE_ID]);
-t('pointer only in the frontmatter fails',
-  rules(ASKS, { description: 'Follows _shared/asking-a-person.md.' }), [RULE_ID]);
-t('pointer in a Phase inside the workflow passes',
-  rules('\n### Phase: Draft\n' + POINTER + ASKS, { before: '## Pre-flight\nNothing here.\n' }), []);
-t('a part with no Workflow section that names the rule in its body passes',
-  (() => { const { file } = part('skill', 'find-slice-gaps', '');
-    fs.writeFileSync(file, '---\nname: find-slice-gaps\ndescription: x\n---\n\n## Steps\n' + POINTER);
-    return checkPart({ file, name: 'find-slice-gaps', type: 'skill' }).map((v) => v.rule); })(), []);
-
-// Through the linter itself, with --target on any folder that holds the parts.
-function lint(build) {
+// Through the linter itself: the rule runs only when the shared file exists in the target.
+function lint(build, withShared) {
   const dir = tempDir();
   build(dir);
+  if (withShared) {
+    fs.mkdirSync(path.join(dir, 'skills', '_shared'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'skills', '_shared', 'asking-a-person.md'), '# Asking a person\n');
+  }
   let out;
   try {
     out = execFileSync('node', [path.join(__dirname, '..', 'index.js'), '--target', dir], { encoding: 'utf8' });
   } catch (e) { out = e.stdout; }
-  return JSON.parse(out).violations.filter((v) => v.rule === RULE_ID).length;
+  const parsed = JSON.parse(out);
+  return [parsed.violations.filter((v) => v.rule === RULE_ID).length,
+    (parsed.notes || []).some((n) => n.startsWith('asking-a-person rule skipped'))];
 }
-t('the linter names the named play with no pointer (--target)',
-  lint((dir) => part('play', 'design-slice', ASKS, { dir })), 1);
-t('the linter passes the named play with the pointer (--target)',
-  lint((dir) => part('play', 'design-slice', ASKS + POINTER, { dir })), 0);
-t('the linter passes another play with no pointer (--target)',
-  lint((dir) => part('play', 'shape-thing', ASKS, { dir })), 0);
-t('the linter names the named skill with no pointer (--target)',
-  lint((dir) => part('skill', 'author-slice-brief', SILENT, { dir })), 1);
+t('the linter names a command with no pointer (--target)',
+  lint((dir) => part('command', 'shape-work', ASKS, { dir }), true), [1, false]);
+t('the linter passes a command with the pointer (--target)',
+  lint((dir) => part('command', 'shape-work', ASKS + POINTER, { dir }), true), [0, false]);
+t('with no shared file the rule is skipped, and the output says so',
+  lint((dir) => part('command', 'shape-work', ASKS, { dir }), false), [0, true]);
 
 for (const d of madeDirs) fs.rmSync(d, { recursive: true, force: true });
 console.log(`\n${passed} passed, 0 failed`);

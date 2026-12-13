@@ -1,0 +1,24 @@
+{
+  "command": "find",
+  "request": {
+    "issue": 613,
+    "glob": "product/product-os/**/capability.md"
+  },
+  "response": {
+    "ok": true,
+    "contract_version": "5",
+    "command": "find",
+    "looked_in": [
+      "short-term",
+      "project"
+    ],
+    "answered_by": "project",
+    "matches": [
+      {
+        "tier": "project",
+        "path": "product/product-os/checkout/checkout/capability.md",
+        "version": null
+      }
+    ]
+  }
+}

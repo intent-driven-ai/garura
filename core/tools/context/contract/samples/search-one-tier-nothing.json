@@ -1,0 +1,19 @@
+{
+  "command": "search",
+  "request": {
+    "issue": 613,
+    "pattern": "refund window",
+    "tier": "project"
+  },
+  "response": {
+    "ok": true,
+    "contract_version": "5",
+    "command": "search",
+    "looked_in": [
+      "project"
+    ],
+    "answered_by": null,
+    "hits": [],
+    "truncated": false
+  }
+}

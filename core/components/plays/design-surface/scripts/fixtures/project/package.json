@@ -1,7 +1,0 @@
-{
-  "name": "clinic-booking",
-  "dependencies": {
-    "next": "15.1.0"
-  },
-  "bin": { "clinic": "bin/clinic.js" }
-}

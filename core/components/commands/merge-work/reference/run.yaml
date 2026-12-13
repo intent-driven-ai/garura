@@ -1,0 +1,60 @@
+# What a run of /merge-work must leave, step by step. _shared/run_check.py reads it (its keys are
+# explained there) and closes the run as done only when all of it holds. A pull request that was
+# already merged needs no review, no plan and no yes: the run only finishes the tidy-up.
+# The review is a run of /review-work of its own, with its own manifest, record and run check; here only
+# its result is asked for.
+command: merge-work
+context:
+  work: [tasks/plan.md]
+  must:
+    - {page: standards/rules/commits.md, for: [commit-files], why: the form of a commit message}
+    - {page: standards/templates/commit-message.md, for: [commit-files], why: the shape of a commit message}
+  may: []  # nothing to choose, so no gatherer starts
+steps:
+  - id: files
+    says: every uncommitted file is placed, and none looks like a secret
+    outputs: [{path: "<W>/left.json", key: ok, is: true}]
+  - id: files-yes
+    says: the person says what to do with each file nobody can place
+    when: [{path: "<W>/left.json", key: ask, is: true}, {setting: human.merge-work, is: "on"}]
+    outputs: [{path: "<W>/files/answer.json", key: words, typed: true, page: "<W>/files"}]
+  - id: clean
+    says: nothing of the work is left uncommitted
+    outputs: [{path: "<W>/clean.json", key: ok, is: true}]
+  - id: need
+    says: a script says whether this commit still has to be reviewed
+    outputs: ["<W>/need.json"]
+  - id: review
+    says: the change is reviewed as /review-work does it
+    when: {path: "<W>/need.json", key: review, is: true}
+    outputs: ["<I>/context/review-work/review.json", {path: "<I>/status/review-work.json", key: posted}]
+  - id: ready
+    says: the ready check finds the change ready to merge, or only findings a person may accept
+    unless: &landed {path: "<W>/ready.json", key: already_merged, is: true}
+    outputs: [{path: "<W>/ready.json", key: go_on, is: true}]
+  - id: plan
+    says: what will land and how to roll it back is listed
+    unless: *landed
+    outputs: ["<W>/plan.json", "<W>/rollback.md"]
+  - id: stop
+    says: the person says yes to the merge
+    unless: *landed
+    stop: human.merge-work
+    default: "on"
+    page: "<W>/stop.md"
+  - id: accept
+    says: the findings the person accepted by name are recorded, and the change is ready
+    when: {path: "<W>/ready.json", key: needs_acceptance, is: true}
+    outputs:
+      - {path: "<W>/accept.json", key: words, typed: true}
+      - {path: "<W>/accept.json", key: ok, is: true}
+      - {path: "<W>/ready-after.json", key: ready, is: true}
+  - id: merge
+    says: the change is merged, with its merge commit recorded and the rollback plan kept with it
+    outputs: [{path: "<W>/merge.json", key: merged, is: true}, "<I>/runs/rollback.md"]
+  - id: clean-after
+    says: the tree is clean after the merge
+    outputs: [{path: "<W>/clean-after.json", key: ok, is: true}]
+  - id: record
+    says: the run record is written
+    outputs: ["<I>/runs/merge-work-*.md"]

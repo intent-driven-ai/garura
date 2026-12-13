@@ -1,0 +1,87 @@
+# Context
+
+Context is what an agent decides from: Garura's engineering practice and standards, the project's
+own knowledge, and the working notes of the issue at hand. It was called "memory" until ADR 076;
+the three tiers and the rules did not change with the name.
+
+## The three tiers
+
+| Tier | What it holds | Where it lives |
+|------|---------------|----------------|
+| **Short-term** | The current issue's own folder: its questions and answers, working files, context updates waiting for a person, and decision records | `.garura/project/issues/<n>/` |
+| **Project** | What this project knows: what was promoted into it, and the product model | `.garura/core/context/`, then `product/` |
+| **Phoenix** | The global context: everything Garura ships, shared by every project on the machine | one copy per machine, downloaded by the tool the first time a command needs it, and brought up to date by an install and whenever a page a command must have is not in it |
+
+A lookup goes short-term, then project, then Phoenix, and stops at the first tier that answers; the
+answer names that tier. A lookup reads only the issue being worked, never another issue's folder.
+A new project starts with an empty project tier, so its lookups go up to Phoenix context.
+
+## The context tool
+
+In a run of a command, only the `context-gatherer` agent and the commands' scripts call the context tool;
+every other part reads the copies they make (below). Its source
+is `core/tools/context/`; the install lays it in `.garura/core/tools/context/` with its settings,
+and lays its guide (`core/tools/context/GUIDE.md`) as `.claude/rules/garura-context.md`, which Claude
+Code loads for every session and every sub-agent.
+
+| Tool command | What it does |
+|--------------|--------------|
+| `health` | Says which tiers it can reach |
+| `find`, `search`, `read` | Find files by name, search their text, read lines with a fingerprint |
+| `gather` | Copies whole pages into the issue's folder for one run, with a list of where each came from, and names each page no tier holds |
+| `propose` | Drafts a context update for something no tier answers |
+| `updates`, `decide`, `apply` | List waiting updates; a person approves or rejects one; an approved one is written |
+| `cite`, `citations` | Record what a decision rested on; `citations --check` names every decision whose source changed |
+
+Three rules hold everywhere:
+
+- **Every write goes to short-term context.** A person's answer to a question goes there too.
+  Moving anything up to project or Phoenix context is a promotion a person makes on purpose.
+- **No answer without a source.** When no tier answers, an agent drafts a context update and a
+  person approves it before anyone decides from it.
+- **Every decision keeps its trace:** the question, the answer, and the context lines it rests on. A skill
+  names the lines; at `evidence: full` the run check records them, and lists them in the run record.
+
+A command reads the files of its own run directly (its product pages, its `tasks/` files); that is
+not a context lookup.
+
+## How a run gets its pages
+
+1. **The list.** Each command names the practice pages it reads in the `context` block of its
+   `reference/run.yaml`: the ones it must have, with who reads each and why, and the ones it may have, with
+   when.
+2. **The must pages.** `run_check.py start` has the tool copy them to
+   `.garura/project/issues/<n>/context/<command>/pages/`, under the same path they have in context. When
+   no tier holds one, the command stops and names it, with what to do.
+3. **The rest.** The command starts the `context-gatherer` agent once. It reads what the work is, looks
+   through the tool, and adds the pages of the list that this work needs: the guide of the product's
+   subject, the page for the stack, the observability page when the change adds something that runs.
+4. **Reading.** A skill reads `<pages>/<path>`. An agent reads the copies its brief lists, which are the
+   ones marked for it. Nobody else looks in the context.
+5. **The proof.** `gather.json`, beside the pages folder, says the tier, the version and the fingerprint of each copy. At
+   the end, unless `evidence` is `off`, the run check finds a page that is missing or was changed, finds anyone else who called the tool, and
+   writes into the run record how many pages were opened, by whom, and which nobody opened.
+
+The install names each must page that is in no tier yet, so a person can put it there before the first run.
+The linter fails a list that names a page that does not exist, and a practice page that no list names.
+
+## What Garura ships
+
+Garura's own context is authored in `core/components/context/` and installed once per machine in
+`~/.garura/core/context/`.
+
+| Folder | What it holds | Index |
+|--------|---------------|-------|
+| `knowledge/architecture/` | Which architecture fits which product conditions, and the practice file on interface contracts | `knowledge/_index.md` |
+| `knowledge/technology/` | Stack choices and the conditions they fit, UX patterns and the accessibility floor, and the practice file on source grounding | `knowledge/_index.md` |
+| `knowledge/review/` | How each kind of change is reviewed, and the review lenses: code review, simplification, doubt review, debugging, security, performance, accessibility, observability | `knowledge/review/_index.md` |
+| `standards/rules/` | One file per rule: naming, asking a person, decision traces, the feature page, who sees what, the eval format, task sizing, test first, increments, the quality floor, commits, git, pull requests, self-review | `standards/rules/_index.md` |
+| `standards/schemas/` | The shape of machine-read files: the PR findings and the eval step libraries | `standards/schemas/_index.md` |
+| `standards/templates/` | The shape of files people read: ADRs, commit messages, the hidden eval file | `standards/templates/_index.md` |
+
+## How context grows
+
+`/learn-work` turns what merged work taught into lessons. A lesson meant for context becomes a
+waiting context update in the issue's short-term folder; a person approves it, and promotion to
+the project or the global tier is a separate act a person makes later. No command writes to the
+project or global tier on its own.

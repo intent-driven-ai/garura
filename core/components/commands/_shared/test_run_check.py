@@ -1,0 +1,493 @@
+#!/usr/bin/env python3
+"""The run check: order, stops, leaks read from the session record, and how a run closes. Each
+command's own manifest is tested beside the command (scripts/test_run_manifest.py).
+
+    python3 test_run_check.py
+"""
+import os
+import sys
+import time
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import run_check  # noqa: E402
+import session_reads  # noqa: E402
+from test_manifest_support import Project, call, write  # noqa: E402
+
+MANIFEST = """command: demo
+jobs: {build: code-builder}
+steps:
+  - id: read
+    says: the input is read
+    outputs: ["<W>/input.md"]
+  - id: build
+    says: the builder builds
+    agent: code-builder
+    job: build
+    outputs: [{path: "<W>/green.json", key: ok, is: true}]
+  - id: extra
+    says: the extra check
+    optional: nobody asked for it
+    outputs: ["<W>/extra.md"]
+  - id: stop
+    says: the person agrees
+    stop: human.demo
+    page: "<W>/stop.md"
+  - id: record
+    says: the record is written
+    outputs: ["<I>/runs/demo-*.md"]
+"""
+
+
+class Runs(unittest.TestCase):
+    def setUp(self):
+        self.p = self.project()
+
+    def project(self, setting="on"):
+        p = Project("demo", {"demo": setting}, text="run.yaml")
+        self.addCleanup(p.close)
+        write("run.yaml", MANIFEST)
+        p.run.manifest_file = os.path.abspath("run.yaml")
+        p.start()
+        return p
+
+    def until_agent(self):
+        self.p.put(self.p.work + "/input.md")
+        return self.p.brief("code-builder", "build", "--input", "the design=design/DESIGN.md")
+
+    def rest(self, answer="yes, build it"):
+        self.p.put(self.p.work + "/green.json", {"ok": True})
+        run_check.record_skip(self.p.run, "extra", "nobody asked")
+        if answer:
+            self.p.answer(answer)
+        self.p.put(self.p.issue + "/runs/demo-1.md", "# Run\n")
+
+    def whole(self, calls=(), prompt=None, kind="code-builder", told=(), results=()):
+        path, at = self.until_agent()
+        self.p.agent(kind, prompt or "Read %s and do what it says." % path, calls, at, told, results)
+        self.rest()
+        return self.p.check()
+
+    def leak(self, **how):
+        code, out = self.whole(**how)
+        self.assertEqual(code, 1, out)
+        self.assertTrue(out["leaks"]["found"], out)
+        return out["leaks"]["found"]
+
+    def test_a_whole_run_closes_as_done_and_says_what_was_left_out(self):
+        code, out = self.whole()
+        self.assertEqual((code, out["ok"]), (0, True), out)
+        self.assertEqual(out["skipped"], [{"step": "extra", "why": "nobody asked"}])
+        self.assertTrue(out["stops"][0]["in_session"])
+        self.assertEqual(self.p.closed_as()["step"], "done")
+
+    def test_the_run_record_gets_the_result_once(self):
+        self.whole()
+        record = self.p.issue + "/runs/demo-1.md"
+        for _ in range(2):
+            self.p.check("--record", record)
+        with open(record, encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertEqual(text.count("## Run check"), 1)
+        self.assertIn("Every step of the run was done, in order.", text)
+
+    # steps
+
+    def test_a_step_done_out_of_order_is_named(self):
+        self.whole()
+        old = self.p.began + 1
+        os.utime(self.p.work + "/green.json", (old, old))
+        code, out = self.p.check()
+        self.assertEqual(code, 1)
+        self.assertEqual(out["out_of_order"][0]["step"], "build")
+
+    def test_a_step_done_again_after_an_earlier_one_was_redone_is_in_order(self):
+        path, at = self.until_agent()
+        self.p.agent("code-builder", "Read %s and do what it says." % path, (), at)
+        path, at = self.until_agent()
+        self.p.agent("code-builder", "Read %s and do what it says." % path, (), at)
+        self.rest()
+        code, out = self.p.check()
+        self.assertEqual(code, 0, out)
+
+    def test_a_brief_written_again_before_the_agent_started_is_judged_by_the_one_it_started_from(self):
+        self.until_agent()  # written, and never given to an agent
+        path, at = self.until_agent()
+        self.p.agent("code-builder", "Read %s and do what it says." % path, (), at)
+        self.rest()
+        code, out = self.p.check()
+        self.assertEqual((code, out["missing"], out["out_of_order"]), (0, [], []), out)
+        self.assertIn("written again", out["warnings"][0]["what"])
+
+    def test_a_brief_written_again_after_the_answer_changes_no_order(self):
+        path, at = self.until_agent()
+        self.p.agent("code-builder", "Read %s and do what it says." % path, (), at)
+        self.rest()
+        self.p.brief("code-builder", "build", "--input", "the design=design/DESIGN.md")
+        code, out = self.p.check()
+        self.assertEqual((code, out["missing"], out["out_of_order"]), (0, [], []), out)
+
+    def test_an_agent_that_started_before_the_step_before_it_was_redone_is_still_out_of_order(self):
+        path, at = self.until_agent()
+        self.p.agent("code-builder", "Read %s and do what it says." % path, (), at)
+        self.until_agent()  # the input is made again and a new brief written, and no agent read either
+        self.rest()
+        code, out = self.p.check()
+        self.assertEqual((code, [o["step"] for o in out["out_of_order"]]), (1, ["build"]), out)
+
+    def test_a_brief_no_agent_ever_started_from_is_still_missing(self):
+        self.until_agent()
+        self.rest()
+        code, out = self.p.check()
+        self.assertEqual((code, [m["step"] for m in out["missing"]]), (1, ["build"]), out)
+
+    def test_an_output_of_an_earlier_run_does_not_count(self):
+        self.whole()
+        old = self.p.began - 500
+        os.utime(self.p.work + "/input.md", (old, old))
+        _, out = self.p.check()
+        self.assertIn("from an earlier one", out["missing"][0]["what"])
+
+    def test_a_check_that_failed_is_not_a_step_done(self):
+        self.whole()
+        self.p.put(self.p.work + "/green.json", {"ok": False}, self.p.began + 200)
+        _, out = self.p.check()
+        self.assertEqual(out["missing"][0]["step"], "build")
+
+    def test_an_optional_step_left_out_without_a_word_is_missing(self):
+        self.whole()
+        self.p.run.data["skips"] = []
+        self.p.run.save()
+        _, out = self.p.check()
+        self.assertEqual([m["step"] for m in out["missing"]], ["extra"])
+
+    def test_only_an_optional_step_can_be_skipped(self):
+        self.assertFalse(run_check.record_skip(self.p.run, "build", "no time")["ok"])
+
+    def test_a_run_never_started_closes_as_incomplete(self):
+        os.remove(self.p.run.file)
+        code, out = self.p.check()
+        self.assertEqual((code, self.p.closed_as()["step"]), (1, "incomplete"))
+        self.assertEqual(out["leaks"]["checked"], "not checked")
+
+    def test_an_open_run_is_gone_on_with_and_a_closed_one_is_not(self):
+        self.assertTrue(run_check.start(self.p.run, self.p.projects)["resumed"])
+        self.whole()
+        self.p.run.data = run_check.read_json(self.p.run.file)
+        self.assertFalse(run_check.start(self.p.run, self.p.projects)["resumed"])
+
+    def test_a_wrong_manifest_is_never_a_pass(self):
+        write("run.yaml", MANIFEST.replace("says: the input is read", "sais: x"))
+        self.assertEqual(self.p.check()[0], 2)
+
+    # stops
+
+    def test_an_answer_the_person_never_typed_is_found(self):
+        path, at = self.until_agent()
+        self.p.agent("code-builder", "Read %s and do what it says." % path, (), at)
+        self.rest(answer=None)
+        self.p.page()
+        run_check.record_stop(self.p.run, "yes, approved by them")
+        code, out = self.p.check()
+        self.assertEqual(code, 1)
+        self.assertIn("typed no such words", out["stops"][0]["why"])
+
+    def test_words_of_an_agent_are_not_the_persons_answer(self):
+        self.p.say("yes, approved", origin={"kind": "peer"})
+        self.p.say("yes, approved", isMeta=True)
+        session = session_reads.Session([run["sessions"][0] for run in [self.p.run.data]], ".", self.p.projects)
+        self.assertEqual(session.typed(), [])
+
+    def test_a_skip_needs_the_setting_off_and_a_reply_must_decide(self):
+        self.assertFalse(run_check.record_stop(self.p.run, skipped=True)["ok"])
+        for words in ("", "Sounds good!", "whatever you think"):
+            self.assertFalse(run_check.record_stop(self.p.run, words)["ok"], words)
+        off = self.project(setting="off")
+        self.assertTrue(run_check.record_stop(off.run, skipped=True)["ok"])
+
+    # the page of a stop
+
+    def test_an_answer_without_its_page_is_refused(self):
+        out = run_check.record_stop(self.p.run, "yes, build it")
+        self.assertFalse(out["ok"])
+        self.assertIn("not written by stop_page.py", out["plain"])
+
+    def test_a_page_the_person_was_not_shown_is_found(self):
+        path, at = self.until_agent()
+        self.p.agent("code-builder", "Read %s and do what it says." % path, (), at)
+        self.rest(answer=None)
+        self.p.page(show=False)
+        self.p.answer("yes, build it", page=False)
+        code, out = self.p.check()
+        self.assertEqual(code, 1)
+        self.assertIn("not shown the page", out["stops"][0]["why"])
+
+    def test_a_page_changed_after_the_answer_is_found(self):
+        self.whole()
+        with open(self.p.work + "/stop.md", "a", encoding="utf-8") as fh:
+            fh.write("One more thing.\n")
+        _, out = self.p.check()
+        self.assertIn("changed after", out["stops"][0]["why"])
+
+    def test_a_page_of_an_earlier_run_is_not_the_page_of_this_one(self):
+        self.p.page()
+        run_check.start(self.p.run, self.p.projects, new=True)
+        self.assertFalse(run_check.record_stop(self.p.run, "yes, build it")["ok"])
+
+    def test_a_stop_whose_setting_is_off_needs_no_page(self):
+        off = self.project(setting="off")
+        self.assertTrue(run_check.record_stop(off.run, skipped=True)["ok"])
+
+    def test_a_stop_with_no_page_in_the_manifest_is_a_wrong_manifest(self):
+        write("run.yaml", MANIFEST.replace('    page: "<W>/stop.md"\n', ""))
+        self.assertEqual(self.p.check()[0], 2)
+
+    # the depth
+
+    def test_the_run_record_names_the_depth_and_what_was_raised(self):
+        self.whole()
+        record = self.p.issue + "/runs/demo-1.md"
+        self.p.check("--record", record)
+        with open(record, encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertEqual(text.count("## Depth"), 1)
+        self.assertIn("Depth: standard, from the default.", text)
+
+    def test_a_level_nobody_typed_is_found_and_one_they_typed_is_not(self):
+        self.p.run.data["depth"] = "deep"
+        self.p.run.save()
+        run_check.depths.write("demo", self.p.issue)
+        _, out = self.whole()
+        self.assertIn("typed no such level", out["missing"][-1]["what"])
+        self.p = self.project()
+        self.p.say("/demo --depth deep", at=self.p.began - 30)
+        self.p.run.data["depth"] = "deep"
+        self.p.run.save()
+        run_check.depths.write("demo", self.p.issue)
+        code, out = self.whole()
+        self.assertEqual(code, 0, out)
+        self.assertIn("Depth: deep, from what the person typed.", out["depth"])
+
+    def test_a_depth_file_written_by_hand_is_found(self):
+        write(self.p.work + "/depth.json", {"depth": "light", "highest": "light", "parts": {}})
+        _, out = self.whole()
+        self.assertIn("does not say what depth.py says now", out["missing"][0]["what"])
+
+    # leaks
+
+    def test_an_agent_that_opened_a_test_is_found(self):
+        ways = [("Read", {"file_path": "<root>/tests/test_book.py"}),
+                ("Grep", {"pattern": "book", "path": "tests"}),
+                ("Edit", {"file_path": "tests/test_book.py", "old_string": "a", "new_string": "b"}),
+                ("Bash", {"command": "cat src/book.py && sed -n 1,9p tests/test_book.py"}),
+                ("Bash", {"command": "cd tests && ls && head -5 test_book.py"}),
+                ("Bash", {"command": "find tests -name '*.py' | xargs cat"}),
+                ("Bash", {"command": "find tests -name '*.py' -exec sed -n 1,5p {} +"}),
+                ("Bash", {"command": "cat $(ls tests/test_*.py)"}),
+                ("Bash", {"command": "ls tests/ | while read f; do cat $f; done"}),
+                ("Bash", {"command": "ls tests; wc -l tests/test_book.py; cat tests/test_book.py"}),
+                ("Bash", {"command": "git show HEAD:tests/test_book.py"}),
+                ("Bash", {"command": "python3 - <<'PY'\nprint(open('tests/test_book.py').read())\nPY"})]
+        for way in ways:
+            with self.subTest(way=way):
+                self.p = self.project()
+                given = {k: v.replace("<root>", self.p.root) for k, v in way[1].items()}
+                found = self.leak(calls=[(way[0], given)])
+                self.assertIn("the test files", found[0]["what"])
+                self.assertTrue(found[0]["path"].startswith("tests"))
+
+    def warned(self, *commands, tool="Bash"):
+        code, out = self.whole(calls=[(tool, c if isinstance(c, dict) else {"command": c}) for c in commands])
+        self.assertEqual((code, out["leaks"]["found"]), (0, []), out)
+        return out
+
+    def test_the_three_listings_of_the_first_light_build_are_warnings_and_no_leak(self):
+        issue = self.p.issue
+        out = self.warned(
+            "cd %s; cat product/fn-book.md; grep -n \"add_argument\\|sleep\" .claude/skills/build-work/scripts/run_checks.py "
+            "| head -60; ls -la %s/context/build-work/task-3; .venv/bin/python --version" % (self.p.root, issue),
+            "cat tasks/plan.md; ls -a %s/context" % issue,
+            "cd %s; for p in increments simplification; do echo $p | python3 -c \"\nimport sys,json\n"
+            "print(sys.stdin.read())\"; done; git show --stat HEAD | head -20; "
+            "wc -l %s/context/citations.jsonl" % (self.p.root, issue))
+        self.assertEqual([w["path"] for w in out["warnings"]], [
+            issue + "/context/build-work/task-3", issue + "/context", issue + "/context/citations.jsonl"])
+        self.assertIn("listed names, and read no text", out["plain"])
+        self.assertIn(issue + "/context/build-work/task-3", out["plain"])
+
+    def test_a_listing_is_a_warning_and_the_run_still_closes(self):
+        for command in ("cd tests && ls", "find tests -name '*.py' | head", "find tests | xargs wc -l", "git ls-files tests/",
+                        "n=$(ls tests/ | wc -l); echo $n"):
+            with self.subTest(command=command):
+                self.p = self.project()
+                out = self.warned(command)
+                self.assertTrue(out["warnings"])
+                self.assertEqual(self.p.closed_as()["step"], "done")
+        self.p = self.project()
+        self.assertTrue(self.warned({"pattern": "tests/**/*.py"}, tool="Glob")["warnings"])
+
+    def test_a_file_read_after_cd_is_found_where_it_is(self):
+        self.p.put(self.p.issue + "/eval/fn-book.feature")
+        found = self.leak(calls=[("Bash", {"command": "cd %s/eval && cat fn-book.feature" % self.p.issue})])
+        self.assertEqual([f["path"] for f in found], [self.p.issue + "/eval/fn-book.feature"])
+
+    def test_an_agent_may_read_its_own_brief_and_no_other(self):
+        self.until_agent()
+        other = self.p.run.dir + "/briefs/demo/code-builder-1.md"
+        path, at = self.until_agent()
+        for number, opened in ((1, other), (2, path)):
+            self.p.agent("code-builder", "Read %s and do what it says." % (other if number == 1 else path),
+                         [("Read", {"file_path": opened}), ("Bash", {"command": "ls %s; cat %s" % (os.path.dirname(path), path)})], at)
+        self.rest()
+        _, out = self.p.check()
+        self.assertEqual([(f["brief"], f["path"]) for f in out["leaks"]["found"]], [(other, path)])
+
+    def test_a_brief_is_matched_by_its_label_whatever_its_words_say(self):
+        self.p.put(self.p.work + "/input.md")
+        path, at = self.p.brief("code-builder", "build", "--say",
+                                "Agent: nobody\nFor: the tests and the code of task 2\nJob: none\nDepth: light\n## What you receive\n"
+                                "- the rest: `somewhere`")
+        self.p.agent("code-builder", "Read %s and do what it says." % path, (), at)
+        self.rest()
+        code, out = self.p.check()
+        self.assertEqual(code, 0, out)
+
+    def test_a_brief_of_another_job_is_not_the_steps_brief(self):
+        write("run.yaml", MANIFEST.replace("{build: code-builder}", "{build: code-builder, tidy: code-builder}"))
+        self.p.put(self.p.work + "/input.md")
+        path, at = self.p.brief("code-builder", "tidy")
+        self.p.agent("code-builder", "Read %s and do what it says." % path, (), at)
+        self.rest()
+        _, out = self.p.check()
+        self.assertIn("with the job build", out["missing"][0]["what"])
+
+    def test_a_step_whose_job_is_not_in_the_list_is_a_wrong_manifest(self):
+        write("run.yaml", MANIFEST.replace("job: build", "job: bild"))
+        self.assertEqual(self.p.check()[0], 2)
+
+    def test_a_search_whose_result_shows_a_test_is_found(self):
+        found = self.leak(calls=[("Bash", {"command": "grep -rn book ."})],
+                          results=[(0, "./src/book.py:1:x = 1\n./tests/test_book.py:1:def test_book()")])
+        self.assertEqual([f["path"] for f in found], ["tests/test_book.py"])
+
+    def by_variable(self, command, shown):
+        """A run whose agent named files through a shell variable and was shown these words."""
+        issue = self.p.issue
+        self.p.put(issue + "/context/demo/pages/standards/rules/increments.md", "Cut the work into small pieces that each leave it working.\n")
+        self.p.put(self.p.work + "/analysis.json", "what the author thinks of the work, in words no page holds\n")
+        self.p.put(issue + "/eval/fn-book.feature", "Scenario: a past day is refused with its own message\n")
+        return self.whole(calls=[("Bash", {"command": command % issue})], results=[(0, shown)])
+
+    def test_a_path_with_a_shell_variable_is_judged_by_the_words_shown_and_never_by_its_name(self):
+        code, out = self.by_variable("for p in increments simplification; do cat %s/context/demo/pages/standards/rules/$p.md; done",
+                                     "Cut the work into small pieces that each leave it working.")
+        # in this run the page was not gathered for the builder, so it is one it may not open
+        self.assertEqual((code, len(out["leaks"]["found"])), (1, 1), out)
+        self.p = self.project()
+        code, out = self.by_variable("for p in increments simplification; do cat %s/context/demo/pages/standards/rules/$p.md; done", "cat: no such file")
+        self.assertEqual((code, out["leaks"]["found"]), (0, []), out)
+        self.assertIn("through a shell variable", out["warnings"][0]["what"])
+        self.assertIn("$p.md", out["plain"])
+
+    def test_a_working_file_shown_through_a_variable_is_a_leak_by_its_own_name(self):
+        _, out = self.by_variable("f=analysis; cat %s/context/demo/$f.json", "what the author thinks of the work, in words no page holds")
+        self.assertEqual([f["path"] for f in out["leaks"]["found"]], [self.p.work + "/analysis.json"])
+
+    def test_a_path_in_the_hidden_eval_is_a_leak_even_with_a_variable_in_its_name(self):
+        _, out = self.by_variable("for f in book cancel; do cat %s/eval/fn-$f.feature; done", "")
+        self.assertIn("the hidden eval", out["leaks"]["found"][0]["what"])
+
+    def test_work_that_only_mentions_a_test_is_no_leak(self):
+        calls = [("Bash", {"command": "grep -rn book . --exclude-dir=tests"}),
+                 ("Bash", {"command": "find . -name '*.py' -not -path './tests/*'"}),
+                 ("Bash", {"command": "cat > pyproject.toml <<'E'\ntestpaths = ['tests/unit']\nE"}),
+                 ("Bash", {"command": "echo 'not opening tests/test_book.py'; python3 -m py_compile src/book.py"}),
+                 ("Write", {"file_path": "README.md", "content": "run tests/test_book.py"}),
+                 ("Read", {"file_path": "/usr/lib/python3/test/test_x.py"}),
+                 ("Read", {"file_path": "design/DESIGN.md"})]
+        code, out = self.whole(calls=calls, results=[(0, "src/book.py:1:x = 1")])
+        self.assertEqual(code, 0, out)
+
+    def test_other_words_than_the_brief_are_a_leak(self):
+        path, at = self.until_agent()
+        self.p.agent("code-builder", "Read %s and do what it says. The test checks x == 2." % path, (), at)
+        self.rest()
+        _, out = self.p.check()
+        self.assertIn("other words", out["leaks"]["found"][0]["what"])
+
+    def test_words_sent_to_an_agent_while_it_works_are_a_leak(self):
+        self.assertIn("sent more words", self.leak(told=["the test wants a 400"])[0]["what"])
+
+    def test_an_agent_with_no_brief_is_a_leak(self):
+        self.p.agent("code-builder", "Build it; the tests are in tests/.", at=self.p.began + 30)
+        _, out = self.whole()
+        self.assertIn("without a brief", out["leaks"]["found"][0]["what"])
+
+    def test_an_agent_of_another_commands_run_is_left_alone(self):
+        self.p.agent("code-builder", "Read .garura/project/issues/9/briefs/other/code-builder-1.md and do what it says.")
+        self.assertEqual(self.whole()[0], 0)
+
+    def test_a_fork_holds_the_conversation(self):
+        self.assertIn("fork", self.leak(kind="fork")[0]["what"])
+
+    def test_a_brief_no_agent_started_from_is_missing(self):
+        self.until_agent()
+        self.rest()
+        _, out = self.p.check()
+        self.assertIn("no agent was started from", out["missing"][0]["what"])
+
+    def test_an_agent_whose_record_is_gone_is_not_checked_and_not_ok_to_call_clean(self):
+        path, _ = self.until_agent()
+        self.p.records.append({"type": "assistant", "timestamp": run_check.stamp(self.p.now()), "message": {"content": [
+            {"type": "tool_use", "id": "a", "name": "Agent", "input": {"prompt": "Read %s and do what it says." % path}}]}})
+        self.rest()
+        code, out = self.p.check()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["leaks"]["checked"], "not checked")
+        self.assertIn("was not checked", out["plain"])
+
+    def test_with_no_session_record_leaks_are_not_checked_never_ok(self):
+        self.until_agent()
+        self.rest()
+        os.remove(self.p.session)
+        code, out = self.p.check()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["leaks"]["checked"], "not checked")
+        self.assertEqual(out["stops"][0]["in_session"], "not checked")
+        self.assertNotIn("No agent opened", out["plain"])
+
+    def test_a_leak_ends_the_run_and_a_missing_step_does_not(self):
+        self.leak(calls=[("Read", {"file_path": "tests/test_book.py"})])
+        self.assertTrue(run_check.read_json(self.p.run.file)["closed"])
+        self.assertEqual(self.p.closed_as()["step"], "incomplete")
+        self.p = self.project()
+        self.p.check()
+        self.assertIsNone(run_check.read_json(self.p.run.file).get("closed"))
+
+    def test_a_reviewer_that_read_the_commit_messages_is_found(self):
+        write("run.yaml", MANIFEST.replace("code-builder", "code-reviewer"))
+        self.p.put(self.p.work + "/input.md")
+        path, at = self.p.brief("code-reviewer", "build")
+        self.p.agent("code-reviewer", "Read %s and do what it says." % path,
+                     [("Bash", {"command": "git diff main..HEAD -- src; git -C . log -3"})], at)
+        self.rest()
+        _, out = self.p.check()
+        self.assertEqual([f["path"] for f in out["leaks"]["found"]], ["git diff main..HEAD -- src; git -C . log -3"])
+
+
+class Sessions(unittest.TestCase):
+    def test_the_session_is_the_one_claude_code_names_else_the_newest_of_the_folder(self):
+        p = Project("build-work")
+        self.addCleanup(p.close)
+        self.assertEqual(session_reads.current_session(p.projects), "0000-session")
+        del os.environ["CLAUDE_CODE_SESSION_ID"]
+        newer = os.path.join(os.path.dirname(p.session), "1111.jsonl")
+        write(newer, "")
+        os.utime(newer, (time.time() + 60,) * 2)
+        self.assertEqual(session_reads.current_session(p.projects), "1111")
+        self.assertIsNone(session_reads.current_session(os.path.join(p.root, "none")))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -2,7 +2,7 @@
 """
 adapters/common.py — shared helpers for the install adapters.
 
-The install orchestrator owns the tool-agnostic work (memory, config, manifest,
+The install orchestrator owns the tool-agnostic work (context, config, manifest,
 STM scaffold). Each adapter owns one host tool's surface (Claude Code, Codex).
 This module holds what both adapters need: frontmatter splitting, a model-tier
 abstraction, and a few filesystem helpers. No third-party deps — this runs on a
@@ -49,29 +49,29 @@ def tier_of(model_value):
     return MODEL_TIER.get(str(model_value).strip().lower(), DEFAULT_TIER)
 
 
-SHARED = "_shared"  # blocks the plays, loops and skills share (ADR 039 §9), laid beside them
-# the folders whose components install as skills; loops are higher-order plays (ADR 029)
-SKILL_KINDS = ("skills", "plays", "loops")
+SHARED = "_shared"  # blocks the commands and skills share (ADR 039 §9), laid beside them
+# the folders whose components install as skills: a command installs like a skill (ADR 072, ADR 074)
+SKILL_KINDS = ("skills", "commands")
 
 
-# the folders whose _shared/ is laid as the one installed _shared/ folder; agents share the memory
+# the folders whose _shared/ is laid as the one installed _shared/ folder; agents share the context
 # reading protocol, the failure format and the copy script there (decision 21 of #860)
-SHARED_KINDS = ("plays", "loops", "skills", "agents")
+SHARED_KINDS = ("commands", "skills", "agents")
 # dev tests and caches in a _shared/ folder are not laid
 _SHARED_SKIP = shutil.ignore_patterns("test_*", "*.test.js", "__pycache__")
 
 
-def lay_shared(components, skills_root, rel_root, paths, info):
-    """Lay plays/_shared/, loops/_shared/, skills/_shared/ and agents/_shared/ as one
-    <skills_root>/_shared/: every installed play points to ../_shared/play-close.md, every
-    installed loop also to ../_shared/loop-run.md, the parts that ask a person to
-    ../_shared/asking-a-person.md, and the agents that read memory to its memory-reading.md.
-    A folder starting with `_` is otherwise never deployed (agents/_shared/ is never an agent)."""
+def lay_shared(components, skills_root, rel_root, paths, info, keeper=None):
+    """Lay commands/_shared/, skills/_shared/ and agents/_shared/ as one <skills_root>/_shared/,
+    where the installed commands, skills and agents point to the blocks they share. A folder
+    starting with `_` is otherwise never deployed (agents/_shared/ is never an agent)."""
     sources = [os.path.join(components, kind, SHARED) for kind in SHARED_KINDS]
     sources = [s for s in sources if os.path.isdir(s)]
     if not sources:
         return
     dest = os.path.join(skills_root, SHARED)
+    if keeper:
+        keeper.aside(os.path.join(rel_root, SHARED))
     if os.path.isdir(dest):
         shutil.rmtree(dest)
     for src in sources:
@@ -81,16 +81,23 @@ def lay_shared(components, skills_root, rel_root, paths, info):
 
 
 SKILLS_GITIGNORE = (
-    "# Python's caches beside the installed plays' and skills' scripts are never part of a\n"
-    "# change: a loop checks the tree is clean after each play (#613 finding K-2).\n"
+    "# Python's caches beside the installed commands' and skills' scripts are never part of a\n"
+    "# change: a command that checks the tree is clean must not see them (#613 finding K-2).\n"
     "__pycache__/\n"
 )
 
 
-def lay_skills_gitignore(skills_root, rel_root, paths):
-    """Write <skills_root>/.gitignore so scripts' caches never make the tree unclean."""
-    write_text(os.path.join(skills_root, ".gitignore"), SKILLS_GITIGNORE)
-    paths.append(os.path.join(rel_root, ".gitignore"))
+def lay_skills_gitignore(skills_root, rel_root, paths, keeper=None):
+    """Write <skills_root>/.gitignore so scripts' caches never make the tree unclean. A person's own lines stay
+    in it, above Garura's: what they ignored stays ignored."""
+    rel = os.path.join(rel_root, ".gitignore")
+    theirs = None
+    if keeper:
+        keeper.aside(rel)
+        theirs = keeper.text_of(rel)
+    write_text(os.path.join(skills_root, ".gitignore"),
+               SKILLS_GITIGNORE if theirs in (None, SKILLS_GITIGNORE) else theirs.rstrip("\n") + "\n\n" + SKILLS_GITIGNORE)
+    paths.append(rel)
 
 
 def skippable(name):
@@ -151,7 +158,7 @@ def copy_tree_fresh(src, dest):
 
 
 def copy_tree_merge(src, dest):
-    """Merge src into dest, overwriting overlapping files (for shared memory)."""
+    """Merge src into dest, overwriting overlapping files (for shared context)."""
     os.makedirs(dest, exist_ok=True)
     shutil.copytree(src, dest, dirs_exist_ok=True)
 

@@ -133,21 +133,112 @@ copy_dir() {
   cp -R "$src"/* "$dest"/ 2>/dev/null || true
 }
 
+# --- What the person had already ---
+# A path that exists and that no earlier Garura manifest lists is the person's. It is kept beside as
+# <name>.before-garura, and uninstall-garura puts it back, by the same script the install-garura tool uses.
+# A release without the script has no manifest either: a first install of it keeps the path the same way, and an
+# upgrade of it replaces its own parts as before.
+
+LAID=()
+
+make_room() {
+  local rel="$1" persons="$COMPONENTS_DIR/plays/install-garura/scripts/persons_files.py" laid
+  for laid in ${LAID[@]+"${LAID[@]}"}; do
+    if [ "$laid" = "$rel" ]; then return 0; fi
+  done
+  LAID+=("$rel")
+  if [ ! -e "$TARGET_DIR/$rel" ] && [ ! -L "$TARGET_DIR/$rel" ]; then
+    return 0
+  fi
+  if [ -f "$persons" ]; then
+    python3 "$persons" aside --target "$TARGET_DIR" --path "$rel"
+  elif [ "$MODE" = "init" ] && [ ! -e "$TARGET_DIR/$rel.before-garura" ]; then
+    mv "$TARGET_DIR/$rel" "$TARGET_DIR/$rel.before-garura"
+    warn "  KEPT YOURS: $rel was there already. It is now $rel.before-garura."
+  fi
+}
+
+# The manifest of the install: what uninstall-garura takes away and puts back, and what the next install knows
+# for its own.
+write_manifest() {
+  local persons="$COMPONENTS_DIR/plays/install-garura/scripts/persons_files.py"
+  [ -f "$persons" ] || return 0
+  python3 "$persons" record --target "$TARGET_DIR" --components ${LAID[@]+"${LAID[@]}"} \
+    --context "~/.garura/core/context" --files .garura/core/garura-version ${SURFACE:+--surface "$SURFACE"}
+}
+
 # --- Transform config.yaml ---
 
 transform_config() {
   local content="$1" name="$2"
+  local scripts="$COMPONENTS_DIR/plays/install-garura/scripts"
+  # install.py's own transform: the code host comes from the project's git remote, or is local.
+  # A release made before it names the host that way falls through to the lines below.
+  if grep -q "^def detect_remote" "$scripts/install.py" 2>/dev/null; then
+    printf '%s\n' "$content" | python3 -c '
+import sys
+sys.path.insert(0, sys.argv[1])
+import install
+sys.stdout.write(install.transform_config(sys.stdin.read(), sys.argv[2], "claude", install.detect_remote(sys.argv[3])))
+' "$scripts" "$name" "$TARGET_DIR" 2>/dev/null && return
+  fi
   echo "$content" \
     | sed -E "s/^([[:space:]]*name:[[:space:]]*).+$/\1$name/" \
     | sed -E "s/^([[:space:]]*type:[[:space:]]*).+$/\1Project/" \
     | sed -E "s|^([[:space:]]*skills:[[:space:]]*).+$|\1./.claude/skills/|" \
-    | sed -E "s|^([[:space:]]*plays:[[:space:]]*).+$|\1./.claude/skills/|" \
-    | sed -E "s|^([[:space:]]*loops:[[:space:]]*).+$|\1./.claude/skills/|" \
+    | sed -E "s|^([[:space:]]*commands:[[:space:]]*).+$|\1./.claude/skills/|" \
     | sed -E "s|^([[:space:]]*agents:[[:space:]]*).+$|\1./.claude/agents/|" \
-    | sed -E "s|^([[:space:]]*memory:[[:space:]]*).+$|\1~/.garura/core/memory/|" \
+    | sed -E "s|^([[:space:]]*context:[[:space:]]*).+$|\1~/.garura/core/context/|" \
+    | sed -E "s|^([[:space:]]*memory:[[:space:]]*).+$|\1~/.garura/core/context/|" \
     | sed -E '/^platform:/d' \
     | sed -E '/^github:/,/^[^ ]/{ /^github:/d; /^  /d; }' \
     | sed -E '/^$/N;/^\n$/d'
+}
+
+# --- The settings of an existing config, and the writer's model ---
+# An upgrade never changes what a person set: it adds each setting the config lacks, with its comment
+# and its default, and makes models.writer the model of the four commands that work on it, by the same
+# script the install-garura tool uses. A release without the script installs as before.
+
+update_config() {
+  local script="$COMPONENTS_DIR/plays/install-garura/scripts/config_system.py"
+  [ -f "$script" ] && [ -f "$TARGET_DIR/.garura/core/config.yaml" ] || return 0
+  python3 "$script" --target "$TARGET_DIR" --source "$SRC_CONFIG" "$@" || warn "  Could not bring the config up to date."
+}
+
+# --- The project's instructions ---
+# The text is the project's own instructions, project-instructions.md, as install.py lays them, never Garura's
+# development guide. A CLAUDE.md the project has is never changed: Garura's goes beside it as CLAUDE.md.new.
+# A release made before that file falls back to its CLAUDE.md with the parts about Garura's source taken out.
+# (Only the Codex adapter writes an AGENTS.md, by the same rule.)
+
+write_claude_md() {
+  local own="$COMPONENTS_DIR/plays/install-garura/project-instructions.md"
+  SURFACE="CLAUDE.md"
+  if [ -e "$TARGET_DIR/CLAUDE.md" ] || [ -L "$TARGET_DIR/CLAUDE.md" ] || [ "$MODE" = "upgrade" ]; then
+    SURFACE="CLAUDE.md.new"
+  fi
+  if [ -f "$own" ]; then
+    python3 -c '
+import re, sys
+with open(sys.argv[1], encoding="utf-8") as fh:
+    text = fh.read()
+title = "# CLAUDE.md \u2014 " + sys.argv[2]
+text = re.sub(r"(?m)^# .*$", lambda m: title, text, count=1) if re.search(r"(?m)^# .*$", text) else title + "\n\n" + text
+with open(sys.argv[3], "w", encoding="utf-8") as fh:
+    fh.write(text)
+' "$own" "$PROJECT_NAME" "$TARGET_DIR/$SURFACE"
+  elif [ -f "$SRC_DIR/CLAUDE.md" ]; then
+    transform_claude_md "$(cat "$SRC_DIR/CLAUDE.md")" "$PROJECT_NAME" > "$TARGET_DIR/$SURFACE"
+  else
+    SURFACE=""
+    return 0
+  fi
+  if [ "$SURFACE" = "CLAUDE.md.new" ]; then
+    info "  Wrote CLAUDE.md.new: your CLAUDE.md is kept as it is. Review and merge them by hand."
+  else
+    info "  Wrote CLAUDE.md"
+  fi
 }
 
 # --- Transform CLAUDE.md ---
@@ -172,11 +263,11 @@ with open('$tmpfile', 'r') as f:
 new_diagram = '''\`\`\`
 .claude/                   # AI components (managed by Garura)
 \u251c\u2500\u2500 agents/               # Agent definitions
-\u2514\u2500\u2500 skills/               # Skills + plays
+\u2514\u2500\u2500 skills/               # Commands + skills
 
 .garura/
 \u251c\u2500\u2500 core/
-\u2502   \u251c\u2500\u2500 memory/           # LTM: practices, templates, standards
+\u2502   \u251c\u2500\u2500 context/          # Project context: practices, templates, standards
 \u2502   \u2514\u2500\u2500 config.yaml       # Project configuration
 \u2514\u2500\u2500 project/              # STM: checkpoints, specs
     \u2514\u2500\u2500 specs/
@@ -207,26 +298,34 @@ with open('$tmpfile', 'w') as f:
   rm -f "$tmpfile" "$tmpfile.bak"
 }
 
-# --- The memory system (ADR 035 §8) ---
-# The memory tool, its settings, short-term memory's folder and the memory guide every agent
-# reads, laid by the same script the install-garura play uses; then a check that the tool runs
-# and reaches the project's tiers. The install brings no memory: the tool downloads Phoenix
-# memory the first time it needs it. A release without the script installs as before.
+# --- The context system (ADR 035 §8, ADR 076) ---
+# The context tool, its settings, the project's context folder, short-term context's folder and
+# the context guide every agent reads, laid by the same script the install-garura tool uses;
+# then a check that the tool runs and reaches the project's tiers. The install brings no
+# context: the tool downloads Phoenix context the first time it needs it. A release without the
+# script installs as before. An upgrade removes the memory tool and the memory guide an earlier
+# install laid, because the tool and its guide are now named context.
 
-install_memory_system() {
-  local script="$COMPONENTS_DIR/plays/install-garura/scripts/memory_system.py"
+install_context_system() {
+  local script="$COMPONENTS_DIR/plays/install-garura/scripts/context_system.py"
   if [ ! -f "$script" ]; then
-    warn "  This release has no memory system; skipped."
+    warn "  This release has no context system; skipped."
     return 0
   fi
-  info "  Installing the memory system..."
-  python3 "$script" --target "$TARGET_DIR" --tool claude --source "$SRC_DIR" || MEMORY_CHECK_FAILED=1
+  info "  Installing the context system..."
+  local version=()  # the pages laid on this machine carry the installed version, where the release can say it
+  if grep -q -- "--shipped-version" "$script"; then version=(--shipped-version "$INSTALLED_VERSION"); fi
+  python3 "$script" --target "$TARGET_DIR" --tool claude --source "$SRC_DIR" ${version[@]+"${version[@]}"} || CONTEXT_CHECK_FAILED=1
+  if [ "$MODE" = "upgrade" ]; then
+    rm -f "$TARGET_DIR/.claude/rules/garura-memory.md"
+    rm -rf "$TARGET_DIR/.garura/core/tools/memory"
+  fi
 }
 
 # --- The tools (#860) ---
-# Plays and skills run Garura's tools after the install, so every tool goes to
-# .garura/core/tools/<name>/, laid by the same script the install-garura play uses.
-# The memory tool is laid by the memory system above. A release without the script installs
+# Commands and skills run Garura's tools after the install, so every tool goes to
+# .garura/core/tools/<name>/, laid by the same script the install-garura tool uses.
+# The context tool is laid by the context system above. A release without the script installs
 # as before.
 
 install_tools() {
@@ -238,11 +337,32 @@ install_tools() {
   python3 "$script" --target "$TARGET_DIR" --source "$SRC_DIR" > /dev/null
 }
 
+# --- The ignore file (#1084) ---
+# .garura/.gitignore keeps the run's own files out of git (status markers, caches and each command's
+# working folder under an issue's context/), so the next command that wants a clean tree does not
+# stop on them. It is written by the same script the install-garura tool uses, so the two never
+# differ; an upgrade writes it again to keep it current. A release without the list installs as before.
+
+install_gitignore() {
+  local scripts="$COMPONENTS_DIR/plays/install-garura/scripts"
+  if ! grep -q "^STATUS_GITIGNORE" "$scripts/install.py" 2>/dev/null; then
+    return 0
+  fi
+  mkdir -p "$TARGET_DIR/.garura"
+  python3 -c '
+import sys
+sys.path.insert(0, sys.argv[1])
+import install
+with open(sys.argv[2], "w", encoding="utf-8") as fh:
+    fh.write(install.STATUS_GITIGNORE)
+' "$scripts" "$TARGET_DIR/.garura/.gitignore" || warn "  Could not write .garura/.gitignore."
+}
+
 # Called after the version is recorded, as install.py writes its manifest first: a failed
 # check leaves an install the next run can see and lay again.
-stop_if_memory_check_failed() {
-  if [ -n "${MEMORY_CHECK_FAILED:-}" ]; then
-    err "Installed, but the memory check failed (see above). The project's agents cannot use memory until it is fixed."
+stop_if_context_check_failed() {
+  if [ -n "${CONTEXT_CHECK_FAILED:-}" ]; then
+    err "Installed, but the context check failed (see above). The project's agents cannot use context until it is fixed."
     exit 1
   fi
 }
@@ -280,6 +400,7 @@ deploy_agents() {
     if is_skipped_part "$agent_file"; then
       continue
     fi
+    make_room ".claude/agents/$(basename "$agent_file")"
     cp "$agent_file" "$dest/"
   done
 }
@@ -297,6 +418,7 @@ deploy_skills() {
     if is_skipped_part "$skill_dir"; then
       continue
     fi
+    make_room ".claude/skills/$skill_name"
     copy_dir "$skill_dir" "$dest/$skill_name"
   done
 }
@@ -321,34 +443,28 @@ if [ "$MODE" = "init" ]; then
     deploy_skills "$COMPONENTS_DIR/skills" "$TARGET_DIR/.claude/skills"
   fi
 
-  # 3. Deploy plays → .claude/skills/
-  if [ -d "$COMPONENTS_DIR/plays" ]; then
-    info "  Deploying plays..."
-    for play_dir in "$COMPONENTS_DIR/plays"/*/; do
-      local_name="$(basename "$play_dir")"
-      if is_skipped_part "$play_dir"; then
+  # 3. Deploy commands → .claude/skills/ (a command installs like a skill; the plays folder
+  #    holds only the admin tools install-garura and uninstall-garura and is never installed)
+  if [ -d "$COMPONENTS_DIR/commands" ]; then
+    info "  Deploying commands..."
+    for command_dir in "$COMPONENTS_DIR/commands"/*/; do
+      [ -d "$command_dir" ] || continue
+      local_name="$(basename "$command_dir")"
+      # commands/_shared holds the blocks the commands share: it merges into skills/_shared
+      case "$local_name" in .*) continue ;; esac
+      [ -f "$command_dir/SKILL.md" ] || [ "$local_name" = "_shared" ] || continue
+      if is_skipped_part "$command_dir"; then
         continue
       fi
-      copy_dir "$play_dir" "$TARGET_DIR/.claude/skills/$local_name"
+      make_room ".claude/skills/$local_name"
+      copy_dir "$command_dir" "$TARGET_DIR/.claude/skills/$local_name"
     done
   fi
 
-  # 3b. Deploy loops → .claude/skills/ (loops/_shared merges into skills/_shared)
-  if [ -d "$COMPONENTS_DIR/loops" ]; then
-    info "  Deploying loops..."
-    for loop_dir in "$COMPONENTS_DIR/loops"/*/; do
-      local_name="$(basename "$loop_dir")"
-      if is_skipped_part "$loop_dir"; then
-        continue
-      fi
-      copy_dir "$loop_dir" "$TARGET_DIR/.claude/skills/$local_name"
-    done
-  fi
-
-  # 4. Deploy memory
-  if [ -d "$COMPONENTS_DIR/memory" ]; then
-    info "  Deploying memory..."
-    copy_dir "$COMPONENTS_DIR/memory" "$HOME/.garura/core/memory"
+  # 4. Deploy context
+  if [ -d "$COMPONENTS_DIR/context" ]; then
+    info "  Deploying context..."
+    copy_dir "$COMPONENTS_DIR/context" "$HOME/.garura/core/context"
   fi
 
   # 5. Transform and write config.yaml
@@ -357,6 +473,7 @@ if [ "$MODE" = "init" ]; then
     mkdir -p "$TARGET_DIR/.garura/core"
     config_content="$(cat "$SRC_CONFIG")"
     transform_config "$config_content" "$PROJECT_NAME" > "$TARGET_DIR/.garura/core/config.yaml"
+    update_config --keep-config
   fi
 
   # 6. Create project directories
@@ -364,39 +481,37 @@ if [ "$MODE" = "init" ]; then
   mkdir -p "$TARGET_DIR/.garura/project/issues"
   mkdir -p "$TARGET_DIR/src"
 
-  # 7. Transform and write CLAUDE.md
-  if [ -f "$SRC_DIR/CLAUDE.md" ]; then
-    info "  Writing CLAUDE.md..."
-    claude_content="$(cat "$SRC_DIR/CLAUDE.md")"
-    transform_claude_md "$claude_content" "$PROJECT_NAME" > "$TARGET_DIR/CLAUDE.md"
-  fi
+  # 7. The project's instructions: CLAUDE.md, or CLAUDE.md.new beside one that is there
+  write_claude_md
 
-  # 8. The memory system
-  install_memory_system
+  # 8. The context system
+  install_context_system
   install_tools
+  install_gitignore
 
   # 9. Record the installed version
   mkdir -p "$(dirname "$VERSION_FILE")"
   echo "$INSTALLED_VERSION" > "$VERSION_FILE"
-  stop_if_memory_check_failed
+  write_manifest
+  stop_if_context_check_failed
 
   ok ""
   ok "Garura $INSTALLED_VERSION initialized successfully!"
   ok ""
   ok "Project structure created:"
   ok "  .claude/agents/      — Agent definitions"
-  ok "  .claude/skills/      — Skills and plays"
-  ok "  .claude/rules/garura-memory.md — The memory guide every agent reads"
-  ok "  .garura/core/tools/memory/ — The memory tool"
-  ok "  .garura/core/tools/   — The tools plays and skills run"
-  ok "  .garura/core/    — Memory and config"
+  ok "  .claude/skills/      — Commands and skills"
+  ok "  .claude/rules/garura-context.md — The context guide every agent reads"
+  ok "  .garura/core/tools/context/ — The context tool"
+  ok "  .garura/core/tools/   — The tools commands and skills run"
+  ok "  .garura/core/    — Context and config"
   ok "  .garura/project/ — Project artifacts"
   ok "  src/                 — Source code"
-  ok "  CLAUDE.md            — AI instructions"
+  ok "  $(printf '%-21s' "$SURFACE")— AI instructions"
   ok "  .garura/core/garura-version — the installed Garura version"
   ok ""
   ok "Next steps:"
-  ok "  1. Review and customize CLAUDE.md for your project"
+  ok "  1. Review and customize ${SURFACE:-CLAUDE.md} for your project"
   ok "  2. Update .garura/core/config.yaml with your repo details"
   ok "  3. Start developing with Claude Code!"
 
@@ -426,65 +541,58 @@ else
     deploy_skills "$COMPONENTS_DIR/skills" "$TARGET_DIR/.claude/skills"
   fi
 
-  # 3. Upgrade plays
-  if [ -d "$COMPONENTS_DIR/plays" ]; then
-    info "  Upgrading plays..."
-    for play_dir in "$COMPONENTS_DIR/plays"/*/; do
-      local_name="$(basename "$play_dir")"
-      if is_skipped_part "$play_dir"; then
+  # 3. Upgrade commands → .claude/skills/ (a command installs like a skill; the plays folder
+  #    holds only the admin tools install-garura and uninstall-garura and is never installed)
+  if [ -d "$COMPONENTS_DIR/commands" ]; then
+    info "  Upgrading commands..."
+    for command_dir in "$COMPONENTS_DIR/commands"/*/; do
+      [ -d "$command_dir" ] || continue
+      local_name="$(basename "$command_dir")"
+      # commands/_shared holds the blocks the commands share: it merges into skills/_shared
+      case "$local_name" in .*) continue ;; esac
+      [ -f "$command_dir/SKILL.md" ] || [ "$local_name" = "_shared" ] || continue
+      if is_skipped_part "$command_dir"; then
         continue
       fi
-      copy_dir "$play_dir" "$TARGET_DIR/.claude/skills/$local_name"
+      make_room ".claude/skills/$local_name"
+      copy_dir "$command_dir" "$TARGET_DIR/.claude/skills/$local_name"
     done
   fi
 
-  # 3b. Upgrade loops → .claude/skills/ (loops/_shared merges into skills/_shared)
-  if [ -d "$COMPONENTS_DIR/loops" ]; then
-    info "  Upgrading loops..."
-    for loop_dir in "$COMPONENTS_DIR/loops"/*/; do
-      local_name="$(basename "$loop_dir")"
-      if is_skipped_part "$loop_dir"; then
-        continue
-      fi
-      copy_dir "$loop_dir" "$TARGET_DIR/.claude/skills/$local_name"
-    done
+  # 4. Upgrade context
+  if [ -d "$COMPONENTS_DIR/context" ]; then
+    info "  Upgrading context..."
+    copy_dir "$COMPONENTS_DIR/context" "$HOME/.garura/core/context"
   fi
 
-  # 4. Upgrade memory
-  if [ -d "$COMPONENTS_DIR/memory" ]; then
-    info "  Upgrading memory..."
-    copy_dir "$COMPONENTS_DIR/memory" "$HOME/.garura/core/memory"
-  fi
-
-  # 5. Write config.yaml.new for user to diff/merge
+  # 5. Keep the config and add the settings it lacks; write config.yaml.new to compare
   if [ -f "$SRC_CONFIG" ]; then
-    info "  Writing config.yaml.new (review and merge manually)..."
+    info "  Writing config.yaml.new (to compare)..."
     config_content="$(cat "$SRC_CONFIG")"
     transform_config "$config_content" "$PROJECT_NAME" > "$TARGET_DIR/.garura/core/config.yaml.new"
+    update_config
   fi
 
   # 6. Write CLAUDE.md.new for user to diff/merge
-  if [ -f "$SRC_DIR/CLAUDE.md" ]; then
-    info "  Writing CLAUDE.md.new (review and merge manually)..."
-    claude_content="$(cat "$SRC_DIR/CLAUDE.md")"
-    transform_claude_md "$claude_content" "$PROJECT_NAME" > "$TARGET_DIR/CLAUDE.md.new"
-  fi
+  write_claude_md
 
-  # 7. The memory system (the tool is replaced; its settings are kept)
-  install_memory_system
+  # 7. The context system (the tool is replaced; its settings are kept)
+  install_context_system
   install_tools
+  install_gitignore
 
   # 8. Record the installed version
   echo "$INSTALLED_VERSION" > "$VERSION_FILE"
-  stop_if_memory_check_failed
+  write_manifest
+  stop_if_context_check_failed
 
   ok ""
   ok "Garura upgraded successfully: $PREVIOUS_VERSION -> $INSTALLED_VERSION"
   ok ""
   ok "Updated (overwritten):"
   ok "  .claude/agents/              — Agent definitions"
-  ok "  .claude/skills/              — Skills and plays"
-  ok "  ~/.garura/core/memory/   — Memory (practices, templates)"
+  ok "  .claude/skills/              — Commands and skills"
+  ok "  ~/.garura/core/context/  — Context (practices, templates)"
   ok ""
   ok "Review these files for changes:"
   ok "  .garura/core/config.yaml.new  — diff with config.yaml"
@@ -492,7 +600,7 @@ else
   ok ""
   ok "Preserved (not touched):"
   ok "  .garura/project/     — Your project artifacts"
-  ok "  .garura/core/config.yaml — Your config"
+  ok "  .garura/core/config.yaml — Your config (settings it lacked were added with their defaults)"
   ok "  CLAUDE.md                — Your AI instructions"
   ok "  .claude/settings.json    — Your Claude settings"
 fi

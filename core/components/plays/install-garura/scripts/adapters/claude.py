@@ -5,15 +5,18 @@ adapters/claude.py — the Claude Code adapter.
 Lays garura's components into a target's `.claude/` tree:
   - agents -> .claude/agents/<id>.md
   - skills -> .claude/skills/<id>/   (whole folder, self-contained)
-  - plays  -> .claude/skills/<id>/   (Claude has no play type)
+  - commands -> .claude/skills/<id>/ (a command installs like a skill; its folder holds SKILL.md,
+                reference/ and scripts/)
 
 Frontmatter transform (this is the part the old flat copier got wrong — it
 stripped every `model:` line, so deployed agents lost their tier):
   - agents:       RESOLVE the model and KEEP it, so the agent runs on the
                   intended tier. `best` -> `opus`; the `opus`/`sonnet`/`haiku`
                   shorthands Claude Code accepts are passed through unchanged.
-  - skills/plays: DROP the model line. A Claude skill has no model field — the
-                  agent that invokes the skill carries the model.
+  - skills/commands: DROP the model line. Claude Code uses it only for a command a person
+                  types, so a skill a command uses runs on the session's model. The four
+                  commands that work on models.writer get their line from the project's
+                  config after this (config_system.py).
 Everything else in the frontmatter (tools, allowed-tools, user-invocable, …) is
 left byte-for-byte; this is a faithful copy with one resolved field.
 """
@@ -21,6 +24,8 @@ left byte-for-byte; this is a faithful copy with one resolved field.
 import os
 import re
 import shutil
+
+import persons_files
 
 from . import common
 
@@ -57,11 +62,8 @@ def _rewrite_md(path, *, drop_model):
     common.write_text(path, head + "\n".join(out) + tail + body)
 
 
-def lay_components(components, target, info, allow=None):
-    """allow: per-kind name sets from the orchestrator's install scope
-    ({"plays": {...}, "loops": {...}, "skills": {...}, "agents": {...}}), or None for all.
-    A per-kind value may itself be None, meaning every component of that
-    kind installs."""
+def lay_components(components, target, info):
+    """Lay the commands, skills and agents of the source into the target's .claude/ tree."""
     claude = os.path.join(target, ".claude")
     skills_dest = os.path.join(claude, "skills")
     agents_dest = os.path.join(claude, "agents")
@@ -69,8 +71,8 @@ def lay_components(components, target, info, allow=None):
     os.makedirs(agents_dest, exist_ok=True)
 
     paths = []
-    counts = {"agents": 0, "skills": 0, "plays": 0, "loops": 0}
-    skipped = 0
+    counts = {"agents": 0, "skills": 0, "commands": 0}
+    skipped, keeper = 0, persons_files.Keeper(target, info)
 
     # agents — single .md files; resolve + keep model
     src = os.path.join(components, "agents")
@@ -78,29 +80,24 @@ def lay_components(components, target, info, allow=None):
         for name in sorted(os.listdir(src)):
             if common.skippable(name) or not name.endswith(".md"):
                 continue
-            if allow is not None and allow["agents"] is not None \
-                    and name[:-3] not in allow["agents"]:
-                continue
             if common.file_is_skipped(os.path.join(src, name)):
                 skipped += 1
                 continue
             dest = os.path.join(agents_dest, name)
+            keeper.aside(os.path.join(".claude", "agents", name))
             shutil.copy2(os.path.join(src, name), dest)
             _rewrite_md(dest, drop_model=False)
             paths.append(os.path.join(".claude", "agents", name))
             counts["agents"] += 1
         info(f"  agents: {counts['agents']}")
 
-    # skills, plays and loops — folders under .claude/skills; drop model
+    # commands and skills — folders under .claude/skills; drop model
     for kind in common.SKILL_KINDS:
         src = os.path.join(components, kind)
         if not os.path.isdir(src):
             continue
         for name in sorted(os.listdir(src)):
             if common.skippable(name) or name in common.EXCLUDED_SKILLS:
-                continue
-            if allow is not None and allow.get(kind) is not None \
-                    and name not in allow[kind]:
                 continue
             sp = os.path.join(src, name)
             # a folder without a SKILL.md is not an installable artifact
@@ -111,18 +108,19 @@ def lay_components(components, target, info, allow=None):
                 skipped += 1
                 continue
             dest = os.path.join(skills_dest, name)
+            keeper.aside(os.path.join(".claude", "skills", name))
             common.copy_tree_fresh(sp, dest)
             _rewrite_md(os.path.join(dest, "SKILL.md"), drop_model=True)
             paths.append(os.path.join(".claude", "skills", name))
             counts[kind] += 1
         info(f"  {kind}: {counts[kind]}")
-    common.lay_skills_gitignore(skills_dest, os.path.join(".claude", "skills"), paths)
-    if counts["plays"] or counts["loops"] or counts["skills"]:
-        common.lay_shared(components, skills_dest, os.path.join(".claude", "skills"), paths, info)
+    common.lay_skills_gitignore(skills_dest, os.path.join(".claude", "skills"), paths, keeper)
+    if counts["commands"] or counts["skills"]:
+        common.lay_shared(components, skills_dest, os.path.join(".claude", "skills"), paths, info, keeper)
 
     if skipped:
         info(f"  (skipped {skipped} deprecated or stale component(s))")
-    return paths, counts, []
+    return paths, counts, keeper.settle()
 
 
 def write_instruction_surface(md_text, project_name, target, info):
