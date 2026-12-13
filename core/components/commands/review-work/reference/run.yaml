@@ -13,7 +13,7 @@ context:
     - {page: knowledge/review/code-review.md, for: [code-reviewer], why: the five questions and the labels}
     - {page: knowledge/review/security.md, for: [code-reviewer, security-auditor], why: the security checklist}
     - {page: knowledge/review/performance.md, for: [code-reviewer], why: the performance checklist}
-    - {page: knowledge/review/tests.md, for: [coverage-reviewer], why: how tests are reviewed}
+    - {page: knowledge/review/tests.md, for: [code-reviewer, coverage-reviewer], why: how tests are reviewed}
     - {page: standards/rules/test-first.md, for: [coverage-reviewer], why: what makes a test worth having}
     - {page: standards/rules/concurrent-fanout.md, for: [review-work], why: how agents that only read are started at once, when: {depth: [standard, deep]}}
   may:

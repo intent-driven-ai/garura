@@ -568,11 +568,15 @@ class Check:
         if not limits:
             return
         own = {os.path.realpath(p) for p in (brief["path"], agent_brief.label_of(brief["path"]))}
+        data = gather.read_list(self.run.work, self.run.root) or {"pages": []}
+        shared = {os.path.realpath(os.path.join(self.run.root, gather.copy_of(self.run.work, p["page"]))) for p in data["pages"]}
         for path, cwd, tool, listed in agent.opened:
             full = os.path.realpath(os.path.join(cwd or self.run.root, os.path.expanduser(path)))
             reason = None if full in own else limits.why(path, cwd)
             if reason and listed:
                 note(self.warnings, "it listed names, and read no text, in %s (%s)" % (reason, tool), limits.relative(path, cwd))
+            elif reason and full in shared:  # general practice, the same for every project: it holds nothing of this work
+                note(self.warnings, "it read a practice page gathered for another reader", limits.relative(path, cwd))
             elif reason:
                 leak("it opened %s (%s)" % (reason, tool), limits.relative(path, cwd))
         for command in agent.commands:

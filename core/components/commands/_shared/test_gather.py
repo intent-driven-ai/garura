@@ -243,8 +243,15 @@ class Pages(unittest.TestCase):
         code, out = self.whole()
         self.assertEqual((code, out["leaks"]["found"][0]["agent"]), (1, "the command itself"))
 
-    def test_an_agent_that_opened_a_page_of_someone_else_is_found(self):
-        _, out = self.whole(("Read", {"file_path": self.copy(NAMES)}))
+    def test_an_agent_that_opened_a_page_of_someone_else_is_named_and_the_run_still_closes(self):
+        """A practice page is the same for every project and holds nothing of the work, so it is no leak;
+        any other working file still is."""
+        code, out = self.whole(("Read", {"file_path": self.copy(NAMES)}))
+        self.assertEqual(code, 0, out)
+        self.assertIn("a practice page gathered for another reader", str(out["warnings"]))
+        self.setUp()
+        self.p.put(self.p.work + "/notes.md", "what I think of it\n")
+        _, out = self.whole(("Read", {"file_path": self.p.work + "/notes.md"}))
         self.assertIn("working files", out["leaks"]["found"][0]["what"])
 
     # what a decision rests on
