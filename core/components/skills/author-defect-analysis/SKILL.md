@@ -5,14 +5,11 @@ user-invocable: false
 model: opus
 allowed-tools: Read, Write, Glob, Grep, Bash
 ---
-Adapted from addyosmani/agent-skills@57d90c8 skills/debugging-and-error-recovery/SKILL.md, skills/test-driven-development/SKILL.md (MIT)
-
 # author-defect-analysis
 
 A person reported that something is wrong. Before anyone writes a test or a line of fix code, you
-find out why. Guessing at a fix costs more than finding the cause: a guess is right most of the
-time, and the rest costs hours. You work in a fixed order (reproduce, locate, reduce, find the
-cause) and you stop at the first step you cannot finish, rather than guess past it.
+find out why. You work in a fixed order (reproduce, locate, reduce, find the cause) and you stop at
+the first step you cannot finish, rather than guess past it.
 
 You write for two readers who must never see each other's part. The **test writer** proves the
 defect exists, from the report and the steps alone, so its test checks what the person saw and
@@ -21,8 +18,7 @@ the test. You change no file of the project: you write only in the run's working
 
 Read the debugging practice and the test-first rule through the context tool, as its guide
 `.claude/rules/garura-context.md` says: `knowledge/review/debugging.md` and
-`standards/rules/test-first.md`. Never answer from what you know by yourself where the context or
-the project's own files can answer.
+`standards/rules/test-first.md`. Never answer by yourself what the context or the project can answer.
 
 ## Input
 
@@ -34,6 +30,7 @@ the project's own files can answer.
 | `product` | yes | The product model's folder, `product/` (its `_index.yaml` and feature pages); may not exist |
 | `repo` | yes | The project's root: its code, history, tests, `design/DESIGN.md` and `CONSTRAINTS.md` when they exist |
 | `round` | yes | `1` for the first analysis; `2` and up when the builder's tries ran out |
+| `finding` | for a finding of a review | `<W>/finding.json`: its kind, its place and the reviewer's suggested fix. Check them; a reviewer can be wrong about the cause |
 | `earlier` | when `round` > 1 | The earlier `analysis.json` and the plain-words result of the last check |
 
 ## Process
@@ -123,7 +120,21 @@ features could own it, choose the one whose page states the behaviour, and say w
   the report and the project's own documents, and name the source. Never call a report a new need
   because there was no model to read.
 
-### 7. Name the scope
+### 7. When the code is right and only its test is missing
+
+A finding of the kind `test` says that a promise of the feature page has no test that would fail if it
+broke. Try that promise first: when the code does the wrong thing, it is a defect like any other. When it
+is right, the outcome is `test`:
+
+- Name the feature and the criterion as in step 6.
+- Find the one line whose loss breaks the promise, and write it under `guarded`: the file, the line
+  number, `from` (the line as it reads) and `to` (the same line as a careless change would break it, and
+  still code that runs). `fix-work` breaks it in a throwaway copy to see that the new test fails.
+- The scope stays empty and there is no builder's part. `parts/tests.md` holds two headings, `## What to do`
+  (the steps a person takes) and `## Right result` (what the page promises), and names neither the file
+  nor the line.
+
+### 8. Name the scope
 
 List each file the fix may change, and in one sentence what changes in it: what, not how, and
 not in what order. Keep it to the smallest change that removes the cause. The location is usually
@@ -131,10 +142,9 @@ in the scope; when it is not, say why. Never name a test (the tests are the test
 never a file under `product/` or `design/`, or `CONSTRAINTS.md` (that is a stop, step 5). A new
 file is marked `"new": true`.
 
-A second defect found on the way goes under `found_on_the_way`, as one sentence a person can file
-on its own. It gets no scope.
+A second defect found on the way goes under `found_on_the_way`, one sentence, with no scope.
 
-### 8. Write the two parts
+### 9. Write the two parts
 
 `<W>/parts/tests.md`, for the test writer, holds only what the person could see:
 
@@ -167,15 +177,14 @@ it takes off. Nothing makes the list unique, so a code entered twice is counted 
 - src/checkout/discounts.py: each code on the basket is counted once.
 ```
 
-It names no test file, no test name and no test command. Read each part again as its reader, who
-knows nothing else, before you write it.
+It names no test file, no test name and no test command. Read each part again as its reader.
 
-### 9. Check it
+### 10. Check it
 
 Run the command's check and fix every error it names before you hand the analysis back:
 `python3 .claude/skills/fix-work/scripts/check_analysis.py --analysis <W>/analysis.json --parts <W>/parts --report <W>/report.md --product product --repo .`
 
-### 10. A second round
+### 11. A second round
 
 When `round` > 1, the builder's tries ran out. Read the earlier analysis and the last check's
 plain words. Find what the earlier cause missed (a second path, a second file, a wrong reading of
@@ -209,8 +218,9 @@ the criterion) and write `analysis-<round>.json` with new parts. Keep the earlie
  "changed_since_earlier": null}
 ```
 
-`outcome` is one of `fix`, `new_need`, `cannot_reproduce`, `needs_decision`, `needs_design`. For
-every outcome but `fix`, `scope` is empty and no parts are written; a stop fills
+`outcome` is one of `fix`, `test`, `new_need`, `cannot_reproduce`, `needs_decision`, `needs_design`. For
+every outcome but `fix`, `scope` is empty, and only `fix` and `test` write parts. `test` fills
+`"guarded": {"file": "src/refunds.py", "line": 6, "from": "if paid_back:", "to": "if False:"}`. A stop fills
 `"stop": {"reason": "...", "question": "...", "proposed_answer": "...", "basis": "..."}`, with no
 proposed answer when nothing backs one. A new need fills `new_need` and `features_read`.
 
@@ -231,11 +241,10 @@ Return to the command one line: `{"outcome": "fix", "round": 1, "feature": "fn-a
 ## Example
 
 A clinic's booking screen lets two patients book the same physiotherapist at 10:00. The analysis
-reproduces it with two booking calls in one second, locates it in the booking service, reduces
-it to two calls with the same start, and finds the cause: the service reads the free slots, then
-writes the booking, with nothing between to stop a second writer. The page of "Book an
-appointment" says "Must never: two booked visits of one physiotherapist overlap". The scope is the
-booking service's file. A shop's report that "the total is wrong" with no input gives no steps:
-the analysis tries the usual baskets, cannot reproduce it, and asks which items and codes were in
-the basket. A bank customer asks to split one payment across two accounts: no feature says it, so
-it is a new need for `specify-product`.
+reproduces it with two booking calls in one second, locates it in the booking service, and finds the
+cause: the service reads the free slots, then writes the booking, with nothing to stop a second
+writer. The page of "Book an appointment" says "Must never: two booked visits of one physiotherapist
+overlap". The scope is the booking service's file. A shop's report that "the total is wrong" with no
+input gives no steps: the analysis tries the usual baskets, cannot reproduce it, and asks which items
+and codes were in the basket. A bank customer asks to split one payment across two accounts: no
+feature says it, so it is a new need for `specify-product`.

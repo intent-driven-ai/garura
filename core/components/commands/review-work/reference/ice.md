@@ -14,7 +14,7 @@ Limits:
 - The verdict follows a written rule, not a mood: any must-fix finding, any weakening of the
   quality bar or any promised criterion with no test, that no person accepted, means changes are
   requested. A pattern match is a hint, never a finding by itself.
-- A review settles: the next one checks the last findings and what changed, not the whole again.
+- A review settles: the next one checks the last findings and what changed, unless it goes deeper.
 - The command offers choices and never blocks a person: they may accept a finding, and it stays owed.
 - The verdict is said once, on the pull request, in plain words, worst problem first.
 - The change is never merged here; a person merges it.
@@ -28,7 +28,7 @@ Fails if:
 - the verdict reads approve while a Critical or Required finding, a floor-guard hit or an
   uncovered criterion that no one accepted stands, or while a reviewer's report is missing;
 - an acceptance was recorded that no person made in their own words;
-- the same commit got two verdict comments, or the pull request was merged.
+- the same commit got two verdict comments at one depth, or the pull request was merged.
 
 ## Context
 
@@ -45,7 +45,7 @@ Fails if:
 - Scenario: S2 — the branch is pushed and one pull request is opened, or the open one updated, with a body built from tasks/plan.md that says what it delivers, the tasks, the criteria covered and Closes #n
 - Scenario: S3 — the reviewers run in parallel in fresh contexts and never see each other's findings, the author's reasoning or the hidden eval
 - Scenario: S4 — any Critical or Required finding, a floor-guard hit or an uncovered criterion that no one accepted gives changes requested; otherwise the verdict is approve
-- Scenario: S5 — the verdict and the findings, worst first, are posted once on the pull request for each commit, and the command never merges
+- Scenario: S5 — the verdict and the findings, worst first, are posted once on the pull request for each commit (again only when a review of it goes deeper), and the command never merges
 - Scenario: S6 — it works on GitHub and on GitLab through the platform adapter's verbs
 - Scenario: S7 — a missing or unreadable reviewer report, or a floor guard that cannot run, gives no verdict and stops for the person
 - Scenario: S8 — the reviewers run on models.reviewer, and a reviewer model that is the builder's model stops the run
@@ -54,7 +54,7 @@ Fails if:
 - Scenario: S11 — a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing
 - Scenario: S12 — the depth comes from depth.py, never from prose: light has one code reviewer on the five axes and the floor guard, and the comment says what nobody looked at; standard the three reviewers; deep also a second code reviewer on a third model, whose verdict is named; one risky task makes the review at least standard
 - Scenario: S13 — with human.review-work on, the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is
-- Scenario: S14 — a match of the mechanical scan is given to the reviewers as a place to look, counts only when one of them reports the same problem, and is listed otherwise under "Worth a look"; lock, generated, minified and vendored files are not scanned
+- Scenario: S14 — a match of the mechanical scan is given to the reviewers as a place to look, counts only when one of them reports the same problem, and is listed otherwise under "Worth a look"; lock, generated, minified and vendored files are not scanned; files Garura's own install laid are not reviewed, scanned or guarded, and the comment counts them in one line
 - Scenario: S15 — a missing or weak test is Required only when it names a promised criterion that no test would catch breaking; any other is Optional
-- Scenario: S16 — a second review of the pull request checks each must-fix finding of the last verdict and the lines changed since, says what is fixed, not fixed and new, and a new finding on unchanged lines is Optional, marked missed last time, unless it is Critical
+- Scenario: S16 — a second review of the pull request checks each must-fix finding of the last verdict and the lines changed since, says what is fixed, not fixed and new, and a new finding on unchanged lines is Optional, marked missed last time, unless it is Critical; a review deeper than the last verdict reads the whole change again and says so, and every finding keeps its id
 - Scenario: S17 — each must-fix finding offers two ways on, fix or accept with a reason; an acceptance is recorded on the pull request and in the issue's record with who, when and why (a weakened bar with an end date), blocks no longer, is not raised again and stays owed

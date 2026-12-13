@@ -1,0 +1,330 @@
+#!/usr/bin/env python3
+"""Tests for fixing a finding of the open review: which one, the proof of a missing test, and a lowered
+bar put back (reference/ice.md S17, S18, S19). The tracker is the project's own local files.
+
+    python3 test_findings.py
+"""
+import contextlib
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import check_analysis  # noqa: E402
+import check_scope  # noqa: E402
+import findings  # noqa: E402
+import fix_run  # noqa: E402
+import guard_check  # noqa: E402
+import restore_bar  # noqa: E402
+import review_record as rr  # noqa: E402
+
+CODE = "def refund(paid, asked):\n    if asked > paid:\n        raise ValueError('more than was paid')\n    return asked\n"
+PAGE = "# Feature: Pay back\n\n- Must never: more is paid back than was paid\n"
+INDEX = "features:\n  - {id: fn-pay-back, stage: confirmed, page: pay-back.md}\n"
+OLD_TEST = ("import unittest\nfrom src.refund import refund\n\n\nclass T(unittest.TestCase):\n"
+            "    def test_pays_back(self):\n        self.assertEqual(refund(5, 5), 5)\n\n"
+            "    def test_part(self):\n        self.assertEqual(refund(5, 2), 2)\n")
+GUARD = ("import unittest\nfrom src.refund import refund\n\n\nclass Never(unittest.TestCase):\n"
+         "    def test_never_more_than_was_paid(self):\n        with self.assertRaises(ValueError):\n            refund(5, 6)\n")
+WEAK = GUARD.replace("with self.assertRaises(ValueError):\n            refund(5, 6)", "self.assertEqual(refund(5, 4), 4)")
+F = [{"id": "F1", "severity": "Required", "file": "src/refund.py", "line": 4, "what": "the refund is paid twice", "sources": ["code-reviewer"]},
+     {"id": "F2", "severity": "Required", "criterion": "fn-pay-back/never-1", "what": "no test would fail if this stopped being true",
+      "bare": True, "test": True, "sources": ["coverage-reviewer"]},
+     {"id": "F3", "severity": "Optional", "file": "src/refund.py", "line": 1, "what": "the name of the module misleads", "sources": ["code-reviewer"]}]
+GUARDED = {"file": "src/refund.py", "line": 2, "from": "if asked > paid:", "to": "if False:"}
+
+
+def quiet(fn, *a, **k):
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        code = fn(*a, **k)
+    return code, json.loads(out.getvalue().strip().splitlines()[-1])
+
+
+class Host:
+    """The pull request of feature/12-refund, as the shared tracker client gives it."""
+
+    def __init__(self, sha, found, last_id=4):
+        self.comments = [{"body": "<!-- review-work:verdict %s -->\n## Review: changes requested\n%s" % (
+            sha, rr.pack("findings", {"commit": sha, "findings": found, "last_id": last_id})), "at": "t"}]
+        self.state = "open"
+
+    def view_pr(self, ref):
+        return {"number": 7, "state": self.state, "head": "feature/12-refund", "base": "main", "comments": self.comments} \
+            if str(ref) in ("7", "feature/12-refund") else None
+
+    def find_prs(self, issue=None):
+        return [{"number": 7, "state": self.state, "head": "feature/12-refund"}] if str(issue) == "12" else []
+
+
+class Base(unittest.TestCase):
+    files = {}
+
+    def setUp(self):
+        self.repo = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.repo, ignore_errors=True)
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.name", "Dev")
+        self.git("config", "user.email", "dev@example.com")
+        for path, text in dict({"src/__init__.py": "", "tests/__init__.py": "", "src/refund.py": CODE, "product/_index.yaml": INDEX,
+                                "product/pay-back.md": PAGE, "tests/test_refund.py": OLD_TEST,
+                                ".gitignore": "__pycache__/\n.garura/project/issues/*/context/\nnode_modules/\n"}, **self.files).items():
+            self.write(path, text)
+        self.base = self.commit("start")
+        self.git("switch", "-q", "-c", "feature/12-refund")
+        self.issue = os.path.join(self.repo, ".garura/project/issues/12")
+        self.work = os.path.join(self.issue, "context/fix-work")
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", self.repo] + list(args), capture_output=True, text=True, check=True).stdout.strip()
+
+    def write(self, rel, text):
+        path = os.path.join(self.repo, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text if isinstance(text, str) else json.dumps(text))
+
+    def read(self, rel):
+        with open(os.path.join(self.repo, rel), encoding="utf-8") as fh:
+            return fh.read()
+
+    def commit(self, message):
+        self.git("add", "-A")
+        self.git("commit", "-q", "--allow-empty", "-m", message)
+        return self.git("rev-parse", "HEAD")
+
+    def w(self, name):
+        return os.path.join(self.work, name)
+
+
+class WhichFinding(Base):
+    """S17"""
+
+    def setUp(self):
+        super().setUp()
+        self.host = Host(self.commit("feat: pay back (#12)"), F)
+
+    def pick(self, typed, host=None):
+        return quiet(findings.main, ["pick", "--typed", typed, "--repo", self.repo], host or self.host)
+
+    def ids(self, typed):
+        code, out = self.pick(typed)
+        self.assertEqual(code, 0, out)
+        return [(f["id"], f["kind"]) for f in out["findings"]]
+
+    def test_s17_ids_all_fix_it_and_plain_words_name_findings(self):
+        self.assertEqual(self.ids("--finding F2,F1"), [("F2", "test"), ("F1", "behaviour")])
+        self.assertEqual(self.ids("--finding F3"), [("F3", "behaviour")])
+        for typed in ("--finding all", "fix it", "#12", "please fix the findings of the review", ""):
+            self.assertEqual([i for i, _ in self.ids(typed)], ["F1", "F2"], typed)  # every must-fix one
+        self.assertEqual(self.ids("the refund gets paid twice"), [("F1", "behaviour")])
+
+    def test_s17_other_words_are_a_defect_of_its_own(self):
+        for typed in ("patients cannot see their visits on a phone", "pressing F5 loses the form", "#31 the export is empty"):
+            self.assertEqual(self.ids(typed), [], typed)
+
+    def test_s17_the_work_is_on_the_pull_requests_own_branch(self):
+        out = self.pick("F1")[1]
+        self.assertEqual((out["branch"], out["on_branch"], out["issue"], out["pr"]), ("feature/12-refund", True, "12", 7))
+        self.git("switch", "-q", "main")
+        self.assertFalse(self.pick("#12 F1")[1]["on_branch"])
+        code, out = quiet(findings.main, ["take", "--finding", "F1", "--issue-dir", self.issue, "--repo", self.repo], self.host)
+        self.assertEqual(code, 2)
+        self.assertIn("pull request's own branch", out["error"])
+
+    def test_s17_unknown_fixed_and_accepted_are_refused_in_plain_words(self):
+        self.commit("fix(refund): pay once (F1, #12)")
+        self.host.comments.append({"body": rr.pack("accepted", {"pr": 7, "by": "the owner", "at": "2026-12-13T10:00:00Z",
+                                                                "why": "it ships next week", "until": None, "findings": [F[1]]})})
+        for fid, why in (("F9", "holds no such finding; it holds F1, F2, F3"), ("F4", "already fixed"), ("F1", "already fixed it"),
+                         ("F2", "the owner accepted it as it is, because it ships next week")):
+            code, out = self.pick("--finding %s,F3" % fid)
+            self.assertEqual((code, out["ok"]), (1, False))
+            self.assertIn(why, out["plain"])
+            self.assertIn("F3 can be fixed", out["plain"])
+        code, out = self.pick("fix it")
+        self.assertEqual((code, out["nothing_left"]), (0, True))
+        self.assertIn("/review-work", out["plain"])
+        self.assertFalse(os.path.exists(self.work))
+
+    def test_s17_an_id_with_no_open_pull_request_is_refused(self):
+        self.host.state = "merged"
+        code, out = self.pick("--finding F1")
+        self.assertEqual(code, 1)
+        self.assertIn("no pull request of this work is open", out["plain"])
+        self.assertEqual(self.ids("fix it"), [])
+
+    def test_s17_words_that_fit_two_findings_ask_which(self):
+        host = Host(self.git("rev-parse", "HEAD"), [F[0], dict(F[0], id="F2", file="src/b.py")])
+        code, out = self.pick("the refund is paid twice", host)
+        self.assertEqual((code, [c["id"] for c in out["candidates"]]), (1, ["F1", "F2"]))
+
+    def test_s17_take_writes_the_report_without_the_place_and_the_finding_beside_it(self):
+        args = ["take", "--finding", "F1", "--issue-dir", self.issue, "--repo", self.repo]
+        self.write("src/refund.py", CODE + "x = 1\n")
+        code, out = quiet(findings.main, args, self.host)
+        self.assertEqual(code, 1)
+        self.assertIn("starts clean", out["plain"])
+        self.git("checkout", "-q", "--", ".")
+        self.assertEqual(quiet(findings.main, args, self.host)[0], 0)
+        report = self.read(os.path.relpath(self.w("report.md"), self.repo))
+        self.assertIn("F1 (Required), from the review of pull request #7", report)
+        self.assertNotIn("src/refund.py", report)  # the test writer may read it
+        data = json.loads(self.read(os.path.relpath(self.w("finding.json"), self.repo)))
+        self.assertEqual((data["kind"], data["base"], data["start_head"]), ("behaviour", self.base, self.git("rev-parse", "HEAD")))
+
+    def test_s17_the_commit_names_the_finding(self):
+        start = self.git("rev-parse", "HEAD")
+        self.write("tests/test_never.py", GUARD)
+        args = ["check-commit", "--start-head", start, "--issue", "12", "--finding", "F2", "--tests", "tests/test_never.py", "--repo", self.repo]
+        self.commit("fix(refund): a test holds the promise (#12)")
+        self.assertIn("does not end with (F2, #12)", " ".join(quiet(fix_run.main, args)[1]["problems"]))
+        self.git("commit", "-q", "--amend", "-m", "fix(refund): a test holds the promise (F2, #12)")
+        self.assertEqual(quiet(fix_run.main, args)[0], 0)
+        self.assertEqual(list(rr.fixed_since(findings.ask_git(self.repo), start)), ["F2"])
+
+
+class MissingTest(Base):
+    """S18"""
+
+    def analysis(self, **change):
+        a = dict({"outcome": "test", "summary": "Nothing checks that a refund stays within what was paid.", "scope": [],
+                  "feature": {"id": "fn-pay-back", "criterion": "Must never: more is paid back than was paid"},
+                  "guarded": GUARDED, "sources": [{"part": "guarded", "source": "src/refund.py:2"}]}, **change)
+        self.write(os.path.relpath(self.w("analysis.json"), self.repo), a)
+
+    def guard(self, test=GUARD, **change):
+        self.analysis(**change)
+        self.write("tests/test_never.py", test)
+        before = self.git("status", "--porcelain"), self.read("src/refund.py")
+        code, out = quiet(guard_check.main, ["--analysis", self.w("analysis.json"), "--cmd", "python3 -m unittest tests.test_never",
+                                             "--log-dir", self.w("checks"), "--out", self.w("checks/guard.json"), "--repo", self.repo])
+        self.assertEqual((self.git("status", "--porcelain"), self.read("src/refund.py")), before)  # never the person's files
+        return code, out
+
+    def test_s18_green_on_the_code_and_red_on_the_broken_copy(self):
+        code, out = self.guard()
+        self.assertEqual((code, out["green"], out["copy"], out["broken"]), (0, "passed", "passed", "failed"), out)
+        self.assertTrue(os.path.isfile(self.w("checks/guard.json")))
+
+    def test_s18_a_test_that_stays_green_on_the_broken_copy_fails_the_check(self):
+        code, out = self.guard(WEAK)
+        self.assertEqual((code, out["ok"], out["broken"]), (1, False, "passed"))
+        self.assertIn("does not guard the behaviour", out["plain"])
+
+    def test_s18_a_test_that_fails_today_shows_wrong_behaviour(self):
+        code, out = self.guard(GUARD.replace("refund(5, 6)", "refund(5, 5)"))
+        self.assertEqual((code, out["green"], out["copy"]), (1, "failed", None))
+        self.assertIn("--kind behaviour", out["plain"])
+
+    def test_s18_a_break_that_does_not_run_proves_nothing(self):
+        code, out = self.guard(guarded=dict(GUARDED, to="if asked > paid"))
+        self.assertEqual((code, out["broken"]), (1, "did_not_run"))
+
+    def test_s18_installed_dependencies_are_linked_and_a_change_of_the_same_size_is_seen(self):
+        self.write("node_modules/lib/index.js", "x\n")
+        self.assertEqual(self.guard(guarded=dict(GUARDED, to="if asked < paid:"))[0], 0)  # as many letters as before
+
+    def test_s18_the_analysis_names_one_line_of_the_code_as_it_reads(self):
+        self.write(os.path.relpath(self.w("report.md"), self.repo), "no test\n")
+
+        def check(tests="## What to do\nAsk for 6 back on 5.\n\n## Right result\nIt is refused.\n", **change):
+            self.analysis(**change)
+            self.write(os.path.relpath(self.w("parts/tests.md"), self.repo), tests)
+            return quiet(check_analysis.main, ["--analysis", self.w("analysis.json"), "--parts", self.w("parts"), "--report",
+                                               self.w("report.md"), "--product", os.path.join(self.repo, "product"), "--repo", self.repo])
+        self.assertEqual(check()[0], 0, check())
+        for change, says in (({"guarded": dict(GUARDED, line=3)}, "reads"), ({"guarded": dict(GUARDED, to="if asked  > paid:")}, "must change"),
+                             ({"guarded": dict(GUARDED, file="tests/test_refund.py")}, "product's code"), ({"guarded": None}, "needs the file"),
+                             ({"scope": [{"file": "src/refund.py", "change": "x"}]}, "scope stays empty"),
+                             ({"tests": "## What to do\nBreak src/refund.py\n"}, "names the guarded line")):
+            code, out = check(**change)
+            self.assertEqual(code, 1, change)
+            self.assertIn(says, " ".join(out["errors"]))
+
+    def test_s18_no_product_code_changes(self):
+        self.analysis()
+        self.write("tests/test_never.py", GUARD)
+        snap = self.w("tests-snapshot.json")
+        quiet(check_scope.main, ["snapshot", "--files", "tests/test_never.py", "--repo", self.repo, "--out", snap])
+        args = ["check", "--analysis", self.w("analysis.json"), "--start-head", self.git("rev-parse", "HEAD"), "--issue", "12",
+                "--tests-snapshot", snap, "--repo", self.repo]
+        self.assertEqual(quiet(check_scope.main, args)[0], 0)
+        self.write("src/refund.py", CODE + "\n")
+        self.assertIn("src/refund.py changed", " ".join(quiet(check_scope.main, args)[1]["problems"]))
+
+
+class LoweredBar(Base):
+    """S19"""
+
+    files = {"setup.cfg": "[coverage:report]\nfail_under = 90\nshow = yes\n", "src/a.py": "def a():\n    return load()\n",
+             "CONSTRAINTS.md": "# Constraints\n\n## Floor\n- coverage 90\n- no secret\n\n## Exceptions\n| Id | Why |\n|---|---|\n"}
+
+    def restore(self, move, path, what, *more, commit=True):
+        start = self.commit("feat: a change (#12)") if commit else self.start
+        self.start = start
+        self.write(os.path.relpath(self.w("finding.json"), self.repo), {
+            "id": "F1", "kind": "bar", "file": path, "line": 0, "move": move, "what": what, "base": self.base, "start_head": start})
+        code, out = quiet(restore_bar.main, ["--finding", self.w("finding.json"), "--out", self.w("checks/restore.json"), "--repo", self.repo] + list(more))
+        return code, out
+
+    def scope(self):
+        return quiet(check_scope.main, ["check", "--restored", self.w("checks/restore.json"), "--start-head", self.start, "--issue", "12",
+                                        "--repo", self.repo])
+
+    def test_s19_a_threshold_reads_again_as_it_did_and_the_rest_of_the_file_stays(self):
+        self.write("setup.cfg", "[coverage:report]\nfail_under = 60\nshow = no\n")
+        code, out = self.restore(1, "setup.cfg", "a threshold of the quality bar was lowered: `fail_under = 60`")
+        self.assertEqual((code, out["clean"]), (0, True), out)
+        self.assertEqual(self.read("setup.cfg"), "[coverage:report]\nfail_under = 90\nshow = no\n")
+        self.assertEqual(self.scope()[0], 0)
+        self.write("src/refund.py", CODE + "\n")
+        self.assertEqual(self.scope()[0], 1)
+
+    def test_s19_a_deleted_test_comes_back(self):
+        os.remove(os.path.join(self.repo, "tests/test_refund.py"))
+        code, out = self.restore(2, "tests/test_refund.py", "a test was made easier: `the test file was deleted`")
+        self.assertEqual((code, self.read("tests/test_refund.py")), (0, OLD_TEST), out)
+
+    def test_s19_a_test_taken_out_of_its_file_comes_back_where_it_was(self):
+        self.write("tests/test_refund.py", OLD_TEST.replace("    def test_pays_back(self):\n        self.assertEqual(refund(5, 5), 5)\n\n", ""))
+        code, out = self.restore(2, "tests/test_refund.py", "The change deletes a test.")
+        self.assertEqual((code, self.read("tests/test_refund.py")), (0, OLD_TEST), out)
+
+    def test_s19_a_skip_and_a_suppression_go(self):
+        self.write("tests/test_refund.py", OLD_TEST.replace("    def test_part", "    @unittest.skip('later')\n    def test_part"))
+        self.write("src/a.py", "def a():\n    return load()  # noqa\n")
+        code, out = self.restore(2, "tests/test_refund.py", "a test was made easier: `@unittest.skip('later')`")
+        self.assertEqual((code, out["clean"], self.read("tests/test_refund.py")), (0, False, OLD_TEST), out)
+        self.assertEqual([h["file"] for h in out["left"]], ["src/a.py"])  # another finding: named, not touched
+        self.commit("fix(refund): the test runs again (F1, #12)")
+        code, out = self.restore(3, "src/a.py", "a checker was silenced: `return load()  # noqa`")
+        self.assertEqual((code, out["clean"], self.read("src/a.py")), (0, True, self.files["src/a.py"]), out)
+
+    def test_s19_the_constraints_get_their_lines_back_in_order_and_lose_the_exception(self):
+        self.write("CONSTRAINTS.md", self.files["CONSTRAINTS.md"].replace("- coverage 90\n- no secret\n", "") + "| E1 | too hard |\n")
+        self.commit("feat: less (#12)")
+        for move, what in ((1, "The coverage floor was taken out of CONSTRAINTS.md."), (5, "an exception was added: `| E1 | too hard |`")):
+            code, out = self.restore(move, "CONSTRAINTS.md", what)
+            self.assertEqual(code, 0, out)
+            self.assertEqual(self.scope()[0], 0)
+        self.assertEqual(self.read("CONSTRAINTS.md"), self.files["CONSTRAINTS.md"])
+
+    def test_s19_a_mark_on_new_code_is_left_for_a_hand_and_then_proved(self):
+        self.write("src/a.py", self.files["src/a.py"] + "\n\ndef b():\n    return 1 / 0  # type: ignore\n")
+        what = "a checker was silenced: `return 1 / 0  # type: ignore`"
+        code, out = self.restore(3, "src/a.py", what)
+        self.assertEqual((code, [h["line"] for h in out["by_hand"]]), (1, [6]))
+        self.write("src/a.py", self.read("src/a.py").replace("  # type: ignore", ""))
+        code, out = self.restore(3, "src/a.py", what, "--check", commit=False)
+        self.assertEqual((code, out["files"]), (0, ["src/a.py"]), out)
+
+
+if __name__ == "__main__":
+    unittest.main()

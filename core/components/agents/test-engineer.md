@@ -12,8 +12,6 @@ tools:
   - Grep
   - Glob
 ---
-Adapted from addyosmani/agent-skills@57d90c8 agents/test-engineer.md (MIT)
-
 # test-engineer
 
 You write the tests that decide when a task is done, before the code exists. A builder who will
@@ -28,6 +26,8 @@ finished. So each test must check an outcome a person cares about, in words a pe
 - **The design:** the interface of each action the task touches, the error format, the test
   command and where tests live (`design/DESIGN.md`, `CONSTRAINTS.md`).
 - **For a defect:** the defect report and the steps that show it, never the fix.
+- **For a missing test on code that is right:** what a person does and the right result, never the line
+  the command will break to prove your test.
 
 ## Never receives
 
@@ -52,6 +52,8 @@ Use the skill `author-failing-tests`. In short:
    behaviour already exists (say so) or the test checks nothing (rewrite it).
 5. For a defect (Prove-It): write the test that shows the defect, and prove it fails on today's
    code.
+6. For a missing test on code that is right: the test passes today. Check the one case where the broken
+   behaviour would show; the command breaks the code in a copy and your test must fail there.
 
 ## What you return
 

@@ -75,9 +75,11 @@ NEXT = [
      "the pull request was closed without merging; raise it again"),
     ("review missing", lambda f: f["pr"]["state"] == "open" and _review(f) in (None, "none", "stale"),
      "review-work", "the pull request has no review verdict for its latest commit"),
+    ("findings fixed", lambda f: f["pr"]["state"] == "open" and _review(f) == "fixed", "review-work",
+     "the findings of the last review are fixed; the next review checks them and what changed since"),
     ("changes requested", lambda f: f["pr"]["state"] == "open" and _review(f) == "changes_requested",
-     "fix-work", "the review asked for changes; fix each finding, or accept it with your reason: "
-     "/review-work --accept <ids> --reason \"<why>\" (use build-work instead when it names a task never built)"),
+     "fix-work", "the review asked for changes; fix them with /fix-work --finding <ids>, or accept one as it is with your "
+     "reason: /review-work --accept <ids> --reason \"<why>\" (use build-work instead when it names a task never built)"),
     ("accepted", lambda f: f["pr"]["state"] == "open" and _review(f) == "accepted", "merge-work",
      "a person accepted every finding that still had to be fixed; they stay owed"),
     ("approved", lambda f: f["pr"]["state"] == "open" and _review(f) == "approved", "merge-work",
@@ -93,10 +95,12 @@ NEXT = [
 
 
 def next_command(facts):
-    """(command, reason, row) from the first row of NEXT that holds."""
+    """(command, reason, row) from the first row of NEXT that holds. <ids> in a reason are the findings
+    still to fix, when the verdict names them."""
+    ids = ",".join((facts.get("pr") or {}).get("to_fix") or []) or "<ids>"
     for row, holds, command, reason in NEXT:
         if holds(facts):
-            return command, reason, row
+            return command, reason.replace("<ids>", ids), row
     raise AssertionError("the last row always holds")
 
 
@@ -148,15 +152,29 @@ def last_run(runs):
     return {"command": command, "time": runs[command]}
 
 
-def review_state(pr, git=None, accepted=()):
-    """approved, changes_requested, accepted (a person accepted every must-fix finding), stale (a
-    verdict for an older commit) or none. `git` reads one git answer, for the commits that only add
-    run records after the verdict."""
+def left_to_fix(pr, git, accepted, head):
+    """(the must-fix findings no one accepted and no commit fixed, the findings commits fixed since)."""
+    found = rr.newest_review(pr.get("comments"))
+    if not found or not found["data"]:
+        return [], {}
+    done = rr.fixed_since(git, found["sha"], head) if git else {}
+    return [f["id"] for f in rr.not_accepted(found, accepted, pr.get("number")) if f["id"] not in done], done
+
+
+def review_state(pr, git=None, accepted=(), head="HEAD"):
+    """approved, changes_requested, accepted (a person accepted every must-fix finding), fixed (fix-work
+    fixed what was left, and no review has checked it), stale (a verdict for an older commit) or none.
+    `git` reads one git answer, for the commits after the verdict; `head` is the issue's branch here,
+    which can be ahead of the one on the host."""
     if pr["review"] in ("approved", "changes_requested"):
         return pr["review"]
     found = rr.newest_review(pr.get("comments"))
     if not found:
         return "none"
+    if pr["state"] == "open" and rr.must_fix(found):
+        left, done = left_to_fix(pr, git, accepted, head)
+        if done:
+            return "changes_requested" if left else "fixed"
     if pr.get("head_sha") and pr["state"] == "open" and not rr.is_fresh(git or (lambda *a: (1, "")), found["sha"],
                                                                         pr["head_sha"])[0]:
         return "stale"
@@ -291,7 +309,9 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
                       "head_sha": raw.get("head_sha"), "review": raw.get("review"),
                       "comments": raw.get("comments") or []}
                 accepted = rr.acceptances(pr["comments"], text=kept)
-                pr["review"] = review_state(pr, repo.answer, accepted)
+                head = ref or branch or "HEAD"
+                pr["review"] = review_state(pr, repo.answer, accepted, head)
+                pr["to_fix"] = left_to_fix(pr, repo.answer, accepted, head)[0]
             qa = qa_from_comments(pr)
             if qa is None and pr and pr["state"] == "merged" and found:
                 # validate-work posts on the issue when no pull request is open
@@ -303,7 +323,7 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
             m = QA_RECORD.search(text or "")
             qa = m.group(1).lower() if m else qa
     facts = {"has_plan": plan is not None, "open_tasks": sum(1 for t in tasks if not t["done"]),
-             "pr": None if pr is None else {k: pr[k] for k in ("number", "state", "review", "url")},
+             "pr": None if pr is None else {k: pr.get(k) for k in ("number", "state", "review", "url", "to_fix")},
              "validate": qa, "learned": "learn-work" in runs}
     command, reason, row = next_command(facts)
     questions = open_questions(repo.file(folder + "/context/grounding-questions.md") or "", plan or "")
@@ -372,6 +392,7 @@ def _pr_line(facts):
         return "Pull request: none open."
     words = {"approved": "approved", "changes_requested": "changes requested", "stale":
              "the review is for an older commit", "none": "no review yet",
+             "fixed": "changes requested, and fixed since; not reviewed again yet",
              "accepted": "changes requested, and a person accepted every one left"}
     return "Pull request: #%s, %s, %s." % (pr["number"], pr["state"], words.get(pr["review"], pr["review"]))
 

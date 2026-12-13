@@ -259,6 +259,25 @@ class Merge(unittest.TestCase):
         _, r = self.second(changed={"b.py": [[70, 80]]}, code={"findings": [late]})
         self.assertEqual(r["verdict"], "changes-requested")
 
+    def test_S16_a_deeper_review_says_so_and_keeps_ids_and_labels(self):
+        """S16: the whole change was read, so a finding on old lines keeps its label, and F1 stays F1."""
+        late = {"severity": "Required", "axis": "correctness", "file": "b.py", "line": 80, "what": "the refund is paid twice"}
+        path = self.put("inputs.json", {"criteria": [], "not_reviewed": "2 files of the Garura install are not reviewed", "review": {
+            "round": "again", "last_commit": "e" * 40, "last_id": 3, "earlier": [self.OLD], "settled": [], "changed": None,
+            "deeper": {"from": "light", "to": "standard"}}})
+        _, r = self.merge(more=["--inputs", path], code={"findings": [late, dict(self.OLD, axis="correctness")]})
+        self.assertEqual(r["must_fix"], ["F1", "F4"])
+        self.assertIn("The last review was at the light depth and this one is at standard, so the whole change was read", self.comment())
+        self.assertIn("2 files of the Garura install are not reviewed.", self.comment())
+
+    def test_S16_a_lowered_bar_a_reviewer_also_saw_keeps_its_move(self):
+        """S16: so the next review and fix-work know which weakening it was."""
+        floor = {"ok": False, "findings": [{"move": 2, "file": "tests/test_a.py", "line": 0, "text": "9 assertion lines removed, 0 added"}]}
+        self.merge(floor=floor, floor_exit=1, code={"findings": [{"severity": "Critical", "file": "tests/test_a.py", "line": 5,
+                                                                  "what": "The change deletes the tests of test_a."}]})
+        f = mf.rr.newest_review([{"body": self.comment()}])["data"]["findings"][0]
+        self.assertEqual((f["id"], f["move"], f["sources"]), ("F1", 2, ["code-reviewer", "floor-guard"]))
+
     def test_S16_an_earlier_finding_reported_again_is_not_a_new_one(self):
         again = {"severity": "Required", "axis": "correctness", "file": "a.py", "line": 11, "what": "an empty list still crashes the report"}
         _, r = self.second([self.OLD], changed={"a.py": [[9, 12]]}, code={"findings": [again]})
@@ -291,7 +310,7 @@ class Merge(unittest.TestCase):
         floor = {"ok": False, "findings": [{"move": 3, "file": "a.py", "line": 2, "text": "x = f()  # noqa"}]}
         self.merge(floor=floor, floor_exit=1, code={"findings": [dict(self.OLD, axis="correctness")]})
         text = self.comment()
-        self.assertIn("`/fix-work <the finding>`", text)
+        self.assertIn("`/fix-work --finding F1,F2`", text)
         self.assertIn("/review-work --accept F1,F2 --reason", text)
         self.assertIn("A weakened quality bar (F2) is accepted only until a day you name", text)
 
@@ -476,6 +495,13 @@ class Merge(unittest.TestCase):
         self.assertFalse(any("merge" in arg for call in run.calls for arg in call))
         third = mf.post("new comment", "f" * 20, "12", status, "github", run)
         self.assertTrue(third["posted"])
+
+    def test_S5_a_deeper_review_of_the_same_commit_is_posted_too(self):
+        """S5: a light verdict does not hide a standard one; a shallower one is not posted."""
+        status, run = os.path.join(self.d, "s.json"), Runner()
+        body = lambda level: "x\n" + mf.rr.pack("findings", {"commit": HEAD, "depth": level, "findings": []})
+        self.assertEqual([mf.post(body(level), HEAD, "12", status, "github", run)["posted"]
+                          for level in ("light", "light", "standard", "light")], [True, False, True, False])
 
     def test_S6_github_and_gitlab_use_the_adapter_verb(self):
         """S6: comment-pr is `gh pr comment` on GitHub and `glab mr note` on GitLab."""

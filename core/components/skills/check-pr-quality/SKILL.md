@@ -55,8 +55,8 @@ In one pass the script:
 4. gives no finding on a path under `docs/adr/` or of type `stm-evidence` (#851);
 5. gives no finding on a file no one on the project writes, and lists each with the reason in
    `not_written_here`: a lock file, a `*.min.*` file, a vendored folder, a file `.gitattributes`
-   marks `linguist-generated` or `linguist-vendored`, or one whose first lines say it is generated
-   and not to be edited;
+   marks `linguist-generated` or `linguist-vendored`, one whose first lines say it is generated
+   and not to be edited, or one Garura's own install laid (`not_reviewed` counts those in one line);
 6. drops a `--paths` entry that is not a path and lists it in `meta.rejected_paths`;
 7. writes the findings sorted by severity, file, line and standard id.
 

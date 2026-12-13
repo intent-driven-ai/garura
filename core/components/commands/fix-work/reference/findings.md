@@ -1,0 +1,82 @@
+# Fix a finding of the open review (S17, S18, S19)
+
+`/review-work` asked for changes and the person said to fix them. The fix belongs to the change under
+review, so it lands on the pull request's own branch, and the next review finds it there. `<C>`, `<S>`,
+`<I>` and `<W>` are as in `SKILL.md`.
+
+## Which finding, and where
+
+`findings.py pick` answered in step 1. Tell the person its `plain` line, then:
+
+- `ok: false`: stop. The finding is unknown, already fixed or accepted, or the words fit two of them
+  (`candidates`). `plain` says which, and nothing was changed.
+- `nothing_left: true`: stop, unless the person also told you of something that is wrong.
+- `on_branch: false`: the tree must be clean; then `git switch <branch>`. Never cut a branch, never file
+  an issue: the issue is the pull request's (`issue`).
+
+Fix the findings one after the other. **Each finding is a run of its own**, from its start to its commit:
+
+1. `python3 <S>/run_check.py start --new --command fix-work --issue-dir <I> [--depth <the level typed>]`
+2. `python3 <C>/scripts/findings.py take --finding <F-id> --issue-dir <I>`. It writes `<W>/report.md` and
+   `<W>/finding.json`: the finding's `kind`, its place, the reviewer's suggested fix (a lead to check, not
+   the cause) and `start_head`, the commit this finding starts from. Record both: `fix_run.py status
+   --issue-dir <I> --step start --set start_head=<start_head> finding=<F-id>`.
+3. The steps of its kind, below. A finding that stops and left its last attempt in the tree ends the whole
+   run there, since the next one must start clean. The reply says which were fixed and which were not.
+
+When the proof shows that the review read the kind wrongly, `findings.py take --kind <kind>` writes the
+finding again, and the run goes on from the analysis (or the restore) of that kind, its stop included.
+
+## Wrong behaviour (`kind: behaviour`)
+
+Steps 2 to 6 of `SKILL.md`, as for any defect: reproduce it, see a test fail, make the smallest fix. When the
+analysis ends with the outcome `test` (the code is right, only its test is missing), take it
+again with `--kind test` and go on there.
+
+## A missing or weak test (`kind: test`, S18)
+
+The code is right, so no test can fail on it today. The proof goes the other way round: the test passes on
+the code as it is, and fails when the line it guards is broken.
+
+1. **Analyse.** `author-defect-analysis` with `<W>/report.md`, `<W>/finding.json`, `product/` and the
+   repository. Its outcome is `test`: the criterion, and in `guarded` the one line that gives the behaviour
+   and what it reads broken. Check it with `check_analysis.py`, decide the depth and take the stop, as in
+   step 2 of `SKILL.md`.
+2. **Write the test.** At light this session writes it (`author-failing-tests`, `guard` mode). Otherwise the
+   `test-engineer` does, from its brief:
+   `python3 <S>/agent_brief.py --agent test-engineer --job guard --run <W> --input "what to check"=<W>/parts/tests.md --input "the feature page"=<page> --text <C>/reference/guard-request.md`
+   Never tell it the guarded line or the break.
+3. **Prove it**: `python3 <C>/scripts/guard_check.py --analysis <W>/analysis.json --cmd "<focused command>"
+   --log-dir <W>/checks --out <W>/checks/guard.json`. It breaks the line in a throwaway copy, never in the
+   person's files. Not `ok`: read `plain`. Green on the broken copy: the test goes back to its writer, told in
+   the product's words what it must notice and never the line. Red on the code as it is: the behaviour is
+   wrong; take it again with `--kind behaviour`. At most `tries` rounds, then stop and ask.
+4. Freeze the test (`check_scope.py snapshot`), then the scope, the floor and the full suite as in step 5 of
+   `SKILL.md`. The scope is empty: any change to the product's code fails the check.
+
+## A lowered quality bar (`kind: bar`, S19)
+
+1. With `human.fix-work` on, the page says what was lowered and what comes back. Take the stop first.
+2. `python3 <C>/scripts/restore_bar.py --finding <W>/finding.json --out <W>/checks/restore.json` puts the
+   threshold, the test or the rule back from git, as it was before the change, and runs the floor guard again.
+   `by_hand` names a place git holds no earlier line for: take the skip or the suppression off by hand, there
+   and nowhere else, and run it again with `--check`. When the new code itself is unfinished (a stub, an error
+   that is swallowed), there is nothing to put back: take it again with `--kind behaviour`.
+3. The scope: `check_scope.py check --restored <W>/checks/restore.json --start-head <start_head> --issue <n>
+   --out <W>/checks/scope.json`. Then the full suite. A suite that fails now shows what the lowered bar was
+   hiding: put nothing down again, stop and ask, and name what fails.
+
+## The commit, and what comes next
+
+One commit for each finding, as in step 6 of `SKILL.md`, with no tick: its type is `fix`, its subject says
+what now holds and ends with the finding and the issue, `fix(refunds): pay a refund once (F3, #12)`. Its
+body says how it was proved: "the test failed before the fix and passes after it", "the test fails when the
+line it guards is broken", or "the quality bar stands as it did before the change". Confirm it with
+`fix_run.py check-commit --start-head <start_head> --issue <n> --finding <F-id>`, with `--tests` and `--scope`
+for wrong behaviour, `--tests` alone for a test, `--scope <the files of restore.json>` for the bar.
+
+The run record is `<I>/runs/fix-work-<YYYYMMDD-HHMMSS>.md`, with seconds, since two findings can end in one
+minute. Its first line names the finding and the pull request.
+
+Reply with each finding by its id: what was wrong, what holds now, how it was proved. `/review-work` comes
+next: it pushes the commits, checks these findings and reads what changed since.

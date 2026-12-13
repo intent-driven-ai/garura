@@ -2,21 +2,39 @@
 # (its keys are explained there) and closes the run as done only when all of it holds. A run that
 # stops to ask closes as stopped, and this is not checked.
 # At light no agent is started: the command writes the test and the fix itself.
+# A run for a finding of the open review has <W>/finding.json, and its kind says how it is proved: wrong
+# behaviour as any defect; a missing test by breaking the line it guards in a copy; a lowered bar by
+# putting it back (reference/findings.md).
 command: fix-work
 jobs:
   test: {agent: test-engineer, depth: [standard, deep]}
   fix: {agent: code-builder, depth: [standard, deep]}
   tidy: {agent: code-builder, depth: [standard, deep]}
+  guard: {agent: test-engineer, depth: [standard, deep]}
 steps:
+  - id: finding
+    says: the finding of the open review is written for this run
+    when: {file: "<W>/finding.json"}
+    outputs: [{path: "<W>/finding.json", key: id}]
   - id: report
     says: the defect is copied word for word
     outputs: ["<W>/report.md"]
   - id: analysis
     says: the cause is found and the analysis passes its check
+    unless: &other
+      - &test {path: "<W>/finding.json", key: kind, is: test}
+      - &bar {path: "<W>/finding.json", key: kind, is: bar}
     outputs:
       - {path: "<W>/analysis.json", key: outcome, is: fix}
       - "<W>/parts/tests.md"
       - "<W>/parts/builder.md"
+      - {path: "<W>/checks/analysis.json", key: ok, is: true}
+  - id: guard-analysis
+    says: the line that gives the promised behaviour is named, and the analysis passes its check
+    when: *test
+    outputs:
+      - {path: "<W>/analysis.json", key: outcome, is: test}
+      - "<W>/parts/tests.md"
       - {path: "<W>/checks/analysis.json", key: ok, is: true}
   - id: stop
     says: the person agrees with the cause and the scope
@@ -26,34 +44,55 @@ steps:
   - id: light-red
     says: at the light level the command writes the test and sees it fail on the code as it is
     when: {depth: light}
+    unless: *other
     outputs: [{path: "<W>/checks/red.json", key: ok, is: true}]
   - id: red
     says: a test shows the defect on the code as it is
     when: {depth: [standard, deep]}
+    unless: *other
     agent: test-engineer
     job: test
     text: reference/test-request.md
     outputs: [{path: "<W>/checks/red.json", key: ok, is: true}]
+  - id: light-guard
+    says: at the light level the command writes the missing test, green today and red when its line is broken in a copy
+    when: [*test, {depth: light}]
+    outputs: [{path: "<W>/checks/guard.json", key: ok, is: true}]
+  - id: guard
+    says: the missing test passes on the code as it is and fails when its line is broken in a copy
+    when: [*test, {depth: [standard, deep]}]
+    agent: test-engineer
+    job: guard
+    text: reference/guard-request.md
+    outputs: [{path: "<W>/checks/guard.json", key: ok, is: true}]
   - id: freeze
-    says: the tests are frozen before the fix
-    after: [red, light-red]
+    says: the tests are frozen once they are proved
+    unless: *bar
+    after: [red, light-red, guard, light-guard]
     outputs: ["<W>/tests-snapshot.json"]
   - id: light-green
     says: the defect's test passes after it was seen to fail
     when: {depth: light}
+    unless: *other
     outputs: [{path: "<W>/checks/green.json", key: ok, is: true}]
   - id: fix
     says: the builder removes the cause, and the defect's test passes
     when: {depth: [standard, deep]}
+    unless: *other
     agent: code-builder
     job: fix
     counts: last
     outputs: [{path: "<W>/checks/green.json", key: ok, is: true}]
+  - id: restore
+    says: the quality bar stands as it did before the change, and the floor guard finds nothing of the finding
+    when: *bar
+    outputs: [{path: "<W>/checks/restore.json", key: ok, is: true}]
   - id: scope
     says: only the files of the scope and the tests changed
     outputs: [{path: "<W>/checks/scope.json", key: ok, is: true}]
   - id: floor
     says: the floor guard finds no weakening of the quality bar
+    unless: *bar
     outputs: [{path: "<W>/checks/floor.json", key: ok, is: true}]
   - id: suite
     says: the full test suite passes

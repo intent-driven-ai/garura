@@ -217,6 +217,20 @@ def test_gitattributes():
               st.scan(TAXONOMY, later, repo=repo)["findings"] == [])
 
 
+def test_garura_install():
+    print("a file Garura's own install laid gets no finding, and the answer counts them in one line")
+    import json as _json
+    import tempfile
+    with tempfile.TemporaryDirectory() as repo:
+        os.makedirs(os.path.join(repo, ".garura"))
+        with open(os.path.join(repo, ".garura", "install-manifest.json"), "w") as fh:
+            _json.dump({"record": {"components": [".claude/skills/fix-work"]}}, fh)
+        diff = _diff(".claude/skills/fix-work/a.py", ["secret"]) + _diff("CLAUDE.md.new", ["secret"]) + _diff("src/a.py", ["secret"])
+        res = st.scan(TAXONOMY, diff, repo=repo)
+        check("only the project's file is scanned", {f["file"] for f in res["findings"]} == {"src/a.py"})
+        check("the line counts them", res["not_reviewed"] == "2 files of the Garura install are not reviewed")
+
+
 def test_taxonomy_from_context_tool():
     print("the taxonomy is read from the context tool's answer as well as from a plain file")
     import json as _json
@@ -262,5 +276,6 @@ if __name__ == "__main__":
     test_sec07_unsafe_load_only()
     test_files_no_one_here_writes()
     test_gitattributes()
+    test_garura_install()
     print(f"\n{PASSED} passed, {FAILED} failed")
     sys.exit(1 if FAILED else 0)

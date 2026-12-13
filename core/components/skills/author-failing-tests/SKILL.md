@@ -1,12 +1,10 @@
 ---
 name: author-failing-tests
-description: 'Write the tests that decide when a piece of work is done, before the code exists, and see each one fail for the right reason. Task mode (build-work) writes one test for each acceptance criterion and each "Must never" line of the feature pages a task delivers, in the project''s own test tool and style, each named with the id of the line it checks (fn-<feature> criterion-<n> or never-<n>) so the command''s check can tell the builder in plain words what still fails. Defect mode (fix-work, the Prove-It pattern) receives only the reproduction steps, the wrong result and the right result (fix-work''s parts/tests.md) and the feature page, and writes a test that reaches the defect through the product''s own interface and fails on today''s code, and corrects an existing test that expects the wrong result. Sent-back mode fixes only the tests the check named (one that passed, or failed for a reason of its own). Never writes product code, never reads the builder''s code reasoning, the defect analysis, its cause or scope, the fix, or the issue''s eval folder. Used by the test-engineer agent for build-work and fix-work.'
+description: 'Write the tests that decide when a piece of work is done, before the code exists, and see each one fail for the right reason. Task mode (build-work) writes one test for each acceptance criterion and each "Must never" line of the feature pages a task delivers, in the project''s own test tool and style, each named with the id of the line it checks (fn-<feature> criterion-<n> or never-<n>) so the command''s check can tell the builder in plain words what still fails. Defect mode (fix-work, the Prove-It pattern) receives only the reproduction steps, the wrong result and the right result (fix-work''s parts/tests.md) and the feature page, and writes a test that reaches the defect through the product''s own interface and fails on today''s code, and corrects an existing test that expects the wrong result. Guard mode (fix-work, for a review finding on code that is right) writes a test that passes today and would fail if the promised behaviour stopped. Sent-back mode fixes only the tests the check named (one that passed, or failed for a reason of its own). Never writes product code, never reads the builder''s code reasoning, the defect analysis, its cause or scope, the fix, or the issue''s eval folder. Used by the test-engineer agent for build-work and fix-work.'
 user-invocable: false
 model: sonnet
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 ---
-Adapted from addyosmani/agent-skills@57d90c8 skills/test-driven-development/SKILL.md (MIT)
-
 # author-failing-tests
 
 A builder who never sees these tests writes the code. The tests are the only thing that tells
@@ -21,13 +19,13 @@ its existing tests.
 
 | Field | Required | Meaning |
 |-------|----------|---------|
-| `mode` | yes | `task` (build-work), `defect` (fix-work) or `sent_back` (either) |
+| `mode` | yes | `task` (build-work), `defect` or `guard` (fix-work), or `sent_back` (either) |
 | `issue` | yes | The issue the run works on, for the context tool |
 | `task` | in `task` | The task's block in `tasks/plan.md`: what it delivers, the criterion ids it covers, its check |
 | `feature_pages` | yes | The paths of the feature pages the task names (in `defect`: the one page the defect breaks), and the `capability.md` beside each: its Actions table holds the exact message of every refusal a page names as `<action> > <case>` |
 | `design` | in `task` | `design/DESIGN.md`: the interfaces, the error codes, the test command, where tests live |
 | `constraints` | no | `CONSTRAINTS.md`, for what the floor forbids in a test (skips, suppressions) |
-| `defect` | in `defect` | fix-work's `parts/tests.md`: the steps that reproduce the defect, the wrong result and the right result. Nothing more |
+| `defect` | in `defect`, `guard` | fix-work's `parts/tests.md`: the steps that reproduce the defect, the wrong result and the right result; in `guard`, what to do and the right result. Nothing more |
 | `sent_back` | in `sent_back` | Each test the check named, with its result (`pass`, `error`, `no test`) and message |
 
 ## Never reads
@@ -129,11 +127,21 @@ there. A test that already exists and expects the wrong result is corrected: cha
 expects, never delete it or make it check less, and record it under `corrected` with what it
 expected, why that was wrong, and what it expects now. Change no other existing test.
 
-### 7. Sent-back mode
+### 7. Guard mode: the code is right, and no test would notice if it stopped
+
+The promise holds today, so the test passes on its first run; here that is what you want. It must also fail
+if the promise broke, and the command proves that after you: it breaks the code in a throwaway copy and runs
+your test there. Follow `parts/tests.md` through the product's own interface to the one case where the
+broken promise would show: the boundary itself, the second try, the other person's record. Check the right
+result exactly, never only that something came back. You are not told which line will be broken; when the
+test comes back because it stayed green, find the case that was not checked. A weak test that is there may be
+made to check more, never less. Steps 1 to 4 hold; step 5 does not.
+
+### 8. Sent-back mode
 
 Fix only the tests the check named. A test that passed checks something the code already does:
 sharpen it to the criterion. A test that errored for a reason of its own: fix that fault. A
-criterion with no test: write its test. Change nothing else, then run step 5 again.
+criterion with no test: write its test. Change nothing else, then run step 5 again (in `guard`, see that it passes).
 
 ## Output
 
@@ -162,7 +170,7 @@ red check warns when `tests` is more than three times `criteria`.
 - One test for each criterion and each "Must never" line; an edge case only at a boundary the design names; no fan-out.
 - Every criterion the task delivers has a test or an `untestable` line with why. Nothing is made
   up to cover one.
-- Each test fails before the code exists, for the reason the behaviour is missing.
+- Each test fails before the code exists, for the reason the behaviour is missing; a `guard` test passes today.
 - The project's own test tool and style. A test in another tool is one the project cannot run.
 - Plain words and personas in test names and data; never a real person's name.
 

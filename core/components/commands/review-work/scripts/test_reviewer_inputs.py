@@ -111,7 +111,7 @@ class ReviewerInputs(unittest.TestCase):
     def host(self, findings, *accepted, commit=None, criteria=("fn-book-visit/criterion-1",)):
         commit = commit or sh(self.repo, "rev-parse", "HEAD").strip()
         bodies = ["<!-- review-work:verdict %s -->\n## Review: changes requested\n%s" % (commit, ri.rr.pack("findings", {
-            "commit": commit, "findings": findings, "criteria": list(criteria), "last_id": len(findings)}))]
+            "commit": commit, "depth": "light", "findings": findings, "criteria": list(criteria), "last_id": len(findings)}))]
         bodies += [ri.rr.pack("accepted", {"pr": 7, "by": "x", "at": "2026-12-13T10:00:00Z", "why": "it ships", "until": None,
                                            "findings": [f]}) for f in accepted]
 
@@ -163,6 +163,34 @@ class ReviewerInputs(unittest.TestCase):
         self.assertEqual((code, inputs["review"]["changed"]), (0, None))
         self.assertIn("src/book.py", inputs["touched"])
         self.assertEqual(len(inputs["criteria"]), 2)
+
+    def test_S16_a_deeper_review_gets_the_whole_change_and_the_last_findings(self):
+        """S16: the last verdict was light; a standard review reads everything, also with nothing changed."""
+        for level, code_, changed, criteria in (("standard", 0, None, 2), ("light", 1, {}, 1)):
+            path = os.path.join(self.repo, ".garura/project/issues/42/context/review-work/depth.json")
+            self.write(os.path.relpath(path, self.repo), json.dumps({"depth": "light", "highest": level, "parts": {}}))
+            code, r, inputs = self.again(self.host([self.F1]), "--depth-file", path)
+            self.assertEqual((code, inputs["review"]["changed"], len(inputs["criteria"])), (code_, changed, criteria), level)
+            self.assertEqual([f["id"] for f in inputs["review"]["earlier"]], ["F1"])
+            self.assertEqual(r["deeper"], {"from": "light", "to": "standard"} if level == "standard" else None)
+
+    def test_S14_the_files_of_the_garura_install_reach_no_reviewer(self):
+        """S14: they are left out of the diff and the files, and counted in one line."""
+        self.write(".garura/install-manifest.json", json.dumps({"record": {"components": [".claude/skills/fix-work"]}}))
+        self.write(".claude/skills/fix-work/SKILL.md", "Garura's own\n")
+        self.write(".claude/skills/mine/SKILL.md", "the project's\n")
+        self.write("CLAUDE.md.new", "new\n")
+        sh(self.repo, "add", "-A")
+        sh(self.repo, "commit", "-qm", "update Garura")
+        r = self.collect()
+        self.assertEqual(r["not_reviewed"], "2 files of the Garura install are not reviewed")
+        with open(r["inputs"]) as fh:
+            self.assertEqual(json.load(fh)["touched"], [".claude/skills/mine/SKILL.md", "src/book.py", "tests/test_book.py"])
+        with open(os.path.join(self.out, "change.diff")) as fh:
+            diff = fh.read()
+        self.assertNotIn("Garura's own", diff)
+        self.assertNotIn("CLAUDE.md.new", diff)
+        self.assertIn("the project's", diff)
 
     def test_S16_the_status_file_answers_when_the_comment_holds_no_findings(self):
         commit = sh(self.repo, "rev-parse", "HEAD").strip()

@@ -1,11 +1,9 @@
 ---
 name: review-work
-description: Put an issue's finished, committed work up for review and give it a verdict - check the tree is clean, every task in tasks/todo.md is ticked (or the person named the part to review) and the branch is ahead of its base; push the branch and open its one pull request (or update it) with a body built from tasks/plan.md that closes the issue; then start three reviewers at once in fresh contexts - a code reviewer on five axes, a security auditor and a coverage reviewer for the promised criteria - plus the floor guard and the mechanical scan, whose matches are only hints; merge their findings, decide by rule (any Critical or Required, a floor-guard hit or an uncovered criterion that no person accepted means changes requested) and post one plain-words comment, worst first. A second review checks only the last findings and what changed since. With --accept, records that a person accepts findings as they are, with the reason, and keeps them as owed. Never merges. GitHub or GitLab. Step 6 of doneness, reviewed. Use when someone types /review-work, says "review it" or "raise the PR", or build-work has finished the tasks.
+description: Put an issue's finished, committed work up for review and give it a verdict - check the tree is clean, every task in tasks/todo.md is ticked (or the person named the part to review) and the branch is ahead of its base; push the branch and open its one pull request (or update it) with a body built from tasks/plan.md that closes the issue; then start three reviewers at once in fresh contexts - a code reviewer on five axes, a security auditor and a coverage reviewer for the promised criteria - plus the floor guard and the mechanical scan, whose matches are only hints; merge their findings, decide by rule (any Critical or Required, a floor-guard hit or an uncovered criterion that no person accepted means changes requested) and post one plain-words comment, worst first. A second review checks only the last findings and what changed since, or the whole change when it goes deeper. With --accept, records that a person accepts findings as they are, with the reason, and keeps them as owed. Never merges. GitHub or GitLab. Step 6 of doneness, reviewed. Use when someone types /review-work, says "review it" or "raise the PR", or build-work has finished the tasks.
 user-invocable: true
 argument-hint: "[--depth light|standard|deep] [#issue] [only <task ids>] | --accept <F1,F2|all> --reason \"<why>\" [--until <date>]"
 ---
-Adapted from addyosmani/agent-skills@57d90c8 .claude/commands/review.md, .claude/commands/ship.md, skills/code-review-and-quality/SKILL.md (MIT)
-
 # /review-work
 
 The work is built and committed. This command puts it up as one pull request and asks reviewers who did not write it
@@ -58,11 +56,12 @@ person that line and go on (S10). Tell the person its address now.
 ## Step 4: What the reviewers receive (S3, S14, S16)
 
 1. `python3 <C>/scripts/reviewer_inputs.py --merge-base <merge_base> --criteria <criteria, comma-separated> --pr <pr.json
-   number> --issue-dir <I> --out-dir <W>/inputs` writes the diff with no commit message, the touched files, the feature
+   number> --issue-dir <I> --depth-file <W>/depth.json --out-dir <W>/inputs` writes the diff with no commit message, the touched files, the feature
    pages, the design and the constraints, and leaves out `.garura/` and `tasks/`. Name any `missing_pages` in the run
-   record; a page that cannot be found is never guessed. `round: again` is a second review of this pull request (S16):
-   the reviewers get only what changed since the last verdict, and its must-fix findings to check. `nothing_new: true`:
-   stop and tell the person what its `error` says.
+   record; a page that cannot be found is never guessed. `not_reviewed` counts the files Garura's own install laid, which
+   no reviewer, scan or guard reads (S14); tell the person that line. `round: again` is a second review of this pull request (S16):
+   the reviewers get its must-fix findings to check and what changed since. With `deeper` (the last verdict was at a
+   shallower depth) they get the whole change again; tell the person so. `nothing_new: true`: stop and say its `error`.
 2. **The mechanical scan:** the `check-pr-quality` skill with the issue, `diff_path: <W>/inputs/change.diff`,
    `changed_paths: <W>/inputs/touched.txt`, `out_dir: <W>/scan`. Then `python3 <C>/scripts/reviewer_inputs.py --hints
    <W>/scan/findings.json --out-dir <W>/inputs` gives the reviewers its matches, as places to confirm or dismiss (S14).
@@ -95,7 +94,7 @@ python3 <C>/scripts/merge_findings.py merge --code <W>/code.json --security <W>/
 It merges the same problem found by several reviewers into one finding with the worst label and every finder named (S9),
 and gives each an id that later reviews keep. A scan match no reviewer reported goes under "Worth a look" (S14). A
 missing or weak test is Required only for a criterion that no test guards (S15). In a second review a new finding on
-lines unchanged since is Optional, unless Critical (S16). Then it decides: any Critical or Required, a floor-guard hit or
+lines unchanged since is Optional, unless Critical or this review is deeper (S16). Then it decides: any Critical or Required, a floor-guard hit or
 an uncovered criterion that no person accepted is changes requested; else approve (S4). Exit 2 (a
 report missing or unreadable, a floor guard that could not run): there is no verdict; post nothing, and stop and tell the
 person which reviewer or check failed (S7). Never write or change a verdict by hand.
@@ -113,7 +112,7 @@ words, as typed>"`, or `--skipped` with it `off`. The verdict is posted either w
 
 `python3 <C>/scripts/merge_findings.py post --comment <W>/comment.md --head <head> --pr <pr.json number> --status <I>/status/review-work.json`
 
-It posts once for each commit; a rerun on the same commit posts nothing.
+It posts once for each commit; a rerun on the same commit posts nothing, unless it went deeper.
 
 ## Step 9: Record the run
 
@@ -128,7 +127,7 @@ the run **incomplete**, and the reply says what is missing. Never write `done` b
 
 Reply in plain words: the verdict and why, worst problem first, then the pull request's address. After an approval,
 `/merge-work` comes next. After changes requested, give the two ways on for each must-fix finding, by its id (S17):
-fix it (`/fix-work #<n> <the finding>`, then `/review-work`), or accept it as it is (`/review-work --accept <ids> --reason
+fix it (`/fix-work --finding <ids>`, then `/review-work`), or accept it as it is (`/review-work --accept <ids> --reason
 "<why>"`, with `--until <date>` for a weakened quality bar). The choice is theirs; say what you would do and why.
 
 ## Accept a finding (S17)

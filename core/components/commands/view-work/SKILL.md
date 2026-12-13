@@ -1,6 +1,6 @@
 ---
 name: view-work
-description: Show where an issue's work stands and which command comes next, at any time, on any branch, without changing anything. /view-work shows the current issue (the #n typed, else the branch's issue, else the plan's) - its tasks done and open from tasks/todo.md, the checkpoints, the last run of each command from the run records and status files, the open questions, the pull request's state and what is still owed. /view-work all lists every open issue with a branch or a plan - number, title, open tasks, last command run and next command. The next command comes from a fixed table (no plan, shape-work; open tasks, build-work; all ticked and no pull request, review-work; changes requested, fix-work; every finding accepted, merge-work; approved, merge-work; merged with no QA verdict, validate-work; merged and validated, learn-work). A script prints the view; no model builds it. Writes nothing. Use when someone types /view-work, asks "where are we", "what is left" or "what do I run next".
+description: Show where an issue's work stands and which command comes next, at any time, on any branch, without changing anything. /view-work shows the current issue (the #n typed, else the branch's issue, else the plan's) - its tasks done and open from tasks/todo.md, the checkpoints, the last run of each command from the run records and status files, the open questions, the pull request's state and what is still owed. /view-work all lists every open issue with a branch or a plan - number, title, open tasks, last command run and next command. The next command comes from a fixed table (no plan, shape-work; open tasks, build-work; all ticked and no pull request, review-work; changes requested, fix-work; the findings fixed, review-work again; every finding accepted, merge-work; approved, merge-work; merged with no QA verdict, validate-work; merged and validated, learn-work). A script prints the view; no model builds it. Writes nothing. Use when someone types /view-work, asks "where are we", "what is left" or "what do I run next".
 user-invocable: true
 argument-hint: "[#issue | all]"
 ---
@@ -43,7 +43,8 @@ last command run and next command, for every open issue with a branch or a plan;
 are left out (S3).
 
 The next command comes from the script's fixed table, read top to bottom; the first row that
-holds wins (S2). Never pick another command, add a reason of your own, or reword the table's
+holds wins (S2). After a review that asked for changes it names the findings still to fix, for
+`/fix-work --finding`; once a commit of `fix-work` names each of them, it is `/review-work` again. Never pick another command, add a reason of your own, or reword the table's
 answer. When the person asks why, quote the row the script names (`--json` gives it as `row`).
 
 A note line that says the tracker could not be reached is shown as it is; the rest of the view

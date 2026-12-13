@@ -308,6 +308,11 @@ def load(path):
     return data
 
 
+def deeper(now, before):
+    """Is `now` a deeper level than `before`? False when one of them is not known."""
+    return now in LEVELS and before in LEVELS and LEVELS.index(now) > LEVELS.index(before)
+
+
 def of(decision, part=None):
     """The level of one part, else the deepest level of the run; standard when nothing was decided."""
     if not decision:

@@ -5,6 +5,7 @@ Usage:
     python3 check_scope.py snapshot --files <test file> ... --repo . --out <W>/tests-snapshot.json
     python3 check_scope.py check --analysis <W>/analysis.json --start-head <sha> --issue <n>
                                  [--tests-snapshot <W>/tests-snapshot.json] [--repo .] [--out <file>]
+    python3 check_scope.py check --restored <W>/checks/restore.json --start-head <sha> --issue <n> [--repo .] [--out <file>]
     python3 check_scope.py check --none --start-head <sha> --issue <n> [--repo .]
 
 `snapshot` records the sha256 of each test file the test writer wrote or corrected, right after
@@ -16,6 +17,9 @@ the tests were shown to fail; `check` later confirms that no one changed them si
     nothing changed but a ticked box;
 and when nothing under product/ or design/ and not CONSTRAINTS.md changed, every snapshot file
 is a test by its name or folder, and each still has the sha256 it had at the snapshot.
+For a test on code that is right (the analysis's outcome is "test") the scope is empty, so no product
+code may have changed. With --restored (a lowered bar was put back) only the files restore_bar.py names,
+and the issue's own folder, may have changed; CONSTRAINTS.md too, when it is one of them.
 With --none (a run that stopped: cannot reproduce, a new need, a decision or a design change),
 only the issue's own folder may have changed.
 
@@ -74,6 +78,14 @@ def check(args):
                 problems.append("%s changed, but the run stopped and may change nothing outside its issue folder." % path)
         return {"ok": not problems, "mode": "none", "changed": sorted(changed), "problems": problems}
 
+    if args.restored:
+        back = read_json(args.restored, "restore result").get("files") or []
+        problems = ["%s changed, but it is not where the quality bar was lowered." % p for p in sorted(changed)
+                    if not p.startswith(own) and p not in back]
+        if not set(back) & set(changed):
+            problems.append("Nothing was put back.")
+        return {"ok": not problems, "mode": "bar", "changed": sorted(changed), "scope": back, "tests": [], "problems": problems}
+
     a = read_json(args.analysis, "analysis")
     scope = {norm(i.get("file")) for i in a.get("scope") or [] if isinstance(i, dict) and i.get("file")}
     snap = read_json(args.tests_snapshot, "tests snapshot").get("files", {}) if args.tests_snapshot else {}
@@ -110,6 +122,7 @@ def main(argv=None):
     c.add_argument("--start-head", required=True)
     c.add_argument("--issue", required=True)
     c.add_argument("--tests-snapshot")
+    c.add_argument("--restored")
     c.add_argument("--none", action="store_true")
     c.add_argument("--repo", default=".")
     c.add_argument("--out")
@@ -117,8 +130,8 @@ def main(argv=None):
     try:
         if args.cmd == "snapshot":
             return emit(snapshot(args), args.out)
-        if not args.none and not args.analysis:
-            raise BadInput("check needs --analysis, or --none for a run that stopped")
+        if not (args.none or args.analysis or args.restored):
+            raise BadInput("check needs --analysis, --restored, or --none for a run that stopped")
         return emit(check(args), args.out)
     except BadInput as exc:
         return bad("check_scope.py", exc)

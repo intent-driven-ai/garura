@@ -20,6 +20,11 @@ What it checks, by outcome:
                   product/ or design/, not CONSTRAINTS.md); at least one source; and the two parts:
                   parts/tests.md (steps, wrong result, right result; names no scope file and no
                   cause) and parts/builder.md (cause and scope; names no test file)
+  test            for a finding whose code is right and no test guards it (S18): the feature and the
+                  criterion, as for a fix; "guarded", the one line that gives the behaviour and what
+                  it reads broken (it is in the code, word for word, and not in a test); an empty
+                  scope; at least one source; and parts/tests.md (what to do, right result), which
+                  names neither the file nor the line
   new_need        the need in words, the features that were read, an empty scope; a product
                   model must exist to call anything a new need
   cannot_reproduce  what was tried, a question for the person, an empty scope
@@ -36,12 +41,14 @@ import sys
 import yaml
 
 from fix_common import BadInput, bad, emit, is_protected, is_test, norm, read_json
+from guard_check import problems_of
 
-OUTCOMES = ("fix", "new_need", "cannot_reproduce", "needs_decision", "needs_design")
+OUTCOMES = ("fix", "test", "new_need", "cannot_reproduce", "needs_decision", "needs_design")
 STOPS = ("cannot_reproduce", "needs_decision", "needs_design")
 RUN = 8
 WORD = re.compile(r"[a-z0-9]+")
 TESTS_PART_HEADINGS = ("Steps to reproduce", "Wrong result", "Right result")
+GUARD_PART_HEADINGS = ("What to do", "Right result")
 BUILDER_PART_HEADINGS = ("Cause", "Scope")
 TEST_NAME = re.compile(r"[\w./-]*(?:test_[\w.-]+|_test\.\w+|\.(?:test|spec)\.\w+)")
 
@@ -202,6 +209,26 @@ def check_fix(a, args, report_text, errors, warnings):
     check_parts(a, args.parts, errors)
 
 
+def check_test(a, args, errors):
+    """S18: the code is right, and a test must guard it."""
+    check_feature(a, args.product, errors)
+    errors.extend(problems_of(a.get("guarded"), args.repo))
+    if a.get("scope"):
+        errors.append("The code is right, so nothing in it changes: the scope stays empty.")
+    if not a.get("sources"):
+        errors.append("No sources: name what each part rests on (file and lines, the finding, the page).")
+    tests = read_text(os.path.join(args.parts, "tests.md"))
+    if tests is None:
+        errors.append("parts/tests.md is missing: the test writer's part.")
+        return
+    errors.extend("parts/tests.md lacks the heading '%s'." % h for h in GUARD_PART_HEADINGS if h.lower() not in headings(tests))
+    guarded = a.get("guarded") or {}
+    for key in ("file", "from"):
+        if not blank(guarded.get(key)) and str(guarded[key]).strip() in tests:
+            errors.append("parts/tests.md names the guarded line (%s); the test checks what a person sees, not that line."
+                          % str(guarded[key]).strip())
+
+
 def check(args):
     a = read_json(args.analysis, "analysis")
     report_text = read_text(args.report)
@@ -215,6 +242,8 @@ def check(args):
         errors.append("No summary: say what is wrong in one sentence of your own.")
     if outcome == "fix":
         check_fix(a, args, report_text, errors, warnings)
+    elif outcome == "test":
+        check_test(a, args, errors)
     elif outcome == "new_need":
         if blank(a.get("new_need")):
             errors.append("The outcome is a new need, but the need is not written.")

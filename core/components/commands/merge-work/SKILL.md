@@ -5,8 +5,6 @@ user-invocable: true
 model: sonnet
 argument-hint: "[--depth light|standard|deep] [#issue] [pull request number]"
 ---
-Adapted from addyosmani/agent-skills@57d90c8 skills/git-workflow-and-versioning/SKILL.md, .claude/commands/ship.md (MIT)
-
 # /merge-work
 
 A reviewed change lands on its base here. Every check and every git or tracker call is a
@@ -73,7 +71,7 @@ Record it: `python3 <S>/run_check.py stop --command merge-work --issue-dir <I> -
 **When the review asked for changes (S14)**, the same page says so in its first part and lists, for each finding in
 `must_fix`, its id, what is wrong and what could happen if it lands as it is. Then it gives the two ways on:
 
-- fix them: `/fix-work #<n> <the finding>`, then `/review-work`;
+- fix them: `/fix-work --finding <ids>`, then `/review-work`;
 - accept them and merge now. Say exactly what to type: "accept F1, F2 because <why>", with "until <YYYY-MM-DD>" at the end
   when `needs_end_date` is true for one. They stay owed, in `/view-work` and at the UAT sign-off.
 

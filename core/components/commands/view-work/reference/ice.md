@@ -11,8 +11,8 @@ Limits:
   same files and the same tracker answers always print the same view.
 - The next command comes from one fixed table, read top to bottom: no plan, then shape-work;
   open tasks, then build-work; every task ticked and no pull request, then review-work; changes
-  requested, then fix-work (or build-work when the review names a task never built), or accept the
-  findings; every must-fix finding accepted, or approved, then merge-work; merged with no QA verdict, then validate-work; merged and validated, then
+  requested, then fix-work with the findings still open (or build-work when the review names a task never
+  built), or accept them; every one of them fixed, then review-work again; every must-fix finding accepted, or approved, then merge-work; merged with no QA verdict, then validate-work; merged and validated, then
   learn-work.
 - With nothing to show, it says so in one plain sentence and points to the command that starts
   the work.

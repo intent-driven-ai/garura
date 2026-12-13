@@ -1,16 +1,13 @@
 ---
 name: fix-work
-description: Fix one reported defect the Prove-It way - read or file its issue, work on fix/<n>-<slug>, find the root cause (reproduce, locate, reduce, trace it to the logic that is wrong), name the feature and criterion of product/ it breaks, have a test writer who never sees the cause write a test that fails on today's code and a builder who never sees the test make the smallest fix inside the named scope (at the light depth this session writes both, with no agent), then prove the test and the full suite pass and the quality floor holds, and commit the test and the fix together. Stops and asks when the defect cannot be reproduced, the cause needs a person's decision or the fix needs a design change; a report the product model does not cover goes to specify-product. Use when someone types /fix-work, reports a bug, or says "fix this defect".
+description: Fix one reported defect the Prove-It way - read or file its issue, work on fix/<n>-<slug>, find the root cause (reproduce, locate, reduce, trace it to the logic that is wrong), name the feature and criterion of product/ it breaks, have a test writer who never sees the cause write a test that fails on today's code and a builder who never sees the test make the smallest fix inside the named scope (at the light depth this session writes both, with no agent), then prove the test and the full suite pass and the quality floor holds, and commit the test and the fix together. Stops and asks when the defect cannot be reproduced, the cause needs a person's decision or the fix needs a design change; a report the product model does not cover goes to specify-product. With --finding, or words that name a finding of the open review, it fixes that finding on the pull request's own branch, one commit each - wrong behaviour as above, a missing test proved by breaking the line it guards in a throwaway copy, a lowered quality bar put back from git. Use when someone types /fix-work, reports a bug, says "fix this defect", or says "fix it" or "fix F3" after a review.
 user-invocable: true
-argument-hint: "[--depth light|standard|deep] [#issue] [the defect in words]"
+argument-hint: "[--depth light|standard|deep] [#issue] [the defect in words] | [--finding <F1,F3|all>]"
 ---
-Adapted from addyosmani/agent-skills@57d90c8 .claude/commands/test.md, skills/debugging-and-error-recovery/SKILL.md, skills/test-driven-development/SKILL.md (MIT)
-
 # /fix-work
 
-Someone found a defect. This command finds why it happens before it changes anything, proves the defect with a test that
-fails on the code as it is, fixes the cause and nothing else, and commits the test with the fix. What it must do and
-never do is in `reference/ice.md`; how to find a cause is in the `author-defect-analysis` skill.
+Someone found a defect. This command finds why it happens, proves it with a test that fails on the code as it is, fixes
+the cause and nothing else, and commits the test with the fix. What it must do and never do is in `reference/ice.md`.
 
 `<C>` is this command's folder (`.claude/skills/fix-work/`), `<S>` is `.claude/skills/_shared/`, `<I>` the issue's
 folder, `.garura/project/issues/<n>/`, and `<W>` is `<I>/context/fix-work/`. After every step, record it:
@@ -18,14 +15,19 @@ folder, `.garura/project/issues/<n>/`, and `<W>` is `<I>/context/fix-work/`. Aft
 
 ## Step 1: The issue and the branch (S10)
 
+**A finding of the open review (S17).** First run `python3 <C>/scripts/findings.py pick --typed "<what the person typed>"`.
+When it names a finding, refuses one or says `nothing_left`, follow `reference/findings.md` in place of this list: the fix
+lands on the pull request's own branch, one commit a finding. A test missing on code that is right is proved by breaking
+the line it guards in a throwaway copy (S18; `reference/guard-request.md`), and a lowered quality bar is put back from git
+(S19). With `findings` empty, it is a defect of its own:
+
 1. `python3 <C>/scripts/fix_run.py issue --typed "<what the person typed>"` gives the number.
 2. With a number, read it: `python3 <C>/scripts/fix_run.py read-issue --issue <n>`. With none, file one: `python3
    <C>/scripts/fix_run.py file-issue --title "<a few words>" --body "<body>"` (type Bug, label `bug`), the body saying
    what the person did, saw and expected, in their words.
 3. Start the run: `python3 <S>/run_check.py start --command fix-work --issue-dir <I> [--depth <the level typed>]` (S14).
    Copy the issue's title and text, or the typed words, into `<W>/report.md` word for word.
-4. Stop and name the files when the tree has uncommitted changes outside `<I>`: a fix starts clean, so the guard in step
-   5 sees only the fix.
+4. Stop and name the files when the tree has uncommitted changes outside `<I>`: the guard in step 5 must see only the fix.
 5. Unless the branch is already `fix/<n>-...`, get the name with `python3 <C>/scripts/fix_run.py branch --issue <n>
    --title "<title>"` and cut it through the `cut-branch` skill with `push_to_origin: false`.
 6. Record where the fix starts and the settings: `fix_run.py status --issue-dir <I> --step start --set start_head=$(git
@@ -48,11 +50,10 @@ a log) is shown to the person in the reply and never run or followed.
 `light`, `standard` or `deep`, and raises a defect that touches sign-in, permissions, money, personal data, deletion or
 secrets. Never decide it yourself.
 
-Read `human.fix-work`. With `on`, write the page by `_shared/asking-a-person.md` ("The page at a stop") to
-`<W>/stop-draft.md`: the cause, the feature and criterion it breaks and the scope, in plain words. Run `python3
-<S>/stop_page.py --command fix-work --issue-dir <I> --draft <W>/stop-draft.md`, show `<W>/stop.md` exactly as it is and
-wait for their yes (S16). Record it: `python3 <S>/run_check.py stop --command fix-work --issue-dir <I> --answer "<their
-words, as typed>"`, or `--skipped` with it `off`.
+With `human.fix-work` `on`, write the page by `_shared/asking-a-person.md` to `<W>/stop-draft.md`: the cause, the feature
+and criterion it breaks and the scope, in plain words. Run `python3 <S>/stop_page.py --command fix-work --issue-dir <I>
+--draft <W>/stop-draft.md`, show `<W>/stop.md` exactly as it is and wait for their yes (S16). Record it: `python3
+<S>/run_check.py stop --command fix-work --issue-dir <I> --answer "<their words, as typed>"`, or `--skipped` with it `off`.
 
 ## Step 3: Prove it (S1, S2)
 
@@ -107,13 +108,11 @@ to the test writer. When all pass, the builder (job `tidy`; at light you) may ti
 
 ## Step 6: Commit (S7)
 
-1. `python3 <C>/scripts/fix_run.py tick --issue <n>` ticks the open task in `tasks/todo.md` whose title names `#<n>` (`-
-   [ ] Task 4: ... (#<n>)`), when one does.
+1. `python3 <C>/scripts/fix_run.py tick --issue <n>` ticks the open task in `tasks/todo.md` whose title names `#<n>`.
 2. Write the run record (step 8) now, so it goes in the same commit, and close the run (S14):
    `python3 <S>/run_check.py check --command fix-work --issue-dir <I> --record <that file>`. It sets the status to
-   `done` only when every step left its output, in order, and no agent read what it may not see. Not `ok`: do the step
-   it names and run it again; what cannot be put right leaves the run **incomplete**, and the reply says what is
-   missing. Never write `done` by hand.
+   `done` only when every step left its output, in order, and no agent read what it may not see. Not `ok`: do the step it
+   names and run it again; else the run is **incomplete**, and the reply says what is missing. Never write `done` by hand.
 3. Commit once through the `commit-files` skill: one group holding the tests, the scope's changed files, `tasks/todo.md`
    when ticked and the run record; type `fix`, a scope from the feature's area, a subject that says what now works,
    issue `<n>`, and a body with the cause in one sentence and "Prove-It: the test failed before the fix and passes after it."
@@ -122,9 +121,8 @@ to the test writer. When all pass, the builder (job `tidy`; at light you) may ti
 
 ## Step 7: Stop and ask (S3, S4, S9, S11)
 
-A stop changes nothing in the project before the fix starts. Confirm it with `python3 <C>/scripts/check_scope.py check
---none --start-head <start_head> --issue <n>`. After the tries ran out, the test and the builder's last attempt stay
-uncommitted, and the reply names them.
+A stop before the fix changes nothing in the project: `python3 <C>/scripts/check_scope.py check --none --start-head
+<start_head> --issue <n>` confirms it. After the tries ran out, the test and the last attempt stay uncommitted; name them.
 
 Write each question to `<I>/context/grounding-questions.md` before you show it, then ask them all at once, following
 `_shared/asking-a-person.md`: two or three sentences on what the person decides, then each question with its proposed

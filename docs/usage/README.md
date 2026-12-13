@@ -151,11 +151,21 @@ and it counts only when one of them reports the same problem. A test that could 
 a test finding must be fixed only when a criterion or "Must never" line has no test that would fail if
 it broke.
 
+Files that Garura's own install laid in your project are not reviewed, and the review says how many it left
+out. So you can update Garura on a branch and get a review of your own work only.
+
 For each finding that must be fixed, you choose:
 
-- **Fix it.** Run `/fix-work #42 <the finding>`, then `/review-work` again. The second review checks the
-  last findings and the lines changed since, not the whole change again. It says what is fixed, what is
-  not and what is new.
+- **Fix it.** Say "fix it", or name the findings, then run `/review-work` again:
+
+  ```
+  /fix-work --finding F1,F3
+  ```
+
+  The fixes land in the pull request under review, one commit for each finding. The second review checks
+  the last findings and the lines changed since, not the whole change again. It says what is fixed, what is
+  not and what is new. When you ask for a deeper review than the last one, it reads the whole change again
+  and says so.
 - **Accept it as it is**, with your reason:
 
   ```
@@ -201,6 +211,18 @@ It files a Bug issue when none exists, cuts `fix/<n>-<slug>`, finds the root cau
 writer prove the defect with a test that fails today, has the builder make the smallest fix, and
 commits the test with the fix. A report the model does not cover (say, "patients want to pay
 online") is a new need and goes back to `/specify-product`.
+
+After a review, the same command fixes a finding, on the pull request's own branch. How it proves the
+fix depends on the finding:
+
+| The review says | What `/fix-work` does |
+|---|---|
+| The product does the wrong thing ("a refund is paid twice") | The same as for any bug: a test that fails today, then the smallest fix |
+| A promise has no test, or a weak one, and the code is right | Writes the test, sees it pass, then breaks the line it guards in a throwaway copy and sees it fail there. Your files are never broken, and no product code changes |
+| The quality bar was lowered (a threshold, a skipped or deleted test, a silenced check) | Puts it back from git as it was before the change, and runs the floor guard again |
+
+A finding that is unknown, already fixed or accepted is refused, and the reply says why. `/view-work` shows
+which findings are still open and, once they are fixed, that `/review-work` comes next.
 
 ## 9. Learn from it: `/learn-work`
 

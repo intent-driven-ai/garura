@@ -27,7 +27,8 @@ looks for each in the lines the change adds or removes. Each finding names its m
                      that only passes, a TODO, FIXME or XXX comment added outside the tests
   move 5 exception   kind exception: a row added to the Exceptions table of CONSTRAINTS.md
 
-Never read: lines under tasks/ and .garura/ (the plan and the run's own records), and the
+Never read: the files Garura's own install laid (garura_install.py); the answer then holds one line,
+"not_reviewed": "3 files of the Garura install are not reviewed". Nor lines under tasks/ and .garura/ (the plan and the run's own records), and the
 added lines of Markdown files other than CONSTRAINTS.md (documents, not code).
 
 Tightening is silent; only a loosening is a finding. The answer is one line of JSON:
@@ -47,6 +48,10 @@ import re
 import subprocess
 import sys
 from collections import Counter
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import garura_install  # noqa: E402
 
 NAMES = {1: "threshold", 2: "test", 3: "silence", 4: "unfinished", 5: "exception"}
 SKIP_PATHS = ("tasks/", ".garura/")
@@ -281,6 +286,13 @@ def scan(files, read_new=lambda p: None, bar="guarded"):
             for m, k, p, n, t in findings]
 
 
+def own(files, repo, base=None):
+    """(the files of the change that are the project's work, how many the Garura install laid)."""
+    laid = garura_install.read(repo, base)
+    kept = {p: f for p, f in files.items() if not garura_install.ours(p, laid)}
+    return kept, len(files) - len(kept)
+
+
 def emit(result, out):
     if out:
         os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
@@ -316,12 +328,13 @@ def main(argv=None):
                     return None
         else:
             raise CannotRead("give --base <commit> or --diff-file <file>")
-        files = parse_diff(text)
+        files, laid = own(parse_diff(text), a.repo, a.base)
         findings = scan(files, read_new, a.bar)
     except (CannotRead, OSError) as exc:
         emit({"ok": False, "cannot_run": str(exc), "findings": []}, a.out)
         return 2
-    emit({"ok": not findings, "findings": findings, "files": len(files)}, a.out)
+    result = {"ok": not findings, "findings": findings, "files": len(files)}
+    emit(dict(result, not_reviewed=garura_install.line(laid)) if laid else result, a.out)
     return 1 if findings else 0
 
 

@@ -171,6 +171,7 @@ class TestNextTable(unittest.TestCase):
             (self.facts(pr=pr("open")), "review-work"),
             (self.facts(pr=pr("open", "stale")), "review-work"),
             (self.facts(pr=pr("open", "changes_requested")), "fix-work"),
+            (self.facts(pr=pr("open", "fixed")), "review-work"),
             (self.facts(pr=pr("open", "approved")), "merge-work"),
             (self.facts(pr=pr("open", "accepted")), "merge-work"),
             (self.facts(pr=pr("merged")), "validate-work"),
@@ -250,6 +251,30 @@ class TestOwed(Base):
         self.assertIn("Next: /merge-work #42, because a person accepted every finding", out)
         self.assertIn("Owed (accepted in the review, not fixed):\n  - F1, `a.py:3`: the total is wrong. Accepted by the owner on "
                       "2026-12-13, because it ships.", out)
+
+
+class TestFixed(Base):
+    """S2 — after fix-work, the next command is a review again; with one finding left, it is named."""
+
+    def test_the_findings_fixed_since_the_verdict(self):
+        rr = view.rr
+        self.branch_with_plan(42)
+        self.write("tasks/todo.md", TODO.replace("[ ]", "[x]"))
+        git(self.root, "commit", "-qam", "done")
+        seen = subprocess.run(["git", "-C", self.root, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+        review = "<!-- review-work:verdict %s -->\n## Review: changes requested\n%s" % (
+            seen, rr.pack("findings", {"findings": [TestOwed.F, dict(TestOwed.F, id="F2")]}))
+        # the host still holds the commit that was reviewed: fix-work commits here and review-work pushes
+        fake = Fake({42: ("Book a visit", "open")}, {"feature/42-bookings": raw_pr(9, comments=[review], head=seen)})
+        self.assertIn("/fix-work --finding F1,F2", self.run_view(fake, "current")[1])
+        git(self.root, "commit", "-q", "--allow-empty", "-m", "fix(book): right total (F1, #42)")
+        _, out = self.run_view(fake, "current")
+        self.assertIn("Next: /fix-work #42", out)
+        self.assertIn("/fix-work --finding F2,", out)
+        git(self.root, "commit", "-q", "--allow-empty", "-m", "fix(book): right total (F2, #42)")
+        _, out = self.run_view(fake, "current")
+        self.assertIn("Next: /review-work #42, because the findings of the last review are fixed", out)
+        self.assertIn("fixed since; not reviewed again yet", out)
 
 
 class TestCurrent(Base):

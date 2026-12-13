@@ -131,18 +131,24 @@ guard, a tidy, and one commit per task.
 ## fix-work — bugs, any time
 
 Finds the root cause of a reported defect, proves it with a test that fails on today's code, makes
-the smallest fix and commits the test with the fix.
+the smallest fix and commits the test with the fix. With `--finding F1,F3`, or plain words such as "fix it"
+after a review, it fixes findings of the open review.
 
 - **Reads:** the defect (an issue or typed words), the code, its history and tests, `product/` to
   name the feature and criterion it breaks, `design/DESIGN.md` and `CONSTRAINTS.md`.
 - **Writes:** a Bug issue when none was given; one commit on `fix/<n>-<slug>` holding the test, the
-  fix, the tick in `tasks/todo.md` when the issue has a task, and the run record.
-- **Skills:** `author-defect-analysis`, `author-failing-tests` (defect mode), `author-code` (fix
+  fix, the tick in `tasks/todo.md` when the issue has a task, and the run record. For findings: one commit
+  each on the pull request's own branch, its subject ending with `(F3, #<n>)`, and one run record each.
+- **Findings:** wrong behaviour is fixed as any defect. A missing or weak test on code that is right is
+  proved the other way round: green on the code as it is, red in a throwaway copy where the guarded line is
+  broken. A lowered quality bar is put back from git, and the floor guard must find nothing of it.
+- **Skills:** `author-defect-analysis`, `author-failing-tests` (defect and guard modes), `author-code` (fix
   mode), `cut-branch`, `commit-files`.
 - **Agents:** `test-engineer`, which never receives the cause or the scope; `code-builder`, which
   never receives the test. At `light`, none: the command writes both itself.
-- **Scripts:** `fix_run.py`, `check_analysis.py`, `run_check.py`, `check_scope.py`, and the shared
-  `floor_guard.py`.
+- **Scripts:** `fix_run.py`, `check_analysis.py`, `run_tests.py`, `check_scope.py`, `findings.py` (which
+  finding, and whether it may be fixed), `guard_check.py` (breaks the guarded line in a copy),
+  `restore_bar.py`, and the shared `floor_guard.py` and `run_check.py`.
 - **Stop:** `human.fix-work`, off by default (it shows the cause before the fix). It always stops
   when the defect cannot be reproduced, the cause needs a person's decision, or the fix needs a
   design change. A report the model does not cover is a new need and goes to `/specify-product`.
@@ -169,7 +175,9 @@ write it. It never merges.
   a look". A missing or weak test is Required only for a criterion that no test guards.
 - **Second review:** of the same pull request, it checks each must-fix finding of the last verdict and
   the lines changed since. A new finding elsewhere is optional, marked "missed last time", unless it is
-  Critical.
+  Critical. At a deeper depth than the last verdict it reads the whole change again and says so.
+- **Not reviewed:** the files Garura's own install laid, by its manifest. The reviewers, the scan and the
+  floor guard skip them, and the comment counts them in one line.
 - **Accept:** `--accept <ids|all> --reason "<why>" [--until <date>]` records a person's decision to go on
   with a finding as it is. It stays owed. A weakened quality bar needs the end date.
 - **Stop:** `human.review-work`, off by default. The verdict is posted either way.

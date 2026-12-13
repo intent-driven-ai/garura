@@ -14,8 +14,10 @@ An acceptance stands until its end date; one with no end date stands. An accepte
 blocks the merge, and it is owed until the work is done. An id means one finding of one pull
 request, in every later review too.
 
-Used by review-work (the last review), merge-work (is it ready), view-work (what comes next) and
-learn-work (what is still owed at the sign-off). It writes nothing. Python 3, standard library only.
+fix-work names the finding it fixed in its commit's subject, "(F3, #12)"; fixed_since reads that.
+
+Used by review-work (the last review), fix-work (which finding to fix), merge-work (is it ready),
+view-work (what comes next) and learn-work (what is still owed at the sign-off). It writes nothing. Python 3, standard library only.
 """
 import datetime
 import json
@@ -28,6 +30,8 @@ BLOCK = r"<!--\s*review-work:%s\s+(\{.*?\})\s*-->"
 MUST = ("Critical", "Required")
 RUN_RECORD = re.compile(r"^\.garura/project/issues/[^/]+/runs/[^/]+\.md$")
 ACCEPTED = os.path.join("runs", "accepted.md")
+# What fix-work ends a commit's subject with: "fix(cart): pay a refund once (F3, #12)".
+FIXES = re.compile(r"^fix\b.*\((F\d+(?:,\s*F\d+)*),\s*#\d+\)")
 
 
 def pack(kind, data):
@@ -105,6 +109,19 @@ def standing(accepted, pr, on=None):
 def not_accepted(review, accepted, pr, on=None):
     stands = standing(accepted, pr, on)
     return [f for f in must_fix(review) if f["id"] not in stands]
+
+
+def fixed_since(git, sha, head="HEAD"):
+    """{finding id: commit}: the findings a commit after the verdict says it fixed. No review has checked
+    them yet. Commits a merge of the base brought in are other work. `git` as for is_fresh."""
+    code, out = git("log", "--first-parent", "--no-merges", "--format=%h %s", "%s..%s" % (sha, head))
+    found = {}
+    for line in (out or "").splitlines() if code == 0 else []:
+        commit, _, subject = line.partition(" ")
+        m = FIXES.match(subject)
+        for fid in re.findall(r"F\d+", m.group(1)) if m else []:
+            found.setdefault(fid, commit)
+    return found
 
 
 def place(f):

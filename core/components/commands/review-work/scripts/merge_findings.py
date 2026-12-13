@@ -26,7 +26,7 @@ merge   Reads every report; each one must be there and readable, or there is no 
                              "Critical|High|Medium|Low", "where": "file:line", "what",
                              "exploit", "evidence", "fix"}], "not_checked", ...}
                             Critical stays Critical, High becomes Required, Medium Optional,
-                            Low Nit (Addy's /ship promotes Critical and High to blockers).
+                            Low Nit.
           coverage-reviewer {"criteria": [{"id", "covered": true|false, "tests": [...]}],
                              "findings": [the code reviewer's shape, with "kind" for "axis"]}
                             and from each of them "scan": [{"id": "S1", "real": true|false, "why"}]
@@ -51,7 +51,8 @@ merge   Reads every report; each one must be there and readable, or there is no 
         A second review (--inputs, whose `review` reviewer_inputs.py wrote, S16) takes the last
         verdict's findings: each is fixed or not, by the reviewers' answer, the floor guard or the
         criterion's test; with no answer it is not fixed. A new finding away from the lines changed
-        since becomes Optional, "missed last time", unless it is Critical. A finding a person
+        since becomes Optional, "missed last time", unless it is Critical. When the last verdict was
+        at a shallower depth, the whole change was read, so every finding keeps its label. A finding a person
         accepted is not raised again; it is listed as owed (S17).
 
         The verdict rule (S4): changes requested when any Critical or Required finding, any
@@ -63,8 +64,8 @@ merge   Reads every report; each one must be there and readable, or there is no 
 
 post    Posts the comment once on the pull request through the shared tracker client's verb
         comment-pr (gh pr comment on GitHub, glab mr note on GitLab) (S5, S6). The status file
-        remembers each commit it posted for, so a rerun on the same commit posts nothing, and keeps
-        the findings as `last`. It never merges.
+        remembers each commit it posted for, so a rerun on the same commit posts nothing unless it
+        went deeper than the one posted, and keeps the findings as `last`. It never merges.
 
 Each answer is one line of JSON. Exit 0 done, 1 refused (same models, a post that failed),
 2 a report is missing or unreadable, so there is no verdict.
@@ -432,7 +433,7 @@ def merge(found):
         for m in ranked[1:]:
             if m["file"] and place(m) != place(best) and place(m) not in best["also"]:
                 best["also"].append(place(m))
-        for key in ("criterion", "scan"):
+        for key in ("criterion", "scan", "move"):  # the move tells the next review and fix-work which bar it was
             if not best.get(key):
                 best[key] = next((m[key] for m in ranked if m.get(key)), None)
         best["spots"] = [list(s) for m in g for s in spots(m)]
@@ -604,18 +605,20 @@ def who_reviewed(level, model, second):
 def since_last(review, fixed, still, findings):
     """The part of a second review that says what became of the last one (S16)."""
     new = [f["id"] for f in findings if f.get("new") and not f.get("earlier")]
-    whole = review.get("changed") is None
+    whole, deeper = review.get("changed") is None, review.get("deeper")
     out = ["", "### Since the last review, at commit `%s`" % review["last_commit"][:12], ""]
     out += ["- Fixed: %s" % ("; ".join("%s (%s)" % (f["id"], place(f)) for f in fixed) or "none")]
     out += ["- Not fixed: %s" % ("; ".join("%s (%s)" % (f["id"], place(f)) for f in still) or "none")]
     out += ["- New: %s" % (", ".join(new) or "nothing")]
-    out += ["", "The branch's history was rewritten, so the whole change was read again." if whole else
+    out += ["", "The last review was at the %s depth and this one is at %s, so the whole change was read, not only what "
+            "changed since." % (deeper["from"], deeper["to"]) if deeper else
+            "The branch's history was rewritten, so the whole change was read again." if whole else
             "This review read the lines changed since then and checked each must-fix finding of the last one."]
     return out
 
 
 def comment(head, verdict, findings, model, level="standard", second=None, review=None, fixed=(), accepted=(),
-            hints=(), dismissed=0, issue=None, data=None):
+            hints=(), dismissed=0, issue=None, data=None, not_reviewed=None):
     must = [f for f in findings if ORDER[f["severity"]] <= 1 and not is_floor(f) and not f.get("bare")]
     floor = [f for f in findings if is_floor(f)]
     bare = [f for f in findings if f.get("bare")]
@@ -649,8 +652,9 @@ def comment(head, verdict, findings, model, level="standard", second=None, revie
     if verdict != "approve":
         ids = [f["id"] for f in must + floor + bare]
         out += ["", "### What you can do", "",
-                "- **Fix** a finding: `/fix-work%s <the finding>`, then `/review-work` again. That review checks these "
-                "findings and what changed since, not the whole change." % (" #%s" % issue if issue else ""),
+                "- **Fix** them: `/fix-work%s --finding %s`, which works on this pull request, then `/review-work` again. "
+                "That review checks these findings and what changed since, not the whole change." % (
+                    " #%s" % issue if issue else "", ",".join(ids)),
                 "- **Accept** it as it is, with your reason: `/review-work --accept %s --reason \"<why>\"`. It no longer "
                 "blocks the merge, it is not raised again, and it stays on the list of what is owed.%s" % (
                     ",".join(ids), " A weakened quality bar (%s) is accepted only until a day you name: add `--until "
@@ -676,7 +680,7 @@ def comment(head, verdict, findings, model, level="standard", second=None, revie
             out.append("- The reviewers looked at %s and dismissed %s." % (
                 count_words(dismissed, "other rule's matches", "other rules' matches"), "it" if dismissed == 1 else "them"))
     out += ["", "---", "Reviewed at commit `%s` %s. This review never merges the change; a person merges "
-            "it." % (head[:12], who_reviewed(level, model, second)), ""]
+            "it.%s" % (head[:12], who_reviewed(level, model, second), " %s." % not_reviewed if not_reviewed else ""), ""]
     if data:
         out += [rr.pack("findings", data), ""]
     return "\n".join(out)
@@ -702,16 +706,17 @@ def post(comment_text, head, pr, status_path, platform, run=tracker.default_run)
         with open(status_path, encoding="utf-8") as fh:
             status = json.load(fh)
     posted = status.setdefault("posted", {})
-    if head in posted:
+    kept = rr.unpack("findings", comment_text)
+    level = kept[-1].get("depth") if kept else None
+    if head in posted and not depths.deeper(level, posted[head].get("depth")):
         return {"ok": True, "posted": False, "reason": "the verdict for commit %s is already on the "
                 "pull request" % head[:12], "pr": posted[head].get("pr")}
     code, out, err = comment_pr(platform, pr, comment_text, run)
     if code != 0:
         return {"ok": False, "posted": False, "error": (err or out).strip()}
-    kept = rr.unpack("findings", comment_text)
     if kept:
         status["last"] = dict(kept[-1], pr=pr)
-    posted[head] = {"pr": pr, "at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
+    posted[head] = {"pr": pr, "depth": level, "at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
     os.makedirs(os.path.dirname(os.path.abspath(status_path)), exist_ok=True)
     with open(status_path, "w", encoding="utf-8") as fh:
         json.dump(status, fh, indent=2)
@@ -778,7 +783,7 @@ def run_merge(ns):
     data = block(ns.head, level, findings, accepted, claimed, last_id)
     with open(ns.comment_out, "w", encoding="utf-8") as fh:
         fh.write(comment(ns.head, verdict, findings, ns.reviewer_model or "the reviewer model", level, second, review,
-                         fixed, accepted, hints, dismissed, ns.issue, data))
+                         fixed, accepted, hints, dismissed, ns.issue, data, inputs.get("not_reviewed")))
     return {"ok": True, "verdict": verdict, "reasons": reasons, "counts": counts, "must_fix": must,
             "fixed": result["fixed"], "uncovered": uncovered, "review": ns.out, "comment": ns.comment_out}
 

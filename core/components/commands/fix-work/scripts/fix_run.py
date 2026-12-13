@@ -9,8 +9,8 @@ Usage:
     python3 fix_run.py settings [--config .garura/core/config.yaml]
     python3 fix_run.py status --issue-dir <I> --step <step> [--set key=value ...]
     python3 fix_run.py tick --issue <n> [--todo tasks/todo.md]
-    python3 fix_run.py check-commit --start-head <sha> --issue <n> --tests <file> ... --scope <file> ...
-                                    [--repo .]
+    python3 fix_run.py check-commit --start-head <sha> --issue <n> [--tests <file> ...] [--scope <file> ...]
+                                    [--finding F3] [--repo .]
 
 issue         the issue number: "#12" or "12" typed, else the number in the branch name
               (fix/12-..., feature/12-...), else "_unfiled"
@@ -24,7 +24,9 @@ tick          ticks each open task or checkpoint of tasks/todo.md whose title na
               _shared/tasks.py; ticks nothing, and says so, when none names it
 check-commit  exactly one commit since the start commit; its message is a "fix" commit naming
               #<n>; it holds at least one of the tests and at least one file of the scope; and
-              no test or scope file is left uncommitted
+              no test or scope file is left uncommitted. With --finding, the subject ends with
+              "(F3, #<n>)", and --scope is left out when only a test was missing, --tests when a
+              lowered bar was put back (the scope is then the files restore_bar.py names)
 
 Each prints one line of JSON. Exit 0 ok, 1 not ok, 2 cannot run.
 
@@ -150,11 +152,17 @@ def check_commit(args):
         problems.append("The commit message is not a conventional 'fix' commit.")
     if not re.search(r"#%s(?!\d)" % re.escape(str(args.issue)), message):
         problems.append("The commit message does not name #%s." % args.issue)
+    if args.finding and not re.search(r"\(%s, #%s\)$" % (re.escape(args.finding), re.escape(str(args.issue))),
+                                      message.splitlines()[0].strip()):
+        problems.append("The commit's subject does not end with (%s, #%s), so the next review cannot tell what it fixed."
+                        % (args.finding, args.issue))
     tests = {norm(t) for t in args.tests}
     scope = {norm(s) for s in args.scope}
-    if not files & tests:
+    if not tests and not scope or not args.finding and not (tests and scope):
+        raise BadInput("name the tests and the scope; a finding may leave one of them out")
+    if tests and not files & tests:
         problems.append("The commit holds none of the tests that prove the defect.")
-    if not files & scope:
+    if scope and not files & scope:
         problems.append("The commit holds no file of the fix's scope.")
     left = git(args.repo, "status", "--porcelain").splitlines()
     for line in left:
@@ -192,8 +200,9 @@ def main(argv=None, client=None):
     s = sub.add_parser("check-commit")
     s.add_argument("--start-head", required=True)
     s.add_argument("--issue", required=True)
-    s.add_argument("--tests", nargs="+", required=True)
-    s.add_argument("--scope", nargs="+", required=True)
+    s.add_argument("--tests", nargs="+", default=[])
+    s.add_argument("--scope", nargs="+", default=[])
+    s.add_argument("--finding")
     s.add_argument("--repo", default=".")
     args = p.parse_args(argv)
     steps = {"issue": issue, "branch": branch, "settings": settings, "status": status,

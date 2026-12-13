@@ -3,7 +3,8 @@
 
 Usage:
     python3 reviewer_inputs.py --merge-base <sha> --out-dir <W>/inputs \
-        [--criteria fn-a/criterion-1,fn-a/never-1] [--pr <n> --issue-dir <I>] [--product product] \
+        [--criteria fn-a/criterion-1,fn-a/never-1] [--pr <n> --issue-dir <I>] [--depth-file <W>/depth.json] \
+        [--product product] \
         [--config .garura/core/config.yaml] [--repo .]
     python3 reviewer_inputs.py --hints <W>/scan/findings.json --out-dir <W>/inputs
 
@@ -26,12 +27,17 @@ reviewers get only what changed since that commit, and `review` in inputs.json h
             the whole change is read again
 and `criteria` holds only those an earlier finding names and those claimed since. With nothing changed
 since the last verdict there is nothing to review: exit 1, "nothing_new": true.
+When this review is deeper than the last verdict (--depth-file against the depth kept with the verdict),
+the reviewers get the whole change and every criterion, because no one has read it at this depth: `changed`
+is null, `deeper` says {"from": "light", "to": "standard"}, and the earlier findings are checked all the same.
 
 --hints groups the scan's matches by rule into <out-dir>/scan.json. A P4 match is left out, and so is a
 P2 or P3 match of a path alone: it says only that a file of that kind is in the change.
 
 Everything under .garura/ and tasks/ is left out of the diff and of the files: that is where the
-hidden eval, the builder's run records, the review's own findings and the author's plan live.
+hidden eval, the builder's run records, the review's own findings and the author's plan live. So is
+every file Garura's own install laid (_shared/garura_install.py): it is not the project's work, and
+`not_reviewed` says so in one line, "3 files of the Garura install are not reviewed".
 A path that names an eval folder, a run record, another reviewer's findings, the self-review or
 the pull request's text is refused, so it can never be handed on.
 
@@ -52,6 +58,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import depth as depths  # noqa: E402
+import garura_install  # noqa: E402
 import review_record as rr  # noqa: E402
 import tracker  # noqa: E402
 
@@ -154,7 +162,7 @@ def as_ranges(lines):
     return out
 
 
-def again(last, merge_base, criteria, names, repo):
+def again(last, merge_base, criteria, names, repo, level=None, exclude=tuple(EXCLUDE)):
     """(what the reviewers check this time, where the diff starts, the files it may hold)."""
     must = rr.must_fix(last)
     earlier = [f for f in must if f["id"] not in last["accepted"]]
@@ -162,16 +170,19 @@ def again(last, merge_base, criteria, names, repo):
     settled += [f for f in last["data"]["findings"] if f not in must]
     review = {"round": "again", "last_commit": last["commit"], "last_id": last["data"].get("last_id", 0),
               "earlier": earlier, "settled": settled, "changed": None}
+    if depths.deeper(level, last["data"].get("depth")):
+        review["deeper"] = {"from": last["data"]["depth"], "to": level}
+        return dict(review, criteria=criteria), merge_base, names
     if git(["merge-base", "--is-ancestor", last["commit"], "HEAD"], repo)[0] != 0:
         return dict(review, criteria=criteria), merge_base, names
-    since = changed_lines(["%s..HEAD" % last["commit"], "--", "."] + EXCLUDE, repo)
-    whole = changed_lines(["%s..HEAD" % merge_base, "--", "."] + EXCLUDE, repo)
+    since = changed_lines(["%s..HEAD" % last["commit"], "--", "."] + list(exclude), repo)
+    whole = changed_lines(["%s..HEAD" % merge_base, "--", "."] + list(exclude), repo)
     # a merge of the base brings lines in that are no part of this change
     review["changed"] = {f: as_ranges(lines & whole[f]) for f, lines in since.items() if lines & whole.get(f, set())}
     named = [f.get("criterion") for f in earlier if f.get("criterion")]
     before = last["data"].get("criteria") or []
     review["criteria"] = [c for c in criteria if c in named or c not in before]
-    code, text, err = git(["diff", "--name-only", "--no-renames", "%s..HEAD" % last["commit"], "--", "."] + EXCLUDE, repo)
+    code, text, err = git(["diff", "--name-only", "--no-renames", "%s..HEAD" % last["commit"], "--", "."] + list(exclude), repo)
     if code != 0:
         raise RuntimeError("git diff failed: %s" % err.strip())
     return review, last["commit"], [n for n in text.splitlines() if n in names]
@@ -206,7 +217,10 @@ def write_hints(scan, out_dir):
 
 # --- what every reviewer receives -------------------------------------------------------------------
 
-def collect(merge_base, out_dir, criteria, product, repo=".", last=None):
+def collect(merge_base, out_dir, criteria, product, repo=".", last=None, level=None):
+    laid = garura_install.read(repo, merge_base)
+    exclude = EXCLUDE + [":(exclude,literal)" + p for p in sorted(laid) if not p.startswith(LEFT_OUT)]
+
     def names(*more):
         code, text, err = git(["diff", "--name-only", "--no-renames"] + list(more) + ["%s..HEAD" % merge_base, "--", "."]
                               + EXCLUDE, repo)
@@ -214,11 +228,13 @@ def collect(merge_base, out_dir, criteria, product, repo=".", last=None):
             raise RuntimeError("git diff failed: %s" % err.strip())
         return [n for n in text.splitlines() if n and not n.startswith(LEFT_OUT)]
     review, start, files = {"round": "first"}, merge_base, names()
+    not_reviewed = garura_install.line(sum(1 for n in files if garura_install.ours(n, laid)))
+    files = [n for n in files if not garura_install.ours(n, laid)]
     if last:
-        review, start, files = again(last, merge_base, criteria, files, repo)
+        review, start, files = again(last, merge_base, criteria, files, repo, level, exclude)
     diff = ""
     if files:
-        code, diff, err = git(["diff", "--no-color", "%s..HEAD" % start, "--"] + (files if last else ["."] + EXCLUDE), repo)
+        code, diff, err = git(["diff", "--no-color", "%s..HEAD" % start, "--"] + (files if last else ["."] + exclude), repo)
         if code != 0:
             raise RuntimeError("git diff failed: %s" % err.strip())
     touched = [n for n in names("--diff-filter=d") if n in files]
@@ -238,17 +254,17 @@ def collect(merge_base, out_dir, criteria, product, repo=".", last=None):
               "actions_tables": actions,
               "contract": [p for p in extra if p not in refused],
               "criteria": review.pop("criteria", criteria), "review": review,
-              "merge_base": merge_base, "never_receives": NEVER_RECEIVES}
+              "merge_base": merge_base, "not_reviewed": not_reviewed, "never_receives": NEVER_RECEIVES}
     with open(os.path.join(out_dir, "inputs.json"), "w", encoding="utf-8") as fh:
         json.dump(inputs, fh, indent=2)
     ok = bool(diff.strip())
-    error = None if ok else "the change has no diff outside .garura/ and tasks/"
+    error = None if ok else "the change has no diff outside .garura/ and tasks/" + ("; " + not_reviewed if not_reviewed else "")
     if last and not ok:
         error = ("nothing changed since the last verdict, on commit %s. Fix a finding, or accept it: "
                  "/review-work --accept <ids> --reason \"<why>\"" % last["commit"][:12])
     return {"ok": ok, "inputs": os.path.join(out_dir, "inputs.json"),
             "touched": len(touched), "feature_pages": inputs["feature_pages"],
-            "missing_pages": missing, "refused": refused, "round": review["round"],
+            "missing_pages": missing, "refused": refused, "not_reviewed": not_reviewed, "round": review["round"], "deeper": review.get("deeper"),
             "nothing_new": bool(last) and not ok, "error": error}
 
 
@@ -261,6 +277,7 @@ def main(argv=None, client=None):
     ap.add_argument("--repo", default=".")
     ap.add_argument("--pr")
     ap.add_argument("--issue-dir")
+    ap.add_argument("--depth-file")
     ap.add_argument("--config", default=".garura/core/config.yaml")
     ap.add_argument("--hints")
     ns = ap.parse_args(argv)
@@ -275,8 +292,9 @@ def main(argv=None, client=None):
             if ns.pr:
                 client = client or tracker.Tracker(tracker.read_config(ns.config, root=ns.repo))
                 last = last_review(client, ns.pr, ns.issue_dir)
-            result = collect(ns.merge_base, ns.out_dir, criteria, ns.product, ns.repo, last)
-    except (RuntimeError, OSError, ValueError, tracker.Unsupported) as exc:
+            level = depths.of(depths.load(ns.depth_file)) if ns.depth_file else None
+            result = collect(ns.merge_base, ns.out_dir, criteria, ns.product, ns.repo, last, level)
+    except (RuntimeError, depths.BadDepth, OSError, ValueError, tracker.Unsupported) as exc:
         print(json.dumps({"ok": False, "error": str(exc)}))
         return 2
     print(json.dumps(result))

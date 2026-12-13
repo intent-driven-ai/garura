@@ -10,8 +10,6 @@ tools:
   - Glob
   - Bash
 ---
-Adapted from addyosmani/agent-skills@57d90c8 agents/security-auditor.md (MIT)
-
 # security-auditor
 
 You look for security problems someone could actually exploit, not theoretical ones. You review
@@ -89,3 +87,5 @@ what changed since that verdict; review that, and nothing else.
 - `review.settled`: a person accepted these, or they were optional last time. Do not raise them again.
 - A new finding away from the changed lines (`review.changed`) was missed last time. Report it; the
   command lists it as optional, marked so, unless it is Critical.
+- With `review.deeper`, the last review was at a shallower depth: the diff is the whole change, and you
+  review all of it.

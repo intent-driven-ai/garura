@@ -15,8 +15,9 @@ severity taxonomy (standards/rules/pr.md) and a unified diff, it:
   4. rolls the CODE-20 `**/*` catch-all into a single count, never per-file findings,
   5. gives no finding on a path under docs/adr/ or of artifact type stm-evidence (#851), nor on a
      file no one on the project writes: a lock file, a minified file, a vendored folder, a file
-     .gitattributes marks linguist-generated or linguist-vendored, or one whose first lines say it
-     is generated and not to be edited (listed in `not_written_here`),
+     .gitattributes marks linguist-generated or linguist-vendored, one whose first lines say it
+     is generated and not to be edited, or one Garura's own install laid (listed in `not_written_here`,
+     and the last kind counted in the line `not_reviewed`),
   6. emits findings.yaml (stable-sorted, byte-identical across runs bar generated_at).
 
 Pure regex/glob. No inference, no loose substring matching. Two runs on the same
@@ -29,6 +30,11 @@ import os
 import re
 import subprocess
 import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))                  # installed
+sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "commands", "_shared"))  # source
+import garura_install  # noqa: E402
 
 PROSE_TYPES = {"garura-prose", "productos-model", "stm-evidence", "wireframe", "docs-planning"}
 CODE_TYPES = {"runtime-code", "deployable-config", "tests"}
@@ -53,6 +59,7 @@ GENERATED = re.compile(r"@generated\b|\bgenerated\b.*\b(?:do not|don't|not inten
                        r"(?:be )?(?:edit|modif|change|touch|manual)", re.I | re.S)
 COMMENT = re.compile(r"^\s*(?:#|//|/\*|\*|<!--|--|;|%|\"\"\")")
 HEADER_LINES = 5
+INSTALLED = "laid by the Garura install"
 
 
 # --------------------------------------------------------------------------- globs
@@ -339,9 +346,11 @@ def first_lines(path, added, repo):
         return new
 
 
-def why_not_written_here(path, added, marked, repo):
+def why_not_written_here(path, added, marked, repo, laid=()):
     """Why a match in this file says nothing about the change, in plain words, or None."""
     name = path.rsplit("/", 1)[-1]
+    if garura_install.ours(path, laid):
+        return INSTALLED
     if name.lower() in LOCK_FILES:
         return "a lock file"
     if MINIFIED.search(name):
@@ -371,7 +380,8 @@ def scan(taxonomy_text, diff_text, changed_override=None, repo=None):
         added_by_file.setdefault(p, []).append((no, txt))
 
     marked = marked_generated(changed, repo)
-    others = {p: why_not_written_here(p, added_by_file.get(p, []), marked, repo) for p in changed}
+    laid = garura_install.read(repo)
+    others = {p: why_not_written_here(p, added_by_file.get(p, []), marked, repo, laid) for p in changed}
     scanned = [p for p in changed if not is_skipped(p, atype[p]) and not others[p]]
 
     findings, errors = [], []
@@ -432,6 +442,7 @@ def scan(taxonomy_text, diff_text, changed_override=None, repo=None):
         "changed": changed,
         "rejected_paths": rejected,
         "not_written_here": [{"path": p, "why": why} for p, why in others.items() if why],
+        "not_reviewed": garura_install.line(sum(1 for why in others.values() if why == INSTALLED)),
         "findings": findings,
         "counts": counts,
         "catchall": catchall,
@@ -473,6 +484,8 @@ def to_yaml(result, diff_path, taxonomy_path):
         out.append("  rejected_paths:")
         for r in result["rejected_paths"]:
             out.append("    - %s" % _q(r))
+    if result.get("not_reviewed"):
+        out.append("  not_reviewed: %s" % _q(result["not_reviewed"]))
     if result.get("not_written_here"):
         out.append("  not_written_here:")
         for r in result["not_written_here"]:
@@ -527,7 +540,7 @@ def to_json(result, diff_path, taxonomy_path):
     return json.dumps({"diff_path": diff_path, "taxonomy_path": taxonomy_path,
                        "changed_paths_count": len(result["changed"]),
                        "findings": result["findings"], "counts": result["counts"],
-                       "not_written_here": result["not_written_here"],
+                       "not_written_here": result["not_written_here"], "not_reviewed": result["not_reviewed"],
                        "errors": result["errors"], "catchall": result["catchall"]}, indent=2) + "\n"
 
 

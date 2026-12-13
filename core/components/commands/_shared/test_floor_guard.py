@@ -207,6 +207,16 @@ class AgainstAStartCommit(unittest.TestCase):
     def kinds(self, *extra):
         return sorted({f["kind"] for f in self.guard(*extra)[1]["findings"]})
 
+    def test_the_files_of_the_garura_install_are_not_read_and_are_counted(self):
+        """A project that updates Garura on its branch gets no finding about Garura's own code."""
+        write(self.repo, ".garura/install-manifest.json", json.dumps({"record": {"components": [".claude/skills/fix-work"]}}))
+        write(self.repo, ".claude/skills/fix-work/scripts/a.py", "x = f()  # noqa\n")
+        write(self.repo, "CLAUDE.md.new", "new\n")
+        code, out = self.guard()
+        self.assertEqual((code, out["not_reviewed"]), (0, "3 files of the Garura install are not reviewed"))
+        write(self.repo, ".claude/skills/mine/a.py", "x = f()  # noqa\n")
+        self.assertEqual([f["file"] for f in self.guard()[1]["findings"]], [".claude/skills/mine/a.py"])
+
     def test_S6_a_clean_fix_passes_the_floor(self):
         """S6: the fix and a new test with real assertions are clean."""
         write(self.repo, "src/discounts.py", FIXED)
