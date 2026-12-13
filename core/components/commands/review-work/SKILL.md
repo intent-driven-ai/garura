@@ -102,8 +102,8 @@ python3 <C>/scripts/merge_findings.py merge --code <W>/code.json --security <W>/
   --out <W>/review.json --comment-out <W>/comment.md
 ```
 
-It merges the same problem found twice into one finding with the worse label (S9), sorts worst
-first, and decides by rule: any Critical or Required, a floor-guard hit or an uncovered criterion
+It merges the same problem found by several reviewers into one finding with the worst label and
+every finder named (S9), counts problems and not rows, sorts worst first, and decides by rule: any Critical or Required, a floor-guard hit or an uncovered criterion
 is changes requested; else approve (S4). Exit 2 (a report missing or unreadable, a floor guard
 that could not run): there is no verdict; post nothing, and stop and tell the person which
 reviewer or check failed (S7). Never write or change a verdict by hand.

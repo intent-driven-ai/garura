@@ -739,6 +739,49 @@ class InstallFindings(unittest.TestCase):
         self.assertIn("**/__pycache__/", install.STATUS_GITIGNORE)
 
 
+class WorkingFoldersAreIgnored(unittest.TestCase):
+    """#1084: a command's working folder under an issue's context/ never stops the next command that
+    wants a clean tree; the questions, answers and lessons are still kept."""
+
+    def ignored(self, repo, rel):
+        return subprocess.run(["git", "-C", repo, "check-ignore", "-q", rel]).returncode == 0
+
+    def test_each_working_folder_is_ignored_and_the_kept_files_are_not(self):
+        repo = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, repo, ignore_errors=True)
+        git(repo, "init", "-q")
+        write(os.path.join(repo, ".garura", ".gitignore"), install.STATUS_GITIGNORE)
+        for name in install.WORKING_FOLDERS:
+            write(os.path.join(repo, ".garura", "project", "issues", "9", "context", name, "x", "a.json"), "{}")
+            self.assertTrue(self.ignored(repo, ".garura/project/issues/9/context/%s/x/a.json" % name), name)
+        kept = (".garura/project/issues/9/context/grounding-questions.md",
+                ".garura/project/issues/9/context/lessons/a-lesson.md",
+                ".garura/project/issues/9/runs/build-work-1.md",
+                ".garura/project/issues/9/tasks/todo.md",
+                ".garura/project/issues/9/eval/eval.md")
+        for rel in kept:
+            write(os.path.join(repo, rel), "kept")
+            self.assertFalse(self.ignored(repo, rel), rel)
+        status = subprocess.run(["git", "-C", repo, "status", "--porcelain", "--untracked-files=all"],
+                                capture_output=True, text=True, check=True).stdout
+        self.assertNotIn("context/review-work", status)
+        for rel in kept:
+            self.assertIn(rel, status)
+
+    def test_every_working_folder_a_command_names_is_in_the_list(self):
+        found = set()
+        commands = os.path.join(ROOT, "core", "components", "commands")
+        for name in os.listdir(commands):
+            skill = os.path.join(commands, name, "SKILL.md")
+            if os.path.isfile(skill):
+                with open(skill, encoding="utf-8") as fh:
+                    found |= set(re.findall(r"<I>/context/([a-z][a-z-]*)/", fh.read()))
+        kept = {"lessons"}
+        self.assertEqual(found - kept - set(install.WORKING_FOLDERS), set())
+        for name in install.WORKING_FOLDERS:
+            self.assertIn(name, os.listdir(commands))
+
+
 class AnEmptyProject(unittest.TestCase):
     """#860: install into a folder with no core/; every installed part runs from the install alone."""
 
@@ -1063,6 +1106,24 @@ class PublicInstaller(unittest.TestCase):
         self.assertTrue(os.path.isdir(os.path.join(self.work, "home", ".garura", "core", "context")))
         with open(self.path(".garura", "core", "garura-version")) as fh:
             self.assertEqual(fh.read().strip(), "main@01234567")
+
+    def test_the_installer_lays_the_ignore_file_with_each_working_folder(self):
+        run = self.run_installer(self.archive())
+        self.assertEqual(run.returncode, 0, run.stderr)
+        with open(self.path(".garura", ".gitignore")) as fh:
+            text = fh.read()
+        self.assertEqual(text, install.STATUS_GITIGNORE)
+        for name in install.WORKING_FOLDERS:
+            self.assertIn("project/issues/*/context/%s/" % name, text)
+        rules = [l for l in text.splitlines() if l and not l.startswith("#")]
+        self.assertFalse([l for l in rules if "grounding-questions" in l or "lessons" in l])
+        # an upgrade lays it again, so an older install gains the new folders
+        with open(self.path(".garura", ".gitignore"), "w") as fh:
+            fh.write("**/status/\n")
+        run = self.run_installer(self.archive())
+        self.assertEqual(run.returncode, 0, run.stderr)
+        with open(self.path(".garura", ".gitignore")) as fh:
+            self.assertEqual(fh.read(), install.STATUS_GITIGNORE)
 
     def test_the_installer_gets_a_tools_packages_when_the_release_has_none(self):
         run = self.run_installer(self.archive())

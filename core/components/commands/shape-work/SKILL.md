@@ -89,7 +89,7 @@ Use the `author-hidden-eval` skill. Hand it the issue number, `<W>/criteria.json
 the features the plan names, the feature pages, `design/DESIGN.md`, `design/ux/` when it
 exists, and the folder `<I>/eval/`. It writes `<I>/eval/<feature-id>.feature` for each planned
 feature and the step library it used to `<W>/steps-<kind>.yaml`. Then check again, adding
-`--eval <I>/eval --steps <W>/steps-<kind>.yaml`, and hand every error back until it passes.
+`--eval <I>/eval --steps <I>/eval/steps-<kind>.yaml`, and hand every error back until it passes.
 The eval folder is never named in `tasks/` and never given to the reviewer or a builder (S8).
 
 ## Step 7: Fresh eyes (S9)

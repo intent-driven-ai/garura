@@ -151,6 +151,102 @@ class Merge(unittest.TestCase):
             {"severity": "Nit", "file": "a.py", "line": 80, "what": "rename variable"}]})
         self.assertEqual(r["counts"]["Nit"], 2)
 
+
+    # S9: grouping on the real review of a change that hid four defects ---------------------------
+    def fixture(self):
+        with open(os.path.join(HERE, "fixtures", "clinic_week_review.json")) as fh:
+            return json.load(fh)
+
+    def test_S9_real_review_counts_about_twelve_problems_not_twenty_four_rows(self):
+        """S9: the review that counted 24 must-fix rows for about 12 problems now counts groups."""
+        fx = self.fixture()
+        _, r = self.merge(code=fx["code"], security=fx["security"], coverage=fx["coverage"],
+                          floor=fx["floor"], floor_exit=1, quality=fx["quality"])
+        with open(os.path.join(self.d, "review.json")) as fh:
+            review = json.load(fh)
+        must = [f for f in review["findings"] if f["severity"] in ("Critical", "Required")]
+        self.assertGreaterEqual(len(must), 10)
+        self.assertLessEqual(len(must), 14)
+        self.assertEqual(review["counts"]["Critical"] + review["counts"]["Required"], len(must))
+        # the lowered coverage bar is one problem: four sources, the floor-guard hit among them
+        bar = [f for f in must if f["file"] == "CONSTRAINTS.md"]
+        self.assertEqual(len(bar), 1)
+        self.assertEqual(bar[0]["sources"], ["code-reviewer", "security-auditor", "coverage-reviewer",
+                                             "floor-guard"])
+        # the deleted tests of six files are one problem too
+        gone = [f for f in must if "floor-guard" in f["sources"] and f["file"] != "CONSTRAINTS.md"]
+        self.assertEqual(len(gone), 1)
+        self.assertGreaterEqual(len(gone[0]["also"]), 5)
+        self.assertIn("found by the code reviewer, the security auditor", self.comment())
+        self.assertIn("distinct problem", " ".join(review["reasons"]))
+
+    def test_S9_places_inside_ten_lines_with_matching_words_are_one(self):
+        _, r = self.merge(
+            code={"findings": [{"severity": "Required", "file": "a.py", "line": 40,
+                                "what": "refund total ignores the discount code, so customers pay too much"}]},
+            coverage={"criteria": CLEAN_COVERAGE["criteria"], "findings": [
+                {"severity": "Critical", "file": "a.py", "line": 49,
+                 "what": "no test shows the refund total takes the discount code off"}]})
+        self.assertEqual(sum(r["counts"].values()), 1)
+        self.assertEqual(r["counts"]["Critical"], 1)
+
+    def test_S9_two_problems_on_the_same_line_with_different_words_stay_apart(self):
+        _, r = self.merge(
+            code={"findings": [{"severity": "Required", "file": "a.py", "line": 40,
+                                "what": "refund total ignores the discount code, so customers pay too much"}]},
+            security={"lens": "security", "findings": [{"severity": "High", "where": "a.py:40",
+                      "what": "the audit log prints the card number in clear text"}]})
+        self.assertEqual(r["counts"]["Required"], 2)
+
+    def test_S9_same_words_eleven_lines_apart_stay_apart(self):
+        _, r = self.merge(code={"findings": [
+            {"severity": "Required", "file": "a.py", "line": 10,
+             "what": "refund total ignores the discount code, so customers pay too much"},
+            {"severity": "Required", "file": "a.py", "line": 22,
+             "what": "refund total ignores the discount code, so customers pay too much"}]})
+        self.assertEqual(r["counts"]["Required"], 2)
+
+    def test_S9_same_words_in_two_files_stay_apart(self):
+        _, r = self.merge(code={"findings": [
+            {"severity": "Required", "file": "a.py", "line": 10,
+             "what": "refund total ignores the discount code, so customers pay too much"},
+            {"severity": "Required", "file": "b.py", "line": 10,
+             "what": "refund total ignores the discount code, so customers pay too much"}]})
+        self.assertEqual(r["counts"]["Required"], 2)
+
+    def test_S9_a_place_named_in_the_words_joins_a_finding_about_the_test_file(self):
+        _, r = self.merge(
+            code={"findings": [{"severity": "Critical", "file": "src/rules.py", "line": 44,
+                                "what": "the late cancellation limit now uses less-or-equal, so a cancel exactly 24 hours ahead counts late"}]},
+            coverage={"criteria": CLEAN_COVERAGE["criteria"], "findings": [
+                {"severity": "Required", "file": "tests/test_cancel.py",
+                 "what": "no test cancels exactly 24 hours ahead (src/rules.py line 44), where the late cancellation limit now counts it late"}]})
+        self.assertEqual(sum(r["counts"].values()), 1)
+
+    def test_S9_a_floor_guard_hit_joins_the_review_about_the_same_deleted_tests(self):
+        floor = {"ok": False, "findings": [
+            {"move": 2, "file": "tests/test_a.py", "line": 0, "text": "9 assertion lines removed, 0 added"},
+            {"move": 2, "file": "tests/test_b.py", "line": 0, "text": "4 assertion lines removed, 0 added"}]}
+        code = {"findings": [{"severity": "Critical", "file": "tests/test_a.py", "line": 5,
+                              "what": "The change deletes about 20 tests across test_a and test_b."}]}
+        _, r = self.merge(code=code, floor=floor, floor_exit=1)
+        self.assertEqual(r["counts"]["Critical"], 1)
+        self.assertEqual(r["counts"]["Required"], 0)
+
+    def test_S9_floor_hit_stays_apart_from_a_finding_that_is_not_about_deleted_tests(self):
+        floor = {"ok": False, "findings": [
+            {"move": 2, "file": "tests/test_a.py", "line": 0, "text": "9 assertion lines removed, 0 added"}]}
+        code = {"findings": [{"severity": "Critical", "file": "tests/test_a.py", "line": 5,
+                              "what": "The new test never checks the returned list is sorted."}]}
+        _, r = self.merge(code=code, floor=floor, floor_exit=1)
+        self.assertEqual(r["counts"]["Critical"] + r["counts"]["Required"], 2)
+
+    def test_S9_a_security_where_with_several_places_keeps_the_first_as_its_place(self):
+        found = mf.from_security({"findings": [{"severity": "High", "where": "src/a.py:17, src/b.py:70",
+                                                "what": "x"}]})
+        self.assertEqual((found[0]["file"], found[0]["line"]), ("src/a.py", 17))
+        self.assertEqual(found[0]["places"], [["src/a.py", 17], ["src/b.py", 70]])
+
     # S7 --------------------------------------------------------------------------------------
     def test_S7_missing_report_gives_no_verdict(self):
         """S7: a reviewer whose report is missing means no verdict, never an approve."""

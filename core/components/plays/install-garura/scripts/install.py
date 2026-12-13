@@ -222,6 +222,23 @@ def transform_config(content, project_name, tool, remote=None):
     return text.strip() + "\n"
 
 
+# Each command's working folder under an issue's context/ holds only what the run itself needs:
+# its inputs, the reviewers' raw answers, drafts, check results. The record that outlives a run is
+# kept elsewhere (the issue's runs/, tasks/, eval/ and product/ folders, the posted comment) or
+# is a kept file of the issue's context/ itself: grounding-questions.md (the questions and the
+# answers) and lessons/ (the lessons learn-work files). Those are never ignored. An untracked
+# working folder would stop the next command that wants a clean tree, so the install ignores
+# every one of them (#1084). A command that gains a working folder is added here.
+WORKING_FOLDERS = (
+    "shape-work",       # criteria.json, the step library copy the validator reads
+    "specify-product",  # input/, a copy of what the person gave (the kept copy is product/sources/)
+    "fix-work",         # report.md, analysis.json, parts/, repro/, checks/, the tests snapshot
+    "review-work",      # inputs/, the reviewers' raw findings, scan/, the merge input, the comment
+    "validate-work",    # lens plan, eval result, each lens's audit, the verdict and its comment
+    "learn-work",       # lessons-input.json, lessons.json, proposed.json, changelog.json, uat.json
+    "merge-work",       # ready.json, the readiness check's answer
+)
+
 # Status / resume markers are machine-local and never committed (ADR 021). This
 # ignore file ships inside the .garura tree so the rule travels with every install,
 # covering every status location under it (issue, realize, shaping, product _status).
@@ -233,6 +250,9 @@ STATUS_GITIGNORE = (
     "**/_status/\n"
     "# Python's caches beside the installed tools' scripts — never part of a change (#613).\n"
     "**/__pycache__/\n"
+    "# Each command's working folder under an issue's context/ — what one run needs while it runs,\n"
+    "# never part of a change. context/grounding-questions.md and context/lessons/ are kept.\n"
+    + "".join("project/issues/*/context/%s/\n" % name for name in WORKING_FOLDERS)
 )
 
 

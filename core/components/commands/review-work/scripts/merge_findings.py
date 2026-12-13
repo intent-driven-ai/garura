@@ -27,10 +27,14 @@ merge   Reads every report; each one must be there and readable, or there is no 
                             it could not run and is never read as clean
           mechanical scan   check-pr-quality's findings JSON: P1 becomes Required, P2 Optional,
                             P3 Nit, and P4 is left out (the PR severity taxonomy, pr.md)
-        Two findings are one problem (S9) when they name the same file, lines at most 3 apart
-        (or neither names a line), and, unless one is the mechanical scan's, their words
-        overlap. The merged finding keeps the worst label, the words of its worst member and
-        every reviewer's name. Findings are sorted worst first, then by file and line.
+        Two findings are one problem (S9) when they name the same file (a finding may name
+        several places, and the places its words give, like "clinic.py line 97", count too),
+        lines at most 10 apart (or one names no line), and their words overlap once common
+        words are dropped. The mechanical scan's finding joins one at the same file within 3
+        lines. A floor-guard hit joins a reviewer's finding about the same lowered bar, or
+        about deleted tests. Joined findings are one group: it keeps the worst label, the
+        words of its worst member, the other places and every reviewer's name. Totals and the
+        verdict count groups, not rows. Groups are sorted worst first, then by file and line.
         The verdict rule (S4): changes requested when any Critical or Required finding, any
         floor-guard hit or any uncovered criterion stands; else approve. A criterion is
         covered only when the coverage reviewer says so; one it does not name is uncovered.
@@ -69,7 +73,16 @@ FLOOR_MOVES = {1: "a threshold of the quality bar was lowered", 2: "a test was m
                3: "a checker was silenced", 4: "unfinished work was left in",
                5: "an exception was added to CONSTRAINTS.md"}
 STOP = {"this", "that", "with", "from", "when", "have", "does", "into", "there", "which", "should",
-        "would", "could", "their", "line", "file", "code", "make", "must", "never", "only"}
+        "would", "could", "their", "line", "file", "code", "make", "must", "never", "only", "also",
+        "because", "every", "change", "changed", "changes", "were", "than", "then", "them", "these",
+        "those", "been", "being", "other", "about", "after", "before", "same", "what", "while",
+        "where", "package", "method", "test", "tests", "added", "adds", "does", "doing", "still",
+        "more", "most", "some", "such", "each", "both", "like", "just", "not", "its", "and", "the",
+        "for", "any", "all", "are", "can", "ran", "now", "one", "new", "has", "was", "but", "who",
+        "how", "you", "too", "out", "off", "had", "get", "got", "see", "say", "says"}
+NEAR = 10
+DELETED = re.compile(r"delet|remov|dropp|lost|lose", re.I)
+REF = re.compile(r"([\w./-]+\.(?:py|md|js|ts|tsx|jsx|yaml|yml|json|sh|toml))(?::|\s+line\s+|\s+lines\s+)(\d+)")
 MARK = "<!-- review-work:verdict %s -->"
 
 
@@ -96,10 +109,18 @@ def as_line(value):
         return None
 
 
+def base(path):
+    return os.path.basename(str(path or "").strip())
+
+
 def finding(source, severity, item, what=None):
-    return {"severity": severity, "sources": [source], "file": item.get("file") or "",
-            "line": as_line(item.get("line")), "axis": item.get("axis") or item.get("kind") or "",
-            "what": (what or item.get("what") or "").strip(), "fix": (item.get("fix") or "").strip()}
+    out = {"severity": severity, "sources": [source], "file": item.get("file") or "",
+           "line": as_line(item.get("line")), "axis": item.get("axis") or item.get("kind") or "",
+           "what": (what or item.get("what") or "").strip(), "fix": (item.get("fix") or "").strip()}
+    out["places"] = [list(p) for p in item.get("places", [])]
+    if "move" in item:
+        out["move"] = as_line(item.get("move"))
+    return out
 
 
 def findings_of(report, what):
@@ -137,10 +158,15 @@ def from_security(report):
         if "where" in item and not item.get("file"):
             item = dict(item)
             item["file"], item["line"] = split_where(item["where"])
+            item["places"] = [[m.group(1), int(m.group(2))] for m in REF.finditer(str(item["where"]))]
+            if item["places"]:
+                item["file"], item["line"] = item["places"][0]
         what = item.get("what") or ""
         if item.get("exploit"):
             what = "%s An attacker could %s" % (what.rstrip(". ") + ".", item["exploit"].strip())
-        out.append(finding("security-auditor", sev, item, what))
+        found = finding("security-auditor", sev, item, what)
+        found["gist"] = (item.get("what") or "").strip()  # the exploit text is left out of matching
+        out.append(found)
     return out
 
 
@@ -182,20 +208,94 @@ def coverage(report, claimed):
 # --- merging ------------------------------------------------------------------------------------
 
 def words(text):
-    return {w for w in re.findall(r"[a-z]{4,}", text.lower()) if w not in STOP}
+    out = set()
+    text = re.sub(r"time[ _-]off", "timeoff", text, flags=re.I)
+    for w in re.findall(r"[a-z]{3,}", text.lower()):
+        w = w[:-1] if w.endswith("s") and len(w) > 4 else w
+        if w not in STOP:
+            out.add(w)
+    return out
+
+
+def spots(f):
+    """Every (file name, line) a finding names: its own place, its other places and the places
+    its words give ("clinic.py line 97")."""
+    found = [(base(f["file"]), f["line"])] if f["file"] else []
+    found += [(base(p[0]), as_line(p[1])) for p in f.get("places", [])]
+    found += [(base(m.group(1)), int(m.group(2))) for m in REF.finditer(f["what"])]
+    return found
+
+
+def closeness(a, b, gap):
+    """'line' when they name the same file with lines within gap, 'file' when one names no line,
+    else None."""
+    kind = None
+    for fa, la in spots(a):
+        for fb, lb in spots(b):
+            if fa != fb:
+                continue
+            if la is not None and lb is not None:
+                if abs(la - lb) <= gap:
+                    return "line"
+            else:
+                kind = "file"
+    return kind
+
+
+def near(a, b, gap):
+    return closeness(a, b, gap) is not None
+
+
+COMMON = set()  # words most findings of this run share (the change's own subject); set by merge()
+
+
+def key_words(f):
+    return words(f.get("gist", f["what"])) - COMMON
+
+
+def alike(a, b, kind="line"):
+    """The words the two findings share, once common words and the words nearly every finding of
+    this run uses are dropped. Findings on exactly the same line need only two; findings that
+    name a file but no line need more."""
+    wa, wb = key_words(a), key_words(b)
+    both = wa & wb
+    if not wa or not wb:
+        return False
+    same_spot = any(fa == fb and la is not None and la == lb
+                    for fa, la in spots(a) for fb, lb in spots(b))
+    ratio = len(both) / float(min(len(wa), len(wb)))
+    if same_spot and len(both) >= 2 and ratio >= 0.15:
+        return True
+    if kind == "file":
+        return len(both) >= 3 and ratio >= 0.4
+    return len(both) >= 3 and (ratio >= 0.3 or len(both) / float(len(wa | wb)) >= 0.2)
+
+
+def floor_pair(a, b):
+    """A floor-guard hit and a reviewer's finding about the same lowered bar or the same
+    deleted tests."""
+    fl, other = (a, b) if "floor-guard" in a["sources"] else (b, a)
+    if "floor-guard" in other["sources"] or "mechanical-scan" in other["sources"]:
+        return False
+    if fl.get("move") == 2:
+        lead = other["what"].split(". ")[0][:100]
+        if not DELETED.search(lead) or not re.search(r"\btests?\b", lead, re.I):
+            return False
+        stem = os.path.splitext(base(fl["file"]))[0]
+        return base(other["file"]) == base(fl["file"]) or stem in other["what"]
+    return near(fl, other, NEAR) and (alike(fl, other) or
+                                      (fl.get("move") == 1 and bool(key_words(fl) & key_words(other))))
 
 
 def same_problem(a, b):
-    if a["file"] != b["file"] or "floor-guard" in a["sources"] + b["sources"]:
-        return False
-    if (a["line"] is None) != (b["line"] is None):
-        return False
-    if a["line"] is not None and abs(a["line"] - b["line"]) > 3:
-        return False
-    if "mechanical-scan" in a["sources"] + b["sources"]:
-        return True
-    wa, wb = words(a["what"]), words(b["what"])
-    return bool(wa and wb) and len(wa & wb) / float(len(wa | wb)) >= 0.25
+    both = a["sources"] + b["sources"]
+    if "floor-guard" in both:
+        return floor_pair(a, b)
+    if "mechanical-scan" in both:
+        return a["file"] == b["file"] and (a["line"] is None) == (b["line"] is None) and \
+            (a["line"] is None or abs(a["line"] - b["line"]) <= 3)
+    kind = closeness(a, b, NEAR)
+    return kind is not None and alike(a, b, kind)
 
 
 def rank(f):
@@ -203,20 +303,54 @@ def rank(f):
 
 
 def merge(found):
+    """Group the findings about one problem (S9): union of every pair that is the same problem."""
+    global COMMON
+    sets = [words(f["what"]) for f in found]
+    COMMON = set()
+    if len(found) >= 8:
+        for w in set().union(*sets):
+            if sum(1 for ws in sets if w in ws) > 0.3 * len(found):
+                COMMON.add(w)
     groups = []
-    for f in found:
+    for f in sorted(found, key=rank):
+        best_n, best_g = 0, None
         for g in groups:
-            if any(same_problem(f, m) for m in g):
-                g.append(f)
-                break
-        else:
+            n = sum(1 for m in g if same_problem(f, m))
+            if n > best_n:
+                best_n, best_g = n, g
+        if best_g is None:
             groups.append([f])
+        else:
+            best_g.append(f)
+    # Two groups that two separate pairs of findings tie together are one problem; one loose pair
+    # never chains two problems into one.
+    merged = True
+    while merged:
+        merged = False
+        for i in range(len(groups)):
+            for j in range(i + 1, len(groups)):
+                links = sum(1 for a in groups[i] for b in groups[j] if same_problem(a, b))
+                if links >= 2:
+                    groups[i] += groups.pop(j)
+                    merged = True
+                    break
+            if merged:
+                break
+    COMMON = set()
     out = []
     for g in groups:
-        best = dict(min(g, key=rank))
+        ranked = sorted(g, key=rank)
+        best = dict(ranked[0])
         best["sources"] = [s for s in SOURCE_ORDER if any(s in m["sources"] for m in g)]
         if not best["fix"]:
-            best["fix"] = next((m["fix"] for m in sorted(g, key=rank) if m["fix"]), "")
+            best["fix"] = next((m["fix"] for m in ranked if m["fix"]), "")
+        if "floor-guard" in best["sources"] and "floor-guard" not in ranked[0]["sources"]:
+            best["floor"] = True
+        best["also"] = []
+        for m in ranked[1:]:
+            if m["file"] and place(m) != place(best) and place(m) not in best["also"]:
+                best["also"].append(place(m))
+        best.pop("places", None)
         out.append(best)
     return sorted(out, key=lambda f: (ORDER[f["severity"]], f["file"], f["line"] or 0))
 
@@ -230,9 +364,9 @@ def decide(findings, uncovered):
     must = [f for f in findings if ORDER[f["severity"]] <= 1 and not is_floor(f)]
     floor = [f for f in findings if is_floor(f)]
     if must:
-        reasons.append("%d finding(s) labelled Critical or Required" % len(must))
+        reasons.append("%d distinct problem(s) labelled Critical or Required" % len(must))
     if floor:
-        reasons.append("%d floor-guard hit(s)" % len(floor))
+        reasons.append("%d place(s) where the quality bar was weakened" % len(floor))
     if uncovered:
         reasons.append("%d criterion(s) with no test" % len(uncovered))
     return ("changes-requested" if reasons else "approve"), reasons
@@ -250,7 +384,12 @@ def item_line(n, f):
     line = "%d. **%s**: %s: %s" % (n, f["severity"], place(f), f["what"].rstrip("."))
     if f["fix"]:
         line += ". Fix: %s" % f["fix"].rstrip(".")
-    return line + ". *(found by the %s)*" % " and the ".join(WHO[s] for s in f["sources"])
+    if f.get("also"):
+        line += ". Also at %s" % ", ".join(f["also"][:6])
+        line += " and %d more" % (len(f["also"]) - 6) if len(f["also"]) > 6 else ""
+    names = [WHO[s] for s in f["sources"]]
+    return line + ". *(found by the %s)*" % (" and the ".join(names) if len(names) < 3 else
+                                              ", the ".join(names[:-1]) + " and the " + names[-1])
 
 
 def count_words(n, one, many):

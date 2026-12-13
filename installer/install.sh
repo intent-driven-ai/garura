@@ -255,6 +255,27 @@ install_tools() {
   python3 "$script" --target "$TARGET_DIR" --source "$SRC_DIR" > /dev/null
 }
 
+# --- The ignore file (#1084) ---
+# .garura/.gitignore keeps the run's own files out of git (status markers, caches and each command's
+# working folder under an issue's context/), so the next command that wants a clean tree does not
+# stop on them. It is written by the same script the install-garura tool uses, so the two never
+# differ; an upgrade writes it again to keep it current. A release without the list installs as before.
+
+install_gitignore() {
+  local scripts="$COMPONENTS_DIR/plays/install-garura/scripts"
+  if ! grep -q "^STATUS_GITIGNORE" "$scripts/install.py" 2>/dev/null; then
+    return 0
+  fi
+  mkdir -p "$TARGET_DIR/.garura"
+  python3 -c '
+import sys
+sys.path.insert(0, sys.argv[1])
+import install
+with open(sys.argv[2], "w", encoding="utf-8") as fh:
+    fh.write(install.STATUS_GITIGNORE)
+' "$scripts" "$TARGET_DIR/.garura/.gitignore" || warn "  Could not write .garura/.gitignore."
+}
+
 # Called after the version is recorded, as install.py writes its manifest first: a failed
 # check leaves an install the next run can see and lay again.
 stop_if_context_check_failed() {
@@ -384,6 +405,7 @@ if [ "$MODE" = "init" ]; then
   # 8. The context system
   install_context_system
   install_tools
+  install_gitignore
 
   # 9. Record the installed version
   mkdir -p "$(dirname "$VERSION_FILE")"
@@ -476,6 +498,7 @@ else
   # 7. The context system (the tool is replaced; its settings are kept)
   install_context_system
   install_tools
+  install_gitignore
 
   # 8. Record the installed version
   echo "$INSTALLED_VERSION" > "$VERSION_FILE"

@@ -43,7 +43,7 @@ say which lenses exist and stop. Never add a number or a tool the file does not 
 
 Only this lens reads the eval. No agent runs it and nothing in it is scored.
 
-1. **The step library.** Use the copy shape-work saved, `<I>/context/shape-work/steps-<kind>.yaml`.
+1. **The step library.** Use the copy kept beside the eval, `<I>/eval/steps-<kind>.yaml`.
    When it is missing, read the library of the eval's surface kind through the context tool
    (`find --glob "standards/schemas/eval/steps-*.yaml"`, then `read`; the guide is
    `.claude/rules/garura-context.md`) and save it to `<W>`.

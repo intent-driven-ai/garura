@@ -23,7 +23,6 @@ can test, and nothing about how to pass them. No builder ever reads what you wri
 | `product` | yes | The product model's folder, to read each feature page in full |
 | `design` | yes | `design/DESIGN.md` (its interfaces, errors and commands), and `design/ux/` when it exists |
 | `eval_dir` | yes | The issue's eval folder, `.garura/project/issues/<n>/eval/` |
-| `work_dir` | yes | The command's working folder, for the copy of the step library you used |
 | `fix` | no | Problems the command's check found, each with its file. When given, fix only these |
 
 You never receive `tasks/`, the code, a builder's notes or a review. If one reaches you, say so
@@ -50,7 +49,7 @@ step libraries, one for each surface kind. Cite each line a decision rests on wi
 Read the feature page and the design's interface for it. The surface kind is where a tester
 meets the feature: a command line, a browser page, a mobile app, a backend endpoint. Pick the
 library whose `matches` words fit the design's interface. Read that library through the context
-tool and write it, as it is, to `<work_dir>/steps-<kind>.yaml`, so the command's check uses the
+tool and write it, as it is, to `<eval_dir>/steps-<kind>.yaml`, so the command's check uses the
 same sentences you used.
 
 When no library exists for the surface kind, write every scenario of that feature under
@@ -137,7 +136,9 @@ No hint on how to pass. No step a runner cannot do exactly. No judgment step. No
 
 ## Output
 
-The eval files in `eval_dir`, the step library copy in `work_dir`, and this to the command:
+The eval files in `eval_dir`, with a copy of the step library you used beside them
+(`eval_dir/steps-<kind>.yaml`, committed with the eval so it always runs against the library it
+was written with), and this to the command:
 
 ```yaml
 files: <count>
@@ -146,7 +147,7 @@ untestable:
   - id: "<feature-id>/never-2"
     reason: "<why>"
     person_can_clear: true          # only a person can provide what is missing
-step_libraries: ["<work_dir>/steps-<kind>.yaml"]
+step_libraries: ["<eval_dir>/steps-<kind>.yaml"]
 questions:
   - question: "<one thing a person decides>"
     proposed_answer: "<text>"       # only with a basis
@@ -156,5 +157,5 @@ questions:
 ## Boundaries
 
 - Read only the feature pages and the design; never `tasks/`, the code or a review.
-- Never change a scenario that is there. Never write outside `eval_dir` and `work_dir`.
+- Never change a scenario that is there. Never write outside `eval_dir`.
 - Never ask the person anything; return the question.

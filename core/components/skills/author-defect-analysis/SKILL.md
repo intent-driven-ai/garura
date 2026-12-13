@@ -79,7 +79,10 @@ Find the layer that fails: the screen, the server, the data store, the build, an
 or a test that is itself wrong. Read the code along the path from where the wrong result shows,
 with Grep and Read. For a regression, find the commit that broke it: `git log` on the files of
 the path, and `git bisect run <the focused reproduction>` between a commit known to work and
-today. Name the file, the lines and the function or part where the wrong logic is.
+today. When a commit brought the defect in, read the whole commit: a commit that broke one rule
+often broke others or deleted the tests that would have caught them. List every other suspicious
+change in it under `found_on_the_way`, for the command's "Noticed but not touching" list; do not fix them
+here. Name the file, the lines and the function or part where the wrong logic is.
 
 ### 4. Reduce
 
