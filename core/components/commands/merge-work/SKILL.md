@@ -1,6 +1,6 @@
 ---
 name: merge-work
-description: Land an issue's reviewed pull request on its base - a script checks it is ready (an approving review-work verdict for the head commit or a person's approval, passing checks, no conflict, the branch up to date with its base, every task in tasks/todo.md ticked), brings a branch that is behind up to date and waits for its checks, shows the person what will land and the command that rolls it back, waits for their yes (human.merge-work, on by default), merges in the project's style (squash by default) through the shared tracker client, recovers from a host error by reading the pull request's state again, records the real merge commit id, then switches to the base, pulls it, deletes the branch here and on the remote and closes the issue if the host did not. Never force-pushes; never merges with failing checks or a "changes requested" verdict. Step 6 of doneness, merged. Use when someone types /merge-work, says "merge it" or "land it", or review-work approved the change.
+description: Land an issue's reviewed pull request on its base - a script checks it is ready (an approving review-work verdict for the head commit or a person's approval, passing checks, no conflict, the branch up to date with its base, every task in tasks/todo.md ticked), brings a branch that is behind up to date and waits for its checks, shows the person what will land and the command that rolls it back, waits for their yes (human.merge-work, on by default), merges in the project's style (squash by default) through the shared tracker client, recovers from a host error by reading the pull request's state again, records the real merge commit id, then switches to the base, pulls it, deletes the branch here and on the remote and closes the issue if the host did not. When the review asked for changes, the person may accept its findings by name, with a reason, and the merge goes on with them kept as owed. Never force-pushes; never merges with failing checks, a conflict or a must-fix finding no one accepted. Step 6 of doneness, merged. Use when someone types /merge-work, says "merge it" or "land it", or review-work approved the change.
 user-invocable: true
 model: sonnet
 argument-hint: "[--depth light|standard|deep] [#issue] [pull request number]"
@@ -29,21 +29,23 @@ folder, `.garura/project/issues/<n>/`, and `<W>` is `<I>/context/merge-work/`. A
    `merge-work.style` (`squash` when absent; `merge` or `rebase` when the project says so).
 4. Stop and name the files when the tree has uncommitted changes outside `<I>`.
 
-## Step 2: Is it ready? (S1, S2)
+## Step 2: Is it ready? (S1, S2, S14)
 
-`python3 <C>/scripts/ready_check.py check --pr <pr> --out <W>/ready.json`
+`python3 <C>/scripts/ready_check.py check --pr <pr> --issue-dir <I> --out <W>/ready.json`
 (a verdict stays good when only its run records or merges of the base came after it, S11)
 
 - Exit 0: ready. Go on.
+- `needs_acceptance: true`: all that stands in the way is the review's must-fix findings (`must_fix`), and the person may
+  accept them. Go on to Step 3, whose page lists them (S14).
 - `already_merged: true`: go to Step 5 (S9).
-- `behind: true` and no blocker: the base moved on. Bring the branch up to date (S2):
+- `behind: true` and no blocker, or only the review's must-fix findings: the base moved on. Bring the branch up to date (S2):
   `python3 <C>/scripts/ready_check.py update --pr <pr>` merges the base into the branch and pushes
   it, never with force. A conflict stops the run: say which base and that the person resolves
   it. Then `python3 <C>/scripts/ready_check.py wait --pr <pr>` until the checks finish, and run
   `check` again. Only merges of the base and run records after the verdict's commit keep the verdict current.
 - Any blocker (S1): stop. Merge nothing. Tell the person each blocker in plain words, worst
-  first, with what to do next: no approval or "changes requested", run `/review-work` after the
-  fixes; failing checks, `/fix-work`; an open task or checkpoint in `tasks/todo.md` (read by the
+  first, with what to do next: no approval or an out-of-date one, run `/review-work`; must-fix findings
+  while `human.merge-work` is `off`, the two ways on of Step 3, by `/fix-work` or `/review-work --accept`; failing checks, `/fix-work`; an open task or checkpoint in `tasks/todo.md` (read by the
   shared reader `_shared/tasks.py`; a note line is not a task), `/build-work`; a conflict, merge the base
   and resolve it; a branch not pushed, push it.
 - Exit 2: stop; the check could not run. Never read it as ready.
@@ -60,13 +62,28 @@ Read `human.merge-work`:
   words; the pull request and its title, the commits and files in brief, the style, the checks and
   the verdict; and the rollback plan: when to use it (the base breaks after this lands) and the
   command, `git revert <merge commit>` (`git revert -m 1 ...` for a merge commit), opened as its own
-  pull request. Run `python3 <S>/stop_page.py --command merge-work --issue-dir <I> --draft
-  <W>/stop-draft.md` and show `<W>/stop.md` exactly as it is (S13). Wait for their explicit yes.
+  pull request; and each finding already accepted (`owed`). Run `python3 <S>/stop_page.py --command
+  merge-work --issue-dir <I> --draft <W>/stop-draft.md` and show `<W>/stop.md` exactly as it is (S13). Wait for their explicit yes.
   "Sounds good" or "whatever you think" is not a yes; ask again.
 - **`off`**: the stop is skipped, with no page; go on.
 
 Record it: `python3 <S>/run_check.py stop --command merge-work --issue-dir <I> --answer "<their words, as typed>"`, or
 `--skipped` with the setting off.
+
+**When the review asked for changes (S14)**, the same page says so in its first part and lists, for each finding in
+`must_fix`, its id, what is wrong and what could happen if it lands as it is. Then it gives the two ways on:
+
+- fix them: `/fix-work #<n> <the finding>`, then `/review-work`;
+- accept them and merge now. Say exactly what to type: "accept F1, F2 because <why>", with "until <YYYY-MM-DD>" at the end
+  when `needs_end_date` is true for one. They stay owed, in `/view-work` and at the UAT sign-off.
+
+"Approved" or "yes" alone accepts nothing: say again what to type. Never fill in an id or a reason for them. Record their
+answer as above, then:
+
+1. `python3 <S>/accept_findings.py --pr <pr> --issue <n> --issue-dir <I> --from-stop <W>/run.json --out <W>/accept.json`
+   records it on the pull request and in `<I>/runs/accepted.md`. Exit 1: tell the person its `plain` line and ask again.
+2. `python3 <C>/scripts/ready_check.py wait --pr <pr>`, then `check --pr <pr> --issue-dir <I> --out <W>/ready-after.json`.
+   Merge only on exit 0. Findings in `left`: the person fixes or accepts those too, or the run stops here.
 
 ## Step 4: Merge (S4, S5, S6, S7)
 
@@ -98,7 +115,7 @@ and it finishes what is left (base pulled, branch deleted, issue closed).
 
 Write `<I>/runs/merge-work-<YYYYMMDD-HHMM>.md` in plain words: what it read (the pull request,
 the verdict and its commit, the checks, the task list), whether the branch was updated, the
-person's yes or the skipped stop, the style, the merge commit id, whether it recovered from a
+person's yes or the skipped stop, what they accepted and why, the style, the merge commit id, whether it recovered from a
 host error, what was deleted and closed, the rollback command with the real id, and what is
 left open. Close the run: `python3 <S>/run_check.py check --command merge-work --issue-dir <I> --record <file>` (S12).
 It sets the status to `done` only when every step left its output, in order, and the person's stop was answered or
@@ -109,12 +126,12 @@ and push it, never with force:
 A refused push, or no remote, leaves the record committed here; say so. The status file is never committed.
 
 Reply in plain words first: what landed and where, that the branch is gone and the issue is
-closed, and the one command that rolls it back. The pull request, the merge id and paths go after.
+closed, what is still owed, and the one command that rolls it back. The pull request, the merge id and paths go after.
 
 ## Boundaries
 
-- Never merge with failing or running checks, a conflict, an open task, a "changes requested"
-  verdict, or no approval.
+- Never merge with failing or running checks, a conflict, an open task, no verdict on the head, or a
+  must-fix finding the person has neither had fixed nor accepted by its id, with a reason.
 - Never force-push, rebase a pushed branch or rewrite the base's history.
 - Never merge while the stop is on and the person has not said an explicit yes.
 - Never call `gh`, `glab` or git directly in this command's steps: the scripts do it.

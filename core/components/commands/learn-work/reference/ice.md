@@ -56,3 +56,4 @@ Fails if:
 - Scenario: S11 — a run with nothing merged and no run record says so plainly
 - Scenario: S12 — a run that skipped a step, or whose stop the person neither answered nor switched off, cannot close as done: the run check closes it as incomplete and names what is missing
 - Scenario: S13 — with human.learn-work on, the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is, with every open question and links to the evidence
+- Scenario: S14 — every review finding a person accepted instead of fixing is collected, shown on the page and written in the sign-off as still owed

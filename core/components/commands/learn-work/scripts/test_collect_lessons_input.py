@@ -154,6 +154,19 @@ class TestCollect(unittest.TestCase):
         self.assertEqual(noticed["line"], 4)
         self.assertEqual(len({e["id"] for e in data["evidence"]}), len(data["evidence"]))
 
+    def test_what_a_person_accepted_is_collected_as_owed_once(self):
+        """S14 — from the pull request's comment and the issue's record, one line for each finding."""
+        rr = cli.rr
+        entry = {"pr": 17, "by": "the owner", "at": "2026-12-13T10:00:00Z", "why": "it ships", "until": "2020-01-01",
+                 "findings": [{"id": "F1", "severity": "Required", "file": "a.py", "line": 3, "what": "the total is wrong"}]}
+        pr = self.pr()
+        pr["comments"].append({"author": {"login": "x"}, "body": rr.pack("accepted", entry), "createdAt": "t"})
+        self.write(".garura/project/issues/42/runs/accepted.md", rr.pack("accepted", entry))
+        _, data, _ = self.collect(Fake({"17": pr}), "--issue", "42")
+        self.assertEqual(data["owed"], ["F1, `a.py:3`: the total is wrong. Accepted by the owner on 2026-12-13, because it "
+                                        "ships; the acceptance ended on 2020-01-01."])
+        self.assertEqual([e["text"] for e in self.kinds(data)["owed"]], data["owed"])
+
     def test_a_range_of_pull_requests_leaves_out_the_unmerged(self):
         """S1 — a range of merged pull requests; one not merged is named and left out."""
         fake = Fake({"17": self.pr(), "18": self.pr(18, state="OPEN", merge=False)})

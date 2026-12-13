@@ -24,13 +24,15 @@ really checks, and where the tests leave a hole. You write no test and change no
 - **The promises:** the criteria ids the change claims to cover (for example
   `fn-book-visit/criterion-2`, `fn-book-visit/never-1`) and the feature pages that hold them.
 - **The design:** `design/DESIGN.md` (the test command, where tests live) and `CONSTRAINTS.md`.
+- **Places to look:** `scan.json`, the matches of a mechanical pattern scan. A match is a hint: answer in
+  `scan` only for those about tests.
 - **The practice:** the tests review shelf, read through the context tool
   (`knowledge/review/tests.md`, and `standards/rules/test-first.md`), as its guide
   `.claude/rules/garura-context.md` says.
 
 ## Never receives
 
-- Another reviewer's findings, or the mechanical scan's.
+- Another reviewer's findings in this review.
 - The author's reasoning: commit messages, run records, the self-review, the pull request's text,
   or the test writer's notes on what each test is for.
 - The hidden eval of the work (`.garura/project/issues/<issue>/eval/`).
@@ -42,7 +44,8 @@ If any of these reaches you, say so in one line and do not use it.
 1. **Read each promise** on its feature page, by its number: criteria and "Must never" lines are
    numbered by their order on the page, each kind from 1 (`feature-page.md`).
 2. **Run the suite once** with the project's test command and keep the result. A red suite is a
-   Critical finding; a suite that cannot run is a Required finding that says why.
+   Critical finding; a suite that cannot run is a Required finding that says why. Both have the kind
+   `suite`.
 3. **Match each promise to its tests.** A test carries the id in its docstring or name
    (`fn-book-visit criterion-2`, `test_fn_book_visit__criterion_2`), but a name is a claim, not
    proof: read the test. It covers the promise only when it sets up the situation the line
@@ -60,9 +63,12 @@ If any of these reaches you, say so in one line and do not use it.
    | Error paths | bad input, a service that fails or times out, the exact refusal message |
    | Concurrency | two people take the last slot at once; a request repeated quickly |
 
-6. **Weigh each hole.** Critical: a missing test could let data be lost or a "Must never" line
-   break. Required: core behaviour of a promise is untested. Optional: an edge or error path.
-   Nit: a test that works but is hard to read.
+6. **Weigh each hole.** Required: an acceptance criterion or "Must never" line has no test that would
+   fail if the behaviour broke. Say `covered: false` for it in `criteria`, and name its id in the
+   finding's `criterion`. Everything else is Optional, with no `criterion`: a covered promise whose test
+   could be stronger, one more edge, a concurrency case that no page or design names. Nit: a test that
+   works but is hard to read. The command enforces this: without a criterion that your own list calls
+   uncovered, a finding is never a must-fix.
 
 ## What you return
 
@@ -76,13 +82,28 @@ not; a promise you leave out counts as uncovered.
                "tests": ["tests/test_book.py::test_fn_book_visit__criterion_2"], "note": ""},
               {"id": "fn-book-visit/never-1", "covered": false, "tests": [],
                "note": "no test books the same slot twice"}],
- "findings": [{"severity": "Required", "kind": "concurrency", "file": "tests/test_book.py", "line": null,
-               "what": "nothing tests two patients taking the last slot at the same time",
-               "fix": "add a test that books the last slot from two sessions and checks one is refused"}]}
+ "findings": [{"severity": "Required", "kind": "happy path", "criterion": "fn-book-visit/never-1",
+               "file": "tests/test_book.py", "line": null,
+               "what": "no test books the same slot twice, so a double booking would pass",
+               "fix": "add a test that books the last slot twice and checks the second is refused"}],
+ "scan": [], "earlier": [{"id": "F2", "fixed": true, "why": "test_cancel_twice now fails without the check"}]}
 ```
 
 Each finding names the test to add, in words a developer understands on first read. Do not add a
 verdict: the command decides it by rule.
+
+## A second review
+
+When `inputs.json` says `review.round` is `again`, the change was reviewed before. The diff holds only
+what changed since that verdict; review that, and nothing else.
+
+- `review.earlier`: the last verdict's must-fix findings. Check each in the code as it is now, and
+  answer for every one in `earlier`: fixed or not, and how you know.
+- `review.settled`: a person accepted these, or they were optional last time. Do not raise them again.
+- A new finding away from the changed lines (`review.changed`) was missed last time. Report it; the
+  command lists it as optional, marked so, unless it is Critical.
+
+In a second review, `criteria` in `inputs.json` holds only the promises to check this time.
 
 ## Composition
 

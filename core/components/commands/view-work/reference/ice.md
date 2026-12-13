@@ -11,8 +11,8 @@ Limits:
   same files and the same tracker answers always print the same view.
 - The next command comes from one fixed table, read top to bottom: no plan, then shape-work;
   open tasks, then build-work; every task ticked and no pull request, then review-work; changes
-  requested, then fix-work (or build-work when the review names a task never built); approved,
-  then merge-work; merged with no QA verdict, then validate-work; merged and validated, then
+  requested, then fix-work (or build-work when the review names a task never built), or accept the
+  findings; every must-fix finding accepted, or approved, then merge-work; merged with no QA verdict, then validate-work; merged and validated, then
   learn-work.
 - With nothing to show, it says so in one plain sentence and points to the command that starts
   the work.
@@ -43,3 +43,4 @@ Fails if:
 - Scenario: S5 — the current view shows tasks done and open, the checkpoints, the last run of each command, the open questions and the pull request's state
 - Scenario: S6 — a script prints the view; the same inputs print the same text
 - Scenario: S7 — a tracker that cannot be reached is named, and the rest of the view still prints from the files
+- Scenario: S8 — each review finding a person accepted is listed as owed, with who, why and until when, and once every must-fix finding is accepted the next command is merge-work

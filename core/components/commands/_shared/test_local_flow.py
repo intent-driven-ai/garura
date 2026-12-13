@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """One piece of work from its issue to its recorded lesson, in a project with no tracker and no
-git remote. Every step is the command's own script, run the way the command runs it, as a program
+git remote; and one whose review asks for changes, settles and is accepted. Every step is the command's own script, run the way the command runs it, as a program
 from the project's folder; gh and glab are replaced by programs that fail the test when called.
 
     python3 test_local_flow.py
@@ -137,6 +137,88 @@ class LocalFlow(unittest.TestCase):
         bug = self.script("fix-work/scripts/fix_run.py", "file-issue", "--title", "Booked twice", "--body", "Twice.")
         self.assertEqual((bug["issue"]["number"], bug["issue"]["type"]), (2, "Bug"))
         self.assertEqual(self.script("fix-work/scripts/fix_run.py", "read-issue", "--issue", "2")["issue"]["labels"], ["bug"])
+        self.assertFalse(os.path.exists(self.called), "a command called gh or glab")
+
+
+    def review(self, work, findings, scan, earlier=(), want=0):
+        """One light review by the command's own scripts; the code reviewer's answer is given."""
+        def put(name, data):
+            with open(os.path.join(work, name), "w") as fh:
+                json.dump(data, fh)
+            return os.path.join(work, name)
+        issue, inputs = ".garura/project/issues/1", os.path.join(work, "inputs")
+        base, head = self.git("merge-base", "main", "HEAD"), self.git("rev-parse", "HEAD")
+        got = self.script("review-work/scripts/reviewer_inputs.py", "--merge-base", base, "--criteria", "fn-book-visit/criterion-1",
+                          "--pr", "1", "--issue-dir", issue, "--out-dir", inputs, want=want)
+        if want:
+            return got
+        quality = put("findings.json", {"findings": scan, "errors": []})
+        self.script("review-work/scripts/reviewer_inputs.py", "--hints", quality, "--out-dir", inputs)
+        comment = os.path.join(work, "comment.md")
+        result = self.script(
+            "review-work/scripts/merge_findings.py", "merge", "--code", put("code.json", {"findings": findings, "earlier": list(earlier)}),
+            "--floor", put("floor.json", {"ok": True, "findings": []}), "--quality", quality, "--criteria", "fn-book-visit/criterion-1",
+            "--inputs", os.path.join(inputs, "inputs.json"), "--issue", "1", "--head", head, "--reviewer-model", "a", "--builder-model", "b",
+            "--depth-file", put("depth.json", {"depth": "light", "highest": "light", "parts": {}}), "--out", os.path.join(work, "review.json"),
+            "--comment-out", comment)
+        self.script("review-work/scripts/merge_findings.py", "post", "--comment", comment, "--head", head, "--pr", "1", "--status",
+                    issue + "/status/review-work.json")
+        return result
+
+    def test_a_review_settles_and_a_person_accepts_what_is_left(self):
+        """Two must-fix findings: one is fixed, one is accepted, and the work merges with it still owed."""
+        self.script("shape-work/scripts/resolve_issue.py", "resolve", "--branch", "main", "--title", "Patients book visits",
+                    "--summary", "Patients book their own visits.")
+        self.write(".gitignore", ".garura/project/issues/*/status/\n.garura/project/issues/*/context/\n")
+        self.commit("chore: ignore")
+        self.git("switch", "-q", "-c", "feature/1-book", "main")
+        self.write("tasks/plan.md", PLAN)
+        self.write("tasks/todo.md", "- [x] Task 1: Book a visit\n")
+        self.write("book.py", "def book(day):\n    return day\n\n\ndef refund(x):\n    return x * 2\n")
+        self.write("uv.lock", 'upload-time = "2026"\n')
+        self.commit("feat(book): book a visit (#1)")
+        work = os.path.join(self.root, "work")
+        os.makedirs(work)
+        body = os.path.join(work, "body.md")
+        self.script("review-work/scripts/pr_body.py", "--issue", "1", "--out", body)
+        self.script(OPEN_PR, "open", "--title", "Patients book visits", "--base", "main", "--body-file", body, "--out",
+                    os.path.join(work, "pr.json"))
+
+        wrong = [{"severity": "Required", "axis": "correctness", "file": "book.py", "line": 2, "what": "a past day is booked", "fix": "refuse it"},
+                 {"severity": "Required", "axis": "correctness", "file": "book.py", "line": 6, "what": "the refund is paid twice", "fix": "pay once"}]
+        scan = [{"standard_id": "SEC-06", "severity": "P1", "file": "book.py", "line": 4, "evidence": "upload"}]
+        first = self.review(work, wrong, [dict(scan[0], line=40)])
+        self.assertEqual((first["verdict"], first["must_fix"]), ("changes-requested", ["F1", "F2"]))
+        self.assertIn("/review-work --accept", self.script("view-work/scripts/view.py", "current"))
+        self.assertTrue(self.review(work, [], [], want=1)["nothing_new"])
+
+        # one is fixed; the reviewer now also finds a point on lines that did not change
+        self.write("book.py", "def book(day):\n    return day or None\n\n\ndef refund(x):\n    return x * 2\n" + "\n" * 30 + "NAME = 1\n")
+        self.commit("fix(book): refuse a past day (#1)")
+        second = self.review(work, [{"severity": "Required", "axis": "readability", "file": "tasks.py", "line": 1, "what": "two names for one thing"}],
+                             [], [{"id": "F1", "fixed": True}, {"id": "F2", "fixed": False}])
+        self.assertEqual((second["fixed"], second["must_fix"]), (["F1"], ["F2"]))
+        self.assertEqual(second["counts"]["Optional"], 1)
+
+        # merge-work names it; "approved" accepts nothing; naming it does, and the merge goes on
+        issue = ".garura/project/issues/1"
+        ready = self.script("merge-work/scripts/ready_check.py", "check", "--pr", "1", "--issue-dir", issue, want=1)
+        self.assertEqual((ready["needs_acceptance"], [f["id"] for f in ready["must_fix"]]), (True, ["F2"]))
+        self.assertFalse(self.script("merge-work/scripts/merge_run.py", "merge", "--pr", "1", "--issue", "1", want=1)["merged"])
+        run = os.path.join(work, "run.json")
+        for words, want in (("approved", 1), ("accept F2 because refunds are switched off until spring", 0)):
+            with open(run, "w") as fh:
+                json.dump({"stops": [{"answer": words}]}, fh)
+            self.script("_shared/accept_findings.py", "--pr", "1", "--issue", "1", "--issue-dir", issue, "--from-stop", run,
+                        "--out", os.path.join(work, "accept.json"), want=want)
+        self.assertTrue(self.script("merge-work/scripts/ready_check.py", "check", "--pr", "1", "--issue-dir", issue)["ready"])
+        seen = self.script("view-work/scripts/view.py", "current")
+        self.assertIn("Next: /merge-work #1", seen)
+        self.assertIn("F2, `book.py:6`: the refund is paid twice. Accepted by Dev", seen)
+        self.assertTrue(self.script("merge-work/scripts/merge_run.py", "merge", "--pr", "1", "--issue", "1")["ok"])
+        uat = self.script("learn-work/scripts/record_uat.py", "--issue", "1", "--issue-dir", issue, "--words",
+                          "Signed off: I booked a visit", "--by", "Dev", "--despite", "none")
+        self.assertIn("F2, `book.py:6`", uat["body"])
         self.assertFalse(os.path.exists(self.called), "a command called gh or glab")
 
 

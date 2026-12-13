@@ -144,7 +144,27 @@ It checks every task is ticked, pushes the branch and opens the pull request wit
 A code reviewer, a security auditor and a coverage reviewer read the change at once, each without
 seeing the others. The verdict follows a rule: any Critical or Required finding, a floor-guard hit
 or an uncovered criterion means changes are requested. It is posted once on the pull request, worst
-problem first. Fix what it found and run `/review-work` again.
+problem first, and every finding has an id, such as F1.
+
+Two things never block on their own. A match of the mechanical scan is a hint: the reviewers look at it,
+and it counts only when one of them reports the same problem. A test that could be stronger is optional:
+a test finding must be fixed only when a criterion or "Must never" line has no test that would fail if
+it broke.
+
+For each finding that must be fixed, you choose:
+
+- **Fix it.** Run `/fix-work #42 <the finding>`, then `/review-work` again. The second review checks the
+  last findings and the lines changed since, not the whole change again. It says what is fixed, what is
+  not and what is new.
+- **Accept it as it is**, with your reason:
+
+  ```
+  /review-work --accept F2 --reason "Refunds are switched off until spring"
+  ```
+
+  It no longer blocks the merge and no later review raises it. It stays on the list of what is owed:
+  `/view-work` shows it, and so does the sign-off in `/learn-work`. When the finding is a weakened quality
+  bar, add the day the acceptance ends, with `--until 2027-03-01`.
 
 ## 7. Land it: `/merge-work`
 
@@ -155,6 +175,10 @@ problem first. Fix what it found and run `/review-work` again.
 It checks the pull request is approved, its checks pass and nothing conflicts, shows what will land
 and the command that would roll it back, and waits for your "yes". Then it merges, pulls `main`,
 deletes the branch and makes sure the issue is closed.
+
+When the review asked for changes, the page lists each finding that still must be fixed and the two ways
+on. To merge with one as it is, name it and say why: "accept F2 because refunds are switched off until
+spring". "Approved" alone accepts nothing. Failing checks and conflicts always stop the merge.
 
 ## 8. Check it from outside: `/validate-work`
 
@@ -188,7 +212,8 @@ It collects what happened (review findings, fixes, what the builder noticed but 
 drafts each lesson as a rule, such as "When a refusal has no quoted message in the feature page,
 propose one in design-ux, because the builder will otherwise invent it". You approve which lessons
 become context updates, which become ADRs, and which changelog lines are added. With `--uat`, it
-records the product owner's sign-off on the issue, with what they checked and the QA verdict.
+records the product owner's sign-off on the issue, with what they checked, the QA verdict and every
+review finding that was accepted and is still owed.
 
 ## How deep to work
 

@@ -54,8 +54,8 @@ that does it, or {agent, task: true (it is for one task), depth: [...] (the only
 
 A step holds one or more of:
   outputs   what it must leave. A path (a glob; <I>, <W>, <issue> and <task> are filled in), or
-            {path, key, is}: that JSON file holds that value at key (a.b, or lenses[lens=security].run
-            for an item of a list); without "is", any value;
+            {path, key, is}: that JSON file holds that value at key (a.b, or lenses[lens=security].run);
+            without "is", any value; with typed: true, words the person typed in the session;
             {status, is}: the same for the command's status file; {commit: <pattern>}: a commit made
             in this run has a message that matches; {commit: own}, inside for_each: one commit of
             this run ticks the task in tasks/todo.md, and no other task; {ticked: true}: this run
@@ -461,6 +461,12 @@ class Check:
                 name, spec["key"], " = %s" % plain_value(spec["is"]) if "is" in spec else "",
                 plain_value(value) if there else "nothing"), task)
             return None
+        if spec.get("typed") and self.session.found:
+            wanted = words_of(at_key(read_json(files[0]), spec["key"])[1])
+            if not wanted or not any(" %s " % wanted in " %s " % words_of(t) for t in self.session.typed(before_too=True)):
+                self.lack(step, "the person typed no such words as the %s of %s; record them exactly as typed"
+                          % (spec["key"], name), task)
+                return None
         return None if spec.get("predates") else at
 
     # the agents

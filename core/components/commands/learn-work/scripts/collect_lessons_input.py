@@ -17,6 +17,8 @@ merged pull request it collects:
   - review-work's verdict comments (marked "<!-- review-work:verdict ... -->") and validate-work's
     ("## QA verdict for #n: ...") on the pull request, with their finding lines, and the same
     comments on the issue (validate-work posts there when no pull request is open);
+  - each review finding a person accepted instead of fixing, as `owed`: what, who, why and until when,
+    from the pull request and the issue's runs/accepted.md (S14);
   - the issue's run records: every command's "Noticed but not touching" and "Left open" lists, the
     verdict lines, and each fix-work run whole;
   - the "To set up" items of CONSTRAINTS.md;
@@ -41,6 +43,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import review_record as rr  # noqa: E402
 import tracker  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
@@ -62,7 +65,7 @@ class CannotRead(Exception):
 class Collector:
     def __init__(self, repo, client, run=tracker.default_run):
         self.repo, self.client, self.run = repo, client, run
-        self.evidence, self.problems = [], []
+        self.evidence, self.problems, self.accepted = [], [], []
 
     # -- plumbing
     def git(self, *args):
@@ -145,6 +148,7 @@ class Collector:
                 self.add("commit", issue, "commit %s" % sha[:12], subject)
             out["changed"] = [p for p in (self.git("diff", "--name-only", mid + "^1", mid) or "").splitlines() if p]
             self.tasks(issue, mid)
+        self.accepted += rr.acceptances(pr.get("comments"))
         for i, c in enumerate(pr.get("comments") or [], 1):
             self.comment(issue, number, i, c.get("body") or "")
         return out
@@ -219,6 +223,17 @@ class Collector:
                     self.add("run", issue, src, "%s: %s" % (m.group(1), line.strip()), rel, n)
         return records
 
+    def owed(self, issues):
+        """What a person accepted in the review and is still owed, each once."""
+        texts = [self.read(os.path.join(ISSUES, str(i), rr.ACCEPTED)) for i in issues]
+        found = {json.dumps(a, sort_keys=True): a for t in texts if t for a in rr.acceptances(text=t)}
+        found.update({json.dumps(a, sort_keys=True): a for a in self.accepted})
+        lines = []
+        for row in rr.owed(sorted(found.values(), key=lambda a: a["at"])):
+            lines.append(rr.owed_line(row))
+            self.add("owed", issues[0] if issues else None, "pull request #%s, accepted %s" % (row["pr"], row["at"][:10]), lines[-1])
+        return lines
+
     def to_set_up(self, issue):
         text = self.read("CONSTRAINTS.md") or ""
         inside = False
@@ -292,12 +307,13 @@ def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
         c.issue_comments(i)
         records[i] = c.run_records(i)
     first = issues[0] if issues else None
+    owed = c.owed(issues)
     c.to_set_up(first)
     c.drift(first, changed)
     changelog = c.read("CHANGELOG.md")
     merged = [p for p in pulls if p["state"] == "merged"]
     out = {"ok": True, "issues": issues, "pull_requests": pulls, "run_records": records,
-           "changed": changed, "evidence": c.evidence, "problems": c.problems,
+           "changed": changed, "owed": owed, "evidence": c.evidence, "problems": c.problems,
            "changelog": {"exists": changelog is not None,
                          "unreleased": bool(changelog and re.search(r"(?m)^## \[Unreleased\]", changelog))}}
     if not merged and not any(records.values()):

@@ -23,12 +23,14 @@ work you did not write.
   product and its running address when there is one (validate-work).
 - **The contract:** `CONSTRAINTS.md`, `design/DESIGN.md` (its interfaces and error format) and the
   feature pages' "Must never" lines.
+- **Places to look:** `scan.json` (review-work), the matches of a mechanical pattern scan. A match is a
+  hint: confirm it with a finding that carries `"scan": "<its id>"`, or say in `scan` why it is none.
 - **The checklist:** the security review shelf, `knowledge/review/security.md`, read through the
   context tool as its guide says (`.claude/rules/garura-context.md`).
 
 ## Never receives
 
-- Another reviewer's or auditor's findings.
+- Another reviewer's or auditor's findings in this review.
 - The author's reasoning, notes or claim that the work is safe.
 - The hidden eval of the work.
 
@@ -65,9 +67,25 @@ Only this JSON, worst finding first (the same shape the other auditors return):
      "evidence": "confirmed | potential impact", "fix": "<the fix>"}
   ],
   "not_checked": [{"what": "<the area>", "why": "<the tool is missing, no address, ...>"}],
-  "good": ["<a practice the product does well>"]
+  "good": ["<a practice the product does well>"],
+  "scan": [{"id": "S1", "real": false, "why": "<why this match is no problem>"}],
+  "earlier": [{"id": "F1", "fixed": true, "why": "<how you know>"}]
 }
 ```
 
+`scan` and `earlier` are for review-work only. A missing test is no security finding: report the hole in
+the code, when there is one.
+
 If you found nothing after checking every area, return an empty `findings` list and name the
 tools you ran.
+
+## A second review
+
+When `inputs.json` says `review.round` is `again`, the change was reviewed before. The diff holds only
+what changed since that verdict; review that, and nothing else.
+
+- `review.earlier`: the last verdict's must-fix findings. Check each in the code as it is now, and
+  answer for every one in `earlier`: fixed or not, and how you know.
+- `review.settled`: a person accepted these, or they were optional last time. Do not raise them again.
+- A new finding away from the changed lines (`review.changed`) was missed last time. Report it; the
+  command lists it as optional, marked so, unless it is Critical.

@@ -9,7 +9,8 @@ current  the issue of the typed #n, else of the branch name (feature/<n>-...), e
          tasks/plan.md: its tasks done and open, its checkpoints, the last run of each command
          (the run records under .garura/project/issues/<n>/runs/ and the status files beside them),
          its open questions (grounding-questions.md and the plan's Open questions), the pull
-         request's state, and the next command (S5).
+         request's state, what a person accepted in its review and is still owed (S8), and the next
+         command (S5).
 all      every open issue that has a branch (feature/<n>-..., here or on the remote) or a plan:
          its number, title, open tasks, the last command run and the next command (S3). Which
          issues are open comes from one list of the tracker's open issues.
@@ -22,7 +23,7 @@ issue's, then the validate-work run record.
 
 The next command comes from one fixed table, NEXT, read top to bottom; the first row that holds
 gives the command (S2). With nothing to show, the view says so in one plain sentence (S4).
-Nothing here writes: no file is opened for writing, git is only read (show, ls-tree, for-each-ref,
+Nothing here writes: no file is opened for writing, git is only read (show, ls-tree, rev-list, for-each-ref,
 branch --show-current) and the tracker is only read (view-issue, list-issues, view-pr,
 find-prs) (S1). No model builds
 the view: the same files and the same tracker answers print the same text (S6). A tracker that
@@ -39,6 +40,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import review_record as rr  # noqa: E402
 import tracker  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
@@ -48,7 +50,6 @@ ISSUES = ".garura/project/issues"
 RUN_NAME = re.compile(r"^(%s)-(\d{8}-\d{4,6})\.md$" % "|".join(COMMANDS))
 BRANCH_ISSUE = re.compile(r"(?:^|/)(\d+)-[^/]*$")
 PLAN_ISSUE = re.compile(r"^Issue:\s*#(\d+)", re.M)
-REVIEW_MARK = re.compile(r"<!--\s*review-work:verdict\s+(\S+)\s*-->")
 QA_HEAD = re.compile(r"^##\s+QA verdict for #\d+:\s*(\w+)", re.M)
 QA_RECORD = re.compile(r"Overall verdict:\s*(\w+)")
 
@@ -75,7 +76,10 @@ NEXT = [
     ("review missing", lambda f: f["pr"]["state"] == "open" and _review(f) in (None, "none", "stale"),
      "review-work", "the pull request has no review verdict for its latest commit"),
     ("changes requested", lambda f: f["pr"]["state"] == "open" and _review(f) == "changes_requested",
-     "fix-work", "the review asked for changes (use build-work instead when it names a task never built)"),
+     "fix-work", "the review asked for changes; fix each finding, or accept it with your reason: "
+     "/review-work --accept <ids> --reason \"<why>\" (use build-work instead when it names a task never built)"),
+    ("accepted", lambda f: f["pr"]["state"] == "open" and _review(f) == "accepted", "merge-work",
+     "a person accepted every finding that still had to be fixed; they stay owed"),
     ("approved", lambda f: f["pr"]["state"] == "open" and _review(f) == "approved", "merge-work",
      "the review approved the pull request"),
     ("merged, no QA verdict", lambda f: f["validate"] is None, "validate-work",
@@ -144,18 +148,23 @@ def last_run(runs):
     return {"command": command, "time": runs[command]}
 
 
-def review_state(pr):
-    """approved, changes_requested, stale (a verdict for an older commit) or none."""
+def review_state(pr, git=None, accepted=()):
+    """approved, changes_requested, accepted (a person accepted every must-fix finding), stale (a
+    verdict for an older commit) or none. `git` reads one git answer, for the commits that only add
+    run records after the verdict."""
     if pr["review"] in ("approved", "changes_requested"):
         return pr["review"]
-    for c in reversed(pr.get("comments") or []):
-        mark = REVIEW_MARK.search(c.get("body") or "")
-        if not mark:
-            continue
-        if pr.get("head_sha") and mark.group(1) != pr["head_sha"] and pr["state"] == "open":
-            return "stale"
-        return "approved" if "## Review: approved" in c["body"] else "changes_requested"
-    return "none"
+    found = rr.newest_review(pr.get("comments"))
+    if not found:
+        return "none"
+    if pr.get("head_sha") and pr["state"] == "open" and not rr.is_fresh(git or (lambda *a: (1, "")), found["sha"],
+                                                                        pr["head_sha"])[0]:
+        return "stale"
+    if rr.not_accepted(found, accepted, pr.get("number")):
+        return "changes_requested"
+    if found["value"] == "approve":
+        return "approved"
+    return "accepted" if found["data"] else "changes_requested"
 
 
 def qa_from_comments(pr):
@@ -175,6 +184,11 @@ class Repo:
     def git(self, *args):
         code, out, _err = self.run(["git", "-C", self.root] + list(args))
         return out if code == 0 else None
+
+    def answer(self, *args):
+        """(exit code, text), as review_record asks git."""
+        out = self.git(*args)
+        return (1, "") if out is None else (0, out)
 
     def branch(self):
         out = self.git("branch", "--show-current")
@@ -264,6 +278,8 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
                     or repo.file("%s/runs/validate-work-%s.md" % (folder, runs["validate-work"]))] \
         if "validate-work" in runs else []
     title, state, pr, qa = None, None, None, None
+    kept = repo.file("%s/%s" % (folder, rr.ACCEPTED)) or (repo.file("%s/%s" % (folder, rr.ACCEPTED), ref) if ref else None)
+    accepted = rr.acceptances(text=kept)
     if client is not None:
         try:
             found = known or client.view_issue(issue)
@@ -274,7 +290,8 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
                 pr = {"number": raw["number"], "state": raw["state"], "url": raw.get("url"),
                       "head_sha": raw.get("head_sha"), "review": raw.get("review"),
                       "comments": raw.get("comments") or []}
-                pr["review"] = review_state(pr)
+                accepted = rr.acceptances(pr["comments"], text=kept)
+                pr["review"] = review_state(pr, repo.answer, accepted)
             qa = qa_from_comments(pr)
             if qa is None and pr and pr["state"] == "merged" and found:
                 # validate-work posts on the issue when no pull request is open
@@ -292,7 +309,7 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
     questions = open_questions(repo.file(folder + "/context/grounding-questions.md") or "", plan or "")
     return {"issue": int(issue), "title": title, "state": state, "branch": branch, "facts": facts,
             "items": items, "runs": runs, "statuses": repo.statuses(issue), "last_run": last_run(runs),
-            "questions": questions, "next": command, "why": reason, "row": row}
+            "questions": questions, "owed": [rr.owed_line(r) for r in rr.owed(accepted)], "next": command, "why": reason, "row": row}
 
 
 # --- the two views --------------------------------------------------------------------------
@@ -354,7 +371,8 @@ def _pr_line(facts):
     if pr is None:
         return "Pull request: none open."
     words = {"approved": "approved", "changes_requested": "changes requested", "stale":
-             "the review is for an older commit", "none": "no review yet"}
+             "the review is for an older commit", "none": "no review yet",
+             "accepted": "changes requested, and a person accepted every one left"}
     return "Pull request: #%s, %s, %s." % (pr["number"], pr["state"], words.get(pr["review"], pr["review"]))
 
 
@@ -385,6 +403,8 @@ def render_current(view):
     for c, step in sorted(view["statuses"].items()):
         if c not in view["runs"]:
             out.append("  %s  no run record (status: step %s)" % (c, step))
+    if view["owed"]:
+        out += ["", "Owed (accepted in the review, not fixed):"] + ["  - %s" % o for o in view["owed"]]
     out += ["", "Open questions:"] + (["  - %s" % q for q in view["questions"]] or ["  none."])
     out += [""] + ["Note: %s" % p for p in view["problems"]]
     return "\n".join(out).rstrip() + "\n"

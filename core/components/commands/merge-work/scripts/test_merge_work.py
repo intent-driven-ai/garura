@@ -23,6 +23,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import merge_run  # noqa: E402
 import ready_check  # noqa: E402
+import review_record as rr  # noqa: E402
 import tracker  # noqa: E402
 
 os.environ.update(GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@example.com",
@@ -275,6 +276,73 @@ class ReadyTest(Repo):
         none.view_pr = lambda ref=None: None
         code, _ = quiet(ready_check.main, ["check", "--pr", BRANCH, "--repo", self.repo], client=none)
         self.assertEqual(code, 2)
+
+
+class AcceptedTest(Repo):
+    """S14: the review asked for changes, and a person may go on by accepting each finding by name."""
+
+    F = [{"id": "F1", "severity": "Required", "file": "a.py", "line": 3, "what": "the total is wrong", "sources": ["code-reviewer"]},
+         {"id": "F2", "severity": "Required", "file": "b.py", "line": 4, "what": "the key is logged", "sources": ["code-reviewer"]},
+         {"id": "F3", "severity": "Optional", "file": "b.py", "line": 9, "what": "a longer name", "sources": ["code-reviewer"]}]
+
+    def setUp(self):
+        super().setUp()
+        self.review()
+
+    def review(self, value="changes requested"):
+        self.host.comments.append({"at": "t", "body": "<!-- review-work:verdict %s -->\n## Review: %s\n%s" % (
+            self.host.head_sha(), value, rr.pack("findings", {"findings": self.F}))})
+
+    def accept(self, *ids, until=None):
+        self.host.comments.append({"at": "t", "body": rr.pack("accepted", {
+            "pr": 7, "by": "the owner", "at": "2026-12-13T10:00:00Z", "why": "it ships next week", "until": until,
+            "findings": [f for f in self.F if f["id"] in ids]})})
+
+    def test_S14_the_findings_a_person_may_accept_are_named(self):
+        result = self.check()
+        self.assertEqual((result["ready"], result["needs_acceptance"], result["go_on"]), (False, True, True))
+        self.assertEqual([f["id"] for f in result["must_fix"]], ["F1", "F2"])
+        self.assertIn("F1, F2 must be fixed or accepted", result["blockers"][0]["plain"])
+
+    def test_S14_every_finding_accepted_is_ready_and_stays_owed(self):
+        self.accept("F1")
+        self.assertEqual([f["id"] for f in self.check()["must_fix"]], ["F2"])
+        self.accept("F2")
+        result = self.check()
+        self.assertTrue(result["ready"], result)
+        self.assertEqual(len(result["owed"]), 2)
+        self.assertIn("F1, `a.py:3`: the total is wrong. Accepted by the owner", result["owed"][0])
+
+    def test_S14_a_failing_check_or_a_conflict_is_never_accepted_away(self):
+        self.accept("F1", "F2")
+        self.host.checks = "fail"
+        self.assertEqual(self.kinds(), ["checks"])
+        self.host.checks, self.host.mergeable = "pass", "no"
+        self.assertEqual(self.kinds(), ["conflicts"])
+        self.host.comments.pop()
+        self.assertFalse(self.check()["go_on"])
+
+    def test_S14_an_acceptance_past_its_end_date_blocks_again(self):
+        self.accept("F1", "F2", until="2020-01-01")
+        self.assertEqual([f["id"] for f in self.check()["must_fix"]], ["F1", "F2"])
+
+    def test_S14_with_the_stop_off_no_one_can_accept_here(self):
+        result = ready_check.check(self.host, BRANCH, self.repo, stop_on=False)
+        self.assertEqual((result["needs_acceptance"], result["go_on"]), (False, False))
+
+    def test_S14_nothing_merges_over_a_finding_no_one_accepted(self):
+        out = self.merge()
+        self.assertEqual((out["ok"], out["merged"], self.host.merges), (False, False, []))
+        self.assertIn("F1, F2", out["plain"])
+        self.accept("F1", "F2")
+        self.assertTrue(self.merge()["merged"])
+
+    def test_S14_a_review_of_an_older_commit_needs_a_new_review(self):
+        commit(self.repo, "src/book.py", "def book():\n    return 2\n", "fix: book")
+        sh(self.repo, "git", "push", "-q", "origin", BRANCH)
+        result = self.check()
+        self.assertFalse(result["go_on"])
+        self.assertIn("approval", [b["kind"] for b in result["blockers"]])
 
 
 class MergeTest(Repo):

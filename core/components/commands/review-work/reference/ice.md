@@ -12,7 +12,10 @@ Limits:
 - Each reviewer judges the change in a fresh context, from the change, the feature pages and
   the design alone; none sees another's findings, the author's reasoning or the hidden eval.
 - The verdict follows a written rule, not a mood: any must-fix finding, any weakening of the
-  quality bar or any promised criterion with no test means changes are requested.
+  quality bar or any promised criterion with no test, that no person accepted, means changes are
+  requested. A pattern match is a hint, never a finding by itself.
+- A review settles: the next one checks the last findings and what changed, not the whole again.
+- The command offers choices and never blocks a person: they may accept a finding, and it stays owed.
 - The verdict is said once, on the pull request, in plain words, worst problem first.
 - The change is never merged here; a person merges it.
 
@@ -23,28 +26,25 @@ Fails if:
 - a reviewer was handed another reviewer's findings, the self-review, the pull request's text,
   commit messages, the builder's run records or anything from the issue's `eval/` folder;
 - the verdict reads approve while a Critical or Required finding, a floor-guard hit or an
-  uncovered criterion stands, or while a reviewer's report is missing;
+  uncovered criterion that no one accepted stands, or while a reviewer's report is missing;
+- an acceptance was recorded that no person made in their own words;
 - the same commit got two verdict comments, or the pull request was merged.
 
 ## Context
 
-- Who runs it: a developer or a tech lead, on the issue's branch, after `build-work` (or
-  `fix-work`) committed every task.
-- What it reads: `tasks/plan.md`, `tasks/todo.md`, the branch's diff against its base, the
-  feature pages the tasks cover, `design/DESIGN.md`, `CONSTRAINTS.md`, and the self-review
-  rules and the PR severity taxonomy through the context tool.
+- Who runs it: a developer or a tech lead, on the issue's branch, once every task is committed.
+- What it reads: `tasks/`, the branch's diff, the last verdict, the feature pages the tasks cover,
+  `design/DESIGN.md`, `CONSTRAINTS.md`; the self-review rules and the PR severity taxonomy (context tool).
 - What it never reads or passes on: `.garura/project/issues/<issue>/eval/`.
-- What it writes: the pushed branch, one pull request, one review comment on it, the run's
-  status (local) and its run record (committed).
-- Who works apart: the code reviewer, the security auditor and the coverage reviewer, on
-  `models.reviewer`, never the builder's model; the command alone merges their findings.
+- What it writes: the pushed branch, one pull request, its review and acceptance comments, `runs/`.
+- Who works apart: the three reviewers, on `models.reviewer`, never the builder's model.
 
 ## Expectation
 
 - Scenario: S1 — a dirty tree, an open task the person did not leave out, or a branch with nothing ahead of its base stops before anything is pushed
 - Scenario: S2 — the branch is pushed and one pull request is opened, or the open one updated, with a body built from tasks/plan.md that says what it delivers, the tasks, the criteria covered and Closes #n
 - Scenario: S3 — the reviewers run in parallel in fresh contexts and never see each other's findings, the author's reasoning or the hidden eval
-- Scenario: S4 — any Critical or Required finding, a floor-guard hit or an uncovered criterion gives changes requested; otherwise the verdict is approve
+- Scenario: S4 — any Critical or Required finding, a floor-guard hit or an uncovered criterion that no one accepted gives changes requested; otherwise the verdict is approve
 - Scenario: S5 — the verdict and the findings, worst first, are posted once on the pull request for each commit, and the command never merges
 - Scenario: S6 — it works on GitHub and on GitLab through the platform adapter's verbs
 - Scenario: S7 — a missing or unreadable reviewer report, or a floor guard that cannot run, gives no verdict and stops for the person
@@ -54,3 +54,7 @@ Fails if:
 - Scenario: S11 — a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing
 - Scenario: S12 — the depth comes from depth.py, never from prose: light has one code reviewer on the five axes and the floor guard, and the comment says what nobody looked at; standard the three reviewers; deep also a second code reviewer on a third model, whose verdict is named; one risky task makes the review at least standard
 - Scenario: S13 — with human.review-work on, the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is
+- Scenario: S14 — a match of the mechanical scan is given to the reviewers as a place to look, counts only when one of them reports the same problem, and is listed otherwise under "Worth a look"; lock, generated, minified and vendored files are not scanned
+- Scenario: S15 — a missing or weak test is Required only when it names a promised criterion that no test would catch breaking; any other is Optional
+- Scenario: S16 — a second review of the pull request checks each must-fix finding of the last verdict and the lines changed since, says what is fixed, not fixed and new, and a new finding on unchanged lines is Optional, marked missed last time, unless it is Critical
+- Scenario: S17 — each must-fix finding offers two ways on, fix or accept with a reason; an acceptance is recorded on the pull request and in the issue's record with who, when and why (a weakened bar with an end date), blocks no longer, is not raised again and stays owed

@@ -13,7 +13,10 @@ severity taxonomy (standards/rules/pr.md) and a unified diff, it:
        - path / grep+path path-half: on a PROSE artifact type it fires only when the
          matched glob is docs-targeting (the #454 prose guard) — otherwise dropped,
   4. rolls the CODE-20 `**/*` catch-all into a single count, never per-file findings,
-  5. gives no finding on a path under docs/adr/ or of artifact type stm-evidence (#851),
+  5. gives no finding on a path under docs/adr/ or of artifact type stm-evidence (#851), nor on a
+     file no one on the project writes: a lock file, a minified file, a vendored folder, a file
+     .gitattributes marks linguist-generated or linguist-vendored, or one whose first lines say it
+     is generated and not to be edited (listed in `not_written_here`),
   6. emits findings.yaml (stable-sorted, byte-identical across runs bar generated_at).
 
 Pure regex/glob. No inference, no loose substring matching. Two runs on the same
@@ -22,7 +25,9 @@ Pure regex/glob. No inference, no loose substring matching. Two runs on the same
 import argparse
 import datetime
 import json
+import os
 import re
+import subprocess
 import sys
 
 PROSE_TYPES = {"garura-prose", "productos-model", "stm-evidence", "wireframe", "docs-planning"}
@@ -38,6 +43,16 @@ DOCS_GLOB_SUFFIXES = (".md", ".rst", ".txt")
 # Paths that get no finding (#851): decision records and run records.
 SKIP_PREFIXES = ("docs/adr/",)
 SKIP_TYPES = {"stm-evidence"}
+
+# Files a tool or another project wrote. A match in one says nothing about the change.
+LOCK_FILES = {"package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml", "bun.lock", "uv.lock",
+              "poetry.lock", "pdm.lock", "pipfile.lock", "go.sum", "cargo.lock", "gemfile.lock", "composer.lock"}
+VENDORED = {"vendor", "vendored", "node_modules", "third_party", "third-party", "bower_components"}
+MINIFIED = re.compile(r"\.min\.[A-Za-z0-9]+$")
+GENERATED = re.compile(r"@generated\b|\bgenerated\b.*\b(?:do not|don't|not intended for) "
+                       r"(?:be )?(?:edit|modif|change|touch|manual)", re.I | re.S)
+COMMENT = re.compile(r"^\s*(?:#|//|/\*|\*|<!--|--|;|%|\"\"\")")
+HEADER_LINES = 5
 
 
 # --------------------------------------------------------------------------- globs
@@ -294,8 +309,54 @@ def is_skipped(path, artifact_type):
     return path.startswith(SKIP_PREFIXES) or artifact_type in SKIP_TYPES
 
 
+def marked_generated(paths, repo):
+    """The paths .gitattributes marks linguist-generated or linguist-vendored, read by git itself."""
+    if not repo or not paths:
+        return set()
+    try:
+        done = subprocess.run(["git", "-C", repo, "check-attr", "-z", "--stdin", "linguist-generated", "linguist-vendored"],
+                              input="\0".join(paths) + "\0", capture_output=True, text=True)
+    except OSError:
+        return set()
+    parts = done.stdout.split("\0") if done.returncode == 0 else []
+    return {p for p, value in zip(parts[0::3], parts[2::3]) if value in ("set", "true")}
+
+
+def says_generated(lines):
+    """True when the comments in a file's first lines say it is generated and not to be edited."""
+    return bool(GENERATED.search("\n".join(ln for ln in lines[:HEADER_LINES] if COMMENT.match(ln))))
+
+
+def first_lines(path, added, repo):
+    """The file's first lines: from the diff when it adds them, else from the checkout."""
+    new = [txt for no, txt in added if no <= HEADER_LINES]
+    if len(new) >= HEADER_LINES or not repo:
+        return new
+    try:
+        with open(os.path.join(repo, path), encoding="utf-8", errors="replace") as fh:
+            return [fh.readline(400) for _ in range(HEADER_LINES)]
+    except OSError:
+        return new
+
+
+def why_not_written_here(path, added, marked, repo):
+    """Why a match in this file says nothing about the change, in plain words, or None."""
+    name = path.rsplit("/", 1)[-1]
+    if name.lower() in LOCK_FILES:
+        return "a lock file"
+    if MINIFIED.search(name):
+        return "a minified file"
+    if VENDORED & set(path.lower().split("/")[:-1]):
+        return "a vendored folder"
+    if path in marked:
+        return "marked generated or vendored in .gitattributes"
+    if says_generated(first_lines(path, added, repo)):
+        return "its first lines say it is generated"
+    return None
+
+
 # --------------------------------------------------------------------------- scan
-def scan(taxonomy_text, diff_text, changed_override=None):
+def scan(taxonomy_text, diff_text, changed_override=None, repo=None):
     artifact_rows, severity_rows = parse_taxonomy(taxonomy_text)
     changed, added = parse_diff(diff_text)
     rejected = []
@@ -303,12 +364,15 @@ def scan(taxonomy_text, diff_text, changed_override=None):
         rejected = [p for p in changed_override if not looks_like_path(p)]
         changed = [p for p in changed_override if looks_like_path(p)]
     atype = {p: classify(p, artifact_rows) for p in changed}
-    scanned = [p for p in changed if not is_skipped(p, atype[p])]
 
     # added lines grouped by file (only for grep-eligible files)
     added_by_file = {}
     for p, no, txt in added:
         added_by_file.setdefault(p, []).append((no, txt))
+
+    marked = marked_generated(changed, repo)
+    others = {p: why_not_written_here(p, added_by_file.get(p, []), marked, repo) for p in changed}
+    scanned = [p for p in changed if not is_skipped(p, atype[p]) and not others[p]]
 
     findings, errors = [], []
     catchall = {}
@@ -367,6 +431,7 @@ def scan(taxonomy_text, diff_text, changed_override=None):
     return {
         "changed": changed,
         "rejected_paths": rejected,
+        "not_written_here": [{"path": p, "why": why} for p, why in others.items() if why],
         "findings": findings,
         "counts": counts,
         "catchall": catchall,
@@ -408,6 +473,11 @@ def to_yaml(result, diff_path, taxonomy_path):
         out.append("  rejected_paths:")
         for r in result["rejected_paths"]:
             out.append("    - %s" % _q(r))
+    if result.get("not_written_here"):
+        out.append("  not_written_here:")
+        for r in result["not_written_here"]:
+            out.append("    - path: %s" % _q(r["path"]))
+            out.append("      why: %s" % _q(r["why"]))
     out.append("  catchall:")
     if result["catchall"]:
         for k in sorted(result["catchall"]):
@@ -457,6 +527,7 @@ def to_json(result, diff_path, taxonomy_path):
     return json.dumps({"diff_path": diff_path, "taxonomy_path": taxonomy_path,
                        "changed_paths_count": len(result["changed"]),
                        "findings": result["findings"], "counts": result["counts"],
+                       "not_written_here": result["not_written_here"],
                        "errors": result["errors"], "catchall": result["catchall"]}, indent=2) + "\n"
 
 
@@ -468,6 +539,8 @@ def main(argv=None):
     ap.add_argument("--out", required=True, help="path to write findings.yaml")
     ap.add_argument("--json-out", help="optional path to write the same findings as JSON")
     ap.add_argument("--paths", help="optional newline-delimited changed-paths override")
+    ap.add_argument("--repo", default=".", help="the checkout the diff was taken from, for .gitattributes "
+                    "and the first lines of a changed file")
     args = ap.parse_args(argv)
 
     with open(args.taxonomy, encoding="utf-8") as fh:
@@ -479,7 +552,7 @@ def main(argv=None):
         with open(args.paths, encoding="utf-8") as fh:
             override = [ln.strip() for ln in fh if ln.strip()]
 
-    result = scan(taxonomy_text, diff_text, override)
+    result = scan(taxonomy_text, diff_text, override, args.repo)
     yaml_text = to_yaml(result, args.diff, args.taxonomy)
     with open(args.out, "w", encoding="utf-8") as fh:
         fh.write(yaml_text)

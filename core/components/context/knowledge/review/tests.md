@@ -29,6 +29,10 @@ tools in garura, and any `tests/` tree in a target repo. How a good test is writ
   of the review — not optional. If no runnable suite exists for this change, say so explicitly
   (do not silently treat "not run" as "passed").
 - **Design-grounding:** no.
+- **When a missing or weak test stops the merge:** only when an acceptance criterion or "Must never"
+  line of a feature page has no test that would fail if that behaviour broke; the finding names the
+  criterion. A test that could be stronger, one more edge, or a concurrency case that no page or design
+  names is optional. Every suite can be made stronger, so a reviewer who blocks on that never finishes.
 
 ## Rationale
 Reading a test tells you it looks reasonable; running it tells you the truth. The spec's

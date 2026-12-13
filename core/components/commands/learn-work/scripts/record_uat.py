@@ -16,7 +16,9 @@ Usage:
    runs/validate-work-*.md, else the `overall` of status/validate-work.json. With no verdict, or a
    verdict that is not a pass, it is refused unless --despite names that verdict ("none" for no
    verdict); the comment then says plainly what it was signed off despite.
-4. One comment goes on the issue through the shared tracker client (comment-issue): who, when,
+4. Every review finding a person accepted instead of fixing (<I>/runs/accepted.md) is listed in the
+   comment as still owed, and in `owed`, so the person signs knowing it.
+5. One comment goes on the issue through the shared tracker client (comment-issue): who, when,
    what was checked, their words, and the verdict it rests on. The status file
    status/learn-work.json keeps a fingerprint of what was posted, so a rerun with the same words
    posts nothing again.
@@ -35,6 +37,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import review_record as rr  # noqa: E402
 import tracker  # noqa: E402
 
 SIGN = re.compile(r"\b(signed off|sign off|i sign off|uat passed|uat pass|passed uat|approved|i approve|"
@@ -88,7 +91,7 @@ def last_verdict(issue_dir):
     return {"overall": overall, "source": "the validate-work status file"} if overall else None
 
 
-def comment(issue, by, when, checked, words, verdict, despite):
+def comment(issue, by, when, checked, words, verdict, despite, owed=()):
     rests = ("QA verdict **%s**, from %s" % (verdict["overall"], verdict["source"])) if verdict \
         else "no QA verdict: validate-work has not run on this work"
     lines = ["## UAT signed off for #%s" % issue, "",
@@ -96,6 +99,8 @@ def comment(issue, by, when, checked, words, verdict, despite):
              "- Their words: \"%s\"" % " ".join(words.split()), "- It rests on: %s" % rests]
     if despite:
         lines.append("- Signed off despite the QA verdict (%s), by the person's own choice." % despite)
+    if owed:
+        lines += ["- Still owed, accepted in the review and not fixed:"] + ["  - %s" % o for o in owed]
     return "\n".join(lines) + "\n"
 
 
@@ -131,13 +136,14 @@ def record(args, client):
                              "off despite it (--despite %s)" % (overall, overall)}
         despite = overall
     when = args.time or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
-    body = comment(args.issue, args.by.strip(), when, checked, args.words, verdict, despite)
+    owed = [rr.owed_line(r) for r in rr.owed(rr.acceptances(issue_dir=args.issue_dir))]
+    body = comment(args.issue, args.by.strip(), when, checked, args.words, verdict, despite, owed)
     key = hashlib.sha256(("%s|%s|%s" % (args.by.strip(), normal(args.words), checked)).encode()).hexdigest()
     status = read_status(args.issue_dir)
     if (status.get("uat") or {}).get("key") == key:
         return {"ok": True, "posted": False, "plain": "this sign-off is already on the issue", "body": body}
     if args.dry_run:
-        return {"ok": True, "posted": False, "dry_run": True, "body": body}
+        return {"ok": True, "posted": False, "dry_run": True, "owed": owed, "body": body}
     try:
         client.comment_issue(args.issue, body)
     except tracker.HostError as exc:

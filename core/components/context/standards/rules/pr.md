@@ -5,10 +5,16 @@
 **Mechanical rule:** Every row has `Standard ID`, `Severity`, `Match Rule` (grep regex or path glob), and `Evidence Required`. **No LLM judgment.** If no Match Rule fires against the diff, no finding is emitted for that standard. If a finding cannot be tied to a row in this table by `Standard ID`, the skill MUST reject it (F3 enforcement).
 
 **Severity buckets:**
-- **P1 — Blocker.** Halts ship pipeline. Security, secrets, injection, auth, data-loss, breaking API contract, migration safety.
+- **P1 — Blocker.** The kind of problem that stops a merge once a reviewer confirms it. Security, secrets, injection, auth, data-loss, breaking API contract, migration safety.
 - **P2 — Major.** Highlights without blocking. Lint errors, missing tests for new code, error-handling violations, load-critical perf regressions, structural BE/FE violations.
 - **P3 — Minor.** Highlights without blocking. Missing docs, borderline complexity, accessibility, naming.
 - **P4 — Nit.** Suppressed by default; surfaced only in evidence. Style-only, tech-debt TODOs.
+
+**A match is a hint, never a verdict.** A row says where a pattern fired, not that something is wrong:
+`upload` in a lock file's `upload-time` field is no file upload. `review-work` hands the matches to its
+reviewers as places to look at; a match counts only when a reviewer reports the same problem, with the
+reviewer's label. Files no one on the project writes (lock files, generated and minified files,
+vendored folders) are not scanned.
 
 **Match Rule syntax:**
 - `grep:<regex>` — applied to added lines (`^\+` in unified diff, excluding `^\+\+\+`).

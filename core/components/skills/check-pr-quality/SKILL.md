@@ -53,8 +53,12 @@ In one pass the script:
    when its glob aims at docs (#438, #454);
 3. counts the `**/*` catch-all (CODE-20) once, never as one finding per file;
 4. gives no finding on a path under `docs/adr/` or of type `stm-evidence` (#851);
-5. drops a `--paths` entry that is not a path and lists it in `meta.rejected_paths`;
-6. writes the findings sorted by severity, file, line and standard id.
+5. gives no finding on a file no one on the project writes, and lists each with the reason in
+   `not_written_here`: a lock file, a `*.min.*` file, a vendored folder, a file `.gitattributes`
+   marks `linguist-generated` or `linguist-vendored`, or one whose first lines say it is generated
+   and not to be edited;
+6. drops a `--paths` entry that is not a path and lists it in `meta.rejected_paths`;
+7. writes the findings sorted by severity, file, line and standard id.
 
 ### 3. Check
 
@@ -83,12 +87,13 @@ taxonomy: {tier: <tier>, path: standards/rules/pr.md, fingerprint: <from the rea
 | `evidence` | The matched text or the matched path, never empty |
 | `artifact_type` | From the scoping table; a grep finding only on a code type |
 
-What the severities mean is the taxonomy's own: P1 halts the change, P2 and P3 are shown
-without blocking, P4 is kept only as evidence. How a caller weighs them in a verdict is the
-caller's rule, not this skill's.
+What the severities mean is the taxonomy's own. A finding is a match of a pattern, not a problem
+someone has seen: the caller decides what it counts for. `review-work` gives the matches to its
+reviewers as places to look at, and no match blocks a change on its own.
 
 ## Boundaries
 
-- Never read a file outside the diff and the taxonomy answer; never walk the repository.
+- Never read a file outside the diff and the taxonomy answer; never walk the repository. (The
+  script alone reads `.gitattributes` and the first lines of a changed file.)
 - Never infer a severity, re-class a path or "double-check" a finding by reading.
 - Never write outside `out_dir`. Never ask a person anything; return the problem.

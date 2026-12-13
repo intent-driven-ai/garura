@@ -172,6 +172,7 @@ class TestNextTable(unittest.TestCase):
             (self.facts(pr=pr("open", "stale")), "review-work"),
             (self.facts(pr=pr("open", "changes_requested")), "fix-work"),
             (self.facts(pr=pr("open", "approved")), "merge-work"),
+            (self.facts(pr=pr("open", "accepted")), "merge-work"),
             (self.facts(pr=pr("merged")), "validate-work"),
             (self.facts(pr=pr("merged"), validate="fail"), "fix-work"),
             (self.facts(pr=pr("merged"), validate="pass"), "learn-work"),
@@ -221,6 +222,34 @@ class TestParsing(unittest.TestCase):
                                  "review-work-20261202-1100.md", "notes.md"])
         self.assertEqual(runs, {"build-work": "20261202-0900", "review-work": "20261202-1100"})
         self.assertEqual(view.last_run(runs)["command"], "review-work")
+
+
+class TestOwed(Base):
+    """S8 — what a person accepted in the review is owed, and the work can go on."""
+
+    F = {"id": "F1", "severity": "Required", "file": "a.py", "line": 3, "what": "the total is wrong"}
+
+    def test_accepted_findings_are_owed_and_the_next_command_is_merge_work(self):
+        rr = view.rr
+        self.branch_with_plan(42)
+        self.write("tasks/todo.md", TODO.replace("[ ]", "[x]"))
+        git(self.root, "commit", "-qam", "done")
+        head = lambda: subprocess.run(["git", "-C", self.root, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+        review = "<!-- review-work:verdict %s -->\n## Review: changes requested\n%s" % (
+            head(), rr.pack("findings", {"findings": [self.F]}))
+        fake = Fake({42: ("Book a visit", "open")}, {"feature/42-bookings": raw_pr(9, comments=[review], head=head())})
+        _, out = self.run_view(fake, "current")
+        self.assertIn("Next: /fix-work #42", out)
+        self.assertIn("/review-work --accept", out)
+        entry = {"pr": 9, "by": "the owner", "at": "2026-12-13T10:00:00Z", "why": "it ships", "until": None, "findings": [self.F]}
+        self.write(".garura/project/issues/42/runs/accepted.md", "# Accepted\n\n%s\n" % rr.pack("accepted", entry))
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-qm", "docs(runs): F1 accepted")
+        fake.prs["feature/42-bookings"] = raw_pr(9, comments=[review], head=head())
+        _, out = self.run_view(fake, "current")
+        self.assertIn("Next: /merge-work #42, because a person accepted every finding", out)
+        self.assertIn("Owed (accepted in the review, not fixed):\n  - F1, `a.py:3`: the total is wrong. Accepted by the owner on "
+                      "2026-12-13, because it ships.", out)
 
 
 class TestCurrent(Base):

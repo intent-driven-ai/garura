@@ -24,7 +24,8 @@ or a structure that makes the code worse.
    Ask: do tests exist for the change, do they test behaviour rather than inner calls, do they
    cover the edges, and would they fail if the code broke? Answer the last question by
    experiment: invert one condition the change adds, run the suite, and restore the file. A
-   mutation that stays green is a finding: name the missing test.
+   mutation that stays green is a finding: name the missing test. `tests.md` says when it must be
+   fixed before the merge.
 3. **Walk each changed file along the five axes** (below).
 4. **Check each finding before you report it.** Read the callers, guards and tests that reach
    the changed line, and drop the finding if they rule it out. Mark a defect that was already in
@@ -56,7 +57,7 @@ and Required finding carries the fix you propose.
 | Label | Meaning | What the author does |
 |-------|---------|----------------------|
 | **Critical** | Blocks the merge: a security hole, lost or corrupted data, broken behaviour | Fixes it before merge |
-| **Required** | Must change before merge: a missing test, a wrong abstraction, poor error handling | Fixes it, or defers it with a stated reason and a filed issue |
+| **Required** | Must change before merge: a defect, a promised behaviour with no test, a wrong abstraction, poor error handling | Fixes it, or a person accepts it with a stated reason, and it stays on the list of what is owed |
 | **Optional** | Worth doing, not required: a simpler design, a useful refactor | Decides |
 | **Nit** | Style or naming taste | May ignore |
 
@@ -99,12 +100,19 @@ it is maintained, whether it has known holes, and whether its licence fits. For 
 the changelog, change one dependency at a time, let a green suite before and after decide, and
 review the lockfile diff, never editing it by hand.
 
+## A second review of the same change
+
+A review must settle. The next one checks two things: each must-fix finding of the last one, fixed or
+not, and the lines changed since. A reviewer who reads the whole change again always finds one more
+point, so correct code never lands. A new finding on lines that have not changed was missed last time:
+say so, and leave it optional, unless it is Critical.
+
 ## Honest review
 
 - Never approve with "looks good" and no evidence of reading.
 - Never soften a real defect; put a number on it where you can ("adds about 50 ms per item").
-- Never accept "I will clean it up later" for a Required finding; ask for it now, or for a filed
-  issue.
+- Never drop a Required finding on "I will clean it up later". Ask for the fix now. A person may still
+  accept the finding as it is, in their own words and with a reason; write it down as owed.
 - When the author has context you lack and disagrees, defer, and say so.
 
 ## The written review

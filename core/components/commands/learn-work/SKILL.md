@@ -33,7 +33,8 @@ are drafted is in the `author-lessons` skill. `<C>` is this command's folder
 python3 <C>/scripts/collect_lessons_input.py (--issue <n> [--pr <p>] | --prs <list>) --out <W>/lessons-input.json
 ```
 
-It finds the issue's merged pull requests through the shared tracker client (falling back to the
+`owed` in it lists each review finding a person accepted instead of fixing (S14). It finds the issue's
+merged pull requests through the shared tracker client (falling back to the
 status files and run records when the tracker cannot answer), and reads the merged commits, the
 tasks in the merge (`tasks/todo.md`, through the shared reader `_shared/tasks.py`), the verdict
 comments on each pull request and on the issue, the issue's run records, `CONSTRAINTS.md` and the
@@ -65,7 +66,7 @@ Only when the person typed `--uat "<words>"`. Who signs is the person running th
 python3 <C>/scripts/record_uat.py --issue <n> --issue-dir <I> --words "<their words>" --by "<who>" [--checked "<what>"] --dry-run
 ```
 
-- `ok`: keep the comment it shows for Step 5.
+- `ok`: keep the comment it shows for Step 5. It lists what is still owed (S14).
 - `not-a-yes` ("sounds good", "whatever you think", a hedge or a "not"): never record it. It
   becomes a question in Step 5: "Do you sign off the work? Say 'signed off' and what you checked."
 - `nothing-checked`: ask what they tried. `verdict`: the QA verdict is not a pass (or there is
@@ -80,7 +81,8 @@ Write every open question (the skill's, and the sign-off's) to
 - **`human.learn-work: on`:** write the page by `_shared/asking-a-person.md` ("The page at a stop") to
   `<W>/stop-draft.md`: what was learned and what their yes writes where; the lessons grouped by
   place, each as its rule; the changelog lines as they will appear; each ADR's decision; the UAT
-  comment; what was left out; then every question at once, each with its proposed answer and what
+  comment; what was left out; what is still owed, each finding with who accepted it and why, so they sign
+  off knowing it (S14); then every question at once, each with its proposed answer and what
   it rests on; and a link to the lessons with their evidence. Run `python3 <S>/stop_page.py --command
   learn-work --issue-dir <I> --draft <W>/stop-draft.md`, show `<W>/stop.md` exactly as it is and wait
   (S13). Fold each correction in through the skill's fix mode, check again and show a new page. Then:
@@ -128,7 +130,7 @@ uncommitted and say so. Never commit the status file or `<W>`.
 
 Reply in plain words: what the work taught (the strongest lesson first), what waits for the
 person to approve (each context update and ADR), what the changelog now says, whether the
-sign-off was recorded, and what was left out. Paths and ids go after.
+sign-off was recorded, what is still owed, and what was left out. Paths and ids go after.
 
 ## Boundaries (S4)
 

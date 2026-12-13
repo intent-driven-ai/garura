@@ -10,6 +10,7 @@ Usage:
 plan    what will land: the pull request, its commits and files against the base, the merge
         style, and the rollback: the revert command and when to use it (S3).
 merge   (S4, S5, S6, S9)
+        0. stops when the newest review holds a must-fix finding no person accepted (S1, S14);
         1. merges through the shared tracker client with the project's style (config
            merge-work.style; squash when absent), and only while the head is still the commit
            that was checked; a pull request already merged is not merged again (S9);
@@ -46,6 +47,7 @@ sys.path.insert(0, HERE)
 import tracker  # noqa: E402
 import ready_check  # noqa: E402
 from ready_check import CannotRun, NO_REMOTE, fetch, has_origin  # noqa: E402
+import review_record as rr  # noqa: E402
 
 SLEEP = time.sleep
 CLOSES = re.compile(r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b")
@@ -196,6 +198,11 @@ def merge(client, ref, style, issue=None, repo="."):
     elif pr["state"] != "open":
         raise CannotRun("the pull request is closed without a merge")
     else:
+        left = rr.not_accepted(ready_check.newest_verdict(pr.get("comments")), rr.acceptances(pr.get("comments")), pr["number"])
+        if left:
+            out.update(ok=False, merged=False, plain="Nothing was merged: %s must be fixed or accepted by a person first."
+                       % ", ".join(f["id"] for f in left))
+            return out
         try:
             client.merge_pr(pr["number"], style, sha=pr["head_sha"])
         except tracker.HostError as exc:

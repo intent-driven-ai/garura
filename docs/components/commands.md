@@ -156,15 +156,22 @@ write it. It never merges.
   `design/DESIGN.md`, `CONSTRAINTS.md`; the self-review rules and the PR severity taxonomy through
   the context tool. Never the hidden eval.
 - **Writes:** the pushed branch, one pull request (body built from `tasks/plan.md`, with
-  `Closes #<n>`), one verdict comment for each commit, the run record.
+  `Closes #<n>`), one verdict comment for each commit, the run record; with `--accept`, one comment for
+  the acceptance and the issue's `runs/accepted.md`.
 - **Skills:** `assess-pr` (the author's self-review, for people only), `open-pr`,
   `check-pr-quality`, `commit-files`.
 - **Agents:** `code-reviewer`, `security-auditor` and `coverage-reviewer`, at once, on
   `models.reviewer`, none seeing another's findings.
 - **Scripts:** `precheck.py`, `pr_body.py`, `reviewer_inputs.py`, `merge_findings.py` (`models`,
-  `merge`, `post`), and the shared `floor_guard.py`.
-- **Verdict:** any Critical or Required finding, a floor-guard hit or an uncovered criterion means
-  changes requested; otherwise approve.
+  `merge`, `post`), and the shared `floor_guard.py`, `review_record.py` and `accept_findings.py`.
+- **Verdict:** any Critical or Required finding, a floor-guard hit or an uncovered criterion that no
+  person accepted means changes requested; otherwise approve. A scan match alone is listed under "Worth
+  a look". A missing or weak test is Required only for a criterion that no test guards.
+- **Second review:** of the same pull request, it checks each must-fix finding of the last verdict and
+  the lines changed since. A new finding elsewhere is optional, marked "missed last time", unless it is
+  Critical.
+- **Accept:** `--accept <ids|all> --reason "<why>" [--until <date>]` records a person's decision to go on
+  with a finding as it is. It stays owed. A weakened quality bar needs the end date.
 - **Stop:** `human.review-work`, off by default. The verdict is posted either way.
 
 ## merge-work — merged
@@ -178,10 +185,11 @@ Lands an approved pull request on its base and cleans up.
 - **Skills:** none; every git and tracker call is a script.
 - **Agents:** none.
 - **Scripts:** `ready_check.py` (`check`, `update`, `wait`), `merge_run.py` (`plan`, `merge`,
-  `record`, `status`).
+  `record`, `status`), and the shared `accept_findings.py`.
 - **Stop:** `human.merge-work`, on by default. The person sees what will land and the command that
-  rolls it back. It never force-pushes and never merges with failing checks, an open task or
-  changes requested.
+  rolls it back. When the review asked for changes, the page lists each must-fix finding, and an answer
+  that names them with a reason accepts them; "approved" alone does not. It never force-pushes and
+  never merges with failing checks, a conflict, an open task or a must-fix finding no one accepted.
 
 ## validate-work — validated
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Tests for merge_findings.py: the verdict rule (S4), one post per commit and never a merge (S5),
+"""Tests for merge_findings.py: the scan is a hint (S14), tests (S15), a second review (S16), what a
+person accepted (S17), the verdict rule (S4), one post per commit and never a merge (S5),
 GitHub and GitLab (S6), no verdict without every report (S7), the reviewer model (S8) and one
 finding per problem (S9). The tracker is a fake runner. Run: python3 test_merge_findings.py"""
 import io
@@ -132,14 +133,176 @@ class Merge(unittest.TestCase):
         self.assertEqual(r["uncovered"], ["fn-a/never-1"])
         self.assertIn("Promised, but no test checks it", self.comment())
 
-    def test_S4_mechanical_p1_is_required_and_p4_left_out(self):
-        """S4: the mechanical scan's P1 is Required; P4 never reaches the review."""
+    def test_S14_a_scan_match_alone_is_worth_a_look_and_p4_is_left_out(self):
+        """S14: a P1 match no reviewer reported blocks nothing; P4 never reaches the review."""
         q = {"errors": [], "findings": [{"standard_id": "DEBT-01", "severity": "P4", "file": "a.py", "line": 1, "evidence": "TODO"}]}
         _, r = self.merge(quality=q)
         self.assertEqual((r["verdict"], sum(r["counts"].values())), ("approve", 0))
         q["findings"].append({"standard_id": "SEC-19", "severity": "P1", "file": "c.py", "line": 5, "evidence": "token = 'abcdefgh'"})
         _, r = self.merge(quality=q)
+        self.assertEqual((r["verdict"], sum(r["counts"].values())), ("approve", 0))
+        self.assertIn("### Worth a look", self.comment())
+        self.assertIn("SEC-19 (P1) matched `token = 'abcdefgh'` at `c.py:5`", self.comment())
+
+    def test_S14_a_reviewer_who_reports_the_same_place_makes_it_count_with_their_label(self):
+        """S14: the match joins the reviewer's finding and never changes its label."""
+        q = {"errors": [], "findings": [{"standard_id": "SEC-19", "severity": "P1", "file": "c.py", "line": 5, "evidence": "tok"}]}
+        for label, verdict in (("Required", "changes-requested"), ("Optional", "approve")):
+            _, r = self.merge(quality=q, code={"findings": [{"severity": label, "file": "c.py", "line": 6,
+                                                             "what": "a live key is written in the code"}]})
+            self.assertEqual((r["verdict"], r["counts"][label]), (verdict, 1))
+            self.assertIn("found by the code reviewer and the mechanical scan", self.comment())
+            self.assertNotIn("### Worth a look", self.comment())
+
+    def test_S14_a_match_a_reviewer_dismissed_is_only_counted(self):
+        q = {"errors": [], "findings": [{"standard_id": "SEC-06", "severity": "P1", "file": "c.py", "line": 5, "evidence": "upload"}]}
+        _, r = self.merge(quality=q, code={"findings": [], "scan": [{"id": "S1", "real": False, "why": "a field name"}]})
+        self.assertEqual(r["verdict"], "approve")
+        self.assertNotIn("SEC-06", self.comment())
+        self.assertIn("looked at 1 other rule's matches and dismissed it", self.comment())
+
+    def test_S14_a_match_of_a_path_alone_says_nothing_about_a_place(self):
+        q = {"errors": [], "findings": [{"standard_id": "CODE-03", "severity": "P2", "file": "c.py", "line": 1, "evidence": "c.py"}]}
+        self.merge(quality=q, code={"findings": [{"severity": "Optional", "file": "c.py", "line": 1, "what": "rename it"}]})
+        self.assertNotIn("mechanical scan", self.comment())
+
+    # S15 -------------------------------------------------------------------------------------
+    WEAK = {"severity": "Required", "axis": "tests", "file": "tests/test_a.py", "line": 9,
+            "what": "the test stays green when the lock is deleted", "fix": "add a test with two threads"}
+
+    def test_S15_a_test_finding_with_no_criterion_is_optional(self):
+        """S15: a test that could be stronger, or a case no page names, never blocks."""
+        _, r = self.merge(code={"findings": [self.WEAK]})
+        self.assertEqual((r["verdict"], r["counts"]["Optional"]), ("approve", 1))
+        self.assertIn("Not a must-fix: it names no acceptance criterion", self.comment())
+
+    def test_S15_a_test_finding_for_a_criterion_with_no_test_is_required(self):
+        """S15: it names a promised criterion, and no report says a test covers it."""
+        light = self.depth("light")
+        _, r = self.merge(code={"findings": [dict(self.WEAK, criterion="fn-a/never-1")]}, skip=("security", "coverage"), more=light)
+        self.assertEqual((r["verdict"], r["counts"]["Required"]), ("changes-requested", 1))
+        _, r = self.merge(code={"findings": [dict(self.WEAK, criterion="fn-z/never-9")]}, skip=("security", "coverage"), more=light)
+        self.assertEqual(r["verdict"], "approve")
+        self.assertIn("fn-z/never-9 is not a criterion this change promises", self.comment())
+
+    def test_S15_the_coverage_report_says_whether_the_criterion_has_a_test(self):
+        """S15: covered by the coverage reviewer's report: Optional; not covered: one must-fix, not two."""
+        code = {"findings": [dict(self.WEAK, criterion="fn-a/never-1")]}
+        _, r = self.merge(code=code)
+        self.assertEqual(r["verdict"], "approve")
+        _, r = self.merge(code=code, coverage={"criteria": [{"id": "fn-a/criterion-1", "covered": True},
+                                                            {"id": "fn-a/never-1", "covered": False}], "findings": []})
+        self.assertEqual((r["must_fix"], r["counts"]["Required"]), (["F1"], 1))
+
+    def test_S15_a_coverage_finding_without_a_criterion_is_optional_even_when_called_critical(self):
+        cov = dict(CLEAN_COVERAGE, findings=[{"severity": "Critical", "kind": "concurrency", "file": "tests/t.py",
+                                              "what": "nothing tests two people at once", "fix": "add one"}])
+        self.assertEqual(self.merge(coverage=cov)[1]["verdict"], "approve")
+        red = dict(CLEAN_COVERAGE, findings=[{"severity": "Critical", "kind": "suite", "file": "", "what": "the suite fails"}])
+        self.assertEqual(self.merge(coverage=red)[1]["verdict"], "changes-requested")
+
+    def test_S15_a_defect_whose_words_mention_tests_is_still_a_defect(self):
+        """S15: only a finding that asks for a test and nothing else is about a test."""
+        for item in ({"what": "a full day returns a taken slot, and no test catches it", "fix": "check the slot in the transaction"},
+                     {"what": "the total is wrong for an empty cart", "fix": "add a guard and a test for the empty cart"},
+                     {"what": "two people can book the last slot, and nothing tests it", "fix": "add a test and take the lock"}):
+            _, r = self.merge(code={"findings": [dict(item, severity="Required", axis="correctness", file="a.py", line=3)]})
+            self.assertEqual(r["verdict"], "changes-requested", item)
+
+    def test_S15_the_reviews_of_the_first_end_to_end_run_hold_no_must_fix(self):
+        """The eight findings that stopped correct, tested code from merging: each asks for a stronger test,
+        and none names a criterion left without one."""
+        with open(os.path.join(HERE, "fixtures", "clinic_book_reviews.json")) as fh:
+            for review in json.load(fh):
+                _, r = self.merge(code={"findings": review["findings"]}, quality={"errors": [], "findings": review["scan"]},
+                                  skip=("security", "coverage"), more=self.depth("light"))
+                self.assertEqual((r["verdict"], r["must_fix"]), ("approve", []))
+                self.assertGreaterEqual(r["counts"]["Optional"], 1)
+
+    # S16 -------------------------------------------------------------------------------------
+    def second(self, earlier=(), settled=(), changed=None, criteria=(), last_id=3, **kw):
+        path = self.put("inputs.json", {"criteria": list(criteria), "review": {
+            "round": "again", "last_commit": "e" * 40, "last_id": last_id, "earlier": list(earlier),
+            "settled": list(settled), "changed": changed}})
+        return self.merge(more=["--inputs", path, "--issue", "12"], **kw)
+
+    OLD = {"id": "F1", "severity": "Required", "file": "a.py", "line": 9, "what": "empty list crashes the report",
+           "fix": "return []", "sources": ["code-reviewer"]}
+
+    def test_S16_each_earlier_finding_is_fixed_or_not(self):
+        """S16: the comment says which earlier findings are fixed, which are not and what is new."""
+        new = {"severity": "Required", "axis": "correctness", "file": "b.py", "line": 4, "what": "the refund is paid twice"}
+        _, r = self.second([self.OLD, dict(self.OLD, id="F2", file="c.py", what="the key is logged")], changed={"b.py": [[1, 8]]},
+                           code={"findings": [new], "earlier": [{"id": "F1", "fixed": True}, {"id": "F2", "fixed": False, "why": "still logged"}]})
+        self.assertEqual((r["fixed"], sorted(r["must_fix"])), (["F1"], ["F2", "F4"]))
+        text = self.comment()
+        for part in ("- Fixed: F1 (`a.py:9`)", "- Not fixed: F2 (`c.py:9`)", "- New: F4", "Not fixed since the last review: still logged"):
+            self.assertIn(part, text)
+
+    def test_S16_all_fixed_approves(self):
+        _, r = self.second([self.OLD], changed={"a.py": [[9, 10]]}, code={"findings": [], "earlier": [{"id": "F1", "fixed": True}]})
+        self.assertEqual(r["verdict"], "approve")
+
+    def test_S16_a_finding_no_reviewer_answered_is_not_fixed(self):
+        _, r = self.second([self.OLD], changed={"a.py": [[9, 10]]})
+        self.assertEqual((r["verdict"], r["must_fix"]), ("changes-requested", ["F1"]))
+        self.assertIn("no reviewer said whether it is fixed", self.comment())
+
+    def test_S16_a_new_finding_on_unchanged_lines_was_missed_last_time(self):
+        """S16: Optional and marked, unless it is Critical."""
+        late = {"severity": "Required", "axis": "correctness", "file": "b.py", "line": 80, "what": "the refund is paid twice"}
+        _, r = self.second(changed={"b.py": [[1, 8]]}, code={"findings": [late]})
+        self.assertEqual((r["verdict"], r["counts"]["Optional"]), ("approve", 1))
+        self.assertIn("Missed last time", self.comment())
+        _, r = self.second(changed={"b.py": [[1, 8]]}, code={"findings": [dict(late, severity="Critical")]})
         self.assertEqual(r["verdict"], "changes-requested")
+        _, r = self.second(changed={"b.py": [[70, 80]]}, code={"findings": [late]})
+        self.assertEqual(r["verdict"], "changes-requested")
+
+    def test_S16_an_earlier_finding_reported_again_is_not_a_new_one(self):
+        again = {"severity": "Required", "axis": "correctness", "file": "a.py", "line": 11, "what": "an empty list still crashes the report"}
+        _, r = self.second([self.OLD], changed={"a.py": [[9, 12]]}, code={"findings": [again]})
+        self.assertEqual(r["must_fix"], ["F1"])
+        self.assertEqual(sum(r["counts"].values()), 1)
+
+    def test_S16_the_floor_guard_and_the_coverage_report_answer_for_their_own(self):
+        floor = {"id": "F1", "severity": "Required", "file": "a.py", "line": 2, "what": "a checker was silenced: `x  # noqa`",
+                 "move": 3, "sources": ["floor-guard"]}
+        bare = {"id": "F2", "severity": "Required", "criterion": "fn-a/never-1", "what": "no test", "bare": True, "sources": ["coverage-reviewer"]}
+        _, r = self.second([floor, bare], changed={}, criteria=["fn-a/never-1"])
+        self.assertEqual((r["fixed"], r["verdict"]), (["F1", "F2"], "approve"))
+        hit = {"ok": False, "findings": [{"move": 3, "file": "a.py", "line": 7, "text": "x  # noqa"}]}
+        cov = {"criteria": [{"id": "fn-a/never-1", "covered": False}], "findings": []}
+        _, r = self.second([floor, bare], changed={}, criteria=["fn-a/never-1"], floor=hit, floor_exit=1, coverage=cov)
+        self.assertEqual(sorted(r["must_fix"]), ["F1", "F2"])
+
+    # S17 -------------------------------------------------------------------------------------
+    def test_S17_an_accepted_finding_does_not_block_and_is_not_raised_again(self):
+        """S17: it is listed as owed, and keeps its id for the next review."""
+        again = {"severity": "Required", "axis": "correctness", "file": "a.py", "line": 9, "what": "empty list crashes the report"}
+        _, r = self.second(settled=[dict(self.OLD, accepted="the report is gone next week")], changed={"a.py": [[9, 9]]},
+                           code={"findings": [again]})
+        self.assertEqual((r["verdict"], sum(r["counts"].values())), ("approve", 0))
+        self.assertIn("### Accepted by a person, and still owed", self.comment())
+        data = mf.rr.newest_review([{"body": self.comment()}])["data"]
+        self.assertEqual([f["id"] for f in data["findings"]], ["F1"])
+
+    def test_S17_the_comment_offers_to_fix_or_to_accept_each_finding(self):
+        floor = {"ok": False, "findings": [{"move": 3, "file": "a.py", "line": 2, "text": "x = f()  # noqa"}]}
+        self.merge(floor=floor, floor_exit=1, code={"findings": [dict(self.OLD, axis="correctness")]})
+        text = self.comment()
+        self.assertIn("`/fix-work <the finding>`", text)
+        self.assertIn("/review-work --accept F1,F2 --reason", text)
+        self.assertIn("A weakened quality bar (F2) is accepted only until a day you name", text)
+
+    def test_the_comment_holds_its_findings_for_the_next_command(self):
+        self.merge(code={"findings": [dict(self.OLD, what="a --> b <!-- c --- d")]})
+        body = self.comment()
+        self.assertEqual(body.count("-->"), 2 + 1)  # the mark, the block, and the words as the reader sees them
+        review = mf.rr.newest_review([{"body": body}])
+        self.assertEqual((review["value"], review["sha"]), ("changes_requested", HEAD))
+        self.assertEqual(review["data"]["findings"][0]["what"], "a --> b <!-- c --- d")
+        self.assertEqual(review["data"]["criteria"], ["fn-a/criterion-1", "fn-a/never-1"])
 
     def test_S4_findings_are_worst_first(self):
         """S4: the comment lists the worst finding first."""
@@ -214,7 +377,7 @@ class Merge(unittest.TestCase):
                 {"severity": "Critical", "file": "a.py", "line": 49,
                  "what": "no test shows the refund total takes the discount code off"}]})
         self.assertEqual(sum(r["counts"].values()), 1)
-        self.assertEqual(r["counts"]["Critical"], 1)
+        self.assertEqual(r["counts"]["Required"], 1)
 
     def test_S9_two_problems_on_the_same_line_with_different_words_stay_apart(self):
         _, r = self.merge(

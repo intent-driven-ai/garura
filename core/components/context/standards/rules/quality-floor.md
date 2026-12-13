@@ -164,3 +164,7 @@ is the finding.
 
 Every exception has an ID, the rule, the path, the reason, an owner (a role) and an expiry date,
 90 days by default and never more than a year. An expired exception is a finding.
+
+A person may also accept a weakening that `review-work` found (`/review-work --accept <id> --reason
+"<why>" --until <date>`). It needs an end date, at most a year away, and after that day the finding must
+be fixed or accepted again.

@@ -3,7 +3,9 @@
 
 Usage:
     python3 reviewer_inputs.py --merge-base <sha> --out-dir <W>/inputs \
-        [--criteria fn-a/criterion-1,fn-a/never-1] [--product product] [--repo .]
+        [--criteria fn-a/criterion-1,fn-a/never-1] [--pr <n> --issue-dir <I>] [--product product] \
+        [--config .garura/core/config.yaml] [--repo .]
+    python3 reviewer_inputs.py --hints <W>/scan/findings.json --out-dir <W>/inputs
 
 The three reviewers (code reviewer, security auditor, coverage reviewer) get the same inputs:
   - change.diff   the branch's diff from its merge base to HEAD, with no commit message;
@@ -11,7 +13,23 @@ The three reviewers (code reviewer, security auditor, coverage reviewer) get the
   - the feature pages the criteria name (from product/_index.yaml) and the capability page of each,
     whose Actions table holds the message of every refusal; design/DESIGN.md and CONSTRAINTS.md when
     they exist;
-  - the criteria ids the change claims to cover.
+  - the criteria ids to check;
+  - scan.json     the mechanical scan's matches, to confirm or dismiss (--hints, S14).
+
+A second review of the same pull request (S16). With --pr, the last verdict's commit and findings are
+read from its comment on the pull request, else from `last` in status/review-work.json. Then the
+reviewers get only what changed since that commit, and `review` in inputs.json holds:
+  earlier   each must-fix finding of the last verdict that no one accepted: is it fixed or not
+  settled   the findings not to raise again: accepted by a person, or optional last time
+  changed   {file: [[first, last], ...]}: the lines changed since; a new finding elsewhere was missed
+            last time. null when the last commit is gone from the branch (its history was rewritten):
+            the whole change is read again
+and `criteria` holds only those an earlier finding names and those claimed since. With nothing changed
+since the last verdict there is nothing to review: exit 1, "nothing_new": true.
+
+--hints groups the scan's matches by rule into <out-dir>/scan.json. A P4 match is left out, and so is a
+P2 or P3 match of a path alone: it says only that a file of that kind is in the change.
+
 Everything under .garura/ and tasks/ is left out of the diff and of the files: that is where the
 hidden eval, the builder's run records, the review's own findings and the author's plan live.
 A path that names an eval folder, a run record, another reviewer's findings, the self-review or
@@ -19,8 +37,8 @@ the pull request's text is refused, so it can never be handed on.
 
 Writes <out-dir>/change.diff, <out-dir>/touched.txt and <out-dir>/inputs.json, and prints:
     {"ok": true, "inputs": "<out-dir>/inputs.json", "touched": 5, "feature_pages": [...],
-     "missing_pages": [], "refused": []}
-Exit 0 written, 1 the diff is empty, 2 git cannot run.
+     "missing_pages": [], "refused": [], "round": "first"}
+Exit 0 written, 1 the diff is empty, 2 git or the pull request cannot be read.
 
 Python 3, standard library only.
 """
@@ -32,12 +50,17 @@ import re
 import subprocess
 import sys
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import review_record as rr  # noqa: E402
+import tracker  # noqa: E402
+
 LEFT_OUT = (".garura/", "tasks/")
 EXCLUDE = [":(exclude).garura", ":(exclude)tasks"]
 FORBIDDEN = re.compile(r"(^|/)eval/|(^|/)runs/|(^|/)context/review-work/|self-review|pr-body|"
                        r"(^|/)(code|security|coverage)-findings\.json$")
 NEVER_RECEIVES = [
-    "another reviewer's findings",
+    "another reviewer's findings in this review",
     "the author's reasoning: commit messages, run records, the self-review, the pull request's text",
     "the hidden eval (.garura/project/issues/<issue>/eval/)",
 ]
@@ -81,15 +104,124 @@ def capability_pages(pages):
     return [p for p in dict.fromkeys(found) if os.path.isfile(p)]
 
 
-def collect(merge_base, out_dir, criteria, product, repo="."):
-    code, diff, err = git(["diff", "--no-color", "%s..HEAD" % merge_base, "--", "."] + EXCLUDE, repo)
+# --- the last review of the same pull request (S16) ---------------------------------------------
+
+def last_review(client, pr, issue_dir):
+    """{"commit", "data", "accepted"} of the newest verdict on the pull request, or None."""
+    found = client.view_pr(pr)
+    if not found:
+        raise RuntimeError("the pull request %s cannot be read" % pr)
+    review = rr.newest_review(found.get("comments"))
+    commit, data = (review["sha"], review["data"]) if review else (None, None)
+    if not data and issue_dir:
+        try:
+            with open(os.path.join(issue_dir, "status", "review-work.json"), encoding="utf-8") as fh:
+                kept = json.load(fh).get("last") or {}
+        except (OSError, ValueError):
+            kept = {}
+        if str(kept.get("pr")) == str(found["number"]) and (not commit or kept.get("commit", "").startswith(commit)):
+            commit, data = kept.get("commit"), kept
+    if not commit or not data:
+        return None
+    return {"commit": commit, "data": data,
+            "accepted": rr.standing(rr.acceptances(found.get("comments"), issue_dir), found["number"])}
+
+
+def changed_lines(args, repo):
+    """{file: the set of its lines a diff adds, changes, or that stand where it took lines away}."""
+    code, text, err = git(["diff", "--no-color", "--no-renames", "-U0"] + args, repo)
     if code != 0:
         raise RuntimeError("git diff failed: %s" % err.strip())
-    code, names, err = git(["diff", "--name-only", "--diff-filter=d", "%s..HEAD" % merge_base,
-                            "--", "."] + EXCLUDE, repo)
+    out, path, before = {}, None, ""
+    for line in text.splitlines():
+        if line.startswith("+++ ") and before.startswith("--- "):
+            path = line[6:] if line.startswith("+++ b/") else None
+        hunk = re.match(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", line)
+        if hunk and path:
+            first, count = int(hunk.group(1)), int(hunk.group(2) or 1)
+            out.setdefault(path, set()).update(range(first, first + count) if count else (first, first + 1))
+        before = line
+    return out
+
+
+def as_ranges(lines):
+    out = []
+    for n in sorted(lines):
+        if out and out[-1][1] == n - 1:
+            out[-1][1] = n
+        else:
+            out.append([n, n])
+    return out
+
+
+def again(last, merge_base, criteria, names, repo):
+    """(what the reviewers check this time, where the diff starts, the files it may hold)."""
+    must = rr.must_fix(last)
+    earlier = [f for f in must if f["id"] not in last["accepted"]]
+    settled = [dict(f, accepted=last["accepted"][f["id"]]["why"]) for f in must if f["id"] in last["accepted"]]
+    settled += [f for f in last["data"]["findings"] if f not in must]
+    review = {"round": "again", "last_commit": last["commit"], "last_id": last["data"].get("last_id", 0),
+              "earlier": earlier, "settled": settled, "changed": None}
+    if git(["merge-base", "--is-ancestor", last["commit"], "HEAD"], repo)[0] != 0:
+        return dict(review, criteria=criteria), merge_base, names
+    since = changed_lines(["%s..HEAD" % last["commit"], "--", "."] + EXCLUDE, repo)
+    whole = changed_lines(["%s..HEAD" % merge_base, "--", "."] + EXCLUDE, repo)
+    # a merge of the base brings lines in that are no part of this change
+    review["changed"] = {f: as_ranges(lines & whole[f]) for f, lines in since.items() if lines & whole.get(f, set())}
+    named = [f.get("criterion") for f in earlier if f.get("criterion")]
+    before = last["data"].get("criteria") or []
+    review["criteria"] = [c for c in criteria if c in named or c not in before]
+    code, text, err = git(["diff", "--name-only", "--no-renames", "%s..HEAD" % last["commit"], "--", "."] + EXCLUDE, repo)
     if code != 0:
         raise RuntimeError("git diff failed: %s" % err.strip())
-    touched = [n for n in names.splitlines() if n and not n.startswith(LEFT_OUT)]
+    return review, last["commit"], [n for n in text.splitlines() if n in names]
+
+
+# --- the scan's matches, as places to look at (S14) ------------------------------------------------
+
+def hints_of(findings):
+    """The scan's matches, one entry for each rule: {"id", "rule", "severity", "text", "places"}."""
+    groups = {}
+    for f in findings:
+        path_only = f.get("evidence") == f.get("file")
+        if f.get("severity") not in ("P1", "P2", "P3") or (path_only and f["severity"] != "P1"):
+            continue
+        g = groups.setdefault(f["standard_id"], {"rule": f["standard_id"], "severity": f["severity"],
+                                                 "text": f.get("evidence", ""), "places": [], "path_only": path_only})
+        g["places"].append([f["file"], f.get("line")])
+    ordered = sorted(groups.values(), key=lambda g: (g["severity"], g["rule"]))
+    return [dict(g, id="S%d" % n) for n, g in enumerate(ordered, 1)]
+
+
+def write_hints(scan, out_dir):
+    with open(scan, encoding="utf-8") as fh:
+        hints = hints_of(json.load(fh).get("findings") or [])
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, "scan.json")
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump({"what": "Places a pattern matched. None is a problem until a reviewer says so.",
+                   "matches": hints}, fh, indent=2)
+    return {"ok": True, "hints": path, "matches": len(hints)}
+
+
+# --- what every reviewer receives -------------------------------------------------------------------
+
+def collect(merge_base, out_dir, criteria, product, repo=".", last=None):
+    def names(*more):
+        code, text, err = git(["diff", "--name-only", "--no-renames"] + list(more) + ["%s..HEAD" % merge_base, "--", "."]
+                              + EXCLUDE, repo)
+        if code != 0:
+            raise RuntimeError("git diff failed: %s" % err.strip())
+        return [n for n in text.splitlines() if n and not n.startswith(LEFT_OUT)]
+    review, start, files = {"round": "first"}, merge_base, names()
+    if last:
+        review, start, files = again(last, merge_base, criteria, files, repo)
+    diff = ""
+    if files:
+        code, diff, err = git(["diff", "--no-color", "%s..HEAD" % start, "--"] + (files if last else ["."] + EXCLUDE), repo)
+        if code != 0:
+            raise RuntimeError("git diff failed: %s" % err.strip())
+    touched = [n for n in names("--diff-filter=d") if n in files]
     pages, missing = feature_pages(os.path.join(repo, product), feature_ids(criteria))
     actions = [os.path.relpath(p, repo) for p in capability_pages(pages)]
     pages = [os.path.relpath(p, repo) for p in pages]
@@ -104,28 +236,47 @@ def collect(merge_base, out_dir, criteria, product, repo="."):
     inputs = {"diff": os.path.join(out_dir, "change.diff"), "touched": touched,
               "feature_pages": [p for p in pages if p not in refused],
               "actions_tables": actions,
-              "contract": [p for p in extra if p not in refused], "criteria": criteria,
+              "contract": [p for p in extra if p not in refused],
+              "criteria": review.pop("criteria", criteria), "review": review,
               "merge_base": merge_base, "never_receives": NEVER_RECEIVES}
     with open(os.path.join(out_dir, "inputs.json"), "w", encoding="utf-8") as fh:
         json.dump(inputs, fh, indent=2)
-    return {"ok": bool(diff.strip()), "inputs": os.path.join(out_dir, "inputs.json"),
+    ok = bool(diff.strip())
+    error = None if ok else "the change has no diff outside .garura/ and tasks/"
+    if last and not ok:
+        error = ("nothing changed since the last verdict, on commit %s. Fix a finding, or accept it: "
+                 "/review-work --accept <ids> --reason \"<why>\"" % last["commit"][:12])
+    return {"ok": ok, "inputs": os.path.join(out_dir, "inputs.json"),
             "touched": len(touched), "feature_pages": inputs["feature_pages"],
-            "missing_pages": missing, "refused": refused,
-            "error": None if diff.strip() else "the change has no diff outside .garura/ and tasks/"}
+            "missing_pages": missing, "refused": refused, "round": review["round"],
+            "nothing_new": bool(last) and not ok, "error": error}
 
 
-def main(argv=None):
+def main(argv=None, client=None):
     ap = argparse.ArgumentParser(description="What every reviewer receives (S3).")
-    ap.add_argument("--merge-base", required=True)
+    ap.add_argument("--merge-base")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--criteria", default="")
     ap.add_argument("--product", default="product")
     ap.add_argument("--repo", default=".")
+    ap.add_argument("--pr")
+    ap.add_argument("--issue-dir")
+    ap.add_argument("--config", default=".garura/core/config.yaml")
+    ap.add_argument("--hints")
     ns = ap.parse_args(argv)
     criteria = [c.strip() for c in ns.criteria.split(",") if c.strip()]
     try:
-        result = collect(ns.merge_base, ns.out_dir, criteria, ns.product, ns.repo)
-    except RuntimeError as exc:
+        if ns.hints:
+            result = write_hints(ns.hints, ns.out_dir)
+        elif not ns.merge_base:
+            raise RuntimeError("--merge-base is needed")
+        else:
+            last = None
+            if ns.pr:
+                client = client or tracker.Tracker(tracker.read_config(ns.config, root=ns.repo))
+                last = last_review(client, ns.pr, ns.issue_dir)
+            result = collect(ns.merge_base, ns.out_dir, criteria, ns.product, ns.repo, last)
+    except (RuntimeError, OSError, ValueError, tracker.Unsupported) as exc:
         print(json.dumps({"ok": False, "error": str(exc)}))
         return 2
     print(json.dumps(result))

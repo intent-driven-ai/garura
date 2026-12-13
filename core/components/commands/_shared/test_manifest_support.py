@@ -238,6 +238,8 @@ class Project:
                 content = dict(self.files.get(os.path.basename(path), {}))
                 if "key" in spec and "is" in spec:
                     content[spec["key"]] = spec["is"][0] if isinstance(spec["is"], list) else spec["is"]
+                if spec.get("typed"):
+                    self.say("accept it because %s" % content[spec["key"]])
                 self.put(path, content or "words\n")
         if step.get("stop"):
             self.answer()

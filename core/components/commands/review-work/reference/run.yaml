@@ -1,31 +1,42 @@
 # What a run of /review-work must leave, step by step. _shared/run_check.py reads it (its keys are
-# explained there) and closes the run as done only when all of it holds.
+# explained there) and closes the run as done only when all of it holds. A run with --accept reviews
+# nothing: it records what the person accepted, and then the run record.
 command: review-work
 jobs: {review: [code-reviewer, security-auditor, coverage-reviewer]}
 steps:
+  - id: accept
+    says: what the person accepted is recorded, with their own reason
+    when: &accepting {path: "<W>/accept.json", key: ok, is: true}
+    outputs: [{path: "<W>/accept.json", key: words, typed: true}]
   - id: precheck
     says: the tree is clean, the tasks are ticked and the branch is ahead of its base
+    unless: *accepting
     outputs: [{path: "<W>/precheck.json", key: ok, is: true}]
   - id: body
     says: the self-review and the pull request's body are written
+    unless: *accepting
     outputs: ["<W>/self-review.md", "<W>/pr-body.md"]
   - id: pull-request
     says: the pull request is open
+    unless: *accepting
     outputs: ["<W>/pr.json"]
   - id: inputs
     says: what the reviewers receive is collected
+    unless: *accepting
     outputs: ["<W>/inputs/inputs.json", "<W>/inputs/change.diff"]
   - id: scripts
-    says: the floor guard and the mechanical scan read the change
-    after: inputs
-    outputs: ["<W>/floor.json", "<W>/scan/findings.json"]
+    says: the mechanical scan and the floor guard read the change, and the reviewers get the scan's matches
+    unless: *accepting
+    outputs: ["<W>/scan/findings.json", "<W>/inputs/scan.json", "<W>/floor.json"]
   - id: review
     says: the code reviewer reads the change
+    unless: *accepting
     agent: code-reviewer
     job: review
     outputs: ["<W>/code.json"]
   - id: more-reviewers
     says: the security auditor and the coverage reviewer read the change, each on its own
+    unless: *accepting
     when: {depth: [standard, deep]}
     after: scripts
     agent: [security-auditor, coverage-reviewer]
@@ -33,6 +44,7 @@ steps:
     outputs: ["<W>/security.json", "<W>/coverage.json"]
   - id: second-reviewer
     says: at the deep level a second code reviewer, on another model, reads the change
+    unless: *accepting
     when: {depth: deep}
     after: scripts
     agent: code-reviewer
@@ -41,14 +53,17 @@ steps:
     outputs: ["<W>/second.json"]
   - id: verdict
     says: the findings are merged and the verdict is decided by rule
+    unless: *accepting
     outputs: ["<W>/review.json", "<W>/comment.md"]
   - id: stop
     says: the person sees the verdict before it is posted
+    unless: *accepting
     stop: human.review-work
     default: "off"
     page: "<W>/stop.md"
   - id: post
     says: the verdict is posted once
+    unless: *accepting
     outputs: [{status: posted}]
   - id: record
     says: the run record is written

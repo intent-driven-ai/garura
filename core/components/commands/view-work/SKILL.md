@@ -1,6 +1,6 @@
 ---
 name: view-work
-description: Show where an issue's work stands and which command comes next, at any time, on any branch, without changing anything. /view-work shows the current issue (the #n typed, else the branch's issue, else the plan's) - its tasks done and open from tasks/todo.md, the checkpoints, the last run of each command from the run records and status files, the open questions and the pull request's state. /view-work all lists every open issue with a branch or a plan - number, title, open tasks, last command run and next command. The next command comes from a fixed table (no plan, shape-work; open tasks, build-work; all ticked and no pull request, review-work; changes requested, fix-work; approved, merge-work; merged with no QA verdict, validate-work; merged and validated, learn-work). A script prints the view; no model builds it. Writes nothing. Use when someone types /view-work, asks "where are we", "what is left" or "what do I run next".
+description: Show where an issue's work stands and which command comes next, at any time, on any branch, without changing anything. /view-work shows the current issue (the #n typed, else the branch's issue, else the plan's) - its tasks done and open from tasks/todo.md, the checkpoints, the last run of each command from the run records and status files, the open questions, the pull request's state and what is still owed. /view-work all lists every open issue with a branch or a plan - number, title, open tasks, last command run and next command. The next command comes from a fixed table (no plan, shape-work; open tasks, build-work; all ticked and no pull request, review-work; changes requested, fix-work; every finding accepted, merge-work; approved, merge-work; merged with no QA verdict, validate-work; merged and validated, learn-work). A script prints the view; no model builds it. Writes nothing. Use when someone types /view-work, asks "where are we", "what is left" or "what do I run next".
 user-invocable: true
 argument-hint: "[#issue | all]"
 ---
@@ -37,7 +37,8 @@ open issues (the all view), the issue, its pull request (the branch's, else the 
 tracker finds for the issue, merged ones included, so a branch deleted after merging still shows
 its pull request) and the QA verdict on the pull request or the issue (S5). The current view shows each task and checkpoint with its tick, the last run of
 each command (and a step left mid-way in its status file), the open questions, the pull request
-and its review, and the QA verdict (S5). The all view is one table: number, title, open tasks,
+and its review, and the QA verdict (S5). It also lists each review finding a person accepted instead
+of fixing: what is owed, who accepted it, why, and until when (S8). The all view is one table: number, title, open tasks,
 last command run and next command, for every open issue with a branch or a plan; closed issues
 are left out (S3).
 

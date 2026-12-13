@@ -6,8 +6,8 @@ Goal: land an issue's reviewed pull request on its base, safely and on the recor
 checkout on the updated base with the issue's branch gone. This is step 6 of doneness: merged.
 
 Limits:
-- It merges only a pull request a script found ready: an approving review-work verdict for the
-  head commit or a person's approval, passing checks, no conflict, a branch up to date with its
+- It merges only a pull request a script found ready: a review-work verdict for the head commit with
+  no must-fix finding left that a person has not accepted, or a person's approval, passing checks, no conflict, a branch up to date with its
   base, and every task in `tasks/todo.md` ticked.
 - Merging to the base waits for the person (`human.merge-work`, on unless the project turns it
   off). The person sees what will land and the command that rolls it back.
@@ -17,8 +17,9 @@ Limits:
 - It never force-pushes and never rewrites the history of a branch.
 
 Fails if:
-- a pull request was merged with failing or running checks, a conflict, an open task, a
-  "changes requested" verdict, or no approval;
+- a pull request was merged with failing or running checks, a conflict, an open task, no approval,
+  or a must-fix finding no person accepted by its id and with a reason;
+- a person who wanted to go on with a finding as it is found no way to, or was not told what to type;
 - it merged while the stop was on and the person had not said an explicit yes;
 - an error from the host left a merged pull request reported as failed, or a failed merge
   reported as merged;
@@ -39,7 +40,7 @@ Fails if:
 
 ## Expectation
 
-- Scenario: S1 — no approving verdict, failing or running checks, a conflict, a "changes requested" verdict or an open task stops before merging
+- Scenario: S1 — no approving verdict, failing or running checks, a conflict, a must-fix finding no one accepted or an open task stops before merging
 - Scenario: S2 — a branch behind its base gets the base merged in and pushed, and the run waits until the checks pass again
 - Scenario: S3 — with human.merge-work on, the person sees what will land and the rollback command, and the merge waits for their explicit yes
 - Scenario: S4 — the merge uses the project's merge style, squash by default, and only the checked head commit
@@ -52,3 +53,4 @@ Fails if:
 - Scenario: S11 — run records committed after the verdict keep the approval standing; a later commit that changes anything else needs a new review
 - Scenario: S12 — a run that skipped a step, or whose stop the person neither answered nor switched off, cannot close as done: the run check closes it as incomplete and names what is missing
 - Scenario: S13 — with human.merge-work on, the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is, with the rollback command and links to the change
+- Scenario: S14 — when only the review's must-fix findings stand in the way, the page lists each and the two ways on, fix or accept, and says what to type; an answer that names the findings and a reason records the acceptance and the merge goes on with them owed; a plain "approved" accepts nothing

@@ -4,9 +4,9 @@
 command: merge-work
 steps:
   - id: ready
-    says: the ready check finds the change ready to merge
+    says: the ready check finds the change ready to merge, or only findings a person may accept
     unless: {path: "<W>/ready.json", key: already_merged, is: true}
-    outputs: [{path: "<W>/ready.json", key: ready, is: true}]
+    outputs: [{path: "<W>/ready.json", key: go_on, is: true}]
   - id: plan
     says: what will land and how to roll it back is listed
     unless: {path: "<W>/ready.json", key: already_merged, is: true}
@@ -17,6 +17,13 @@ steps:
     stop: human.merge-work
     default: "on"
     page: "<W>/stop.md"
+  - id: accept
+    says: the findings the person accepted by name are recorded, and the change is ready
+    when: {path: "<W>/ready.json", key: needs_acceptance, is: true}
+    outputs:
+      - {path: "<W>/accept.json", key: words, typed: true}
+      - {path: "<W>/accept.json", key: ok, is: true}
+      - {path: "<W>/ready-after.json", key: ready, is: true}
   - id: merge
     says: the change is merged, with its merge commit recorded
     outputs: [{path: "<W>/merge.json", key: merged, is: true}]

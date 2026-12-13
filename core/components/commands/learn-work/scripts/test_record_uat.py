@@ -78,6 +78,16 @@ class TestRecord(unittest.TestCase):
                      "QA verdict **pass**", "validate-work-20261211-1000.md"):
             self.assertIn(part, body)
 
+    def test_the_sign_off_says_what_is_still_owed(self):
+        """S14 — a finding accepted in the review is named in the sign-off."""
+        self.verdict("pass")
+        entry = {"pr": 17, "by": "the owner", "at": "2026-12-13T10:00:00Z", "why": "it ships", "until": None,
+                 "findings": [{"id": "F1", "severity": "Required", "file": "a.py", "line": 3, "what": "the total is wrong"}]}
+        with open(os.path.join(self.issue_dir, "runs", "accepted.md"), "w") as fh:
+            fh.write(ru.rr.pack("accepted", entry))
+        r = ru.record(self.args("Signed off: I booked a visit on the test site"), self.client(Fake()))
+        self.assertIn("- Still owed, accepted in the review and not fixed:\n  - F1, `a.py:3`: the total is wrong.", r["body"])
+
     def test_sounds_good_posts_nothing(self):
         """S7 — "sounds good" is refused and nothing reaches the tracker."""
         self.verdict("pass")

@@ -2,7 +2,7 @@
 """Is the pull request ready to merge? merge-work's ready check (S1, S2), by script, never by judgment.
 
 Usage:
-    python3 ready_check.py check  --pr <number|branch> [--todo tasks/todo.md] [--repo .] [--config C] [--out F]
+    python3 ready_check.py check  --pr <number|branch> --issue-dir <I> [--todo tasks/todo.md] [--repo .] [--config C] [--out F]
     python3 ready_check.py update --pr <number|branch> [--repo .] [--config C]
     python3 ready_check.py wait   --pr <number|branch> [--timeout 1800] [--interval 30] [--config C]
 
@@ -12,8 +12,10 @@ blocker it finds (S1):
               request), or a person's approval on the host. A verdict on an older commit counts
               only when every later commit is a merge of the base into the branch, or
               changes nothing but the issue's run records (S11).
-  verdict     the newest review-work verdict reads "changes requested", or a person requested
-              changes: a blocker even when someone else approved.
+  verdict     the newest review-work verdict reads "changes requested" and it holds a must-fix
+              finding no person accepted, or a person requested changes: a blocker even when someone
+              else approved. A finding a person accepted (accept_findings.py) blocks no longer, until
+              its end date; `owed` lists each one (S14).
   checks      the host's checks fail, or are still running. No checks at all is not a blocker.
   conflicts   the host says the branch conflicts with its base.
   pushed      the branch here and the branch on the host point at different commits.
@@ -22,6 +24,10 @@ blocker it finds (S1):
               the shared reader _shared/tasks.py. A note ("- [ ] owed: ...") is not a task. No
               task list is not a blocker.
   state       the pull request is closed, or a draft.
+`must_fix` names each must-fix finding of the verdict that no one accepted. When they are the only
+blockers, the verdict is about the head and the person's stop is on, `needs_acceptance` is true: the
+person may accept them by name at the stop, then `check` runs again. `go_on` is true when the pull
+request is ready or needs only that. A failing check or a conflict is never accepted away (S14).
 A branch whose base has moved on is `behind`: not a blocker, but the command runs `update`
 and `wait`, then `check` again (S2). A pull request already merged answers `already_merged`.
 
@@ -46,14 +52,13 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import review_record as rr  # noqa: E402
 import tracker  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
 SLEEP = time.sleep
 VERDICT = re.compile(r"(?im)^(?!.*\bqa\b).*\bverdict\b[^\n]*?"
                      r"\b(approved?|approves|changes[ _-]requested|request(?:ed)?[ _-]changes)\b")
-MARK = re.compile(r"<!--\s*review-work:verdict\s+([0-9a-fA-F]{7,40})\s*-->")
-REVIEW = re.compile(r"(?im)^#+\s*review:\s*(approved?|changes requested)\b")
 VERDICT_SHA = re.compile(r"(?i)(?:commit|sha|head)[\s:=`*#]*([0-9a-f]{7,40})\b")
 
 
@@ -111,54 +116,27 @@ def view(client, ref, tries=3, wait=2):
 
 
 def newest_verdict(comments):
-    """The newest review-work verdict among the comments: {"value", "sha", "at"} or None.
+    """The newest review-work verdict among the comments: {"value", "sha", "at", "data"} or None.
     review-work writes `<!-- review-work:verdict <head> -->` and `## Review: approved` or
     `## Review: changes requested`; a plain "Verdict: approve" line is read too."""
     for c in reversed(comments or []):
         body = c.get("body") or ""
-        mark, said = MARK.search(body), REVIEW.search(body)
-        if mark and said:
-            return {"value": "approve" if said.group(1).lower().startswith("approv") else "changes_requested",
-                    "sha": mark.group(1).lower(), "at": c.get("at")}
+        marked = rr.newest_review([c])
+        if marked:
+            return marked
         m = VERDICT.search(body)
         if not m:
             continue
         word = m.group(1).lower()
         sha = VERDICT_SHA.search(c["body"])
         return {"value": "approve" if word.startswith("approv") else "changes_requested",
-                "sha": sha.group(1).lower() if sha else None, "at": c.get("at")}
+                "sha": sha.group(1).lower() if sha else None, "at": c.get("at"), "data": None}
     return None
 
 
 def verdict_is_fresh(repo, verdict_sha, head_sha):
-    """True when the verdict names the head, or only merges of the base came after it."""
-    if not verdict_sha:
-        return True, "the verdict names no commit; it is taken as the verdict on the head"
-    if head_sha and head_sha.lower().startswith(verdict_sha):
-        return True, "the verdict is on the head commit"
-    code, out, _ = git(repo, "rev-list", "--first-parent", "--no-merges", "%s..%s" % (verdict_sha, head_sha))
-    if code != 0:
-        return False, "the verdict names commit %s, which is not on this branch" % verdict_sha
-    later = out.split()
-    # review-work commits its own run record after it posts the verdict. A run record never ships,
-    # so commits that change nothing else leave the approval standing (S11). Anything else does not.
-    shipping = [c for c in later if not only_run_records(repo, c)]
-    if shipping:
-        return False, "the verdict is on %s; %d commit(s) that change more than the run records came after it" \
-            % (verdict_sha, len(shipping))
-    if later:
-        return True, "only run records and merges of the base came after the verdict's commit"
-    return True, "only merges of the base came after the verdict's commit"
-
-
-RUN_RECORD = re.compile(r"^\.garura/project/issues/[^/]+/runs/[^/]+\.md$")
-
-
-def only_run_records(repo, commit):
-    """True when the commit changes at least one file and every file is an issue's run record."""
-    code, out, _ = git(repo, "show", "--no-renames", "--name-only", "--format=", commit)
-    files = [f for f in out.splitlines() if f.strip()]
-    return code == 0 and bool(files) and all(RUN_RECORD.match(f) for f in files)
+    """True when the verdict names the head, or only run records and merges of the base came after it (S11)."""
+    return rr.is_fresh(lambda *args: git(repo, *args)[:2], verdict_sha, head_sha)
 
 
 def open_tasks(todo):
@@ -176,13 +154,13 @@ def is_behind(client, repo, base, head):
     return code != 0
 
 
-def check(client, ref, repo=".", todo="tasks/todo.md"):
+def check(client, ref, repo=".", todo="tasks/todo.md", issue_dir=None, stop_on=True):
     pr = view(client, ref)
     if not pr:
         raise CannotRun("no pull request for %s" % ref)
     result = {"pr": pr["number"], "url": pr.get("url"), "head": pr["head"], "base": pr["base"],
               "head_sha": pr["head_sha"], "blockers": [], "notes": [], "behind": False,
-              "already_merged": pr["state"] == "merged"}
+              "already_merged": pr["state"] == "merged", "go_on": False, "needs_acceptance": False}
     if pr["state"] == "merged":
         result.update(ready=False, merge_id=pr.get("merge_id"))
         return result
@@ -195,17 +173,28 @@ def check(client, ref, repo=".", todo="tasks/todo.md"):
 
     verdict = newest_verdict(pr.get("comments"))
     fresh, why = verdict_is_fresh(repo, verdict["sha"], pr["head_sha"]) if verdict else (False, "")
-    result["verdict"] = dict(verdict, fresh=fresh, why=why) if verdict else None
+    result["verdict"] = {k: verdict[k] for k in ("value", "sha", "at")} if verdict else None
+    if verdict:
+        result["verdict"].update(fresh=fresh, why=why)
     result["person"] = pr.get("review", "none")
-    if verdict and verdict["value"] == "changes_requested":
-        block({"kind": "verdict", "plain": "The newest review-work verdict asks for changes."})
+    accepted = rr.acceptances(pr.get("comments"), issue_dir)
+    result["owed"] = [rr.owed_line(r) for r in rr.owed(accepted) if str(r["pr"]) == str(pr["number"])]
+    left_open = rr.not_accepted(verdict, accepted, pr["number"])
+    result["must_fix"] = [{"id": f["id"], "severity": f["severity"], "place": rr.place(f), "what": f["what"],
+                           "needs_end_date": rr.needs_end_date(f)} for f in left_open]
+    asks = bool(left_open) or bool(verdict and verdict["value"] == "changes_requested" and not verdict["data"])
+    if asks:
+        plain = "The newest review-work verdict asks for changes"
+        if left_open:
+            plain += ": %s must be fixed or accepted" % ", ".join(f["id"] for f in left_open)
+        block({"kind": "verdict", "plain": plain + "."})
     if pr.get("review") == "changes_requested":
         block({"kind": "verdict", "plain": "A reviewer asked for changes on the host."})
-    approved = (verdict and verdict["value"] == "approve" and fresh) or pr.get("review") == "approved"
+    approved = (verdict and fresh) or pr.get("review") == "approved"  # what it asks for is its own blocker
     if not approved:
         plain = "No approving review-work verdict for the head commit and no approval by a person."
-        if verdict and verdict["value"] == "approve" and not fresh:
-            plain += " The last approval is out of date: %s." % why
+        if verdict and not fresh:
+            plain += " The last verdict is out of date: %s." % why
         block({"kind": "approval", "plain": plain})
 
     checks = client.pr_checks(pr["number"])
@@ -235,6 +224,9 @@ def check(client, ref, repo=".", todo="tasks/todo.md"):
     elif left:
         block({"kind": "tasks", "plain": "%d task(s) in %s are not ticked: %s" % (len(left), todo, "; ".join(left[:5]))})
     result["ready"] = not result["blockers"] and not result["behind"]
+    kinds = [b["kind"] for b in result["blockers"]]
+    result["needs_acceptance"] = bool(left_open) and kinds == ["verdict"] and stop_on and not result["behind"]
+    result["go_on"] = result["ready"] or result["needs_acceptance"]
     return result
 
 
@@ -279,16 +271,18 @@ def main(argv=None, client=None):
     ap.add_argument("cmd", choices=("check", "update", "wait"))
     ap.add_argument("--pr", required=True)
     ap.add_argument("--todo", default="tasks/todo.md")
+    ap.add_argument("--issue-dir")
     ap.add_argument("--repo", default=".")
     ap.add_argument("--config", default=".garura/core/config.yaml")
     ap.add_argument("--timeout", type=int, default=1800)
     ap.add_argument("--interval", type=int, default=30)
     ap.add_argument("--out")
     a = ap.parse_args(argv)
-    client = client or tracker.Tracker(tracker.read_config(a.config, root=a.repo))
+    config = tracker.read_config(a.config, root=a.repo)
+    client = client or tracker.Tracker(config)
     try:
         if a.cmd == "check":
-            result = check(client, a.pr, a.repo, a.todo)
+            result = check(client, a.pr, a.repo, a.todo, a.issue_dir, tracker.human_stop(config, "merge-work") == "on")
             code = 0 if result["ready"] else 1
         elif a.cmd == "update":
             result = update(client, a.pr, a.repo)
