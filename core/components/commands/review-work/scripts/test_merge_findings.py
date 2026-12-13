@@ -454,6 +454,16 @@ class Merge(unittest.TestCase):
         self.assertEqual(len(found), 3, found)
         self.assertEqual(len({f["id"] for f in found}), 3)
 
+    def test_S9_two_small_points_one_reviewer_lists_apart_are_both_told(self):
+        words = "the book trusts what the calling program gives it: "
+        security = {"findings": [{"severity": "Low", "where": "clinic_booking/clinic.py:90", "what": words + "whose appointment it is", "fix": "x"},
+                                 {"severity": "Low", "where": "clinic_booking/clinic.py:94", "what": words + "the current time", "fix": "x"}]}
+        self.merge(security=security)
+        with open(os.path.join(self.d, "comment.md")) as fh:
+            said = fh.read()
+        self.assertIn("whose appointment it is", said)
+        self.assertIn("the current time", said)
+
     def test_S9_places_inside_ten_lines_with_matching_words_are_one(self):
         _, r = self.merge(
             code={"findings": [{"severity": "Required", "file": "a.py", "line": 40,

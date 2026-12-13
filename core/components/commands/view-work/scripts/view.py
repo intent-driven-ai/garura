@@ -341,17 +341,19 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
             m = QA_RECORD.search(text or "")
             qa = m.group(1).lower() if m else qa
     unguarded = rr.guard_off(pr["comments"] if pr else (), config)
-    approved = [repo.file("%s/%s" % (folder, approvals.FILE)) or (repo.file("%s/%s" % (folder, approvals.FILE), ref) if ref else None) or ""]
+    given = approvals.read(text=repo.file("%s/%s" % (folder, approvals.FILE)) or (repo.file("%s/%s" % (folder, approvals.FILE), ref) if ref else None) or "")
+    # at evidence off learn-work leaves no run record: the yes a person gave it says that it was done
+    signed = any(a["command"].lstrip("/") == "learn-work" for a in given)
     facts = {"has_plan": plan is not None, "open_tasks": sum(1 for t in tasks if not t["done"]),
              "pr": None if pr is None else {k: pr.get(k) for k in ("number", "state", "review", "url", "to_fix")},
-             "validate": qa, "not_checked": left_out, "learned": "learn-work" in runs}
+             "validate": qa, "not_checked": left_out, "learned": "learn-work" in runs or signed}
     command, reason, row = next_command(facts)
     questions = open_questions(repo.file(folder + "/context/grounding-questions.md") or "", plan or "")
     return {"issue": int(issue), "title": title, "state": state, "branch": branch, "facts": facts,
             "items": items, "runs": runs, "statuses": repo.statuses(issue), "last_run": last_run(runs),
             "questions": questions, "owed": [rr.owed_line(r) for r in rr.owed(accepted)], "not_checked": [unguarded] if unguarded else [],
             "rollback": "%s/%s" % (folder, rollback.FILE) if os.path.basename(rollback.FILE) in names else None,
-            "approvals": approvals.read(text="\n".join(approved)), "next": command, "why": reason, "row": row}
+            "approvals": given, "next": command, "why": reason, "row": row}
 
 
 # --- the two views --------------------------------------------------------------------------
