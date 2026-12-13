@@ -167,11 +167,11 @@ class TestNextTable(unittest.TestCase):
         cases = [
             (self.facts(has_plan=False), "shape-work"),
             (self.facts(open_tasks=2), "build-work"),
-            (self.facts(), "review-work"),
-            (self.facts(pr=pr("open")), "review-work"),
-            (self.facts(pr=pr("open", "stale")), "review-work"),
+            (self.facts(), "merge-work"),
+            (self.facts(pr=pr("open")), "merge-work"),
+            (self.facts(pr=pr("open", "stale")), "merge-work"),
             (self.facts(pr=pr("open", "changes_requested")), "fix-work"),
-            (self.facts(pr=pr("open", "fixed")), "review-work"),
+            (self.facts(pr=pr("open", "fixed")), "merge-work"),
             (self.facts(pr=pr("open", "approved")), "merge-work"),
             (self.facts(pr=pr("merged"), validate="skipped"), "learn-work"),
             (self.facts(pr=pr("open", "accepted")), "merge-work"),
@@ -179,7 +179,7 @@ class TestNextTable(unittest.TestCase):
             (self.facts(pr=pr("merged"), validate="fail"), "fix-work"),
             (self.facts(pr=pr("merged"), validate="pass"), "learn-work"),
             (self.facts(pr=pr("merged"), validate="pass", learned=True), None),
-            (self.facts(pr=pr("closed")), "review-work"),
+            (self.facts(pr=pr("closed")), "merge-work"),
         ]
         for facts, want in cases:
             self.assertEqual(view.next_command(facts)[0], want, facts)
@@ -274,7 +274,7 @@ class TestFixed(Base):
         self.assertIn("/fix-work --finding F2,", out)
         git(self.root, "commit", "-q", "--allow-empty", "-m", "fix(book): right total (F2, #42)")
         _, out = self.run_view(fake, "current")
-        self.assertIn("Next: /review-work #42, because the findings of the last review are fixed", out)
+        self.assertIn("Next: /merge-work #42, because the findings of the last review are fixed", out)
         self.assertIn("fixed since; not reviewed again yet", out)
 
 
@@ -310,6 +310,14 @@ class TestCurrent(Base):
         self.assertNotIn("none yet.\n\nOpen", out)
         self.assertIn('Approved:\n  - the owner approved at /shape-work on 2026-12-13: "yes, go"', out)
         self.assertIn("Not checked, and owed:\n  - The quality guard was off", out)
+
+    def test_S9_once_the_work_is_merged_the_view_says_where_its_rollback_plan_is(self):
+        self.branch_with_plan(42)
+        merged = raw_pr(9, state="MERGED")
+        fake = Fake({42: ("Book a visit", "open")}, {"feature/42-bookings": merged})
+        self.assertNotIn("Rollback plan", self.run_view(fake, "current")[1])
+        self.write(".garura/project/issues/42/runs/rollback.md", "# Rollback plan: Book a visit\n")
+        self.assertIn("Rollback plan: .garura/project/issues/42/runs/rollback.md, and on the pull request.", self.run_view(fake, "current")[1])
 
     def test_a_typed_issue_on_another_branch_is_read_from_that_branch(self):
         self.branch_with_plan(42)
@@ -362,7 +370,11 @@ class TestMergedWork(Base):
         fake = Fake({42: ("Book a visit", "open", ["## QA verdict for #42: pass\n"])}, merged=[merged])
         code, out = self.run_view(fake, "current", "--issue", "42")
         self.assertIn("QA verdict: pass.", out)
+        self.assertNotIn("not checked", out)
         self.assertIn("Next: /learn-work #42", out)
+        short = "## QA verdict for #42: pass, for what was checked\n\n**Checked:** security.\n**Not checked:** the promised behaviour.\n"
+        _, out = self.run_view(Fake({42: ("Book a visit", "open", [short])}, merged=[merged]), "current", "--issue", "42")
+        self.assertIn("for what was checked; not checked: the promised behaviour.", out)
 
 
 class TestAll(Base):

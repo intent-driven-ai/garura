@@ -10,7 +10,8 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
-from test_manifest_support import ManifestCase, write  # noqa: E402
+import run_check  # noqa: E402
+from test_manifest_support import ManifestCase, Project, write  # noqa: E402
 
 
 class BuildWorkRun(ManifestCase, unittest.TestCase):
@@ -20,7 +21,7 @@ class BuildWorkRun(ManifestCase, unittest.TestCase):
     depth_scenario = "S14"
     settings = {"build-work": "on"}
     status = {"mode": "auto"}
-    not_here = ("tasks",)
+    not_here = ("tasks", "doubt", "risky-yes")  # no task of this plan is risky; RiskyTaskRun has one
     files = {"green.json": {"ok": True, "tests_unchanged": True}}
 
     def test_a_run_that_finished_no_task_closes_as_incomplete(self):
@@ -84,6 +85,69 @@ class BuildWorkRun(ManifestCase, unittest.TestCase):
         skill = self.skill()
         for words in ("Start no agent and write no brief", "read once for the whole run", "Open none of these again", "--since-red <T>/red.json"):
             self.assertIn(words, skill)
+
+
+class RiskyTaskRun(unittest.TestCase):
+    """S17: a task that deletes something has its doubt and the person's yes before its first test."""
+
+    def project(self, level="standard"):
+        p = Project("build-work", {"build-work": "on"}, {"mode": "auto"}, BuildWorkRun.files, level=level)
+        self.addCleanup(p.close)
+        with open("tasks/plan.md", encoding="utf-8") as fh:
+            plan = fh.read()
+        write("tasks/plan.md", plan.replace("Task 2: Book a visit", "Task 2: Delete a visit"))
+        p.start()
+        return p
+
+    def doubted(self, p):
+        return [a["agentType"] for a in p.started()].count("fresh-eyes-reviewer")
+
+    def test_S17_the_risky_task_alone_is_doubted_and_the_run_closes_as_done(self):
+        p = self.project()
+        p.do_all()
+        code, out = p.check()
+        self.assertEqual((code, self.doubted(p)), (0, 1), out)
+        with open(p.issue + "/runs/approvals.md", encoding="utf-8") as fh:
+            self.assertIn('/build-work, test, for task 2: "yes, approved"', fh.read())
+
+    def test_S17_without_the_doubt_no_yes_is_recorded_and_without_the_yes_the_run_is_incomplete(self):
+        p = self.project()
+        self.assertIn("doubt.md", run_check.record_beside(p.run, "yes, approved", "2")["plain"])
+        p.do_all(leave_out="risky-yes")
+        _, out = p.check()
+        self.assertEqual([(m["step"], "task 2" in m["says"]) for m in out["missing"]], [("risky-yes", True)])
+        self.assertFalse(run_check.record_beside(p.run, "sounds good", "2")["ok"])
+
+    def test_S17_the_yes_comes_before_the_code_and_holds_for_the_page_that_was_shown(self):
+        p = self.project()
+        p.do_all()
+        answer, red = p.work + "/task-2/answer.json", p.work + "/task-2/red.json"
+        late = os.path.getmtime(red) + 300
+        os.utime(answer, (late, late))
+        self.assertIn("red", [o["step"] for o in p.check()[1]["out_of_order"]])
+        with open(p.work + "/task-2/stop.md", "a", encoding="utf-8") as fh:
+            fh.write("More.\n")
+        self.assertIn("risky-yes", [m["step"] for m in p.check()[1]["missing"]])
+
+    def test_S17_words_that_do_not_mean_it_need_no_doubt(self):
+        p = self.project()
+        p.put(p.work + "/task-2/risk.json", {"touches": False, "words": ["delete"], "why": "it removes a button"}, p.began + 6000)
+        p.do_all()
+        self.assertEqual((p.check()[0], self.doubted(p)), (0, 0))
+
+    def test_S17_at_light_nothing_is_doubted_and_the_run_says_so(self):
+        p = self.project("light")
+        p.do_all()
+        code, out = p.check()
+        self.assertEqual((code, self.doubted(p)), (0, 0), out)
+        self.assertIn("nobody doubts the approach to risky work before its code", out["depth"])
+
+    def test_S17_a_new_run_starts_without_the_yes_of_an_earlier_one(self):
+        p = self.project()
+        p.do_all()
+        self.assertTrue(os.path.exists(p.work + "/task-2/answer.json"))
+        run_check.start(p.run, p.projects, new=True)
+        self.assertFalse(os.path.exists(p.work + "/task-2/answer.json"))
 
 
 if __name__ == "__main__":

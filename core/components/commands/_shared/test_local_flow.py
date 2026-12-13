@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """One piece of work from its issue to its recorded lesson, in a project with no tracker and no
 git remote; one whose review asks for changes, settles and is accepted; and one whose findings fix-work
-fixes on the pull request's branch before a second review approves. Every step is the command's own script, run the way the command runs it, as a program
+fixes on the pull request's branch before a second review approves; and merge-work from uncommitted files to a
+clean base, with a review that approves and with one that asks for changes. Every step is the command's own script, run the way the command runs it, as a program
 from the project's folder; gh and glab are replaced by programs that fail the test when called.
 
     python3 test_local_flow.py
@@ -222,6 +223,107 @@ class LocalFlow(unittest.TestCase):
         self.assertIn("F2, `book.py:6`", uat["body"])
         self.assertFalse(os.path.exists(self.called), "a command called gh or glab")
 
+    def finished_but_uncommitted(self):
+        """The task is built and ticked, its files are not committed, and a file of someone else lies beside them."""
+        self.script("shape-work/scripts/resolve_issue.py", "resolve", "--branch", "main", "--title", "Patients book visits",
+                    "--summary", "Patients book their own visits.")
+        self.write(".gitignore", ".garura/project/issues/*/status/\n.garura/project/issues/*/context/*/\n")
+        self.commit("chore: ignore")
+        self.git("switch", "-q", "-c", "feature/1-book", "main")
+        self.write("tasks/plan.md", PLAN.replace("**Check:**", "**Files likely touched:** book.py\n**Check:**"))
+        self.write("tasks/todo.md", "- [ ] Task 1: Book a visit\n")
+        self.commit("chore(plan): tasks for #1")
+        self.write("tasks/todo.md", "- [x] Task 1: Book a visit\n")
+        self.write("book.py", "def book(day):\n    return day\n")
+        self.write("test_book.py", "from book import book\n\n\ndef test_book():\n    assert book(1) == 1\n")
+        self.write("wishes.txt", "a bigger desk\n")
+        work = os.path.join(self.root, "work")
+        os.makedirs(work)
+        return ".garura/project/issues/1", work
+
+    def land_up_to_the_review(self, issue, work, findings):
+        """merge-work's steps 1 to 4: place and commit the files, review, and the ready check."""
+        merge = "merge-work/scripts/"
+        left = self.script(merge + "left_behind.py", "sort", "--issue-dir", issue)
+        self.assertEqual([(u["file"], u["answer"]) for u in left["unsure"]], [("wishes.txt", "leave out")])
+        self.assertEqual({g["kind"]: g["files"] for g in left["groups"]}, {"code": ["book.py", "test_book.py"], "plan": ["tasks/todo.md"]})
+        self.script(merge + "left_behind.py", "check", "--issue-dir", issue, want=1)
+        self.script(merge + "left_behind.py", "aside", "--issue-dir", issue, "--files", "wishes.txt")
+        for group in left["groups"]:
+            self.git("add", "--", *group["files"])
+            self.git("commit", "-qm", "feat(book): book a visit" if group["kind"] == "code" else "chore(plan): tick task 1")
+        self.assertTrue(self.script(merge + "left_behind.py", "check", "--issue-dir", issue)["ok"])
+        need = self.script(merge + "ready_check.py", "need", "--issue-dir", issue)
+        self.assertEqual((need["review"], need["pr"]), (True, None))
+        # what /review-work does: the checks, the pull request, the review and its record
+        self.assertTrue(self.script("review-work/scripts/precheck.py")["ok"])
+        body = os.path.join(work, "body.md")
+        self.script("review-work/scripts/pr_body.py", "--issue", "1", "--out", body)
+        self.script(OPEN_PR, "open", "--title", "Patients book visits", "--base", "main", "--body-file", body, "--out",
+                    os.path.join(work, "pr.json"))
+        result = self.review(work, findings, [])
+        self.write(issue + "/runs/review-work-20261213-0900.md", "# review-work\n")
+        self.commit("docs(runs): review-work run for #1")
+        return result, self.script(merge + "ready_check.py", "need", "--issue-dir", issue)
+
+    def test_merge_work_takes_uncommitted_work_to_a_clean_base_with_one_yes(self):
+        """The task's files are committed, a stranger's is left out, the review approves, one yes, merged and clean."""
+        issue, work = self.finished_but_uncommitted()
+        result, need = self.land_up_to_the_review(issue, work, [])
+        self.assertEqual((result["verdict"], need["review"], need["changes"]), ("approve", False, False))
+        self.assertIn("already approved this exact commit", need["why"])
+        merge = "merge-work/scripts/"
+        self.assertTrue(self.script(merge + "ready_check.py", "check", "--pr", "1", "--issue-dir", issue)["ready"])
+        plan = self.script(merge + "merge_run.py", "plan", "--pr", "1", "--issue-dir", issue)
+        self.assertIn("No one audited its security apart", plan["nobody_checked"][0])
+        self.assertIn("## How to roll it back", plan["rollback"]["page"])
+        self.write(issue + "/context/merge-work/run.json", json.dumps({"evidence": "off", "stops": [
+            {"answer": "yes, merge it", "on": "2026-12-13T10:00:00Z", "by": "the owner"}]}))
+        merged = self.script(merge + "merge_run.py", "merge", "--pr", "1", "--issue", "1", "--issue-dir", issue)
+        self.assertEqual((merged["ok"], merged["problems"]), (True, []))
+        self.assertEqual(self.git("status", "--porcelain"), "")  # the stranger's file is still aside
+        self.assertEqual(self.script(merge + "left_behind.py", "back", "--issue-dir", issue)["back"], ["wishes.txt"])
+        after = self.script(merge + "left_behind.py", "check", "--issue-dir", issue)
+        self.assertEqual((after["ok"], after["kept"]), (True, ["wishes.txt"]))
+        self.assertEqual(self.git("status", "--porcelain"), "?? wishes.txt")
+        self.assertEqual(self.git("branch", "--format=%(refname:short)"), "main")
+        landed = self.git("ls-files").splitlines()
+        for path in ("book.py", "test_book.py", issue + "/runs/approvals.md", issue + "/runs/rollback.md"):
+            self.assertIn(path, landed)
+        self.assertNotIn("wishes.txt", landed)
+        with open(os.path.join(self.repo, issue, "runs", "rollback.md"), encoding="utf-8") as fh:
+            self.assertIn("git revert %s" % merged["merge_id"], fh.read())
+        seen = self.script("view-work/scripts/view.py", "current", "--issue", "1")
+        self.assertIn("Rollback plan: %s/runs/rollback.md, and on the pull request." % issue, seen)
+        self.assertIn("Next: /validate-work #1", seen)
+        again = self.script(merge + "ready_check.py", "need", "--issue-dir", issue)  # a second run only tidies up
+        self.assertEqual((again["already_merged"], again["review"]), (True, False))
+        self.assertFalse(os.path.exists(self.called), "a command called gh or glab")
+
+    def test_merge_work_stops_when_the_review_asks_for_changes(self):
+        """Nothing lands, nothing is fixed, the next command is named, and the stranger's file is back."""
+        issue, work = self.finished_but_uncommitted()
+        before = self.git("rev-parse", "main")
+        result, need = self.land_up_to_the_review(issue, work, [{"severity": "Required", "axis": "correctness", "file": "book.py", "line": 2,
+                                                                 "what": "a past day is booked", "fix": "refuse it"}])
+        self.assertEqual((result["verdict"], need["review"], need["changes"], need["to_fix"]), ("changes-requested", False, True, ["F1"]))
+        head, merge = self.git("rev-parse", "HEAD"), "merge-work/scripts/"
+        ready = self.script(merge + "ready_check.py", "check", "--pr", "1", "--issue-dir", issue, want=1)
+        self.assertEqual((ready["ready"], [f["id"] for f in ready["must_fix"]]), (False, ["F1"]))
+        refused = self.script(merge + "merge_run.py", "merge", "--pr", "1", "--issue", "1", "--issue-dir", issue, want=1)
+        self.assertIn("F1 must be fixed or accepted by a person first", refused["plain"])
+        self.script(merge + "left_behind.py", "back", "--issue-dir", issue)
+        self.assertEqual((self.git("rev-parse", "main"), self.git("rev-parse", "HEAD")), (before, head))
+        self.assertEqual(self.git("status", "--porcelain"), "?? wishes.txt")
+        self.assertFalse(os.path.exists(os.path.join(self.repo, issue, "runs", "rollback.md")))
+        self.assertIn("/fix-work --finding F1", self.script("view-work/scripts/view.py", "current"))
+        # once it is fixed, the head is a new one and is reviewed again
+        self.write("book.py", "def book(day):\n    return day or None\n")
+        self.git("add", "book.py")
+        self.git("commit", "-qm", "fix(book): refuse a past day (F1, #1)")
+        self.assertTrue(self.script(merge + "ready_check.py", "need", "--issue-dir", issue)["review"])
+        self.assertIn("Next: /merge-work #1", self.script("view-work/scripts/view.py", "current"))
+
     def finding(self, fid, kind, subject, proofs, tests=(), scope=()):
         """One finding through fix-work's own scripts, on the branch under review, to its commit."""
         issue, fix = ".garura/project/issues/1", "fix-work/scripts/"
@@ -318,7 +420,7 @@ class LocalFlow(unittest.TestCase):
         self.finding("F2", "test", "fix(book): a test holds that no past day is booked", missing_test, ["tests/test_past.py"])
         self.finding("F3", "bar", "fix(book): the coverage bar stands at 90 again", lowered_bar, scope=["setup.cfg"])
         self.assertEqual(self.git("rev-parse", "--abbrev-ref", "HEAD"), "feature/1-book")
-        self.assertIn("Next: /review-work #1, because the findings of the last review are fixed", self.script("view-work/scripts/view.py", "current"))
+        self.assertIn("Next: /merge-work #1, because the findings of the last review are fixed", self.script("view-work/scripts/view.py", "current"))
 
         second = self.review(work, [], [], [{"id": "F1", "fixed": True}, {"id": "F2", "fixed": True}])
         self.assertEqual((second["verdict"], second["fixed"]), ("approve", ["F1", "F2", "F3"]))

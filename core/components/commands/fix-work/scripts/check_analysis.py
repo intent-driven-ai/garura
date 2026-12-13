@@ -9,7 +9,9 @@ It prints one line of JSON and exits 0 when the analysis can be used, 1 when it 
 an input cannot be read:
     {"ok": true, "outcome": "fix", "errors": [], "warnings": []}
 With --issue-dir, an analysis that passes is also read for what is risky in it (depth.py), and
-`settings` says in plain words how the fix is made.
+`settings` says in plain words how the fix is made. For a fix, `risk_words` are the words of the report, the
+cause and the scope that mark work a person says yes to first, `risky` is true when there are any, and
+`revert_flags` says what a revert of the files of the scope would leave behind (rollback.py).
 
 What it checks, by outcome:
   every outcome   a known outcome and a one-sentence summary
@@ -47,6 +49,7 @@ from guard_check import problems_of
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "_shared"))
 import depth as depths  # noqa: E402
+import rollback  # noqa: E402
 
 OUTCOMES = ("fix", "test", "new_need", "cannot_reproduce", "needs_decision", "needs_design")
 STOPS = ("cannot_reproduce", "needs_decision", "needs_design")
@@ -281,6 +284,11 @@ def main(argv=None):
         result = check(args)
         if args.issue_dir and result["ok"]:  # the cause is known now, so what is risky in it is too
             result["settings"] = depths.write("fix-work", args.issue_dir.rstrip("/"), root=args.repo)["plain"]
+        if result["ok"] and result["outcome"] == "fix":
+            files = [i["file"] for i in read_json(args.analysis, "analysis").get("scope") or []]
+            said = "\n".join([read_text(args.report), read_text(os.path.join(args.parts, "builder.md")) or ""] + files)
+            words = depths.ask_words(said)
+            result.update(risk_words=words, risky=bool(words), revert_flags=rollback.flag_lines(rollback.flags_in(files)))
         return emit(result, args.out)
     except depths.BadDepth as exc:
         return bad("check_analysis.py", exc)

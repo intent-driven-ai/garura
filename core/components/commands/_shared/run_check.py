@@ -7,6 +7,7 @@ Usage (from the project's root; <I> is the issue's folder):
     python3 run_check.py start --command <name> [--issue <n> | --issue-dir <I>] [--new]
                                [--depth light|standard|deep] [--mode <word>]
     python3 run_check.py stop  --command <name> --issue-dir <I> (--answer "<their words>" | --skipped)
+                               [--doubt [--task <id>] | --files]
     python3 run_check.py skip  --command <name> --issue-dir <I> --step <id> --why "<reason>"
     python3 run_check.py check --command <name> --issue-dir <I> [--record <run record> | --summary "<words>"]
 
@@ -26,7 +27,10 @@ stop    records the person's answer at the command's stop, in their own words as
         answer with no page that passes stop_page.py. At `full` the page was kept by stop_page.py before
         it was shown; at `off` and `summary` this call checks <W>/stop-draft.md, the page that was shown.
         Every answer also goes into <I>/runs/approvals.md (approvals.py); the yes to a merge is written
-        there by merge_run.py. At `off` and `summary` a stop whose setting is off needs no call.
+        there by merge_run.py. At `off` and `summary` a stop whose setting is off needs no call. With --doubt it is
+        the yes to the approach of risky work (doubt-check.md), which no setting skips: it is also kept in
+        answer.json, in <W> or, with --task, in <W>/task-<id>, and a new run starts without it. With --files it is the
+        answer about uncommitted files nobody can place, which merge-work asks for before its review (<W>/files).
 skip    records why a step the manifest calls optional was not done. Any other step is refused. Only
         `full` asks for it.
 check   reads the command's manifest, reference/run.yaml, and closes the run: it writes the step
@@ -84,7 +88,8 @@ A step holds one or more of:
             {status, is}: the same for the command's status file; {commit: <pattern>}: a commit made
             in this run has a message that matches; {commit: own}, inside for_each: one commit of
             this run ticks the task in tasks/todo.md, and no other task; {ticked: true}: this run
-            ticked something there. "predates: true" beside a path: it may be older
+            ticked something there. "page" beside a path: the folder of the page the person answered,
+            unchanged since and shown to them. "predates: true" beside a path: it may be older
             than the run
   agent     the agent (or a list) the step starts, and "job", the job its brief was written for; "text"
             names a file beside the manifest that its brief must hold word for word; "briefs": N asks for
@@ -93,7 +98,8 @@ A step holds one or more of:
             config holds none; "page" is the page the person approves, <W>/stop.md
   when,     conditions, all of which must hold (when) or none (unless): {file: <glob>},
   unless    {path, key, is}, {status, is}, {setting, is}, {ticked: true} (a task was finished in this
-            run), {task: setup} (inside for_each). {setting, is} takes a stop (human.<command>) or a
+            run), {task: setup} and {task: risky} (inside for_each; risky: its words name something build-work asks
+            about first, or its approach was written). {setting, is} takes a stop (human.<command>) or a
             setting of depth.py (checks.test-writer, evidence): the task's own value inside for_each,
             else the most any part of the run needs. `is` can be a list
   optional  why the step may be left out; leaving it out must be recorded with skip
@@ -330,6 +336,9 @@ def start(run, projects=None, new=False, level=None, mode=None):
         old_page = os.path.join(run.root, run.work, "stop.json")
         if os.path.exists(old_page):
             os.remove(old_page)  # a page of an earlier run was approved then, never now
+        for place in ("", "task-*", "files"):
+            for old in glob.glob(os.path.join(run.root, run.work, place, "answer.json")):
+                os.remove(old)
     if level:
         run.data["depth"] = depths.settings.level(level, "The command")
     if session and session not in run.data["sessions"]:
@@ -465,6 +474,35 @@ def record_stop(run, answer=None, skipped=False, questions=None):
     return {"ok": True, "stop": entry}
 
 
+def record_beside(run, answer, task=None, files=False):
+    """An answer beside the command's own stop: the yes to the approach of risky work after the doubt check,
+    which no setting skips, or what to do with uncommitted files nobody can place."""
+    if not run.data.get("started"):
+        return {"ok": False, "plain": "The run was never started; run `start` first."}
+    if not words_of(answer) or words_of(answer) in DECIDES_NOTHING:
+        return {"ok": False, "plain": "That reply decides nothing; ask again with what each choice changes."}
+    place = stop_page.folder_of(run.command, run.dir, task, files)
+    for name, what in (("doubt.md", "what the doubt check answered"), ("stop.md", "the page the person approves")):
+        if files and name == "doubt.md":
+            continue
+        if not os.path.isfile(os.path.join(run.root, place, name)):
+            return {"ok": False, "plain": "No answer was recorded: %s/%s, %s, is not there." % (place, name, what)}
+    problem, text = stop_page.standing(os.path.join(run.root, place))
+    if problem:
+        return {"ok": False, "plain": "No answer was recorded: %s. Write the page, show it and ask again." % problem}
+    at = time.time()
+    entry = {"words": answer, "at": at, "on": stamp(at)[:19] + "Z", "by": approvals.who(run.root), "task": task,
+             "page": stop_page.digest(text)}
+    approvals.add(os.path.join(run.root, run.dir), {"at": entry["on"], "command": run.command, "words": answer,
+                                                    "by": "%s, for %s" % (entry["by"], "task %s" % task if task else "files left uncommitted" if files else "a risky fix")})
+    write_json(os.path.join(run.root, place, "answer.json"), entry)
+    if not task and not files:  # fix-work shows one page for both, so this yes answers its own stop too
+        run.data["stops"].append({"stop": "human." + run.command, "setting": run.setting(run.command, "off"), "at": at, "answer": answer,
+                                  "by": entry["by"], "on": entry["on"], "page": entry["page"]})
+        run.save()
+    return {"ok": True, "stop": entry}
+
+
 def approval_of(command, entry):
     return {"at": entry["on"], "command": command, "by": entry["by"], "words": entry["answer"]}
 
@@ -501,10 +539,11 @@ class Check:
         self.evidence = depths.now(self.depth, "evidence")
         now = ticked(run.root)
         self.done = [i for i in now if i not in (run.data.get("ticked") or [])]
-        self.setup = set()
+        self.setup, self.risky = set(), set()
         try:
             plan = tasklist.parse_plan(tasklist.read(os.path.join(run.root, tasklist.PLAN)))
             self.setup = {b["id"] for b in plan["blocks"] if b["setup"]}
+            self.risky = {b["id"] for b in plan["blocks"] if b["kind"] == "task" and depths.ask_words(b["section"])}
         except OSError:
             pass
         self.briefs = self.read_briefs()
@@ -539,6 +578,8 @@ class Check:
             return bool(glob.glob(self.path(cond["file"], task), recursive=True))
         if "ticked" in cond:
             return bool(self.done) == bool(cond["ticked"])
+        if cond.get("task") == "risky":
+            return task in self.risky or self.fresh("<W>/task-<task>/approach.md", task)
         if "task" in cond:
             return cond["task"] == "setup" and task in self.setup
         if "setting" in cond and not cond["setting"].startswith("human."):
@@ -635,6 +676,15 @@ class Check:
             if not wanted or not any(" %s " % wanted in " %s " % words_of(t) for t in self.session.typed(before_too=True)):
                 self.lack(step, "the person typed no such words as the %s of %s; record them exactly as typed"
                           % (spec["key"], name), task)
+                return None
+        if spec.get("page"):
+            place = self.run.fill(spec["page"], task)
+            problem, text = stop_page.standing(os.path.join(self.run.root, place))
+            if problem or stop_page.digest(text) != (read_json(files[0]) or {}).get("page"):
+                self.lack(step, problem or "the page in %s changed after the person answered; show it and ask again" % place, task)
+                return None
+            if self.session.found and not self.session.showed(words_of(text), words_of):
+                self.lack(step, "the person was not shown the page as it is; show %s/stop.md word for word and ask again" % place, task)
                 return None
         return None if spec.get("predates") else at
 
@@ -1062,6 +1112,9 @@ def main(argv=None):
     p.add_argument("--depth")
     p.add_argument("--answer")
     p.add_argument("--skipped", action="store_true")
+    p.add_argument("--doubt", action="store_true")
+    p.add_argument("--task")
+    p.add_argument("--files", action="store_true")
     p.add_argument("--step")
     p.add_argument("--why")
     p.add_argument("--record")
@@ -1075,6 +1128,8 @@ def main(argv=None):
         if a.do == "start":
             run.manifest()
             return emit(start(run, a.projects_dir, a.new, a.depth, a.mode))
+        if a.do == "stop" and (a.doubt or a.files):
+            return emit(record_beside(run, a.answer, a.task, a.files))
         if a.do == "stop":
             return emit(record_stop(run, a.answer, a.skipped, a.questions))
         if a.do == "skip":

@@ -147,16 +147,17 @@ class TestFunctionalLens(Base):
         self.assertEqual((code, result["verdict"]), (1, "fail"))
         self.assertEqual(self.scenario(result, "says goodbye")["status"], "failed")
 
-    def test_S16_at_the_light_depth_only_the_must_never_scenarios_run_and_the_reason_says_so(self):
-        """S16: a light feature runs its never scenarios; a raised one runs all; a light pass is named."""
+    def test_S16_on_must_never_only_those_scenarios_run_and_the_reason_says_so(self):
+        """S16: a person who set must-never gets the never scenarios alone, and such a pass is named."""
         self.add("fn-greet.feature", PASSING)
         path = os.path.join(self.tmp, "depth.json")
-        for level, passed, left in (("light", 1, ["fn-greet/criterion-1"]), ("standard", 2, [])):
+        for value, passed, left in (("must-never", 1, ["fn-greet/criterion-1"]), ("all", 2, [])):
             with open(path, "w") as fh:
-                json.dump({"depth": "light", "highest": level, "parts": {"fn-greet": level}}, fh)
+                json.dump({"depth": "light", "highest": "light", "parts": {"fn-greet": "light"}, "settings": {"checks.hidden-tests": {
+                    "value": value, "now": value, "from": "you set it", "parts": {"fn-greet": value}}}}, fh)
             code, result = self.run_eval("--depth-file", path)
             self.assertEqual((code, result["counts"]["passed"], result["left_out"]), (0, passed, left), result)
-            self.assertEqual("checks.hidden-tests is must-never" in result["reason"], level == "light")
+            self.assertEqual("checks.hidden-tests is must-never" in result["reason"], value == "must-never")
 
     def test_S2_a_step_not_in_the_library_fails_and_is_never_improvised(self):
         self.add("fn-part.feature", FAILING)

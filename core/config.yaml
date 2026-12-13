@@ -34,7 +34,8 @@ trackers:
 # `depth` is a preset for every setting below it. A setting on `auto` follows the depth. A value you set
 # wins over the depth, also for risky work, and each run says so in one line.
 # Risky work is a feature or a task that touches sign-in, permissions, secrets, money, deletion, or health
-# or identity records. At light, on `auto`, that part alone gets the standard values.
+# or identity records. At light, on `auto`, that part alone gets the standard values. evidence, fresh-review,
+# hidden-tests and doubt-check are about the whole run, so a risky part does not raise them.
 # A command takes another depth for one run: /build-work --depth light.
 
 # light, standard or deep.
@@ -68,7 +69,8 @@ checks:
   test-writer: auto
 
   # What the hidden tests cover: auto, off (none are written or run), must-never (only what must never
-  # happen) or all. auto: must-never at light, all at standard and deep.
+  # happen) or all. auto: off at light, also for risky work, and all at standard and deep. With off,
+  # /validate-work says that nobody ran them, and runs the project's own tests when it has nothing else to check.
   hidden-tests: auto
 
   # When the quality bar of CONSTRAINTS.md is checked: auto, basic (tests, types and secrets at each
@@ -81,6 +83,12 @@ checks:
   # say that nobody looked, and it stays owed.
   quality-guard: on
 
+  # Whether fresh eyes try to find what is wrong with the approach to risky work, before its code is
+  # written: auto, off or on. /build-work and /fix-work stop for your yes there either way; with on, the page
+  # says what the doubt found and what changed because of it. auto: off at light, also for risky work, and on
+  # at standard and deep.
+  doubt-check: auto
+
 # A page for each flow of screens, written by /design-ux: auto, on or off. auto: off at light, where the
 # feature pages say what a person sees, and on at standard and deep.
 screen-flows: auto
@@ -92,10 +100,11 @@ human:
   design-ux: on            # approve the screens and flows
   design-tech: on          # approve the stack, the quality bar and the ADRs
   shape-work: on           # approve the task list before building starts
-  build-work: off          # build-work stops on its own when a task needs a decision (build auto)
+  build-work: off          # build-work stops on its own when a task needs a decision or is risky (build auto)
   fix-work: off
   review-work: off         # the verdict is posted on the pull request either way
-  merge-work: on           # merging to main waits for the person unless a project turns it off
+  merge-work: on           # one yes takes the change to main: what lands, its review and how to roll it back.
+                           # off: it lands with no yes, and a file nobody can place is left out
   validate-work: off
   learn-work: on           # confirm what goes into the project's context
 

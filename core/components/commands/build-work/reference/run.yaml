@@ -11,6 +11,7 @@ jobs:
   code: {agent: code-builder, task: true, when: {setting: checks.test-writer, is: separate}}
   tidy: {agent: code-builder, task: true, when: {setting: checks.test-writer, is: separate}}
   setup: {agent: code-builder, task: true, when: {setting: checks.test-writer, is: separate}}
+  doubt: {agent: fresh-eyes-reviewer, task: true, when: {setting: checks.doubt-check, is: "on"}}
   checkpoint: {agent: code-builder, when: {setting: checks.test-writer, is: separate}}
 context:
   work: [tasks/plan.md, design/DESIGN.md]
@@ -20,6 +21,7 @@ context:
     - {page: standards/rules/increments.md, for: [author-code, code-builder], why: small pieces that each leave the code working}
     - {page: standards/rules/quality-floor.md, for: [author-code, code-builder], why: what may never be weakened}
     - {page: knowledge/review/simplification.md, for: [author-code, code-builder], why: how to tidy without changing what the code does}
+    - {page: knowledge/review/doubt-review.md, for: [fresh-eyes-reviewer], why: how to look for what is wrong with an approach, when: {setting: checks.doubt-check, is: "on"}}
     - {page: standards/rules/commits.md, for: [commit-files], why: the form of a commit message}
     - {page: standards/templates/commit-message.md, for: [commit-files], why: the shape of a commit message}
   may:
@@ -44,6 +46,18 @@ steps:
     outputs: [{ticked: true}]
   - for_each: task
     steps:
+      - id: doubt
+        says: fresh eyes look for what is wrong with the approach to a risky task, before its code
+        when: [{setting: checks.doubt-check, is: "on"}, {task: risky}]
+        unless: &clear {path: "<W>/task-<task>/risk.json", key: touches, is: false}
+        agent: fresh-eyes-reviewer
+        job: doubt
+        outputs: ["<W>/task-<task>/doubt.md"]
+      - id: risky-yes
+        says: the person says yes to the approach to the risky task, knowing what the doubt found
+        when: [{setting: checks.doubt-check, is: "on"}, {task: risky}]
+        unless: *clear
+        outputs: [{path: "<W>/task-<task>/answer.json", key: words, typed: true, page: "<W>/task-<task>"}]
       - id: light-red
         says: the command itself writes the failing tests and sees them fail
         unless: {task: setup}

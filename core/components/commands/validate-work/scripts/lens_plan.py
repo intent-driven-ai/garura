@@ -11,7 +11,7 @@ holds functional plus every lens that CONSTRAINTS.md's "## Enforced" table has a
 --lens, only the lenses named (S4). For each lens it says whether it runs, and why not:
 
   functional     runs when the issue's eval folder holds a .feature file; else skipped. With
-                 --depth-file, a person who set checks.hidden-tests to off turned it off: the lens is
+                 --depth-file, checks.hidden-tests on off (what it is at light) turns it off: the lens is
                  not run, its reason says so, and the whole verdict does not wait for it.
   performance    each Enforced row about speed or size is sorted into a kind of work: web page,
                  API response, start-up or setup, batch job (else "other"). A row runs only when
@@ -23,6 +23,11 @@ holds functional plus every lens that CONSTRAINTS.md's "## Enforced" table has a
                  mode (reading the source) without.
   security       runs on the running product or the code; the tool rows go to the auditor.
 
+  own-tests      only when the hidden tests are off and no other lens has anything to run: the project's own
+                 test suite, once, so that the run checks something (S18). These are the tests the builder
+                 wrote, and the verdict says so. The command is the "Test command:" line of design/DESIGN.md.
+
+`not_planned` names each lens that is not in the plan, with why, so the verdict can say that nobody checked it.
 Each lens also gets `gives`, what the command passes its worker, and `never`, what it must never
 pass. No auditor is given the eval folder, another lens's findings or the run's notes (S7).
 
@@ -40,6 +45,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import depth as depths  # noqa: E402
 import gather  # noqa: E402
 from constraints import COMMAND, enforced_rows  # noqa: E402
+from local_tracker import TEST_COMMAND  # noqa: E402
 
 LENSES = ("functional", "performance", "accessibility", "security")
 AUDITOR = {"performance": "performance-auditor", "accessibility": "accessibility-auditor",
@@ -82,7 +88,20 @@ def budget(row):
     return out, missing
 
 
-def plan(issue_dir, lenses=None, constraints="CONSTRAINTS.md", ux="design/ux", address=None, decided=None):
+def own_tests(design):
+    """The lens that runs the project's own test suite, when nothing else would be checked."""
+    try:
+        with open(design, encoding="utf-8") as fh:
+            found = TEST_COMMAND.search(fh.read())
+    except OSError:
+        found = None
+    out = {"lens": "own-tests", "run": bool(found), "agent": None, "mode": "script, no agent", "command": found.group(1).strip() if found else None,
+           "reason": "" if found else "design/DESIGN.md names no test command, so the project's own tests could not be run",
+           "gives": ["the project at the branch head"], "never": []}
+    return out
+
+
+def plan(issue_dir, lenses=None, constraints="CONSTRAINTS.md", ux="design/ux", address=None, decided=None, design="design/DESIGN.md"):
     rows = enforced_rows(constraints)
     by_lens = {lens: [] for lens in LENSES}
     for row in rows or []:
@@ -102,7 +121,7 @@ def plan(issue_dir, lenses=None, constraints="CONSTRAINTS.md", ux="design/ux", a
             if not files:
                 entry.update(run=False, reason="this issue has no hidden eval; /shape-work writes it")
             if depths.now(decided, "checks.hidden-tests") == "off":
-                entry.update(run=False, turned_off=True, reason="it was not run, because the hidden tests are off (checks.hidden-tests)")
+                entry.update(run=False, turned_off=True, reason="not run: hidden tests are off " + depths.why_off(decided, "checks.hidden-tests"))
             entry.update(mode="script, no agent", gives=[eval_dir, "the project at the branch head"],
                          never=["the builder's reasoning", "the review findings"])
             out.append(entry)
@@ -139,7 +158,10 @@ def plan(issue_dir, lenses=None, constraints="CONSTRAINTS.md", ux="design/ux", a
         gives += {"accessibility": [ux], "security": ["product/ (the Must never lines)"]}.get(lens, [])
         entry["gives"] = gives + ([address] if address else [])
         out.append(entry)
-    return {"ok": True, "lenses": out, "constraints": constraints if rows is not None else None}
+    if any(e.get("turned_off") for e in out) and not any(e["run"] for e in out):
+        out.append(own_tests(design))
+    left = [{"lens": l, "why": "it was not asked for" if lenses else "CONSTRAINTS.md sets no check for it"} for l in LENSES if l not in wanted]
+    return {"ok": True, "lenses": out, "not_planned": left, "constraints": constraints if rows is not None else None}
 
 
 def main(argv):
@@ -148,6 +170,7 @@ def main(argv):
     p.add_argument("--lens", default="")
     p.add_argument("--constraints", default="CONSTRAINTS.md")
     p.add_argument("--ux", default="design/ux")
+    p.add_argument("--design", default="design/DESIGN.md")
     p.add_argument("--address")
     p.add_argument("--depth-file")
     p.add_argument("--out")
@@ -163,7 +186,7 @@ def main(argv):
     except depths.BadDepth as exc:
         print(json.dumps({"ok": False, "error": str(exc)}))
         return 2
-    result = plan(args.issue_dir, lenses, args.constraints, args.ux, args.address, decided)
+    result = plan(args.issue_dir, lenses, args.constraints, args.ux, args.address, decided, args.design)
     text = json.dumps(result, indent=1)
     if args.out:
         os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)

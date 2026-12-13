@@ -178,7 +178,37 @@ class HiddenTestsOff(Base):
                                           "--depth-file", path]), 0)
             lens = json.loads(out.getvalue())["lenses"][0]
             self.assertEqual((lens["run"], lens.get("turned_off", False)), (run, not run))
-            self.assertEqual("because the hidden tests are off" in lens["reason"], not run)
+            self.assertEqual(lens["reason"], "" if run else "not run: hidden tests are off because you set checks.hidden-tests")
+
+    def light(self, *more, design=None):
+        """The plan of a run at light, as depth.py decides it."""
+        path = os.path.join(self.tmp, "depth.json")
+        with open(path, "w") as fh:
+            json.dump({"depth": "light", "highest": "standard", "parts": {"fn-a": "standard"}}, fh)  # fn-a is risky
+        out = io.StringIO()
+        with redirect_stdout(out):
+            lp.main(["--issue-dir", self.issue, "--constraints", self.constraints, "--ux", self.ux, "--depth-file", path, "--design",
+                     design or os.path.join(self.tmp, "none.md")] + list(more))
+        return json.loads(out.getvalue())
+
+    def test_S16_at_light_the_hidden_tests_are_off_for_a_risky_feature_too_and_the_reason_says_light(self):
+        self.write_constraints(CONSTRAINTS)
+        plan = self.light()
+        lens = plan["lenses"][0]
+        self.assertEqual((lens["run"], lens["reason"]), (False, "not run: hidden tests are off at light"))
+        self.assertEqual([l["lens"] for l in plan["lenses"]], ["functional", "performance", "accessibility", "security"])  # no own tests
+        self.assertEqual(plan["not_planned"], [])
+
+    def test_S18_with_nothing_else_to_run_the_projects_own_tests_are_planned(self):
+        design = os.path.join(self.tmp, "DESIGN.md")
+        with open(design, "w") as fh:
+            fh.write("## Tests\n\nTest command: `npm test`\n")
+        plan = self.light(design=design)
+        self.assertEqual([(l["lens"], l["run"]) for l in plan["lenses"]], [("functional", False), ("own-tests", True)])
+        self.assertEqual(plan["lenses"][1]["command"], "npm test")
+        self.assertEqual([n["lens"] for n in plan["not_planned"]], ["performance", "accessibility", "security"])
+        none = self.light()["lenses"][1]
+        self.assertEqual((none["run"], "names no test command" in none["reason"]), (False, True))
 
 
 if __name__ == "__main__":

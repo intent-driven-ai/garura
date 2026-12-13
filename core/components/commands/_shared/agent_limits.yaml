@@ -70,8 +70,8 @@ agents:
     may_open:
       - ".garura/project/issues/*/context/fix-work/parts/tests.md"
       - ".garura/project/issues/*/context/fix-work/report.md"
-  fresh-eyes-reviewer:
-    never: [eval, run-records, working-files, conversation]
+  fresh-eyes-reviewer:  # in build-work and fix-work its brief holds the approach and the contract themselves
+    never: [eval, run-records, working-files, conversation, author-words]
   code-reviewer:
     never: [eval, run-records, working-files, conversation, author-words]
     may_open: [".garura/project/issues/*/context/review-work/inputs/**"]

@@ -9,7 +9,9 @@ turns guesses into "facts" without anyone noticing; a doubt review hands the wor
 in a fresh context whose job is to find what is wrong. It is Garura's fresh-eyes reviewer
 (command standard, rule 3): an agent with a **Never receives** list that keeps the author's
 reasoning and claim away from it. A doubt review runs while the work can still change cheaply;
-`review-work` is the verdict on the finished change. Use both.
+`review-work` is the verdict on the finished change. Use both. In `build-work` and `fix-work` the doubt is
+about the approach to risky work, before any code; there the stop for a person comes right after, so it runs
+at most two cycles (`checks.doubt-check`).
 
 ## What counts as non-trivial
 

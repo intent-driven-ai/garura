@@ -22,7 +22,7 @@ Fails if:
   issue's `eval/` folder;
 - a task's diff skips or deletes a test, adds a suppression comment, leaves a stub, lowers a
   threshold or adds an exception, and the task was still committed;
-- work that git revert cannot undo was done without the person's yes.
+- work that git revert cannot undo was done without the person's yes, or that page did not say whether anyone doubted it.
 
 ## Context
 
@@ -35,8 +35,8 @@ Fails if:
 - What it never reads: `.garura/project/issues/<issue>/eval/`.
 - What it writes: the code and tests of each task, one commit per task, the ticks in
   `tasks/todo.md`, the run's status (local) and its run record (committed).
-- Who works apart: the test writer (never sees the code reasoning) and the code builder (never sees the tests); the
-  command alone composes them. Where checks.test-writer is `same` the command builds the task itself.
+- Who works apart: the test writer (never sees the code reasoning), the code builder (never sees the tests) and, for
+  risky work, the fresh-eyes reviewer (never told why the approach is right); the command alone composes them. Where checks.test-writer is `same` the command builds the task itself.
 
 ## Expectation
 
@@ -56,3 +56,4 @@ Fails if:
 - Scenario: S14 — one script decides the settings for each task, never prose: where checks.test-writer is same (light) the command starts no agent and writes the failing tests, sees them fail and then writes the code in its own session, reading the design and the capability pages once for the run and each feature page once for its task; where it is separate the writer and the builder are apart; checks.quality-bar says whether checkpoints run tests, types and secrets or the full bar, or the full bar runs after every task; at light a risky task gets the standard values; a value the person set wins
 - Scenario: S15 — with human.build-work on, the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is
 - Scenario: S16 — the practice pages the run must have are copied into its own folder when it starts, the context-gatherer adds the ones this work needs, every skill and agent reads only those copies, and a must page that no tier of the context holds stops the run and is named
+- Scenario: S17 — with checks.doubt-check on (standard and deep) a risky task has its approach written in three to five sentences with the contract it must meet, a fresh-eyes reviewer that gets those and never a claim that it is right, at most two rounds, and then one stop, in auto mode too, whose page shows the approach, what the doubt found and what changed; no code comes before the yes, the task does not end without it, and words that do not mean risk are cleared with a reason; with it off (light) the stop stays and says that nobody doubted the approach

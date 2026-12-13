@@ -109,7 +109,8 @@ hidden eval apart from the builders.
 - **Writes:** the issue (found or created with a short body), the branch `feature/<n>-<slug>`,
   `tasks/plan.md` and `tasks/todo.md` (every live criterion and "Must never" line covered, riskiest
   first, a checkpoint every two or three tasks), and the hidden eval in
-  `.garura/project/issues/<n>/eval/`, all in one commit.
+  `.garura/project/issues/<n>/eval/`, all in one commit. At `light` there is no hidden eval
+  (`checks.hidden-tests`), also for what is risky.
 - **Skills:** `author-task-plan`, `author-hidden-eval`, `cut-branch`.
 - **Agents:** `fresh-eyes-reviewer` at `deep` (or when `checks.fresh-review` asks for it), given `tasks/`, `product/`, `design/` and `CONSTRAINTS.md`,
   never the eval.
@@ -131,6 +132,10 @@ guard, a tidy, and one commit per task.
 - **Skills:** `author-failing-tests`, `author-code` (build and tidy modes), `commit-files`.
 - **Agents:** `test-engineer` on `models.test-writer`; `code-builder` on `models.builder`, which
   never receives a test file, its path or its code. At `light`, none: the command writes both itself.
+  `fresh-eyes-reviewer`, which doubts the approach to a risky task before its code and is never told why it is right.
+- **Doubt check:** at `standard` and `deep` (`checks.doubt-check`), a risky task first has its approach written in three
+  to five sentences with the contract it must meet, then doubted. The one stop for it shows the approach, what
+  the doubt found and what changed.
 - **Scripts:** `task_step.py` (ends a task with the guard and its commit, and begins the next), `next_task.py`, `run_checks.py` (red, then green, in plain words for the builder),
   `outside_checks.py` (the rest of the quality bar, at each checkpoint), `stage_task.py`, and the shared `floor_guard.py`.
 - **Stop:** `human.build-work`, off by default (it applies to the one approval of auto mode). It
@@ -154,7 +159,8 @@ after a review, it fixes findings of the open review.
 - **Skills:** `author-defect-analysis`, `author-failing-tests` (defect and guard modes), `author-code` (fix
   mode), `cut-branch`, `commit-files`.
 - **Agents:** `test-engineer`, which never receives the cause or the scope; `code-builder`, which
-  never receives the test. At `light`, none: the command writes both itself.
+  never receives the test. At `light`, none: the command writes both itself. `fresh-eyes-reviewer` for a risky fix,
+  as in `build-work`.
 - **Scripts:** `fix_run.py`, `check_analysis.py`, `run_tests.py`, `check_scope.py`, `findings.py` (which
   finding, and whether it may be fixed), `guard_check.py` (breaks the guarded line in a copy),
   `restore_bar.py`, and the shared `floor_guard.py` and `run_check.py`.
@@ -165,7 +171,8 @@ after a review, it fixes findings of the open review.
 ## review-work — reviewed
 
 Puts the finished work up as one pull request and gives it a verdict from reviewers who did not
-write it. It never merges.
+write it. It never merges:
+`merge-work` does what this command does and then lands the change.
 
 - **Reads:** `tasks/`, the branch's diff against its base, the feature pages the tasks cover,
   `design/DESIGN.md`, `CONSTRAINTS.md`; the self-review rules, the PR severity taxonomy, and the
@@ -193,18 +200,27 @@ write it. It never merges.
 
 ## merge-work — merged
 
-Lands an approved pull request on its base and cleans up.
+Takes finished work from the branch to its base with one command and one yes. It comes after `build-work`.
 
-- **Reads:** the pull request on the host (verdict, approvals, checks, merge state), git,
-  `tasks/todo.md`, and `human.merge-work` and `merge-work.style` in the config.
-- **Writes:** the merge; the base pulled here; the branch deleted here and on the remote; the issue
-  closed when `Closes #n` did not; the run record, committed on the base.
-- **Skills:** none; every git and tracker call is a script.
-- **Agents:** none.
-- **Scripts:** `ready_check.py` (`check`, `update`, `wait`), `merge_run.py` (`plan`, `merge`,
-  `record`, `status`), and the shared `accept_findings.py`.
-- **Stop:** `human.merge-work`, on by default. The person sees what will land and the command that
-  rolls it back. When the review asked for changes, the page lists each must-fix finding, and an answer
+1. **Nothing left behind.** A script places every uncommitted file. What belongs to the work is committed. A file
+   nobody can place is shown once with a proposed answer (commit, leave out, ignore). A file that looks like a
+   secret stops the run.
+2. **Review.** A commit with no approving verdict is reviewed by the steps of `review-work`, as a run of its
+   own. One that is approved is not reviewed again.
+3. **Changes asked for.** It stops, says what must be fixed and names the next command. It fixes nothing.
+4. **One page, one yes:** what lands, the verdict, what nobody checked, what is owed and the rollback plan.
+5. **Merge,** and then the tree is checked again.
+
+- **Reads:** the uncommitted files, `tasks/`, the pull request on the host (verdict, approvals, checks,
+  merge state), git, `design/DESIGN.md` ("Watching it run"), and `human.merge-work` and `merge-work.style` in the config.
+- **Writes:** commits of the work; the merge; the base pulled here; the branch deleted here and on the remote; the
+  issue closed when `Closes #n` did not; the rollback plan with the real merge commit, in
+  `.garura/project/issues/<n>/runs/rollback.md` and on the pull request; the run record, committed on the base.
+- **Skills:** `commit-files`, and the ones of `review-work` when it reviews.
+- **Agents:** none of its own; the review starts the ones of `review-work`.
+- **Scripts:** `left_behind.py` (`sort`, `aside`, `back`, `check`), `ready_check.py` (`need`, `check`, `update`, `wait`),
+  `merge_run.py` (`plan`, `merge`, `record`, `status`), and the shared `rollback.py` and `accept_findings.py`.
+- **Stop:** `human.merge-work`, on by default. When the review asked for changes, the page lists each must-fix finding, and an answer
   that names them with a reason accepts them; "approved" alone does not. It never force-pushes and
   never merges with failing checks, a conflict, an open task or a must-fix finding no one accepted.
 
@@ -218,11 +234,12 @@ meets the project's numbers for speed, accessibility and security. It changes no
 - **Writes:** one verdict comment (each lens and overall: pass, fail, incomplete or skipped, with
   reasons) on the pull request or the issue; the run record.
 - **Lenses:** functional (the hidden eval, run by script on a fresh copy of the project, no agent,
-  no score) plus every lens `CONSTRAINTS.md` enforces, or those `--lens` names. A lens with no
-  number or no tool is skipped with its reason.
+  no score; off at `light`) plus every lens `CONSTRAINTS.md` enforces, or those `--lens` names. A lens with no
+  number or no tool is skipped with its reason. With the hidden tests off and nothing else to run, the project's own
+  test suite runs once, and the verdict calls it that. The verdict says what was checked and what was not.
 - **Agents:** `performance-auditor`, `accessibility-auditor` (skipped when the product has no
   screen) and `security-auditor`, at once, on `models.reviewer`.
-- **Scripts:** `lens_plan.py`, `run_eval.py` (`names`, `run`), `verdict.py` (`collect`, `post`,
+- **Scripts:** `lens_plan.py`, `run_eval.py` (`names`, `run`), `own_tests.py`, `verdict.py` (`collect`, `post`,
   `record`).
 - **Stop:** `human.validate-work`, off by default. With it on, nothing is posted before a plain yes.
 

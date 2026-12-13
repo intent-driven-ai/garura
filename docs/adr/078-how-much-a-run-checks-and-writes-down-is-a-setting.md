@@ -6,7 +6,7 @@
 **Decided by:** — (proposed; the person who accepts it signs here) · **Decided in:** #1084 (rewrite of Garura into 11 commands)
 **Supersedes:** none
 **Amends:** ADR 037 — a decision keeps its trace in the run only where `evidence` is `full`; the citation on a product page, a design or an ADR stays at every value · ADR 074 — §4, whether the test writer and the builder are apart is the setting `checks.test-writer`
-**Affects:** `core/config.yaml`; `core/components/commands/_shared/` (`settings.py`, `depth.py`, `run_check.py`, `approvals.py`, `agent_brief.py`); the `SKILL.md`, `ice.md` and `run.yaml` of each command; the installer; `docs/standards/command-standard.md` (rules 3, 7, 9, 13, 14, 15); `docs/standards/harness-standard.md` (principles 5, 6, 10, 11)
+**Affects:** `core/config.yaml`; `core/components/commands/_shared/` (`settings.py`, `depth.py`, `run_check.py`, `approvals.py`, `agent_brief.py`, `doubt.py`, `rollback.py`); the `SKILL.md`, `ice.md` and `run.yaml` of each command; the installer; `docs/standards/command-standard.md` (rules 3, 7, 9, 13, 14, 15); `docs/standards/harness-standard.md` (principles 5, 6, 10, 11)
 **ICE impact:** In each command the scenarios on the run record, the run check and the depth change; no command loses its stop, its limits or what its agents never receive.
 **Business intent check:** none — how a run works; no business intent and no kind changes.
 **Related:** ADR 037, ADR 072, ADR 074, #1084
@@ -19,7 +19,7 @@ On one brief the 11 commands cost about three times the reference commands. At t
 
 ### 1. Each check, and the evidence a run leaves, is a setting of its own
 
-`evidence`, seven `checks.*` settings and `screen-flows` are in the config, each on `auto`. `depth` is a preset that gives every `auto` its value. The table is in the [usage guide](../usage/README.md#how-deep-to-work). One script resolves them for each run and each part; no command decides one.
+`evidence`, eight `checks.*` settings and `screen-flows` are in the config, each on `auto`. `depth` is a preset that gives every `auto` its value. The table is in the [usage guide](../usage/README.md#how-deep-to-work). One script resolves them for each run and each part; no command decides one.
 
 ### 2. What a person sets wins, and the run says so
 
@@ -27,15 +27,23 @@ A value a person set wins over the depth, also for risky work. The run names it 
 
 ### 3. A risky part is raised alone
 
-At light, a feature or a task that touches sign-in, permissions, secrets, money, deletion, or health or identity records gets the standard values for itself. The rest of the run stays light: the added code reviewers read only the risky tasks.
+At light, a feature or a task that touches sign-in, permissions, secrets, money, deletion, or health or identity records gets the standard values for itself. The rest of the run stays light: the added code reviewers read only the risky tasks. Settings about the whole run are not raised by a part: `evidence`, `checks.fresh-review`, `checks.hidden-tests`, `checks.doubt-check` and `checks.quality-guard`.
 
 ### 3a. The documents are read by an agent only at deep
 
 The fresh-eyes review of the product model, the screens, the design and the plan is off at light and standard, and runs twice at deep. It took 28 of 76 minutes of a light brief and 34 of 91 of a standard one. At light and standard the person who approves the page is the only one who checks the documents, and the run says so. `checks.fresh-review` turns it on.
 
+### 3b. The hidden tests start at standard
+
+`checks.hidden-tests` is off at light for the whole run, also for what is risky; a person can still set `must-never` or `all` there. `/validate-work` then never says that more passed than it checked: the functional lens reads "not run: hidden tests are off at light", the verdict names what was checked and what was not, and the sign-off repeats it. With no other lens to run, it runs the project's own test suite once and calls it that.
+
+### 3c. Risky work is doubted before its code, from standard up
+
+`checks.doubt-check` is off at light and on at standard and deep. Before a task or a fix that touches something risky, the command writes its approach and the contract it must meet, and a fresh-eyes reviewer, who gets those and never a claim that they are right, looks for faults, once, or twice when the approach changed. The stop that was there already then shows what it found. Work whose words do not mean risk is cleared with a reason, so the check never blocks without a way on.
+
 ### 4. Some things stay at every value
 
-The product pages, the design, the ADRs, who approved what and when in their own words (`runs/approvals.md`), the verdicts, the accepted findings, the stops, and what each agent never receives.
+The product pages, the design, the ADRs, who approved what and when in their own words (`runs/approvals.md`), the verdicts, the accepted findings, the rollback plan of each merge (`runs/rollback.md`, and on the pull request), the stops, and what each agent never receives.
 
 ### 5. What was not checked is said, and owed
 
@@ -52,7 +60,9 @@ With the quality guard off, the review's comment, the merge page, `/view-work` a
 
 - At `evidence: off`, the default at light, nothing shows later that each step was done, or what the agents opened. The limits on their briefs still hold.
 - At light one risky task no longer makes the whole review a standard one, so a risk its words do not show is read by one reviewer.
-- Nine settings are more to know than one; the defaults need no one to touch them.
+- Ten settings are more to know than one; the defaults need no one to touch them.
+- At light nothing the builder did not write checks what a feature does, not even a risky one, until a person turns the hidden tests on.
+- A risky task at standard costs one more agent, on the approach and one or two pages.
 
 ## Alternatives Considered
 

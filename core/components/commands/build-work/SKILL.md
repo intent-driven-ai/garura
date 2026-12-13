@@ -32,15 +32,16 @@ commit per task. What it must do and never do is in `reference/ice.md`. `<C>` is
 3. `first`, which start printed, is the next open item with its plan block (`section`), its `risk_words` and where it
    starts (`start_head`); in auto mode with every open item in `order`. Not `ok`: tell the person its `plain` line (the
    files disagree, or an auto run found work nobody committed) and stop. `"all_done": true`: say every task is done and
-   `/review-work` comes next. `blocked`: name what it waits on, and stop.
+   `/merge-work` comes next. `blocked`: name what it waits on, and stop.
 
 ## Step 2: Auto mode only, one approval (S2)
 
 With `stop` on, write the page by `_shared/asking-a-person.md` ("The page at a stop") to `<W>/stop-draft.md`: what the
 tasks of `order` deliver together, which are risky, the `depth` line. Show it exactly as it is and wait for an explicit
 yes ("go", "approved", "yes"; S15). "Looks reasonable" or "I guess" is not a yes. Before they see it, run `python3
-<S>/stop_page.py --command build-work --issue-dir <I> --draft <W>/stop-draft.md` and show `<W>/stop.md`. Record the yes: `python3 <S>/run_check.py stop --command build-work --issue-dir <I> --answer "<their words,
-as typed>"`. This is the only stop between tasks.
+<S>/stop_page.py --command build-work --issue-dir <I> --draft <W>/stop-draft.md` and show `<W>/stop.md`. Record the yes:
+`python3 <S>/run_check.py stop --command build-work --issue-dir <I> --answer "<their words, as typed>"`. Only a
+risky task (3a) stops after this.
 
 ## Step 3: Build one task
 
@@ -68,12 +69,16 @@ guard. The full suite, the build and the outside checks run at each checkpoint a
    check again, put the code back. Each failed check is a round, and `stop_and_ask` stops you (S7).
 4. 3e. Run scripts that follow each other in one call.
 
-**3a. Ask before starting (S9).** Read the task's `section`. Stop and ask, before any code, when `risk_words` is not
-empty and the task really touches sign-in, permissions, secrets, a data migration, a deletion, payments, a deploy or
-anything git revert cannot undo; or when the task covers no criterion id (a task whose Covers is `setup` is accepted),
-names no feature page, or its pages contradict each other or the design. **A set-up task** (`"setup": true`) skips 3b,
-3c and 3d: nothing can fail first. Do the work (at `same` yourself, else `code-builder`, job `setup`), run each line in
-`setup_checks`, and go to 3e (S12).
+**3a. Ask before starting (S9, S17).** Read the task's `section`. It is risky when it really touches sign-in,
+permissions, secrets, a data migration, a deletion, payments, a deploy or anything git revert cannot undo: `risk_words`
+and `revert_flags` say where to look, and you judge. Before any code of a risky task:
+- `checks.doubt-check` on `on`: do what `<S>/doubt-check.md` says, then go on after their yes, here and in auto mode.
+- `off`: stop and ask (Step 4), and say on that page that nobody doubted this approach.
+
+A task whose `risk_words` mean nothing risky gets `--not-risky "<why>"` in 3e, and no stop. Stop and ask too when it
+covers no criterion id (Covers `setup` is accepted), names no feature page, or its pages contradict each other or the
+design. **A set-up task** (`"setup": true`) skips 3b, 3c and 3d: nothing can fail first. Do the work (at `same`
+yourself, else `code-builder`, job `setup`), run each line in `setup_checks`, and go to 3e (S12).
 
 **3b. Red: the tests first (S3).** Start the `test-engineer` agent on `models.test-writer`, job `tests`. Its brief holds
 the feature pages the task names and the `capability.md` beside each (the refusal messages), `design/DESIGN.md` and
@@ -133,11 +138,11 @@ closed. Else, as `evidence` says:
   Not `ok`: do the step it names and run it again, else the run is **incomplete** and the reply says so.
 - `full`: the status after each step (`mode`, `task`, `step`, `round`, `start_head`) and the run record, by
   `_shared/keeping-records.md`: the mode; each task done, with its commit, its tests (count against criteria) and
-  rounds; each stop and why; what the guard found; the builder's "seen, left alone" lists; files staged outside the
-  plan; what is left open.
+  rounds; each stop and why; each doubt, its findings and what was done with them; what the guard found; the builder's
+  "seen, left alone" lists; files staged outside the plan; what is left open.
 
 Commit `<I>/runs/` alone (`docs(runs): build-work run for #<n>`), never the status file. Reply: what now works, which
-tasks are done and left, what waits on them.
+tasks are done and left, what waits on them. With none left, `/merge-work` comes next: it reviews and lands the change.
 
 ## Boundaries
 

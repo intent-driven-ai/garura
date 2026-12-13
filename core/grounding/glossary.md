@@ -22,7 +22,7 @@ names something Garura no longer has; the decision records in `docs/adr/` say wh
 The steps a piece of work passes through, each finished by one command: requirement scoped
 (`specify-product`), UX designed (`design-ux`), technical design with the quality bar and ADRs
 (`design-tech`), stories ready (`shape-work`), developed and unit-tested (`build-work`), reviewed
-(`review-work`), merged (`merge-work`), validated (`validate-work`), knowledge updated and UAT
+(`merge-work`, or `review-work` alone), merged (`merge-work`), validated (`validate-work`), knowledge updated and UAT
 recorded (`learn-work`). `fix-work` and `view-work` run at any time. Deploy and release have no
 command yet.
 
@@ -82,9 +82,11 @@ product must do and for whom, never how to build it.
 | **UX design** | `design/ux/`, written by `design-ux`: one page per flow, a design-system page, and the open questions. |
 | **Quality bar** | `CONSTRAINTS.md` at the repository root: the floor, the enforced checks (each with its tool and command), what is measured but not yet enforced, and the exceptions with an owner and an expiry. |
 | **Floor guard** | A script that stops a change that weakens the quality bar by any of five moves: skipping or deleting a test, adding a suppression comment, leaving a stub, lowering a threshold, or adding an exception. |
-| **Hidden eval** | A check of each planned feature, one file per feature with a scenario for each criterion and "Must never" line, written by `shape-work` into `.garura/project/issues/<n>/eval/`. No builder, test writer or reviewer ever reads it. `validate-work` runs it by script with no agent and no score. |
+| **Hidden eval** | A check of each planned feature, one file per feature with a scenario for each criterion and "Must never" line, written by `shape-work` into `.garura/project/issues/<n>/eval/`. No builder, test writer or reviewer ever reads it. `validate-work` runs it by script with no agent and no score. At light there is none, also for risky work; `checks.hidden-tests` turns it on. |
 | **Step library** | The fixed sentences an eval step may use for one kind of product, so a script can run each step exactly. A step outside it fails. |
 | **Fresh-eyes review** | A review by an agent that sees only the work, what it must meet and fixed questions, never the author's reasoning. `checks.fresh-review` says how many rounds, or that it reads only what is risky. |
+| **Doubt check** | Before the code of risky work, a fresh-eyes reviewer gets the approach, in three to five sentences, and the contract it must meet, and looks for what is wrong with it. The person then says yes once, knowing what it found. `checks.doubt-check` turns it on or off; it is on at standard and deep. |
+| **Rollback plan** | What `merge-work` shows before the yes and keeps after the merge, in `.garura/project/issues/<n>/runs/rollback.md` and on the pull request: the signs that say to take the change back, the exact command with the merge commit, what a revert does not undo, and how long it takes when the repository says so. It covers the code, not a release. |
 | **Verdict** | The result `review-work` or `validate-work` posts once on the pull request or issue, decided by a written rule, not a judgment of mood. |
 | **UAT sign-off** | The product owner's acceptance, recorded on the issue by `learn-work` only on an explicit yes, with who, when, what they checked and the QA verdict it rests on. |
 | **Lesson** | A rule drawn from merged work by `learn-work`: "When X, do Y, because Z", citing the evidence it rests on. |
@@ -96,7 +98,7 @@ product must do and for whom, never how to build it.
 | **Human stop** | A point where a command waits for the person. Each has an `on`/`off` key under `human:` in `.garura/core/config.yaml`; with it off, the command says that the stop was skipped and goes on. |
 | **Depth** | `light`, `standard` or `deep`: the preset that gives every setting left on `auto` its value. |
 | **Setting** | One choice in the config about how much a run does: `evidence`, a `checks.*` line or `screen-flows`. What a person set wins over the depth. |
-| **Risky part** | A feature or a task that touches sign-in, permissions, secrets, money, deletion, or health or identity records. At light it gets the standard values, alone. |
+| **Risky part** | A feature or a task that touches sign-in, permissions, secrets, money, deletion, or health or identity records. At light it gets the standard values, alone, of every setting that is not about the whole run (`evidence`, `checks.fresh-review`, `checks.hidden-tests`, `checks.doubt-check` and `checks.quality-guard` are). |
 | **Quality guard** | The setting `checks.quality-guard`: whether the floor guard runs. With it off, what nobody looked at stays owed. |
 | **Explicit yes** | A reply that says yes. "Sounds good", "whatever you think" and silence are not one. |
 | **Ask once** | A command gathers every question it cannot answer and asks them together, each with a proposed answer and what it rests on. `specify-product`'s interview mode, for thin input, is the one exception. |

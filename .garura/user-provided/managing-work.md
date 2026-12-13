@@ -26,14 +26,14 @@ Every change has exactly one GitHub issue, one branch and one pull request off `
 2. **Build it.** `/build-work` does one task at a time, tests first, one commit per task; `/build-work
    auto` does them all after one approval. A defect goes through `/fix-work` instead: it proves the
    defect with a test that fails today, then fixes the cause.
-3. **Review it.** `/review-work` checks the tree is clean and every task is ticked, opens the pull
-   request with `Closes #<n>`, and posts a verdict from reviewers who did not write the change.
-   Fix what it finds and run it again.
-4. **Merge it.** `/merge-work` lands the approved pull request on `main` only after a person's
-   explicit yes, deletes the branch and closes the issue. Nothing reaches `main` any other way.
-5. **Validate it.** `/validate-work` runs the hidden eval and the quality lenses; each failure
+3. **Merge it.** `/merge-work` commits what is left over, opens the pull request with `Closes #<n>`,
+   and has it reviewed by reviewers who did not write the change. When they ask for changes it stops:
+   `/fix-work`, then `/merge-work` again. When they approve, it lands the change on `main` only after
+   a person's explicit yes, deletes the branch and closes the issue. Nothing reaches `main` any other
+   way. `/review-work` does the review alone, without the merge.
+4. **Validate it.** `/validate-work` runs the hidden eval and the quality lenses; each failure
    becomes a `/fix-work`.
-6. **Learn from it.** `/learn-work` proposes what the work taught as context updates and ADRs, and
+5. **Learn from it.** `/learn-work` proposes what the work taught as context updates and ADRs, and
    appends the changelog. A person approves each one.
 
 `/view-work` shows where any issue stands and which command comes next.

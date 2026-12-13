@@ -79,5 +79,6 @@ for wrong behaviour, `--tests` alone for a test, `--scope <the files of restore.
 At `full` the run record is `<I>/runs/fix-work-<YYYYMMDD-HHMMSS>.md`, with seconds, since two findings can end in
 one minute. Its first line names the finding and the pull request, and so do the first words of a summary.
 
-Reply with each finding by its id: what was wrong, what holds now, how it was proved. `/review-work` comes
-next: it pushes the commits, checks these findings and reads what changed since.
+Reply with each finding by its id: what was wrong, what holds now, how it was proved. `/merge-work` comes
+next: its review pushes the commits, checks these findings and reads what changed since, and then the change lands.
+`/review-work` does the review alone.

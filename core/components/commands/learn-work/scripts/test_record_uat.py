@@ -78,6 +78,21 @@ class TestRecord(unittest.TestCase):
                      "QA verdict **pass**", "validate-work-20261211-1000.md"):
             self.assertIn(part, body)
 
+    def test_S7_the_sign_off_says_what_qa_did_not_check(self):
+        left = "what each feature does, by hidden tests the builder never saw (not run: hidden tests are off at light)."
+        words = "Signed off: I booked a visit on the test site"
+        os.makedirs(os.path.join(self.issue_dir, "status"))
+        with open(os.path.join(self.issue_dir, "status", "validate-work.json"), "w") as fh:
+            json.dump({"overall": "pass", "not_checked": left}, fh)
+        r = ru.record(self.args(words, dry_run=True), self.client(Fake()))
+        self.assertEqual(r["not_checked"], left)
+        self.assertIn("- What QA did not check: " + left, r["body"])
+        found = ru.verdict_in([{"body": "## QA verdict for #42: pass, for what was checked\n\n**Not checked:** %s\n" % left}])
+        self.assertEqual((found["overall"], found["not_checked"]), ("pass", left))
+        with open(os.path.join(self.issue_dir, "status", "validate-work.json"), "w") as fh:
+            json.dump({"overall": "pass", "not_checked": None}, fh)
+        self.assertNotIn("did not check", ru.record(self.args(words), self.client(Fake()))["body"])
+
     def test_the_sign_off_says_what_is_still_owed(self):
         """S14 — a finding accepted in the review is named in the sign-off."""
         self.verdict("pass")

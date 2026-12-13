@@ -160,6 +160,38 @@ class Tasks(unittest.TestCase):
         self.built()
         self.stands(self.finish()[1], "src/old.py held changes before the task")
 
+    def test_S17_a_risky_task_does_not_end_without_the_yes_or_the_reason_its_words_do_not_mean_it(self):
+        self.write("tasks/todo.md", TODO.replace("[ ] Task 2", "[x] Task 2"))
+        self.git("commit", "-qam", "chore: tick")
+        todo, count = self.read("tasks/todo.md"), self.git("rev-list", "--count", "HEAD")
+        self.step("begin")
+        self.write("src/book.py", "x = 1\n")
+        self.built("3")
+        code, out = self.finish(task="3")
+        self.assertEqual((code, self.read("tasks/todo.md"), self.git("rev-list", "--count", "HEAD")), (1, todo, count))
+        self.assertIn('task 3 names "delete", and no one said yes to its approach', out["plain"])
+        code, out = self.finish("--not-risky", "it removes a button, and no data", task="3")
+        self.assertEqual((code, out["not_risky"]), (0, "it removes a button, and no data"), out)
+
+    def test_S17_with_the_yes_on_record_or_the_check_off_the_task_ends(self):
+        for prepare in (lambda: self.write(self.issue + "/context/build-work/task-3/answer.json", {"words": "yes, go"}),
+                        lambda: self.settings(checks__doubt_check="off")):
+            self.write("tasks/todo.md", TODO.replace("[ ] Task 2", "[x] Task 2"))
+            self.git("commit", "-qam", "chore: tick", "--allow-empty")
+            self.step("begin")
+            self.write("src/book.py", "x = %s\n" % self.git("rev-list", "--count", "HEAD"))
+            self.built("3")
+            prepare()
+            self.assertEqual(self.finish(task="3")[0], 0)
+            shutil.rmtree(self.issue)
+
+    def test_S17_the_next_task_says_what_a_revert_of_its_files_would_leave_behind(self):
+        self.write("tasks/plan.md", PLAN.replace("src/book.py", "src/book.py, db/migrations/2_visits.sql"))
+        self.assertEqual(len(self.step("begin")[1]["revert_flags"]), 1)
+        self.assertIn("a data migration (db/migrations/2_visits.sql)", self.step("begin")[1]["revert_flags"][0])
+        self.write("tasks/plan.md", PLAN)
+        self.assertEqual(self.step("begin")[1]["revert_flags"], [])
+
     def test_a_message_that_is_not_conventional_or_holds_a_trailer_is_refused(self):
         self.step("begin")
         self.write("src/book.py", "x = 1\n")

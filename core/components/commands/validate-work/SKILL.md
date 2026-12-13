@@ -33,7 +33,8 @@ python3 <C>/scripts/lens_plan.py --issue-dir <I> [--lens <the lenses typed>] [--
 With no `--lens`, the plan holds functional plus every lens with a row in `CONSTRAINTS.md`'s Enforced table (S4).
 Performance runs only on rows with a number and a tool; any other row is listed as not usable, and a lens with nothing
 usable is skipped with its reason (S5, S11). Accessibility is skipped when `design/ux/NO-SURFACE.md` exists (S6), and
-functional when `checks.hidden-tests` is `off` (S16). Exit 2 (an unknown lens): say which lenses exist and stop. Never
+functional when `checks.hidden-tests` is `off`, as it is at light (S16). With nothing left to run, the plan holds
+`own-tests`: the project's own test suite, once (S18). Exit 2 (an unknown lens): say which lenses exist and stop. Never
 add a number or a tool the file does not hold.
 
 **The gatherer (S17).** Start the `context-gatherer` agent with the `gather` line that script prints and no other word,
@@ -52,10 +53,13 @@ Only this lens reads the eval. No agent runs it and nothing in it is scored.
    sets it up. A name the sources do not settle stays out, and its steps fail (S2). Never pick a value so a step passes.
 3. **Run.**
    `python3 <C>/scripts/run_eval.py run --eval <I>/eval --steps <each library> --project . --names <W>/names.yaml --depth-file <W>/depth.json --out <W>/eval-result.json`
-   A feature whose `checks.hidden-tests` is `must-never` runs those scenarios only, and the verdict says so (S16). Each
+   With `checks.hidden-tests` on `must-never` only those scenarios run, and the verdict says so (S16). Each
    scenario runs on a fresh copy of the project (S13). A step outside the library fails its scenario and is never done
    another way (S2). `@untestable` scenarios and Untestable lines are listed with their reasons and never counted as a
    pass (S3). The lens passes only when every scenario passes (S1).
+
+**The project's own tests (S18).** When the plan runs `own-tests`: `python3 <C>/scripts/own_tests.py --plan
+<W>/lens-plan.json --out <W>/own-tests.json`. Call them the project's own tests everywhere, never the hidden ones.
 
 ## Step 4: The auditors, at once (S7, S11)
 
@@ -81,10 +85,12 @@ auditor's answer, the builder's or reviewers' notes, or a claim that the work is
 ## Step 5: The verdict (S8, S9)
 
 ```
-python3 <C>/scripts/verdict.py collect --plan <W>/lens-plan.json --functional <W>/eval-result.json --audit <lens>=<W>/audit-<lens>.json ... --issue <n> --out <W>/verdict.json --comment <W>/comment.md
+python3 <C>/scripts/verdict.py collect --plan <W>/lens-plan.json --functional <W>/eval-result.json --own-tests <W>/own-tests.json --audit <lens>=<W>/audit-<lens>.json ... --issue <n> --out <W>/verdict.json --comment <W>/comment.md
 ```
 
-Each lens gets pass, fail, incomplete or skipped with its reason, and so does the whole (S9). The comment names each
+Each lens gets pass, fail, incomplete or skipped with its reason, and so does the whole (S9). Under them the comment says
+in plain words what was checked and what was not, and a pass with something left out reads "pass, for what was checked"
+(S16). Never say that more passed than it names. The comment names each
 failing scenario by its criterion id (`<feature-id>/criterion-<n>` or `/never-<n>`), the page line it covers, and the
 step that failed in plain words, never the eval's exact check, and points to `/fix-work` (S8). A step outside the
 library is shown as the eval's fault, for a person, not as a defect. Read the comment once as the person will; rewrite
@@ -93,8 +99,7 @@ nothing the script wrote.
 ## Step 6: Stop for the person, then post (S10, S9)
 
 - **`stop` is `on`:** write the page by `_shared/asking-a-person.md` ("The page at a stop")
-  to `<W>/stop-draft.md`: what was checked and what the verdict means for the work, the verdict of
-  each lens, what is left open, and a link to the comment. Show it exactly as it is and wait (S15). Before they see it, run
+  to `<W>/stop-draft.md`: what was checked, what was not (`not_checked`) and what the verdict means for the work, the verdict of each lens, what is left open, and a link to the comment. Show it exactly as it is and wait (S15). Before they see it, run
   `python3 <S>/stop_page.py --command validate-work --issue-dir <I> --draft <W>/stop-draft.md` and show `<W>/stop.md`. Post only on a plain yes: "sounds good" or "whatever you think" is not one (S10).
   `python3 <C>/scripts/verdict.py post --comment <W>/comment.md --issue <n> --issue-dir <I> --branch "$(git branch --show-current)" --stop on --reply "<their words>" > <W>/posted.json`
 - **`off`:** run the same line with `--stop off` and no reply (S10).
@@ -113,7 +118,7 @@ the verdict in the reply.
 2. What `evidence` says decides what is written:
    - `off`: nothing. The verdict is in the comment.
    - `summary`: `python3 <S>/run_check.py check --command validate-work --issue-dir <I> --summary "<at most 100 words,
-     with the line 'Overall verdict: <verdict>.', why, and what was not checked>"` writes the run record and checks the
+     with 'Overall verdict: <verdict>.', why, and 'Not checked: <not_checked>.'>"` writes the run record and checks the
      run. Not `ok`: do the step it names and run it again, else the run is **incomplete** and the reply says so.
    - `full`: the status after each step, and by `_shared/keeping-records.md` the record that `python3
      <C>/scripts/verdict.py record --verdict <W>/verdict.json --issue-dir <I> --time <YYYYMMDD-HHMM> --read "<what the
@@ -122,8 +127,9 @@ the verdict in the reply.
    validate-work run for #<n>`). On the default branch, leave it uncommitted and say so. Never commit the status file or
    `<W>`.
 
-Reply in plain words: whether the work does what its features ask, which lens failed and why, what could not be checked
-and what it waits on, and the next step (`/fix-work #<n>` for each failure, else `/learn-work`). Paths and ids go after.
+Reply in plain words: what was checked and whether it passed, what was not checked and why (first, when the hidden tests
+are off), which lens failed and why, what it waits on, and the next step (`/fix-work #<n>` for each failure, else
+`/learn-work`). Paths and ids go after.
 
 ## Boundaries
 

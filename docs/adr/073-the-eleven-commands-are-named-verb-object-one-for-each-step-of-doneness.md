@@ -36,6 +36,10 @@ The product owner works to a list of steps of doneness, from a scoped requiremen
 
 Every verb is already in `naming.yaml`; no new verb is added. `ux` and `tech` are already allowed short words. No name is exactly a built-in.
 
+### 1a. `merge-work` takes finished work all the way in
+
+Set on 2026-12-13 by the product owner. `merge-work` commits what is left uncommitted and belongs to the work, reviews a commit that has no verdict the way `review-work` does it, and asks for one yes on one page, with the verdict, what nobody checked and the rollback plan. It fixes nothing: when the review asks for changes, it stops. `review-work` stays as its own command, for a review without a merge.
+
 ### 2. Deploy and release are parked
 
 Step 8 (deployed to a test environment) and step 11 (released) have no command now. `release` stays in `naming.yaml` as a no-role verb.

@@ -28,7 +28,7 @@ play:
     start: No role. Open a unit of work. No command uses it now.
     commit: No role. Commit the work. No command uses it now.
     review: No role. Review the work and raise it for a person.
-    merge: No role. Land it.
+    merge: No role. Take finished work to the base branch, reviewed and with a person's yes.
     install: No role. Put Garura into a project.
     uninstall: No role. Take Garura out of a project.
     release: No role yet. Put it where people use it. Parked (ADR 073 §2).

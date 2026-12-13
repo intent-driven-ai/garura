@@ -13,6 +13,7 @@ jobs:
   fix: {agent: code-builder, when: {setting: checks.test-writer, is: separate}}
   tidy: {agent: code-builder, when: {setting: checks.test-writer, is: separate}}
   guard: {agent: test-engineer, when: {setting: checks.test-writer, is: separate}}
+  doubt: {agent: fresh-eyes-reviewer, when: {setting: checks.doubt-check, is: "on"}}
 context:
   work: ["<W>/report.md", "<W>/finding.json"]
   must:
@@ -23,6 +24,7 @@ context:
     - {page: standards/rules/increments.md, for: [author-code, code-builder], why: small pieces that each leave the code working}
     - {page: standards/rules/quality-floor.md, for: [author-code, code-builder], why: what may never be weakened}
     - {page: knowledge/review/simplification.md, for: [author-code, code-builder], why: how to tidy without changing what the code does}
+    - {page: knowledge/review/doubt-review.md, for: [fresh-eyes-reviewer], why: how to look for what is wrong with an approach, when: {setting: checks.doubt-check, is: "on"}}
     - {page: standards/rules/commits.md, for: [commit-files], why: the form of a commit message}
     - {page: standards/templates/commit-message.md, for: [commit-files], why: the shape of a commit message}
   may:
@@ -67,6 +69,18 @@ steps:
       - {path: "<W>/analysis.json", key: outcome, is: test}
       - "<W>/parts/tests.md"
       - {path: "<W>/checks/analysis.json", key: ok, is: true}
+  - id: doubt
+    says: fresh eyes look for what is wrong with the approach to a risky fix, before its code
+    when: &risky [{setting: checks.doubt-check, is: "on"}, {path: "<W>/checks/analysis.json", key: risky, is: true}]
+    unless: &clear {path: "<W>/risk.json", key: touches, is: false}
+    agent: fresh-eyes-reviewer
+    job: doubt
+    outputs: ["<W>/doubt.md"]
+  - id: risky-yes
+    says: the person says yes to the approach to the risky fix, knowing what the doubt found
+    when: *risky
+    unless: *clear
+    outputs: [{path: "<W>/answer.json", key: words, typed: true, page: "<W>"}]
   - id: stop
     says: the person agrees with the cause and the scope
     stop: human.fix-work

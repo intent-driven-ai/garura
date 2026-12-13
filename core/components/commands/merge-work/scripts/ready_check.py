@@ -2,9 +2,16 @@
 """Is the pull request ready to merge? merge-work's ready check (S1, S2), by script, never by judgment.
 
 Usage:
+    python3 ready_check.py need   [--pr <number|branch>] [--issue-dir <I>] [--repo .] [--config C] [--out F]
     python3 ready_check.py check  --pr <number|branch> --issue-dir <I> [--todo tasks/todo.md] [--repo .] [--config C] [--out F]
     python3 ready_check.py update --pr <number|branch> [--repo .] [--config C]
     python3 ready_check.py wait   --pr <number|branch> [--timeout 1800] [--interval 30] [--config C]
+
+`need` says whether the change must be reviewed before it can land (S18). `review` is false when this exact
+head is approved, or every must-fix finding of its verdict was accepted, or a person approved it on the host, or
+its verdict asks for changes: then `changes` is true, `to_fix` names them, and nothing is reviewed again before
+they are fixed. Run records committed after the verdict leave it standing. In every other case, with no pull
+request too, `review` is true. `why` says it in plain words. The head is the commit checked out here.
 
 `check` reads the pull request through the shared tracker client and git, and lists every
 blocker it finds (S1):
@@ -240,6 +247,33 @@ def check(client, ref, repo=".", todo="tasks/todo.md", issue_dir=None, stop_on=T
     return result
 
 
+def need(client, ref, repo=".", issue_dir=None):
+    """Must this head be reviewed before it lands? {"review", "changes", "to_fix", "why", "pr", "already_merged"}"""
+    head = must(repo, "rev-parse", "HEAD")
+    pr = client.view_pr(ref or must(repo, "rev-parse", "--abbrev-ref", "HEAD"))
+    issue = os.path.basename((issue_dir or "").rstrip("/"))
+    if not pr and not ref and issue.isdigit():  # the branch is gone: a run that only tidies up after a merge
+        merged = [p for p in client.find_prs(issue=int(issue)) if p["state"] == "merged"]
+        pr = client.view_pr(merged[0]["number"]) if merged else None
+    out = {"ok": True, "pr": pr["number"] if pr else None, "head": head, "review": True, "changes": False, "to_fix": [],
+           "already_merged": bool(pr and pr["state"] == "merged")}
+    if out["already_merged"]:
+        return dict(out, review=False, why="The change has landed already.")
+    if not pr or pr["state"] != "open":
+        return dict(out, why="No pull request is open for it yet, so nobody has reviewed it.")
+    verdict = newest_verdict(pr.get("comments"))
+    fresh, why = verdict_is_fresh(repo, verdict["sha"], head) if verdict else (False, "")
+    if verdict and fresh:
+        left = rr.not_accepted(verdict, rr.acceptances(pr.get("comments"), issue_dir), pr["number"])
+        if left or verdict["value"] == "changes_requested" and not verdict["data"]:
+            return dict(out, review=False, changes=True, to_fix=[f["id"] for f in left], why="The review of this commit asks for changes.")
+        return dict(out, review=False, why="A review already approved this exact commit, so it is not reviewed again."
+                    if verdict["value"] == "approve" else "Every finding of its review was accepted, so it is not reviewed again.")
+    if pr.get("review") == "approved" and pr["head_sha"] == head:
+        return dict(out, review=False, why="A person approved this exact commit on the host, so it is not reviewed again.")
+    return dict(out, why="Its last review is out of date: %s." % why if verdict else "Nobody has reviewed it yet.")
+
+
 def update(client, ref, repo="."):
     """Merge the base into the branch and push it, never with force (S2, S7)."""
     pr = client.view_pr(ref)
@@ -278,8 +312,8 @@ def wait(client, ref, timeout=1800, interval=30):
 
 def main(argv=None, client=None):
     ap = argparse.ArgumentParser(description="merge-work's ready check.")
-    ap.add_argument("cmd", choices=("check", "update", "wait"))
-    ap.add_argument("--pr", required=True)
+    ap.add_argument("cmd", choices=("need", "check", "update", "wait"))
+    ap.add_argument("--pr")
     ap.add_argument("--todo", default="tasks/todo.md")
     ap.add_argument("--issue-dir")
     ap.add_argument("--repo", default=".")
@@ -288,10 +322,14 @@ def main(argv=None, client=None):
     ap.add_argument("--interval", type=int, default=30)
     ap.add_argument("--out")
     a = ap.parse_args(argv)
+    if a.cmd != "need" and not a.pr:
+        ap.error("--pr is needed")
     config = tracker.read_config(a.config, root=a.repo)
     client = client or tracker.Tracker(config)
     try:
-        if a.cmd == "check":
+        if a.cmd == "need":
+            result, code = need(client, a.pr, a.repo, a.issue_dir), 0
+        elif a.cmd == "check":
             result = check(client, a.pr, a.repo, a.todo, a.issue_dir, tracker.human_stop(config, "merge-work") == "on",
                            read_settings(a.config))
             code = 0 if result["ready"] else 1

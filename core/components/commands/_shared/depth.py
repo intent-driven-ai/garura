@@ -94,17 +94,19 @@ DO = {
                            "every-task": "the full quality bar after every task"},
     "checks.quality-guard": {"on": "the quality guard reads every change",
                              "off": "the quality guard does not run, so nobody looks for a weakened quality bar, and that stays owed"},
+    "checks.doubt-check": {"on": "before work that touches something risky, fresh eyes doubt the approach, and the person then says yes once",
+                           "off": "nobody doubts the approach to risky work before its code"},
     "screen-flows": {"off": "no UX folder: the screen notes are in the feature pages, under what the person sees and enters",
                      "on": "a flow page for each journey"},
 }
-THINKS, GUARD = "checks.reviewer-thinking", "checks.quality-guard"
+THINKS, GUARD, DOUBT = "checks.reviewer-thinking", "checks.quality-guard", "checks.doubt-check"
 USES = {
     "specify-product": ("evidence", "screen-flows", "checks.fresh-review", THINKS),
     "design-ux": ("evidence", "screen-flows", "checks.fresh-review", THINKS),
     "design-tech": ("evidence", "checks.fresh-review", THINKS),
     "shape-work": ("evidence", "checks.hidden-tests", "checks.fresh-review", THINKS),
-    "build-work": ("evidence", "checks.test-writer", "checks.quality-bar", GUARD),
-    "fix-work": ("evidence", "checks.test-writer", GUARD),
+    "build-work": ("evidence", "checks.test-writer", "checks.quality-bar", DOUBT, GUARD),
+    "fix-work": ("evidence", "checks.test-writer", DOUBT, GUARD),
     "review-work": ("evidence", "checks.code-reviewers", THINKS, GUARD),
     "merge-work": ("evidence",),
     "validate-work": ("evidence", "checks.hidden-tests", THINKS),
@@ -312,8 +314,10 @@ def entry(decision, name):
     found = (decision.get("settings") or {}).get(name)
     if found:
         return found
-    parts = {p: settings.for_level(name, level) for p, level in (decision.get("parts") or {}).items()}
     value = settings.for_level(name, decision["depth"])
+    if name in settings.WHOLE_RUN:
+        return {"value": value, "from": "the depth", "parts": dict.fromkeys(decision.get("parts") or {}, value), "now": value}
+    parts = {p: settings.for_level(name, level) for p, level in (decision.get("parts") or {}).items()}
     return {"value": value, "from": "the depth", "parts": parts,
             "now": settings.more(name, [value, settings.for_level(name, decision.get("highest") or decision["depth"])])}
 
@@ -334,6 +338,11 @@ def value(decision, name, part=None):
         return found["parts"][str(part)]
     raised = decision["depth"] == "light" and found["from"] != "you set it" and name not in settings.WHOLE_RUN
     return settings.for_level(name, "standard") if raised else found["value"]
+
+
+def why_off(decision, name):
+    """Who turned a setting off, in the words a person reads: the depth, or they themselves."""
+    return "at %s" % decision["depth"] if entry(decision, name)["from"] != "you set it" else "because you set %s" % name
 
 
 def turned_off(decision):

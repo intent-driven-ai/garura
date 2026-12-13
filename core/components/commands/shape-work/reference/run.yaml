@@ -18,6 +18,7 @@ context:
     - shelf: standards/schemas/eval/
       at_most: 3
       for: [author-hidden-eval]
+      unless: {setting: checks.hidden-tests, is: "off"}
       when: "another step library than the command line's, when the design gives a feature that kind of surface (a browser page, an endpoint, a mobile app)"
     - page: knowledge/technology/run-environments-canary-migrations.md
       for: [author-task-plan]

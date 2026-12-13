@@ -50,7 +50,7 @@ category gets a new playbook.
 |---|---|---|---|
 | Code review | correctness, readability, architecture, security and performance; findings labelled Critical, Required, Optional or Nit with file and line; the author's how it was checked | [code-review.md](code-review.md) | `review-work` |
 | Simplification | the same behaviour in simpler code; Chesterton's fence; one change at a time | [simplification.md](simplification.md) | `build-work`, `fix-work` |
-| Doubt review | a claim tested by a reviewer who sees the work and its contract, never the reasoning | [doubt-review.md](doubt-review.md) | the fresh-eyes reviewer of `specify-product`, `design-ux`, `design-tech` and `shape-work` |
+| Doubt review | a claim tested by a reviewer who sees the work and its contract, never the reasoning | [doubt-review.md](doubt-review.md) | the fresh-eyes reviewer of `specify-product`, `design-ux`, `design-tech` and `shape-work`, and of `build-work` and `fix-work` before risky work |
 | Debugging | reproduce, find the cause, fix it, guard it with a test | [debugging.md](debugging.md) | `fix-work` |
 | Security | input, secrets, sign-in and access, dependencies, untrusted content | [security.md](security.md) | `review-work`, `validate-work` |
 | Performance | measure first; budgets for a web page, an API response, start-up time and a batch job | [performance.md](performance.md) | `review-work`, `validate-work` |

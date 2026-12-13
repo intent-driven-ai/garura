@@ -7,7 +7,8 @@ background job, queue, retry, external call or alert. A person on call must be a
 system is doing, and why, from the outside, without reading the source. `design-tech` writes the
 questions and the signal that answers each into `design/DESIGN.md`, under "Watching it run";
 `build-work` writes the signals with the code they belong to; and the code reviewer of `review-work`
-checks them when a change of this kind is in the diff. The reviewer works in a fresh context and
+checks them when a change of this kind is in the diff. `merge-work` takes the signs of its rollback plan from the
+same rows. The reviewer works in a fresh context and
 **never receives** the author's reasoning or the other reviewers' findings. This shelf is not for fixing a failure that is happening now (see
 `knowledge/review/debugging.md`) or for speeding up measured slowness (see
 `knowledge/review/performance.md`).

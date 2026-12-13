@@ -62,7 +62,8 @@ the name they give). Try it without posting:
 python3 <C>/scripts/record_uat.py --issue <n> --issue-dir <I> --words "<their words>" --by "<who>" [--checked "<what>"] --input <W>/lessons-input.json --dry-run
 ```
 
-- `ok`: keep the comment it shows for Step 5. It lists what is still owed (S14).
+- `ok`: keep the comment it shows for Step 5. It lists what is still owed (S14) and, in `not_checked`, what QA did not
+  check, such as the hidden tests at light (S7).
 - `not-a-yes` ("sounds good", "whatever you think", a hedge or a "not"): never record it. It becomes a question in Step
   5: "Do you sign off the work? Say 'signed off' and what you checked."
 - `nothing-checked`: ask what they tried. `verdict`: the QA verdict is not a pass (or there is none); ask whether they
@@ -76,11 +77,11 @@ Write every open question (the skill's, and the sign-off's) to `<I>/context/grou
 - **`stop` is `on`:** write the page by `_shared/asking-a-person.md` ("The page at a stop") to `<W>/stop-draft.md`: what
   was learned and what their yes writes where; the lessons grouped by place, each as its rule; the changelog lines as
   they will appear; each ADR's decision; the UAT comment; what was left out; what is still owed, each finding with who
-  accepted it and why, so they sign off knowing it (S14); then every question at once, each with its proposed answer and
-  what it rests on; and a link to the lessons with their evidence. Show it exactly as it is and wait (S13). Before they see it,
-  run `python3 <S>/stop_page.py --command learn-work --issue-dir <I> --draft <W>/stop-draft.md` and show
-  `<W>/stop.md`. Fold each correction in through the skill's fix mode, check again and show a new page. Only a plain yes
-  goes on; "sounds good" or "whatever you think" is not one (S8). Record it: `python3
+  accepted it and why, and what QA did not check, so they sign off knowing it (S7, S14); then every question at once,
+  each with its proposed answer and what it rests on; and a link to the lessons with their evidence. Show it exactly as
+  it is and wait (S13). Before they see it, run `python3 <S>/stop_page.py --command learn-work --issue-dir <I> --draft
+  <W>/stop-draft.md` and show `<W>/stop.md`. Fold each correction in through the skill's fix mode, check again and show
+  a new page. Only a plain yes goes on; "sounds good" or "whatever you think" is not one (S8). Record it: `python3
   <S>/run_check.py stop --command learn-work --issue-dir <I> --answer "<their words, as typed>"`.
 - **`off`:** go on; the reply says the stop was skipped. The sign-off still needs the person's own explicit words (S7).
 

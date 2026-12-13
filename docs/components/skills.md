@@ -39,7 +39,7 @@ Garura's rules and practice as the copies gathered for the run: the command give
 
 | Skill | What it does | Used by |
 |-------|--------------|---------|
-| `commit-files` | Stages exactly the files of each group the command decided and makes one conventional commit per group; never `git add -A`, never pushes | `build-work`, `fix-work`, `review-work`, `validate-work`, `learn-work` |
+| `commit-files` | Stages exactly the files of each group the command decided and makes one conventional commit per group; never `git add -A`, never pushes | `build-work`, `fix-work`, `review-work`, `merge-work`, `validate-work`, `learn-work` |
 | `cut-branch` | Cuts one branch for an issue, optionally in its own worktree; never force-pushes or moves an existing branch | `shape-work`, `fix-work` |
 | `open-pr` | Pushes the branch and opens its one pull request, or updates the open one | `review-work` |
 | `merge-pr` | Merges a pull request its caller already found ready, recovers from a host error, and cleans up the branch | available to commands; `merge-work` does the same through its own script |

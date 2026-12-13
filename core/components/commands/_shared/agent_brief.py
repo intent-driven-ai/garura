@@ -355,7 +355,8 @@ def write_brief(args, root="."):
     why = not_for_an_agent(job, decided, args) if job["when"] else None
     if why:
         return {"ok": False, "refused": [{"what": args.job, "why": why}], "plain": "No brief was written: %s." % why}
-    only_risky = args.agent == "fresh-eyes-reviewer" and depths.reads_only_risky(decided)
+    # a review of the documents can be of what is risky alone; a doubt is always about one risky piece of work
+    only_risky = args.agent == "fresh-eyes-reviewer" and args.job != "doubt" and depths.reads_only_risky(decided)
     folder = folder_of(args.run)
     if job["reads"] and gather.read_list(args.run, root) is None:
         why = "the pages it must read were not gathered; run run_check.py start, then the gatherer"
@@ -401,7 +402,7 @@ def write_brief(args, root="."):
         json.dump(label, fh, indent=1)
         fh.write("\n")
     out = {"ok": True, "brief": path, "prompt": "Read %s and do what it says." % path}
-    think = depths.effort(decided, args.agent, only_risky or any("/inputs/risky" in p for _, p in inputs))
+    think = depths.effort(decided, args.agent, only_risky or args.job == "doubt" or any("/inputs/risky" in p for _, p in inputs))
     if think:
         out["effort"] = think
         forced = os.environ.get("CLAUDE_CODE_EFFORT_LEVEL", "")

@@ -29,7 +29,8 @@ open-source coding commands on the same work, the result is given
 
 - **Sealed Eval.** Before any code exists, `/shape-work` writes a check for every acceptance
   criterion and every "must never" rule, and keeps it where no builder looks. `/validate-work`
-  runs it as a script, with no agent and no score: it passes only when every scenario passes.
+  runs it as a script, with no agent and no score: it passes only when every scenario passes. It is off at
+  `light`, and the verdict then says so and runs the project's own tests when it has nothing else to check.
   *On code with planted defects it named all 4 that changed behaviour, by rule, file and line.*
 - **Kept Apart.** The agent that writes the tests never sees the code, the agent that writes the
   code never sees the tests, and reviewers never see each other's findings, so no one marks their
@@ -37,6 +38,9 @@ open-source coding commands on the same work, the result is given
 - **Fresh Eyes.** At `deep`, before a specification, a design or a plan is shown to the person, a reviewer who
   saw none of the reasoning behind it compares it with the sources and lists only what is wrong. One setting,
   `checks.fresh-review`, turns it on at `light` or `standard` too.
+- **Doubt Before Risk.** From `standard` up, before work that touches sign-in, payments, a deletion, a data
+  migration or anything `git revert` cannot undo, a reviewer who is never told why the approach is right looks
+  for what is wrong with it. Then you say yes once, knowing what was found. `checks.doubt-check` sets it.
 - **Floor Guard.** A script reads every change for the five ways a quality bar gets lowered
   quietly: a threshold moved down, a test skipped or deleted, a check silenced, a stub left behind,
   or a new exception nobody discussed. *It caught a lowered coverage bar and 50 deleted tests.*
@@ -46,6 +50,10 @@ open-source coding commands on the same work, the result is given
   opened only what it may see. If anything is missing, the run closes as incomplete and says what. One
   setting, `evidence`, makes the record short, full or none; what a person approved is always kept.
   *It passed on ten of ten test runs, and caught a run whose agents looked in closed folders.*
+
+- **A Way Back.** The page you approve before a merge holds a rollback plan: the signs that say to take the change
+  back, the exact command, and what `git revert` does not undo, such as a data migration. After the merge it is kept
+  with the real merge commit in it, at every setting.
 
 ### It runs on scripts where a script will do
 
@@ -69,7 +77,8 @@ open-source coding commands on the same work, the result is given
 - **Depth.** One setting, `light`, `standard` or `deep`, decides how much checking each command
   does, for the whole project or one run, and each check can be set on its own beside it. At `light`,
   work that touches sign-in, permissions, payments, deletion, secrets, or health and identity records
-  gets the `standard` checks, that part alone, unless you set them otherwise.
+  gets the `standard` checks, that part alone, unless you set them otherwise. The hidden eval and the doubt check
+  are for the whole run, and are off at `light`.
   *`light` cost 23% less and took 28% less time for about one point of quality; both levels ranked
   above the reference commands in a blind comparison.*
 - **Any Tracker, or None.** The same commands run on GitHub, on GitLab, or on plain files in the
@@ -90,9 +99,9 @@ open-source coding commands on the same work, the result is given
 | 4 Stories ready | `/shape-work` | Finds or opens the issue, cuts its branch, splits the work into small tasks (riskiest first), and writes the hidden eval | `tasks/plan.md`, `tasks/todo.md`, the hidden eval |
 | 5 Developed and unit-tested | `/build-work` | Builds the next task (or every task with `auto`): failing tests first, then code, a check by script, a guard against a weakened quality bar, and one commit per task | code, tests, one commit per task |
 | Bugs, any time | `/fix-work` | Finds the root cause of a defect, proves it with a test that fails today, makes the smallest fix, and commits the test with the fix | one commit on `fix/<n>-<slug>` |
-| 6 Reviewed | `/review-work` | Opens the one pull request and has three reviewers who did not write the code (code, security, test coverage) give a verdict by rule | the pull request and one verdict comment |
-| 6 Merged | `/merge-work` | Checks the pull request is ready, waits for the person's yes, merges it, and removes the branch | the merge; the branch deleted |
-| 9 Validated | `/validate-work` | Runs the hidden eval by script, and has auditors check performance, accessibility and security against `CONSTRAINTS.md` | one verdict comment |
+| 6 Reviewed | `/review-work` | Reviews without merging: opens the one pull request and has three reviewers who did not write the code (code, security, test coverage) give a verdict by rule | the pull request and one verdict comment |
+| 6 Merged | `/merge-work` | Takes finished work to the base with one command and one yes: commits what is left of it, reviews it when it has no verdict, stops when changes are asked for, shows one page with the rollback plan, merges, and leaves a clean tree | the merge; the rollback plan; the branch deleted |
+| 9 Validated | `/validate-work` | Runs the hidden eval by script (off at `light`), says what was checked and what was not, and has auditors check performance, accessibility and security against `CONSTRAINTS.md` | one verdict comment |
 | 7 and 10 Knowledge updated, UAT recorded | `/learn-work` | Turns what the work taught into rules for next time, appends the changelog, drafts ADRs, and records the product owner's sign-off | context proposals, `CHANGELOG.md`, ADRs, a sign-off comment |
 | Any time | `/view-work` | Shows where the work stands and which command comes next, without changing anything | nothing |
 
@@ -102,16 +111,18 @@ Deploying and releasing have no command yet.
 
 ```
 specify-product -> design-ux -> design-tech -> shape-work -> build-work
-    -> review-work -> merge-work -> validate-work -> learn-work
+    -> merge-work (reviews, then lands) -> validate-work -> learn-work
 
+review-work: a review without a merge
 fix-work and view-work: any time
 ```
 
 A product owner states the need with `/specify-product` and confirms the model. A designer runs
 `/design-ux` when the product has screens; a product with none gets one page that says so. A tech
 lead runs `/design-tech`, then `/shape-work`, and approves the task list. `/build-work` builds
-the tasks one at a time, or all of them with `/build-work auto`. `/review-work` raises the pull
-request and posts a verdict; after fixes it runs again. `/merge-work` lands it. `/validate-work`
+the tasks one at a time, or all of them with `/build-work auto`. `/merge-work` raises the pull
+request, has it reviewed, waits for one yes and lands it; when the review asks for changes it stops, and you run
+`/fix-work` and then `/merge-work` again. `/review-work` does the review alone. `/validate-work`
 runs the hidden eval and the quality lenses, and each failure points to `/fix-work`.
 `/learn-work` closes the loop. `/view-work` answers "where are we and what do I type next" at any
 point. [The usage guide](docs/usage/README.md) walks one example from brief to merge.
@@ -147,7 +158,7 @@ your-project/
 │   │   ├── context/               # the project's own context, empty at first
 │   │   ├── tools/                 # the context tool and the component linter
 │   │   └── garura-version
-│   └── project/issues/            # each issue's run records, questions and hidden eval
+│   └── project/issues/            # each issue's approvals, run records, rollback plan, questions and hidden eval
 ├── src/                           # made empty for your code
 └── CLAUDE.md
 ```

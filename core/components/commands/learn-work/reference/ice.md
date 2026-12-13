@@ -49,7 +49,7 @@ Fails if:
 - Scenario: S4 — nothing is written to Garura's or the global context; promotion is a person's act
 - Scenario: S5 — a changelog entry is appended, never rewritten
 - Scenario: S6 — an ADR is drafted through the author-decision skill and stays proposed
-- Scenario: S7 — UAT is recorded only on an explicit yes, as one issue comment with who, when, what was checked and the QA verdict
+- Scenario: S7 — UAT is recorded only on an explicit yes, as one issue comment with who, when, what was checked, the QA verdict and what that verdict did not check, such as the hidden tests when they are off
 - Scenario: S8 — the person is asked once; with human.learn-work on nothing is proposed or written before a plain yes, and with it off the skipped stop is recorded
 - Scenario: S9 — the run writes down about itself what `evidence` says: at off no run record, no status after each step and nothing checked at the end; at summary one record of at most 150 words and one check; at full a status, a full record and every step proved; the approval (who, when, their words) is kept in runs/approvals.md at each
 - Scenario: S10 — a doc that names a changed file and was not changed after it is listed as stale, or "can't tell" when the order cannot be read

@@ -32,12 +32,14 @@ The `context` block of reference/run.yaml
         - {page: ..., for: [...], why: ..., when: {setting: checks.test-writer, is: separate}}
       may:
         - {page: knowledge/review/observability.md, for: [code-reviewer], when: the change adds an endpoint}
-        - {shelf: knowledge/technology/, at_most: 2, for: [author-tech-design], when: it fits the stack}
+        - {shelf: knowledge/technology/, at_most: 2, for: [author-tech-design], when: it fits the stack,
+           unless: {setting: checks.hidden-tests, is: "off"}}
 `for` names every skill, agent or command that reads the page. `when` and `unless` of a must page are
 conditions a script can check: {setting, is} or {file: <glob>}. A setting is
 one of depth.py (checks.fresh-review) or a stop (human.<command>). `when` of a may page is
-plain words, which the gatherer judges by the work. A command that reads no page has
-`context: {must: [], may: []}`, and starts no gatherer.
+plain words, which the gatherer judges by the work; its `unless` is a condition a script checks, and a page it
+rules out is never offered. A command that reads no page has `context: {must: [], may: []}`. One with no may page
+starts no gatherer: there is nothing to choose.
 
 Python 3 with PyYAML.
 """
@@ -84,8 +86,8 @@ def block_of(manifest):
 
 
 def needs_gatherer(manifest):
-    block = block_of(manifest)
-    return bool(block["must"] or block["may"])
+    """Is there a page to choose? The must pages are copied by the script, so with no may page no gatherer starts."""
+    return bool(block_of(manifest)["may"])
 
 
 def block_problems(manifest):
@@ -100,7 +102,7 @@ def block_problems(manifest):
         for entry in as_list(block[kind]):
             entry = entry if isinstance(entry, dict) else {}
             name = entry.get("page") or entry.get("shelf")
-            known = {"page", "for", "why", "when", "unless"} if kind == "must" else {"page", "shelf", "for", "when", "at_most"}
+            known = {"page", "for", "why", "when", "unless"} if kind == "must" else {"page", "shelf", "for", "when", "unless", "at_most"}
             if not name or not entry.get("for") or set(entry) - known:
                 out.append("a %s entry of its context block needs a page and who it is for, and knows only %s" % (
                     kind, ", ".join(sorted(known))))
@@ -153,6 +155,11 @@ def must_of(run, block=None):
             continue
         out.append(entry)
     return out
+
+
+def may_of(run, block=None):
+    """The may entries the gatherer can choose from in this run."""
+    return [e for e in (block or block_of(run.manifest()))["may"] if not any(holds(run, c) for c in as_list(e.get("unless")))]
 
 
 # --- the list the tool keeps ---------------------------------------------------------------------
@@ -240,7 +247,7 @@ def of_list(page, entry):
 
 def add(run, pages, why):
     """Copy the pages the gatherer chose, when the command's may list has them."""
-    may, refused, asked = block_of(run.manifest())["may"], [], []
+    may, refused, asked = may_of(run), [], []
     there = {p["page"]: p for p in (read_list(run.work, run.root) or {"pages": []})["pages"]}
     if not (why or "").strip() or "\n" in why.strip():
         return {"ok": False, "plain": "Say why the work needs the page, in one line."}
@@ -293,11 +300,12 @@ def words_for_gatherer(run, block):
         run.command, decided["depth"] if decided else "standard"), "",
         "There already, copied by the script; leave them: " + (", ".join(p["page"] for p in there) or "none") + ".", "",
         "You may choose from these, each only when its condition holds for this work:", ""]
-    for e in block["may"]:
+    may = may_of(run, block)
+    for e in may:
         name = "the page `%s`" % e["page"] if e.get("page") else "the shelf `%s`, at most %d of its pages" % (
             e["shelf"], e.get("at_most", AT_MOST))
         lines.append("- %s, for %s: %s" % (name, " and ".join(as_list(e["for"])), e["when"]))
-    if not block["may"]:
+    if not may:
         lines.append("- none: every page of this command is there. Say so with `none` and stop.")
     lines += ["", "Look and gather with these, and no other way:", "", "```",
               "python3 %s find %s--glob \"<shelf>/*.md\"" % (TOOL, issue),

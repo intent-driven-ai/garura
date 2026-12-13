@@ -53,11 +53,16 @@ Hand each error back to the skill until the check passes; after two rounds still
 touches sign-in, permissions, secrets, money, deletion, or health or identity records gets more than the rest. Say it to
 the person in one line. Never decide it yourself.
 
-With `stop` on, write the page by `_shared/asking-a-person.md` to `<W>/stop-draft.md`: the cause, the feature and
-criterion it breaks and the scope, in plain words. Show it exactly as it is and wait for their yes (S16). Before they see it,
-run `python3 <S>/stop_page.py --command fix-work --issue-dir <I> --draft <W>/stop-draft.md` and show
-`<W>/stop.md`. Record the yes: `python3 <S>/run_check.py stop --command fix-work --issue-dir
-<I> --answer "<their words, as typed>"`.
+**A risky fix (S21).** `risk_words` and `revert_flags` in that answer say where to look: does the fix really touch
+sign-in, permissions, secrets, payments, a deletion, a data migration, a deploy or anything git revert cannot undo? With
+`checks.doubt-check` on `on`, do what `<S>/doubt-check.md` says, also with `stop` off. Its page holds the cause and the
+scope too, and is the only stop. Words that mean nothing risky: add `--not-risky "<why>"` to the scope check of step 5.
+
+Else, with `stop` on, write the page by `_shared/asking-a-person.md` to `<W>/stop-draft.md`: the cause, the feature and
+criterion it breaks and the scope, in plain words, and, for a risky fix, that nobody doubted the approach. Run `python3
+<S>/stop_page.py --command fix-work --issue-dir <I> --draft <W>/stop-draft.md`, show `<W>/stop.md` exactly as it is and
+wait for their yes (S16). Record it: `python3 <S>/run_check.py stop --command fix-work --issue-dir <I> --answer "<their
+words, as typed>"`.
 
 ## Step 3: Show the bug first (S1, S2)
 
@@ -89,27 +94,24 @@ Add `design/DESIGN.md` and `CONSTRAINTS.md` as inputs when they exist. After rou
 in the product's words, in place of `--plain`. Never pass it the test files, their paths, the test commands,
 `parts/tests.md` or any check's log; write the result in words, never paste the output.
 
-After each round, run the guard (step 5). All green ends the loop. When the rounds run out and any check is still red,
-stop and ask (step 7, S11); the next run analyses the defect again.
+After each round, run the guard (step 5). All green ends the loop. Out of rounds with a check still red: stop and ask
+(step 7, S11); the next run analyses the defect again.
 
 ## Step 5: The guard (S5, S6)
 
 In this order, all must pass:
-1. The defect's test: `run_tests.py --cmd "<focused command>" --expect pass --log <W>/checks/green.log --out
-   <W>/checks/green.json`.
+1. The defect's test: `run_tests.py --cmd "<focused command>" --expect pass --log <W>/checks/green.log --out <W>/checks/green.json`.
 2. The scope: `python3 <C>/scripts/check_scope.py check --analysis <W>/analysis.json --start-head <start_head> --issue
-   <n> --tests-snapshot <W>/tests-snapshot.json --out <W>/checks/scope.json`.
+   <n> --tests-snapshot <W>/tests-snapshot.json --work <W> --out <W>/checks/scope.json`.
 3. The floor, unless `checks.quality-guard` is `off` (then say in the reply that it stays owed): `python3
    .claude/skills/_shared/floor_guard.py --start-head <start_head> --bar fixed --out <W>/checks/floor.json`. An exit of
    2 is never a pass.
-4. The full suite: `run_tests.py --cmd "<full-suite command>" --expect pass --log <W>/checks/suite.log --out
-   <W>/checks/suite.json`.
-A floor or scope problem in the builder's files goes back to the builder as the next round; one in a test file goes back
-to the test writer. When all pass, the builder (job `tidy`; at `same` you) may tidy once, only the files the fix changed
-(`author-code`, `fix_tidy` mode); then run the guard again.
+4. The full suite: `run_tests.py --cmd "<full-suite command>" --expect pass --log <W>/checks/suite.log --out <W>/checks/suite.json`.
+A problem in the builder's files goes back to the builder as the next round, one in a test file to the test writer. When
+all pass, the builder (job `tidy`; at `same` you) may tidy the files of the fix once (`author-code`, `fix_tidy` mode);
+then run the guard again.
 
 ## Step 6: Commit (S7)
-
 1. `python3 <C>/scripts/fix_run.py tick --issue <n>` ticks the open task in `tasks/todo.md` whose title names `#<n>`.
 2. Close the run now (step 8), so what it writes goes in the same commit.
 3. Commit once through the `commit-files` skill (`pages`): one group holding the tests, the scope's changed files,
@@ -122,12 +124,10 @@ to the test writer. When all pass, the builder (job `tidy`; at `same` you) may t
 ## Step 7: Stop and ask (S3, S4, S9, S11)
 
 A stop before the fix changes nothing in the project: `python3 <C>/scripts/check_scope.py check --none --start-head
-<start_head> --issue <n>` confirms it. After the tries ran out, name the test and the last attempt, which stay
-uncommitted.
-
-Write each question to `<I>/context/grounding-questions.md` before you show it, then ask them all at once, following
-`_shared/asking-a-person.md`: what the person decides, then each question with its proposed answer and what it rests on,
-or none. For a new need, ask nothing: name the need and `/specify-product`.
+<start_head> --issue <n>` confirms it. After the tries ran out, name the test and the last attempt, left uncommitted.
+Write each question to `<I>/context/grounding-questions.md`, then ask them all at once by `_shared/asking-a-person.md`:
+what the person decides, then each question with its proposed answer and what it rests on, or none. For a new need, ask
+nothing: name the need and `/specify-product`.
 
 ## Step 8: Close the run (S13, S14)
 
@@ -138,11 +138,11 @@ What `evidence` says decides what is written:
   the run. Not `ok`: do the step it names and run it again, else the run is **incomplete** and the reply says so.
 - `full`: after each step `python3 <C>/scripts/fix_run.py status --issue-dir <I> --step <step>`, and the run record, by
   `_shared/keeping-records.md`, also when the run stopped (`--step stopped --set why=<outcome>`): what was reported; the
-  analysis (the steps, the location, the cause, the feature and criterion, the scope); the red result; each round; the
-  guard's results; what was seen in error output and not followed; what was found and not touched; the questions; what
-  is left open.
+  analysis (the steps, the location, the cause, the feature and criterion, the scope); the doubt; the red result; each
+  round; the guard's results; what was seen in error output and not followed; what was found and not touched; the
+  questions; what is left open.
 
-Reply in the person's words: what was wrong, how the test proves it, what changed, and that `/review-work` comes next.
+Reply in the person's words: what was wrong, how the test proves it, what changed, and that `/merge-work` comes next.
 
 ## Boundaries
 

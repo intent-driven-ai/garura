@@ -81,15 +81,15 @@ Read, and write no code: this step writes only under `tasks/` and `<W>`.
 
 ## Step 6: The hidden eval (S8)
 
-With `checks.hidden-tests` on `off`, write none and go to Step 7; the reply says there are no hidden tests (S8).
+With `checks.hidden-tests` on `off`, as at light, write none, read no page about them and go to Step 7; the reply says
+that there are no hidden tests, also for what is risky (S8).
 
-Use the `author-hidden-eval` skill. Hand it `pages`, `<W>/criteria.json` limited to the features the plan names, the
+Else use the `author-hidden-eval` skill: give it `pages`, `<W>/criteria.json` for the planned features alone, the
 feature pages with their capability pages (the refusal messages), `design/DESIGN.md`, `design/ux/` when it exists,
-`<W>/depth.json` and the folder `<I>/eval/`. It writes `<I>/eval/<feature-id>.feature` for each planned feature (one
-whose `checks.hidden-tests` is `must-never` gets a scenario for each "Must never" line only, S18) with its step library.
-Then check again, adding `--eval <I>/eval --steps <I>/eval/steps-<kind>.yaml --depth-file <W>/depth.json`, and hand
-every error back until it passes. The eval folder is never named in `tasks/` and never given to the reviewer or a
-builder (S8).
+`<W>/depth.json` and the folder `<I>/eval/`. It writes `<I>/eval/<feature-id>.feature` for each (on `must-never`, a
+scenario for each "Must never" line only, S18) with its step library. Then check again, adding `--eval <I>/eval --steps
+<I>/eval/steps-<kind>.yaml --depth-file <W>/depth.json`, and hand every error back until it passes. The eval folder is
+never named in `tasks/` and never given to the reviewer or a builder (S8).
 
 ## Step 7: Fresh eyes (S9, S18)
 
@@ -139,8 +139,8 @@ On an explicit yes, or with the stop off:
    `_shared/keeping-records.md`: what it read, the issue and how it was found, the branch, the tasks and checkpoints,
    each decision with what it rests on, the check's last result, the review's findings and what was done with each, the
    questions, and what is left open. No record names an eval file.
-3. Commit `tasks/`, `<I>/eval/` and `<I>/runs/` on the branch, in one commit whose message names the issue
-   (`chore(plan): tasks for #<n>`). Nothing else rides along (S10).
+3. Commit `tasks/`, `<I>/eval/` when there is one, and `<I>/runs/` on the branch, in one commit whose message names the
+   issue (`chore(plan): tasks for #<n>`). Nothing else rides along (S10).
 
 Reply in plain words: what the work is, how many tasks and checkpoints it holds, which task is riskiest and why it comes
 first, what waits on them, and that `/build-work` comes next. With a remote, the plan's link works once it is pushed.

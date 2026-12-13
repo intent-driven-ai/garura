@@ -159,7 +159,8 @@ class Raised(Base):
 
     def test_every_reader_of_a_decision_gets_standard_when_nothing_was_decided(self):
         self.assertEqual(depth.value(None, "checks.hidden-tests", "fn-x"), "all")
-        self.assertEqual(depth.value({"depth": "light", "highest": "light", "parts": {}}, "checks.hidden-tests", "fn-new"), "all")
+        self.assertEqual(depth.value({"depth": "light", "highest": "light", "parts": {}}, "checks.test-writer", "fn-new"), "separate")
+        self.assertEqual(depth.value({"depth": "light", "highest": "light", "parts": {}}, "checks.hidden-tests", "fn-new"), "off")
         with self.assertRaises(depth.BadDepth):
             depth.load("nowhere.json")
 

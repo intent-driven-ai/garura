@@ -117,8 +117,8 @@ and writes `tasks/plan.md` and `tasks/todo.md`:
 ```
 
 Every acceptance criterion and "Must never" line of the planned features is covered by a task. It
-also writes a hidden eval for each feature into the issue's folder, where no builder reads it. The
-tech lead approves the list.
+also writes a hidden eval for each feature into the issue's folder, where no builder reads it (not at
+`light`). The tech lead approves the list.
 
 ## 5. Build it: `/build-work`
 
@@ -134,11 +134,70 @@ skips a test, adds a suppression comment, leaves a stub, lowers a threshold or a
 Each task ends in its own commit with its tick in `tasks/todo.md`. A task that still fails after
 three rounds, or that touches something risky, stops and asks.
 
-## 6. Review it: `/review-work`
+Something risky is sign-in, permissions, secrets, payments, a deletion, a data migration, a deploy or anything
+`git revert` cannot undo. From `standard` up, that stop comes with a second opinion: the command writes down what it means
+to do, a reviewer who is not told why it is right looks for what is wrong with it, and you see the approach, what the
+reviewer found and what changed because of it. No code is written before your yes, in `auto` too. At `light` the
+command still stops, and says that nobody doubted the approach.
+
+## 6. Land it: `/merge-work`
+
+```
+/merge-work
+```
+
+One command takes the finished work to `main`, with one yes from you.
+
+1. **Nothing is left behind.** A script looks at every file you have not committed. What belongs to this work (the files
+   the plan names, what the branch already changed, their tests, the documents, the run's own records) is committed. A
+   file nobody can place is shown to you once, before the review, with a proposed answer: commit it, leave it out or
+   ignore it. What you leave out is set aside and is back in its place at the end. A file that looks like a secret or an
+   environment file is named and stops the run; it is never committed.
+2. **It is reviewed**, by the steps of `/review-work` ([below](#review-without-merging-review-work)), unless this exact
+   commit was approved already.
+3. **When the review asks for changes, it stops** and says what to fix and what to type. It fixes nothing by itself:
+
+   ```
+   /fix-work --finding F1,F3
+   /merge-work
+   ```
+
+4. **You read one page and say yes.** It says what lands, the verdict, what nobody checked, what is owed, and how to roll
+   the change back.
+5. **It merges**, pulls `main`, deletes the branch, makes sure the issue is closed and checks that your tree is clean.
+
+To merge with a finding as it is, name it and say why: "accept F2 because refunds are switched off until spring".
+"Approved" alone accepts nothing. Failing checks and conflicts always stop the merge.
+
+**The rollback plan.** The page says it in short:
+
+```
+Roll back when:
+- How many bookings are refused, and why? Watch the log `booking_refused` with the error code.
+- A test or the build fails on `main` after this merge.
+
+How: `git revert <merge commit>` on `main`, as its own pull request.
+
+The revert does not undo:
+- a data migration (`db/migrations/0007_rooms.sql`): not known: decide before you merge how the stored data goes back
+
+How long it takes: not measured. This covers the code and what is named here, not a release.
+```
+
+The signs come from "Watching it run" in `design/DESIGN.md`, else from the change's "Must never" lines. A script reads the
+change for what a revert leaves behind: data migrations, deleted or rewritten data, published interfaces, packages,
+settings and deployment files. Where nothing in the project says what to do, the plan says "not known: decide before
+you merge". After the merge the whole plan, with the real merge commit in it, is in
+`.garura/project/issues/42/runs/rollback.md` and on the pull request, whatever `evidence` is, and `/view-work` says where.
+Garura does not deploy, so the plan covers the code, not a release.
+
+## Review without merging: `/review-work`
 
 ```
 /review-work
 ```
+
+`/merge-work` does this for you. Run it on its own when you want the verdict and no merge yet.
 
 It checks every task is ticked, pushes the branch and opens the pull request with `Closes #42`.
 A code reviewer, a security auditor and a coverage reviewer read the change at once, each without
@@ -156,7 +215,7 @@ out. So you can update Garura on a branch and get a review of your own work only
 
 For each finding that must be fixed, you choose:
 
-- **Fix it.** Say "fix it", or name the findings, then run `/review-work` again:
+- **Fix it.** Say "fix it", or name the findings, then run `/merge-work` (or `/review-work`) again:
 
   ```
   /fix-work --finding F1,F3
@@ -176,28 +235,16 @@ For each finding that must be fixed, you choose:
   `/view-work` shows it, and so does the sign-off in `/learn-work`. When the finding is a weakened quality
   bar, add the day the acceptance ends, with `--until 2027-03-01`.
 
-## 7. Land it: `/merge-work`
-
-```
-/merge-work
-```
-
-It checks the pull request is approved, its checks pass and nothing conflicts, shows what will land
-and the command that would roll it back, and waits for your "yes". Then it merges, pulls `main`,
-deletes the branch and makes sure the issue is closed.
-
-When the review asked for changes, the page lists each finding that still must be fixed and the two ways
-on. To merge with one as it is, name it and say why: "accept F2 because refunds are switched off until
-spring". "Approved" alone accepts nothing. Failing checks and conflicts always stop the merge.
-
-## 8. Check it from outside: `/validate-work`
+## 7. Check it from outside: `/validate-work`
 
 ```
 /validate-work #42
 ```
 
 A script runs the hidden eval, step by step, with no agent and no score; it passes only when every
-scenario passes. Auditors check performance, accessibility and security against `CONSTRAINTS.md`.
+scenario passes. At `light` there is no hidden eval. The verdict then says "not run: hidden tests are off at light" and
+names what was checked and what was not; with nothing else to check, the command runs the project's own tests once and
+calls them that. Auditors check performance, accessibility and security against `CONSTRAINTS.md`.
 The verdict is posted on the pull request or the issue. A failing scenario names its criterion, for
 example `fn-cancel-visit/never-1`, and points to `/fix-work`.
 
@@ -222,9 +269,10 @@ fix depends on the finding:
 | The quality bar was lowered (a threshold, a skipped or deleted test, a silenced check) | Puts it back from git as it was before the change, and runs the floor guard again |
 
 A finding that is unknown, already fixed or accepted is refused, and the reply says why. `/view-work` shows
-which findings are still open and, once they are fixed, that `/review-work` comes next.
+which findings are still open and, once they are fixed, that `/merge-work` comes next: it reviews the fixes and lands
+the change.
 
-## 9. Learn from it: `/learn-work`
+## 8. Learn from it: `/learn-work`
 
 ```
 /learn-work #42 --uat "Signed off. I booked, moved and cancelled visits as a patient and as the front desk."
@@ -258,9 +306,10 @@ mistake is expensive.
 | `checks.reviewer-thinking` | how hard each reviewer and auditor thinks | `auto`, `low`, `medium`, `high` | `auto` | low / medium / high |
 | `checks.code-reviewers` | how many reviewers read a pull request | `auto`, `1`, `3`, `4` | `auto` | 1 / 3 / 4 |
 | `checks.test-writer` | whether one session writes the tests and the code, or an agent writes tests the builder never sees | `auto`, `same`, `separate` | `auto` | same / separate / separate |
-| `checks.hidden-tests` | what the hidden eval covers | `auto`, `off`, `must-never`, `all` | `auto` | must-never / all / all |
+| `checks.hidden-tests` | what the hidden eval covers | `auto`, `off`, `must-never`, `all` | `auto` | off / all / all |
 | `checks.quality-bar` | when the checks of `CONSTRAINTS.md` run | `auto`, `basic`, `checkpoint`, `every-task` | `auto` | basic / checkpoint / every-task |
 | `checks.quality-guard` | whether a script stops a change that weakens the quality bar | `on`, `off` | `on` | on at every depth |
+| `checks.doubt-check` | whether fresh eyes doubt the approach to risky work before its code is written, so that you say yes knowing what they found | `auto`, `on`, `off` | `auto` | off / on / on |
 | `screen-flows` | whether `/design-ux` writes a page for each flow of screens | `auto`, `on`, `off` | `auto` | off / on / on |
 | `human.<command>` | whether the command waits for your yes | `on`, `off` | see the config | |
 | `models.*` | which model does which job | a model's name | see the config | |
@@ -281,8 +330,9 @@ commands do not know stops the run and names the ones there are.
 
 **What is risky is raised, alone.** A feature or a task that touches sign-in, permissions, secrets, money, deletion, or
 health or identity records gets the `standard` values at light, for itself: for example, two more reviewers read only
-those tasks. Everything else stays light. The command
-says which part was raised and which word raised it.
+those tasks. Everything else stays light. The command says which part was raised and which word raised it. The settings
+about the whole run are not raised by a risky part: `evidence`, `checks.fresh-review`, `checks.hidden-tests`,
+`checks.doubt-check` and `checks.quality-guard`.
 
 **What each value of `evidence` leaves behind.**
 
@@ -292,6 +342,7 @@ says which part was raised and which word raised it.
 | A check at the end that every step was done and no agent opened what it may not see | none | one | one, and each decision with the line it rests on |
 | What you approved, when and in which words (`runs/approvals.md`) | kept | kept | kept |
 | The product pages, the design, the ADRs, the verdicts, what you accepted | kept | kept | kept |
+| The rollback plan of each merge (`runs/rollback.md`, and on the pull request) | kept | kept | kept |
 
 With no run records, `/view-work` shows when a command was started and says that nothing more is kept, and
 `/learn-work` says what it has no record of to learn from.
@@ -303,7 +354,8 @@ task. Your session's own model does the work, so start the session on the model 
 
 **What you give up with `light`.** A mistake in the product model or the plan is found by you, or by the code that
 follows it, unless the feature is risky. The tests and the code are written in one session, so a misreading of the
-feature page can end up in both. The hidden eval shows only that the forbidden things do not happen. One reviewer reads
+feature page can end up in both, and there is no hidden eval to find it, also not for risky work: the verdict rests on the
+project's own tests and says so. Nobody doubts the approach to risky work before you say yes to it. One reviewer reads
 the change, and the comment on the pull request says what nobody looked at. And nothing shows later that each step
 was done.
 
@@ -326,5 +378,5 @@ model. When the two differ the command says so in one line; to be sure, type `/m
 | The quality bar | `CONSTRAINTS.md` |
 | Decision records | `docs/adr/` |
 | The plan of the change | `tasks/plan.md`, `tasks/todo.md` |
-| What you approved, each run's record, the questions, the hidden eval | `.garura/project/issues/<n>/` |
+| What you approved, each run's record, the rollback plan, the questions, the hidden eval | `.garura/project/issues/<n>/` |
 | Your settings | `.garura/core/config.yaml` |

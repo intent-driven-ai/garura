@@ -267,6 +267,49 @@ class AnalysisTest(Repo):
             self.assertEqual(self.check_analysis()[0], 1, outcome)
 
 
+class RiskyFixTest(Repo):
+    """S21: a fix that touches something risky needs the person's yes to its approach, while the check is on."""
+
+    def setUp(self):
+        super().setUp()
+        write(self.repo, ".garura/core/config.yaml", "platform: local\n")
+        self.analysis()
+        self.parts()
+
+    def answer(self, report=REPORT, level="standard"):
+        write(self.work, "report.md", report)
+        write(self.repo, ".garura/core/config.yaml", "platform: local\ndepth: %s\n" % level)
+        return quiet(check_analysis.main, [
+            "--analysis", os.path.join(self.work, "analysis.json"), "--parts", os.path.join(self.work, "parts"), "--report",
+            os.path.join(self.work, "report.md"), "--product", os.path.join(self.repo, "product"), "--repo", self.repo, "--issue-dir",
+            ".garura/project/issues/12", "--out", os.path.join(self.work, "checks/analysis.json")])[1]
+
+    def scope(self, *more):
+        return quiet(check_scope.main, ["check", "--analysis", os.path.join(self.work, "analysis.json"), "--start-head", self.start, "--issue",
+                                        "12", "--repo", self.repo, "--work", ".garura/project/issues/12/context/fix-work"] + list(more))[1]
+
+    def test_S21_the_analysis_names_the_risky_words_and_what_a_revert_leaves(self):
+        out = self.answer()
+        self.assertEqual((out["risky"], out["risk_words"], out["revert_flags"]), (False, [], []))
+        out = self.answer(REPORT + " Then the payment was refunded.")
+        self.assertEqual((out["risky"], out["risk_words"]), (True, ["payment", "refunded"]))
+        write(self.repo, "db/migrations/1_x.sql", "x\n")
+        self.analysis(scope=[{"file": "src/discounts.py", "change": "once"}, {"file": "db/migrations/1_x.sql", "change": "a column"}])
+        self.assertIn("a data migration (db/migrations/1_x.sql)", self.answer()["revert_flags"][0])
+
+    def test_S21_the_scope_check_stops_a_risky_fix_nobody_said_yes_to(self):
+        self.answer(REPORT + " Then the payment was refunded.")
+        sh(self.repo, "git", "add", ".garura/core")
+        sh(self.repo, "git", "-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-qm", "config")
+        self.start = sh(self.repo, "git", "rev-parse", "HEAD").strip()
+        write(self.repo, "src/discounts.py", FIXED_CODE)
+        self.assertIn("no one said yes to its approach", " ".join(self.scope()["problems"]))
+        self.assertTrue(self.scope("--not-risky", "it only counts the code once")["ok"])
+        self.assertIn("no one said yes", " ".join(self.scope()["problems"]))
+        write(self.work, "answer.json", '{"words": "yes, go"}')
+        self.assertTrue(self.scope()["ok"])
+
+
 class ProveItTest(Repo):
     def run_tests(self, cmd, expect, says=None):
         args = ["--cmd", cmd, "--expect", expect, "--repo", self.repo,

@@ -17,6 +17,8 @@ Usage:
    comment on the issue or its pull request (no run record is kept with `evidence` off). With no verdict, or a
    verdict that is not a pass, it is refused unless --despite names that verdict ("none" for no
    verdict); the comment then says plainly what it was signed off despite.
+   What that verdict did not check (its "Not checked" line, for example "hidden tests are off at light")
+   goes into the comment, and into `not_checked`, so the person signs knowing it.
 4. Every review finding a person accepted instead of fixing (<I>/runs/accepted.md) is listed in the
    comment as still owed, and in `owed`, so the person signs knowing it. So is a quality guard that was
    off when the change was reviewed: --input is the lessons-input.json that says so.
@@ -50,6 +52,7 @@ NEGATION = re.compile(r"\b(not|never|dont|cant|cannot|wont|isnt|havent|no longer
                       r"(signed|sign|approve|approved|accept|accepted|pass|passed|yes)\b")
 QA_HEAD = re.compile(r"(?m)^##\s+QA verdict for #\d+:\s*(\w+)")
 VERDICT = re.compile(r"Overall verdict:\s*(\w+)")
+NOT_CHECKED = re.compile(r"Not checked:(?:\*\*)? ([^\n]+)")
 
 
 def normal(words):
@@ -79,19 +82,17 @@ def checked_from(words, checked):
 
 
 def last_verdict(issue_dir):
-    """{"overall", "source"} from the newest validate-work run record, else its status; or None."""
+    """{"overall", "source", "not_checked"} from the newest validate-work run record, else its status; or None."""
+    status = read_json(os.path.join(issue_dir, "status", "validate-work.json"))
     for path in sorted(glob.glob(os.path.join(issue_dir, "runs", "validate-work-*.md")), reverse=True):
         with open(path, encoding="utf-8") as fh:
-            m = VERDICT.search(fh.read())
+            text = fh.read()
+        m, left = VERDICT.search(text), NOT_CHECKED.search(text)
         if m:
-            return {"overall": m.group(1).lower().rstrip("."), "source": "the validate-work run record %s"
-                    % os.path.basename(path)}
-    try:
-        with open(os.path.join(issue_dir, "status", "validate-work.json"), encoding="utf-8") as fh:
-            overall = json.load(fh).get("overall")
-    except (OSError, ValueError):
-        overall = None
-    return {"overall": overall, "source": "the validate-work status file"} if overall else None
+            return {"overall": m.group(1).lower().rstrip("."), "source": "the validate-work run record %s" % os.path.basename(path),
+                    "not_checked": status.get("not_checked") or (left.group(1).strip() if left else None)}
+    overall = status.get("overall")
+    return {"overall": overall, "source": "the validate-work status file", "not_checked": status.get("not_checked")} if overall else None
 
 
 def comment(issue, by, when, checked, words, verdict, despite, owed=(), unguarded=False):
@@ -100,6 +101,8 @@ def comment(issue, by, when, checked, words, verdict, despite, owed=(), unguarde
     lines = ["## UAT signed off for #%s" % issue, "",
              "- Who: %s" % by, "- When: %s" % when, "- What was checked: %s" % checked,
              "- Their words: \"%s\"" % " ".join(words.split()), "- It rests on: %s" % rests]
+    if verdict and verdict.get("not_checked"):
+        lines.append("- What QA did not check: %s" % verdict["not_checked"])
     if despite:
         lines.append("- Signed off despite the QA verdict (%s), by the person's own choice." % despite)
     if owed:
@@ -123,9 +126,9 @@ def comments_of(client, issue):
 
 def verdict_in(comments):
     for c in reversed(comments):
-        m = QA_HEAD.search(c.get("body") or "")
+        m, left = QA_HEAD.search(c.get("body") or ""), NOT_CHECKED.search(c.get("body") or "")
         if m:
-            return {"overall": m.group(1).lower(), "source": "the verdict comment"}
+            return {"overall": m.group(1).lower(), "source": "the verdict comment", "not_checked": left.group(1).strip() if left else None}
     return None
 
 
@@ -176,7 +179,7 @@ def record(args, client):
     if (status.get("uat") or {}).get("key") == key:
         return {"ok": True, "posted": False, "plain": "this sign-off is already on the issue", "body": body}
     if args.dry_run:
-        return {"ok": True, "posted": False, "dry_run": True, "owed": owed + ([rr.GUARD_OFF] if unguarded else []), "body": body}
+        return {"ok": True, "posted": False, "dry_run": True, "not_checked": (verdict or {}).get("not_checked"), "owed": owed + ([rr.GUARD_OFF] if unguarded else []), "body": body}
     try:
         client.comment_issue(args.issue, body)
     except tracker.HostError as exc:

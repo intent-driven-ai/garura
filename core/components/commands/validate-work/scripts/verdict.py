@@ -2,7 +2,7 @@
 """Give one verdict per lens and overall, write the comment, post it, and record the run (S8, S9, S10, S12).
 
 Usage:
-    verdict.py collect --plan lens-plan.json [--functional eval-result.json]
+    verdict.py collect --plan lens-plan.json [--functional eval-result.json] [--own-tests own-tests.json]
                        [--audit performance=audit-performance.json ...] --issue 42
                        --out verdict.json --comment comment.md
     verdict.py post    --comment comment.md --issue 42 --branch feature/42-x --stop on|off
@@ -18,10 +18,15 @@ A lens's verdict is pass, fail, incomplete or skipped, each with its reason (S9)
                  nothing was measured. A finding marked "potential impact" never fails it.
   accessibility  fail on a Critical or High finding that is not marked manual or potential impact.
   security       the same rule.
+  own-tests      what own_tests.py says: the project's own test suite, run once when nothing else was checked (S18).
 A lens whose auditor answer cannot be read is incomplete. Overall: fail when any lens fails; else
 incomplete when any lens is incomplete or the planned functional lens was skipped (one a person
 turned off is not waited for); else pass when
 any lens passed; else skipped.
+
+A pass is a pass for what was checked and nothing more: under the table the comment says in plain words what
+was checked and what was not, a lens that is not in the plan included, and its heading says "for what was
+checked" when something was left out (S16).
 
 The comment names each failing scenario by its criterion id and the page line, and the failed
 step in plain words (what the step does and what was seen, never the expected value), and points
@@ -44,7 +49,10 @@ BLOCKING = ("critical", "high")
 NOT_PROVEN = ("manual", "potential impact")
 YES = {"yes", "y", "approved", "approve", "go", "go ahead", "post", "post it", "yes post it", "ok post it"}
 TITLES = {"functional": "Functional (hidden eval)", "performance": "Performance",
-          "accessibility": "Accessibility", "security": "Security"}
+          "accessibility": "Accessibility", "security": "Security", "own-tests": "The project's own tests"}
+SAYS = {"functional": "what each feature does, by hidden tests the builder never saw", "performance": "speed and size",
+        "accessibility": "accessibility", "security": "security",
+        "own-tests": "the project's own tests, the ones written with the code, run once"}
 
 
 def read_json(path):
@@ -73,8 +81,8 @@ def lens_verdict(lens, planned, result):
         return "skipped", planned.get("reason") or "not planned"
     if result is None:
         return "incomplete", "the %s gave no answer that could be read" % (
-            "eval runner" if lens == "functional" else planned.get("agent") or "auditor")
-    if lens == "functional":
+            "eval runner" if lens == "functional" else "project's own test suite" if lens == "own-tests" else planned.get("agent") or "auditor")
+    if lens in ("functional", "own-tests"):
         return result.get("verdict", "incomplete"), result.get("reason", "")
     if result.get("skipped"):
         return "skipped", str(result["skipped"])
@@ -126,11 +134,24 @@ def finding_line(f):
                                            f.get("fix") or "none given", ev)
 
 
+def said(verdict):
+    """(what was checked, what was not), each in plain words, or None."""
+    done = [SAYS[l["lens"]] for l in verdict["lenses"] if l["verdict"] in ("pass", "fail")]
+    short = ", and of these only the \"Must never\" lines" if (verdict.get("functional") or {}).get("left_out") else ""
+    left = ["%s (%s)" % (SAYS[l["lens"]], l["reason"].rstrip(".")) for l in verdict["lenses"] if l["verdict"] in ("skipped", "incomplete")]
+    left += ["%s (%s)" % (SAYS[n["lens"]], n["why"]) for n in verdict.get("not_planned") or []]
+    done = [d + short if d == SAYS["functional"] else d for d in done]
+    return "; ".join(done) or None, "; ".join(left) or None
+
+
 def comment(issue, verdict):
-    out = ["## QA verdict for #%s: %s" % (issue, verdict["overall"]), "",
+    done, left = said(verdict)
+    short = ", for what was checked" if verdict["overall"] == "pass" and left else ""
+    out = ["## QA verdict for #%s: %s%s" % (issue, verdict["overall"], short), "",
            "| Lens | Verdict | Why |", "|---|---|---|"]
     for l in verdict["lenses"]:
         out.append("| %s | %s | %s |" % (TITLES[l["lens"]], l["verdict"], l["reason"].replace("|", "/")))
+    out += ["", "**Checked:** %s." % (done or "nothing")] + (["**Not checked:** %s." % left] if left else [])
     func = verdict.get("functional") or {}
     failed = [s for s in func.get("scenarios") or [] if s.get("status") == "failed"]
     fixable = [s for s in failed if (s.get("failed_step") or {}).get("kind") == "failed"]
@@ -146,9 +167,12 @@ def comment(issue, verdict):
             ("critical", "high", "medium", "low", "info") else 5)
         if found:
             out += ["", "### %s findings, worst first" % TITLES[l["lens"]], ""] + [finding_line(f) for f in found]
+    own = verdict.get("own_tests") or {}
+    if own.get("verdict") == "fail":
+        out += ["", "### The project's own tests fail", "", "`%s` says:" % own.get("command"), "", "```", own.get("tail") or "(nothing)", "```"]
     audits_failed = [l for l in verdict["lenses"] if l["lens"] != "functional" and l["verdict"] == "fail"]
     if fixable or audits_failed:
-        out += ["", "Next: run `/fix-work #%s` for each failed criterion and each Critical or High finding above, "
+        out += ["", "Next: run `/fix-work #%s` for each failed criterion, each failed test and each Critical or High finding above, "
                 "then `/validate-work` again." % issue]
     return "\n".join(out) + "\n"
 
@@ -160,23 +184,25 @@ def collect(args):
         lens, _, path = item.partition("=")
         audits[lens] = read_json(path)
     functional = read_json(args.functional) if args.functional else None
+    own = read_json(args.own_tests) if args.own_tests else None
     lenses = []
     for planned in plan.get("lenses") or []:
         lens = planned["lens"]
-        result = functional if lens == "functional" else audits.get(lens)
+        result = {"functional": functional, "own-tests": own}.get(lens, audits.get(lens))
         v, why = lens_verdict(lens, planned, result)
         entry = {"lens": lens, "verdict": v, "reason": why}
-        if lens != "functional" and result and planned.get("run", True):
+        if lens not in ("functional", "own-tests") and result and planned.get("run", True):
             entry.update(findings=result.get("findings") or [], checks=result.get("checks") or [],
                          mode=result.get("mode"), tools_run=result.get("tools_run") or [])
         lenses.append(entry)
     func_planned = any(p["lens"] == "functional" and not p.get("turned_off") for p in plan.get("lenses") or [])
     verdict = {"issue": args.issue, "overall": overall(lenses, func_planned), "lenses": lenses,
-               "functional": functional or {}}
+               "functional": functional or {}, "own_tests": own or {}, "not_planned": plan.get("not_planned") or []}
+    verdict["checked"], verdict["not_checked"] = said(verdict)
     verdict["comment"] = comment(args.issue, verdict)
     write(args.out, json.dumps(verdict, indent=1) + "\n")
     write(args.comment, verdict["comment"])
-    print(json.dumps({"ok": True, "overall": verdict["overall"],
+    print(json.dumps({"ok": True, "overall": verdict["overall"], "checked": verdict["checked"], "not_checked": verdict["not_checked"],
                       "lenses": {l["lens"]: l["verdict"] for l in lenses}}))
     return 0
 
@@ -213,10 +239,13 @@ def plain_yes(reply):
 
 
 def keep_overall(issue_dir, body):
-    """Keep the whole verdict in the local status file, so the sign-off finds it with no run record."""
+    """Keep the whole verdict, and what it did not check, in the local status file, so the sign-off finds
+    them with no run record."""
     m = re.search(r"(?m)^## QA verdict for #\S+: (\w+)", body)
+    left = re.search(r"(?m)^\*\*Not checked:\*\* (.+)$", body)
     path = os.path.join(issue_dir, "status", "validate-work.json")
-    write(path, json.dumps(dict(read_json(path) or {}, overall=m.group(1) if m else None)) + "\n")
+    write(path, json.dumps(dict(read_json(path) or {}, overall=m.group(1) if m else None,
+                                     not_checked=left.group(1) if left else None)) + "\n")
 
 
 def post(client, body, issue, branch, stop, reply=None, pr=None):
@@ -266,7 +295,8 @@ def record(args):
     path = os.path.join(args.issue_dir, "runs", "validate-work-%s.md" % args.time)
     write(path, "\n".join(lines).rstrip() + "\n")
     write(os.path.join(args.issue_dir, "status", "validate-work.json"),
-          json.dumps({"step": "recorded", "run_record": path, "overall": verdict.get("overall")}) + "\n")
+          json.dumps({"step": "recorded", "run_record": path, "overall": verdict.get("overall"),
+                      "not_checked": verdict.get("not_checked")}) + "\n")
     print(json.dumps({"ok": True, "run_record": path}))
     return 0
 
@@ -277,6 +307,7 @@ def main(argv, run=tracker.default_run):
     c = sub.add_parser("collect")
     c.add_argument("--plan", required=True)
     c.add_argument("--functional")
+    c.add_argument("--own-tests")
     c.add_argument("--audit", action="append")
     c.add_argument("--issue", required=True)
     c.add_argument("--out", required=True)

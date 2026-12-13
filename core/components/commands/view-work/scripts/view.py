@@ -10,7 +10,7 @@ current  the issue of the typed #n, else of the branch name (feature/<n>-...), e
          (the run records under .garura/project/issues/<n>/runs/ and the status files beside them),
          its open questions (grounding-questions.md and the plan's Open questions), the pull
          request's state, what a person approved and what they accepted in its review and is still owed
-         (S8), whether the quality guard was off, and the next command (S5). A command that ran with
+         (S8), where the rollback plan of a merged change is (S9), whether the quality guard was off, and the next command (S5). A command that ran with
          `evidence` off left no run record, and its line says so.
 all      every open issue that has a branch (feature/<n>-..., here or on the remote) or a plan:
          its number, title, open tasks, the last command run and the next command (S3). Which
@@ -42,6 +42,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import approvals  # noqa: E402
+import rollback  # noqa: E402
 import review_record as rr  # noqa: E402
 import tracker  # noqa: E402
 import tasks as tasklist  # noqa: E402
@@ -71,14 +72,14 @@ NEXT = [
      "there is no task plan for this issue yet"),
     ("open tasks", lambda f: f["open_tasks"] > 0, "build-work",
      "tasks in tasks/todo.md are still open"),
-    ("no pull request", lambda f: f["pr"] is None, "review-work",
-     "every task is ticked and no pull request is open"),
-    ("closed unmerged", lambda f: f["pr"]["state"] == "closed", "review-work",
-     "the pull request was closed without merging; raise it again"),
+    ("no pull request", lambda f: f["pr"] is None, "merge-work",
+     "every task is ticked and nothing has landed; it reviews the change and lands it (/review-work reviews it and stops there)"),
+    ("closed unmerged", lambda f: f["pr"]["state"] == "closed", "merge-work",
+     "the pull request was closed without merging; it is raised and reviewed again before it lands"),
     ("review missing", lambda f: f["pr"]["state"] == "open" and _review(f) in (None, "none", "stale"),
-     "review-work", "the pull request has no review verdict for its latest commit"),
-    ("findings fixed", lambda f: f["pr"]["state"] == "open" and _review(f) == "fixed", "review-work",
-     "the findings of the last review are fixed; the next review checks them and what changed since"),
+     "merge-work", "the latest commit has no review verdict yet; it is reviewed first, and then it lands"),
+    ("findings fixed", lambda f: f["pr"]["state"] == "open" and _review(f) == "fixed", "merge-work",
+     "the findings of the last review are fixed; a new review checks them and what changed since, and then it lands"),
     ("changes requested", lambda f: f["pr"]["state"] == "open" and _review(f) == "changes_requested",
      "fix-work", "the review asked for changes; fix them with /fix-work --finding <ids>, or accept one as it is with your "
      "reason: /review-work --accept <ids> --reason \"<why>\" (use build-work instead when it names a task never built)"),
@@ -187,6 +188,16 @@ def review_state(pr, git=None, accepted=(), head="HEAD"):
     if found["value"] == "approve":
         return "approved"
     return "accepted" if found["data"] else "changes_requested"
+
+
+def qa_left_out(pr):
+    """What the last QA verdict says it did not check, or None: a pass is a pass for what was checked."""
+    for c in reversed((pr or {}).get("comments") or []):
+        body = c.get("body") if isinstance(c, dict) else str(c)
+        if QA_HEAD.search(body or ""):
+            m = re.search(r"(?m)^\*\*Not checked:\*\* (.+)$", body)
+            return m.group(1).strip() if m else None
+    return None
 
 
 def qa_from_comments(pr):
@@ -301,7 +312,7 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
     record_texts = [repo.file("%s/runs/validate-work-%s.md" % (folder, runs["validate-work"]), ref)
                     or repo.file("%s/runs/validate-work-%s.md" % (folder, runs["validate-work"]))] \
         if "validate-work" in runs else []
-    title, state, pr, qa = None, None, None, None
+    title, state, pr, qa, left_out = None, None, None, None, None
     kept = repo.file("%s/%s" % (folder, rr.ACCEPTED)) or (repo.file("%s/%s" % (folder, rr.ACCEPTED), ref) if ref else None)
     accepted = rr.acceptances(text=kept)
     if client is not None:
@@ -318,10 +329,11 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
                 head = ref or branch or "HEAD"
                 pr["review"] = review_state(pr, repo.answer, accepted, head)
                 pr["to_fix"] = left_to_fix(pr, repo.answer, accepted, head)[0]
-            qa = qa_from_comments(pr)
+            qa, left_out = qa_from_comments(pr), qa_left_out(pr)
             if qa is None and pr and pr["state"] == "merged" and found:
                 # validate-work posts on the issue when no pull request is open
-                qa = qa_from_comments(client.view_issue(issue, comments=True))
+                noted = client.view_issue(issue, comments=True)
+                qa, left_out = qa_from_comments(noted), qa_left_out(noted)
         except (tracker.HostError, tracker.Unsupported, ValueError, OSError) as exc:
             problems.append("The tracker could not be reached: %s" % exc)
     if qa is None:
@@ -332,12 +344,13 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
     approved = [repo.file("%s/%s" % (folder, approvals.FILE)) or (repo.file("%s/%s" % (folder, approvals.FILE), ref) if ref else None) or ""]
     facts = {"has_plan": plan is not None, "open_tasks": sum(1 for t in tasks if not t["done"]),
              "pr": None if pr is None else {k: pr.get(k) for k in ("number", "state", "review", "url", "to_fix")},
-             "validate": qa, "learned": "learn-work" in runs}
+             "validate": qa, "not_checked": left_out, "learned": "learn-work" in runs}
     command, reason, row = next_command(facts)
     questions = open_questions(repo.file(folder + "/context/grounding-questions.md") or "", plan or "")
     return {"issue": int(issue), "title": title, "state": state, "branch": branch, "facts": facts,
             "items": items, "runs": runs, "statuses": repo.statuses(issue), "last_run": last_run(runs),
             "questions": questions, "owed": [rr.owed_line(r) for r in rr.owed(accepted)], "not_checked": [unguarded] if unguarded else [],
+            "rollback": "%s/%s" % (folder, rollback.FILE) if os.path.basename(rollback.FILE) in names else None,
             "approvals": approvals.read(text="\n".join(approved)), "next": command, "why": reason, "row": row}
 
 
@@ -422,7 +435,11 @@ def render_current(view):
         mark = "x" if i["done"] else " "
         name = ("Task %s: %s" % (i["id"], i["title"])) if i["kind"] == "task" else "Checkpoint: %s" % i["title"]
         out.append("  [%s] %s" % (mark, name))
-    out += ["", _pr_line(f), "QA verdict: %s." % (f["validate"] or "none yet"), "", "Last run of each command:"]
+    out += ["", _pr_line(f)]
+    if view["rollback"]:
+        out.append("Rollback plan: %s%s." % (view["rollback"], ", and on the pull request" if f["pr"] else ""))
+    out += ["QA verdict: %s." % (f["validate"] or "none yet")] + (
+        ["  for what was checked; not checked: %s" % f["not_checked"]] if f.get("not_checked") else []) + ["", "Last run of each command:"]
     if view["runs"]:
         for c in COMMANDS:
             if c in view["runs"]:

@@ -11,6 +11,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -94,8 +95,16 @@ class FakeHost:
             raise tracker.HostError("merge-pr failed: head moved")
         sh(self.scratch, "git", "fetch", "-q", "origin")
         sh(self.scratch, "git", "checkout", "-q", "-B", "main", "origin/main")
-        sh(self.scratch, "git", "merge", "--squash", "origin/%s" % BRANCH)
-        sh(self.scratch, "git", "commit", "-qm", "Book visits (#7)")
+        if style == "merge":
+            sh(self.scratch, "git", "merge", "-q", "--no-ff", "-m", "Merge #7", "origin/%s" % BRANCH)
+        elif style == "rebase":
+            sh(self.scratch, "git", "checkout", "-q", "-B", "landing", "origin/%s" % BRANCH)
+            sh(self.scratch, "git", "rebase", "-q", "main")
+            sh(self.scratch, "git", "branch", "-qf", "main", "landing")
+            sh(self.scratch, "git", "checkout", "-q", "main")
+        else:
+            sh(self.scratch, "git", "merge", "--squash", "origin/%s" % BRANCH)
+            sh(self.scratch, "git", "commit", "-qm", "Book visits (#7)")
         sh(self.scratch, "git", "push", "-q", "origin", "main")
         self.merge_id = sh(self.scratch, "git", "rev-parse", "HEAD")
         self.state = "merged"
@@ -103,6 +112,9 @@ class FakeHost:
             self.issues[12]["state"] = "closed"
         if self.fail == "after":
             raise tracker.HostError("merge-pr failed: timeout reading the answer")
+
+    def comment_pr(self, number, body):
+        self.comments.append({"author": "garura", "at": "t", "body": body})
 
     def view_issue(self, number):
         return self.issues.get(int(number))
@@ -473,6 +485,91 @@ class MergeTest(Repo):
         self.assertTrue(out["rollback"].startswith("git revert -m 1 "))
 
 
+class RollbackPlan(Repo):
+    """S16: the plan is on the page before the merge, and kept with the real merge commit after it."""
+
+    issue = ".garura/project/issues/12"
+
+    def setUp(self):
+        super().setUp()
+        commit(self.repo, "db/migrations/0002_rooms.sql", "ALTER TABLE visits ADD room text;\n", "feat: rooms (#12)")
+        sh(self.repo, "git", "push", "-q", "origin", BRANCH)
+        write(self.repo, ".git/info/exclude", self.issue + "/context/\n")
+        self.host.approve()
+
+    def run_it(self, do, style="squash"):
+        write(self.root, "config.yaml", "platform: github\nmerge-work:\n  style: %s\n" % style)
+        more = ["--issue", "12"] if do == "merge" else []
+        code, out = quiet(merge_run.main, [do, "--pr", BRANCH, "--issue-dir", self.issue, "--repo", self.repo, "--config",
+                                           os.path.join(self.root, "config.yaml")] + more, client=self.host)
+        self.assertEqual((code, out.get("problems", [])), (0, []), out)
+        return out
+
+    def text(self, path):
+        with open(os.path.join(self.repo, path), encoding="utf-8") as fh:
+            return fh.read()
+
+    def test_S16_the_page_names_the_signs_the_command_the_migration_and_the_whole_plan(self):
+        back = self.run_it("plan")["rollback"]
+        self.assertIn("`git revert <merge commit>` on `main`, as its own pull request", back["page"])
+        self.assertIn("a data migration (`db/migrations/0002_rooms.sql`): not known: decide before you merge", back["page"])
+        self.assertIn("How long it takes: not measured.", back["page"])
+        self.assertIn("not a release", back["page"])
+        self.assertLessEqual(len(back["page"].split()), 130)
+        self.assertTrue(2 <= len(back["signs"]) <= 4)
+        self.assertIn("filled in after the merge", self.text(back["file"]))
+
+    def test_S16_after_the_merge_the_plan_is_kept_with_a_command_that_really_takes_the_change_back(self):
+        for style in ("squash", "merge", "rebase"):
+            with self.subTest(style=style):
+                self.tearDown()
+                self.setUp()
+                before = sh(self.repo, "git", "rev-parse", "origin/main^{tree}")
+                out = self.run_it("merge", style)
+                kept = self.text(out["rollback_plan"])
+                self.assertIn(out["rollback"], kept)
+                self.assertIn("as `%s`" % out["merge_id"], kept)
+                self.assertNotIn("<merge commit>", kept)
+                self.assertIn("db/migrations/0002_rooms.sql", kept)
+                # it is committed on the base and pushed, with no run record and no yes to take it along
+                self.assertEqual(sh(self.repo, "git", "status", "--porcelain"), "")
+                self.assertIn("runs/rollback.md", sh(self.repo, "git", "show", "--name-only", "--format=", "origin/main"))
+                said = [c["body"] for c in self.host.comments if "merge-work:rollback" in c["body"]]
+                self.assertEqual(len(said), 1)
+                self.assertIn(kept.strip(), said[0])
+                sh(self.repo, *out["rollback"].replace("git revert", "git revert --no-edit").split())
+                sh(self.repo, "git", "rm", "-rq", self.issue)
+                self.assertEqual(sh(self.repo, "git", "write-tree"), before)
+                self.assert_never_forced()
+
+    def test_S16_a_rerun_keeps_the_plan_and_its_command_and_comments_once(self):
+        for style in ("squash", "merge", "rebase"):
+            with self.subTest(style=style):
+                self.tearDown()
+                self.setUp()
+                write(self.repo, self.issue + "/context/merge-work/plan.json", json.dumps(self.run_it("plan", style)))
+                first = self.run_it("merge", style)
+                kept = self.text(first["rollback_plan"])
+                again = self.run_it("merge", style)
+                self.assertTrue(again["already_merged"])
+                at = [sh(self.repo, "git", "rev-parse", re.split(r"\.\.| ", o["rollback"])[-2 if style == "rebase" else -1]) for o in (first, again)]
+                self.assertEqual(at[0], at[1])
+                for part in ("db/migrations/0002_rooms.sql", "as `%s`" % first["merge_id"]):
+                    self.assertIn(part, self.text(again["rollback_plan"]))
+                self.assertIn("## How", kept)
+                self.assertEqual(len([c for c in self.host.comments if "merge-work:rollback" in c["body"]]), 1)
+                self.assertEqual(sh(self.repo, "git", "status", "--porcelain"), "")
+
+    def test_S16_a_pull_request_that_takes_no_comment_is_named_and_the_file_is_there(self):
+        def refuse(number, body):
+            raise tracker.HostError("comment-pr failed: HTTP 502")
+        self.host.comment_pr = refuse
+        out = merge_run.merge(self.host, BRANCH, "squash", "12", self.repo, self.issue)
+        self.assertIn("the pull request did not take it", " ".join(out["problems"]))
+        self.assertTrue(out["merged"])
+        self.assertIn(out["merge_id"], self.text(out["rollback_plan"]))
+
+
 class LocalTest(unittest.TestCase):
     """S10: no tracker and no git remote, with the real client and real git."""
 
@@ -521,6 +618,24 @@ class LocalTest(unittest.TestCase):
         self.assertEqual((saved["ok"], saved["committed"], saved["pushed"]), (True, True, False))
         self.assertIn("no git remote", saved["plain"])
         self.assertTrue(merge_run.merge(self.client, BRANCH, "squash", None, self.repo)["already_merged"])
+
+    def test_S16_a_local_merge_keeps_its_plan_with_no_remote_step_and_says_when_nothing_is_flagged(self):
+        issue = ".garura/project/issues/12"
+        page = merge_run.plan(self.client, BRANCH, "squash", self.repo)["rollback"]["page"]
+        self.assertIn("The revert undoes all of it", page)
+        self.assertNotIn("pull request", page)
+        with open(os.path.join(self.repo, ".git/info/exclude"), "a") as fh:
+            fh.write(issue + "/context/\n")
+        code, out = quiet(merge_run.main, ["merge", "--pr", BRANCH, "--issue-dir", issue, "--repo", self.repo, "--config",
+                                           os.path.join(self.repo, "none.yaml")], client=self.client)
+        self.assertEqual((code, out["problems"]), (0, []), out)
+        with open(os.path.join(self.repo, issue, "runs", "rollback.md"), encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn("`git revert %s`" % out["merge_id"], text)
+        self.assertIn("Nothing was found.", text)
+        self.assertNotIn("git push", text)
+        self.assertEqual(sh(self.repo, "git", "status", "--porcelain"), "")
+        self.assertIn("## How", self.client.view_pr(12)["comments"][-1]["body"])
 
     def test_S10_rebase_lands_as_a_merge_commit_and_says_why(self):
         self.assertIn("does not rebase", merge_run.plan(self.client, BRANCH, "rebase", self.repo)["notes"][0])

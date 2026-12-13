@@ -5,6 +5,7 @@ Usage:
     python3 check_scope.py snapshot --files <test file> ... --repo . --out <W>/tests-snapshot.json
     python3 check_scope.py check --analysis <W>/analysis.json --start-head <sha> --issue <n>
                                  [--tests-snapshot <W>/tests-snapshot.json] [--repo .] [--out <file>]
+                                 [--work <W> [--not-risky "<why>"]]
     python3 check_scope.py check --restored <W>/checks/restore.json --start-head <sha> --issue <n> [--repo .] [--out <file>]
     python3 check_scope.py check --none --start-head <sha> --issue <n> [--repo .]
 
@@ -23,9 +24,12 @@ and the issue's own folder, may have changed; CONSTRAINTS.md too, when it is one
 With --none (a run that stopped: cannot reproduce, a new need, a decision or a design change),
 only the issue's own folder may have changed.
 
+With --work, a fix whose analysis is risky (checks/analysis.json) is ok only when the person said yes to its
+approach (doubt.py), while checks.doubt-check is on; --not-risky says why its words do not mean it.
+
 It prints one line of JSON and exits 0 when ok, 1 when not, 2 when it cannot run.
 
-Python 3, standard library only.
+Python 3 with PyYAML.
 """
 import argparse
 import hashlib
@@ -34,6 +38,10 @@ import sys
 
 from fix_common import (ISSUES_DIR, BadInput, bad, changes, emit, git, is_protected, is_test,
                         norm, read_json)
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "_shared"))
+import depth as depths  # noqa: E402
+import doubt  # noqa: E402
 
 TODO = "tasks/todo.md"
 
@@ -106,6 +114,13 @@ def check(args):
             continue
         else:
             problems.append("%s changed, but it is not in the analysis's scope." % path)
+    if args.work:
+        work = os.path.join(args.repo, args.work)
+        decided = os.path.join(work, "depth.json")
+        open_still = doubt.unanswered(work, (doubt.read_json(os.path.join(work, "checks", "analysis.json")) or {}).get("risk_words"),
+                                      depths.load(decided) if os.path.exists(decided) else None, why=args.not_risky)
+        if open_still:
+            problems.append(open_still + ".")
     return {"ok": not problems, "mode": "fix", "changed": sorted(changed), "scope": sorted(scope),
             "tests": sorted(snap), "problems": problems}
 
@@ -123,6 +138,8 @@ def main(argv=None):
     c.add_argument("--issue", required=True)
     c.add_argument("--tests-snapshot")
     c.add_argument("--restored")
+    c.add_argument("--work")
+    c.add_argument("--not-risky")
     c.add_argument("--none", action="store_true")
     c.add_argument("--repo", default=".")
     c.add_argument("--out")
@@ -133,7 +150,7 @@ def main(argv=None):
         if not (args.none or args.analysis or args.restored):
             raise BadInput("check needs --analysis, --restored, or --none for a run that stopped")
         return emit(check(args), args.out)
-    except BadInput as exc:
+    except (BadInput, depths.BadDepth) as exc:
         return bad("check_scope.py", exc)
 
 

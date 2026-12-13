@@ -51,7 +51,7 @@ command does. An agent never calls another agent; only the command composes them
    scripts call `.garura/core/tools/context/`. The linter checks the lists against the pages and the
    parts (`context-pages/...`), and the run check finds a missing page, a page changed by hand and a call
    of the tool by anyone else, and writes how many pages were opened, and by whom, into the run record.
-   A page costs its reader money, so a list holds only what a step uses. A command reads the files of
+   A command with no `may` page starts no gatherer: there is nothing to choose. A page costs its reader money, so a list holds only what a step uses. A command reads the files of
    its own run directly. A command that reads no page has `context: {must: [], may: []}`.
 5. **One issue, one branch, one pull request.** `shape-work` finds the issue or creates one
    with a short body; the detail of the work lives in `tasks/plan.md` and `tasks/todo.md` on
@@ -64,7 +64,9 @@ command does. An agent never calls another agent; only the command composes them
 7. **A person's stop is a setting.** Each stop for a person has a key under `human:` in
    `.garura/core/config.yaml` (`on` or `off`), and one page to approve (rule 14). With it `off`, the command says that the stop
    was skipped and goes on. Every yes, with who gave it, when and in which words, is kept in the issue's
-   `runs/approvals.md` (`_shared/approvals.py`), at every value of `evidence`. Merging to `main` is `on` unless the project turns it off.
+   `runs/approvals.md` (`_shared/approvals.py`), at every value of `evidence`. Two stops are beside it: the yes before risky work
+   (`_shared/doubt-check.md`), which no setting skips, and the one for uncommitted files nobody can place, which `merge-work`
+   asks for only when there are any. Merging to `main` is `on` unless the project turns it off.
 8. **Every decision names what it rests on.** A rule cites the line of the source it came from;
    a guess carries an assumption tag; a decision that rests on a practice page names the page and the lines in
    `<W>/rests-on/<who>.json`, and the run check records it through the context tool's `cite`. The trace of a decision to a
@@ -74,7 +76,7 @@ command does. An agent never calls another agent; only the command composes them
    `.garura/project/issues/<issue>/status/<command>.json`, local and never committed, after each step; the run record in
    `.garura/project/issues/<issue>/runs/<command>-<time>.md`, committed; every step proved). How `full` is done is in
    `_shared/keeping-records.md`, which no run at another value opens. At every value these stay: the product pages, the
-   design, the ADRs, the approvals, the verdicts and the accepted findings; a command that reads run records works without
+   design, the ADRs, the approvals, the verdicts, the accepted findings and the rollback plan of a merge; a command that reads run records works without
    them and says what is not kept. The issue is the `#n` the person typed, else the number in the branch name
    (`feature/42-...`), else the folder `_unfiled`, until `shape-work` files the issue. `run_check.py start` finds it.
 10. **Plain words to the person.** A reply leads with the outcome in the person's words; file
@@ -113,11 +115,13 @@ command does. An agent never calls another agent; only the command composes them
     has one message, in its row of the Actions table, and every other page names the row.
 15. **How much a run does is a setting, decided by one script.** `depth:` in `.garura/core/config.yaml` is `light`,
     `standard` (the default) or `deep`, and `--depth` after a command sets it for one run. It is a preset for `evidence`, the
-    seven `checks.*` settings and `screen-flows`, each on `auto` until a person sets it. Their values are in
+    eight `checks.*` settings and `screen-flows`, each on `auto` until a person sets it. Their values are in
     `_shared/settings.py`, and `_shared/depth.py` resolves them once for each run and each part; a command acts on the value
     it prints, a manifest asks for it with `{setting, is}`, and no command decides by prose. What a person set wins, for
     risky parts too, and the run says so in one line. At light a part that touches sign-in, permissions, secrets, money,
-    deletion, or health or identity records gets the `standard` values, that part alone and never the whole run. An unknown
+    deletion, or health or identity records gets the `standard` values, that part alone and never the whole run. A setting
+    about the whole run (`evidence`, `checks.fresh-review`, `checks.hidden-tests`, `checks.doubt-check`,
+    `checks.quality-guard`) is not raised by a part. An unknown
     value or name stops the run and names what is allowed. A reviewer or an auditor is started at the `effort`
     `agent_brief.py` prints (the Agent tool's `effort`); the `effort:` line of its file is used when none is passed.
     What each value does is in the [usage guide](../usage/README.md#how-deep-to-work).

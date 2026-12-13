@@ -65,6 +65,7 @@ None.
 ## Full files
 - [the product model](product/fn-book.md)
 """
+DOUBT_PAGE = PAGE.replace("## Open questions", "## What the doubt check found\nIt found no fault.\n\n## Open questions")
 INDEX = "features: [{id: fn-book, stage: confirmed, page: fn-book.md}]\n"
 FEATURE = """# Feature: Book a visit
 
@@ -208,6 +209,27 @@ class Project:
         self.run.data["stops"][-1]["at"] = at
         self.run.save()
 
+    def doubt_answer(self, task=None, words="yes, approved", page=DOUBT_PAGE, files=False):
+        """An answer beside the command's own stop (risky work, or files nobody can place): its page, checked
+        and shown, and the answer."""
+        place = stop_page.folder_of(self.command, self.issue, task, files)
+        draft = os.path.join(place, "stop-draft.md")
+        write(draft, page)
+        more = ["--files"] if files else ["--doubt"] + (["--task", task] if task else [])
+        code, out = call(stop_page.main, ["--command", self.command, "--issue-dir", self.issue, "--draft", draft] + more)
+        assert code == 0, out
+        self.records.append({"type": "assistant", "timestamp": iso(self.now()), "message": {
+            "role": "assistant", "content": [{"type": "text", "text": page}]}})
+        at = self.now()
+        self.say(words, at)
+        out = run_check.record_beside(self.run, words, task, files)
+        assert out["ok"], out
+        for name in ("answer.json", "stop.md"):
+            os.utime(os.path.join(place, name), (at, at))
+        if not task and not files:
+            self.run.data["stops"][-1]["at"] = at
+            self.run.save()
+
     def brief(self, agent, job, *more):
         code, out = call(agent_brief.main, ["--agent", agent, "--job", job, "--run", self.work, "--manifest",
                                             self.run.manifest_file] + list(more))
@@ -268,7 +290,9 @@ class Project:
             self.agent(name, "Read %s and do what it says." % path, [("Read", {"file_path": path})], at)
         for spec in step.get("outputs") or []:
             spec = spec if isinstance(spec, dict) else {"path": spec}
-            if "status" in spec:
+            if spec.get("page"):
+                self.doubt_answer(task, files=spec["page"].endswith("/files"))
+            elif "status" in spec:
                 self.status[spec["status"]] = spec.get("is", "there")
                 write(self.run.status_file, self.status)
             elif "ticked" in spec:
@@ -290,7 +314,7 @@ class Project:
                 if spec.get("typed"):
                     self.say("accept it because %s" % content[spec["key"]])
                 self.put(path, content or "words\n")
-        if step.get("stop"):
+        if step.get("stop") and not os.path.exists(self.work + "/answer.json"):  # the yes to a risky fix is that answer too
             self.answer()
         if step.get("optional") and not step.get("outputs"):
             run_check.record_skip(self.run, step["id"], "not asked for")
@@ -411,13 +435,15 @@ class ManifestCase:
 
     def test_the_pages_the_run_must_have_are_copied_and_one_gatherer_adds_the_rest(self):
         scenario, skill, p = self.ice(self.pages_scenario), self.skill(), self.project()
-        if not self.block()["must"]:  # a command that reads no page starts no gatherer
-            self.assertIn("no gatherer starts", scenario)
-            self.assertNotIn("gather.py", skill)
-            self.assertIsNone(gather.read_list(p.work))
-            return
-        self.assertIn("context-gatherer", scenario)
         kept = gather.read_list(p.work)
+        if not self.block()["may"]:  # a command with no page to choose starts no gatherer
+            self.assertIn("no gatherer starts", scenario)
+            self.assertIsNone(run_check.gatherer(p.run)["prompt"])
+            if not self.block()["must"]:
+                self.assertIsNone(kept)
+                return
+        else:
+            self.assertIn("context-gatherer", scenario)
         must = [e["page"] for e in gather.must_of(p.run)]
         self.assertTrue(must)
         self.assertEqual(([e["page"] for e in kept["pages"]], kept["missing"]), (must, []))
@@ -426,6 +452,8 @@ class ManifestCase:
                 self.assertTrue(gather.fingerprint(fh.read()) == e["fingerprint"])
             self.assertTrue(os.path.isfile(gather.copy_of(p.work, e["page"])))
         self.assertNotIn("gather.py", skill)  # start, or the script that writes what the work is, prints the sentence
+        if not self.block()["may"]:
+            return
         self.assertRegex(skill, r"Start the `context-gatherer` agent with the `gather` line|start the `context-gatherer` agent with that line")
         self.assertIn("read no other context", self.skill())
 

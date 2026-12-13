@@ -33,8 +33,7 @@ Fails if:
 - What it writes: one commit on `fix/<n>-<slug>`, or one a finding on the pull request's branch; a tick in
   `tasks/todo.md` when the issue has a task there; a Bug issue when none was given; the run's
   status and run record.
-- Who works apart: the test engineer (sees the report and the steps, never the analysis); the
-  code builder (sees the analysis and the plain-words check result, never the test).
+- Who works apart: the test engineer (never sees the analysis), the code builder (never sees the test) and, for a risky fix, the fresh-eyes reviewer (never told why the approach is right).
 
 ## Expectation
 
@@ -58,3 +57,4 @@ Fails if:
 - Scenario: S18 — a missing or weak test on code that is right is proved the other way round: it passes on the code as it is, and fails in a throwaway copy where a script broke the line it guards; one that stays green there is refused, and no product code changes
 - Scenario: S19 — a lowered quality bar (a threshold, a skipped or deleted test, a suppression, an exception) is put back from git as it was before the change, and the floor guard finds nothing of it any more
 - Scenario: S20 — the practice pages the run must have are copied into its own folder when it starts, the context-gatherer adds the ones this work needs, every skill and agent reads only those copies, and a must page that no tier of the context holds stops the run and is named
+- Scenario: S21 — with checks.doubt-check on (standard and deep) a fix that touches something risky has its approach doubted by a fresh-eyes reviewer before any code, which gets the approach and the contract and never a claim that it is right; then one stop, also with human.fix-work off, shows the cause, the approach, what the doubt found and what changed; with it off (light) nothing is doubted and the page of a risky fix says so

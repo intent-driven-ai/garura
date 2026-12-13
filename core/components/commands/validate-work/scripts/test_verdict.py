@@ -126,16 +126,53 @@ class TestComment(Files):
         self.assertNotIn("/fix-work", text)
 
     def test_S16_a_lens_a_person_turned_off_is_named_and_not_waited_for(self):
-        plan = planned("functional", "security", skipped={"functional": "it was not run, because the hidden tests are off"})
+        plan = planned("functional", "security", skipped={"functional": "not run: hidden tests are off at light"})
         self.assertEqual(self.collect(plan, None, security={"findings": []})["overall"], "incomplete")
         plan["lenses"][0]["turned_off"] = True
         v = self.collect(plan, None, security={"findings": []})
         self.assertEqual(v["overall"], "pass")
-        self.assertIn("because the hidden tests are off", v["comment"])
+        self.assertIn("| Functional (hidden eval) | skipped | not run: hidden tests are off at light |", v["comment"])
+
+    def test_S16_a_pass_says_what_was_checked_and_what_was_not(self):
+        plan = planned("functional", "security", skipped={"functional": "not run: hidden tests are off at light"})
+        plan["lenses"][0]["turned_off"] = True
+        plan["not_planned"] = [{"lens": "performance", "why": "CONSTRAINTS.md sets no check for it"}]
+        text = self.collect(plan, None, security={"findings": []})["comment"]
+        self.assertIn("## QA verdict for #42: pass, for what was checked\n", text)
+        self.assertIn("**Checked:** security.\n**Not checked:** what each feature does, by hidden tests the builder never saw (not run: "
+                      "hidden tests are off at light); speed and size (CONSTRAINTS.md sets no check for it).", text)
+        whole = self.collect(planned("functional"), FUNC_PASS)["comment"]
+        self.assertIn("## QA verdict for #42: pass\n", whole)
+        self.assertNotIn("Not checked", whole)
+
+    def own(self, verdict, reason, tail=""):
+        plan = planned("functional", "own-tests", skipped={"functional": "not run: hidden tests are off at light"})
+        plan["lenses"][0]["turned_off"] = True
+        path = self.put("own.json", {"verdict": verdict, "reason": reason, "command": "npm test", "tail": tail})
+        args = ["collect", "--plan", self.put("plan.json", plan), "--functional", "none.json", "--own-tests", path, "--issue", "42",
+                "--out", os.path.join(self.tmp, "v.json"), "--comment", os.path.join(self.tmp, "c.md")]
+        with redirect_stdout(io.StringIO()):
+            vd.main(args)
+        with open(os.path.join(self.tmp, "v.json")) as fh:
+            return json.load(fh)
+
+    def test_S18_the_projects_own_tests_are_named_as_such_and_decide_the_verdict(self):
+        v = self.own("pass", "the project's own tests (`npm test`), not the hidden ones pass")
+        self.assertEqual(v["overall"], "pass")
+        self.assertIn("| The project's own tests | pass |", v["comment"])
+        self.assertIn("**Checked:** the project's own tests, the ones written with the code, run once.", v["comment"])
+        self.assertIn("pass, for what was checked", v["comment"])
+        v = self.own("fail", "they fail", "1 failed: books twice")
+        self.assertEqual(v["overall"], "fail")
+        self.assertIn("1 failed: books twice", v["comment"])
+        self.assertIn("/fix-work #42", v["comment"])
 
     def test_the_whole_verdict_is_kept_for_the_sign_off_with_no_run_record(self):
         issue = os.path.join(self.tmp, "42")
+        vd.keep_overall(issue, "## QA verdict for #42: pass, for what was checked\n\n**Not checked:** security (no row).\n")
+        self.assertEqual(vd.read_json(os.path.join(issue, "status", "validate-work.json"))["not_checked"], "security (no row).")
         vd.keep_overall(issue, "## QA verdict for #42: pass\n\nAll good.\n")
+        self.assertIsNone(vd.read_json(os.path.join(issue, "status", "validate-work.json"))["not_checked"])
         self.assertEqual(vd.read_json(os.path.join(issue, "status", "validate-work.json"))["overall"], "pass")
 
     def test_S9_one_verdict_per_lens_and_overall_with_findings_worst_first(self):

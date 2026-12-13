@@ -16,14 +16,15 @@ from test_manifest_support import ManifestCase  # noqa: E402
 
 class MergeWorkRun(ManifestCase, unittest.TestCase):
     command = "merge-work"
-    pages_scenario = "S15"  # S15: no step reads a practice page
+    pages_scenario = "S15"  # S15: its pages are copied by script, and there is none to choose
     page_scenario = "S13"
-    not_here = ("accept",)  # only a run whose review asked for changes has it; checked below
+    files = {"need.json": {"review": True}, "review-work.json": {"posted": {"abc": {}}}}
+    not_here = ("accept", "files-yes")  # only a run with such findings, or such files, has them; checked below
 
     def test_S14_a_merge_over_findings_needs_their_acceptance_on_record(self):
         for answer, record in (("accept F1 because the tests come next week", True), ("approved", False)):
             p = self.project()
-            self.files = {"ready.json": {"needs_acceptance": True}}
+            self.files = dict(MergeWorkRun.files, **{"ready.json": {"needs_acceptance": True}})
             p.files = self.files
             for step in run_check.all_steps(p.run.manifest()):
                 if step["id"] == "stop":
@@ -37,6 +38,25 @@ class MergeWorkRun(ManifestCase, unittest.TestCase):
             code, out = p.check()
             self.assertEqual(code, 0 if record else 1, out)
             self.assertEqual({m["step"] for m in out["missing"]}, set() if record else {"accept"})
+
+    def test_S17_files_nobody_can_place_need_the_persons_answer_unless_the_stop_is_off(self):
+        for setting, left_out, missing in (("on", None, []), ("on", "files-yes", ["files-yes"]), ("off", None, [])):
+            self.settings = {"merge-work": setting}
+            self.files = dict(MergeWorkRun.files, **{"left.json": {"ask": True}})
+            p = self.project()
+            p.do_all(leave_out=left_out)
+            _, out = p.check()
+            self.assertEqual([m["step"] for m in out["missing"]], missing, out)
+            p.close()
+
+    def test_S18_a_head_that_needs_a_review_needs_its_result_and_an_approved_one_needs_none(self):
+        for review, left_out, missing in ((True, "review", ["review"]), (False, "review", [])):
+            self.files = dict(MergeWorkRun.files, **{"need.json": {"review": review}})
+            p = self.project()
+            p.do_all(leave_out=left_out)
+            _, out = p.check()
+            self.assertEqual([m["step"] for m in out["missing"]][:1], missing, out)
+            p.close()
 
 
 if __name__ == "__main__":

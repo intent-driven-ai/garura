@@ -488,8 +488,8 @@ class TestEval(Fixture):
 
 
 class TestDepth(Fixture):
-    def test_S18_at_the_light_depth_only_the_must_never_lines_need_a_scenario(self):
-        """S18: a light feature keeps its never scenarios; a raised one keeps every line."""
+    def test_S18_on_must_never_only_those_lines_need_a_scenario(self):
+        """S18: a person who set must-never needs the never scenarios alone; else every line has one."""
         path = os.path.join(self.eval, "fn-book.feature")
         with open(path, encoding="utf-8") as fh:
             text = fh.read()
@@ -497,8 +497,8 @@ class TestDepth(Fixture):
         cut = cut.replace(cut[cut.index("- `@criterion-1`"):cut.index("- `@never-1`")], "")
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(cut)
-        write(self.base, "depth.json", json.dumps({"depth": "light", "highest": "standard",
-                                                   "parts": {"fn-book": "light", "fn-cancel": "standard"}}))
+        write(self.base, "depth.json", json.dumps({"depth": "light", "highest": "light", "parts": {}, "settings": {
+            "checks.hidden-tests": {"value": "must-never", "now": "must-never", "from": "you set it", "parts": {}}}}))
         decided = ctp.depths.load(os.path.join(self.base, "depth.json"))
         plan_ = ctp.criteria(self.product)
         for level, missing in ((decided, 0), (None, 4)):
@@ -649,7 +649,7 @@ class TestCommandSteps(unittest.TestCase):
         self.assertIn("Never pass it", step)
         self.assertIn("<I>/eval/", step.split("Never pass it")[1])
         self.assertIn("two at `twice`", step)
-        self.assertIn("`checks.hidden-tests` on `off`, write none", " ".join(self.skill.split()))
+        self.assertIn("`checks.hidden-tests` on `off`, as at light, write none, read no page about them", " ".join(self.skill.split()))
 
     def test_S10_asks_once_at_one_stop_that_follows_the_config(self):
         step = " ".join(self.skill.split("## Step 8")[1].split("## Step 9")[0].split())

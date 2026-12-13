@@ -1,6 +1,6 @@
 ---
 name: commit-files
-description: Stage exactly the files of each group a command decided and make one conventional commit per group, all in one pass, then confirm what is left in the tree. Pure execution - the grouping, the type, the scope and the message were decided by the caller. Never stages with git add -A or git add ., never pushes, never adds an attribution trailer. Used by build-work, fix-work, review-work and validate-work.
+description: Stage exactly the files of each group a command decided and make one conventional commit per group, all in one pass, then confirm what is left in the tree. Pure execution - the grouping, the type, the scope and the message were decided by the caller. Never stages with git add -A or git add ., never pushes, never adds an attribution trailer. Used by build-work, fix-work, review-work, merge-work and validate-work.
 user-invocable: false
 model: haiku
 allowed-tools: Bash, Read

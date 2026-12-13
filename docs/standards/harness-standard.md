@@ -65,7 +65,8 @@ was agreed, and the check makes that drift visible.
 Tests are written, and seen to fail, before the code exists, by an agent that never sees the code
 (where a team sets `checks.test-writer` to `same`, or works at light, one session writes both, the test first).
 The hidden eval of each feature is written from the feature page and run by a script with no
-agent and no score. The verdict on a pull request comes from reviewers who did not write it
+agent and no score (off at light, and the verdict then says that nobody ran one). The approach to risky work is
+doubted by fresh eyes before its code, and a person says yes to it knowing what they found. The verdict on a pull request comes from reviewers who did not write it
 (ADR 077, `builder-isolation.md`).
 
 *Why:* anything a builder can read, it ends up writing to. A check the builder never saw is one it
@@ -124,7 +125,7 @@ each team choose where it wants to look.
 
 One preset, the depth, and a setting for each check beside it say how much a run does. A run can leave a
 full record with every step proved, one short record with one check, or none (ADR 078). At every setting
-the approvals, the verdicts and the accepted findings are kept, and a check a person turned off is named.
+the approvals, the verdicts, the accepted findings and the rollback plans are kept, and a check a person turned off is named.
 
 *Why:* keeping a record of every step cost as much at light as at deep, and a team pays for it on each run.
 What a person approved and what nobody checked are the two things no one can work out later.

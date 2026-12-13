@@ -27,14 +27,15 @@ AT = {  # the table the product owner approved: auto at light, standard, deep
     "checks.reviewer-thinking": ("low", "medium", "high"),
     "checks.code-reviewers": ("1", "3", "4"),
     "checks.test-writer": ("same", "separate", "separate"),
-    "checks.hidden-tests": ("must-never", "all", "all"),
+    "checks.hidden-tests": ("off", "all", "all"),
     "checks.quality-bar": ("basic", "checkpoint", "every-task"),
     "checks.quality-guard": ("on", "on", "on"),
+    "checks.doubt-check": ("off", "on", "on"),
     "screen-flows": ("off", "on", "on"),
 }
 USED_BY = {"evidence": "learn-work", "checks.fresh-review": "design-tech", "checks.reviewer-thinking": "review-work",
            "checks.code-reviewers": "review-work", "checks.test-writer": "build-work", "checks.hidden-tests": "shape-work",
-           "checks.quality-bar": "build-work", "checks.quality-guard": "review-work", "screen-flows": "design-ux"}
+           "checks.quality-bar": "build-work", "checks.quality-guard": "review-work", "checks.doubt-check": "build-work", "screen-flows": "design-ux"}
 
 
 def line(name, value):
@@ -83,7 +84,6 @@ class Values(test_depth.Base):
                 ("build-work", "checks.test-writer", "2", "4", "same", "separate"),
                 ("build-work", "checks.quality-bar", "2", "4", "basic", "checkpoint"),
                 ("review-work", "checks.code-reviewers", "2", "4", "1", "3"),
-                ("shape-work", "checks.hidden-tests", "fn-days", "fn-number", "must-never", "all"),
                 ("design-ux", "screen-flows", "fn-days", "fn-number", "off", "on"),
                 ("design-ux", "checks.reviewer-thinking", "fn-days", "fn-number", "low", "medium")):
             out = self.decide(command, "depth: light\n")
@@ -92,6 +92,17 @@ class Values(test_depth.Base):
             self.assertIn("Raised to standard", out["plain"])
         # what is about the whole run is never raised by one part
         self.assertEqual([out["settings"][n]["now"] for n in ("evidence", "checks.quality-guard")], ["off", "on"])
+
+    def test_the_hidden_tests_and_the_doubt_check_are_off_at_light_also_for_what_is_risky(self):
+        for command, name, parts in (("shape-work", "checks.hidden-tests", ("fn-days", "fn-number")),
+                                     ("validate-work", "checks.hidden-tests", ("fn-days", "fn-number")),
+                                     ("build-work", "checks.doubt-check", ("2", "4"))):
+            for level, wanted in (("light", "off"), ("standard", AT[name][1]), ("deep", AT[name][2])):
+                out = self.decide(command, "depth: %s\n" % level)
+                self.assertTrue(out["risky"])
+                self.assertEqual([depth.value(out, name, p) for p in parts] + [depth.now(out, name), depth.value(out, name, "new")], [wanted] * 4)
+            for value in settings.AUTO[name][0]:  # a person can still turn each one up at light
+                self.assertEqual(depth.now(self.decide(command, "depth: light\n" + line(name, value)), name), value)
 
     def test_fresh_eyes_on_risky_read_only_what_is_risky_at_any_depth_and_nothing_when_nothing_is(self):
         for level in settings.LEVELS:

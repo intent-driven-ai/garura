@@ -224,7 +224,7 @@ WORKING_FOLDERS = (
     "review-work",      # inputs/, the reviewers' raw findings, scan/, the merge input, the comment
     "validate-work",    # lens plan, eval result, each lens's audit, the verdict and its comment
     "learn-work",       # lessons-input.json, lessons.json, proposed.json, changelog.json, uat.json
-    "merge-work",       # ready.json, the readiness check's answer
+    "merge-work",       # left.json and what was set aside, ready.json, the plan and the rollback plan before the merge
 )
 
 # Status / resume markers are machine-local and never committed (ADR 021). This

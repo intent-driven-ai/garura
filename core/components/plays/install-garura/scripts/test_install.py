@@ -242,7 +242,8 @@ class LaysTheCommandsSkillsAndAgents(Installed):
         text, names = config_system.add_missing(self.OLD, self.source_config())
         self.assertTrue(text.startswith(self.OLD))
         self.assertEqual([n for n in names if "." not in n], ["depth", "evidence", "screen-flows"])
-        self.assertEqual(len([n for n in names if n.startswith("checks.")]), 7)
+        self.assertEqual(len([n for n in names if n.startswith("checks.")]), 8)
+        self.assertIn("\n  doubt-check: auto\n", text)
         self.assertIn("  # How many reviewers /review-work starts", text)
         self.assertIn("\n  code-reviewers: auto\n", text)
         self.assertIn("\n  quality-guard: on\n", text)
@@ -900,13 +901,19 @@ class TheRunCheckIsLaid(unittest.TestCase):
         def start(name):
             return subprocess.run([sys.executable, ".claude/skills/_shared/run_check.py", "start", "--command", name,
                                    "--issue-dir", ".garura/project/issues/9"], cwd=target, capture_output=True, text=True)
-        p = start("merge-work")
-        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
-        self.assertTrue(os.path.isfile(os.path.join(target, ".garura/project/issues/9/context/merge-work/run.json")))
         # a command that must have practice pages stops when there is no context tool to copy them with
         p = start("design-tech")
         self.assertEqual(p.returncode, 2)
         self.assertIn("the context tool is not at", p.stdout)
+        sys.path.insert(0, os.path.join(components, "commands", "_shared"))
+        from test_manifest_support import lay_tool
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(target)
+        lay_tool()
+        p = start("merge-work")
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertTrue(os.path.isfile(os.path.join(target, ".garura/project/issues/9/context/merge-work/run.json")))
+        self.assertTrue(os.path.isfile(os.path.join(target, ".garura/project/issues/9/context/merge-work/pages/standards/rules/commits.md")))
 
 
 class AnEmptyProject(unittest.TestCase):

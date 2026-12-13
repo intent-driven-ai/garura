@@ -3,7 +3,7 @@
 
 Usage (from the project's root; <I> is the issue's folder, <W> is <I>/context/<command>):
     python3 stop_page.py --command <name> --issue-dir <I> --draft <W>/stop-draft.md
-                         [--questions <file> ...]
+                         [--questions <file> ...] [--doubt [--task <id>]]
 
 The command drafts the page in the shape of _shared/asking-a-person.md ("The page at a stop"), runs
 this script, and then shows <W>/stop.md to the person exactly as it is. The page is:
@@ -36,6 +36,10 @@ What it checks:
     on in its file;
   - every link leads to a file that exists, or is an address, and there is at least one.
 
+With --doubt it is the page before risky work (doubt-check.md): it also has a part "## What the doubt check
+found", and with --task it is kept in <W>/task-<id>/. With --files it is merge-work's page about uncommitted files
+nobody can place, kept in <W>/files/.
+
 It writes <W>/stop.md and <W>/stop.json ({"ok", "words", "sha256", "questions"}) and prints one line
 of JSON. With a problem it writes no page and takes away an older one, so a person never approves a
 page that was not checked: {"ok": false, "errors": [...]}, exit 1. Exit 2: the draft cannot be read.
@@ -63,6 +67,7 @@ PARTS = ("What you approve", "What changed since last time", "Assumptions that m
          "Full files")
 QUESTION_PARTS = (("Answer", r"answer\s*(?:\(proposed\))?"), ("Rests on", r"rests on"),
                   ("Why it matters", r"why it matters"), ("Example", r"examples?"))
+DOUBTED = "What the doubt check found"
 LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 FILE_NAME = re.compile(r"[\w-]+\.(?:md|json|ya?ml|py|ts|tsx|js|feature)\b")
 QID = r"Q(?:-[\w-]+|\d+)"
@@ -203,15 +208,25 @@ def standing(work):
     return None, text
 
 
-def keep(command, issue_dir, draft, questions=None, root="."):
+def folder_of(command, issue_dir, task=None, files=False):
+    """Where a page is kept: the command's working folder, or the one of a task or of left files in it."""
+    work = os.path.join(issue_dir, "context", command)
+    return os.path.join(work, "task-%s" % task if task else "files") if task or files else work
+
+
+def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=None, files=False):
     """Check the draft and keep it as <W>/stop.md; with a problem, keep no page and take an older one away."""
-    work = os.path.join(root, issue_dir, "context", command)
+    place = folder_of(command, issue_dir, task, files)
+    work = os.path.join(root, place)
     page, kept = os.path.join(work, "stop.md"), os.path.join(work, "stop.json")
     text = read(os.path.join(root, draft)).strip() + "\n"
     waiting = {}
     for path in questions or [default_questions(command, issue_dir)]:
         waiting.update(open_questions(os.path.join(root, path)))
     result = check(text, waiting, root)
+    if doubt and not dict(sections(text, "##")).get(DOUBTED):
+        result["errors"].append("the page has no part '## %s'; say each finding and what changed, or that it found no fault" % DOUBTED)
+        result["ok"] = False
     if not result["ok"]:
         for path in (page, kept):
             if os.path.exists(path):
@@ -220,7 +235,7 @@ def keep(command, issue_dir, draft, questions=None, root="."):
     os.makedirs(work, exist_ok=True)
     with open(page, "w", encoding="utf-8") as fh:
         fh.write(text)
-    result.update(page=os.path.join(issue_dir, "context", command, "stop.md"), sha256=digest(text))
+    result.update(page=os.path.join(place, "stop.md"), sha256=digest(text))
     with open(kept, "w", encoding="utf-8") as fh:
         json.dump(result, fh, indent=1)
     return result
@@ -232,9 +247,12 @@ def main(argv=None):
     p.add_argument("--issue-dir", required=True)
     p.add_argument("--draft", required=True)
     p.add_argument("--questions", action="append")
+    p.add_argument("--doubt", action="store_true")
+    p.add_argument("--task")
+    p.add_argument("--files", action="store_true")
     a = p.parse_args(argv)
     try:
-        result = keep(a.command, a.issue_dir.rstrip("/"), a.draft, a.questions)
+        result = keep(a.command, a.issue_dir.rstrip("/"), a.draft, a.questions, doubt=a.doubt, task=a.task, files=a.files)
     except OSError as exc:
         print(json.dumps({"ok": False, "cannot_run": str(exc)}))
         return 2

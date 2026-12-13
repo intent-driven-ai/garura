@@ -32,6 +32,10 @@ steps:
     says: the hidden eval is run by script
     when: {path: "<W>/lens-plan.json", key: "lenses[lens=functional].run", is: true}
     outputs: ["<W>/eval-result.json"]
+  - id: own-tests
+    says: the project's own tests run once, because nothing else would be checked
+    when: {path: "<W>/lens-plan.json", key: "lenses[lens=own-tests].run", is: true}
+    outputs: ["<W>/own-tests.json"]
   - id: performance
     says: the performance auditor measures the budgets
     when: {path: "<W>/lens-plan.json", key: "lenses[lens=performance].run", is: true}

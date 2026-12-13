@@ -18,8 +18,8 @@ The 11 commands, one for each step of getting work to done:
 - `/shape-work` finds or opens the change's issue, and writes its plan and task list.
 - `/build-work` builds the change task by task and unit-tests it.
 - `/fix-work` finds the cause of a bug and fixes it.
-- `/review-work` reviews the change and raises it as a pull request.
-- `/merge-work` merges an approved pull request and cleans up its branch.
+- `/merge-work` takes the finished change to the base branch: it commits what is left, reviews it, waits for one yes, merges and cleans up.
+- `/review-work` reviews the change and raises it as a pull request, without merging.
 - `/validate-work` checks the change from outside it: quality, performance, accessibility and security.
 - `/learn-work` updates the project's knowledge from what happened, and records the product owner's sign-off.
 - `/view-work` shows where the work stands.

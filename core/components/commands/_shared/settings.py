@@ -28,14 +28,15 @@ AUTO = {
     "checks.reviewer-thinking": (("low", "medium", "high"), ("low", "medium", "high")),
     "checks.code-reviewers": (("1", "3", "4"), ("1", "3", "4")),
     "checks.test-writer": (("same", "separate"), ("same", "separate", "separate")),
-    "checks.hidden-tests": (("off", "must-never", "all"), ("must-never", "all", "all")),
+    "checks.hidden-tests": (("off", "must-never", "all"), ("off", "all", "all")),
     "checks.quality-bar": (("basic", "checkpoint", "every-task"), ("basic", "checkpoint", "every-task")),
     "checks.quality-guard": (("off", "on"), ("on", "on", "on")),
+    "checks.doubt-check": (("off", "on"), ("off", "on", "on")),
     "screen-flows": (("off", "on"), ("off", "on", "on")),
 }
 NO_AUTO = ("checks.quality-guard",)  # on or off, the same at every depth
 # about the whole run, or with a scope of its own: a risky part never changes them
-WHOLE_RUN = ("evidence", "checks.quality-guard", "checks.fresh-review")
+WHOLE_RUN = ("evidence", "checks.quality-guard", "checks.fresh-review", "checks.hidden-tests", "checks.doubt-check")
 CHECKS = tuple(n for n in AUTO if n.startswith("checks."))
 
 
