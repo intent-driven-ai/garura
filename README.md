@@ -28,29 +28,14 @@ or is marked as an assumption, and an assumption never changes a rule you stated
 *In a blind comparison two judges ranked the `standard` model first as a record of what was asked, and first to
 build from.*
 
-### Managed Decisions
+### Reward Hacking Resistant
 
-Garura manages every decision, business and technical. Business decisions live in the product model
-and technical ones in ADRs. When you change your mind, the new decision replaces the old one on every
-page that stated it, so no page still tells a builder to build what you dropped. Each task names the
-business rules it covers, and the plan names the ADRs it rests on, so the work does not drift from
-what you decided.
+Reward hacking is when an agent makes the work look done without doing the job. Garura is built so that
+an agent cannot see the answers, approve its own work or lower the bar.
 
-*Scored 5 of 5 after a change that reversed an earlier rule.*
-
-### Sealed Evals
-
-Before any code exists, `/shape-work` writes a check for every acceptance criterion and every "must
-never" rule, and keeps it where no builder looks. `/validate-work` runs it as a script, with no agent
-and no score: it passes only when every scenario passes. It is off at `light`, and the verdict then
-says so and runs the project's own tests when it has nothing else to check.
-
-*On code with planted defects it named all 4 that changed behaviour, by rule, file and line.*
-
-### Earned Rewards
-
-This solves reward hacking, where an agent makes the work look done without doing the job.
-
+- **Sealed Evals.** Before any code exists, `/shape-work` writes a check for every acceptance criterion
+  and every "must never" rule, and keeps it where no builder looks. `/validate-work` runs it as a
+  script, with no agent and no score: it passes only when every scenario passes.
 - **Kept Apart.** The agent that writes the code never sees the tests, and the agent that writes the
   tests never sees the code. Reviewers never see each other's findings.
 - **Fresh Eyes.** A reviewer who never saw the reasoning checks each specification, design and plan
@@ -62,10 +47,12 @@ This solves reward hacking, where an agent makes the work look done without doin
   limit moved down, a test skipped or deleted, a check silenced, a stub left behind, or a new
   exception nobody discussed.
 
-`standard` and `deep` do all four; at `deep`, Fresh Eyes and Doubt Before Risk run twice, with a new
-reviewer each time. `light` keeps Floor Guard, and one session writes both the tests and the code.
+`standard` and `deep` do all five; at `deep`, Fresh Eyes and Doubt Before Risk run twice, with a new
+reviewer each time. `light` keeps Floor Guard, and one session writes both the tests and the code. With
+the sealed evals off, the verdict says so and runs the project's own tests.
 
-*The code passed 38 of 38 hidden acceptance tests. Floor Guard caught a lowered coverage bar and 50 deleted tests.*
+*The code passed 38 of 38 hidden acceptance tests. On code with planted defects, the sealed evals named all 4
+that changed behaviour, by rule, file and line. Floor Guard caught a lowered coverage bar and 50 deleted tests.*
 
 ### Proof by Evidence
 
@@ -106,14 +93,19 @@ kept with the issue.
 
 ### Human in the Loop (HITL)
 
-People make the decisions, and Garura keeps each one quick to make.
+People make the decisions. Garura keeps each one quick to make, and keeps the work to it.
 
+- **Managed Decisions.** Business decisions live in the product model and technical ones in ADRs. When
+  you change your mind, the new decision replaces the old one on every page that stated it, so no page
+  still tells a builder to build what you dropped. Each task names the business rules it covers, and
+  the plan names the ADRs it rests on, so the work does not drift from what you decided.
 - **One Page to Approve.** At every stop a person reads one page of at most 600 words: what is being
   approved, what changed, the guesses that matter, and the open questions. Everything else is linked.
 - **Your Stops, Your Choice.** Each place a command waits for a person is a switch in the project's
   config, on or off. A command always says when it skipped one.
 
-*From a brief to a ready task list a person approves about 2,300 words; before, it was 49,000.*
+*Managed Decisions scored 5 of 5 after a change that reversed an earlier rule. From a brief to a ready task list a
+person approves about 2,300 words; before, it was 49,000.*
 
 ### Composable Orchestration
 
