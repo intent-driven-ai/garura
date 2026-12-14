@@ -20,6 +20,12 @@ context.py — the context tool: the one way context is found (contract version 
     python3 context.py gaps    --issue N --role R --work "..." --project "..."
     python3 context.py prepare
     python3 context.py trace   --id c1108-...
+    python3 context.py answer  --issue N --role R --question "..." --answer "..." --source web|model [--link URL]...
+    python3 context.py approve --id mu-... --by "<the person>"        (or refuse, with --reason "...")
+    python3 context.py keep    --id mu-...
+    python3 context.py rule draft  --id mu-... [--title T --when KEY=VALUE... --do D --because B] [--points-to SUBJECT]
+    python3 context.py rule submit --id <rule>
+    python3 context.py rule status
     python3 context.py <command> --request '{"issue": 657, ...}'
 
 Each request field is a flag, or the whole request is one JSON object (--request). Every
@@ -82,6 +88,10 @@ Relative places in a file are relative to the file.
     finder_budget    CONTEXT_FINDER_BUDGET      the most one run of it may cost, in US dollars (default 0.25)
     finder_cache     CONTEXT_FINDER_CACHE       where the list of what Phoenix context holds is kept on
                                                this machine (default: beside Phoenix context)
+    rules_to         CONTEXT_RULES_TO           the repository a rule is submitted to (default: phoenix_source,
+                                               else the copy at phoenix)
+    project_names    CONTEXT_PROJECT_NAMES      names of the project and its clients that a rule may never hold, beside
+                                               the ones the tool finds itself
 
 Exit 0 when every answer is ok, 1 when any is an error or gather found no source for a page the
 run must have. Standard library only, Python 3.10
@@ -104,6 +114,8 @@ import check_contract  # noqa: E402
 import pull as phoenix_git  # noqa: E402
 from pull import CONTRACT_VERSION, SAFE_PATH, Refusal, error, glob_regex  # noqa: E402
 import asking  # noqa: E402
+import learning  # noqa: E402
+import library  # noqa: E402
 from citations import CitationStore  # noqa: E402
 from gathered import Gathered, is_copy  # noqa: E402
 from local_finder import settings_problem  # noqa: E402
@@ -117,7 +129,7 @@ KEYS = {"engine": "CONTEXT_ENGINE", "short-term": "CONTEXT_SHORT_TERM_ROOT",
         "phoenix_ref": "CONTEXT_PHOENIX_REF", "shipped": "CONTEXT_SHIPPED_ROOT", "project_folders": "CONTEXT_PROJECT_FOLDERS",
         "updates_dir": "CONTEXT_UPDATES_DIR", "citations_file": "CONTEXT_CITATIONS_FILE", "decisions": "CONTEXT_DECISIONS_ROOT",
         "finder": "CONTEXT_FINDER", "finder_model": "CONTEXT_FINDER_MODEL", "finder_prepare_model": "CONTEXT_FINDER_PREPARE_MODEL", "finder_seconds": "CONTEXT_FINDER_SECONDS",
-        "finder_budget": "CONTEXT_FINDER_BUDGET", "finder_cache": "CONTEXT_FINDER_CACHE"}
+        "finder_budget": "CONTEXT_FINDER_BUDGET", "finder_cache": "CONTEXT_FINDER_CACHE", "rules_to": "CONTEXT_RULES_TO", "project_names": "CONTEXT_PROJECT_NAMES"}
 FINDER = {"finder": "local", "finder_model": "sonnet", "finder_prepare_model": "haiku", "finder_seconds": 60, "finder_budget": 0.25}
 PLACES = ("shipped", "decisions", "finder_cache")  # the settings beside the tiers that name a place
 # The old names: an earlier install called context memory. They are still read when the new name is not set.
@@ -321,7 +333,8 @@ class FolderEngine:
         """What a lookup in this tier never reads, as prefixes of the folder it scans.
 
         Inside project context, the short-term folder is short-term context, not project context,
-        and the tool's own folder (an install puts it there) is not context at all.
+        and the tool's own folder (an install puts it there) is not context at all. Nor are the rules the
+        project only wants to pass on, which nobody may use before they are approved (learning.py).
         A page gathered for one run is a copy, so a lookup leaves it out too (is_copy): the page is
         always found at its source. Inside an issue's short-term context, the context updates are drafts waiting for a
         person (nothing in them is used until one is approved and applied), and the decision
@@ -332,7 +345,7 @@ class FolderEngine:
         if tier != "project" or not self.s.get("project"):
             return ()
         # on the folders the settings reach, so a link or another spelling of a root changes nothing
-        project_root, inside = os.path.realpath(self.s["project"]), []
+        project_root, inside = os.path.realpath(self.s["project"]), [f"{self.s['project_folders'][0]}/{library.LEARNING}/"]
         for folder in (self.s.get("short-term"), TOOL_FOLDER):
             rel = os.path.relpath(os.path.realpath(folder), project_root) if folder else ".."
             if rel != "." and not rel.startswith(".."):
@@ -629,7 +642,7 @@ def cmd_gather(engine, request):
 
 
 def asked(name, answer):
-    """A command of asking.py as a command of the tool."""
+    """A command of asking.py or learning.py as a command of the tool."""
     def command(engine, request):
         settings_problem(engine.s)
         return ok(name, **answer(engine, request))
@@ -640,7 +653,8 @@ COMMANDS = {"health": cmd_health, "find": cmd_find, "search": cmd_search, "read"
             "gather": cmd_gather,
             "propose": cmd_propose, "updates": cmd_updates,
             "decide": cmd_decide, "apply": cmd_apply, "cite": cmd_cite, "citations": cmd_citations,
-            **{n: asked(n, getattr(asking, n)) for n in ("offers", "ask", "have", "gaps", "prepare", "trace")}}
+            **{n: asked(n, getattr(asking, n)) for n in ("offers", "ask", "have", "gaps", "prepare", "trace")},
+            **{n: asked(n, getattr(learning, n.replace("-", "_"))) for n in ("answer", "approve", "refuse", "keep", "rule-draft", "rule-submit", "rule-status")}}
 
 
 def check_request(command, request):
@@ -667,10 +681,12 @@ def run(command, request, env=None):
     except Refusal as r:
         answers = error(command, r)
     except OSError as exc:
-        # every write the tool makes is to short-term context: copies, decisions and context updates
-        if command in ("gather", "cite", "citations", "propose", "updates", "decide", "apply", "ask"):
+        # most writes are to short-term context: copies, decisions and context updates
+        if command in ("gather", "cite", "citations", "propose", "updates", "decide", "apply", "ask", "answer", "approve", "refuse"):
             verb = "read" if command in ("citations", "updates") else "written"
             refusal = Refusal("tier_missing", f"Short-term context cannot be {verb}: {exc}.", "short-term")
+        elif command in ("keep", "rule-draft", "rule-submit", "rule-status"):
+            refusal = Refusal("tier_missing", f"Project context cannot be written: {exc}.", "project")
         else:
             refusal = Refusal("tier_missing", f"Context cannot be read: {exc}.", request.get("tier"))
         answers = error(command, refusal)
@@ -688,7 +704,17 @@ class Parser(argparse.ArgumentParser):
         raise BadFlags(message)
 
 
+def condition(text):
+    """One `--when key=value` of a rule."""
+    key, _, value = text.partition("=")
+    if not key.strip() or not value.strip():
+        raise argparse.ArgumentTypeError(f"{text!r} is not a condition: write it as industry=banking")
+    return key.strip(), value.strip()
+
+
 def parse(argv):
+    if argv[:1] == ["rule"]:  # `rule draft` is the command rule-draft
+        argv = ["-".join(argv[:2]), *argv[2:]]
     ap = Parser(description=__doc__.splitlines()[1])
     sub = ap.add_subparsers(dest="command", required=True)
     for name in COMMANDS:
@@ -719,17 +745,32 @@ def parse(argv):
             p.add_argument("--fresh", action="store_true", default=None)
         if name == "updates":
             p.add_argument("--status")
-        if name in ("ask", "have", "gaps"):
+        if name in ("ask", "have", "gaps", "answer"):
             p.add_argument("--issue", type=int)
-        if name in ("ask", "have", "gaps", "offers"):
+        if name in ("ask", "have", "gaps", "offers", "answer"):
             p.add_argument("--role")
         if name in ("ask", "gaps"):
             p.add_argument("--work")
+        if name in ("ask", "gaps"):
             p.add_argument("--project")
+        if name == "answer":
+            p.add_argument("--question")
+            p.add_argument("--answer")
+            p.add_argument("--source")
+            p.add_argument("--link", dest="links", action="append")
+        if name in ("approve", "refuse"):
+            p.add_argument("--by")
+            p.add_argument("--reason")
+        if name == "rule-draft":
+            p.add_argument("--title")
+            p.add_argument("--when", type=condition, action="append")
+            p.add_argument("--do")
+            p.add_argument("--because")
+            p.add_argument("--points-to", dest="points_to")
         if name == "ask":
             p.add_argument("--want", type=lambda kinds: [k.strip() for k in kinds.split(",") if k.strip()])
             p.add_argument("--question", dest="questions", action="append")
-        if name in ("apply", "trace"):
+        if name in ("apply", "trace", "approve", "refuse", "keep", "rule-draft", "rule-submit"):
             p.add_argument("--id")
         if name == "citations":
             p.add_argument("--issue", type=int)
@@ -747,6 +788,8 @@ def parse(argv):
             raise BadFlags("--request is not one JSON object.")
     else:
         request = {k: v for k, v in vars(ns).items() if k not in ("command", "request") and v not in (None, [])}
+        if "when" in request:
+            request["when"] = dict(request["when"])
         if ns.command == "gather":  # one reader list and one reason for every page named
             about = {"for": request.pop("readers", None), "why": request.pop("why", None), "must": request.pop("must", None)}
             about = {k: v for k, v in about.items() if v is not None}
@@ -759,7 +802,8 @@ def main(argv=None):
     try:
         command, request = parse(argv)
     except BadFlags as exc:
-        command = argv[0] if argv and argv[0] in COMMANDS else None
+        command = "-".join(argv[:2]) if argv[:1] == ["rule"] else argv[0] if argv else None
+        command = command if command in COMMANDS else None
         if command is None:
             print(f"context.py: {exc}. Commands: {', '.join(COMMANDS)}.", file=sys.stderr)
             return 2

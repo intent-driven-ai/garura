@@ -189,13 +189,13 @@ class WhatComesBack(Asking):
     def test_only_what_was_picked_comes_back_also_of_a_page_that_governs(self):
         self.assertEqual([i["heading"] for i in self.put(Model(governs=["claims"], sections=["claims.2"]))["sections"]], ["Answers"])
 
-    def test_two_sections_of_a_page_that_does_not_govern_and_fifteen_in_all(self):
+    def test_two_sections_of_a_page_that_does_not_govern_and_twelve_in_all(self):
         for name in ("many", "more"):
             write(self.phoenix, f"knowledge/technology/{name}.md", f"# {name}\n" + "".join(f"\n## Part {n}\n- Rule number {n} of this long page.\n" for n in range(1, 30)))
         self.commit("two long pages")
         picks = [f"{name}.{n}" for name in ("many", "more") for n in range(1, 30)]
         self.assertEqual(len(self.put(Model(sections=picks))["sections"]), 2 * local_finder.MOST_OF_A_PAGE)
-        self.assertEqual(len(self.put(Model(governs=["many"], sections=picks), issue=9)["sections"]), local_finder.MOST_SECTIONS)
+        self.assertEqual(len(self.put(Model(governs=["many"], sections=picks), issue=9)["sections"]), 12)
 
     def test_a_name_that_does_not_exist_is_nothing(self):
         a = self.put(Model(governs=["nothing"], sections=["claims.9", "x.1", "claims.y", 7, "java"], answers={"a": ["claims.1"]}))
@@ -211,6 +211,10 @@ class WhatComesBack(Asking):
     def test_a_question_no_picked_section_answers_is_unanswered(self):
         a = self.put(Model(answers={"1": ["claims.1"], "2": ["claims.9"]}, still_open=["Who pays for it?"]), questions=["When does a token end?", "How long is a session at the kiosk?"])
         self.assertEqual((a["unanswered"], len(a["sections"])), (["How long is a session at the kiosk?", "Who pays for it?"], 1))
+
+    def test_a_broad_question_is_answered_by_all_that_was_picked_and_by_nothing_when_nothing_was(self):
+        for issue, (sections, left) in enumerate(((["claims.1", "claims.2"], []), ([], ["What must hold here?"])), 40):
+            self.assertEqual(self.put(Model(sections=sections, answers={"1": ["all"]}), issue=issue, questions=["What must hold here?"])["unanswered"], left)
 
     def test_when_nothing_fits_the_work_is_unanswered(self):
         a = self.put(Model())
@@ -346,8 +350,8 @@ class NewDecisions(Asking):
 
     def test_a_decision_that_is_not_accepted_here_is_never_followed(self):
         one = {"subject": "x", "heading": "x", "text": "x", "disputed": [], "kind": "technical-standards", "only_if": None, "follows": "ADR 009: Not here",
-               "source": {"tier": "phoenix", "path": "a", "version": "1", "start": 1, "end": 1, "quote": "x"}}
-        answer = {"sections": [one], "conflicts": [], "choices": [], "unanswered": [], "missing_facts": [], "notes": [], "cost": {}}
+               "led_by": [], "source": {"tier": "phoenix", "path": "a", "version": "1", "start": 1, "end": 1, "quote": "x"}}
+        answer = {"rules": [], "sections": [one], "conflicts": [], "choices": [], "unanswered": [], "missing_facts": [], "notes": [], "cost": {}}
         (i,) = asking.with_ids({"issue": 7, "questions": [], "work": "w"}, answer, {"ADR 003: Java"})["sections"]
         self.assertEqual((i["new_decision"], i["follows"]), (True, None))
 

@@ -46,8 +46,8 @@ For HTTP, a common shape is a body of `{error: {code, message, details?}}` with 
 |--------|---------|
 | 400 | The request is malformed |
 | 401 | The caller has not proved who they are |
-| 403 | The caller is known but not allowed |
-| 404 | The thing does not exist |
+| 403 | The caller may see the thing, and may not do this action on it |
+| 404 | The thing does not exist, or the caller may not know that it exists: the same answer, word for word, for both |
 | 409 | A conflict: a duplicate, or a version that moved on |
 | 422 | The request is well formed but breaks a rule |
 | 500 | A fault on our side; never expose internal detail |

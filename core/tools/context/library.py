@@ -11,8 +11,9 @@ What is read, and nothing else:
                   eval, another issue's folder, a draft that waits, a review's findings, a run's record and another
                   agent's answer are out of reach whatever they are called.
   this project    the folders of project context, then the decision records that are accepted. A superseded, rejected
-                  or proposed decision is never read.
-  Phoenix         the pages at the approved version. Their catalogue is kept on the machine (Catalogue).
+                  or proposed decision is never read. An answer from outside that a person approved and that was kept for the
+                  project counts as a decision (learning.py).
+  Phoenix         the pages at the approved version, and the rules for choosing (rules.py). Their list is kept on the machine (Catalogue).
 
 Standard library only.
 """
@@ -24,6 +25,7 @@ import re
 import time
 
 import pull as phoenix_git
+import rules
 from gathered import write_whole
 
 KINDS = ["engineering-practices", "technical-standards", "domain-knowledge", "templates", "project-decisions"]
@@ -33,7 +35,10 @@ FOLDERS = (("knowledge/domains/", "domain-knowledge"), ("knowledge/architecture/
            ("standards/schemas/", "templates"), ("knowledge/", "engineering-practices"),
            ("standards/rules/", "engineering-practices"))
 DAY = 24 * 3600
-LIST_SHAPE = 7  # raised when the cached list changes shape, so an older one is made again
+ANSWERS = "answers"  # in the project's long-term context: the approved answers that were kept for the project
+LEARNING = "learning"  # beside it: what the project passes on to Phoenix context. No lookup reads it
+ANSWER = "## Answer"  # the heading over an answer from outside
+LIST_SHAPE = 8  # raised when the cached list changes shape, so an older one is made again
 FRONT = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 NOTES = re.compile(r"(?:issue\.md|context/grounding-questions\.md|context/answers/[^/].*\.md)\Z", re.I)
 APPLIES = re.compile(r"^#+ .*\b(when this applies|when to choose|conditions|when to use|topic)\b.*$", re.I | re.M)
@@ -271,6 +276,12 @@ def inside(root, path):
     return None if rel.startswith("..") else rel
 
 
+def decides(text):
+    """What a kept answer from outside may take on for the project: only the sentence the answer opens with. Further down an answer may name a technology only in passing."""
+    found = re.search(rf"^{ANSWER}\n(.+?)(?:(?<=[.!?])\s|\n|\Z)", text, re.M | re.S)
+    return {"decides": found[1]} if found else {}
+
+
 def issue_notes(engine, issue):
     """What this issue itself holds. Every path is tested on the file it reaches, against the list of what may be read."""
     root = os.path.join(engine.root("short-term"), str(issue))
@@ -288,7 +299,7 @@ def issue_notes(engine, issue):
             update = applied.get(path)
             if text and text.strip():
                 found.append(entry("short-term", path, text, "project-decisions" if update else "domain-knowledge",
-                                   **({"name": f"{update['id']}: {update['missing']}"} if update else {})))
+                                   **({"name": f"{update['id']}: {update['missing']}", **decides(text)} if update else {})))
     return found
 
 
@@ -302,8 +313,21 @@ def project_pages(engine, issue):
         if not text or os.path.basename(path).startswith("_"):
             continue
         own = shelf == folders[0]
+        if own and rules.is_rule(rel):
+            continue
+        if own and rel.startswith(ANSWERS + "/"):
+            said = entry("project", path, text, "project-decisions")
+            found.append({**said, "sections": cut(text), "name": f"{os.path.splitext(os.path.basename(path))[0]}: {said['title']}", **decides(text)})
+            continue
         found.append(entry("project", path, text, kind_of(rel) if own else "domain-knowledge"))
     return found
+
+
+def project_rules(engine):
+    """The rules for choosing that the project holds itself."""
+    shelf = engine.s["project_folders"][0] + "/"
+    texts = {p: engine.read("project", p) or "" for p in engine.files("project", None) if p.startswith(shelf) and rules.is_rule(p[len(shelf):])}
+    return [r for p, text in texts.items() if (r := rules.entry("project", p, text, "text-" + short_hash(text)))]
 
 
 # --- Phoenix context, and its list kept on the machine ------------------------------------
@@ -334,14 +358,22 @@ class Catalogue:
         self.engine.root("phoenix")  # downloaded on first use; out of reach is an error, never an empty list
         if kept:
             self.engine.refresh()
-        pages = []
+        pages, held = [], []
         for path in self.engine.files("phoenix", None):
             if is_page(path):
                 version = self.engine.version_of("phoenix", path)
                 pages.append(entry("phoenix", path, self.text(path, version) or "", kind_of(path), version, keep=False))
-        made = {"shape": LIST_SHAPE, "place": self.place(), "made": time.time(), "version": self.engine.version("phoenix"), "pages": pages}
+            elif rules.is_rule(path):
+                version = self.engine.version_of("phoenix", path)
+                held.append(rules.entry("phoenix", path, self.text(path, version) or "", version))
+        made = {"shape": LIST_SHAPE, "place": self.place(), "made": time.time(), "version": self.engine.version("phoenix"), "pages": pages, "rules": [r for r in held if r]}
         write_whole(self.file, json.dumps(made, ensure_ascii=False))
         return made
+
+    def forget(self):
+        """Make the list anew the next time it is asked for."""
+        if os.path.exists(self.file):
+            os.remove(self.file)
 
     def readable(self, kept):
         """False when the version the list names is gone from this machine, so its pages can no longer be read."""

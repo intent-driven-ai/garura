@@ -34,7 +34,8 @@
             "new_decision": false,
             "follows": null,
             "only_if": null,
-            "disputed": []
+            "disputed": [],
+            "led_by": []
           },
           {
             "id": "c12-77aa01b2c3d4",
@@ -47,7 +48,8 @@
             "new_decision": false,
             "follows": "ADR 001: The booking service is written in Java 21",
             "only_if": null,
-            "disputed": []
+            "disputed": [],
+            "led_by": []
           },
           {
             "id": "c12-5566778899aa",
@@ -60,7 +62,10 @@
             "new_decision": true,
             "follows": null,
             "only_if": null,
-            "disputed": []
+            "disputed": [],
+            "led_by": [
+              "c12-0011223344ff"
+            ]
           }
         ],
         "choices": [
@@ -77,7 +82,8 @@
                 "does_not_fit": "When the data must stay on the machine.",
                 "kind": "technical-standards",
                 "from": "phoenix",
-                "version": "4f1c2e9a7b3d"
+                "version": "4f1c2e9a7b3d",
+                "led_by": []
               },
               {
                 "id": "c12-ffeeddccbbaa",
@@ -86,7 +92,8 @@
                 "does_not_fit": "When the data must stay on the machine.",
                 "kind": "technical-standards",
                 "from": "phoenix",
-                "version": "4f1c2e9a7b3d"
+                "version": "4f1c2e9a7b3d",
+                "led_by": []
               }
             ]
           }
@@ -123,6 +130,22 @@
         ],
         "notes": [
           "The context was not prepared for this version, so two rules that clash are only reported where a page says so itself."
+        ],
+        "rules": [
+          {
+            "id": "c12-0011223344ff",
+            "rule": "Customer data stays in the country",
+            "when": {
+              "industry": "banking",
+              "region": "United Arab Emirates"
+            },
+            "do": "Keep the data of customers on machines inside the country.",
+            "because": "The regulator of the banks asks for it.",
+            "points_to": null,
+            "how": "A project that met these conditions asked this. The answer was found on the web, and a person approved it on 2026-12-14.\nSource: https://rules.example.org/article-6",
+            "from": "phoenix",
+            "version": "4f1c2e9a7b3d"
+          }
         ]
       }
     ]

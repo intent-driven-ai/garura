@@ -3,7 +3,7 @@
   "title": "Context tool contract",
   "version": "5.4.0",
   "contract_version": "5",
-  "description": "The one agreement between agents and the context tool: the commands to find context and to update it, what each takes and gives back, and how each fails. A request is a JSON object; on the command line its fields are the flags, and on a server they are the request body. A response is always a JSON object with ok, contract_version and command. Plain-words guide: ../README.md. Version 2 (#657): a lookup of Garura or Phoenix context works without an issue; a glob never steps outside its tier; Phoenix context is read only at its approved version; a file read from Phoenix context is saved into project context. Version 3 (#658): every context update lands in an issue's short-term context — moving context up is the /learn-context and /promote-context plays, not this tool; an update says whether it blocks the work; a person decides each update in the review tool; a used file is never saved over a different Garura file. Version 4 (#659): every decision is recorded with the context it rests on — cite records the question, the answer, who decided, the play, and each source's tier, file, lines and fingerprint (or the approved context update it came from); citations lists an issue's decision records and checks that each source still exists and still says the same thing; a waiting draft is never found by a lookup. Version 5 (#661, ADR 039): the tool never copies a Phoenix file — read writes nothing, and pull and pulled are gone; project context is its folders in order, core/context then the product model, product (part of project context), and nothing else in its root; every write the tool makes goes to the issue's short-term context, and moving context up is a promotion a person makes. Version 5.1 (#662, additive — no request or answer valid in 5.0 stops being valid): decided_in may be session, a person typing the decision in a Claude Code session that records their exact reply, until the review tool's context section is built (#664); cite names the applied update a decision rests on itself when a step's source is that update's written file. A minor version adds to a contract and keeps its contract_version; anything else is a new vN.json. Version 5.2 (#1084): gather copies the pages one run of a command needs into the issue's short-term context, with a list of what was copied from where and what no tier holds; a lookup never answers from such a copy. Version 5.3 (#1084): the pages an install laid on the machine stand in for Phoenix context when it cannot be reached, and for a page it lacks once it is up to date; such a page has the tier phoenix and a version that starts with 'shipped-', and health says it in note. Version 5.4 (#1108): a worker asks for what its role needs to know for a piece of work and is given the sections that fit, in the words they were written in, never a page or a place: offers says which kinds of context are held, ask finds what fits and keeps it in the issue's short-term context, have gives back what a role already has, gaps says what is offered and not held, and trace, for a person or a check, says where one of them came from. Nothing that was there changed.",
+  "description": "The one agreement between agents and the context tool: the commands to find context and to update it, what each takes and gives back, and how each fails. A request is a JSON object; on the command line its fields are the flags, and on a server they are the request body. A response is always a JSON object with ok, contract_version and command. Plain-words guide: ../README.md. Version 2 (#657): a lookup of Garura or Phoenix context works without an issue; a glob never steps outside its tier; Phoenix context is read only at its approved version; a file read from Phoenix context is saved into project context. Version 3 (#658): every context update lands in an issue's short-term context — moving context up is the /learn-context and /promote-context plays, not this tool; an update says whether it blocks the work; a person decides each update in the review tool; a used file is never saved over a different Garura file. Version 4 (#659): every decision is recorded with the context it rests on — cite records the question, the answer, who decided, the play, and each source's tier, file, lines and fingerprint (or the approved context update it came from); citations lists an issue's decision records and checks that each source still exists and still says the same thing; a waiting draft is never found by a lookup. Version 5 (#661, ADR 039): the tool never copies a Phoenix file — read writes nothing, and pull and pulled are gone; project context is its folders in order, core/context then the product model, product (part of project context), and nothing else in its root; every write the tool makes goes to the issue's short-term context, and moving context up is a promotion a person makes. Version 5.1 (#662, additive — no request or answer valid in 5.0 stops being valid): decided_in may be session, a person typing the decision in a Claude Code session that records their exact reply, until the review tool's context section is built (#664); cite names the applied update a decision rests on itself when a step's source is that update's written file. A minor version adds to a contract and keeps its contract_version; anything else is a new vN.json. Version 5.2 (#1084): gather copies the pages one run of a command needs into the issue's short-term context, with a list of what was copied from where and what no tier holds; a lookup never answers from such a copy. Version 5.3 (#1084): the pages an install laid on the machine stand in for Phoenix context when it cannot be reached, and for a page it lacks once it is up to date; such a page has the tier phoenix and a version that starts with 'shipped-', and health says it in note. Version 5.4 (#1108): a worker asks for what its role needs to know for a piece of work and is given the sections that fit, in the words they were written in, never a page or a place: offers says which kinds of context are held, ask finds what fits and keeps it in the issue's short-term context, have gives back what a role already has, gaps says what is offered and not held, and trace, for a person or a check, says where one of them came from. Nothing that was there changed. The same version lets Phoenix context learn. ask gives the rules for choosing that hold for the project and says for each section and option which rule led to it; answer, approve, refuse, keep, rule-draft, rule-submit and rule-status take what a project found out from a waiting answer to a rule of Phoenix context.",
   "tiers": {
     "short-term": "One issue's own context: the plans, specs and context of the work on that issue. Root: the folder that holds one folder per issue. A lookup that names an issue reads short-term context only in that issue's folder ('<issue>/'), never in another issue's; otherwise another issue's notes would answer first, and Garura and Phoenix context would never be reached. A lookup with no issue has no short-term context. Every context update lands here.",
     "project": "Project context: the project's own context. Its root is the project's Garura folder, and only its folders are read, in order: core/context (project_folders' first entry), then the product model, product — part of Project context, not all of it. Nothing else in that root is Project context. It is built from only the part of Phoenix context the project needs (by initialize) and from what people promote; it never holds a copy the tool made (ADR 039).",
@@ -53,7 +53,10 @@
     "given_ids_name_their_issue": "Every id in an answer of ask, have and trace starts with c<issue>-, and the two sides of a conflict have different ids.",
     "follows_is_not_new": "A section or a choice with follows set has new_decision false: it follows from a decision a person accepted.",
     "answered_from_what_is_kept": "With model_calls 0, ask cost nothing: the answer came from the issue's short-term context.",
-    "what_was_given_is_hidden": "A lookup never answers from what another agent was given: find, search and read leave out '<issue>/context/asked/'."
+    "what_was_given_is_hidden": "A lookup never answers from what another agent was given: find, search and read leave out '<issue>/context/asked/'.",
+    "led_by_names_a_rule": "Every id in led_by, of a section or an option, is the id of a rule in the same answer.",
+    "outside_waits_for_a_person": "answer gives the state waiting, with nobody and no time. approve gives approved and refuse refused, with the person, exactly as given, and the time. An answer from the web has at least one address.",
+    "passed_on_rules": "rule-draft gives a rule that is drafted and has no link, with when, do and because; rule-submit gives the rule asked for as submitted. Only a refused rule has a reason."
   },
   "settings": "The tool reads where each tier lives from its settings (environment variables or a settings file), never from a fixed path. A tier with no setting, or one that cannot be reached, is the error tier_missing. The settings name each tier's place, Phoenix context's approved version (phoenix_ref: the version a person approved outside Garura; a folder engine reads the commit it names), and which folders inside project context's root are project context, in lookup order (project_folders; default core/context, then product), and where the install laid the pages that came with it (shipped). With that copy there, Phoenix context out of reach is not tier_missing: the copy answers, and every version says so.",
   "paths": "Every path in a request or response is relative to its tier's root, uses forward slashes, never starts or ends with a slash, and never contains '..', a '.' segment, an empty segment, or a control character. So a path has one spelling, and the tool decides what a lookup hides (find, search and read alike) on the file a path reaches, not on how it is written.",
@@ -1042,6 +1045,12 @@
               },
               "cost": {
                 "$ref": "#/$defs/finder_cost"
+              },
+              "rules": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/held_rule"
+                }
               }
             },
             "required": [
@@ -1056,7 +1065,8 @@
               "unanswered",
               "missing_facts",
               "notes",
-              "cost"
+              "cost",
+              "rules"
             ],
             "additionalProperties": false
           },
@@ -1412,6 +1422,418 @@
           }
         ]
       }
+    },
+    "answer": {
+      "summary": "Hand over an answer the worker found with the model or on the web, for a question that came back unanswered. It is kept as waiting and no answer of ask or have holds it. links are the pages that were opened and read; an answer from the web has at least one, and one without any says in its text that no source was opened.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/$defs/issue"
+          },
+          "role": {
+            "$ref": "#/$defs/role"
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1
+          },
+          "answer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "enum": [
+              "web",
+              "model"
+            ]
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/web_address"
+            }
+          }
+        },
+        "required": [
+          "issue",
+          "role",
+          "question",
+          "answer",
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "5"
+              },
+              "command": {
+                "const": "answer"
+              },
+              "answer": {
+                "$ref": "#/$defs/outside_answer"
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "answer"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "approve": {
+      "summary": "Record that a person said yes to a waiting answer, who and when. From then on it counts in its issue. The tool cannot know that a person really said it: only the command that asked the person calls this, and no setting skips it.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/update_id"
+          },
+          "by": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "by"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "5"
+              },
+              "command": {
+                "const": "approve"
+              },
+              "answer": {
+                "$ref": "#/$defs/outside_answer"
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "answer"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "refuse": {
+      "summary": "Record that a person said no to a waiting answer, who, when and why. It is never given to anybody.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/update_id"
+          },
+          "by": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "by"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "5"
+              },
+              "command": {
+                "const": "refuse"
+              },
+              "answer": {
+                "$ref": "#/$defs/outside_answer"
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "answer"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "keep": {
+      "summary": "Put an approved answer in the project's long-term context, so that a later issue gets it with no research and no new yes. written says which file that is.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/update_id"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "5"
+              },
+              "command": {
+                "const": "keep"
+              },
+              "answer": {
+                "$ref": "#/$defs/outside_answer"
+              },
+              "written": {
+                "type": "object",
+                "properties": {
+                  "tier": {
+                    "const": "project"
+                  },
+                  "path": {
+                    "$ref": "#/$defs/path"
+                  }
+                },
+                "required": [
+                  "tier",
+                  "path"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "answer",
+              "written"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "rule-draft": {
+      "summary": "Write an approved answer as a rule for choosing that other projects can use. A model words it, unless title, when, do and because are all given. A draft that names the project, a person or a client, or that does not say when, what to do or because of what, is refused as not_a_rule. points_to is the subject of Phoenix context the rule points to.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/update_id"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "when": {
+            "$ref": "#/$defs/when"
+          },
+          "do": {
+            "type": "string",
+            "minLength": 1
+          },
+          "because": {
+            "type": "string",
+            "minLength": 1
+          },
+          "points_to": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "5"
+              },
+              "command": {
+                "const": "rule-draft"
+              },
+              "rule": {
+                "$ref": "#/$defs/passed_on_rule"
+              },
+              "cost": {
+                "$ref": "#/$defs/finder_cost"
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "rule",
+              "cost"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "rule-submit": {
+      "summary": "Hand a drafted rule to the reviewer of Phoenix context: a branch and, on a code host, one pull request. The main branch is never written and nothing is merged.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/rule_id"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "5"
+              },
+              "command": {
+                "const": "rule-submit"
+              },
+              "rule": {
+                "$ref": "#/$defs/passed_on_rule"
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "rule"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "rule-status": {
+      "summary": "List every rule this project wants to pass on with its state: drafted, submitted, approved or refused, with the reviewer's reason. The state of a submitted one is read back from where it was submitted; when that place gives no answer, notes says so and the last known state stays.",
+      "request": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "5"
+              },
+              "command": {
+                "const": "rule-status"
+              },
+              "rules": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/passed_on_rule"
+                }
+              },
+              "notes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "rules",
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
     }
   },
   "errors": {
@@ -1420,12 +1842,14 @@
     "bad_request": "The request does not match this contract, or reads a short-term path outside its issue.",
     "not_found": "The file or update named does not exist in the tier asked.",
     "out_of_range": "The lines asked for are outside the file.",
-    "not_approved": "apply on an update no person approved: it is waiting or was rejected.",
+    "not_approved": "apply on an update no person approved: it is waiting or was rejected. Also: keep or rule-draft on an answer from outside that no person approved.",
     "changed": "The target changed after the update was proposed; propose again from the current text.",
-    "wrong_state": "decide on an update that is not waiting, or apply on an update already applied.",
+    "wrong_state": "decide on an update that is not waiting, or apply on an update already applied. Also: approve or refuse on an answer that was decided, rule-draft or rule-submit on a rule that is submitted or approved, and rule-submit of a rule Phoenix context already holds.",
     "unreadable": "A record file in the issue's short-term context holds a line that is not a whole record (a write cut off, or a hand edit). The answer names the file and the line; nothing is read past it or written. Other issues are not stopped.",
     "finder_unavailable": "The model of the finder could not be run (no claude command, no login, the time limit, the budget cap, an answer of another shape). Nobody looked, so it never means that nothing was found.",
-    "finder_not_built": "The setting finder names the address of an API, and that home of the finder is not built yet."
+    "finder_not_built": "The setting finder names the address of an API, and that home of the finder is not built yet.",
+    "not_a_rule": "A draft of a rule lacks a part, or names the project, a person or a client. The message says which.",
+    "not_submitted": "The repository of Phoenix context did not take a submission or could not be reached. When the branch was made and the pull request could not be opened, the branch is taken back."
   },
   "$defs": {
     "tier": {
@@ -1738,7 +2162,14 @@
             "have",
             "gaps",
             "trace",
-            "prepare"
+            "prepare",
+            "answer",
+            "approve",
+            "refuse",
+            "keep",
+            "rule-draft",
+            "rule-submit",
+            "rule-status"
           ]
         },
         "error": {
@@ -1756,7 +2187,9 @@
                 "wrong_state",
                 "unreadable",
                 "finder_unavailable",
-                "finder_not_built"
+                "finder_not_built",
+                "not_a_rule",
+                "not_submitted"
               ]
             },
             "message": {
@@ -2329,6 +2762,12 @@
             "type": "string",
             "minLength": 1
           }
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/held_rule"
+          }
         }
       },
       "required": [
@@ -2342,7 +2781,8 @@
         "choices",
         "unanswered",
         "missing_facts",
-        "notes"
+        "notes",
+        "rules"
       ],
       "additionalProperties": false
     },
@@ -2398,6 +2838,12 @@
               "version": {
                 "type": "string",
                 "minLength": 1
+              },
+              "led_by": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/given_id"
+                }
               }
             },
             "required": [
@@ -2407,7 +2853,8 @@
               "does_not_fit",
               "kind",
               "from",
-              "version"
+              "version",
+              "led_by"
             ],
             "additionalProperties": false
           }
@@ -2470,6 +2917,12 @@
             "type": "string",
             "minLength": 1
           }
+        },
+        "led_by": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/given_id"
+          }
         }
       },
       "required": [
@@ -2483,10 +2936,219 @@
         "new_decision",
         "follows",
         "only_if",
-        "disputed"
+        "disputed",
+        "led_by"
+      ],
+      "additionalProperties": false
+    },
+    "update_id": {
+      "type": "string",
+      "pattern": "^mu-[0-9]{8}-[0-9]{3,}$"
+    },
+    "web_address": {
+      "type": "string",
+      "pattern": "^https?://[^\\s]+$"
+    },
+    "rule_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "when": {
+      "type": "object"
+    },
+    "held_rule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/given_id"
+        },
+        "rule": {
+          "type": "string",
+          "minLength": 1
+        },
+        "when": {
+          "$ref": "#/$defs/when"
+        },
+        "do": {
+          "type": "string",
+          "minLength": 1
+        },
+        "because": {
+          "type": "string"
+        },
+        "points_to": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "how": {
+          "type": "string"
+        },
+        "from": {
+          "$ref": "#/$defs/came_from"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "rule",
+        "when",
+        "do",
+        "because",
+        "points_to",
+        "how",
+        "from",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "outside_answer": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/update_id"
+        },
+        "issue": {
+          "$ref": "#/$defs/issue"
+        },
+        "role": {
+          "$ref": "#/$defs/role"
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1
+        },
+        "answer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "enum": [
+            "web",
+            "model"
+          ]
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/web_address"
+          }
+        },
+        "state": {
+          "enum": [
+            "waiting",
+            "approved",
+            "refused"
+          ]
+        },
+        "by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "decided_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "issue",
+        "role",
+        "question",
+        "answer",
+        "source",
+        "links",
+        "state",
+        "by",
+        "decided_at",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "passed_on_rule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/rule_id"
+        },
+        "rule": {
+          "type": "string",
+          "minLength": 1
+        },
+        "when": {
+          "$ref": "#/$defs/when"
+        },
+        "do": {
+          "type": "string",
+          "minLength": 1
+        },
+        "because": {
+          "type": "string",
+          "minLength": 1
+        },
+        "points_to": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "how": {
+          "type": "string",
+          "minLength": 1
+        },
+        "answer": {
+          "$ref": "#/$defs/update_id"
+        },
+        "state": {
+          "enum": [
+            "drafted",
+            "submitted",
+            "approved",
+            "refused"
+          ]
+        },
+        "link": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "rule",
+        "when",
+        "do",
+        "because",
+        "points_to",
+        "how",
+        "answer",
+        "state",
+        "link",
+        "reason"
       ],
       "additionalProperties": false
     }
   },
-  "saving": "Nothing is copied (ADR 039): a read of Phoenix context writes nothing, and the tool has no command that writes Garura or Phoenix context. Every write the tool makes goes to the issue's short-term context: context updates (propose, decide, apply) and decision records (cite). Moving context up to Garura or Phoenix context is a promotion a person makes, outside this tool. A project's project context is built from only the part of Phoenix context it needs, by initialize and by promotion."
+  "saving": "Nothing is copied (ADR 039): a read of Phoenix context writes nothing, and no command writes Phoenix context. Writes go to the issue's short-term context: context updates (propose, decide, apply), answers from outside (answer, approve, refuse) and decision records (cite). Since version 5.4 three commands write the project's own long-term context: keep, rule-draft and rule-submit (with rule-status, which keeps the state it read). A rule reaches Phoenix context only as a submission its reviewer merges. Moving context up to Garura or Phoenix context is a promotion a person makes, outside this tool. A project's project context is built from only the part of Phoenix context it needs, by initialize and by promotion."
 }

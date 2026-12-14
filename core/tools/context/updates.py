@@ -84,7 +84,8 @@ class UpdateStore:
         return f"mu-{day}-{max(taken, default=0) + 1:03d}"
 
     # the four commands
-    def propose(self, request):
+    def propose(self, request, about=None):
+        """`about` is what the one who raised it wants kept beside the update (learning.py)."""
         issue, target = request["issue"], request["target_path"]
         if not target.startswith(f"{issue}/"):
             raise Refusal("bad_request", f"An update to short-term context goes in its own issue: {target} "
@@ -100,7 +101,7 @@ class UpdateStore:
             "decided_by": None, "reply": None, "decided_at": None, "applied_version": None,
             "blocking": request.get("blocking", False), "decided_in": None,
         }
-        record = {"update": update, "target_fingerprint_at_propose": self.target_fingerprint(update)}
+        record = {"update": update, "target_fingerprint_at_propose": self.target_fingerprint(update), **({"about": about} if about else {})}
         self.save(os.path.join(self.folder(issue), update["id"] + ".json"), record)
         return update
 

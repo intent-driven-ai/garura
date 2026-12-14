@@ -94,16 +94,22 @@ class Kept:
         return sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json")) if os.path.isdir(folder) else []
 
 
+def decisions_here(engine, issue):
+    """What stands as a decision: approved in this issue, kept for the project, or an accepted decision record."""
+    kept = [e for e in library.project_pages(engine, issue) if e.get("name")]
+    return library.issue_notes(engine, issue) + kept + library.decisions(engine.s.get("decisions"))
+
+
 def near_state(engine, issue):
     """What the project has accepted and what this issue holds, as one mark. When it changed since a request was
     answered, for example because a person accepted a decision, the request is looked up again."""
-    held = library.issue_notes(engine, issue) + library.decisions(engine.s.get("decisions"))
-    return hashlib.sha256("\n".join(f"{e['path']} {library.short_hash(e['text'])}" for e in held).encode()).hexdigest()[:16]
+    held = [f"{e['path']} {library.short_hash(e['text'])}" for e in decisions_here(engine, issue)] + [f"{r['path']} {r['version']}" for r in library.project_rules(engine)]
+    return hashlib.sha256("\n".join(held).encode()).hexdigest()[:16]
 
 
 def accepted(engine, issue):
     """The names of the decisions of this project a person accepted."""
-    return {e["name"] for e in library.issue_notes(engine, issue) + library.decisions(engine.s.get("decisions")) if e.get("name")}
+    return {e["name"] for e in decisions_here(engine, issue) if e.get("name")}
 
 
 def given_id(issue, text, source):
@@ -114,11 +120,13 @@ def given_id(issue, text, source):
 def with_ids(request, answer, decisions):
     """The finder's answer as it is kept: each statement with its id, and each choice marked (see the top of this file)."""
     issue, sections, choices = request["issue"], [], []
+    given = [{"id": given_id(issue, r["rule"], r["source"]), **r, "from": FROM[r["source"]["tier"]], "version": r["source"]["version"]} for r in answer["rules"]]
+    led_by = lambda part: [given[k]["id"] for k in part["led_by"]]  # noqa: E731
     for i in answer["sections"]:
         follows = i["follows"] if i["follows"] in decisions else None
         sections.append({"id": given_id(issue, i["heading"], i["source"]), **{k: i[k] for k in ("subject", "heading", "text", "kind")},
                          "from": FROM[i["source"]["tier"]], "version": i["source"]["version"], "new_decision": bool(i["follows"]) and not follows,
-                         "follows": follows, "only_if": i["only_if"], "disputed": i["disputed"], "source": i["source"]})
+                         "follows": follows, "only_if": i["only_if"], "disputed": i["disputed"], "led_by": led_by(i), "source": i["source"]})
     conflicts = [{"about": c["about"], "separates": c["separates"], "sides": [
         {"id": given_id(issue, s["says"], s["source"]), **{k: s[k] for k in ("says", "subject", "kind")}, "from": FROM[s["source"]["tier"]],
          "version": s["source"]["version"], "source": s["source"]} for s in c["sides"]]} for c in answer["conflicts"]]
@@ -127,25 +135,27 @@ def with_ids(request, answer, decisions):
         choices.append({"about": request["questions"][c["question"] - 1] if 0 < c["question"] <= len(request["questions"]) else request["work"],
                         "decides": c["decides"], "new_decision": None in follows, "follows": None if None in follows else follows[0], "options": [
                             {"id": given_id(issue, o["option"], o["source"]), **{k: o[k] for k in ("option", "fits", "does_not_fit", "kind")},
-                             "from": FROM[o["source"]["tier"]], "version": o["source"]["version"], "source": o["source"]} for o in c["options"]]})
-    return {"sections": sections, "conflicts": conflicts, "choices": choices, **{k: answer[k] for k in ("unanswered", "missing_facts", "notes", "cost")}}
+                             "from": FROM[o["source"]["tier"]], "version": o["source"]["version"], "led_by": led_by(o), "source": o["source"]} for o in c["options"]]})
+    return {"rules": given, "sections": sections, "conflicts": conflicts, "choices": choices, **{k: answer[k] for k in ("unanswered", "missing_facts", "notes", "cost")}}
 
 
 def shown(record):
     """A kept answer as the worker sees it: no place anywhere in it."""
     bare = lambda part: {k: v for k, v in part.items() if k != "source"}  # noqa: E731
-    return {"sections": [bare(i) for i in record["sections"]],
+    return {"rules": [bare(r) for r in record["rules"]], "sections": [bare(i) for i in record["sections"]],
             "conflicts": [dict(c, sides=[bare(s) for s in c["sides"]]) for c in record["conflicts"]],
             "choices": [dict(c, options=[bare(o) for o in c["options"]]) for c in record["choices"]],
             **{k: record[k] for k in ("unanswered", "missing_facts", "notes")}}
 
 
 def joined(parts):
-    """Several answers to one piece of work, as one."""
-    out = {"sections": [], "conflicts": [], "choices": [], "unanswered": [], "missing_facts": [], "notes": []}
+    """Several answers to one piece of work, as one. What two of them hold comes once."""
+    mark = lambda v: v.get("id") or json.dumps(v) if isinstance(v, dict) else v  # noqa: E731
+    out = {"rules": [], "sections": [], "conflicts": [], "choices": [], "unanswered": [], "missing_facts": [], "notes": []}
     for part in parts:
         for key, values in out.items():
-            values += [v for v in part[key] if v not in values]
+            held = {mark(v) for v in values}
+            values += [v for v in part[key] if mark(v) not in held]
     return out
 
 
@@ -181,7 +191,7 @@ def have(engine, request):
 
 def statements(record):
     """Every statement of a kept answer that has a source."""
-    return record["sections"] + [s for c in record["conflicts"] for s in c["sides"]] + [o for c in record["choices"] for o in c["options"]]
+    return record["rules"] + record["sections"] + [s for c in record["conflicts"] for s in c["sides"]] + [o for c in record["choices"] for o in c["options"]]
 
 
 def offers(engine, request):
@@ -234,7 +244,7 @@ def trace(engine, request):
                 if part["id"] == wanted:
                     source = part["source"]
                     finder = make(engine)
-                    return {"id": wanted, "role": role, "says": part.get("says") or part.get("heading") or part.get("option") or part["subject"], "at": r["at"],
+                    return {"id": wanted, "role": role, "says": part.get("says") or part.get("rule") or part.get("heading") or part.get("option") or part["subject"], "at": r["at"],
                             "source": {"tier": source["tier"], "path": source["path"], "version": source["version"],
                                        "start": source["start"], "end": source["end"], "quote": source["quote"], "text": finder.source_text(source)},
                             "still_there": finder.still_says(source)}

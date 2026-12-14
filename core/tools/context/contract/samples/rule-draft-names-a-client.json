@@ -1,0 +1,16 @@
+{
+  "command": "rule-draft",
+  "request": {
+    "id": "mu-20261214-001"
+  },
+  "response": {
+    "ok": false,
+    "contract_version": "5",
+    "command": "rule-draft",
+    "error": {
+      "code": "not_a_rule",
+      "message": "The draft holds the name 'Blue Falcon'. A rule of Phoenix context names no project, no person and no client. Say it without the name and draft it again.",
+      "tier": "project"
+    }
+  }
+}
