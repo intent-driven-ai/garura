@@ -25,7 +25,7 @@ or is marked as an assumption, and an assumption never changes a rule you stated
   design system at `deep`. Each screen names the feature it serves and shows its empty, loading and
   error states.
 
-- **Autonomous Learning.** After work merges, `/learn-work` collects what happened by itself: the
+- **Learnable.** After work merges, `/learn-work` collects what happened by itself: the
   commits, the review and test verdicts, the fixes and what was left open. It drafts the lessons from
   that, each with the evidence behind it, and you approve the ones to keep.
 
@@ -35,7 +35,7 @@ build from.*
 ### Reward Hacking Resistant
 
 Reward hacking is when an agent makes the work look done without doing the job. Garura is built so that
-an agent cannot see the answers, approve its own work or lower the bar.
+an agent cannot see the answers or approve its own work.
 
 - **Sealed Evals.** Before any code exists, `/shape-work` writes a check for every acceptance criterion
   and every "must never" rule, and keeps it where no builder looks. `/validate-work` runs it as a
@@ -44,16 +44,14 @@ an agent cannot see the answers, approve its own work or lower the bar.
   sees the tests, and the agent that writes the tests never sees the code. A reviewer who never saw the
   reasoning checks each specification, design and plan before you do, and the approach to risky work,
   such as sign-in, payments, deletions and data migrations, before it is coded.
-- **Quality Floor.** A script reads every change for the five ways a quality bar gets lowered quietly: a
-  limit moved down, a test skipped or deleted, a check silenced, a stub left behind, or a new
-  exception nobody discussed.
 
-`standard` and `deep` do all three; at `deep`, specifications, designs, plans and risky work are checked
-twice, with a new reviewer each time. `light` keeps the Quality Floor, and one session writes both the
-tests and the code. With the sealed evals off, the verdict says so and runs the project's own tests.
+`standard` and `deep` do both; at `deep`, specifications, designs, plans and risky work are checked
+twice, with a new reviewer each time. At `light` both are off: one
+session writes the tests and the code, and the verdict says that the sealed evals are off and runs the
+project's own tests.
 
 *The code passed 38 of 38 hidden acceptance tests. On code with planted defects, the sealed evals named all 4
-that changed behaviour, by rule, file and line. The Quality Floor caught a lowered coverage bar and 50 deleted tests.*
+that changed behaviour, by rule, file and line.*
 
 ### Proof by Evidence
 
@@ -73,7 +71,7 @@ it may see. If anything is missing, the run closes as incomplete and says what. 
 
 Garura spends tokens only where a model earns them.
 
-- **Deterministic Scripts.** Whatever a script can do, a script does: checking the model and the plan, picking
+- **Deterministic over Prose.** Whatever a script can do, a script does: checking the model and the plan, picking
   the next task, running the tests, deciding a verdict by rule, merging. That runs on CPUs, not GPUs,
   and scripts pass each other data, not prose. The model is left for judgment: writing, designing,
   finding causes.
