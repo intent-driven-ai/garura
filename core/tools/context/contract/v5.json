@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Context tool contract",
-  "version": "5.4.0",
+  "version": "5.5.0",
   "contract_version": "5",
-  "description": "The one agreement between agents and the context tool: the commands to find context and to update it, what each takes and gives back, and how each fails. A request is a JSON object; on the command line its fields are the flags, and on a server they are the request body. A response is always a JSON object with ok, contract_version and command. Plain-words guide: ../README.md. Version 2 (#657): a lookup of Garura or Phoenix context works without an issue; a glob never steps outside its tier; Phoenix context is read only at its approved version; a file read from Phoenix context is saved into project context. Version 3 (#658): every context update lands in an issue's short-term context — moving context up is the /learn-context and /promote-context plays, not this tool; an update says whether it blocks the work; a person decides each update in the review tool; a used file is never saved over a different Garura file. Version 4 (#659): every decision is recorded with the context it rests on — cite records the question, the answer, who decided, the play, and each source's tier, file, lines and fingerprint (or the approved context update it came from); citations lists an issue's decision records and checks that each source still exists and still says the same thing; a waiting draft is never found by a lookup. Version 5 (#661, ADR 039): the tool never copies a Phoenix file — read writes nothing, and pull and pulled are gone; project context is its folders in order, core/context then the product model, product (part of project context), and nothing else in its root; every write the tool makes goes to the issue's short-term context, and moving context up is a promotion a person makes. Version 5.1 (#662, additive — no request or answer valid in 5.0 stops being valid): decided_in may be session, a person typing the decision in a Claude Code session that records their exact reply, until the review tool's context section is built (#664); cite names the applied update a decision rests on itself when a step's source is that update's written file. A minor version adds to a contract and keeps its contract_version; anything else is a new vN.json. Version 5.2 (#1084): gather copies the pages one run of a command needs into the issue's short-term context, with a list of what was copied from where and what no tier holds; a lookup never answers from such a copy. Version 5.3 (#1084): the pages an install laid on the machine stand in for Phoenix context when it cannot be reached, and for a page it lacks once it is up to date; such a page has the tier phoenix and a version that starts with 'shipped-', and health says it in note. Version 5.4 (#1108): a worker asks for what its role needs to know for a piece of work and is given the sections that fit, in the words they were written in, never a page or a place: offers says which kinds of context are held, ask finds what fits and keeps it in the issue's short-term context, have gives back what a role already has, gaps says what is offered and not held, and trace, for a person or a check, says where one of them came from. Nothing that was there changed. The same version lets Phoenix context learn. ask gives the rules for choosing that hold for the project and says for each section and option which rule led to it; answer, approve, refuse, keep, rule-draft, rule-submit and rule-status take what a project found out from a waiting answer to a rule of Phoenix context.",
+  "description": "The one agreement between agents and the context tool: the commands to find context and to update it, what each takes and gives back, and how each fails. A request is a JSON object; on the command line its fields are the flags, and on a server they are the request body. A response is always a JSON object with ok, contract_version and command. Plain-words guide: ../README.md. Version 2 (#657): a lookup of Garura or Phoenix context works without an issue; a glob never steps outside its tier; Phoenix context is read only at its approved version; a file read from Phoenix context is saved into project context. Version 3 (#658): every context update lands in an issue's short-term context — moving context up is the /learn-context and /promote-context plays, not this tool; an update says whether it blocks the work; a person decides each update in the review tool; a used file is never saved over a different Garura file. Version 4 (#659): every decision is recorded with the context it rests on — cite records the question, the answer, who decided, the play, and each source's tier, file, lines and fingerprint (or the approved context update it came from); citations lists an issue's decision records and checks that each source still exists and still says the same thing; a waiting draft is never found by a lookup. Version 5 (#661, ADR 039): the tool never copies a Phoenix file — read writes nothing, and pull and pulled are gone; project context is its folders in order, core/context then the product model, product (part of project context), and nothing else in its root; every write the tool makes goes to the issue's short-term context, and moving context up is a promotion a person makes. Version 5.1 (#662, additive — no request or answer valid in 5.0 stops being valid): decided_in may be session, a person typing the decision in a Claude Code session that records their exact reply, until the review tool's context section is built (#664); cite names the applied update a decision rests on itself when a step's source is that update's written file. A minor version adds to a contract and keeps its contract_version; anything else is a new vN.json. Version 5.2 (#1084): gather copies the pages one run of a command needs into the issue's short-term context, with a list of what was copied from where and what no tier holds; a lookup never answers from such a copy. Version 5.3 (#1084): the pages an install laid on the machine stand in for Phoenix context when it cannot be reached, and for a page it lacks once it is up to date; such a page has the tier phoenix and a version that starts with 'shipped-', and health says it in note. Version 5.4 (#1108): a worker asks for what its role needs to know for a piece of work and is given the sections that fit, in the words they were written in, never a page or a place: offers says which kinds of context are held, ask finds what fits and keeps it in the issue's short-term context, have gives back what a role already has, gaps says what is offered and not held, and trace, for a person or a check, says where one of them came from. Nothing that was there changed. The same version lets Phoenix context learn. ask gives the rules for choosing that hold for the project and says for each section and option which rule led to it; answer, approve, refuse, keep, rule-draft, rule-submit and rule-status take what a project found out from a waiting answer to a rule of Phoenix context. Version 5.5 (#1108): work that has no issue yet asks with no issue and is kept under _unfiled; an approved answer from outside is not given to a role that must never see what the other role learned; prepare takes if_new.",
   "tiers": {
     "short-term": "One issue's own context: the plans, specs and context of the work on that issue. Root: the folder that holds one folder per issue. A lookup that names an issue reads short-term context only in that issue's folder ('<issue>/'), never in another issue's; otherwise another issue's notes would answer first, and Garura and Phoenix context would never be reached. A lookup with no issue has no short-term context. Every context update lands here.",
     "project": "Project context: the project's own context. Its root is the project's Garura folder, and only its folders are read, in order: core/context (project_folders' first entry), then the product model, product — part of Project context, not all of it. Nothing else in that root is Project context. It is built from only the part of Phoenix context the project needs (by initialize) and from what people promote; it never holds a copy the tool made (ADR 039).",
@@ -31,7 +31,7 @@
     "fingerprint_is_the_text": "A fingerprint is the sha256 of the exact text it travels with: read.text, a hit's text.",
     "short_term_is_this_issue": "Every short-term path in an answer (a match, a hit, a read, a trace step's source, where a cite is stored) starts with '<issue>/', the request's issue.",
     "update_matches_its_status": "waiting: no decision yet (decided_by, reply, decided_at, decided_in and applied_version are null). approved or rejected: decided_by, reply, decided_at and decided_in are set; applied_version is null. applied: the decision is set and applied_version is the version written (null for a folder).",
-    "short_term_update_names_its_issue": "An update to short-term context names its issue, and its target_path starts with '<issue>/'.",
+    "short_term_update_names_its_issue": "An update to short-term context names its issue, and its target_path starts with '<issue>/', or with '_unfiled/' for an answer from outside to work that has no issue yet.",
     "propose_waits": "propose answers status waiting, with the request's issue, missing, target_tier, target_path, draft, draft_source, sources and requested_by as given, and blocking as given (false when not given).",
     "decide_records_the_person": "decide answers approve as approved and reject as rejected, for the update named, with decided_by, reply and decided_in exactly as given. A person decides each update on its own: in the review tool (decided_in review-tool), or, until it is built, by typing the decision in a session that records it (decided_in session); an agent never decides one.",
     "apply_writes_only_approved": "apply answers ok only with status applied, for the update named. written.tier and written.path are the update's target_tier and target_path, and applied_version is written.version. Any update a person has not approved is not_approved.",
@@ -50,13 +50,14 @@
     "gather_names_every_page": "gather answers for every page asked: it is in pages, with the tier it came from and its copy at '<issue>/context/<for_command>/pages/<page>' ('_unfiled' when the request names no issue), or it is in missing. complete is false exactly when a page asked for with must is missing.",
     "gathered_copies_are_hidden": "A lookup never answers from a gathered copy: find, search and read leave out '<issue>/context/<command>/pages/' and its gather.json, so a page is always found at its source.",
     "an_answer_names_no_place": "offers, ask, have and gaps never name a page or a place of the context: no field holds one, and no text does.",
-    "given_ids_name_their_issue": "Every id in an answer of ask, have and trace starts with c<issue>-, and the two sides of a conflict have different ids.",
+    "given_ids_name_their_issue": "Every id in an answer of ask, have and trace starts with c<issue>-, or with c0- for work that has no issue yet, and the two sides of a conflict have different ids.",
     "follows_is_not_new": "A section or a choice with follows set has new_decision false: it follows from a decision a person accepted.",
     "answered_from_what_is_kept": "With model_calls 0, ask cost nothing: the answer came from the issue's short-term context.",
     "what_was_given_is_hidden": "A lookup never answers from what another agent was given: find, search and read leave out '<issue>/context/asked/'.",
     "led_by_names_a_rule": "Every id in led_by, of a section or an option, is the id of a rule in the same answer.",
     "outside_waits_for_a_person": "answer gives the state waiting, with nobody and no time. approve gives approved and refuse refused, with the person, exactly as given, and the time. An answer from the web has at least one address.",
-    "passed_on_rules": "rule-draft gives a rule that is drafted and has no link, with when, do and because; rule-submit gives the rule asked for as submitted. Only a refused rule has a reason."
+    "passed_on_rules": "rule-draft gives a rule that is drafted and has no link, with when, do and because; rule-submit gives the rule asked for as submitted. Only a refused rule has a reason.",
+    "roles_kept_apart": "An answer from outside that a person approved is not given to a role that must never see what the role that found it learned: the test writer and the builder, the reviewers and auditors among each other, and the fresh-eyes reviewer, who gets no note of the issue but its ticket."
   },
   "settings": "The tool reads where each tier lives from its settings (environment variables or a settings file), never from a fixed path. A tier with no setting, or one that cannot be reached, is the error tier_missing. The settings name each tier's place, Phoenix context's approved version (phoenix_ref: the version a person approved outside Garura; a folder engine reads the commit it names), and which folders inside project context's root are project context, in lookup order (project_folders; default core/context, then product), and where the install laid the pages that came with it (shipped). With that copy there, Phoenix context out of reach is not tier_missing: the copy answers, and every version says so.",
   "paths": "Every path in a request or response is relative to its tier's root, uses forward slashes, never starts or ends with a slash, and never contains '..', a '.' segment, an empty segment, or a control character. So a path has one spelling, and the tool decides what a lookup hides (find, search and read alike) on the file a path reaches, not on how it is written.",
@@ -976,7 +977,6 @@
           }
         },
         "required": [
-          "issue",
           "role",
           "work",
           "project",
@@ -999,7 +999,7 @@
                 "const": "ask"
               },
               "issue": {
-                "$ref": "#/$defs/issue"
+                "$ref": "#/$defs/issue_or_none"
               },
               "role": {
                 "$ref": "#/$defs/role"
@@ -1089,7 +1089,6 @@
           }
         },
         "required": [
-          "issue",
           "role"
         ],
         "additionalProperties": false
@@ -1109,7 +1108,7 @@
                 "const": "have"
               },
               "issue": {
-                "$ref": "#/$defs/issue"
+                "$ref": "#/$defs/issue_or_none"
               },
               "role": {
                 "$ref": "#/$defs/role"
@@ -1158,7 +1157,6 @@
           }
         },
         "required": [
-          "issue",
           "role",
           "work",
           "project"
@@ -1180,7 +1178,7 @@
                 "const": "gaps"
               },
               "issue": {
-                "$ref": "#/$defs/issue"
+                "$ref": "#/$defs/issue_or_none"
               },
               "role": {
                 "$ref": "#/$defs/role"
@@ -1354,10 +1352,14 @@
       }
     },
     "prepare": {
-      "summary": "Work out, once for each version of Phoenix context, what a request needs and the pages do not say: which pages are different ways to do the same, which rules of two pages cannot both be followed, and which question a page is an answer to. It runs a model over all rules and may take a minute, so it is run when nobody waits for it. An ask without it still answers, and says so in notes.",
+      "summary": "Work out, once for each version of Phoenix context, what a request needs and the pages do not say: which pages are different ways to do the same, which rules of two pages cannot both be followed, and which question a page is an answer to. It runs a model over all rules and may take a minute, so it is run when nobody waits for it. An ask without it still answers, and says so in notes. With if_new it does nothing when this version was prepared already, when another run of it is under way, or when the setting finder_prepare is off; state says which: made, there, under-way or off.",
       "request": {
         "type": "object",
-        "properties": {},
+        "properties": {
+          "if_new": {
+            "type": "boolean"
+          }
+        },
         "required": [],
         "additionalProperties": false
       },
@@ -1401,6 +1403,14 @@
               },
               "cost": {
                 "$ref": "#/$defs/finder_cost"
+              },
+              "state": {
+                "enum": [
+                  "made",
+                  "there",
+                  "under-way",
+                  "off"
+                ]
               }
             },
             "required": [
@@ -1456,7 +1466,6 @@
           }
         },
         "required": [
-          "issue",
           "role",
           "question",
           "answer",
@@ -2584,7 +2593,7 @@
     },
     "given_id": {
       "type": "string",
-      "pattern": "^c[1-9][0-9]*-[0-9a-f]{12}$"
+      "pattern": "^c(0|[1-9][0-9]*)-[0-9a-f]{12}$"
     },
     "subject": {
       "type": "object",
@@ -3013,7 +3022,7 @@
           "$ref": "#/$defs/update_id"
         },
         "issue": {
-          "$ref": "#/$defs/issue"
+          "$ref": "#/$defs/issue_or_none"
         },
         "role": {
           "$ref": "#/$defs/role"
@@ -3148,6 +3157,16 @@
         "reason"
       ],
       "additionalProperties": false
+    },
+    "issue_or_none": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/issue"
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "saving": "Nothing is copied (ADR 039): a read of Phoenix context writes nothing, and no command writes Phoenix context. Writes go to the issue's short-term context: context updates (propose, decide, apply), answers from outside (answer, approve, refuse) and decision records (cite). Since version 5.4 three commands write the project's own long-term context: keep, rule-draft and rule-submit (with rule-status, which keeps the state it read). A rule reaches Phoenix context only as a submission its reviewer merges. Moving context up to Garura or Phoenix context is a promotion a person makes, outside this tool. A project's project context is built from only the part of Phoenix context it needs, by initialize and by promotion."

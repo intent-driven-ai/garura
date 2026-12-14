@@ -25,6 +25,11 @@ UNFILED = "_unfiled"
 COPY = re.compile(r"^context/[^/]+/(?:pages(?:/|$)|gather\.json$)", re.I)
 
 
+def folder_of(issue):
+    """The folder of an issue in short-term context; work that has no issue yet has one of its own."""
+    return UNFILED if issue is None else str(issue)
+
+
 def is_copy(path):
     """True for a path inside an issue's folder that is a gathered copy or the list of them."""
     return bool(COPY.match(path))
@@ -71,7 +76,7 @@ class Gathered:
 
     def __init__(self, root, issue, command):
         self.root, self.issue, self.command = root, issue, command
-        self.base = f"{UNFILED if issue is None else issue}/context/{command}"
+        self.base = f"{folder_of(issue)}/context/{command}"
         self.list_path = f"{self.base}/gather.json"
 
     def full(self, path):

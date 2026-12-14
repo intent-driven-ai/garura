@@ -80,6 +80,36 @@ t('a review page is unused unless a list names it; a shelf entry is not enough',
 t('a technology page is used when its shelf is on a list', found({ 'context/knowledge/technology/rust.md': 'x\n' }), []);
 t('every page left out of the check says who reads it instead', Object.values(NOT_FOR_A_RUN).every((who) => who.length > 5), true);
 
+const check_rules = (changes) => found(changes).map((x) => x.split(':').slice(2).join(':')).map((r) => (r.includes('/') ? r : `context-pages/${r}`));
+
+// the newer way (ADR 079): no list, a lead, and no part of the command knows a page
+const NEW_RUN = 'command: design-tech\nlead: {role: tech-lead, job: design}\njobs: {design: tech-lead, review: {agent: code-reviewer}}\nsteps: []\n';
+const newer = {
+  'commands/design-tech/SKILL.md': '---\nname: design-tech\nuser-invocable: true\n---\nStart the `tech-lead`.\n',
+  'commands/design-tech/reference/run.yaml': NEW_RUN,
+  'agents/tech-lead.md': '---\nname: tech-lead\n---\nUse the skill `author-design`.\n',
+  'skills/author-design/SKILL.md': '---\nname: author-design\n---\nFollow the rules for interfaces you were given.\n',
+};
+t('a command with a lead needs no list, and its parts name no page', found(newer), []);
+t('it names no page, and neither does its manifest', found({ ...newer,
+  'commands/design-tech/SKILL.md': `${newer['commands/design-tech/SKILL.md']}Hand over <pages>/standards/rules/test-first.md.\n`,
+  'commands/design-tech/reference/run.yaml': `${NEW_RUN}# knowledge/review/watching.md\n` }).filter((x) => /names-a-page/.test(x)),
+['commands/design-tech/SKILL.md:6:names-a-page', 'commands/design-tech/reference/run.yaml:5:names-a-page']);
+t('its agent and its own skill name none', found({ ...newer,
+  'agents/tech-lead.md': `${newer['agents/tech-lead.md']}See <pages>/standards/rules/test-first.md.\n`,
+  'skills/author-design/SKILL.md': `${newer['skills/author-design/SKILL.md']}Read <pages>/knowledge/review/watching.md.\n` })
+  .filter((x) => /names-a-page/.test(x)), ['agents/tech-lead.md:5:names-a-page', 'skills/author-design/SKILL.md:5:names-a-page']);
+t('a command that names a skill fails: its agent uses the skill', check_rules({ ...newer,
+  'commands/design-tech/SKILL.md': `${newer['commands/design-tech/SKILL.md']}Use the author-design skill.\n` }), ['command/names-a-skill']);
+t('a skill that names the command or an agent fails', check_rules({ ...newer,
+  'skills/author-design/SKILL.md': `${newer['skills/author-design/SKILL.md']}Used by design-tech, for the tech-lead.\n` }),
+['context-pages/names-its-caller', 'context-pages/names-its-caller']);
+t('a skill an older command uses too keeps the page that command gives it', found({ ...newer,
+  'agents/tech-lead.md': `${newer['agents/tech-lead.md']}And write-tests.\n` }), []);
+t('a page no list names is read once it says when it applies', found({ ...newer,
+  'context/standards/rules/new.md': '# New\n\n## When this applies\nAlways.\n' }), []);
+t('and is unused when it does not', found({ ...newer, 'context/standards/rules/new.md': '# New\n' }), ['context/standards/rules/new.md:1:unused-page']);
+
 // the installed layout: the pages are not there, the rest still holds
 const inst = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-inst-'));
 const put = (rel, text) => { fs.mkdirSync(path.dirname(path.join(inst, rel)), { recursive: true }); fs.writeFileSync(path.join(inst, rel), text); };

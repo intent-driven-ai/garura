@@ -84,6 +84,8 @@ Relative places in a file are relative to the file.
                                                address of an API, which is not built yet
     finder_model     CONTEXT_FINDER_MODEL       the model that picks, once for each request (default sonnet)
     finder_prepare_model CONTEXT_FINDER_PREPARE_MODEL  the model that prepare uses (default haiku)
+    finder_prepare   CONTEXT_FINDER_PREPARE     auto (default), or off: `prepare --if-new` then does nothing. The
+                                               environment wins over a settings file here
     finder_seconds   CONTEXT_FINDER_SECONDS     how long one request may take (default 60)
     finder_budget    CONTEXT_FINDER_BUDGET      the most one run of it may cost, in US dollars (default 0.25)
     finder_cache     CONTEXT_FINDER_CACHE       where the list of what Phoenix context holds is kept on
@@ -128,9 +130,9 @@ KEYS = {"engine": "CONTEXT_ENGINE", "short-term": "CONTEXT_SHORT_TERM_ROOT",
         "phoenix_source": "CONTEXT_PHOENIX_SOURCE",
         "phoenix_ref": "CONTEXT_PHOENIX_REF", "shipped": "CONTEXT_SHIPPED_ROOT", "project_folders": "CONTEXT_PROJECT_FOLDERS",
         "updates_dir": "CONTEXT_UPDATES_DIR", "citations_file": "CONTEXT_CITATIONS_FILE", "decisions": "CONTEXT_DECISIONS_ROOT",
-        "finder": "CONTEXT_FINDER", "finder_model": "CONTEXT_FINDER_MODEL", "finder_prepare_model": "CONTEXT_FINDER_PREPARE_MODEL", "finder_seconds": "CONTEXT_FINDER_SECONDS",
+        "finder": "CONTEXT_FINDER", "finder_model": "CONTEXT_FINDER_MODEL", "finder_prepare_model": "CONTEXT_FINDER_PREPARE_MODEL", "finder_prepare": "CONTEXT_FINDER_PREPARE", "finder_seconds": "CONTEXT_FINDER_SECONDS",
         "finder_budget": "CONTEXT_FINDER_BUDGET", "finder_cache": "CONTEXT_FINDER_CACHE", "rules_to": "CONTEXT_RULES_TO", "project_names": "CONTEXT_PROJECT_NAMES"}
-FINDER = {"finder": "local", "finder_model": "sonnet", "finder_prepare_model": "haiku", "finder_seconds": 60, "finder_budget": 0.25}
+FINDER = {"finder": "local", "finder_model": "sonnet", "finder_prepare_model": "haiku", "finder_prepare": "auto", "finder_seconds": 60, "finder_budget": 0.25}
 PLACES = ("shipped", "decisions", "finder_cache")  # the settings beside the tiers that name a place
 # The old names: an earlier install called context memory. They are still read when the new name is not set.
 OLD_KEYS = {"CONTEXT_PROJECT_ROOT": "MEMORY_GARURA_ROOT", "CONTEXT_PROJECT_FOLDERS": "MEMORY_GARURA_FOLDERS"}
@@ -183,6 +185,7 @@ def load_settings(env=None):
             if settings[tier]:
                 settings[tier] = os.path.abspath(os.path.expanduser(settings[tier]))
     settings["phoenix"] = phoenix_git.here(settings["phoenix"])
+    settings["finder_prepare"] = env.get(KEYS["finder_prepare"]) or settings["finder_prepare"]  # so a test or a build machine can turn it off
     if not any(settings[t] for t in ORDER):
         raise Refusal("settings_missing", "The context tool has no settings: set CONTEXT_SETTINGS, "
                       "or CONTEXT_SHORT_TERM_ROOT, CONTEXT_PROJECT_ROOT and CONTEXT_PHOENIX_ROOT.")
@@ -758,6 +761,8 @@ def parse(argv):
             p.add_argument("--answer")
             p.add_argument("--source")
             p.add_argument("--link", dest="links", action="append")
+        if name == "prepare":
+            p.add_argument("--if-new", dest="if_new", action="store_true", default=None)
         if name in ("approve", "refuse"):
             p.add_argument("--by")
             p.add_argument("--reason")

@@ -25,8 +25,8 @@ really checks, and where the tests leave a hole. You write no test and change no
 - **The design:** `design/DESIGN.md` (the test command, where tests live) and `CONSTRAINTS.md`.
 - **Places to look:** `scan.json`, the matches of a mechanical pattern scan. A match is a hint: answer in
   `scan` only for those about tests.
-- **The practice:** the two pages your brief lists, how tests are reviewed and the test-first rule. Read no
-  context anywhere else.
+- **The practice:** the two pages your brief lists, how tests are reviewed and the test-first rule. When your
+  brief says that you collect it yourself, it is what you ask for. Read no context in any other way.
 
 ## Never receives
 

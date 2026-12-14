@@ -26,6 +26,8 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", ".."))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "core", "components", "plays", "uninstall-garura", "scripts"))
 import config_system  # noqa: E402
+
+os.environ["CONTEXT_FINDER_PREPARE"] = "off"  # no test starts a model in the background
 import install  # noqa: E402
 import context_system  # noqa: E402
 import tools_system  # noqa: E402
@@ -300,7 +302,16 @@ class LaysTheCommandsSkillsAndAgents(Installed):
         with open(self.path(".garura", "core", "config.yaml"), encoding="utf-8") as fh:
             self.assertTrue(fh.read().startswith(self.OLD))
 
-    def test_models_writer_becomes_the_model_of_the_four_commands_that_work_on_it(self):
+    def test_the_context_is_prepared_in_the_background_only_when_it_is_there_and_nobody_turned_it_off(self):
+        there, gone = {"ok": True, "tiers": {"phoenix": True}}, {"ok": True, "tiers": {"phoenix": False}}
+        for setting, report, started in (("", there, True), ("off", there, False), ("", gone, False), ("", dict(there, ok=False), False)):
+            with mock.patch.dict(os.environ, {"CONTEXT_FINDER_PREPARE": setting}), mock.patch.object(context_system.subprocess, "Popen") as popen:
+                said = []
+                context_system.prepare_later(self.work, report, said.append)
+            self.assertEqual((popen.called, bool(said)), (started, started), (setting, report))
+        self.assertEqual(popen.call_args, None)
+
+    def test_models_writer_becomes_the_model_of_the_three_commands_that_work_on_it(self):
         for name in config_system.WRITERS[:2] + ("build-work",):
             write(os.path.join(self.source_tree, "core", "components", "commands", name, "SKILL.md"),
                   "---\nname: %s\nuser-invocable: true\nmodel: opus\n---\n# x\nmodel: stays\n" % name)
@@ -1142,19 +1153,23 @@ class TheRunCheckIsLaid(unittest.TestCase):
         skills = os.path.join(target, ".claude", "skills")
         common.lay_shared(components, skills, os.path.join(".claude", "skills"), [], lambda line: None)
         laid = os.listdir(os.path.join(skills, "_shared"))
-        for name in ("run_check.py", "agent_brief.py", "gather.py", "session_reads.py", "agent_limits.yaml"):
+        for name in ("run_check.py", "agent_brief.py", "gather.py", "session_reads.py", "agent_limits.yaml", "handoff.py", "handoff-schema.json", "usage.py", "prices.yaml",
+                     "collecting-context.md", "handing-in.md"):
             self.assertIn(name, laid)
         self.assertEqual([n for n in laid if n.startswith("test_")], [])
-        for name in ("merge-work", "design-tech"):
+        for name in ("merge-work", "shape-work", "design-tech"):
             shutil.copytree(os.path.join(components, "commands", name), os.path.join(skills, name))
 
         def start(name):
             return subprocess.run([sys.executable, ".claude/skills/_shared/run_check.py", "start", "--command", name,
                                    "--issue-dir", ".garura/project/issues/9"], cwd=target, capture_output=True, text=True)
         # a command that must have practice pages stops when there is no context tool to copy them with
-        p = start("design-tech")
-        self.assertEqual(p.returncode, 2)
-        self.assertIn("the context tool is not at", p.stdout)
+        os.makedirs(os.path.join(target, "product"))
+        write(os.path.join(target, "product", "README.md"), "# A product\n")
+        for name in ("shape-work", "design-tech"):  # and so does one whose roles ask for what they must know
+            p = start(name)
+            self.assertEqual(p.returncode, 2)
+            self.assertIn("the context tool is not at", p.stdout)
         sys.path.insert(0, os.path.join(components, "commands", "_shared"))
         from test_manifest_support import lay_tool
         self.addCleanup(os.chdir, os.getcwd())
@@ -1470,7 +1485,7 @@ class PublicInstaller(unittest.TestCase):
                          f'\tinsteadOf = {context_system.OLD_PHOENIX_SOURCE}\n')
         env = dict(os.environ, PATH=self.bin + os.pathsep + os.environ["PATH"], GARURA_TEST_ARCHIVE=archive,
                    HOME=home, GIT_CONFIG_NOSYSTEM="1")
-        env = {k: v for k, v in env.items() if not k.startswith(("MEMORY_", "CONTEXT_"))}
+        env = {k: v for k, v in env.items() if not k.startswith(("MEMORY_", "CONTEXT_")) or k == "CONTEXT_FINDER_PREPARE"}
         return subprocess.run(["bash", os.path.join(ROOT, "installer", "install.sh"), "--version", "main"],
                               cwd=self.target, env=env, capture_output=True, text=True)
 

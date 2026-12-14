@@ -15,6 +15,7 @@ They are worked out once for each version of the context, not at each request, a
 A fact names its pages and their text, so it stops to hold by itself when one of them changes. Standard library only.
 """
 
+import contextlib
 import json
 import os
 import re
@@ -109,6 +110,23 @@ def stated(pages):
 class Facts:
     def __init__(self, folder):
         self.file = os.path.join(folder, "facts.json")
+
+    def begin(self, alone):
+        """Mark that the preparation is under way. With `alone`, False when another one is."""
+        self.lock = os.path.join(os.path.dirname(self.file), "preparing")
+        with contextlib.suppress(OSError):
+            if not alone or time.time() - os.path.getmtime(self.lock) > PREPARE_SECONDS + 60:  # one that was cut off
+                os.remove(self.lock)
+        os.makedirs(os.path.dirname(self.lock), exist_ok=True)
+        try:
+            os.close(os.open(self.lock, os.O_CREAT | os.O_EXCL))
+        except FileExistsError:
+            return False
+        return True
+
+    def end(self):
+        with contextlib.suppress(OSError):
+            os.remove(self.lock)
 
     def kept(self):
         try:

@@ -1,6 +1,6 @@
 ---
 name: author-decision
-description: 'Write one decision record (ADR) as Markdown, from the one ADR template, into the project''s ADR folder (docs/adr/NNN-<slug>.md by default). It drafts each technical choice that is hard to undo: a framework, a store, a data shape, a sign-in method, an interface style, a host. Each record names the older ADRs it supersedes or amends (with the part), what it affects, the alternatives weighed and why each lost, and the consequences. It always writes the record as proposed; the command that called it marks it accepted only after a person''s yes. Its bundled scripts/adr.py does the mechanical work: next number, lint, index, overlap candidates, forward pointers and accept. Used by design-tech.'
+description: 'Write one decision record (ADR) as Markdown, from the one ADR template, into the project''s ADR folder (docs/adr/NNN-<slug>.md by default). It drafts each technical choice that is hard to undo: a framework, a store, a data shape, a sign-in method, an interface style, a host. Each record names the older ADRs it supersedes or amends (with the part), what it affects, the alternatives weighed and why each lost, and the consequences. It always writes the record as proposed; it is accepted only after a person''s yes. Its bundled scripts/adr.py does the mechanical work: next number, lint, index, overlap candidates, forward pointers and accept.'
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Glob, Grep, Bash
@@ -13,16 +13,15 @@ reverse: choosing a framework, library or major dependency; a data model or sche
 method; an interface style; a build tool or host. A choice that is cheap to change later does
 not get an ADR; it is one line in the design.
 
-You draft; you never accept. Every record you write says `Proposed`. The command that called
-you (`design-tech`) shows the record to the person and, after their explicit yes, runs
-`adr.py accept`.
+You draft; you never accept. Every record you write says `Proposed`. It is shown to a person, and only after
+their explicit yes `adr.py accept` is run.
 
 ## Input
 
 | Field | Required | Meaning |
 |-------|----------|---------|
 | `issue` | yes | The issue the run works on, for the record's **Decided in** |
-| `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
+| `template` | yes | The shape of a decision record: what you were given to know about it, or, where a folder of `pages` was handed over, `<pages>/standards/templates/adr.md` |
 | `decision` | yes | What is decided, in one sentence, and where it was decided (the run and the issue) |
 | `reasons` | yes | The forces: the product rules, sources and constraints that push the choice, each with its citation (a product page and line, an official documentation URL, or `UNVERIFIED`) |
 | `alternatives` | yes | Each option weighed, with what it would have given and why it lost |
@@ -32,13 +31,13 @@ you (`design-tech`) shows the record to the person and, after their explicit yes
 
 ## Process
 
-1. **Read the template**, this run's copy: `<pages>/standards/templates/adr.md`. It gives the fields,
-   their rules and the Markdown shape. When it is not there, say so and write nothing.
+1. **Read the template.** It gives the fields, their rules and the Markdown shape. When you have none, the header
+   lines and sections of steps 5 and 6 are the shape, and the lint of step 9 holds you to it.
 2. **Match the convention that is there.** Look in the project for ADRs already written (`adr_dir`,
    then `docs/decisions/`, `doc/adr/`, any `NNN-*.md` beside an `_index.md`). When the project
    already keeps ADRs somewhere, write into that folder and continue its numbering; never start a
    second scheme. When two folders both look like the ADR home, do not pick one: hand the
-   conflict back to the command as an open question. With no ADRs at all, use `docs/adr/`.
+   conflict back as an open question. With no ADRs at all, use `docs/adr/`.
 3. **Take the next number** with `python3 .claude/skills/author-decision/scripts/adr.py number --dir <adr_dir>`.
 4. **Write the title as a statement** of what is decided ("Keep appointments in PostgreSQL 16",
    not "Database").
@@ -57,11 +56,11 @@ you (`design-tech`) shows the record to the person and, after their explicit yes
    `**Decided in:**` the issue and the run, `**Affects:**`, `**ICE impact:**` and
    `**Business intent check:**`. A technical choice changes no business intent, so the check is
    `none`. If you find the choice cannot work without changing what `product/` says, write
-   `instance — <what would change>`: the command takes it to the person and never applies it.
+   `instance — <what would change>`: it goes to the person and is never applied.
 7. **Find what it overlaps.** Run `adr.py overlaps --adr <draft> --dir <adr_dir>`. Read each
    candidate. When the new decision replaces one in full or in part, add a `**Supersedes:**` or
-   `**Amends:**` line with the part. Never edit the older ADR: its forward pointer is written by
-   the command, after acceptance, with `adr.py pointer`.
+   `**Amends:**` line with the part. Never edit the older ADR: its forward pointer is written
+   after acceptance, with `adr.py pointer`.
 8. **Write "For the Person Who Accepts This"** when `points` holds any: one `###` point each,
    with its five parts (what and where, what is wrong or worth knowing, why it matters, what
    this decision does, what you decide). Give the detail itself, never a summary.
@@ -70,7 +69,7 @@ you (`design-tech`) shows the record to the person and, after their explicit yes
 
 ## Output
 
-The ADR file at `<adr_dir>/NNN-<slug>.md`, and this to the command:
+The ADR file at `<adr_dir>/NNN-<slug>.md`, and these to go on with:
 
 ```yaml
 adr: <path>
@@ -84,8 +83,8 @@ open: [<a convention conflict, or anything you could not settle>]
 ## Scripts
 
 `scripts/adr.py` (tests: `scripts/test_adr.py`) is mechanical: no git, no network, no model.
-This skill runs `number`, `overlaps` and `lint`. The command runs `accept`, `pointer` and
-`index`, and only after a person's yes.
+This skill runs `number`, `overlaps` and `lint`. `accept`, `pointer` and `index` are run for it, and
+only after a person's yes.
 
 | Command | What it does |
 |---------|--------------|
@@ -104,5 +103,5 @@ This skill runs `number`, `overlaps` and `lint`. The command runs `accept`, `poi
 - **Never change `product/`.** A choice that needs the product to change is an open question for
   the person.
 - **About 350 words** for an ADR of a product: the decision, its reasons and why each alternative lost.
-  design-tech's check warns over that and fails over 437. Point to the design for the rest.
+  A check warns over that and fails over 437. Point to the design for the rest.
 - **Plain words.** Written for the person who reads it cold.

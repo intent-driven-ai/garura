@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 """check_tech_design.py — the mechanical checks of design-tech.
 
+    check_tech_design.py begin    --issue-dir <I>                run_check.py start runs it: product/ must be there; it
+                                  fingerprints it and keeps what the repository already uses for the tech lead's brief
+    check_tech_design.py check    --issue-dir <I>                the check below on the usual places; the result is kept in the
+                                  run's folder as check.json
+    check_tech_design.py approve                                 after the last yes: the design says approved and when, the
+                                  quality bar when it was read, and the project's CLAUDE.md or AGENTS.md names the bar
     check_tech_design.py detect   --repo .                       what the repository already uses
     check_tech_design.py snapshot --product product --out <file> fingerprint every file under product/
     check_tech_design.py check    --product product --design design [--constraints CONSTRAINTS.md]
@@ -36,6 +42,7 @@ when it cannot run (no product folder or no DESIGN.md). Each problem names its s
 Python 3 (PyYAML and tomllib are used when present).
 """
 import argparse
+import datetime
 import hashlib
 import json
 import os
@@ -522,9 +529,51 @@ def check(product, design_dir, constraints=None, snapshot=None, repo=None):
                         "constraints": constraints is not None}}
 
 
+def places(issue_dir):
+    """(the fingerprints of product/, the run's working folder) of an issue's folder."""
+    return os.path.join(issue_dir, "status", "design-tech-product.json"), os.path.join(issue_dir, "context", "design-tech")
+
+
+def write(path, text):
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(text)
+
+
+def begin(issue_dir):
+    """What a run starts from. The design never changes product/, and this is what proves it."""
+    if not os.path.isfile(os.path.join("product", "README.md")):
+        return {"ok": False, "plain": "There is no product model yet, so there is nothing to design. /specify-product comes first."}
+    prints, work = places(issue_dir)
+    write(prints, json.dumps(fingerprints("product"), indent=1, sort_keys=True))
+    write(os.path.join(work, "detected.json"), json.dumps(detect("."), indent=1))
+    return {"ok": True}
+
+
+BAR = "Read CONSTRAINTS.md before writing code. Do not weaken it to make a change pass."
+
+
+def approve(today=None):
+    """Mark the files a person said yes to."""
+    today = today or datetime.date.today().isoformat()
+    for path, line in ((os.path.join("design", "DESIGN.md"), "Status: approved - %s" % today), ("CONSTRAINTS.md", "Last reviewed: %s" % today)):
+        if os.path.isfile(path):
+            name = line.split(":")[0]
+            write(path, re.sub(r"(?m)^%s:[^\n]*?(?=( by .*)?$)" % name, lambda m: line, read(path), count=1))
+    for path in ("CLAUDE.md", "AGENTS.md"):
+        if os.path.isfile(path):
+            if BAR not in read(path):
+                write(path, read(path).rstrip("\n") + "\n\n" + BAR + "\n")
+            break
+    return {"ok": True}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="The mechanical checks of design-tech.")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("begin")
+    s.add_argument("--issue-dir", required=True)
+    sub.add_parser("approve")
     s = sub.add_parser("detect")
     s.add_argument("--repo", default=".")
     s = sub.add_parser("snapshot")
@@ -536,7 +585,14 @@ def main(argv=None):
     s.add_argument("--constraints")
     s.add_argument("--snapshot")
     s.add_argument("--repo")
+    s.add_argument("--issue-dir")
     args = ap.parse_args(argv)
+    if args.cmd in ("begin", "approve"):
+        result = begin(args.issue_dir) if args.cmd == "begin" else approve()
+        print(json.dumps(result))
+        return 0 if result["ok"] else 1
+    if args.cmd == "check" and args.issue_dir:
+        args.constraints, args.repo, args.snapshot = args.constraints or "CONSTRAINTS.md", args.repo or ".", places(args.issue_dir)[0]
     if args.cmd == "detect":
         print(json.dumps(detect(args.repo), indent=2))
         return 0
@@ -554,6 +610,8 @@ def main(argv=None):
         print(json.dumps({"ok": False, "error": "no DESIGN.md in %s" % args.design}))
         return 2
     result = check(args.product, args.design, args.constraints, args.snapshot, args.repo)
+    if args.issue_dir:
+        write(os.path.join(places(args.issue_dir)[1], "check.json"), json.dumps(result, indent=1))
     print(json.dumps(result, indent=2))
     return 0 if result["ok"] else 1
 

@@ -17,14 +17,14 @@
 //
 // The shared guides, by their installed place: the rules file the install writes for every
 // session (.claude/rules/garura-context.md), the tool's own guide (tools/context/GUIDE.md), or a
-// shared reading file beside the skills (_shared/context-reading.md).
+// shared reading file beside the skills (_shared/context-reading.md, or _shared/collecting-context.md).
 const fs = require('fs');
 
 const MISSING = 'context-reading/missing-pointer';
 const PASTED = 'context-reading/pasted-protocol';
 const OLD = 'context-reading/old-name';
 
-const GUIDES = ['rules/garura-context.md', 'tools/context/GUIDE.md', '_shared/context-reading.md'];
+const GUIDES = ['rules/garura-context.md', 'tools/context/GUIDE.md', '_shared/context-reading.md', '_shared/collecting-context.md'];
 const OLD_GUIDES = ['rules/garura-memory.md', '_shared/memory-reading.md'];
 
 const USES_TOOL = /context\.py\b|context tool/i;

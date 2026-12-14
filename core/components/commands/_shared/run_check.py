@@ -31,6 +31,9 @@ stop    records the person's answer at the command's stop, in their own words as
         the yes to the approach of risky work (doubt-check.md), which no setting skips: it is also kept in
         answer.json, in <W> or, with --task, in <W>/task-<id>, and a new run starts without it. With --files it is the
         answer about uncommitted files nobody can place, which merge-work asks for before its review (<W>/files).
+        With --choices it is the answer to the page on which a person settles what the work rests on, before the work:
+        --change Q2="<what they want instead>" for each one they change, --refuse Q4 for an answer from outside they
+        refuse. It prints what comes next (handoff.py).
 skip    records why a step the manifest calls optional was not done. Any other step is refused. Only
         `full` asks for it.
 check   reads the command's manifest, reference/run.yaml, and closes the run: it writes the step
@@ -74,7 +77,8 @@ The manifest, reference/run.yaml
       - id: design                     an id, and "says": the step in plain words
         says: the design is written
         outputs: ["design/ux/screens/*.md"]
-`context` holds the practice pages of the command (its keys are explained in gather.py).
+`context` holds the practice pages of the command (its keys are explained in gather.py). A command with no `context` works
+the newer way: its roles collect their own context, and `lead` names the role that does the work (handoff.py).
 `jobs` is the fixed list of what a brief of this command may be for: a name, and the agent (or a list)
 that does it, or {agent, task: true (it is for one task), when: {setting, is} (only then is it for an
 agent)}. `before` lists the files the command makes just before it starts: they count for this run when
@@ -130,13 +134,15 @@ import agent_brief  # noqa: E402
 import approvals  # noqa: E402
 import depth as depths  # noqa: E402
 import gather  # noqa: E402
+import handoff  # noqa: E402
 import session_reads  # noqa: E402
 import stop_page  # noqa: E402
 import tasks as tasklist  # noqa: E402
 import tracker  # noqa: E402
+import usage  # noqa: E402
 
 WORDS, WORDS_OF_MINE = 150, 100  # of a short run record: the whole, and what the command writes of it
-WRITERS = ("specify-product", "design-ux", "design-tech", "shape-work")  # they work on models.writer
+WRITERS = ("specify-product", "design-ux", "shape-work")  # they work on models.writer in the session itself
 MODELS = ("opus", "sonnet", "haiku", "fable")
 SLACK = 1.0  # seconds: two files this close together have no order
 DECIDES_NOTHING = {"sounds good", "whatever you think", "looks reasonable", "looks good", "i guess", "maybe",
@@ -274,7 +280,7 @@ def manifest_problems(data, command=None):
     out, seen, jobs = [], set(), agent_brief.jobs_in(data)
     if command and data.get("command") != command:
         out.append("it names the command %s" % data.get("command"))
-    out += gather.block_problems(data)
+    out += gather.block_problems(data) + handoff.lead_problems(data)
     for step in all_steps(data):
         if not isinstance(step, dict) or not step.get("id") or not step.get("says"):
             out.append("a step has no id or no says")
@@ -326,7 +332,8 @@ def draft_of(run):
 def start(run, projects=None, new=False, level=None, mode=None):
     session = session_reads.current_session(projects, run.root)
     going = bool(run.data.get("started")) and not run.data.get("closed") and not new
-    waiting = going and not run.data.get("stops") and draft_of(run) is not None
+    asks = handoff.asks(run.manifest())
+    waiting = going and not run.data.get("stops") and (draft_of(run) is not None or asks and handoff.open_page(run) is not None)
     # at `off` nothing closes a run, so only one that waits for the person is gone on with
     resumed = going and (run.data.get("evidence") != "off" or waiting)
     if not resumed:
@@ -359,7 +366,7 @@ def start(run, projects=None, new=False, level=None, mode=None):
            "session": session, "stops": run.data["stops"], "depth": decided["plain"], "evidence": evidence,
            "settings": settings_line(decided)}
     out.update(said_by_config(run, projects, session))
-    if waiting:
+    if waiting and draft_of(run):
         out["waiting"] = "The last run stopped at the person's page, %s, and has no answer yet." % os.path.relpath(draft_of(run), run.root)
     pages = gather.gather_must(run, fresh=not resumed)
     out["pages"] = pages["pages"]
@@ -371,6 +378,12 @@ def start(run, projects=None, new=False, level=None, mode=None):
     first = run.manifest().get("first")
     if first:
         out["first"] = run_first(run, first, mode)
+    if asks:
+        if not out.get("first", {}).get("ok", True):
+            out.update(ok=False, next="stop", plain=out["first"].get("plain") or "%s could not start." % run.command)
+            return out
+        out.update({k: v for k, v in handoff.begin(run, resumed).items()})
+        return {k: v for k, v in out.items() if k != "pages"}
     asked = gatherer(run)
     out["gather"] = asked["prompt"]
     if asked.get("plain"):
@@ -407,6 +420,8 @@ def said_by_config(run, projects, session):
     steps = stop_steps(run)
     out = {"stop": run.setting(steps[0]["stop"].replace("human.", "", 1), steps[0].get("default", "on")) if steps else None,
            "models": block("models")}
+    if handoff.asks(run.manifest()):
+        return out  # its agents run on the model it names; the command itself only holds the workflow
     if run.command in ("build-work", "fix-work"):
         tries = str(block(run.command).get("tries", ""))
         out["tries"] = int(tries) if tries.isdigit() and int(tries) else 3
@@ -439,7 +454,7 @@ def stop_steps(run):
     return [s for s in all_steps(run.manifest()) if s.get("stop")]
 
 
-def record_stop(run, answer=None, skipped=False, questions=None):
+def record_stop(run, answer=None, skipped=False, questions=None, projects=None):
     steps = stop_steps(run)
     if not run.data.get("started"):
         return {"ok": False, "plain": "The run was never started; run `start` first."}
@@ -473,6 +488,12 @@ def record_stop(run, answer=None, skipped=False, questions=None):
             approvals.add(os.path.join(run.root, run.dir), approval_of(run.command, entry))
     run.data["stops"].append(entry)
     run.save()
+    usage.keep(run, projects)
+    if not skipped and handoff.lead_of(run.manifest()):
+        try:
+            return {"ok": True, "stop": entry, **handoff.on_yes(run, entry["by"])}
+        except handoff.Wrong as exc:
+            return {"ok": False, "stop": entry, "plain": "The yes was recorded. %s" % exc}
     return {"ok": True, "stop": entry}
 
 
@@ -503,6 +524,27 @@ def record_beside(run, answer, task=None, files=False):
                                   "by": entry["by"], "on": entry["on"], "page": entry["page"]})
         run.save()
     return {"ok": True, "stop": entry}
+
+
+def record_choices(run, answer, changes=None, refused=()):
+    """The person settled what the work rests on (handoff.py). What was typed is kept, the tool is told, and the answer says what is next."""
+    if not words_of(answer) or words_of(answer) in DECIDES_NOTHING:
+        return {"ok": False, "plain": "That reply decides nothing; ask again with what each choice changes."}
+    place = handoff.open_page(run)
+    if place is None:
+        return {"ok": False, "plain": "No page waits for an answer; run handoff.py next."}
+    problem, text = stop_page.standing(os.path.join(run.root, place))
+    if problem:
+        return {"ok": False, "plain": "No answer was recorded: %s. Write the page, show it and ask again." % problem}
+    who, at = approvals.who(run.root), time.time()
+    try:
+        out = handoff.answer(run, answer, changes, refused, who)
+    except handoff.Wrong as exc:
+        return {"ok": False, "plain": str(exc)}
+    entry = {"words": answer, "at": at, "on": stamp(at)[:19] + "Z", "by": who, "page": stop_page.digest(text)}
+    write_json(os.path.join(run.root, place, "answer.json"), entry)
+    approvals.add(os.path.join(run.root, run.dir), {"at": entry["on"], "command": run.command, "words": answer, "by": "%s, for what the work rests on" % who})
+    return out
 
 
 def approval_of(command, entry):
@@ -708,9 +750,15 @@ class Check:
     def tail_of(self, brief):
         return os.path.join(os.path.basename(self.run.dir), "briefs", self.run.command, os.path.basename(brief["name"]))
 
+    def told_of(self, agent, brief):
+        """The words an agent was started with from a brief, or None. Where the roles collect their own context, the command may wake the same
+        agent for the next brief of its role (handoff.py); else only the words it was started with count."""
+        told = agent.told if handoff.asks(self.run.manifest()) else agent.told[:1]
+        return next((t for t in told if self.tail_of(brief) in t), None)
+
     def was_read(self, brief):
         tail = self.tail_of(brief)
-        return any(a.told and tail in a.told[0] for a in self.session.agents) or any(tail in p for p in self.session.asked())
+        return any(self.told_of(a, brief) for a in self.session.agents) or any(tail in p for p in self.session.asked())
 
     def read_one(self, brief):
         """Was an agent started from another brief for the same job, so this one was only written again?"""
@@ -757,7 +805,7 @@ class Check:
                                       "what": "its brief was written again, and no agent was started from this one"})
                 continue
             tail = self.tail_of(b)
-            mine = [a for a in self.session.agents if a.told and tail in a.told[0]]
+            mine = [a for a in self.session.agents if self.told_of(a, b)]
             if not mine:
                 if any(tail in prompt for prompt in self.session.asked()):
                     self.unseen.append("the session record holds no file for the agent started from %s" % b["name"])
@@ -789,14 +837,16 @@ class Check:
         if agent.type == "fork":
             leak("it was started as a fork, so it holds the whole conversation")
         only = re.compile(r"^\W*Read\s+\S*%s\W*\s+and do what it says\W*$" % re.escape(os.path.basename(brief["name"])))
-        if not only.match(agent.told[0]):
-            leak("it was given other words than \"Read <brief> and do what it says\": %s" % agent.told[0][:160])
+        if not only.match(self.told_of(agent, brief)):
+            leak("it was given other words than \"Read <brief> and do what it says\": %s" % self.told_of(agent, brief)[:160])
         for extra in agent.told[1:]:
+            if any(self.told_of(agent, other) == extra and other["agent"] == brief["agent"] for other in self.briefs):
+                continue  # it was woken for another brief of its own role, which is checked on its own
             leak("it was sent more words while it worked: %s" % extra[:160])
         limits = brief["limits"]
         if not limits:
             return
-        own = {os.path.realpath(p) for p in (brief["path"], agent_brief.label_of(brief["path"]))}
+        own = {os.path.realpath(p) for b in self.briefs if self.told_of(agent, b) for p in (b["path"], agent_brief.label_of(b["path"]))}
         data = gather.read_list(self.run.work, self.run.root) or {"pages": []}
         shared = {os.path.realpath(os.path.join(self.run.root, gather.copy_of(self.run.work, p["page"]))) for p in data["pages"]}
         for path, cwd, tool, listed in agent.opened:
@@ -897,6 +947,8 @@ class Check:
 
     def check_pages(self):
         """The pages the command must have are there; only the gatherer called the tool; who read what."""
+        if handoff.asks(self.run.manifest()):
+            return handoff.proof(self)
         block = gather.block_of(self.run.manifest())
         for agent in self.session.main + self.session.agents:
             if agent in self.session.main:
@@ -1053,11 +1105,11 @@ def close(run, result, record=None):
     run.save()
     if record:
         with open(record, encoding="utf-8") as fh:
-            text = re.sub(r"\n+## (?:Depth|Practice pages|Run check)\n.*?(?=\n## |\Z)", "", fh.read(), flags=re.S).rstrip()
+            text = re.sub(r"\n+## (?:Depth|Practice pages|What each role was told|Run check)\n.*?(?=\n## |\Z)", "", fh.read(), flags=re.S).rstrip()
         if result.get("depth"):
             text += "\n\n## Depth\n\n%s" % result["depth"]
         if result.get("pages"):
-            text += "\n\n## Practice pages\n\n%s" % result["pages"]["plain"]
+            text += "\n\n## %s\n\n%s" % (result["pages"].get("title", "Practice pages"), result["pages"]["plain"])
             text += "".join("\n%s- %s" % ("" if i else "\n", d) for i, d in enumerate(result["pages"]["cited"]))
         with open(record, "w", encoding="utf-8") as fh:
             fh.write("%s\n\n## Run check\n\n%s\n" % (text, result["plain"]))
@@ -1121,6 +1173,7 @@ def check(run, projects=None, record=None, limits=agent_brief.LIMITS, summary=No
         if summary:
             result["record"] = write_summary(run, summary, result, checker.depth)
     close(run, result, record)
+    result["usage"] = usage.keep(run, projects)
     return result
 
 
@@ -1140,6 +1193,9 @@ def main(argv=None):
     p.add_argument("--doubt", action="store_true")
     p.add_argument("--task")
     p.add_argument("--files", action="store_true")
+    p.add_argument("--choices", action="store_true")
+    p.add_argument("--change", action="append", default=[], help="Q2=what the person wants in its place")
+    p.add_argument("--refuse", action="append", default=[], help="the number of an answer from outside the person refused")
     p.add_argument("--step")
     p.add_argument("--why")
     p.add_argument("--record")
@@ -1155,8 +1211,10 @@ def main(argv=None):
             return emit(start(run, a.projects_dir, a.new, a.depth, a.mode))
         if a.do == "stop" and (a.doubt or a.files):
             return emit(record_beside(run, a.answer, a.task, a.files))
+        if a.do == "stop" and a.choices:
+            return emit(record_choices(run, a.answer, dict(c.split("=", 1) for c in a.change if "=" in c), a.refuse))
         if a.do == "stop":
-            return emit(record_stop(run, a.answer, a.skipped, a.questions))
+            return emit(record_stop(run, a.answer, a.skipped, a.questions, a.projects_dir))
         if a.do == "skip":
             return emit(record_skip(run, a.step, a.why))
         return emit(check(run, a.projects_dir, a.record, summary=a.summary))

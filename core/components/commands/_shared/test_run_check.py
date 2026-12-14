@@ -16,6 +16,7 @@ import session_reads  # noqa: E402
 from test_manifest_support import Project, call, write  # noqa: E402
 
 MANIFEST = """command: demo
+context: {must: [], may: []}
 jobs: {build: code-builder}
 steps:
   - id: read

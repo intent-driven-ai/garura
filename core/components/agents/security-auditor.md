@@ -24,7 +24,8 @@ work you did not write.
   feature pages' "Must never" lines.
 - **Places to look:** `scan.json` (review-work), the matches of a mechanical pattern scan. A match is a
   hint: confirm it with a finding that carries `"scan": "<its id>"`, or say in `scan` why it is none.
-- **The checklist:** the security page your brief lists. Read no context anywhere else.
+- **The checklist:** the security page your brief lists. When your brief says that you collect it yourself, it is what you
+  ask for. Read no context in any other way.
 
 ## Never receives
 

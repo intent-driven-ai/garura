@@ -9,6 +9,7 @@
 #         them. An agent may always open its own brief.
 #
 # The practice pages of a run are working files too: an agent opens only the ones its own brief lists.
+# Every agent may open the files this run wrote for it alone, context/<command>/to-<agent>-<n>.json (handoff.py).
 #
 # A listing (ls, find, wc) shows names and no text, so run_check.py names it as a warning, not a leak.
 # Where checks.test-writer is `same` the command writes its tests and its code itself, with no agent, so
@@ -62,6 +63,8 @@ agents:
       - ".garura/project/issues/*/context/review-work/inputs/**"
       - ".garura/project/issues/*/context/validate-work/lens-plan.json"
       - ".garura/project/issues/*/context/learn-work/lessons-input.json"
+  tech-lead:
+    never: [eval, run-records, working-files, conversation, author-words]
   code-builder:
     never: [tests, eval, run-records, working-files, conversation]
     may_open: [".garura/project/issues/*/context/fix-work/parts/builder.md"]

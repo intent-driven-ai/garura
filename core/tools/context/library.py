@@ -26,7 +26,7 @@ import time
 
 import pull as phoenix_git
 import rules
-from gathered import write_whole
+from gathered import folder_of, write_whole
 
 KINDS = ["engineering-practices", "technical-standards", "domain-knowledge", "templates", "project-decisions"]
 FROM = {"short-term": "this-issue", "project": "this-project", "phoenix": "phoenix"}
@@ -268,6 +268,24 @@ def decisions(folder):
     return found
 
 
+# --- roles that are kept apart ---------------------------------------------------------
+
+WRITES = {"code-builder": "builder", "builder": "builder", "test-engineer": "test writer"}
+REVIEWS = ("code-reviewer", "coverage-reviewer", "security-auditor", "performance-auditor", "accessibility-auditor")
+FRESH_EYES = "fresh-eyes-reviewer"
+
+
+def kept_from(role, rel, update):
+    """True for a note of the issue that this role must never be given: what the other of two roles found out that are kept apart (the test writer
+    and the builder, the reviewers and auditors among each other). Fresh eyes see nothing of what an issue found out or asked, only its ticket."""
+    if role == FRESH_EYES:
+        return rel.lower() != "issue.md"
+    by = update["requested_by"].split(" ")[0] if update else None  # "<who> (<command>)" in one raised with propose
+    if by is None or by == role:
+        return False
+    return role in WRITES and by in WRITES and WRITES[role] != WRITES[by] or role in REVIEWS and by in REVIEWS
+
+
 # --- the near tiers ---------------------------------------------------------------------
 
 def inside(root, path):
@@ -282,21 +300,24 @@ def decides(text):
     return {"decides": found[1]} if found else {}
 
 
-def issue_notes(engine, issue):
-    """What this issue itself holds. Every path is tested on the file it reaches, against the list of what may be read."""
-    root = os.path.join(engine.root("short-term"), str(issue))
+def issue_notes(engine, issue, role=None):
+    """What this issue itself holds, for one role (kept_from). Every path is tested on the file it reaches, against the list of what may be read."""
+    inside_of = folder_of(issue)
+    root = os.path.join(engine.root("short-term"), inside_of)
     applied = {u["target_path"]: u for u in engine.updates().list("applied")
-               if u["issue"] == issue and u.get("decided_by") and u["target_path"].startswith(f"{issue}/")}
+               if u["issue"] == issue and u.get("decided_by") and u["target_path"].startswith(f"{inside_of}/")}
     found = []
     for at, folders, names in os.walk(root):
         folders.sort()
         for name in sorted(names):
             rel = inside(root, os.path.relpath(os.path.join(at, name), root))
-            path = f"{issue}/{rel}"
+            path = f"{inside_of}/{rel}"
             if rel is None or engine.hidden("short-term", path) or not (NOTES.match(rel) or path in applied):
                 continue
-            text = engine.read("short-term", path)
             update = applied.get(path)
+            if kept_from(role, rel, update):
+                continue
+            text = engine.read("short-term", path)
             if text and text.strip():
                 found.append(entry("short-term", path, text, "project-decisions" if update else "domain-knowledge",
                                    **({"name": f"{update['id']}: {update['missing']}", **decides(text)} if update else {})))

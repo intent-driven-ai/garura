@@ -28,6 +28,7 @@ import re
 import shlex
 
 PATH_KEYS = ("file_path", "path", "notebook_path")
+SENT = re.compile(r"\AThe coordinator sent a message while you were working:\n(.*?)(?:\n+Address this before completing your current task\.)?\Z", re.S)
 REMINDER = re.compile(r"<system-reminder>.*?</system-reminder>", re.S)
 RESULT_LINE = re.compile(r"^\s*(?:E\s+)?([^\s:]+?):\d+[:\-]", re.M)
 DIFF_LINE = re.compile(r"^diff --git a/(\S+) b/", re.M)
@@ -91,7 +92,7 @@ def said(rec, people_only=False):
         kind, text = (att.get("origin") or {}).get("kind"), att.get("prompt")
         if kind is None and att.get("commandMode") == "task-notification":
             return None
-    elif rec.get("type") == "user" and not rec.get("isMeta") and not rec.get("isCompactSummary"):
+    elif rec.get("type") == "user" and (not rec.get("isMeta") or (rec.get("origin") or {}).get("kind") == "coordinator") and not rec.get("isCompactSummary"):
         kind, content = (rec.get("origin") or {}).get("kind"), (rec.get("message") or {}).get("content")
         if isinstance(content, list):
             content = "\n".join(p.get("text", "") for p in content if isinstance(p, dict) and p.get("type") == "text")
@@ -103,6 +104,7 @@ def said(rec, people_only=False):
     if isinstance(text, list):
         text = "\n".join(p.get("text", "") for p in text if isinstance(p, dict))
     text = REMINDER.sub("", text or "").strip()
+    text = SENT.sub(lambda m: m[1].strip(), text) if kind == "coordinator" else text  # Claude Code's own words around a message to an agent
     return text if text and not text.startswith("[Request interrupted") else None
 
 
@@ -265,6 +267,7 @@ class Agent:
                 self.type = json.load(fh).get("agentType")
         except (OSError, ValueError):
             self.type = None
+        self.told_at = []
         self.told, self.opened, self.commands, self.shown, self.started = [], [], [], [], None
         by_id = {}
         for rec in records(path):
@@ -274,6 +277,7 @@ class Agent:
             words = said(rec)
             if words:
                 self.told.append(words)
+                self.told_at.append(rec.get("timestamp"))
             cwd = rec.get("cwd")
             for call in calls(rec):
                 tool, given = call.get("name"), call.get("input") or {}

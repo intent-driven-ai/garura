@@ -364,6 +364,7 @@ def install(source, target, tool, force, quiet, context_dest,
     record["context_system"] = context_system.lay(source, target, tool, phoenix_place, phoenix_source, _info,
                                                   shipped=portable(os.path.abspath(os.path.expanduser(context_dest))))
     record["context_system"]["check"] = context_system.check(target, _info)
+    context_system.prepare_later(target, record["context_system"]["check"], _info)
 
     # 8. the tools (decision 6 of #860): every tool but the context tool (laid above), in
     #    .garura/core/tools/<name>/, each with its packages and a smoke check, and the tools'

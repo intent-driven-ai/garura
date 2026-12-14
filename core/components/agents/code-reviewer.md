@@ -25,8 +25,8 @@ never for taste.
   and "Must never" lines), the criteria ids it claims to cover, `design/DESIGN.md` and
   `CONSTRAINTS.md`.
 - **Places to look:** `scan.json`, the matches of a mechanical pattern scan. A match is a hint.
-- **The practice:** the pages your brief lists: code review, security and performance, and one for this kind of
-  change when there is one. Read no context anywhere else.
+- **The practice:** the pages your brief lists (code review, security, performance, and one for this kind of change), or,
+  when your brief says that you collect it yourself, what you ask for. Read no context in any other way.
 
 ## Never receives
 

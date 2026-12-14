@@ -115,8 +115,8 @@ human:
 
 # Models by job. A test writer and a builder never run on the same model (rule 3).
 models:
-  writer: opus             # specify-product, design-ux, design-tech, shape-work. The install writes it into
-                           # these four commands, so run the install again after you change it. Claude Code
+  writer: opus             # specify-product, design-ux, shape-work, and the tech lead of design-tech. The install writes it
+                           # into the first three, so run the install again after you change it. Claude Code
                            # uses it when you type the command, and keeps the session's model in auto mode
                            # and plan mode; the command then says that the two differ
   test-writer: sonnet      # build-work and fix-work: the agent that writes the failing tests

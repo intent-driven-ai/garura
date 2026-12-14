@@ -21,7 +21,7 @@ Both answer the same questions, and nothing above this file knows which one answ
                         `source` is for the audit only: {tier, path, version, start, end, quote}
   source_text(source)   the lines a source names, as they are now, or None when they are gone; still_says(source)
                         whether it still holds the statement; title_of(source) its subject
-  prepare()             what can be worked out before any request, once for each version of the context
+  prepare(if_new)       what can be worked out before any request, once for each version of the context
 
 Standard library only.
 """

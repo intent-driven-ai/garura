@@ -306,6 +306,23 @@ def check(target, info=print):
     return _say(report, info)
 
 
+def prepare_later(target, report, info=print):
+    """Once for each version of Phoenix context, the tool works out some facts a role's request needs, with a small model and in a few
+    minutes. An install is a moment when nobody works yet, so it starts that and does not wait. Nothing needs it: a run works without.
+    It is left out when Phoenix context is not on this machine yet, and when a person turned it off (finder_prepare, or the
+    environment variable CONTEXT_FINDER_PREPARE)."""
+    if os.environ.get("CONTEXT_FINDER_PREPARE") == "off" or not report["ok"] or not report["tiers"].get("phoenix"):
+        return
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("MEMORY_", "CONTEXT_"))}
+    try:
+        subprocess.Popen(["python3", TOOL_CALL, "prepare", "--if-new"], cwd=target, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError:
+        return
+    info("  Phoenix context is being prepared in the background, once for each version of it: a few minutes of a small model, about five cents. "
+         "To turn it off, put \"finder_prepare\": \"off\" into the context tool's settings.json.")
+
+
 def must_pages(target):
     """{page: [the commands that must have it]}, read from the installed commands' lists."""
     import yaml  # the commands' own scripts need it too
@@ -460,6 +477,8 @@ def main(argv=None):
             list_shipped(os.path.join(os.path.abspath(args.source), "core", "components", "context"), os.path.expanduser(args.shipped), args.shipped_version)
         lay(os.path.abspath(args.source), target, args.tool, args.phoenix_place, args.phoenix_source, shipped=args.shipped)
     report = check(target)
+    if not args.check_only:
+        prepare_later(target, report)
     if not report["ok"]:
         print("context_system.py: the context check failed (see above).", file=sys.stderr)
     return 0 if report["ok"] else 1

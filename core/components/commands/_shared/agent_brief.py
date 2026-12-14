@@ -29,7 +29,10 @@ receives" list as paths), and the command then gives the agent one sentence and 
           brief as never to open, and refused as an input
 Words from --text, --say and --plain are refused too when they name a path the agent must never open.
 
-The brief also lists the practice pages gathered for that agent in this run (gather.py): the copies
+In a command whose roles collect their own context (no `context` list in its manifest) the brief says how the
+agent learns what it must know and how it hands its work in (handoff.py), the same words for every role.
+
+Else the brief also lists the practice pages gathered for that agent in this run (gather.py): the copies
 whose `for` in gather.json names it, and no other. It may open those and nothing else of the working
 folder. When the command's manifest has a page for the agent and none was gathered, no brief is written.
 
@@ -70,6 +73,7 @@ sys.path.insert(0, HERE)
 import depth as depths  # noqa: E402
 import gather  # noqa: E402
 import git_plain  # noqa: E402
+import handoff  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
 LIMITS = os.path.join(HERE, "agent_limits.yaml")
@@ -123,6 +127,8 @@ class Limits:
             self.paths += [(to_regex(p), p.startswith("~/"), kind) for p in k.get("paths") or []]
             self.commands += [(re.compile(c), kind) for c in k.get("commands") or []]
         self.may_open = [to_regex(p) for p in entry.get("may_open") or []]
+        # what this run wrote for this agent alone: the answers, the findings or the result of a check it starts from
+        self.may_open.append(to_regex(".garura/project/issues/*/context/*/to-%s-*.json" % agent))
         self.denied = [self.relative(d) for d in denied]
         self.pages = [p for p in (self.relative(p) for p in pages) if PAGE.match(p)]
 
@@ -260,7 +266,7 @@ def read_job(args):
         raise BadLimits("the command's manifest cannot be read: %s" % exc) from exc
     if args.job not in jobs:
         raise BadLimits("%s is not a job of this command; --job is one of: %s" % (args.job or "nothing", ", ".join(jobs)))
-    job = dict(jobs[args.job], reads=any(args.agent in gather.as_list(e.get("for")) for e in block["must"] + block["may"]))
+    job = dict(jobs[args.job], collects=handoff.asks(manifest), reads=any(args.agent in gather.as_list(e.get("for")) for e in block["must"] + block["may"]))
     if args.agent not in job["agents"]:
         raise BadLimits("the job %s is done by %s, not by %s" % (args.job, " or ".join(job["agents"]), args.agent))
     if job["task"] and not args.task:
@@ -315,6 +321,8 @@ def compose(label, number, limits, words):
                                "" if label["job"] == "doubt" else ", round %d" % label["round"])]  # a doubter is not told it is the second
     lines += ["", "## What you receive", ""]
     lines += ["- %s: `%s`" % (i["is"], i["path"]) for i in label["inputs"]] or ["Only what this brief says."]
+    if label.get("collects"):
+        lines += ["", "## What you must know, and how you hand in", "", label["collects"]]
     if label["pages"]:
         lines += ["", "## The practice you follow", "",
                   "Read each of these before you start. They are copies made for this run, and they are all the",
@@ -398,6 +406,10 @@ def write_brief(args, root="."):
              "depth": level_of(decided, args.task), "inputs": [{"is": what, "path": p} for what, p in inputs],
              "texts": [{"path": t, "hash": text_hash(text)} for t, text in texts], "pages": [{"path": p, "why": why} for p, why in pages],
              "kept_back": limits.denied}
+    if job["collects"]:
+        import run_check
+        context, command = os.path.split(os.path.normpath(args.run))
+        label["collects"] = handoff.words(run_check.Run(command, os.path.dirname(context), root, args.manifest), args.agent, args.job)
     label["round"] = round_of(folder, args.run, label)
     text = compose(label, number, limits, words)
     label["hash"] = digest(label, text)

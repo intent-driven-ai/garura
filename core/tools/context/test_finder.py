@@ -379,7 +379,7 @@ class NewDecisions(Asking):
 
     def test_an_update_a_person_approved_in_this_issue_is_a_decision_too(self):
         update = self.ask("propose", {"issue": 7, "missing": "The language", "target_tier": "short-term", "target_path": "7/context/answers/language.md",
-                                      "draft": "# The language\nThe service is written in Java 21.\n", "draft_source": "model", "sources": [], "requested_by": "builder"})["update"]
+                                      "draft": "# The language\nThe service is written in Java 21.\n", "draft_source": "model", "sources": [], "requested_by": "tech-lead"})["update"]
         ask = lambda: self.put(Model(sections=["java.1", "language.1"]), project="a service")["sections"]  # noqa: E731
         self.assertEqual(ask(), [])  # it waits: no one approved it
         self.ask("decide", {"id": update["id"], "verdict": "approve", "by": "a person", "reply": "yes", "decided_in": "session"})
@@ -560,6 +560,37 @@ class Kept(Asking):
     def test_a_kept_file_that_is_not_whole_is_said(self):
         write(self.short, "7/context/asked/test-engineer.json", "{")
         self.assertEqual(self.put(Model())["error"]["code"], "unreadable")
+
+
+class PreparedInTheBackground(Asking):
+    """`prepare --if-new` is started by a script that nobody waits for, so it never does the work twice."""
+
+    def prepare(self, fake, **more):
+        with mock.patch.object(local_finder, "ask_model", fake):
+            return self.ask("prepare", {"if_new": True, **more})
+
+    def test_it_runs_once_for_a_version(self):
+        first, again = Model(), Model()
+        self.assertEqual(self.prepare(first)["state"], "made")
+        a = self.prepare(again)
+        self.assertEqual((a["state"], a["cost"]["model_calls"], len(first.calls) > 0, again.calls), ("there", 0, True, []))
+        self.assertEqual(self.prepare(Model(), if_new=False)["state"], "made")  # a person who asks for it gets it
+
+    def test_two_never_run_at_once_and_one_that_was_cut_off_does_not_block_for_ever(self):
+        lock = os.path.join(self.cache, "preparing")
+        write(self.cache, "preparing", "")
+        self.assertEqual(self.prepare(Model())["state"], "under-way")
+        os.utime(lock, (time.time() - prepare.PREPARE_SECONDS - 100,) * 2)
+        self.assertEqual(self.prepare(Model())["state"], "made")
+        self.assertFalse(os.path.exists(lock))
+
+    def test_a_person_can_turn_it_off(self):
+        self.env["CONTEXT_FINDER_PREPARE"] = "off"
+        fake = Model()
+        self.assertEqual((self.prepare(fake)["state"], fake.calls), ("off", []))
+        self.assertEqual(self.prepare(fake, if_new=False)["state"], "made")
+        self.env["CONTEXT_FINDER_PREPARE"] = "sometimes"
+        self.assertEqual(self.prepare(fake)["error"]["code"], "settings_missing")
 
 
 class OffersAndGaps(Asking):

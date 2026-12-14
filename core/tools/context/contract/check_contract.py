@@ -162,7 +162,7 @@ def check_update(u):
         problems.append(f"update {uid} is {status} but has an applied_version")
     if status == "applied" and u.get("target_tier") == "phoenix" and u.get("applied_version") is None:
         problems.append(f"update {uid} was applied to Phoenix context with no commit")
-    if u.get("target_tier") == "short-term" and not in_issue(u.get("target_path"), u.get("issue")):
+    if u.get("target_tier") == "short-term" and not in_issue(u.get("target_path"), "_unfiled" if u.get("issue") is None else u["issue"]):
         problems.append(f"update {uid} goes to short-term context but its path is not in its issue {u.get('issue')}")
     if u.get("draft_source") in ("web", "model") and u.get("target_tier") != "short-term":
         problems.append(f"update {uid} was drafted by research but targets {u.get('target_tier')!r}: it goes to short-term context first")
@@ -292,7 +292,7 @@ def check_asked(request, response):
     for given in answers:
         sides = [c["sides"] for c in given["conflicts"]]
         for part in given["rules"] + given["sections"] + [s for pair in sides for s in pair] + [o for c in given["choices"] for o in c["options"]]:
-            if not part["id"].startswith(f"c{request.get('issue')}-"):
+            if not part["id"].startswith(f"c{request.get('issue') or 0}-"):
                 problems.append(f"{part['id']} is not an id of issue {request.get('issue')}")
         problems += [f"{i.get('id') or i['about']} follows from a decision, so it is not a new one" for i in given["sections"] + given["choices"]
                      if i["follows"] and i["new_decision"]]

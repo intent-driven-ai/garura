@@ -23,7 +23,7 @@ import os
 
 import library
 import rules
-from gathered import write_whole
+from gathered import folder_of, write_whole
 from library import ANSWERS, LEARNING
 from pull import Refusal
 from submissions import make
@@ -56,11 +56,11 @@ def profile(engine, issue, role, question):
 def answer(engine, request):
     if request["source"] == "web" and not request.get("links"):
         raise Refusal("bad_request", "An answer from the web comes with the address of each page that was opened and read.")
-    store, issue = engine.updates(), request["issue"]
+    store, issue = engine.updates(), request.get("issue")
     about = {"links": [], **{k: request[k] for k in ("role", "question", "answer", "source", "links") if k in request},
              "project": profile(engine, issue, request["role"], request["question"])}
     uid = store.next_id()
-    update = store.propose({"issue": issue, "missing": request["question"], "target_path": f"{issue}/context/answers/{uid}.md", "draft_source": request["source"],
+    update = store.propose({"issue": issue, "missing": request["question"], "target_path": f"{folder_of(issue)}/context/answers/{uid}.md", "draft_source": request["source"],
                             "draft": page(about["question"], about["answer"], about["source"], about["links"]), "sources": [], "requested_by": request["role"]}, about)
     return {"answer": shown(update, about)}
 
@@ -108,7 +108,7 @@ def home(engine, *parts):
 
 def keep(engine, request):
     update, about = approved(engine, request["id"])
-    path = home(engine, ANSWERS, f"{update['id']}-issue-{update['issue']}.md")
+    path = home(engine, ANSWERS, f"{update['id']}-{'no-issue' if update['issue'] is None else 'issue-%s' % update['issue']}.md")
     front = f'---\napproved_by: "{rules.one_line(update["decided_by"])}"\napproved_at: "{update["decided_at"]}"\nsource: {about["source"]}\n---\n\n'
     write_whole(os.path.join(engine.root("project"), path), front + update["draft"])
     return {"answer": shown(update, about), "written": {"tier": "project", "path": path}}

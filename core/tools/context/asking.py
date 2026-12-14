@@ -32,7 +32,7 @@ import re
 
 import library
 from finder import make
-from gathered import write_whole
+from gathered import folder_of, write_whole
 from library import FROM, KINDS
 from pull import Refusal
 
@@ -73,7 +73,7 @@ class Kept:
         self.root = engine.root("short-term")
 
     def path(self, issue, role):
-        return os.path.join(self.root, str(issue), *ASKED.split("/"), f"{role}.json")
+        return os.path.join(self.root, folder_of(issue), *ASKED.split("/"), f"{role}.json")
 
     def records(self, issue, role):
         path = self.path(issue, role)
@@ -94,27 +94,27 @@ class Kept:
         return sorted(n[:-5] for n in os.listdir(folder) if n.endswith(".json")) if os.path.isdir(folder) else []
 
 
-def decisions_here(engine, issue):
-    """What stands as a decision: approved in this issue, kept for the project, or an accepted decision record."""
+def decisions_here(engine, issue, role=None):
+    """What stands as a decision for this role: approved in this issue, kept for the project, or an accepted decision record."""
     kept = [e for e in library.project_pages(engine, issue) if e.get("name")]
-    return library.issue_notes(engine, issue) + kept + library.decisions(engine.s.get("decisions"))
+    return library.issue_notes(engine, issue, role) + kept + library.decisions(engine.s.get("decisions"))
 
 
-def near_state(engine, issue):
+def near_state(engine, issue, role):
     """What the project has accepted and what this issue holds, as one mark. When it changed since a request was
     answered, for example because a person accepted a decision, the request is looked up again."""
-    held = [f"{e['path']} {library.short_hash(e['text'])}" for e in decisions_here(engine, issue)] + [f"{r['path']} {r['version']}" for r in library.project_rules(engine)]
+    held = [f"{e['path']} {library.short_hash(e['text'])}" for e in decisions_here(engine, issue, role)] + [f"{r['path']} {r['version']}" for r in library.project_rules(engine)]
     return hashlib.sha256("\n".join(held).encode()).hexdigest()[:16]
 
 
-def accepted(engine, issue):
+def accepted(engine, issue, role):
     """The names of the decisions of this project a person accepted."""
-    return {e["name"] for e in decisions_here(engine, issue) if e.get("name")}
+    return {e["name"] for e in decisions_here(engine, issue, role) if e.get("name")}
 
 
 def given_id(issue, text, source):
     raw = json.dumps([issue, text, source["tier"], source["path"], source["version"], source["start"]])
-    return f"c{issue}-{hashlib.sha256(raw.encode()).hexdigest()[:12]}"
+    return f"c{issue or 0}-{hashlib.sha256(raw.encode()).hexdigest()[:12]}"
 
 
 def with_ids(request, answer, decisions):
@@ -160,12 +160,12 @@ def joined(parts):
 
 
 def ask(engine, request):
-    issue, role = request["issue"], request["role"]
+    issue, role = request.get("issue"), request["role"]
     want = [k for k in KINDS if k in request["want"]]
     questions = [q.strip() for q in request.get("questions") or []]
     kept = Kept(engine)
     records = kept.records(issue, role)
-    state = near_state(engine, issue)
+    state = near_state(engine, issue, role)
     about = [r for r in records if same(r["work"]) == same(request["work"]) and same(r["project"]) == same(request["project"]) and r["near"] == state]
     # only what was not asked before is asked now: a kind for this work, or a question over kinds already asked for
     known = {k for r in about for k in r["want"]}
@@ -176,7 +176,7 @@ def ask(engine, request):
         asked = {"issue": issue, "role": role, "work": request["work"], "project": request["project"],
                  "want": want if new_questions else new_kinds, "questions": new_questions}
         answer = make(engine).find(asked, may_renew=not kept.roles(issue))
-        record = {**{k: asked[k] for k in ("work", "project", "want", "questions")}, "at": now(), "near": state, **with_ids(asked, answer, accepted(engine, issue))}
+        record = {**{k: asked[k] for k in ("work", "project", "want", "questions")}, "at": now(), "near": state, **with_ids(asked, answer, accepted(engine, issue, role))}
         cost = record["cost"]
         kept.save(issue, role, kept.records(issue, role) + [record])
         about.append(record)
@@ -184,8 +184,8 @@ def ask(engine, request):
 
 
 def have(engine, request):
-    records = Kept(engine).records(request["issue"], request["role"])
-    return {"issue": request["issue"], "role": request["role"],
+    records = Kept(engine).records(request.get("issue"), request["role"])
+    return {"issue": request.get("issue"), "role": request["role"],
             "held": [{**{k: r[k] for k in ("work", "project", "want", "questions", "at")}, **shown(r)} for r in records]}
 
 
@@ -206,7 +206,8 @@ def offers(engine, request):
 
 
 def prepare(engine, request):
-    return make(engine).prepare()
+    """With `if_new`, for a caller that starts it in the background: nothing is done twice, and a person can turn it off."""
+    return make(engine).prepare(if_new=request.get("if_new", False))
 
 
 def fits(ties, project):
@@ -220,7 +221,7 @@ def fits(ties, project):
 
 
 def gaps(engine, request):
-    issue, role = request["issue"], request["role"]
+    issue, role = request.get("issue"), request["role"]
     finder = make(engine)
     records, held = Kept(engine).records(issue, role), finder.offers(may_renew=False)
     sources = {(p["tier"], p["path"]): p for r in records for p in (s["source"] for s in statements(r))}
@@ -237,7 +238,7 @@ def gaps(engine, request):
 def trace(engine, request):
     """Where one statement came from, and whether its source still says it."""
     wanted = request["id"]
-    issue, kept = int(wanted[1:].split("-")[0]), Kept(engine)
+    issue, kept = int(wanted[1:].split("-")[0]) or None, Kept(engine)
     for role in kept.roles(issue):
         for r in kept.records(issue, role):
             for part in statements(r):
@@ -248,4 +249,4 @@ def trace(engine, request):
                             "source": {"tier": source["tier"], "path": source["path"], "version": source["version"],
                                        "start": source["start"], "end": source["end"], "quote": source["quote"], "text": finder.source_text(source)},
                             "still_there": finder.still_says(source)}
-    raise Refusal("not_found", f"Nothing with the id {wanted} was given in issue {issue}.", "short-term")
+    raise Refusal("not_found", f"Nothing with the id {wanted} was given in {folder_of(issue)}.", "short-term")

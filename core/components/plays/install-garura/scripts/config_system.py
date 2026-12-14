@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""config_system.py — bring a project's own config up to date, and give four commands their model.
+"""config_system.py — bring a project's own config up to date, and give three commands their model.
 
     python3 config_system.py --target <path> --source <garura's core/config.yaml> [--keep-config]
 
@@ -7,7 +7,7 @@ Two steps, shared by the install-garura tool and the public installer:
 1. An install over an existing config changes nothing a person wrote. It adds each setting of SETTINGS
    the config lacks, with its comment and its default. A setting a person wrote on one line
    (`checks: {...}`) is left as it is. --keep-config skips this step: the config is new.
-2. models.writer of the config becomes the `model:` line of the four commands that work on it. Claude
+2. models.writer of the config becomes the `model:` line of the three commands that work on it. Claude
    Code gives a command that a person types the model its SKILL.md names, for that turn; in auto mode
    and in plan mode the session keeps its own, and the command then says that the two differ.
 
@@ -23,7 +23,7 @@ import sys
 from adapters import common
 
 SETTINGS = ("depth", "evidence", "checks", "screen-flows")
-WRITERS = ("specify-product", "design-ux", "design-tech", "shape-work")
+WRITERS = ("specify-product", "design-ux", "shape-work")  # /design-tech starts its tech lead on that model instead
 KEY = re.compile(r"^([\w.-]+):(.*)$")
 SUBKEY = re.compile(r"^(\s+)([\w.-]+):(.*)$")
 
@@ -132,7 +132,7 @@ def writer_of(config_text):
 
 
 def set_writer_model(target, config_text, info=print):
-    """Write models.writer as the model of the four commands that work on it."""
+    """Write models.writer as the model of the three commands that work on it."""
     writer, done = writer_of(config_text), []
     for name in WRITERS:
         path = os.path.join(target, ".claude", "skills", name, "SKILL.md")

@@ -26,7 +26,8 @@ finished. So each test must check an outcome a person cares about, in words a pe
 - **The design:** the interface of each action the task touches, the error format, the test
   command and where tests live (`design/DESIGN.md`, `CONSTRAINTS.md`); for a screen, the source of its flow, whose
   states say what a person sees.
-- **The practice pages** your brief lists, for the skill you use. Read no context anywhere else.
+- **What you must know,** for the skill you use: the practice pages your brief lists, or what you ask for as it says.
+  Read no context in any other way.
 - **For a defect:** the defect report and the steps that show it, never the fix.
 - **For a missing test on code that is right:** what a person does and the right result, never the line
   the command will break to prove your test.

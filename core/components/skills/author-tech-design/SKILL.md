@@ -1,6 +1,6 @@
 ---
 name: author-tech-design
-description: 'Write design/DESIGN.md, the technical design a builder starts from without asking, from the product model (product/) and the repository: the stack with versions and an official documentation source for each choice (or UNVERIFIED), the structure, every thing in DATA.md mapped to storage with the rules that protect correctness kept in the data layer, one interface for each row of each live Actions table, set out as one compact table for each capability, with one error format and exactly one error code per refusal, how a retried state change is recognised, the test approach with the project''s test command, and the risks. Follows the technology the repository and the person already chose. Keeps DESIGN.md to about 300 lines, never over 350, so a product owner can review it in about 20 minutes. Returns at most four choices that are truly hard to undo (for ADRs) and the questions the product and the repository leave open; never asks a person and never changes product/. Writes no task list. Used by design-tech.'
+description: 'Write design/DESIGN.md, the technical design a builder starts from without asking, from the product model (product/) and the repository: the stack with versions and an official documentation source for each choice (or UNVERIFIED), the structure, every thing in DATA.md mapped to storage with the rules that protect correctness kept in the data layer, one interface for each row of each live Actions table, set out as one compact table for each capability, with one error format and exactly one error code per refusal, how a retried state change is recognised, the test approach with the project''s test command, and the risks. Follows the technology the repository and the person already chose. Keeps DESIGN.md to about 300 lines, never over 350, so a product owner can review it in about 20 minutes. Returns at most four choices that are truly hard to undo (for ADRs) and the questions the product and the repository leave open; never asks a person and never changes product/. Writes no task list.'
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, WebFetch
@@ -9,35 +9,31 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash, WebFetch
 
 The product model says what the product must do. You decide how it is built, so a coding agent
 starts without a second question. You never change `product/`: when the model is wrong or
-silent, write a question for the command, not an edit. You write no code and no task list.
+silent, write a question, not an edit. You write no code and no task list.
 
 ## Input
 
 | Field | Required | Meaning |
 |-------|----------|---------|
-| `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
 | `product` | yes | The product model's folder, `product/` |
 | `repo` | yes | The repository's root |
-| `detected` | yes | The `detect` answer of design-tech's check script: dependency files and versions, the test command, linters, CI, an existing `CONSTRAINTS.md` and ADR folder |
-| `fix` | no | Problems the check or the fresh-eyes review found, each with its file and line. When given, fix only these |
+| `detected` | yes | What a script found in the repository: dependency files and versions, the test command, linters, CI, an existing `CONSTRAINTS.md` and ADR folder |
+| `settled` | no | What a person settled for this work. It goes before everything else |
+| `fix` | no | Problems a check or a review found, each with its file and line. When given, fix only these |
 
 ## Process
 
-### 1. Read the practice pages
+### 1. Start from what you know
 
-Read this run's copies, and no context anywhere else. When one is not there, stop and name it; never go on from memory.
+This skill says what a design holds and how it is written. It builds on what you were given to know for this work,
+and where the two differ, what you were given goes first:
 
-- `<pages>/knowledge/architecture/interface-contracts.md`: contract first, one error format, validate at
-  the boundary, add don't change, idempotency keys.
-- `<pages>/knowledge/technology/source-grounding.md`: detect, fetch, apply, cite.
-- Every other page under `<pages>/knowledge/technology/` and `<pages>/knowledge/architecture/`: the
-  gatherer chose it because it fits this stack or this kind of product.
-- `<pages>/knowledge/review/observability.md`, only when something of the product runs where people
-  depend on it (step 7).
+- the rules for interfaces: contract first, one error format, validate at the boundary, add don't change, safe repeats;
+- how a technology choice gets its source;
+- the practice of each technology, structure and cloud that is decided, and of this kind of product;
+- what someone who runs the product must be able to see, when something of it runs where people depend on it (step 7).
 
-When the run's `evidence` is `full` and a decision rests on a line of one of them, add it to `<W>/rests-on/author-tech-design.json`, a JSON list of
-`{"question": "<what was decided>", "answer": "<the decision>", "page": "<the page's path below pages/>", "lines": "12-14"}`.
-The run check records them.
+When you were given nothing on one of these, go on with what this skill says, and name it under `open`.
 
 ### 2. Read what is settled
 
@@ -54,7 +50,7 @@ lockfile or an earlier design are decisions already made, and you follow them.
   the Stack table with "the repository already uses it" and its file. When the product cannot
   work with it, keep it and write a question; never replace it in silence.
 - **Otherwise choose the smallest stack that does the job**, and name its version. Prefer what
-  a gathered technology page recommends for this kind of product, and name that line as what it rests on.
+  you were given recommends for this kind of product, and name that part as what it rests on.
 - **One link for each choice, fetched once.** Look each stack choice up one time and keep the
   one official page you cite. Never look the same choice up again.
 - **Cite the official page** for each choice: the project's own documentation for the version
@@ -124,7 +120,7 @@ lines become tests that must fail before the code exists. Tests check outcomes, 
 
 Write two to four questions a person who runs the product will ask when something is wrong or slow ("how
 many bookings fail, and why?"), each with the one log, measure or alert that answers it, by name. Take the
-questions from the actions and refusals of this product. Choose the signal as the observability page says:
+questions from the actions and refusals of this product. Choose the signal by what it can say:
 a log says why one case failed, a measure says how often or how slow, an alert fires on what people feel.
 Never log a secret or personal data. The builder writes these signals with the code they belong to.
 
@@ -137,9 +133,9 @@ Structure: the folders and the main parts, and which part owns which capability,
 Risks: the rules most likely to be wrong, the parts least known, every `UNVERIFIED` choice, and
 each dependency the repository uses that the design does not keep, with why.
 
-### 9. Write DESIGN.md, and hand back the choices and questions
+### 9. Write DESIGN.md
 
-Write `design/DESIGN.md` in this shape; the command's check reads these headings:
+Write `design/DESIGN.md` in this shape; a check reads these headings:
 
 ```markdown
 # Design: <product name>
@@ -173,7 +169,7 @@ Build command: `<command>` (or: Build command: none — <why>)
 ## Decisions
 | Choice | Why | Link |
 |---|---|---|
-| <each choice> | <one line> | [ADR NNN](<path>) for at most four hard-to-undo choices (the command adds these); none for the rest |
+| <each choice> | <one line> | [ADR NNN](<path from design/>) for at most four hard-to-undo choices; none for the rest |
 ## Risks
 ```
 
@@ -183,7 +179,7 @@ official URL, an ADR, or an assumption tag (`(A3)` from `product/ASSUMPTIONS.md`
 
 ## Output
 
-`design/DESIGN.md`, and this to the command:
+`design/DESIGN.md`, and these to go on with:
 
 ```yaml
 design: design/DESIGN.md
@@ -200,18 +196,18 @@ questions:
     why_it_matters: <what changes with the answer>
 ```
 
-Ask only what blocks the design and that the product, the repository and the context leave
+Ask only what blocks the design and that the product, the repository and what you were given leave
 open. A question whose answer would not change the design is an assumption instead.
 
 ## Size budget
 
 DESIGN.md is about 300 lines at most and the check fails it over 350 lines. Stack and structure
 are short sections. Say each thing once: no prose that repeats a table, no section for each
-action. Write at most four ADRs (the check fails more), and one fresh-eyes round only.
+action. At most four choices get an ADR (the check fails more).
 
 ## Constraints
 
 - Never change `product/`. Never write application code or a task list.
 - Never choose a technology the repository already contradicts.
 - Never invent an interface no Actions row needs; never leave a row without one.
-- Never ask a person anything; hand questions back to the command.
+- Never ask a person anything; hand the questions back.

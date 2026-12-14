@@ -482,12 +482,18 @@ class TestCommandSteps(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         with open(os.path.join(COMMAND, "SKILL.md"), encoding="utf-8") as fh:
-            cls.skill = fh.read()
+            cls.skill = " ".join(fh.read().split())
+        # the work is the tech lead's, so what it must hold is said in its file and its skills
+        parts = os.path.join(COMMAND, "..", "..")
+        for name, path in (("design", "skills/author-tech-design/SKILL.md"), ("bar", "skills/author-quality-floor/SKILL.md"), ("lead", "agents/tech-lead.md")):
+            with open(os.path.join(parts, path), encoding="utf-8") as fh:
+                setattr(cls, name, " ".join(fh.read().split()))
         with open(os.path.join(COMMAND, "reference", "review-questions.md"), encoding="utf-8") as fh:
             cls.questions = " ".join(fh.read().split())
 
-    def test_S7_the_command_asks_once_at_one_stop_that_follows_the_config(self):
-        self.assertEqual(self.skill.count("## Step 7"), 1)
+    def test_S7_S18_one_page_before_the_work_and_one_at_the_end_that_follows_the_config(self):
+        self.assertEqual((self.skill.count("--choices --answer"), self.skill.count("<I> --answer")), (1, 1))
+        self.assertIn("S18", self.skill)
         self.assertIn("_shared/asking-a-person.md", self.skill)
         self.assertIn("human.design-tech", self.skill)
         self.assertIn("at most four", self.skill)
@@ -503,16 +509,18 @@ class TestCommandSteps(unittest.TestCase):
         self.assertIn("Never pass it", self.skill)
 
     def test_S11_the_command_states_the_size_budget(self):
-        self.assertIn("350 lines", self.skill)
-        self.assertIn("at most four ADRs", self.skill)
+        self.assertIn("never over 350", self.skill)
+        self.assertIn("350 lines", self.design)
+        self.assertIn("at most four", self.lead)
 
     def test_S12_the_command_scopes_outside_checks_to_the_change(self):
         self.assertIn("S12", self.skill)
-        self.assertIn("since the base branch", self.skill)
+        self.assertIn("since the base branch", self.bar)
 
     def test_S5_adrs_are_accepted_only_after_a_yes(self):
-        self.assertIn("adr.py accept", self.skill)
-        self.assertIn("Proposed", self.skill)
+        self.assertIn("Write every decision record as proposed", self.lead)  # that a script accepts it, and when, is in _shared/test_handoff.py
+        self.assertIn("On an explicit yes", self.skill)
+        self.assertIn("every record no person approved stays proposed", self.skill)
 
 
 if __name__ == "__main__":

@@ -23,7 +23,8 @@ find by who it stops and from doing what, not by how easy it was to find.
   `screens/<flow>.md`: its screens, their states and its accessibility floor; the HTML beside it shows how it should look),
   `design/DESIGN.md`, and a running address when the person gave one.
 - **The checklist:** the two pages your brief lists, the accessibility review and the floor every interface
-  clears. Read no context anywhere else.
+  clears. When your brief says that you collect it yourself, it is what you
+  ask for. Read no context in any other way.
 
 ## Never receives
 

@@ -223,6 +223,7 @@ class Thinking(test_depth.Base):
 
 
 MANIFEST = """command: demo
+context: {must: [], may: []}
 jobs: {review: fresh-eyes-reviewer}
 steps:
   - {id: read, says: the input is read, outputs: ["<W>/input.md"]}
@@ -383,7 +384,7 @@ class Evidence(unittest.TestCase):
 
 
 class Start(unittest.TestCase):
-    def start(self, command="design-tech", config="depth: light\n", branch=None, *more):
+    def start(self, command="shape-work", config="depth: light\n", branch=None, *more):
         p = Project(command, config=config)
         self.addCleanup(p.close)
         if branch:
@@ -394,8 +395,8 @@ class Start(unittest.TestCase):
         p, (code, out) = self.start(branch="feature/9-book")
         self.assertEqual((code, out["issue_dir"], out["evidence"], out["stop"]), (0, p.issue, "off", "on"), out)
         self.assertTrue(out["pages"])
-        self.assertRegex(out["gather"], r"^Read \S+/briefs/design-tech/context-gatherer-1\.md and do what it says\.$")
-        self.assertEqual(out["settings"], {"evidence": "off", "checks.fresh-review": "off", "checks.reviewer-thinking": "low"})
+        self.assertRegex(out["gather"], r"^Read \S+/briefs/shape-work/context-gatherer-1\.md and do what it says\.$")
+        self.assertEqual(out["settings"], {"evidence": "off", "checks.hidden-tests": "off", "checks.fresh-review": "off", "checks.reviewer-thinking": "low"})
         self.assertEqual(run_check.read_json(p.run.status_file)["step"], "started")
 
     def test_the_issue_is_the_number_given_else_the_branchs_else_unfiled(self):
@@ -413,7 +414,7 @@ class Start(unittest.TestCase):
         self.assertIn("it can be auto, off, summary or full", out["plain"])
 
     def test_a_session_on_another_model_than_the_writer_is_named_in_one_line(self):
-        p = Project("design-tech", config="models:\n  writer: opus\n")
+        p = Project("design-ux", config="models:\n  writer: opus\n")
         self.addCleanup(p.close)
         for model, said in (("claude-sonnet-5", True), ("claude-opus-5", False)):
             write(p.session, json.dumps({"type": "assistant", "message": {"model": model, "content": []}}) + "\n")

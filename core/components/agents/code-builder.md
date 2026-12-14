@@ -26,7 +26,8 @@ fail, in the feature's own words.
 - **For a screen:** the source of its flow (`design/ux/screens/<flow>.md`), or its row and wire in `design/ux/SCREENS.md`,
   and `design/ux/DESIGN-SYSTEM.md`. Build every state it names; a refusal's words are in its Actions row. The HTML beside
   the source shows how it should look: open that page when you need to see it, and never copy its markup.
-- **The practice pages** your brief lists, for the skill you use. Read no context anywhere else.
+- **What you must know,** for the skill you use: the practice pages your brief lists, or what you ask for as it says.
+  Read no context in any other way.
 - **The check result:** which criteria or "Must never" lines still fail, and the failure message
   in plain words. On the first round, all of them.
 - **For a defect:** the defect report and the analysis of where it lives, never the failing test.

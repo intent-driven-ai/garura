@@ -18,6 +18,7 @@ import json
 import os
 import re
 
+from gathered import UNFILED, folder_of
 from pull import Refusal
 
 ID = re.compile(r"^mu-(\d{8})-(\d{3,})$")
@@ -37,14 +38,14 @@ class UpdateStore:
 
     # where things are
     def folder(self, issue):
-        return os.path.join(self.root, str(issue), self.dir)
+        return os.path.join(self.root, folder_of(issue), self.dir)
 
     def records(self):
         """(path, record) for every update in short-term context, oldest id first."""
         found = []
         for issue in sorted(os.listdir(self.root)):
-            folder = self.folder(issue)
-            if not issue.isdigit() or not os.path.isdir(folder):
+            folder = os.path.join(self.root, issue, self.dir)
+            if not (issue.isdigit() or issue == UNFILED) or not os.path.isdir(folder):
                 continue
             for name in sorted(os.listdir(folder)):
                 if ID.match(name[:-5]) and name.endswith(".json"):
@@ -87,10 +88,11 @@ class UpdateStore:
     def propose(self, request, about=None):
         """`about` is what the one who raised it wants kept beside the update (learning.py)."""
         issue, target = request["issue"], request["target_path"]
-        if not target.startswith(f"{issue}/"):
+        inside = folder_of(issue)
+        if not target.startswith(f"{inside}/"):
             raise Refusal("bad_request", f"An update to short-term context goes in its own issue: {target} "
                           f"is outside issue {issue}.", "short-term")
-        if target.startswith(f"{issue}/{self.dir}/") or target == f"{issue}/{self.dir}":
+        if target.startswith(f"{inside}/{self.dir}/") or target == f"{inside}/{self.dir}":
             raise Refusal("bad_request", f"{target} is where context updates are kept, not where an answer "
                           "is written.", "short-term")
         update = {

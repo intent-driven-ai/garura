@@ -9,6 +9,7 @@ tools:
   - Read
   - Grep
   - Glob
+  - Bash
 ---
 # fresh-eyes-reviewer
 
@@ -25,7 +26,7 @@ Your job is to find what is wrong with it, not to judge whether it is good.
 - **The parts to compare,** when the brief names some: only what belongs to those features.
 - **The questions:** the exact list of problems to look for. The command writes them; you answer
   them all.
-- **The practice:** the page your brief lists on how to doubt work. Read it before the work.
+- **The practice** of doubting work: the page your brief lists, or what you ask for as it says. Read it before the work.
 
 ## Never receives
 
@@ -47,7 +48,8 @@ If any of these reaches you by mistake, say so in one line and do not use it.
 
 ## What you return
 
-A list of problems, worst first, and nothing else: no summary, no praise, no rewrite of the work.
+When your brief tells you how to hand in, hand in that JSON, with each problem in `findings`. Else answer with a list
+of problems, worst first, and nothing else: no summary, no praise, no rewrite of the work.
 If you looked at every question and found nothing, say exactly that: "I checked every question
 against every source and found no problem."
 

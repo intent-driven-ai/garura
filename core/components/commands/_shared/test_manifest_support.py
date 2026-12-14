@@ -17,6 +17,7 @@ import sys
 import tempfile
 import time
 import unittest
+import unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -103,6 +104,7 @@ def lay_tool(components=COMPONENTS, phoenix=None):
     home = os.path.dirname(gather.TOOL)
     shutil.copytree(CONTEXT_TOOL, home, dirs_exist_ok=True, ignore=lambda folder, names: [
         n for n in names if n.startswith("test_") or n.endswith(".md") or n in ("samples", "__pycache__", "v1.json", "v2.json", "v3.json", "v4.json")])
+    os.environ["CONTEXT_FINDER_PREPARE"] = "off"  # no test starts a model in the background
     write(os.path.join(home, "settings.json"), {"short-term": "../../../project/issues", "project": os.path.realpath(components),
                                                 "project_folders": ["context"], "phoenix": phoenix or "none", "phoenix_ref": "main"})
 
@@ -114,6 +116,51 @@ def empty_phoenix(path):
                  ["add", "-A"], ["commit", "-q", "-m", "seed"]):
         subprocess.run(["git", "-C", path] + args, check=True, capture_output=True)
     return path
+
+
+JAVA = """---
+conditions:
+  surface: backend-api
+  stack: java-kotlin-spring
+---
+# Java back end
+
+## When to choose
+The group knows Java and the product is regulated.
+
+## Recommendation
+Use Spring Boot for the whole service.
+"""
+NODE = JAVA.replace("java-kotlin-spring", "node-typescript").replace("Java", "Node").replace("Spring Boot", "Fastify")
+CONTRACTS = "# Interfaces\n\n## When this applies\nOne part calls another.\n\n## One error format\nGive every refusal one code and one message.\n"
+DOUBT = "# Doubting work\n\n## When this applies\nSomeone reads what another one wrote.\n\n## How\nOpen the cited line yourself before you trust it.\n"
+FAKE = """#!/usr/bin/env python3
+import json, os, sys
+said = sys.stdin.read()
+picks = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "picks.json")))
+role = said.split("Role: ")[1].split()[0]
+pick = {"governs": [], "sections": [], "answers": {}, "technology": False, "open": [], **(picks[role].pop(0) if len(picks[role]) > 1 else picks[role][0])}
+json.dump(picks, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "picks.json"), "w"))
+print(json.dumps({"result": json.dumps(pick), "total_cost_usd": 0.01, "usage": {"input_tokens": 1, "output_tokens": 1}}))
+"""
+# what the made-up finder picks: the tech lead's first request asks for a choice, its second follows from it
+PICKS = {"tech-lead": [{"sections": ["interfaces.1"], "asks": {"1": ["back end"]}, "options": ["java", "node"], "answers": {"1": []}}, {"sections": ["java.1"], "technology": True}],
+         "fresh-eyes-reviewer": [{"sections": ["doubt.1"]}]}
+
+
+def lay_phoenix(root, picks=None):
+    """A small Phoenix context for the tool laid in the current folder, and a made-up `claude` that picks from it at no cost."""
+    place, bin_ = os.path.join(root, "phoenix"), os.path.join(root, "bin")
+    for name, text in (("technology/java", JAVA), ("technology/node", NODE), ("architecture/interfaces", CONTRACTS), ("review/doubt", DOUBT)):
+        write(os.path.join(place, "knowledge", name + ".md"), text)
+    empty_phoenix(place)
+    write(os.path.join(bin_, "claude"), FAKE)
+    os.chmod(os.path.join(bin_, "claude"), 0o755)
+    write(os.path.join(bin_, "picks.json"), picks or PICKS)
+    write(os.path.join(os.path.dirname(gather.TOOL), "settings.json"), {
+        "short-term": "../../../project/issues", "project": "../../..", "project_folders": ["core/context"], "decisions": "../../../../docs/adr",
+        "phoenix": os.path.realpath(place), "phoenix_ref": "main"})
+    return bin_
 
 
 class Project:
@@ -508,6 +555,258 @@ class ManifestCase:
                 self.assertIn(s["text"], skill)
 
 
+ADR = """# ADR 001 — The back end is written in Java 21
+
+**Status:** Proposed
+**Date:** 2026-12-14
+**Level:** product
+**Decided by:** — (proposed) · **Decided in:** #9 (design)
+**Affects:** src/
+**ICE impact:** none
+**Business intent check:** none
+
+## Context
+A regulated product.
+
+## Decision
+Java 21.
+
+## Consequences
+Slower to start.
+
+## Alternatives Considered
+- **Node** — the group does not know it.
+"""
+
+
+WORKS = """# Design: bookings
+
+Status: draft
+
+## Stack
+| Part | Choice and version | Why | Source |
+|---|---|---|---|
+| Runtime | Java 21 | settled | UNVERIFIED |
+
+## Structure
+One service.
+
+## Data
+None yet.
+
+## Interfaces
+None yet.
+
+## Errors
+| Code | Status | Refused when |
+|---|---|---|
+
+## Tests
+Test command: `mvn test`
+Build command: `mvn package`
+
+## Watching it run
+Nothing to watch: nothing runs yet here.
+
+## Decisions
+| Choice | Why | Link |
+|---|---|---|
+| Java 21 | settled | [ADR 001](../docs/adr/001-java.md) |
+
+## Risks
+None.
+"""
+
+
+class RoleProject(Project):
+    """A run of a command whose roles collect their own context (handoff.py). The clock is the real one, the tool is the real one, and only
+    the finder's model is made up."""
+
+    def __init__(self, *args, picks=None, **more):
+        super().__init__(*args, **more)
+        self.outer = os.path.realpath(tempfile.mkdtemp())
+        self.path_before, self.passes = os.environ["PATH"], True  # passes: does what the lead writes hold the command's own check?
+        os.environ["PATH"] = lay_phoenix(self.outer, picks) + os.pathsep + self.path_before
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "the tool")
+
+    def close(self):
+        super().close()
+        os.environ["PATH"] = self.path_before
+        shutil.rmtree(self.outer, ignore_errors=True)
+
+    def now(self):
+        return time.time()
+
+    def start(self, **more):
+        self.began = time.time() - 2
+        said = run_check.start(self.run, self.projects, **more)
+        self.lead = self.run.manifest()["lead"]["role"]
+        return said
+
+    def cli(self, *argv, text=None):
+        import handoff
+        argv = [argv[0], "--command", self.command, "--issue-dir", self.issue, "--manifest", self.run.manifest_file, *argv[1:]]
+        with unittest.mock.patch("sys.stdin", io.StringIO(json.dumps(text) if text is not None else "")):
+            return call(handoff.main, argv)
+
+    def ask(self, role, *questions, work="design the bookings", project="a clinic's booking service; nothing is decided yet"):
+        """What an agent does with the tool, and the command it is recorded with."""
+        argv = ["python3", gather.TOOL, "ask", "--issue", "9", "--role", role, "--work", work, "--project", project, "--want", "technical-standards,engineering-practices"]
+        for q in questions:
+            argv += ["--question", q]
+        out = subprocess.run([sys.executable] + argv[1:], capture_output=True, text=True)
+        self.asked = json.loads(out.stdout)
+        assert self.asked["ok"], self.asked
+        return ("Bash", {"command": " ".join(argv)})
+
+    def work_of(self, prompt, kind, calls, form, wake=False):
+        """One start of an agent: its record in the session, and what it handed in. With `wake` the last agent goes on instead of a new one."""
+        calls = [("Read", {"file_path": prompt.split()[1]})] + list(calls)
+        self.wake(prompt, calls) if wake else self.agent(kind, prompt, calls)
+        code, out = self.cli("hand-in", "--role", kind, text=form)
+        assert code == 0, out
+        return self.cli("next", "--role", kind)[1]
+
+    def wake(self, words, calls):
+        """The command sends the agent it started last a message, as Claude Code records it."""
+        path = sorted(glob.glob(os.path.join(self.session[:-6], "subagents", "agent-*.jsonl")))[-1]
+        common = {"timestamp": iso(self.now()), "cwd": self.root, "isSidechain": True}
+        lines = [dict(common, type="user", isMeta=True, origin={"kind": "coordinator"}, message={"role": "user", "content":
+                 "The coordinator sent a message while you were working:\n%s\n\nAddress this before completing your current task." % words})]
+        for i, (tool, given) in enumerate(calls):
+            lines.append(dict(common, type="assistant", message={"role": "assistant", "content": [{"type": "tool_use", "id": "w%d" % i, "name": tool, "input": given}]}))
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write("".join(json.dumps(r) + "\n" for r in lines))
+
+    def choice(self, **more):
+        """The question the tech lead puts for the open back end."""
+        (c,) = self.asked["choices"]
+        return {"decides": "back end", "question": "What is the back end written in?", "propose": "Java", "why": "The clinic is regulated.", "matters": "A change later means writing it again.",
+                "example": "A bank takes Java, a chat tool takes Node.", "options": [
+                    {"id": o["id"], "name": "Java" if "Java" in o["option"] else "Node", "fits": "when the group knows it"} for o in c["options"]], **more}
+
+    def show(self, path):
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        self.records.append({"type": "assistant", "timestamp": iso(self.now()), "message": {"role": "assistant", "content": [{"type": "text", "text": text}]}})
+        write(self.session, "".join(json.dumps(r) + "\n" for r in self.records))
+        return text
+
+    def choices(self, words="yes, all of it", *more, show=True, say=True):
+        """The person answers the page on which the work's choices are settled."""
+        page = self.cli("next")[1]
+        if show:
+            self.show(page["page"])
+        if say:
+            self.say(words)
+        return call(run_check.main, ["stop", "--command", self.command, "--issue-dir", self.issue, "--manifest", self.run.manifest_file, "--choices", "--answer", words, *more])
+
+    def collect(self, said):
+        """The first start: the tech lead asks, finds an open choice and hands it in."""
+        call_ = self.ask(self.lead, "What is the back end built with?")
+        return self.work_of(said["prompt"], self.lead, [call_], {"status": "needs-person", "says": "One choice is open.", "product": "a clinic's bookings", "ask": [self.choice()]})
+
+    def write_files(self):
+        write("design/DESIGN.md", WORKS if self.passes else "# Design: bookings\n\nStatus: draft\n")
+        write("CONSTRAINTS.md", "# Constraints\n\nLast reviewed: never by nobody\n\n## Floor\n\n## Enforced\n\n## Measured\n\n## Exceptions\n")
+        write("docs/adr/001-java.md", ADR)
+
+    def done(self, settles="Q1", **more):
+        return {"status": "done", "says": "The design is there.", "product": "a clinic's bookings", "approve": "It is one service in Java that keeps its visits in one database.",
+                "decisions": [{"decision": "The back end is Java 21, because the clinic is regulated", "rests_on": [self.asked["sections"][0]["id"]], "record": "docs/adr/001-java.md",
+                               **({"settles": settles} if settles else {})}], **more}
+
+    def write_it(self, prompt, wake=False, **more):
+        """The second start: what follows from the answers is collected, and everything is written."""
+        call_ = self.ask(self.lead, project="a clinic's booking service in Java 21")
+        self.write_files()
+        return self.work_of(prompt, self.lead, [call_], self.done(**more), wake)
+
+    def review(self, *findings, n=1):
+        text = os.path.join(COMMANDS, self.command, "reference", "review-questions.md")
+        path, _ = self.brief("fresh-eyes-reviewer", "review", "--input", "the work=design", "--text", text)
+        call_ = self.ask("fresh-eyes-reviewer", work="find what is wrong in the design, round %d" % n)
+        return self.work_of("Read %s and do what it says." % path, "fresh-eyes-reviewer", [call_], {
+            "status": "done", "says": "I read it all.", **({"findings": list(findings)} if findings else {})})
+
+    def fixed(self, prompt):
+        return self.work_of(prompt, self.lead, [], {"status": "done", "says": "Put right."})
+
+    def last_page(self, words="yes, approved", show=True):
+        out = self.cli("page")[1]
+        assert out["next"] == "ask", out
+        if show:
+            self.show(out["page"])
+        self.say(words)
+        return run_check.record_stop(self.run, words, projects=self.projects)
+
+    def whole(self, rounds=1, leave_out=None):
+        """Every step of a run, less the one named."""
+        first = self.collect(self.started)
+        said = self.choices()[1] if leave_out != "settle" else first
+        if leave_out == "settle" or leave_out == "design":
+            self.write_files()
+        else:
+            self.write_it(said["prompt"])
+        for n in range(1, rounds + 1):
+            if leave_out != ("review" if n == 1 else "second-review"):
+                self.review(n=n)
+        if leave_out == "check":
+            os.remove(self.work + "/check.json")
+        if leave_out in ("settle", "design"):
+            return
+        if leave_out != "stop":
+            self.last_page()
+        if leave_out == "bar":
+            os.remove("CONSTRAINTS.md")
+        if leave_out == "fingerprint":
+            os.remove(self.issue + "/status/%s-product.json" % self.command)
+        if leave_out != "record":
+            write(self.issue + "/runs/%s-20261214-1200.md" % self.command, "# The run\n")
+
+
+class RoleCase:
+    """Mix this into a unittest.TestCase for a command whose roles collect their own context: what ManifestCase proves for the older way."""
+    command = None
+    steps = ()     # the steps of its manifest, and `settle`, with the number of reviews each depth has in `rounds`
+    rounds = {"light": 0, "standard": 1, "deep": 2}
+
+    def project(self, level="standard", config="evidence: full\n", settings=None, picks=None):
+        p = RoleProject(self.command, settings, absent=("CONSTRAINTS.md", "design/DESIGN.md"), level=level, config=config, picks=picks)
+        self.addCleanup(p.close)
+        p.started = p.start()
+        self.assertTrue(p.started["ok"], p.started)
+        return p
+
+    def test_a_run_that_did_every_step_closes_as_done_at_every_depth(self):
+        for level, rounds in self.rounds.items():
+            with self.subTest(level=level):
+                p = self.project(level)
+                p.whole(rounds)
+                code, out = p.check()
+                self.assertEqual((code, out["ok"]), (0, True), out)
+                self.assertEqual(out["leaks"], {"checked": True, "found": []})
+                self.assertIn("The tech lead was told", out["pages"]["plain"])
+                self.assertIn("from Phoenix context at ", out["pages"]["plain"])
+                p.close()
+
+    def test_a_run_that_skipped_any_step_closes_as_incomplete_and_names_it(self):
+        with open(os.path.join(COMMANDS, self.command, "reference", "run.yaml"), encoding="utf-8") as fh:
+            data = run_check.yaml.safe_load(fh)
+        self.assertEqual(run_check.manifest_problems(data, self.command), [])
+        for step in [s["id"] for s in data["steps"]] + ["settle"]:
+            with self.subTest(step=step):
+                p = self.project("deep")
+                p.whole(2, leave_out=step)
+                code, out = p.check()
+                self.assertEqual((code, out["ok"]), (1, False), step)
+                named = [m["step"] for m in out["missing"]] + ["stop" for s in out["stops"] if not s["ok"]]
+                self.assertIn({"settle": "design", "review": "second-review"}.get(step, step), named, out["plain"])  # of two reviews, the one that is missing is the second
+                self.assertEqual(p.closed_as()["step"], "incomplete")
+                p.close()
+
+
 class EveryCommandHasAManifest(unittest.TestCase):
     def test_every_command_but_view_work_has_one_whose_agents_have_limits(self):
         known = agent_brief.read_limits()["agents"]
@@ -521,7 +820,7 @@ class EveryCommandHasAManifest(unittest.TestCase):
             with open(path, encoding="utf-8") as fh:
                 data = run_check.yaml.safe_load(fh)
             self.assertEqual(run_check.manifest_problems(data, name), [], name)
-            self.assertIn("context", data, name)  # an empty block says that no step reads a page
+            self.assertTrue("context" in data or data.get("lead"), name)  # an empty block says that no step reads a page; a lead collects its own
             if gather.needs_gatherer(data):
                 steps = [s for s in run_check.all_steps(data) if s.get("agent") == gather.GATHERER]
                 self.assertEqual(len(steps), 1, name)

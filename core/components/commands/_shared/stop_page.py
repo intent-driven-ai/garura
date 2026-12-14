@@ -40,6 +40,9 @@ With --doubt it is the page before risky work (doubt-check.md): it also has a pa
 found", and with --task it is kept in <W>/task-<id>/. After two looks that part says what the first look and the
 second look found. The page of /design-ux links the screens, and says how to open the ones that are HTML.
 
+A command whose roles collect their own context has a page before the work too, on which a person settles what the work
+rests on. handoff.py writes it and keeps it in <W>/choices/ (`beside`).
+
 With --files it is no page: it is merge-work's question about uncommitted files nobody can place, kept in
 <W>/files/. One short paragraph for each file <W>/left.json is not sure about, with no heading: what the file
 is, what is proposed and why, and what to type ("commit it", "leave it out" or "ignore it"), in at most 60 words
@@ -75,6 +78,8 @@ QUESTION_PARTS = (("Answer", r"answer\s*(?:\(proposed\))?"), ("Rests on", r"rest
                   ("Why it matters", r"why it matters"), ("Example", r"examples?"))
 DOUBTED = "What the doubt check found"
 ANSWERS = {"once": ["doubt.md"], "twice": ["doubt.md", "doubt-2.md"]}  # of doubt-check.md, by checks.doubt-check
+# a file name is no word for a person; the name of a technology is one
+A_TECHNOLOGY = re.compile(r"\b(?:Node|Next|Vue|Nuxt|React|Three|Express|Ember)\.js\b", re.I)
 LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 FILE_NAME = re.compile(r"[\w-]+\.(?:md|json|ya?ml|py|ts|tsx|js|feature)\b")
 QID = r"Q(?:-[\w-]+|\d+)"
@@ -156,7 +161,7 @@ def check(text, waiting, root="."):
         errors.append("the parts come in this order: %s" % ", ".join(PARTS))
     words = word_limits.judge("stop page", "the page", LINK.sub(r"\1", text), errors, warnings)
 
-    named = FILE_NAME.search(body.get("what you approve", ""))
+    named = FILE_NAME.search(A_TECHNOLOGY.sub("", body.get("what you approve", "")))
     if named:
         errors.append("'What you approve' names the file %s: say it in the person's words and link to it under "
                       "Full files" % named.group(0))
@@ -257,15 +262,17 @@ def standing(work):
     return None, text
 
 
-def folder_of(command, issue_dir, task=None, files=False):
-    """Where a page is kept: the command's working folder, or the one of a task or of left files in it."""
+def folder_of(command, issue_dir, task=None, files=False, beside=None):
+    """Where a page is kept: the command's working folder, or the one of a task, of left files or of choices in it."""
     work = os.path.join(issue_dir, "context", command)
+    if beside:
+        return os.path.join(work, beside)
     return os.path.join(work, "task-%s" % task if task else "files") if task or files else work
 
 
-def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=None, files=False):
+def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=None, files=False, beside=None):
     """Check the draft and keep it as <W>/stop.md; with a problem, keep no page and take an older one away."""
-    place = folder_of(command, issue_dir, task, files)
+    place = folder_of(command, issue_dir, task, files, beside)
     work = os.path.join(root, place)
     page, kept = os.path.join(work, "stop.md"), os.path.join(work, "stop.json")
     text = read(os.path.join(root, draft)).strip() + "\n"
@@ -283,7 +290,7 @@ def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=
     if doubt and os.path.exists(os.path.join(work, "doubt-2.md")) and not all(
             re.search(r"(?i)\b%s look\b" % n, dict(sections(text, "##")).get(DOUBTED) or "") for n in ("first", "second")):
         result["errors"].append("'%s' does not say what the first look and the second look found, each in its own words" % DOUBTED)
-    shows = screens_problem(text, root) if command == "design-ux" and not doubt and not files else None
+    shows = screens_problem(text, root) if command == "design-ux" and not doubt and not files and not beside else None
     result["errors"] += [shows] if shows else []
     result["ok"] = not result["errors"]
     if not result["ok"]:

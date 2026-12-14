@@ -24,7 +24,8 @@ second. A number you did not measure is never written as if you had.
 - **The product:** the code at the branch head, `design/DESIGN.md`, and a running address when
   the person gave one.
 - **The checklist:** the performance page your brief lists, with how this project reads a budget when it
-  lists that page too. Read no context anywhere else.
+  lists that page too. When your brief says that you collect it yourself, it is what you
+  ask for. Read no context in any other way.
 
 ## Never receives
 

@@ -54,6 +54,12 @@ ROLES = {
     "code-reviewer": "reads the finished change and says what is wrong with it",
     "security-auditor": "looks for the ways this work can be attacked or can leak",
     "test-engineer": "writes the tests of this work",
+    "coverage-reviewer": "says which promised behaviour the tests of a finished change really check, and which they do not",
+    "performance-auditor": "measures how fast and how heavy the built product is",
+    "accessibility-auditor": "checks whether everyone can use the built screens, with a keyboard, a screen reader or large text",
+    "fresh-eyes-reviewer": "reads a document or an approach that someone else wrote, and looks for what is wrong with it",
+    "designer": "decides the screens, what each one shows and how a person moves through them",
+    "planner": "cuts the work into small tasks, orders them and says how each one is checked",
     "product-owner": "says what the product must do and for whom",
 }
 ALIASES = {"code-builder": "builder", "architect": "tech-lead", "reviewer": "code-reviewer"}
@@ -139,10 +145,10 @@ class LocalFinder:
         self.where_decisions = self.s.get("decisions")
 
     # what is held
-    def entries(self, issue, want, may_renew):
+    def entries(self, issue, want, may_renew, role=None):
         """Everything a request may use, farthest first. This issue's notes and the accepted decisions always take part,
         because they bind the work whatever was asked for; pages are those of the kinds asked for."""
-        near = library.issue_notes(self.engine, issue) if issue else []
+        near = library.issue_notes(self.engine, issue, role)
         own = library.project_pages(self.engine, issue)
         listed = self.catalogue.get(may_renew)
         far = listed["pages"]
@@ -163,15 +169,30 @@ class LocalFinder:
         return {"kinds": held, "version": listed["version"], "made": listed["made"],
                 "decisions_known": bool(self.where_decisions)}
 
-    def prepare(self, may_renew=True):
+    def prepare(self, if_new=False):
         """Work out, once for this version, what a request needs and the pages do not say."""
-        listed = self.catalogue.get(may_renew)
+        if if_new and self.s["finder_prepare"] == "off":
+            return self.prepared("off", self.catalogue.kept() or {"version": "not listed", "pages": []})
+        listed = self.catalogue.get()
+        if if_new and self.facts.for_pages(listed["pages"])[3]:
+            return self.prepared("there", listed)
+        if not self.facts.begin(if_new):
+            return self.prepared("under-way", listed)
+        try:
+            return self.prepare_now(listed)
+        finally:
+            self.facts.end()
+
+    def prepare_now(self, listed):
         ask = lambda system, prompt: self.ask(system, prompt, self.s["finder_prepare_model"], PREPARE_SECONDS, self.s["finder_budget"],  # noqa: E731
                                               os.path.join(self.s["finder_cache"], "empty"), PREPARE_EFFORT)
         _, costs, seconds = self.facts.prepare(listed["pages"], ask)
+        return self.prepared("made", listed, costs, seconds)
+
+    def prepared(self, state, listed, costs=(), seconds=0):
         ways, clashes, _, _ = self.facts.for_pages(listed["pages"])
         sections = [s for p in listed["pages"] for s in p["sections"]]
-        return {"version": listed["version"], "pages": len(listed["pages"]), "sections": len(sections), "rules": sum(len(s["rules"]) for s in sections),
+        return {"state": state, "version": listed["version"], "pages": len(listed["pages"]), "sections": len(sections), "rules": sum(len(s["rules"]) for s in sections),
                 "ways": len(ways), "clashes": len(clashes), "cost": self.cost(costs, seconds, "finder_prepare_model")}
 
     def cost(self, spent, seconds, model="finder_model"):
@@ -267,7 +288,7 @@ class LocalFinder:
     def find(self, request, may_renew=True):
         began = time.time()
         notes = [] if self.where_decisions else ["The place of the project's decision records is not set, so no decision of this project was read."]
-        entries = self.entries(request["issue"], request["want"], may_renew)
+        entries = self.entries(request["issue"], request["want"], may_renew, request["role"])
         picked, cost = self.pick(request, entries)
         ways, clashes, labels, read = self.facts.for_pages([e for e in entries if e["tier"] == "phoenix"])
         if not read:
@@ -419,6 +440,8 @@ class LocalFinder:
 
 def settings_problem(settings):
     """Refuse settings the finder cannot run with."""
+    if settings["finder_prepare"] not in ("auto", "off"):
+        raise Refusal("settings_missing", f"The setting `finder_prepare` is {settings['finder_prepare']!r}: it is auto or off.")
     for key in ("finder_seconds", "finder_budget"):
         try:
             settings[key] = float(settings[key]) if key == "finder_budget" else int(settings[key])

@@ -448,5 +448,58 @@ class TheCommandLine(Learning):
                 context.parse(argv)
 
 
+class WorkWithNoIssueYet(Learning):
+    """A command may run before the work has an issue. What it asked and what a person approved is kept under _unfiled."""
+
+    def put(self, fake, **more):
+        return super().put(fake, **{"issue": None, **more})
+
+    def request(self, **more):
+        return {k: v for k, v in super().request(**more).items() if v is not None}
+
+    def test_it_asks_hands_over_and_is_given_what_was_approved(self):
+        a = self.put(Model(sections=["claims.1"]), questions=[QUESTION])
+        self.assertEqual((a["issue"], a["sections"][0]["id"][:3], a["unanswered"]), (None, "c0-", [QUESTION]))
+        self.assertTrue(self.ask("trace", {"id": a["sections"][0]["id"]})["still_there"])
+        said = self.ask("answer", {"role": "tech-lead", "question": QUESTION, "answer": ANSWER, "source": "web", "links": [LINK]})["answer"]
+        self.assertEqual((said["issue"], said["state"]), (None, "waiting"))
+        self.assertEqual([u["id"] for u in self.ask("updates", {"status": "waiting"})["updates"]], [said["id"]])
+        self.ask("approve", {"id": said["id"], "by": "Rana Haddad"})
+        fake = Model()
+        self.put(fake, questions=[QUESTION])
+        self.assertIn(said["id"], self.told(fake))
+        self.assertEqual(len(self.ask("have", {"role": "tech-lead"})["held"]), 2)
+        self.assertEqual(self.ask("have", {"issue": 7, "role": "tech-lead"})["held"], [])
+        self.assertTrue(self.ask("keep", {"id": said["id"]})["written"]["path"].endswith("-no-issue.md"))
+
+
+class RolesThatAreKeptApart(Learning):
+    """An answer one role found out never reaches a role that must not see what that role learned."""
+
+    def told_of(self, role, issue=7):
+        fake = Model()
+        super().put(fake, role=role, issue=issue, work=f"work of {role}")
+        return "Where may the data" in self.told(fake)
+
+    def test_the_test_writer_and_the_builder_and_the_reviewers_among_each_other(self):
+        for by, seen, unseen in (("test-engineer", ("test-engineer", "tech-lead", "code-reviewer"), ("code-builder", "fresh-eyes-reviewer")),
+                                 ("code-builder", ("code-builder", "tech-lead"), ("test-engineer",)),
+                                 ("security-auditor", ("security-auditor", "code-builder"), ("code-reviewer", "coverage-reviewer", "performance-auditor")),
+                                 ("tech-lead", ("code-builder", "test-engineer", "code-reviewer"), ("fresh-eyes-reviewer",))):
+            issue = {"test-engineer": 21, "code-builder": 22, "security-auditor": 23, "tech-lead": 24}[by]
+            self.ask("approve", {"id": self.outside(issue=issue, role=by)["answer"]["id"], "by": "Rana Haddad"})
+            for role in seen + unseen:
+                with self.subTest(by=by, role=role):
+                    self.assertEqual(self.told_of(role, issue), role in seen)
+
+    def test_fresh_eyes_see_the_ticket_and_no_question_of_the_issue(self):
+        write(self.short, "7/issue.md", "# Book a visit\nPatients book.\n")
+        write(self.short, "7/context/grounding-questions.md", "# Questions\n- Where may the data be kept?\n")
+        fake = Model()
+        self.put(fake, role="fresh-eyes-reviewer")
+        self.assertIn("Book a visit", self.told(fake))
+        self.assertNotIn("Where may the data", self.told(fake))
+
+
 if __name__ == "__main__":
     unittest.main()
