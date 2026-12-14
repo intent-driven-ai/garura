@@ -25,6 +25,10 @@ or is marked as an assumption, and an assumption never changes a rule you stated
   design system at `deep`. Each screen names the feature it serves and shows its empty, loading and
   error states.
 
+- **Autonomous Learning.** After work merges, `/learn-work` collects what happened by itself: the
+  commits, the review and test verdicts, the fixes and what was left open. It drafts the lessons from
+  that, each with the evidence behind it, and you approve the ones to keep.
+
 *In a blind comparison two judges ranked the `standard` model first as a record of what was asked, and first to
 build from.*
 
@@ -84,12 +88,15 @@ Garura spends tokens only where a model earns them.
 
 ### Knowledge and Context Engineering
 
-Every agent works from the engineering practice and the project knowledge its work needs, in copies
-kept with the issue.
+Every agent works from the engineering practice and the project knowledge its work needs, and no more.
 
-- **Knowledge That Grows.** After work merges, `/learn-work` writes down what it taught, as rules for
-  next time. A lesson moves up one step at a time: this issue, then this project, then the shared
-  context of every project. Only a person moves one up.
+- **The Context Tool.** One tool finds the pages a piece of work needs, in the project's own context or
+  in the shared context of every project, and copies them in. Agents never go looking through folders.
+- **Short-Term Context as the Working Boundary.** Each issue has its own short-term context. The pages,
+  decisions and lessons of that work stay there, so one piece of work never changes what another one
+  reads.
+- **Knowledge That Grows.** A lesson moves up one step at a time: this issue, then this project, then
+  the shared context of every project. Only a person moves one up.
 
 ### Human in the Loop (HITL)
 
@@ -99,8 +106,11 @@ People make the decisions. Garura keeps each one quick to make, and keeps the wo
   you change your mind, the new decision replaces the old one on every page that stated it, so no page
   still tells a builder to build what you dropped. Each task names the business rules it covers, and
   the plan names the ADRs it rests on, so the work does not drift from what you decided.
-- **One Page to Approve.** At every stop a person reads one page of at most 600 words: what is being
-  approved, what changed, the guesses that matter, and the open questions. Everything else is linked.
+- **Argus, the Artifact Review Tool.** At every stop a person reads one page of at most 600 words: what
+  is being approved, what changed, the guesses that matter, and the open questions. Today the page is
+  shown in the terminal. Argus, which is being designed
+  ([#1085](https://github.com/intent-driven-ai/garura/issues/1085)), will show it as cards you answer on
+  a phone or a laptop.
 - **Your Stops, Your Choice.** Each place a command waits for a person is a switch in the project's
   config, on or off. A command always says when it skipped one.
 
@@ -111,9 +121,12 @@ person approves about 2,300 words; before, it was 49,000.*
 
 The commands fit the tools your team already has, and the pace it works at.
 
-- **Any Tracker, or None.** The same commands work with GitHub, with GitLab, or with plain files in
-  the repository and no tracker at all.
-- **Your Own Checks.** The quality bar runs the test, build and lint tools your project already uses.
+- **Connected to Your SDLC Tools.** The same commands open the issues, branches, pull requests and
+  reviews on GitHub or GitLab. With no tracker, they keep them as plain files in the repository.
+- **Bring Your Own Tooling (BYOT).** The quality bar runs the test, build and lint tools your project
+  already uses.
+- **Developer Agnostic.** The plan, the tasks, the decisions and the approvals are in the repository, not
+  in one person's chat, so anyone on the team can run the next command and carry on.
 - **Pick Up Where You Left Off.** A command that was stopped carries on from there. `/build-work`
   always starts at the next open task. At `standard` and `deep` the other commands remember the steps
   they finished; at `light` they do so when they stopped to wait for you.
