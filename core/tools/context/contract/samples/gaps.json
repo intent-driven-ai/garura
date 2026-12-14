@@ -1,0 +1,29 @@
+{
+  "command": "gaps",
+  "request": {
+    "issue": 12,
+    "role": "tech-lead",
+    "work": "put the booking service on Google Cloud",
+    "project": "a booking service in Java 21, to run on Google Cloud"
+  },
+  "response": {
+    "ok": true,
+    "contract_version": "5",
+    "command": "gaps",
+    "issue": 12,
+    "role": "tech-lead",
+    "kinds": [
+      {
+        "kind": "engineering-practices",
+        "asked_for_this_work": false,
+        "held": [],
+        "not_held": [
+          "Reviewing for security"
+        ]
+      }
+    ],
+    "unanswered": [
+      "How is a version taken back?"
+    ]
+  }
+}

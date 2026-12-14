@@ -7,9 +7,10 @@ scripts call it; every other part reads the copies it makes (ADR 039, section 3)
 
 This folder holds the contract (version 5), sample answers, the check that keeps them in
 step, and the tool: `context.py` (with `pull.py` for the Phoenix side, `gathered.py` for
-the pages of a run, `updates.py` for context updates and `citations.py` for decision records). It answers every command in the contract:
-`health`, `find`, `search`, `read`, `gather`, `propose`, `updates`, `decide`, `apply`, `cite` and
-`citations`.
+the pages of a run, `updates.py` for context updates, `citations.py` for decision records, and `asking.py`
+with the finder behind it for what a worker asks). It answers every command in the contract:
+`health`, `find`, `search`, `read`, `gather`, `propose`, `updates`, `decide`, `apply`, `cite`,
+`citations`, `offers`, `ask`, `have`, `gaps`, `prepare` and `trace`.
 
 An install puts the tool in the project's Garura folder, in its tools folder, with its
 settings beside it. Agents run it from the project's root folder.
@@ -47,6 +48,13 @@ a settings file are relative to that file.
 | `shipped` | `CONTEXT_SHIPPED_ROOT` | The pages an install laid on this machine (the install writes the place). They stand in for Phoenix context when it cannot be reached, and for a page it lacks once it is up to date |
 | `updates_dir` | `CONTEXT_UPDATES_DIR` | Where an issue's context updates are kept, inside its short-term folder (default `review/context-updates`). A lookup never reads them: a draft is used only once a person approved it and it was applied |
 | `citations_file` | `CONTEXT_CITATIONS_FILE` | Where an issue's decision records are kept, inside its short-term folder (default `context/citations.jsonl`). A lookup never reads them: an agent never decides from its own earlier decision |
+| `decisions` | `CONTEXT_DECISIONS_ROOT` | The folder of the project's decision records. Only the accepted ones are read. When it is not set, `ask` and `offers` say that no decision was read |
+| `finder` | `CONTEXT_FINDER` | Where the logic behind `ask` runs: `local` (default), or the address of an API, which is not built yet and says so |
+| `finder_model` | `CONTEXT_FINDER_MODEL` | The model that picks, once for each request (default `sonnet`; `haiku` is twice as fast and a tenth of the price, and picked the wrong page much more often) |
+| `finder_prepare_model` | `CONTEXT_FINDER_PREPARE_MODEL` | The model that `prepare` uses (default `haiku`) |
+| `finder_seconds` | `CONTEXT_FINDER_SECONDS` | The longest one request may take (default 60) |
+| `finder_budget` | `CONTEXT_FINDER_BUDGET` | The most one run of the model may cost, in US dollars (default 0.25) |
+| `finder_cache` | `CONTEXT_FINDER_CACHE` | Where the list of what Phoenix context holds is kept on this machine (default: the folder `.context-finder` beside Phoenix context) |
 | `engine` | `CONTEXT_ENGINE` | `folder`, the only engine built. A server engine is one setting away |
 
 Three rules the folder engine keeps:
@@ -150,7 +158,82 @@ with `ok`, `contract_version` and `command`.
 | `decide` | Records a person's word on a waiting update: approve or reject, who, their exact reply, and where they decided (`review-tool`, or `session` — typed in a session that records it, until the review tool is built). Only a person decides, one update at a time. |
 | `apply` | Writes an approved update to the issue's short-term context. An update no one approved is refused (`not_approved`). |
 
+**Asking for what a role needs to know** (see the next section)
+
+| Command | What it does |
+|---|---|
+| `offers` | Says which kinds of context are held and the subjects of each. |
+| `ask` | Gives a role what it needs to know for a piece of work, as the sections that fit, in their own words. It runs a model once, unless the issue already holds the answer. |
+| `have` | Gives back what a role was already given in this issue. |
+| `gaps` | Says which subjects are offered for this kind of role and project and are not yet held in this issue. |
+| `prepare` | Works out, once for each version of Phoenix context, which pages and which rules cannot both be followed, and which question a page is an answer to. It runs a model over all rules and takes minutes, so it is run when nobody waits. |
+| `trace` | For a person or a check: says where a section, a side of a conflict or an option came from, and whether its source still says it. |
+
 A context update moves through `waiting` → `approved` or `rejected` → `applied`.
+
+## Asking for what a role needs to know
+
+A worker, such as the agent that builds or the one that reviews, says what its role is, what the work is and what
+the project is, and is given the sections that fit, in the words they were written in. It is never given a whole page, a path or a file name (#1108).
+
+```
+python3 context.py offers --role tech-lead
+python3 context.py gaps   --issue 12 --role builder --work "let patients book a visit" --project "a Java 21 service with Spring Boot"
+python3 context.py ask    --issue 12 --role builder --work "let patients book a visit" --project "a Java 21 service with Spring Boot" \
+                          --want engineering-practices,technical-standards,project-decisions --question "How is a visit cancelled?"
+python3 context.py have   --issue 12 --role builder
+python3 context.py trace  --id c12-3f0a9c1d2e4b
+```
+
+The kinds are `engineering-practices`, `technical-standards`, `domain-knowledge`, `templates` and `project-decisions`.
+
+**What comes back from `ask`**
+
+| Field | What it says |
+|---|---|
+| `sections` | Each with its `id`, its `subject` and `heading`, its `text` as it was written, its `kind`, where it is `from` (`this-issue`, `this-project` or `phoenix`) and its `version`. `follows` names the accepted decision it follows from; `new_decision` is true when that decision is not there or not accepted. `only_if` names the way it holds for, when a person still has to choose between two. `disputed` holds its rules that clash with another one |
+| `conflicts` | Two statements that cannot both be followed, and when each holds, in the words of its page. A person settles it |
+| `choices` | What a person has to choose, when a question asks for it: one choice for each thing to decide (`back end`, `front end`, `structure`, `where it runs`), with two options or more. It gives every option that is held, with when it fits and when it does not. The tool never chooses. `new_decision` is true until a decision is accepted |
+| `unanswered` | The questions nothing answered, then what the work itself asks for and nothing held rules on |
+| `missing_facts` | Facts about the project that were not given and that would change the answer |
+| `notes` | What was left out and why |
+| `cost` | The model, how often it ran, US dollars, seconds and tokens |
+
+**How it finds: a model picks, a script answers.** `finder.py` is the seam: a request goes in and an answer comes out, and nothing
+above it knows where the logic runs. `local_finder.py` is the home built today.
+
+1. Once for each version of the context, `library.py` cuts every page into its sections, as they are written, and reads when the page applies and when
+   it does not, from the front matter, the headings or the paragraph at the top. `prepare.py` works out the facts that take judgment: which pages are
+   two ways to do the same, which two rules clash, and which question a page is an answer to. It points at rules and labels them, and rewords none.
+2. For a request, the model runs once (`model.py`, through Claude Code, with no tools, no settings and no session). It reads an outline, which is the titles,
+   when each page applies and the headings, and answers with the names of the sections that fit.
+3. A script returns those sections.
+
+The tool never rewrites what it holds. Rewriting is a request of its own, for example to promote context to a higher tier, and it is not built.
+
+A new page is found with nothing else to do, when it says at its top when it applies and when it does not, and when its headings say what stands under them.
+
+**What the script sees to**
+
+- The model writes nothing a worker follows, so it can invent nothing. A name it gives that does not exist is nothing.
+- At most fifteen sections come back. Up to two pages that the work is about may give several; any other page gives at most two.
+- The place a link leads to is taken out of a section, and where a section names another page, the title of that page stands instead. Nothing else in it changes.
+- This issue's notes come first, then this project, then Phoenix context.
+- Of this issue it reads the ticket, the questions put to a person and their answers, and the updates a person approved. It reads nothing else there, so the
+  hidden eval, a waiting draft, a review's findings and another agent's answer stay out of reach.
+- Of the project's decision records only the accepted ones count. A page that belongs to a technology or a cloud is used when the project names it or an accepted
+  decision does, and then says which decision it follows from. Otherwise it is an option, or it is left out and `notes` says so.
+- Whoever designs, builds or reviews (`tech-lead`, `builder`, `code-reviewer`) always gets a section of each page about the technology the project names or has decided on.
+- With no technology named in `project`, only what holds for any technology is given, and `missing_facts` says so.
+- A model that cannot be run (no `claude` command, no login, the time limit, the budget cap) is the error `finder_unavailable`. It never
+  looks like "nothing found".
+
+**What is kept.** Each answer is kept in `<issue>/context/asked/<role>.json` with the source of each section. The same role that asks the same
+thing again is answered from there and no model runs; when it asks one more question, only that question is looked up. When a person accepts a
+decision, or an answer is added to the issue, the next request is looked up again. A lookup never reads this folder.
+
+**The list on the machine** is made from Phoenix context's approved version and kept for a day. It is renewed only by a
+request that starts new work, never by one in an issue that was already given something.
 
 ## When no tier answers
 
@@ -231,6 +314,8 @@ The check holds every sample to these, beyond its shape:
 | `not_approved` | `apply` on an update no person approved: it is waiting or was rejected. |
 | `wrong_state` | `decide` on an update that is not waiting, or `apply` on one already applied. |
 | `changed` | The target changed after the update was proposed, or a source `cite` was given no longer says what its fingerprint says. |
+| `finder_unavailable` | The model of the finder could not be run, so nobody looked. The message says why. |
+| `finder_not_built` | The setting `finder` names the address of an API, which is not built yet. |
 | `unreadable` | An issue's decision records hold a line that is not a whole record (a cut-off write or a hand edit). The answer names the file and line; other issues are not stopped. |
 
 ## What is not context
@@ -247,10 +332,11 @@ The check holds every sample to these, beyond its shape:
 
 - Nothing here names a path inside a project or imports code from outside the folder, so the
   folder can move to Griffin as it is.
-- Python standard library only, Python 3.10 or newer. No installs.
+- Python standard library only, Python 3.10 or newer. No installs. `ask` also needs the `claude` command, logged in.
 - The contract changes only by a new version. A minor version (5.1) only adds — a new allowed
   value or an optional field — keeps `contract_version` and every 5.0 request and answer valid;
-  anything else is a new `vN.json`. Version 5.1 (#662) adds `decided_in: session` and lets `cite`
+  anything else is a new `vN.json`. Version 5.4 (#1108) adds `offers`, `ask`, `have`, `gaps`, `prepare` and `trace`, and the two errors of the
+  finder. Version 5.1 (#662) adds `decided_in: session` and lets `cite`
   name the applied update a decision rests on. Version 5 is `contract/v5.json` (#661, ADR 039:
   the tool never copies a Phoenix file — `read` writes nothing, and `pull` and `pulled` are
   gone; project context is its folders, `core/context` then the product model; every write goes to
@@ -274,6 +360,7 @@ python3 contract/check_contract.py
 python3 contract/test_check_contract.py
 python3 test_context.py
 python3 test_pull.py
+python3 test_finder.py
 ```
 
 The first checks every sample in `contract/samples/` against the contract's shapes and its
@@ -281,6 +368,6 @@ answer rules, checks that every sample in `contract/samples/broken/` fails, and 
 folder's boundary: no path into a project, the framework's source or a home folder, and no
 import from outside the standard library or the folder. It prints a JSON report and exits 0
 when all hold. The second tests the check itself. `test_context.py` tests the tool, and puts
-every answer it gives through the same contract check. `test_pull.py` tests the Phoenix side.
+every answer it gives through the same contract check. `test_pull.py` tests the Phoenix side. `test_finder.py` tests `ask` and its neighbours with a made-up model, so no test costs anything.
 None of them needs the network.
 All need Python 3.10 or newer.

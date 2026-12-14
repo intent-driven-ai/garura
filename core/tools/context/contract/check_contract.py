@@ -19,7 +19,7 @@ Four checks, all from this folder alone (standard library only, Python 3.10 or n
 
 Prints a JSON report. Exit 0 when all hold, 1 when any fails, 2 on a usage error.
 
-The contract is written in a subset of JSON Schema (2020-12): type, const, enum,
+The contract is written in a subset of JSON Schema (2020-12): type (with number), const, enum,
 properties, required, additionalProperties, items, minItems, minLength, minimum,
 pattern, oneOf and local $ref. This file validates exactly that subset. Its own
 tests are in test_check_contract.py.
@@ -48,6 +48,7 @@ TYPES = {
     "array": lambda v: isinstance(v, list),
     "string": lambda v: isinstance(v, str),
     "integer": lambda v: isinstance(v, int) and not isinstance(v, bool),
+    "number": lambda v: isinstance(v, (int, float)) and not isinstance(v, bool),
     "boolean": lambda v: isinstance(v, bool),
     "null": lambda v: v is None,
 }
@@ -270,6 +271,42 @@ def check_gather(request, response):
     return problems
 
 
+PLACE = re.compile(r"\b(?:knowledge|standards)/[\w-]+(?:[/.][\w-]+)+")
+
+
+def every_text(value):
+    """Each piece of text in an answer, however deep."""
+    if isinstance(value, str):
+        yield value
+    for part in value.values() if isinstance(value, dict) else value if isinstance(value, list) else ():
+        yield from every_text(part)
+
+
+def check_asked(request, response):
+    """What a worker is given holds no place, and each choice is marked as the rules say (answer rules
+    an_answer_names_no_place, given_ids_name_their_issue, follows_is_not_new, answered_from_what_is_kept)."""
+    problems = []
+    if response["command"] not in ("trace", "prepare"):
+        problems += [f"the answer names a place in the context: {found[0]}" for t in every_text(response) if (found := PLACE.search(t))]
+    answers = response.get("held", [response]) if response["command"] in ("ask", "have") else []
+    for given in answers:
+        sides = [c["sides"] for c in given["conflicts"]]
+        for part in given["sections"] + [s for pair in sides for s in pair] + [o for c in given["choices"] for o in c["options"]]:
+            if not part["id"].startswith(f"c{request.get('issue')}-"):
+                problems.append(f"{part['id']} is not an id of issue {request.get('issue')}")
+        problems += [f"{i.get('id') or i['about']} follows from a decision, so it is not a new one" for i in given["sections"] + given["choices"]
+                     if i["follows"] and i["new_decision"]]
+        problems += ["both sides of a conflict are the same statement" for pair in sides if len({s["id"] for s in pair}) < len(pair)]
+    if response["command"] == "ask" and response["cost"]["model_calls"] == 0 and response["cost"]["usd"]:
+        problems.append("no model ran, and the answer says it cost something")
+    if response["command"] in ("ask", "have", "gaps") and (response["issue"], response["role"]) != (request.get("issue"), request.get("role")):
+        problems.append("the answer is for another issue or another role than the one asked")
+    if response["command"] == "trace" and (response["id"] != request.get("id") or response["source"]["end"] < response["source"]["start"]
+                                           or (response["still_there"] and response["source"]["text"] is None)):
+        problems.append("trace must answer the id asked for, with lines in order, and a source that is gone is not still there")
+    return problems
+
+
 def check_meaning(sample, contract):
     """The contract's answer_rules, which a shape alone cannot express."""
     request, response = sample.get("request", {}), sample.get("response", {})
@@ -315,6 +352,8 @@ def check_meaning(sample, contract):
         problems += check_citations(request, response)
     if response.get("command") == "gather":
         problems += check_gather(request, response)
+    if response.get("command") in ("offers", "ask", "have", "gaps", "prepare", "trace"):
+        problems += check_asked(request, response)
     return problems
 
 

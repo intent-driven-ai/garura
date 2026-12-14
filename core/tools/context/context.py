@@ -14,6 +14,12 @@ context.py — the context tool: the one way context is found (contract version 
     python3 context.py apply   --id mu-...
     python3 context.py cite    --request '{"issue": 659, "question": ..., "answer": ..., "trace": [{"asked", "found", "source"}...], ...}'
     python3 context.py citations --issue 659 [--play /specify-domains] [--check]
+    python3 context.py offers  [--role R]
+    python3 context.py ask     --issue N --role R --work "..." --project "..." --want KIND,KIND [--question "..."]...
+    python3 context.py have    --issue N --role R
+    python3 context.py gaps    --issue N --role R --work "..." --project "..."
+    python3 context.py prepare
+    python3 context.py trace   --id c1108-...
     python3 context.py <command> --request '{"issue": 657, ...}'
 
 Each request field is a flag, or the whole request is one JSON object (--request). Every
@@ -66,6 +72,17 @@ Relative places in a file are relative to the file.
                                                inside its short-term folder
                                                (default: context/citations.jsonl)
 
+    decisions        CONTEXT_DECISIONS_ROOT     the folder of the project's decision records. Only the
+                                               accepted ones are read
+    finder           CONTEXT_FINDER             where the logic of ask runs: local (default), or the
+                                               address of an API, which is not built yet
+    finder_model     CONTEXT_FINDER_MODEL       the model that picks, once for each request (default sonnet)
+    finder_prepare_model CONTEXT_FINDER_PREPARE_MODEL  the model that prepare uses (default haiku)
+    finder_seconds   CONTEXT_FINDER_SECONDS     how long one request may take (default 60)
+    finder_budget    CONTEXT_FINDER_BUDGET      the most one run of it may cost, in US dollars (default 0.25)
+    finder_cache     CONTEXT_FINDER_CACHE       where the list of what Phoenix context holds is kept on
+                                               this machine (default: beside Phoenix context)
+
 Exit 0 when every answer is ok, 1 when any is an error or gather found no source for a page the
 run must have. Standard library only, Python 3.10
 or newer.
@@ -86,8 +103,10 @@ sys.path.insert(0, os.path.join(HERE, "contract"))
 import check_contract  # noqa: E402
 import pull as phoenix_git  # noqa: E402
 from pull import CONTRACT_VERSION, SAFE_PATH, Refusal, error, glob_regex  # noqa: E402
+import asking  # noqa: E402
 from citations import CitationStore  # noqa: E402
 from gathered import Gathered, is_copy  # noqa: E402
+from local_finder import settings_problem  # noqa: E402
 from updates import UpdateStore  # noqa: E402
 
 CONTRACT = check_contract.load(os.path.join(HERE, "contract", "v5.json"))
@@ -96,7 +115,11 @@ KEYS = {"engine": "CONTEXT_ENGINE", "short-term": "CONTEXT_SHORT_TERM_ROOT",
         "project": "CONTEXT_PROJECT_ROOT", "phoenix": "CONTEXT_PHOENIX_ROOT",
         "phoenix_source": "CONTEXT_PHOENIX_SOURCE",
         "phoenix_ref": "CONTEXT_PHOENIX_REF", "shipped": "CONTEXT_SHIPPED_ROOT", "project_folders": "CONTEXT_PROJECT_FOLDERS",
-        "updates_dir": "CONTEXT_UPDATES_DIR", "citations_file": "CONTEXT_CITATIONS_FILE"}
+        "updates_dir": "CONTEXT_UPDATES_DIR", "citations_file": "CONTEXT_CITATIONS_FILE", "decisions": "CONTEXT_DECISIONS_ROOT",
+        "finder": "CONTEXT_FINDER", "finder_model": "CONTEXT_FINDER_MODEL", "finder_prepare_model": "CONTEXT_FINDER_PREPARE_MODEL", "finder_seconds": "CONTEXT_FINDER_SECONDS",
+        "finder_budget": "CONTEXT_FINDER_BUDGET", "finder_cache": "CONTEXT_FINDER_CACHE"}
+FINDER = {"finder": "local", "finder_model": "sonnet", "finder_prepare_model": "haiku", "finder_seconds": 60, "finder_budget": 0.25}
+PLACES = ("shipped", "decisions", "finder_cache")  # the settings beside the tiers that name a place
 # The old names: an earlier install called context memory. They are still read when the new name is not set.
 OLD_KEYS = {"CONTEXT_PROJECT_ROOT": "MEMORY_GARURA_ROOT", "CONTEXT_PROJECT_FOLDERS": "MEMORY_GARURA_FOLDERS"}
 OLD_SETTINGS_KEYS = {"project": "garura", "project_folders": "garura_folders"}
@@ -139,12 +162,12 @@ def load_settings(env=None):
             raise Refusal("settings_missing", f"The settings file cannot be read: {exc}.")
         base = os.path.dirname(os.path.abspath(os.path.expanduser(path)))
         settings = {k: raw.get(k) or raw.get(OLD_SETTINGS_KEYS.get(k, k)) for k in KEYS}
-        for tier in [*ORDER, "shipped"]:
+        for tier in [*ORDER, *PLACES]:
             if settings[tier]:
                 settings[tier] = os.path.join(base, os.path.expanduser(settings[tier]))
     else:
         settings = {k: env_value(env, v) for k, v in KEYS.items()}
-        for tier in [*ORDER, "shipped"]:
+        for tier in [*ORDER, *PLACES]:
             if settings[tier]:
                 settings[tier] = os.path.abspath(os.path.expanduser(settings[tier]))
     settings["phoenix"] = phoenix_git.here(settings["phoenix"])
@@ -156,6 +179,10 @@ def load_settings(env=None):
     settings["project_folders"] = project_folders(settings["project_folders"])
     settings["updates_dir"] = settings["updates_dir"] or "review/context-updates"
     settings["citations_file"] = settings["citations_file"] or "context/citations.jsonl"
+    for key, value in FINDER.items():
+        settings[key] = settings[key] or value
+    settings["finder_cache"] = settings["finder_cache"] or os.path.join(
+        os.path.dirname(settings["phoenix"] or settings["shipped"] or settings["short-term"] or HERE), ".context-finder")
     if settings["engine"] != "folder":
         raise Refusal("settings_missing", f"Engine {settings['engine']!r} is not built; "
                       "the only engine is 'folder'.")
@@ -298,9 +325,10 @@ class FolderEngine:
         A page gathered for one run is a copy, so a lookup leaves it out too (is_copy): the page is
         always found at its source. Inside an issue's short-term context, the context updates are drafts waiting for a
         person (nothing in them is used until one is approved and applied), and the decision
-        records are not context (an agent never decides from its own earlier decision)."""
+        records are not context (an agent never decides from its own earlier decision), nor is what
+        another agent was given (asking.py)."""
         if tier == "short-term":
-            return (self.s["updates_dir"].strip("/") + "/", self.s["citations_file"].strip("/"))
+            return (self.s["updates_dir"].strip("/") + "/", self.s["citations_file"].strip("/"), asking.ASKED + "/")
         if tier != "project" or not self.s.get("project"):
             return ()
         # on the folders the settings reach, so a link or another spelling of a root changes nothing
@@ -600,10 +628,19 @@ def cmd_gather(engine, request):
               pages=pages, missing=missing)
 
 
+def asked(name, answer):
+    """A command of asking.py as a command of the tool."""
+    def command(engine, request):
+        settings_problem(engine.s)
+        return ok(name, **answer(engine, request))
+    return command
+
+
 COMMANDS = {"health": cmd_health, "find": cmd_find, "search": cmd_search, "read": cmd_read,
             "gather": cmd_gather,
             "propose": cmd_propose, "updates": cmd_updates,
-            "decide": cmd_decide, "apply": cmd_apply, "cite": cmd_cite, "citations": cmd_citations}
+            "decide": cmd_decide, "apply": cmd_apply, "cite": cmd_cite, "citations": cmd_citations,
+            **{n: asked(n, getattr(asking, n)) for n in ("offers", "ask", "have", "gaps", "prepare", "trace")}}
 
 
 def check_request(command, request):
@@ -631,7 +668,7 @@ def run(command, request, env=None):
         answers = error(command, r)
     except OSError as exc:
         # every write the tool makes is to short-term context: copies, decisions and context updates
-        if command in ("gather", "cite", "citations", "propose", "updates", "decide", "apply"):
+        if command in ("gather", "cite", "citations", "propose", "updates", "decide", "apply", "ask"):
             verb = "read" if command in ("citations", "updates") else "written"
             refusal = Refusal("tier_missing", f"Short-term context cannot be {verb}: {exc}.", "short-term")
         else:
@@ -682,7 +719,17 @@ def parse(argv):
             p.add_argument("--fresh", action="store_true", default=None)
         if name == "updates":
             p.add_argument("--status")
-        if name == "apply":
+        if name in ("ask", "have", "gaps"):
+            p.add_argument("--issue", type=int)
+        if name in ("ask", "have", "gaps", "offers"):
+            p.add_argument("--role")
+        if name in ("ask", "gaps"):
+            p.add_argument("--work")
+            p.add_argument("--project")
+        if name == "ask":
+            p.add_argument("--want", type=lambda kinds: [k.strip() for k in kinds.split(",") if k.strip()])
+            p.add_argument("--question", dest="questions", action="append")
+        if name in ("apply", "trace"):
             p.add_argument("--id")
         if name == "citations":
             p.add_argument("--issue", type=int)

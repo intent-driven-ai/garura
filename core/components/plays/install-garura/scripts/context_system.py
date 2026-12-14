@@ -150,8 +150,9 @@ def up_to_date(kept, shipped):
 def settings_for(phoenix_place, phoenix_source, shipped=SHIPPED):
     """The tool's settings, relative to the settings file in .garura/core/tools/context/. Project
     context is read inside .garura/ — .garura/core/context/, then the product folder — by the
-    tool's own default (ADR 039, ADR 076)."""
-    return {"short-term": "../../../project/issues", "project": "../../..", "phoenix": phoenix_place,
+    tool's own default (ADR 039, ADR 076). `decisions` is the project's folder of decision records,
+    which `ask` reads the accepted ones of (#1108)."""
+    return {"short-term": "../../../project/issues", "project": "../../..", "decisions": "../../../../docs/adr", "phoenix": phoenix_place,
             "phoenix_source": phoenix_source, "shipped": shipped}
 
 
