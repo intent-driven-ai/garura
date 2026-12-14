@@ -20,12 +20,12 @@ for each feature, the data the product keeps, and every action with each way it 
 ([IDSD](docs/philosophy/idsd.md)). Every rule and number names the line of the brief it came from,
 or is marked as an assumption, and an assumption never changes a rule you stated.
 
-- **Screens You Can See.** You look at the screens before you approve a design: drawn in text at
+- **Screen Prototypes.** You look at the screens before you approve a design: drawn in text at
   `light`, as wireframes you click through in a browser at `standard`, and as pages in your own
   design system at `deep`. Each screen names the feature it serves and shows its empty, loading and
   error states.
 
-- **Autonomous Learning.** After work merges, `/learn-work` collects what happened by itself: the
+- **Learnable.** After work merges, `/learn-work` collects what happened by itself: the
   commits, the review and test verdicts, the fixes and what was left open. It drafts the lessons from
   that, each with the evidence behind it, and you approve the ones to keep.
 
@@ -35,28 +35,23 @@ build from.*
 ### Reward Hacking Resistant
 
 Reward hacking is when an agent makes the work look done without doing the job. Garura is built so that
-an agent cannot see the answers, approve its own work or lower the bar.
+an agent cannot see the answers or approve its own work.
 
 - **Sealed Evals.** Before any code exists, `/shape-work` writes a check for every acceptance criterion
   and every "must never" rule, and keeps it where no builder looks. `/validate-work` runs it as a
   script, with no agent and no score: it passes only when every scenario passes.
-- **Kept Apart.** The agent that writes the code never sees the tests, and the agent that writes the
-  tests never sees the code. Reviewers never see each other's findings.
-- **Fresh Eyes.** A reviewer who never saw the reasoning checks each specification, design and plan
-  before you do, and lists only what is wrong.
-- **Doubt Before Risk.** Before work that touches sign-in, payments, a deletion, a data migration or
-  anything `git revert` cannot undo, a reviewer who is never told why the approach is right looks for
-  what is wrong with it.
-- **Floor Guard.** A script reads every change for the five ways a quality bar gets lowered quietly: a
-  limit moved down, a test skipped or deleted, a check silenced, a stub left behind, or a new
-  exception nobody discussed.
+- **Separation of Duties.** Whoever checks the work did not make it. The agent that writes the code never
+  sees the tests, and the agent that writes the tests never sees the code. A reviewer who never saw the
+  reasoning checks each specification, design and plan before you do, and the approach to risky work,
+  such as sign-in, payments, deletions and data migrations, before it is coded.
 
-`standard` and `deep` do all five; at `deep`, Fresh Eyes and Doubt Before Risk run twice, with a new
-reviewer each time. `light` keeps Floor Guard, and one session writes both the tests and the code. With
-the sealed evals off, the verdict says so and runs the project's own tests.
+`standard` and `deep` do both; at `deep`, specifications, designs, plans and risky work are checked
+twice, with a new reviewer each time. At `light` both are off: one
+session writes the tests and the code, and the verdict says that the sealed evals are off and runs the
+project's own tests.
 
 *The code passed 38 of 38 hidden acceptance tests. On code with planted defects, the sealed evals named all 4
-that changed behaviour, by rule, file and line. Floor Guard caught a lowered coverage bar and 50 deleted tests.*
+that changed behaviour, by rule, file and line.*
 
 ### Proof by Evidence
 
@@ -65,9 +60,9 @@ order, that each stop for a person was answered or turned off, and that every ag
 it may see. If anything is missing, the run closes as incomplete and says what. One setting,
 `evidence`, makes the record short, full or none; what a person approved is always kept.
 
-- **Decision Trail.** A decision names what it rests on: a line of the brief, a file in the project or
+- **Decision Traceability.** A decision names what it rests on: a line of the brief, a file in the project or
   a practice page.
-- **Nothing Without a Reason.** When nothing backs a recommendation, Garura says so and recommends
+- **Grounded Recommendations.** When nothing backs a recommendation, Garura says so and recommends
   nothing, instead of offering a default that hides the gap.
 
 *It passed on ten of ten test runs, and caught a run whose agents looked in closed folders.*
@@ -76,11 +71,15 @@ it may see. If anything is missing, the run closes as incomplete and says what. 
 
 Garura spends tokens only where a model earns them.
 
-- **Scripted Core.** Whatever a script can do, a script does: checking the model and the plan, picking
+- **Deterministic over Prose.** Whatever a script can do, a script does: checking the model and the plan, picking
   the next task, running the tests, deciding a verdict by rule, merging. That runs on CPUs, not GPUs,
   and scripts pass each other data, not prose. The model is left for judgment: writing, designing,
   finding causes.
-- **Depth.** One setting, `light`, `standard` or `deep`, decides how much checking each command does,
+- **Model Routing.** Each job goes to the model it needs. By default Opus designs and writes the code,
+  Sonnet writes the tests and reviews, and Haiku picks the practice pages and does the routine git
+  work. You can change the main jobs in the config, and how hard the reviewers think follows the depth
+  you set.
+- **Adjustable Depth.** One setting, `light`, `standard` or `deep`, decides how much checking each command does,
   for the whole project or one run, and each check can be set on its own beside it. At `light`, work
   that touches sign-in, permissions, payments, deletion, secrets, or health and identity records gets
   the `standard` checks, that part alone, unless you set them otherwise. The hidden eval and the doubt
@@ -90,12 +89,12 @@ Garura spends tokens only where a model earns them.
 
 Every agent works from the engineering practice and the project knowledge its work needs, and no more.
 
-- **The Context Tool.** One tool finds the pages a piece of work needs, in the project's own context or
+- **Context Tool.** One tool finds the pages a piece of work needs, in the project's own context or
   in the shared context of every project, and copies them in. Agents never go looking through folders.
-- **Short-Term Context as the Working Boundary.** Each issue has its own short-term context. The pages,
+- **Bounded Working Context.** Each issue has its own short-term context (STM). The pages,
   decisions and lessons of that work stay there, so one piece of work never changes what another one
   reads.
-- **Knowledge That Grows.** A lesson moves up one step at a time: this issue, then this project, then
+- **Compounding Knowledge.** A lesson moves up one step at a time: this issue, then this project, then
   the shared context of every project. Only a person moves one up.
 
 ### Human in the Loop (HITL)
@@ -111,7 +110,7 @@ People make the decisions. Garura keeps each one quick to make, and keeps the wo
   shown in the terminal. Argus, which is being designed
   ([#1085](https://github.com/intent-driven-ai/garura/issues/1085)), will show it as cards you answer on
   a phone or a laptop.
-- **Your Stops, Your Choice.** Each place a command waits for a person is a switch in the project's
+- **Configurable Approvals.** Each place a command waits for a person is a switch in the project's
   config, on or off. A command always says when it skipped one.
 
 *Managed Decisions scored 5 of 5 after a change that reversed an earlier rule. From a brief to a ready task list a
@@ -121,15 +120,14 @@ person approves about 2,300 words; before, it was 49,000.*
 
 The commands fit the tools your team already has, and the pace it works at.
 
-- **Connected to Your SDLC Tools.** The same commands open the issues, branches, pull requests and
-  reviews on GitHub or GitLab. With no tracker, they keep them as plain files in the repository.
-- **Bring Your Own Tooling (BYOT).** The quality bar runs the test, build and lint tools your project
-  already uses.
+- **Bring Your Own Tooling (BYOT).** Garura connects to the SDLC tools you already use. The same commands
+  open the issues, branches, pull requests and reviews on GitHub or GitLab, or keep them as plain files
+  in the repository when there is no tracker. The quality bar runs your project's own test, build and
+  lint tools.
 - **Developer Agnostic.** The plan, the tasks, the decisions and the approvals are in the repository, not
-  in one person's chat, so anyone on the team can run the next command and carry on.
-- **Pick Up Where You Left Off.** A command that was stopped carries on from there. `/build-work`
+  in one person's chat, so anyone on the team can pick up the work where it stopped. `/build-work`
   always starts at the next open task. At `standard` and `deep` the other commands remember the steps
-  they finished; at `light` they do so when they stopped to wait for you.
+  they finished; at `light` they do so when they stopped to wait for a person.
 
 ## The 11 commands
 
