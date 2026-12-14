@@ -190,8 +190,8 @@ says Agency.
 
 - **Perception** — the signals the system receives, real-time from channels or pulled from
   a tool.
-- **Cognition** — memory plus the reasoning that decides: refer to another agent, get more
-  signals, read memory, or act. *"Cognition decides what to do; agency does it."*
+- **Cognition** — context plus the reasoning that decides: refer to another agent, get more
+  signals, read context, or act. *"Cognition decides what to do; agency does it."*
   (2025-12-13 — the one crisp boundary in the record.)
 - **Agency** — the acting phase. What **a single agent** can do. Intentionality, autonomy,
   deliberate choice.
@@ -232,7 +232,7 @@ describing Agency as "decision-making with conviction".
 | **Perception** | **Signals.** What we receive. Always carried *on an intent* (§5). |
 | **Cognition** | **Garura.** Cognition is an engine; in IDSD that engine is the harness itself. |
 | **Agency** | The doing — tool access, the work, and the experience delivered outward. |
-| **Manifestation** | **The Product Graph** — memory and the shape together. What is left behind. Read it, and it tells you what is driving the business and agent intents. |
+| **Manifestation** | **The Product Graph** — the context the work leaves and the shape together. What is left behind. Read it, and it tells you what is driving the business and agent intents. |
 
 Two consequences worth stating plainly:
 
@@ -240,13 +240,13 @@ Two consequences worth stating plainly:
 of what was wanted and what was built. That is why nothing in it can emit (§5), and why
 reading it tells you what drove the intents rather than what to do next.
 
-**Memory is a manifestation, not part of Cognition.** Earlier material placed memory inside
-Cognition; that is superseded. Cognition is the engine that reasons; memory is what the
+**Kept context is a manifestation, not part of Cognition.** Earlier material placed it inside
+Cognition; that is superseded. Cognition is the engine that reasons; kept context is what the
 reasoning leaves behind and later reads.
 
 ### On apparent conflicts in the source material
 
-Earlier writing sometimes says something different from the above — memory inside Cognition,
+Earlier writing sometimes says something different from the above — kept context inside Cognition,
 Agency framed as "what a single agent can do", Manifestation as multi-agent behaviour.
 
 > **These are evolutions, not contradictions.** The framework has developed. Where earlier
@@ -457,9 +457,9 @@ served. It only exists in the graph.
 
 ## Related
 
-- #534 — knowledge resolution ignores the layered LTM protocol (needs design)
+- #534 — knowledge resolution ignores the layered protocol of long-term context (needs design)
 - #535 — `/validate-work` has no model of what the project is (needs design)
-- #538 — `/report-bug`; project LTM must define what a Bug, a priority and an approval are
+- #538 — `/report-bug`; the project's long-term context must define what a Bug, a priority and an approval are
 - #456 — `docs/philosophy/idsd.md` still describes the retired pipeline
 - `docs/philosophy/intent-driven-development.md` — the eight IDD elements and the
   human / AI / handshake ownership split

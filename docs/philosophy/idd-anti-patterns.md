@@ -25,14 +25,14 @@ An intent with a vague goal ("make it better"), no real constraints, and subject
 **Symptom:** Checkpoints always require human intervention because the agent can't self-evaluate.
 
 ## Anti-Pattern 3: The Leaky Intent
-An intent that works only because of implicit knowledge not captured in the intent, constraints, failure conditions, or LTM. The agent produces correct output because the LLM has seen similar patterns, not because the intent is well-defined.
+An intent that works only because of implicit knowledge not captured in the intent, constraints, failure conditions, or long-term context. The agent produces correct output because the LLM has seen similar patterns, not because the intent is well-defined.
 
 **Symptom:** Works with one LLM provider, breaks when you switch models or versions.
 
-## Anti-Pattern 4: The Shadow Spec (LTM Bloat)
-Cross-cutting concerns, standards, and practices accumulate in LTM until the combined weight of LTM + intent effectively recreates a full specification document. Individual intents look clean, but they're only interpretable in the context of dozens of LTM files.
+## Anti-Pattern 4: The Shadow Spec (Long-Term Context Bloat)
+Cross-cutting concerns, standards, and practices accumulate in long-term context until the combined weight of that context and the intent effectively recreates a full specification document. Individual intents look clean, but they're only interpretable beside dozens of long-term context files.
 
-**Symptom:** Onboarding a new project requires reading all of LTM before any intent makes sense.
+**Symptom:** Onboarding a new project requires reading all of the long-term context before any intent makes sense.
 
 ## Anti-Pattern 5: The Chain Lock
 A composed workflow where each step's success depends on the previous step producing output in a very specific format. The intents are nominally independent, but practically they form a rigid pipeline where changing one breaks the chain.

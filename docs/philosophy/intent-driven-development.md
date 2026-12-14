@@ -35,7 +35,7 @@ VIBE CODING                          SPEC-DRIVEN DEVELOPMENT
 
 ✓ Fast                               ✓ Structured
 ✓ Low friction                       ✓ Governed
-✗ No organizational memory           ✗ Massive documentation overhead
+✗ Keeps no organizational context    ✗ Massive documentation overhead
 ✗ Quality inconsistency at scale     ✗ Brownfield projects struggle
 ✗ No governance for enterprise       ✗ Change-resistant (spec rewrites)
 ✗ No traceability                    ✗ 3-6 month productivity lag
@@ -64,12 +64,12 @@ VIBE CODING                          SPEC-DRIVEN DEVELOPMENT
 | **Direction** | Bottom-up (specs → code) | Top-down (intent → specs → code) |
 | **Change Handling** | Requires spec rewrites; change-resistant | Intent stable; specs regenerated |
 | **Documentation** | Heavy upfront; 8× increase typical | Minimal at intent layer; specs generated as intermediate artifacts |
-| **Brownfield Support** | Struggles; context window limits | Intent describes outcomes; memory captures existing architecture |
+| **Brownfield Support** | Struggles; context window limits | Intent describes outcomes; long-term context captures existing architecture |
 | **Skill Requirement** | BA + Dev + Spec writing | Business language; AI generates specs |
 | **Exploration** | Blocked (complete spec required first) | Enabled (multiple approaches from same intent) |
 | **Spec Ownership** | Human-authored input | AI-generated intermediate |
 
-**Key Insight**: In SDD, the spec is the **input** that a human writes. In IDD, the spec is a **generated intermediate** that the system produces from intent and organizational memory. Same information, fundamentally different ownership model.
+**Key Insight**: In SDD, the spec is the **input** that a human writes. In IDD, the spec is a **generated intermediate** that the system produces from intent and organizational context. Same information, fundamentally different ownership model.
 
 ---
 
@@ -82,14 +82,14 @@ IDD's principles govern **ICE** — Intent, Context, Expectation — the model e
             │                                                                   │
   ────►  PERCEPTION  ────►  COGNITION  ────►  ACTION  ────►  MANIFESTATION  ────►
          what enters        deciding:          acting, at a     what becomes real,
-         and how it is      agents, memory,    chosen level     and proof that it
+         and how it is      agents and         chosen level     and proof that it
          received           context            of autonomy      matches the intent
 ```
 
 | Pillar | What it covers | Former IDD element |
 |--------|----------------|--------------------|
 | **Perception** | What enters the system, and how it is received and routed | Signals |
-| **Cognition** | Deciding — who reasons, from what knowledge, with what context | Agents, Memory, Context-Aware Decisions |
+| **Cognition** | Deciding — who reasons, from what knowledge, with what context | Agents, Context, Context-Aware Decisions |
 | **Action** | The ability to act, and how much autonomy that action has | Skills; the orchestration half of Orchestrated Intent |
 | **Manifestation** | What becomes real, and the proof that it matches the intent | Generation-Verification Loops |
 
@@ -128,31 +128,31 @@ Signals are the perception layer for system awareness.
 **Rules**:
 - All signals enter via orchestration
 - Signals do not directly invoke agents
-- Signals do not update memory directly
+- Signals do not update kept context directly
 - Signals inform decisions without prescribing actions
 
 ---
 
 ### Cognition
 
-Cognition is where the tool decides: agents reason, memory supplies what is known, and context-aware assembly turns both into the context for one decision.
+Cognition is where the tool decides: agents reason, kept context supplies what is known, and context-aware assembly picks from it what one decision needs.
 
 #### Agents
 
 **IDD Principle**: Autonomous decision-makers accept intent and determine HOW to achieve goals within their domain. Agents own outcomes, not procedures.
 
-**What an agent is in practice**: an agent is a sub-agent — a separate worker that the coding tool (Claude Code, Codex, or similar) starts inside the main session. Each sub-agent runs in its own context window. That is its purpose: the sub-agent reads the files, memory, and history a task needs, does the heavy reading and reasoning there, and hands back only its result. The main session's context window stays free for orchestration instead of filling up with every task's detail.
+**What an agent is in practice**: an agent is a sub-agent — a separate worker that the coding tool (Claude Code, Codex, or similar) starts inside the main session. Each sub-agent runs in its own context window. That is its purpose: the sub-agent reads the files, context, and history a task needs, does the heavy reading and reasoning there, and hands back only its result. The main session's context window stays free for orchestration instead of filling up with every task's detail.
 
 Agents follow the principle of **Explicit via Abstraction**: the task and expected outcome are explicit (deterministic); the tool selection, storage mechanisms, and execution methods are abstracted. This means the same agent produces identical logical outcomes whether the underlying platform is GitHub, Jira, or Linear.
 
 **Agent Taxonomy**:
 
-| Type | Naming Style | Purpose | Memory Access |
+| Type | Naming Style | Purpose | Context Access |
 |------|-------------|---------|---------------|
-| **Domain Stewards** | Domain-scoped with role suffix | Continuous stewardship of a domain | STM only |
-| **SDLC Roles** | Standard SDLC position names | Standard SDLC positions | STM only |
-| **Specialists** | Domain-scoped with action suffix | Specialized operations | STM only |
-| **High-Order** | Domain-scoped with governance suffix | Governance and LTM evolution | STM + LTM |
+| **Domain Stewards** | Domain-scoped with role suffix | Continuous stewardship of a domain | Short-term only |
+| **SDLC Roles** | Standard SDLC position names | Standard SDLC positions | Short-term only |
+| **Specialists** | Domain-scoped with action suffix | Specialized operations | Short-term only |
+| **High-Order** | Domain-scoped with governance suffix | Governance and evolution of long-term context | Short-term + long-term |
 
 **AI Squad Framework Mapping**:
 
@@ -168,10 +168,10 @@ Agents follow the principle of **Explicit via Abstraction**: the task and expect
 
 **Agent Responsibilities**:
 1. Accept explicit intent from orchestration
-2. Read memory (STM + LTM) and build execution context
+2. Read short-term and long-term context, and build the execution context
 3. Decide actions based on context and rules
 4. Select and invoke appropriate skills
-5. Generate outputs and update STM
+5. Generate outputs and update short-term context
 
 **Agent Non-Responsibilities**:
 - ✗ Hardcoding specific tools
@@ -189,22 +189,24 @@ Agents follow the principle of **Explicit via Abstraction**: the task and expect
 - **Time Constraints**: Quick fix vs. comprehensive solution
 
 **Rules**:
-- Standard agents may update STM freely
-- Only high-order agents may update LTM
+- Standard agents may update short-term context freely
+- Only high-order agents may update long-term context
 - Agents cannot receive signals directly (must go through orchestration)
 - Agents own decisions, not procedures — they determine HOW based on context while orchestration defines WHAT
 
-#### Memory
+#### Context
 
-**IDD Principle**: Persistent organizational context across sessions solves the "anterograde amnesia" problem in LLM-based development. Memory is what makes IDD fundamentally different from both vibe coding and SDD.
+**IDD Principle**: Persistent organizational context across sessions solves the "anterograde amnesia" problem in LLM-based development. Kept context is what makes IDD fundamentally different from both vibe coding and SDD.
 
-Memory is the single biggest differentiator of IDD. No other approach implements structured memory. Current ad-hoc approaches rely on flat context files — these are primitive precursors to proper memory architecture.
+**Kept context** is everything the system keeps for its agents to decide from. It has two parts: long-term context, which outlives any one piece of work, and short-term context, which belongs to one branch. What an agent picks from them for one decision is its **execution context** (see Context-Aware Decisions).
 
-**Memory Architecture**:
+Kept context is the single biggest differentiator of IDD. No other approach gives it a structure. Current ad-hoc approaches rely on flat context files — these are primitive precursors to a proper architecture.
+
+**The Architecture of Kept Context**:
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│  LONG-TERM MEMORY (LTM)                                │
+│  LONG-TERM CONTEXT                                      │
 │  Persistent across sessions, branches, and projects     │
 │  Set by Architects, deployed to all projects            │
 │                                                         │
@@ -232,8 +234,8 @@ Memory is the single biggest differentiator of IDD. No other approach implements
 └─────────────────────────────────────────────────────────┘
 
 ┌─────────────────────────────────────────────────────────┐
-│  SHORT-TERM MEMORY (STM)                                │
-│  Session and branch-specific context                    │
+│  SHORT-TERM CONTEXT                                     │
+│  What one session and one branch need                   │
 │                                                         │
 │  • Current branch state                                 │
 │  • Active failures and RCA findings                     │
@@ -243,76 +245,76 @@ Memory is the single biggest differentiator of IDD. No other approach implements
 │  • Design documents for current workflow                │
 │                                                         │
 │  Created: When working in a branch or Git worktree      │
-│  Lifecycle: Branch-scoped, may be promoted to LTM       │
+│  Lifecycle: Branch-scoped, may be promoted to long-term │
 └─────────────────────────────────────────────────────────┘
 ```
 
-**How Memory Enables IDD**:
+**How Kept Context Enables IDD**:
 
-| SDD Approach | IDD + Memory Approach |
+| SDD Approach | IDD + Kept Context Approach |
 |-------------|----------------------|
-| Write specs from scratch for every project | LTM carries architecture standards, tech stack conventions, coding patterns across all projects |
-| Specs can't capture existing codebase context | LTM stores existing architecture decisions; STM captures current branch state |
-| Every session starts from zero | STM persists task context; LTM persists organizational knowledge |
-| Change requires spec rewrites | Intent stays stable; agents regenerate specs from memory + new context |
+| Write specs from scratch for every project | Long-term context carries architecture standards, tech stack conventions, coding patterns across all projects |
+| Specs can't capture existing codebase context | Long-term context stores existing architecture decisions; short-term context captures current branch state |
+| Every session starts from zero | Short-term context persists what the task needs; long-term context persists organizational knowledge |
+| Change requires spec rewrites | Intent stays stable; agents regenerate specs from kept context and what is new |
 
-**Memory Rules**:
-- Memory contains **knowledge, not process**
-- Memory has no awareness of agents, orchestration, or signals
-- Agents may update **STM freely**
-- **LTM updates require high-order agent validation**
-- STM is ALWAYS created when working in a branch or Git worktree
-- STM is NEVER created outside of a branch/worktree
-- STM MAY be promoted to LTM
-- LTM promotion requires governance review proportional to blast radius (see LTM Governance)
-- LTM practices must be evaluated in context before application — blind application is an anti-pattern
-- Memory enables deterministic adaptation
+**Rules for Kept Context**:
+- Kept context contains **knowledge, not process**
+- It has no awareness of agents, orchestration, or signals
+- Agents may update **short-term context freely**
+- **Updates to long-term context require high-order agent validation**
+- Short-term context is ALWAYS created when working in a branch or Git worktree
+- Short-term context is NEVER created outside of a branch/worktree
+- Short-term context MAY be promoted to long-term context
+- Promotion to long-term context requires governance review proportional to blast radius (see Governance of Long-Term Context)
+- Long-term practices must be weighed against the situation at hand before application — blind application is an anti-pattern
+- Kept context enables deterministic adaptation
 
-##### LTM Governance
+##### Governance of Long-Term Context
 
-LTM updates carry organizational risk — a bad practice promoted to LTM affects every subsequent execution across all projects. LTM governance must be proportional to blast radius.
+Updates to long-term context carry organizational risk — a bad practice promoted there affects every subsequent execution across all projects. Its governance must be proportional to blast radius.
 
-**Promotion Workflow**: STM-to-LTM promotion should follow a tiered review model:
+**Promotion Workflow**: Promotion from short-term to long-term context should follow a tiered review model:
 
 | Scope | Reviewer | Example |
 |-------|----------|---------|
-| Project-level LTM | Team leads, senior developers | "This service uses connection pooling with max 20 connections" |
-| Org-level LTM | Engineering leaders, CTOs | "All services use structured JSON logging via the project logger" |
+| Project-level long-term context | Team leads, senior developers | "This service uses connection pooling with max 20 connections" |
+| Org-level long-term context | Engineering leaders, CTOs | "All services use structured JSON logging via the project logger" |
 
-The governance mechanism depends on the implementation. In Git-based systems, LTM version control provides natural file-level conflict resolution — competing changes to the same practice file surface as merge conflicts. Pull request workflows enforce review tiers. Other implementations may use different governance mechanisms, but the principle holds: LTM promotion must be reviewed, and review depth must scale with blast radius.
+The governance mechanism depends on the implementation. In Git-based systems, version control of long-term context provides natural file-level conflict resolution — competing changes to the same practice file surface as merge conflicts. Pull request workflows enforce review tiers. Other implementations may use different governance mechanisms, but the principle holds: promotion to long-term context must be reviewed, and review depth must scale with blast radius.
 
-**Contextual Application**: LTM practices are not rules to be applied blindly — they are contextual knowledge. The system must understand WHEN a practice applies, not just WHAT it says. A practice like "use retry logic for external calls" is correct for HTTP API calls and wrong for database transactions inside a transaction boundary. Agents must evaluate LTM practices against current context (Cognition → Context-Aware Decisions) before applying them.
+**Contextual Application**: Long-term practices are not rules to be applied blindly — they are contextual knowledge. The system must understand WHEN a practice applies, not just WHAT it says. A practice like "use retry logic for external calls" is correct for HTTP API calls and wrong for database transactions inside a transaction boundary. Agents must evaluate long-term practices against the situation at hand (Cognition → Context-Aware Decisions) before applying them.
 
-**Anti-entropy**: As LTM grows, practices may conflict, become stale, or accumulate redundancy. LTM governance must include periodic review, freshness assessment, and contradiction detection. The P5 hygiene rule (audit at 20 practice files) is the minimum; enterprise-scale implementations need automated quality mechanisms.
+**Anti-entropy**: As long-term context grows, practices may conflict, become stale, or accumulate redundancy. Its governance must include periodic review, freshness assessment, and contradiction detection. The P5 hygiene rule (audit at 20 practice files) is the minimum; enterprise-scale implementations need automated quality mechanisms.
 
-##### Memory as Foundation for Intent Self-Generation
+##### Kept Context as Foundation for Intent Self-Generation
 
-> **Status**: Trajectory — not designed, not implemented. This section describes the long-term vision for how memory enables higher autonomy levels.
+> **Status**: Trajectory — not designed, not implemented. This section describes the long-term vision for how kept context enables higher autonomy levels.
 
-Memory is not just a context store — it is the accumulation mechanism that could eventually enable systems to generate their own intents. The path:
+Kept context is not only something to read from — it is also where outcomes accumulate, and that could eventually enable systems to generate their own intents. The path:
 
-1. **Capture** (current): STM records intent→outcome pairs during execution. What was the goal? What did the agent do? What was the result?
-2. **Promote** (current): Successful patterns are promoted from STM to LTM through governance workflows. The organization's knowledge base grows with each completed intent.
-3. **Contextualize** (designed): LTM practices are applied contextually — agents evaluate which practices apply to the current situation based on Context-Aware Decisions (Cognition).
-4. **Generate** (vision): A system with rich enough LTM and production feedback could generate new intents from observed patterns — "this API endpoint has increasing latency; based on similar patterns in LTM, the likely cause is X; proposed intent: investigate and fix."
+1. **Capture** (current): Short-term context records intent→outcome pairs during execution. What was the goal? What did the agent do? What was the result?
+2. **Promote** (current): Successful patterns are promoted from short-term to long-term context through governance workflows. The organization's knowledge base grows with each completed intent.
+3. **Contextualize** (designed): Long-term practices are applied contextually — agents evaluate which practices apply to the current situation based on Context-Aware Decisions (Cognition).
+4. **Generate** (vision): A system with rich enough long-term context and production feedback could generate new intents from observed patterns — "this API endpoint has increasing latency; based on similar patterns in long-term context, the likely cause is X; proposed intent: investigate and fix."
 
-**The key insight**: Memory architecture is a necessary precondition for intent self-generation, not a sufficient one. Building the accumulation mechanism (steps 1-3) now creates the foundation that generation (step 4) will eventually require.
+**The key insight**: A structure for kept context is a necessary precondition for intent self-generation, not a sufficient one. Building the accumulation mechanism (steps 1-3) now creates the foundation that generation (step 4) will eventually require.
 
 #### Context-Aware Decisions
 
 **IDD Principle**: Every decision accounts for the full environmental context. The same intent produces different execution paths for different projects because context shapes implementation.
 
-Context is assembled from LTM and STM and provided to agents before they act. Organizational standards set centrally are deployed consistently across all projects, ensuring that context-aware decisions respect enterprise governance.
+Execution context is assembled from long-term and short-term context and provided to agents before they act. Organizational standards set centrally are deployed consistently across all projects, ensuring that context-aware decisions respect enterprise governance.
 
 **Context Assembly Flow**:
 ```
 Agent receives intent from Orchestration
         │
         ▼
-Read LTM (organizational standards)
+Read long-term context (organizational standards)
         │
         ▼
-Read STM (current task context)
+Read short-term context (the current task)
         │
         ▼
 Evaluate 7 context dimensions
@@ -330,14 +332,14 @@ Decide actions + Select skills
 |------------|-----------|-----------|
 | "Implement user authentication" | Monolith, Java, Jenkins, SOC2 compliant | Microservices, Node.js, GitHub Actions, startup |
 | Agents select | Spring Security, JUnit, enterprise patterns | Passport.js, Jest, lightweight patterns |
-| Memory provides | Corporate auth standards, Java conventions | Startup patterns, rapid iteration norms |
+| Kept context provides | Corporate auth standards, Java conventions | Startup patterns, rapid iteration norms |
 | Output | Enterprise-grade auth with full compliance audit | Lean auth with extensibility hooks |
 
 **Same intent, same quality gates, different implementation — determined by context, not by rewriting specs.**
 
 **Rules**:
 - Context is assembled by agents, not by orchestration
-- Orchestration passes explicit intent; agents are responsible for reading memory and building context
+- Orchestration passes explicit intent; agents are responsible for reading kept context and building the execution context
 - Context dimensions include but are not limited to: Domain, Architecture, Technology, Environment, Tools, Expertise, Time Constraints
 - Context-aware decisions produce deterministic outcomes for the same context + intent combination
 
@@ -351,7 +353,7 @@ Action is the tool's ability to act: skills do the bounded work, and orchestrati
 
 **IDD Principle**: Bounded, repeatable execution capabilities that agents invoke. Skills execute work; they never decide when they run.
 
-Skills are the lowest-level building blocks — reusable capabilities that execute based on command intent, context, and memory patterns. They are tool-agnostic, following a primary → secondary → fallback execution pattern.
+Skills are the lowest-level building blocks — reusable capabilities that execute based on command intent, execution context, and the patterns in kept context. They are tool-agnostic, following a primary → secondary → fallback execution pattern.
 
 **Skill Invocation Pattern**:
 
@@ -384,7 +386,7 @@ Result: Same PR created regardless of method selected
 - Skills are stateless and deterministic
 - Skills are trusted because they are **bounded and repeatable**, not because they are intelligent
 - Skills cannot invoke other skills
-- Skills cannot update memory directly
+- Skills cannot update kept context directly
 - Skills cannot bypass agents
 
 #### Orchestration and Autonomy
@@ -402,10 +404,10 @@ Each step follows the core flow:
 Orchestration ──► Agent ──► Skill(s) ──► Execute
                     │
                     ▼
-             Read Memory (LTM + STM)
+             Read Kept Context (long-term + short-term)
                     │
                     ▼
-             Build Context ──► Output ──► Write STM
+             Build Execution Context ──► Output ──► Write Short-Term Context
 ```
 
 **Autonomy Levels**:
@@ -455,7 +457,7 @@ This is the **handshake** between human oversight and AI execution. It maps dire
 
 **Validator Agent Role**:
 - Owns quality gates and compliance
-- Reviews outputs against LTM standards
+- Reviews outputs against the standards in long-term context
 - Verifies test coverage, security patterns, accessibility compliance
 - Operates at gates between SDLC phases
 - Can be shared across pods (1 Validator per 2-3 teams)
@@ -508,7 +510,7 @@ Evidence artifacts are permanent — they are the audit trail of every play exec
 **Rules**:
 - Every SDLC phase has a quality gate before the next phase begins
 - The autonomy level determines how much human oversight is applied, not the quality of output
-- Validators access LTM standards to ensure organizational compliance
+- Validators read the standards in long-term context to ensure organizational compliance
 - Generation-verification is a loop, not a pipeline — failures cycle back to the appropriate phase
 - Under compartmented evaluation (P4), the orchestration layer routes goal+constraints to the builder and failure_conditions+output to the validator — neither agent sees the other's context
 
@@ -519,7 +521,7 @@ Evidence artifacts are permanent — they are the audit trail of every play exec
 | Pillar | Covers | Layer | Owner |
 |--------|--------|-------|-------|
 | Perception | Signals | Perception | System |
-| Cognition | Agents, Memory, Context-Aware Decisions | Decision + Cognitive | AI (read), Human (LTM governance) |
+| Cognition | Agents, Context, Context-Aware Decisions | Decision + Cognitive | AI (read), Human (governance of long-term context) |
 | Action | Skills, Orchestration and Autonomy | Capability + Orchestration | AI, at a human-chosen autonomy level |
 | Manifestation | Generation-Verification Loops | Handshake | Human + AI |
 
@@ -540,14 +542,14 @@ HUMAN DEFINES INTENT (in ICE form)
           │
           ▼
    ┌──────────┐         ┌──────────────┐
-   │  AGENT   │ ◄──────►│   MEMORY     │ ◄── Cognition
-   │          │         │  LTM + STM   │
+   │  AGENT   │ ◄──────►│ KEPT CONTEXT │ ◄── Cognition
+   │          │         │ long + short │
    └────┬─────┘         └──────┬───────┘
         │                      │
         ▼                      ▼
    ┌──────────┐         ┌──────────────┐
-   │ SKILLS   │◄───────►│   CONTEXT    │ ◄── Action (skills) · Cognition (context)
-   │          │         │   ASSEMBLY   │
+   │ SKILLS   │◄───────►│  EXECUTION   │ ◄── Action (skills) · Cognition (context)
+   │          │         │   CONTEXT    │
    └────┬─────┘         └──────────────┘
         │
         ▼
@@ -557,7 +559,7 @@ HUMAN DEFINES INTENT (in ICE form)
    └──────┬───────┘
           │
           ▼
-   OUTPUT → Write STM → next step (or loop back on failure)
+   OUTPUT → Write short-term context → next step (or loop back on failure)
 ```
 
 ---
@@ -569,10 +571,10 @@ Every new intent, play, agent, and skill in an IDD-based system is evaluated aga
 | # | Principle | In one line |
 |---|-----------|-------------|
 | P1 | [Intents declare outcomes, not instructions](./idd-principles.md#principle-1-intents-declare-outcomes-not-instructions) | Say what success looks like, never how to get there |
-| P2 | [Constraints are boundaries, not preferences](./idd-principles.md#principle-2-constraints-are-boundaries-not-preferences) | Crossing a constraint is always a failure; anything softer belongs in LTM |
+| P2 | [Constraints are boundaries, not preferences](./idd-principles.md#principle-2-constraints-are-boundaries-not-preferences) | Crossing a constraint is always a failure; anything softer belongs in long-term context |
 | P3 | [Failure conditions must be observable and binary](./idd-principles.md#principle-3-failure-conditions-must-be-observable-and-binary) | A validator can decide true or false without a human opinion |
 | P4 | [Builders and validators must not share context](./idd-principles.md#principle-4-builders-and-validators-must-not-share-context) | The builder never sees the evals or failure conditions it is judged by |
-| P5 | [Each intent is self-contained](./idd-principles.md#principle-5-each-intent-is-self-contained-cross-cutting-concerns-live-in-ltm) | Cross-cutting concerns live in LTM, not in another intent |
+| P5 | [Each intent is self-contained](./idd-principles.md#principle-5-each-intent-is-self-contained-cross-cutting-concerns-live-in-long-term-context) | Cross-cutting concerns live in long-term context, not in another intent |
 | P6 | [Intents scale horizontally, not vertically](./idd-principles.md#principle-6-intents-scale-horizontally-not-vertically) | Big goals become more intents, not more detailed ones |
 | P7 | [Verify understanding before execution](./idd-principles.md#principle-7-verify-understanding-before-execution) | The agent restates the intent against the real code before it starts |
 | P8 | [Feedback is continuous, failure is cheap](./idd-principles.md#principle-8-feedback-is-continuous-failure-is-cheap) | Fail fast, justify every checkpoint, measure intent health |
@@ -588,7 +590,7 @@ Seven recurring ways an IDD system drifts out of that band. Each is described, w
 | [The Spec Intent](./idd-anti-patterns.md#anti-pattern-1-the-spec-intent) | So detailed the agent has nothing left to decide |
 | [The Wish Intent](./idd-anti-patterns.md#anti-pattern-2-the-wish-intent) | So vague the agent cannot tell when it is done |
 | [The Leaky Intent](./idd-anti-patterns.md#anti-pattern-3-the-leaky-intent) | Works only on knowledge the intent never states |
-| [The Shadow Spec](./idd-anti-patterns.md#anti-pattern-4-the-shadow-spec-ltm-bloat) | LTM grows until intent plus LTM is a full spec again |
+| [The Shadow Spec](./idd-anti-patterns.md#anti-pattern-4-the-shadow-spec-long-term-context-bloat) | Long-term context grows until it and the intent are a full spec again |
 | [The Chain Lock](./idd-anti-patterns.md#anti-pattern-5-the-chain-lock) | Steps depend on each other's exact output format |
 | [The Barrier Leak](./idd-anti-patterns.md#anti-pattern-6-the-barrier-leak) | The builder sees the checks and aims at them |
 | [The Constraint Overload](./idd-anti-patterns.md#anti-pattern-7-the-constraint-overload) | Failure conditions filed as constraints shrink the decision space |
@@ -617,7 +619,7 @@ ICS evaluates six dimensions, each mapped to an IDD principle:
 | **Constraint Proportionality** | Whether constraints bound the solution space relative to scope | P2 (Boundaries Not Preferences) | Ratio: constraints per scope unit |
 | **Failure Observability** | Whether failure conditions are binary and programmatically evaluable | P3 (Observable and Binary) | % of conditions that pass the P3 test |
 | **Decision Space** | Whether the agent has meaningfully different approaches available | P1 + Corollary (Agent Says No) | 1 (scripted) – 5 (wide open) |
-| **Self-Containment** | Whether the intent depends on other intents or excessive LTM | P5 (Self-Contained) | 0 (fully independent) – 5 (heavily dependent) |
+| **Self-Containment** | Whether the intent depends on other intents or on too much long-term context | P5 (Self-Contained) | 0 (fully independent) – 5 (heavily dependent) |
 | **Barrier Integrity** | Whether the constraint-failure partition is correctly classified | P4 (Compartmented Evaluation) | % of items passing the Classification Rule |
 
 ### Balance Profiles
@@ -628,9 +630,9 @@ ICS produces a **profile**, not a score. Numerical scoring creates false precisi
 |---------|---------|-----------|-----|
 | **Balanced** | Scope proportional to constraints and failures; agent has choices; intent is self-contained | Well-formed intent. Proceed. | None needed |
 | **Intent-Heavy** | Scope is broad (3+) but constraints and failures are thin (1-2 each) | Goal is too ambitious for its guardrails. Agent will make unconstrained decisions in critical areas. | Either decompose (P6) or add constraints and failure conditions proportional to scope |
-| **Over-Constrained** | Decision space is 1-2; constraints exceed scope breadth | Intent has become a specification. Agent is a typist, not a decision-maker. | Remove constraints that are actually preferences (P2). Move standards to LTM (P5). |
+| **Over-Constrained** | Decision space is 1-2; constraints exceed scope breadth | Intent has become a specification. Agent is a typist, not a decision-maker. | Remove constraints that are actually preferences (P2). Move standards to long-term context (P5). |
 | **Under-Guarded** | Failure observability below 50%; failure conditions are subjective or missing | System cannot detect bad outputs during execution. False confidence. | Rewrite failure conditions to be binary and observable (P3). If a condition can't be made observable, it's a quality preference — remove it from intent. |
-| **Leaky** | Self-containment score is 4+; intent references or assumes other intents | Hidden dependencies will cause cascade failures. | Extract shared knowledge to LTM. Make each intent independently executable (P5). |
+| **Leaky** | Self-containment score is 4+; intent references or assumes other intents | Hidden dependencies will cause cascade failures. | Extract shared knowledge to long-term context. Make each intent independently executable (P5). |
 | **Barrier Compromised** | Constraint-failure partition has misclassified items; failure conditions in constraints or constraints in failure conditions | Barrier leak or constraint overload. Builder has information that biases output, or builder lacks information needed for design. | Apply P4 Classification Rule to each item. Reclassify: design-shaping requirements → constraints; output-evaluable requirements → failure conditions. |
 
 ### How ICS Works
@@ -673,7 +675,7 @@ ICS is designed to become less necessary over time. As humans gain experience wr
 
 ## Hypotheses
 
-IDD rests on three bets that are not yet proven: that memory can lead to intents the system writes itself (H1), that a hypothesis layer above intents is useful (H2), and that IDD works outside software (H3). Each, with its falsification signal, is in [IDD Hypotheses](./idd-hypotheses.md).
+IDD rests on three bets that are not yet proven: that the outcomes a system keeps can lead to intents it writes itself (H1), that a hypothesis layer above intents is useful (H2), and that IDD works outside software (H3). Each, with its falsification signal, is in [IDD Hypotheses](./idd-hypotheses.md).
 
 ---
 

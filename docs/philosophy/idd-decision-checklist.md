@@ -43,7 +43,7 @@ The goal says what must be true when the work is done. It never says how to get 
 
 **How to check:** Imagine two engineers solving it in two different ways. If both solutions would satisfy the goal, it is an outcome. If only one would, it is a spec written as a goal.
 
-**If it fails:** Remove the "how" from the goal. If that "how" is a real limit, move it to the constraints. If it is a team habit, move it to LTM.
+**If it fails:** Remove the "how" from the goal. If that "how" is a real limit, move it to the constraints. If it is a team habit, move it to long-term context.
 
 ### 2. Does the agent have meaningful choices to make?
 
@@ -65,11 +65,11 @@ The intent says what should happen. The agent decides how. The skill knows the t
 
 ### 4. Is every constraint a hard boundary you would reject on?
 
-A constraint is a wall. Crossing it is always a failure. If crossing it is fine "in some cases", it is a preference. Preferences belong in LTM as practices, not in the intent.
+A constraint is a wall. Crossing it is always a failure. If crossing it is fine "in some cases", it is a preference. Preferences belong in long-term context as practices, not in the intent.
 
 **How to check:** For each constraint, ask: if the output breaks this, do I reject it every time, with no exceptions? Words like "should", "prefer" or "ideally" mean the answer is no.
 
-**If it fails:** Move the preference to LTM, or delete it.
+**If it fails:** Move the preference to long-term context, or delete it.
 
 ### 6. Is every constraint something the builder needs to make design choices?
 
@@ -87,7 +87,7 @@ A failure condition is a halt signal. It only works if the system can tell, by i
 
 **How to check:** Could a validator agent decide true or false with no human in the loop? If the answer depends on taste or degree, the condition fails this check.
 
-**If it fails:** Rewrite it as something observable and binary. If you can't, it is a quality preference. Remove it from the intent and leave it to review or to LTM.
+**If it fails:** Rewrite it as something observable and binary. If you can't, it is a quality preference. Remove it from the intent and leave it to review or to long-term context.
 
 ### 7. Are failure conditions evaluable from builder output alone?
 
@@ -109,11 +109,11 @@ When the validator finds a problem, it says what is wrong with the output: "line
 
 ### 9. Does the intent work without knowledge of other intents?
 
-Each intent must stand alone. If it works only because another intent left something behind, it has a hidden dependency, and it will break when that other intent changes. Shared knowledge goes in LTM. Issue-specific artifacts go in STM.
+Each intent must stand alone. If it works only because another intent left something behind, it has a hidden dependency, and it will break when that other intent changes. Shared knowledge goes in long-term context. Issue-specific artifacts go in short-term context.
 
 **How to check:** Delete every other intent in your head. Does this one still make sense, and can it still run?
 
-**If it fails:** Move the shared knowledge into LTM or STM, and refer to it from there.
+**If it fails:** Move the shared knowledge into long-term or short-term context, and refer to it from there.
 
 ### 10. Can you state the goal in one sentence without "and"?
 

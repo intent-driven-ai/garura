@@ -51,7 +51,7 @@ Under compartmented evaluation, the builder sees the goal and constraints, while
 | **Who writes it** | A human writes and maintains it | A human writes it; the system generates the spec from it |
 | **Size** | Often hundreds of lines | Three short elements |
 
-In spec-driven work the spec is the input a human writes. In intent-driven work the spec is an intermediate the system generates from intent and memory. The information is the same; who owns it is not.
+In spec-driven work the spec is the input a human writes. In intent-driven work the spec is an intermediate the system generates from intent and context. The information is the same; who owns it is not.
 
 ## Examples
 

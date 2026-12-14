@@ -1,8 +1,7 @@
 # Context
 
 Context is what an agent decides from: Garura's engineering practice and standards, the project's
-own knowledge, and the working notes of the issue at hand. It was called "memory" until ADR 076;
-the three tiers and the rules did not change with the name.
+own knowledge, and the working notes of the issue at hand.
 
 ## The three tiers
 
