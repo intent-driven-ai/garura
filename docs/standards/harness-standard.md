@@ -67,8 +67,9 @@ was agreed, and the check makes that drift visible.
 Tests are written, and seen to fail, before the code exists, by an agent that never sees the code
 (where a team sets `checks.test-writer` to `same`, or works at light, one session writes both, the test first).
 The hidden eval of each feature is written from the feature page and run by a script with no
-agent and no score (off at light, and the verdict then says that nobody ran one). The approach to risky work is
-doubted by fresh eyes before its code, and a person says yes to it knowing what they found. The verdict on a pull request comes from reviewers who did not write it
+agent and no score (off at light, and the verdict then says that nobody ran one). From standard up, fresh eyes read the product
+model, the screens, the design and the plan against their sources. The approach to risky work is
+doubted by fresh eyes before its code, at deep twice and each time by a new agent, and a person says yes to it knowing what they found. The verdict on a pull request comes from reviewers who did not write it
 (ADR 077, `builder-isolation.md`).
 
 *Why:* anything a builder can read, it ends up writing to. A check the builder never saw is one it

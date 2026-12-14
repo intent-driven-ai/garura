@@ -52,8 +52,8 @@ evidence: auto
 
 checks:
   # Who reads the product model, the UX, the design and the plan with fresh eyes: auto, off, risky (the
-  # risky features only), once or twice. auto: off at light and at standard, twice at deep. With off, you are
-  # the only one who checks these documents before the work goes on.
+  # risky features only), once or twice (each time a new reviewer). auto: off at light, once at standard and
+  # twice at deep. With off, you are the only one who checks these documents before the work goes on.
   fresh-review: auto
 
   # How hard each reviewer and auditor thinks: auto, low, medium or high. auto: low at light, medium at
@@ -83,14 +83,19 @@ checks:
   # say that nobody looked, and it stays owed.
   quality-guard: on
 
-  # Whether fresh eyes try to find what is wrong with the approach to risky work, before its code is
-  # written: auto, off or on. /build-work and /fix-work stop for your yes there either way; with on, the page
-  # says what the doubt found and what changed because of it. auto: off at light, also for risky work, and on
-  # at standard and deep.
+  # How often fresh eyes try to find what is wrong with the approach to risky work, before its code is
+  # written: auto, off, once or twice (each time a new reviewer, the second after what the first found was
+  # handled). /build-work and /fix-work stop for your one yes there either way; after a look, the page says
+  # what it found and what changed because of it. auto: off at light, also for risky work, once at standard
+  # and twice at deep. An older config that says on gets one look.
   doubt-check: auto
 
-# A page for each flow of screens, written by /design-ux: auto, on or off. auto: off at light, where the
-# feature pages say what a person sees, and on at standard and deep.
+# How /design-ux shows you the screens before you say yes: auto, off, wires, wireframes or designed.
+# auto: wires at light, wireframes at standard, designed at deep. An older config that says on gets wireframes.
+#   off         a table that lists every screen, and no drawing
+#   wires       that table, and each screen drawn in text, in design/ux/SCREENS.md
+#   wireframes  grey pages you click through in a browser, with every state: open design/ux/index.html
+#   designed    the same pages with the colours, type and spacing of your design system
 screen-flows: auto
 
 # The person's stops (command standard, rule 7). on: the command waits for the person.

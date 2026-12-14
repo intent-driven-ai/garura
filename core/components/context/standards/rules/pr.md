@@ -58,7 +58,7 @@ legitimately review documentation still fire.
 | `garura-prose` | `.claude/skills/**`, `.claude/agents/**`, `.agents/skills/**`, `core/components/**`, `core/grounding/**`, `AGENTS.md`, `CLAUDE.md` |
 | `productos-model` | `.garura/product/**`, `**/product-os/**` |
 | `stm-evidence` | `.garura/project/**`, `.garura/core/**` |
-| `wireframe` | `**/wireframes*.html`, `**/*.wireframe.*`, `**/mockups/**` |
+| `wireframe` | `design/ux/**/*.html`, `**/wireframes*.html`, `**/*.wireframe.*`, `**/mockups/**` |
 | `tests` | `**/{test,tests,__tests__,spec,e2e,integration,cypress,playwright}/**` |
 | `deployable-config` | `.github/**`, `.gitlab-ci.yml`, `Jenkinsfile`, `.circleci/**`, `Dockerfile*`, `Containerfile*`, `**/{deploy,terraform,helm}/**`, `.env*`, `package.json`, `*-lock.*`, `*.lock`, `go.mod`, `go.sum`, `Gemfile*`, `requirements.txt`, `pom.xml`, `pyproject.toml`, `*.config.{js,ts,mjs,cjs}`, `*.toml`, `*.ini`, `*.properties` |
 | `docs-planning` | `docs/**`, `**/*.md`, `**/*.rst`, `**/*.txt` |

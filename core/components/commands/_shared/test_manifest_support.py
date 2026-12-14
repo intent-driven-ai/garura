@@ -192,7 +192,7 @@ class Project:
 
     def page(self, text=PAGE, show=True):
         """The page of a stop, checked by stop_page.py and shown to the person."""
-        draft = self.work + "/stop-draft.md"
+        draft, text = self.work + "/stop-draft.md", self.with_screens(text)
         write(draft, text)
         code, out = call(stop_page.main, ["--command", self.command, "--issue-dir", self.issue, "--draft", draft])
         assert code == 0, out
@@ -200,6 +200,13 @@ class Project:
             self.records.append({"type": "assistant", "timestamp": iso(self.now()), "message": {
                 "role": "assistant", "content": [{"type": "text", "text": text}]}})
             write(self.session, "".join(json.dumps(r) + "\n" for r in self.records))
+
+    def with_screens(self, text):
+        """The page of /design-ux links the screens the person looks at, and says how to open them."""
+        for path in ("design/ux/index.html", "design/ux/SCREENS.md"):
+            if self.command == "design-ux" and os.path.exists(path):
+                text += "- [the screens](%s): double-click it to open it\n" % path
+        return text
 
     def answer(self, words="yes, approved", page=True):
         if page:
@@ -215,6 +222,8 @@ class Project:
         """An answer beside the command's own stop (risky work, or files nobody can place): its page, checked
         and shown, and the answer."""
         place = stop_page.folder_of(self.command, self.issue, task, files)
+        if page == DOUBT_PAGE and os.path.exists(os.path.join(place, "doubt-2.md")):
+            page = page.replace("It found no fault.", "The first look found no fault. The second look found none either.")
         page = FILES_QUESTION if files else page
         draft = os.path.join(place, "stop-draft.md")
         write(draft, page)

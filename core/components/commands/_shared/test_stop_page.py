@@ -141,6 +141,20 @@ class Page(unittest.TestCase):
                  "- id: Q-scale-2\n  question: Now?\n  user_decision: in_scope\n  user_answer: yes\n")
         self.refused(PAGE, "Q-scale-1 is open", command="design-tech")
 
+    def test_the_page_of_design_ux_links_the_screens_and_says_how_to_open_them(self):
+        self.put("design/ux/SCREENS.md", "# Screens\n")
+        self.assertIn("does not link design/ux/SCREENS.md", stop_page.screens_problem(PAGE))
+        self.assertIsNone(stop_page.screens_problem(PAGE + "- [the screens](design/ux/SCREENS.md)\n"))
+        self.put("design/ux/index.html", "x\n")
+        both = PAGE + "- [the other screens](design/ux/SCREENS.md)\n- [the screens](design/ux/index.html)"
+        self.assertIn("does not say how to open it", stop_page.screens_problem(both))
+        self.assertIsNone(stop_page.screens_problem(both + ": double-click it, or type open design/ux/index.html\n"))
+        self.put("design/ux/QUESTIONS.md", "# Questions\n")
+        self.put("draft.md", PAGE)
+        out = stop_page.keep("design-ux", ".garura/project/issues/9", "draft.md")
+        self.assertIn("does not link design/ux/index.html", " ".join(out["errors"]))
+        self.assertNotIn("design/ux", " ".join(stop_page.keep("design-tech", ".garura/project/issues/9", "draft.md")["errors"]))
+
     def test_a_link_leads_somewhere(self):
         self.refused(PAGE.replace("product/README.md", "product/GONE.md"), "leads to no file")
         self.refused(PAGE.replace("[the product model](product/README.md)", "the product model"), "holds no link")

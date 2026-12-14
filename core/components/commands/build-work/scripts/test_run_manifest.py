@@ -21,7 +21,7 @@ class BuildWorkRun(ManifestCase, unittest.TestCase):
     depth_scenario = "S14"
     settings = {"build-work": "on"}
     status = {"mode": "auto"}
-    not_here = ("tasks", "doubt", "risky-yes")  # no task of this plan is risky; RiskyTaskRun has one
+    not_here = ("tasks", "doubt", "second-doubt", "risky-yes")  # no task of this plan is risky; RiskyTaskRun has one
     files = {"green.json": {"ok": True, "tests_unchanged": True}}
 
     def test_a_run_that_finished_no_task_closes_as_incomplete(self):
@@ -117,6 +117,16 @@ class RiskyTaskRun(unittest.TestCase):
         _, out = p.check()
         self.assertEqual([(m["step"], "task 2" in m["says"]) for m in out["missing"]], [("risky-yes", True)])
         self.assertFalse(run_check.record_beside(p.run, "sounds good", "2")["ok"])
+
+    def test_S17_at_deep_two_new_reviewers_doubt_it_one_after_the_other_and_one_yes_follows(self):
+        p = self.project("deep")
+        p.do_all()
+        code, out = p.check()
+        self.assertEqual((code, self.doubted(p)), (0, 2), out)
+        with open(p.issue + "/runs/approvals.md", encoding="utf-8") as fh:
+            self.assertEqual(fh.read().count("for task 2"), 1)
+        os.remove(p.work + "/task-2/doubt-2.md")
+        self.assertIn("second-doubt", [m["step"] for m in p.check()[1]["missing"]])
 
     def test_S17_the_yes_comes_before_the_code_and_holds_for_the_page_that_was_shown(self):
         p = self.project()

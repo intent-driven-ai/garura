@@ -11,7 +11,7 @@ in a fresh context whose job is to find what is wrong. It is Garura's fresh-eyes
 reasoning and claim away from it. A doubt review runs while the work can still change cheaply;
 `review-work` is the verdict on the finished change. Use both. In `build-work` and `fix-work` the doubt is
 about the approach to risky work, before any code; there the stop for a person comes right after, so it runs
-at most two cycles (`checks.doubt-check`).
+once or twice, each time with a new reviewer (`checks.doubt-check`).
 
 ## What counts as non-trivial
 

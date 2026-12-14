@@ -11,9 +11,16 @@ Usage:
 on a usage error:
     {"ok": false, "errors": ["..."], "warnings": ["..."], "flows": 3, "live_features": 5}
 
+A flow is a source, design/ux/screens/<flow>.md, with the page a person opens beside it, which
+build_screens.py draws. A design of before that holds its flows as pages of words, design/ux/flows/<flow>.md;
+such a page still counts for its features until a run writes a source of the same name.
+
 What `check` tests:
-  - every live feature in product/_index.yaml is named on the Features line of a flow page, and
-    no flow names a feature that is unknown or not live (S1);
+  - every live feature in product/_index.yaml is named on the Features line of a flow, and
+    no flow names a feature that is unknown or not live; in a flow of several, each screen says which it serves (S1);
+  - the pages are what their sources give now, every link in them leads somewhere, every input has a label, and no
+    page holds a script or an address outside its folder (S15);
+  - on `designed`, each colour role, size and text contrast of DESIGN-SYSTEM.md holds for the pages (S16);
   - every refusal of a live feature page is named in an Error or Empty state of a flow that names
     the feature, by its row of the Actions table, "Book a visit > the time is taken", and the row is
     there; no flow copies the message, which stays in that one row (S2);
@@ -29,9 +36,11 @@ What `check` tests:
     system" or says it does not apply (S7). "As the design system" holds only when
     DESIGN-SYSTEM.md has a Shared states section with that state, its message in quotes;
   - the run record, when given, has Read, Did, Decided and Left open, and the stop setting (S8);
-  - with --depth-file, the features whose screen-flows is off share one page, SCREENS.md, with a row for each
-    screen; only the features whose screen-flows is on need a flow: the screen notes
-    of the others are in their feature pages, which must say what the person sees and enters (S12);
+  - with --depth-file, the features whose screen-flows is off or wires share one page, SCREENS.md, with a row for
+    each screen; only the features on wireframes or designed need a flow: the screen notes of the others are in their
+    feature pages, which must say what the person sees and enters (S12);
+  - on wires, each row has its screen drawn in text, at most 60 characters wide and 20 lines, with the main action
+    marked [[ like this ]], and under it what is there when it is empty and where each refusal shows (S17);
   - DESIGN-SYSTEM.md has Follows, Layout grid, Type scale, Colour roles, Spacing and
     Components used, none of them blank (S9).
 
@@ -46,15 +55,18 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import actions as actions_table  # noqa: E402
 import depth as depths  # noqa: E402
 import word_limits  # noqa: E402
+import build_screens  # noqa: E402
 from actions import norm, quoted  # noqa: E402
 
 STATES = ("empty", "loading", "error", "success")
 FLOOR = ("keyboard path", "focus order", "labels", "contrast", "motion")
 SYSTEM_PARTS = ("follows", "layout grid", "type scale", "colour roles", "spacing", "components used")
+WIRE = {"wide": 60, "lines": 20}
 RECORD_PARTS = ("read", "did", "decided", "left open")
 NOT_LIVE = ("superseded", "dropped")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
@@ -268,6 +280,79 @@ def check_flow(rel, text, errors, shared=()):
     return "\n".join(error_text)
 
 
+def floor_lines(body):
+    """{a part of the accessibility floor: what is said about it}."""
+    out = {}
+    for part in FLOOR:
+        m = re.search(r"^\s*[-*]\s+(?:\*\*)?%s(?:\*\*)?\s*:(?:\*\*)?[ \t]*(\S.*)$" % re.escape(part), body, re.I | re.M)
+        if m:
+            out[part] = m.group(1)
+    return out
+
+
+def check_source(rel, flow, errors, shared, system):
+    """One flow's source: its features by screen (S1), four states each (S7) and its floor (S5). Returns the lines of its
+    Error and Empty states, where a refusal shows."""
+    shown, mine = [], build_screens.features_of(flow)
+    served = set()
+    for screen in flow["screens"]:
+        name, states = screen["name"], {s["state"]: s for s in screen["states"]}
+        own = build_screens.ids(screen["head"].get("features"))
+        if len(mine) > 1 and len(flow["screens"]) > 1 and not own:
+            errors.append("%s: screen '%s' does not say which features it serves; write its Features line (S1)" % (rel, name))
+        for fid in own:
+            if fid not in mine:
+                errors.append("%s: screen '%s' serves %s, which the flow's Features line does not name (S1)" % (rel, name, fid))
+        served |= set(own or mine)
+        if not screen["head"].get("job"):
+            errors.append("%s: screen '%s' has no Job line, the one thing it is for (S7)" % (rel, name))
+        if not any(p["things"] for p in screen["parts"]):
+            errors.append("%s: screen '%s' shows nothing (S7)" % (rel, name))
+        for state in STATES:
+            found = states.get(state)
+            words = " ".join([found["text"]] + [c["text"] for c in found["cases"]] + [t["label"] for t in found["things"]]).strip() if found else ""
+            if not found:
+                errors.append("%s: screen '%s' has no %s state (S7)" % (rel, name, state.capitalize()))
+            elif not words:
+                errors.append("%s: screen '%s' has a blank %s state (S7)" % (rel, name, state.capitalize()))
+            elif re.match(r"(?i)\s*does not apply\b\W*$", words):
+                errors.append("%s: screen '%s' does not say why its %s state does not apply (S7)" % (rel, name, state.capitalize()))
+            elif AS_SYSTEM.search(words) and state not in shared:
+                errors.append("%s: screen '%s' leaves its %s state to the design system, and DESIGN-SYSTEM.md gives none under "
+                              "Shared states (S7)" % (rel, name, state.capitalize()))
+            elif state == "error" and not any(quoted(t) or actions_table.REFERENCE.match(t) for t in [found["text"]] + [c["text"] for c in found["cases"]]) \
+                    and not AS_SYSTEM.search(words) and not build_screens.NOT_HERE.match(words):
+                errors.append("%s: screen '%s' has an Error state with no refusal of an Actions row and no quoted message (S7)" % (rel, name))
+        for state in screen["states"]:
+            if state["state"] in ("error", "empty"):
+                shown += [state["text"]] + [c["text"] for c in state["cases"]]
+    for fid in [f for f in mine if f not in served]:
+        errors.append("%s: no screen says that it serves %s (S1)" % (rel, fid))
+    said, once = floor_lines(flow["floor"]), floor_lines(system)
+    for part in FLOOR:
+        if part not in said:
+            errors.append("%s: the accessibility floor does not state the %s (S5)" % (rel, part))
+        elif AS_SYSTEM.search(said[part]) and part not in once:
+            errors.append("%s: the %s is left to the design system, and DESIGN-SYSTEM.md has no \"- %s: ...\" line (S5)" % (
+                rel, part, part.capitalize()))
+    return "\n".join(shown)
+
+
+def check_pages(ux, built, errors):
+    """The pages a person opens are the ones their sources give, and nothing in them reaches out (S15)."""
+    for path, why in sorted(build_screens.stale(ux, built).items()) if not built["errors"] else []:
+        errors.append("%s: %s; run build_screens.py (S15)" % (path, why))
+    for path in sorted(["index.html"] + ["screens/" + n + ".html" for n in build_screens.sources(ux)]):
+        full = os.path.join(ux, path)
+        if os.path.isfile(full):
+            errors += ["%s: %s (S15)" % (path, f) for f in build_screens.faults(read(full), os.path.dirname(full))]
+
+
+def drawn_words(text):
+    """The words of a source: the signs that only place things (|, ->, -) are no words."""
+    return " ".join(w for w in text.split() if re.search(r"\w", w))
+
+
 def check_parts(rel, text, parts, what, scenario, errors):
     heads, lines = headings(text)
     titles = {}
@@ -419,16 +504,82 @@ def check_screen_notes(product, no_flow, errors):
                           "enters (S12)" % fid)
 
 
-def check_screens_page(ux, off, errors, warnings):
-    """The features with no flow page share one page, SCREENS.md: a row for each screen, so that a builder
-    never has to make up which screens there are (S12)."""
+def wires_of(text):
+    """({screen: (its lines drawn in text, the line under them)}, the text without the drawings)."""
+    out, rest, name, fence, drawn, under = {}, [], None, False, [], []
+    for line in text.splitlines() + ["### "]:
+        if re.match(r"^\s*```", line):
+            fence = not fence
+            continue
+        if fence:
+            drawn.append(line.rstrip())
+            continue
+        if re.match(r"^#{2,4}\s", line):
+            if name:
+                out[build_screens.slug(name)] = (drawn, " ".join(under))
+            name, drawn, under = re.sub(r"^#+\s*", "", line).strip(), [], []
+        elif drawn:
+            under.append(line.strip())
+        rest.append(line)
+    return out, "\n".join(rest)
+
+
+def check_wires(product, wired, rows, wires, text, errors, warnings):
+    """Each screen of SCREENS.md is drawn, and every refusal of its features has its place (S17)."""
+    table = actions_table.Refusals(actions_table.capability_pages(product, live_capability_pages(product)))
+    named = set()
+    for row in rows:
+        name = row[0].strip(" *`")
+        drawn, under = wires.get(build_screens.slug(name), ([], ""))
+        if not drawn:
+            errors.append("SCREENS.md: the screen '%s' is not drawn; put it in a ``` block under \"### %s\" (S17)" % (name, name))
+            continue
+        wide, long = max(len(ln) for ln in drawn), len(drawn)
+        for n, limit, what in ((wide, WIRE["wide"], "characters wide"), (long, WIRE["lines"], "lines long")):
+            if n > limit:
+                (errors if n > limit * 1.25 else warnings).append("SCREENS.md: the wire of '%s' is %d %s, and at most %d is read at a glance (S17)" % (name, n, what, limit))
+        if not re.search(r"\[\[.+?\]\]", "\n".join(drawn)) and "no main action" not in under.lower():
+            errors.append("SCREENS.md: the wire of '%s' marks no main action; write it as [[ Book this visit ]], or say \"No main action\" under "
+                          "it (S17)" % name)
+        said = {m.group(1).lower(): m.group(2).strip(" .") for m in re.finditer(r"\b(Empty|Refused):\s*(.*?)(?=\bEmpty:|\bRefused:|$)", under)}
+        for part, what in (("empty", "what is there when it is empty"), ("refused", "where a refusal shows, or that nothing is refused")):
+            if not said.get(part):
+                errors.append("SCREENS.md: the line under '%s' does not say %s (\"%s: ...\") (S17)" % (name, what, part.capitalize()))
+        for item in re.split(r";\s*", said.get("refused", "")):
+            key = table.find(item)
+            if key:
+                named.add(table.first(key))
+            elif key is False:
+                errors.append("SCREENS.md: \"%s\" names no refusal of an Actions table (S17)" % item[:100])
+            else:  # the name of an action alone stands for all its refusals
+                low = norm(item)
+                named |= {table.first(k) for k in table.cases if re.match(re.escape(k[0]) + r"(?![\w-])", low)}
+    said = {norm(m) for m in quoted(text)}
+    errors += ["SCREENS.md: copies the message of \"%s > %s\"; name its row and leave the words in the Actions table (S17)" % (e["action"], e["case"])
+               for e in table.cases.values() if e["message"] and not e["as_in"] and norm(e["message"]) in said]
+    for fid, f in sorted(wired.items()):
+        page = os.path.join(product, f.get("page") or "")
+        for item in actions_table.refusal_items(read(page)) if os.path.isfile(page) else []:
+            key = table.find(item) or (table.by_message(quoted(item)[0]) if quoted(item) else None)
+            if key and table.first(key) not in named and not table.cases[key]["silent"]:
+                errors.append("feature %s: the refusal \"%s > %s\" has no place on a screen; name it after Refused: under the wire, or its action "
+                              "for all of them (S17)" % (fid, table.cases[key]["action"], table.cases[key]["case"]))
+            elif not key and quoted(item):  # a model written before the messages moved to the Actions table
+                warnings.append("feature %s: the refusal '%s' is in no Actions table, so nothing looked for its place on a screen (S17)" % (fid, item))
+            elif not key:
+                warnings.append("feature %s: the refusal '%s' names no Actions row and gives no message; ask for it in QUESTIONS.md (S17)" % (fid, item))
+
+
+def check_screens_page(product, ux, off, wired, errors, warnings):
+    """The features with no flow share one page, SCREENS.md: a row for each screen, so that a builder never has
+    to make up which screens there are (S12), and on `wires` each one drawn in text (S17)."""
     if not off:
         return
     path = os.path.join(ux, "SCREENS.md")
     if not os.path.isfile(path):
         errors.append("design/ux/SCREENS.md does not exist: one row for each screen of the features that have no flow (S12)")
         return
-    text = read(path)
+    wires, text = wires_of(read(path))
     rows = [cells for cells in (line.strip().strip("|").split("|") for line in text.splitlines() if line.strip().startswith("|"))
             if len(cells) >= 5 and not set("".join(cells)) <= set("-: ")]
     for fid in sorted(off):
@@ -438,6 +589,8 @@ def check_screens_page(ux, off, errors, warnings):
         if not all(c.strip() for c in r[:5]):
             errors.append("SCREENS.md: the screen '%s' leaves a cell blank; each says who uses it, what it shows and what "
                           "the person can do (S12)" % r[0].strip())
+    if wired:
+        check_wires(product, {i: f for i, f in off.items() if i in wired}, rows[1:], wires, text, errors, warnings)
     word_limits.judge("screens page", "SCREENS.md", text, errors, warnings)
 
 
@@ -463,11 +616,16 @@ def check(product, ux, hash_file=None, run_record=None, decided=None):
         errors.append("%s has no _index.yaml" % product)
         return finish(result)
     live = {f.get("id"): f for f in features if f.get("id") and f.get("stage") not in NOT_LIVE}
-    need = {i: f for i, f in live.items() if depths.value(decided, "screen-flows", i) == "on"}
+    wanted = {i: depths.value(decided, "screen-flows", i) for i in live}
+    need = {i: f for i, f in live.items() if wanted[i] in build_screens.HTML_LOOKS}
     off = {i: f for i, f in live.items() if i not in need}
     check_screen_notes(product, off, errors)
-    check_screens_page(ux, off, errors, warnings)
-    if live and not need:  # screen-flows is off: the one page of screens is all there is
+    built = build_screens.build(product, ux, decided)
+    # what a flow of an earlier run shows already needs no row: one place is enough
+    had = {i for f in built["flows"].values() for i in build_screens.features_of(f)}
+    had |= {i for f in build_screens.old_flows(ux) for i in flow_features(read(os.path.join(ux, "flows", f + ".md")))}
+    check_screens_page(product, ux, {i: f for i, f in off.items() if i not in had}, {i for i in off if wanted[i] == "wires"}, errors, warnings)
+    if live and not need and not build_screens.sources(ux):  # the one page of screens is all there is
         result.update(no_flows=True, live_features=len(live))
         return finish(result)
     if not os.path.isdir(ux):
@@ -477,19 +635,24 @@ def check(product, ux, hash_file=None, run_record=None, decided=None):
     result["live_features"] = len(live)
 
     system = os.path.join(ux, "DESIGN-SYSTEM.md")
-    shared = shared_states(read(system)) if os.path.isfile(system) else set()
+    system_text = read(system) if os.path.isfile(system) else ""
+    shared = shared_states(system_text)
     flows_dir = os.path.join(ux, "flows")
-    flow_files = sorted(f for f in os.listdir(flows_dir) if f.endswith(".md")) if os.path.isdir(flows_dir) else []
-    result["flows"] = len(flow_files)
+    flow_files = [f + ".md" for f in build_screens.old_flows(ux)]
+    result.update(flows=len(flow_files) + len(build_screens.sources(ux)), look=built["look"])
+    errors += ["%s (%s)" % (e, "S16" if e.startswith("DESIGN-SYSTEM") else "S15") for e in built["errors"]]
+    check_pages(ux, built, errors)
+    for name in build_screens.sources(ux):
+        if name + ".md" in flow_files:
+            errors.append("flows/%s.md and screens/%s.md are the same flow; take the old page away (S15)" % (name, name))
     named, errors_by_feature, flow_texts = set(), {}, {}
-    for name in flow_files:
-        rel = "flows/" + name
-        text = read(os.path.join(flows_dir, name))
+    for rel in ["flows/" + f for f in flow_files] + ["screens/%s.md" % n for n in built["flows"]]:
+        text, flow = read(os.path.join(ux, rel)), built["flows"].get(rel[8:-3]) if rel.startswith("screens/") else None
         ids = flow_features(text)
         if not ids:
             errors.append("%s: no 'Features:' line naming the features it covers (S1)" % rel)
-        word_limits.judge("flow page", rel, text, errors, warnings)
-        err_text = check_flow(rel, text, errors, shared)
+        word_limits.judge("flow page", rel, drawn_words(text) if flow else text, errors, warnings)
+        err_text = check_source(rel, flow, errors, shared, system_text) if flow else check_flow(rel, text, errors, shared)
         flow_texts[rel] = (text, err_text)
         for fid in ids:
             if fid not in known:
@@ -502,7 +665,7 @@ def check(product, ux, hash_file=None, run_record=None, decided=None):
     for fid in sorted(set(need) - named):
         errors.append("live feature %s has no flow page that names it (S1)" % fid)
 
-    check_refusals(product, need, errors_by_feature, flow_texts, errors, warnings)
+    check_refusals(product, {i: f for i, f in live.items() if i in need or i in had}, errors_by_feature, flow_texts, errors, warnings)
 
     if os.path.isfile(system):
         word_limits.judge("design-system page", "DESIGN-SYSTEM.md", read(system), errors, warnings)

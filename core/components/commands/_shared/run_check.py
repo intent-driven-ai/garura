@@ -73,7 +73,7 @@ The manifest, reference/run.yaml
     steps:
       - id: design                     an id, and "says": the step in plain words
         says: the design is written
-        outputs: ["design/ux/flows/*.md"]
+        outputs: ["design/ux/screens/*.md"]
 `context` holds the practice pages of the command (its keys are explained in gather.py).
 `jobs` is the fixed list of what a brief of this command may be for: a name, and the agent (or a list)
 that does it, or {agent, task: true (it is for one task), when: {setting, is} (only then is it for an
@@ -484,9 +484,9 @@ def record_beside(run, answer, task=None, files=False):
     if not words_of(answer) or words_of(answer) in DECIDES_NOTHING:
         return {"ok": False, "plain": "That reply decides nothing; ask again with what each choice changes."}
     place = stop_page.folder_of(run.command, run.dir, task, files)
-    for name, what in (("doubt.md", "what the doubt check answered"), ("stop.md", "the page the person approves")):
-        if files and name == "doubt.md":
-            continue
+    decided = agent_brief.decision_of(os.path.join(run.root, run.work))
+    wanted = [] if files else [(n, "what the doubt check answered") for n in stop_page.answers_of(decided)]
+    for name, what in wanted + [("stop.md", "the page the person approves")]:
         if not os.path.isfile(os.path.join(run.root, place, name)):
             return {"ok": False, "plain": "No answer was recorded: %s/%s, %s, is not there." % (place, name, what)}
     problem, text = stop_page.standing(os.path.join(run.root, place))

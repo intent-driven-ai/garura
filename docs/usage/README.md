@@ -58,8 +58,8 @@ months"), so the command writes the model straight away. It keeps the brief byte
 Every number cites its line of the brief, such as `(brief.md:14-15)` for the 24-hour free
 cancellation; anything the brief does not say carries an assumption tag. Nothing names a
 technology. The command then shows one page with every open question at once, each with a
-proposed answer. At `deep`, or with `checks.fresh-review` set, a fresh-eyes reviewer compares the model with the
-brief first; otherwise you are the one who checks it:
+proposed answer. A fresh-eyes reviewer compares the model with the brief first, once at `standard` and twice at
+`deep`; at `light` you are the one who checks it:
 
 ```
 Q2  How does a patient prove who they are without a password?
@@ -80,12 +80,31 @@ names what replaced it, and every page that still mentioned the fee is rewritten
 /design-ux
 ```
 
-It writes one flow page per journey (book a visit, move it, cancel it, the front desk's day view),
-each screen with its empty, loading, error and success states. Every refusal of the feature pages is
-named in an error state by its row of the Actions table, `Cancel a visit > less than a day is left`;
-the words the person reads stay in that one row. Each flow states its accessibility floor
-(keyboard path, focus order, labels, contrast, motion). It never changes `product/`; where the
-model is silent it writes a question instead.
+It designs one flow per journey (book a visit, move it, cancel it, the front desk's day view), and you see the
+screens before you say yes. How you see them follows the depth, or `screen-flows`:
+
+| `screen-flows` | What you look at |
+|---|---|
+| `wires` (light) | `design/ux/SCREENS.md`: a table of every screen, and each one drawn in text |
+| `wireframes` (standard) | grey pages in your browser, with the real labels and messages |
+| `designed` (deep) | the same pages with the colours, type and spacing of `design/ux/DESIGN-SYSTEM.md`, right on a phone and at a desk |
+| `off` | the table alone, with nothing drawn and no stop |
+
+**Open the pages** with a double-click on `design/ux/index.html`, or type `open design/ux/index.html`. They need no
+server and no network. The index lists every flow and screen by person, with the features each one serves. In a flow you
+go from screen to screen by its own buttons and links; the line above the screen shows it filled, empty, loading, with
+each refusal and done, and a switch shows it at the width of a phone.
+
+Each page is drawn by a script from a short text beside it, `design/ux/screens/<flow>.md`. Builders, test writers and
+reviewers read that text. To change a screen, say what should change, or change the text and run the command again; never
+change the HTML. Every refusal of the feature pages is named there by its row of the Actions table, `Cancel a visit >
+less than a day is left`, and the script fills in the words from that one row. Each flow states its accessibility floor
+(keyboard path, focus order, labels, contrast, motion), and on `designed` a script computes the contrast of the colours.
+
+A project whose flows are pages of words, `design/ux/flows/<flow>.md`, keeps them. A flow gets its drawn page when a
+change touches it.
+
+The command never changes `product/`; where the model is silent it writes a question instead.
 
 ## 3. Decide how to build it: `/design-tech`
 
@@ -138,7 +157,8 @@ three rounds, or that touches something risky, stops and asks.
 Something risky is sign-in, permissions, secrets, payments, a deletion, a data migration, a deploy or anything
 `git revert` cannot undo. From `standard` up, that stop comes with a second opinion: the command writes down what it means
 to do, a reviewer who is not told why it is right looks for what is wrong with it, and you see the approach, what the
-reviewer found and what changed because of it. No code is written before your yes, in `auto` too. At `light` the
+reviewer found and what changed because of it. At `deep` a second, new reviewer then reads the approach again, without
+knowing what the first one found. You still say yes once, and no code is written before it, in `auto` too. At `light` the
 command still stops, and says that nobody doubted the approach.
 
 ## 6. Land it: `/merge-work`
@@ -303,15 +323,15 @@ mistake is expensive.
 |---|---|---|---|---|
 | `depth` | the preset for all the others | `light`, `standard`, `deep` | `standard` | |
 | `evidence` | what a run writes down about itself, and whether it is checked at the end | `auto`, `off`, `summary`, `full` | `auto` | off / summary / full |
-| `checks.fresh-review` | who reads the product model, the UX, the design and the plan with fresh eyes | `auto`, `off`, `risky`, `once`, `twice` | `auto` | off / off / twice |
+| `checks.fresh-review` | who reads the product model, the UX, the design and the plan with fresh eyes | `auto`, `off`, `risky`, `once`, `twice` | `auto` | off / once / twice |
 | `checks.reviewer-thinking` | how hard each reviewer and auditor thinks | `auto`, `low`, `medium`, `high` | `auto` | low / medium / high |
 | `checks.code-reviewers` | how many reviewers read a pull request | `auto`, `1`, `3`, `4` | `auto` | 1 / 3 / 4 |
 | `checks.test-writer` | whether one session writes the tests and the code, or an agent writes tests the builder never sees | `auto`, `same`, `separate` | `auto` | same / separate / separate |
 | `checks.hidden-tests` | what the hidden eval covers | `auto`, `off`, `must-never`, `all` | `auto` | off / all / all |
 | `checks.quality-bar` | when the checks of `CONSTRAINTS.md` run | `auto`, `basic`, `checkpoint`, `every-task` | `auto` | basic / checkpoint / every-task |
 | `checks.quality-guard` | whether a script stops a change that weakens the quality bar | `on`, `off` | `on` | on at every depth |
-| `checks.doubt-check` | whether fresh eyes doubt the approach to risky work before its code is written, so that you say yes knowing what they found | `auto`, `on`, `off` | `auto` | off / on / on |
-| `screen-flows` | whether `/design-ux` writes a page for each flow of screens, or one page that lists every screen | `auto`, `on`, `off` | `auto` | off / on / on |
+| `checks.doubt-check` | how often fresh eyes doubt the approach to risky work before its code is written, so that you say yes knowing what they found | `auto`, `off`, `once`, `twice` | `auto` | off / once / twice |
+| `screen-flows` | how `/design-ux` shows you the screens: listed, drawn in text, as wireframes in your browser, or as designed pages there | `auto`, `off`, `wires`, `wireframes`, `designed` | `auto` | wires / wireframes / designed |
 | `human.<command>` | whether the command waits for your yes | `on`, `off` | see the config | |
 | `models.*` | which model does which job | a model's name | see the config | |
 | `build-work.tries`, `fix-work.tries` | rounds before a task that still fails comes back to you | a number | `3` | |
@@ -327,11 +347,12 @@ checks:
 ```
 
 What you set wins over the depth, also for risky work, and each run says so in one line. A value or a name the
-commands do not know stops the run and names the ones there are.
+commands do not know stops the run and names the ones there are. A config from before these values still works:
+`doubt-check: on` is read as `once`, and `screen-flows: on` as `wireframes`.
 
 **What is risky is raised, alone.** A feature or a task that touches sign-in, permissions, secrets, money, deletion, or
 health or identity records gets the `standard` values at light, for itself: for example, two more reviewers read only
-those tasks. Everything else stays light. The command says which part was raised and which word raised it. The settings
+those tasks, and a risky feature gets its own flow as wireframes. Everything else stays light. The command says which part was raised and which word raised it. The settings
 about the whole run are not raised by a risky part: `evidence`, `checks.fresh-review`, `checks.hidden-tests`,
 `checks.doubt-check` and `checks.quality-guard`.
 

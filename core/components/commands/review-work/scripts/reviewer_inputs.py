@@ -44,7 +44,8 @@ P2 or P3 match of a path alone: it says only that a file of that kind is in the 
 Everything under .garura/ and tasks/ is left out of the diff and of the files: that is where the
 hidden eval, the builder's run records, the review's own findings and the author's plan live. So is
 every file Garura's own install laid (_shared/garura_install.py): it is not the project's work, and
-`not_reviewed` says so in one line, "3 files of the Garura install are not reviewed".
+`not_reviewed` says so in one line, "3 files of the Garura install are not reviewed". The pages of the screens
+(design/ux/**/*.html) are left out too: a script draws them from the sources beside them, which are reviewed.
 A path that names an eval folder, a run record, another reviewer's findings, the self-review or
 the pull request's text is refused, so it can never be handed on.
 
@@ -75,7 +76,7 @@ import tasks as tasklist  # noqa: E402
 import tracker  # noqa: E402
 
 LEFT_OUT = (".garura/", "tasks/")
-EXCLUDE = [":(exclude).garura", ":(exclude)tasks"]
+EXCLUDE = [":(exclude).garura", ":(exclude)tasks", ":(exclude,glob)design/ux/**/*.html"]
 FORBIDDEN = re.compile(r"(^|/)eval/|(^|/)runs/|(^|/)context/review-work/|self-review|pr-body|"
                        r"(^|/)(code|security|coverage)-findings\.json$")
 NEVER_RECEIVES = [

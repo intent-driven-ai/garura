@@ -37,7 +37,8 @@ What it checks:
   - every link leads to a file that exists, or is an address, and there is at least one.
 
 With --doubt it is the page before risky work (doubt-check.md): it also has a part "## What the doubt check
-found", and with --task it is kept in <W>/task-<id>/.
+found", and with --task it is kept in <W>/task-<id>/. After two looks that part says what the first look and the
+second look found. The page of /design-ux links the screens, and says how to open the ones that are HTML.
 
 With --files it is no page: it is merge-work's question about uncommitted files nobody can place, kept in
 <W>/files/. One short paragraph for each file <W>/left.json is not sure about, with no heading: what the file
@@ -65,6 +66,7 @@ import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import depth as depths  # noqa: E402
 import word_limits  # noqa: E402
 
 PARTS = ("What you approve", "What changed since last time", "Assumptions that matter most", "Open questions",
@@ -72,6 +74,7 @@ PARTS = ("What you approve", "What changed since last time", "Assumptions that m
 QUESTION_PARTS = (("Answer", r"answer\s*(?:\(proposed\))?"), ("Rests on", r"rests on"),
                   ("Why it matters", r"why it matters"), ("Example", r"examples?"))
 DOUBTED = "What the doubt check found"
+ANSWERS = {"once": ["doubt.md"], "twice": ["doubt.md", "doubt-2.md"]}  # of doubt-check.md, by checks.doubt-check
 LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 FILE_NAME = re.compile(r"[\w-]+\.(?:md|json|ya?ml|py|ts|tsx|js|feature)\b")
 QID = r"Q(?:-[\w-]+|\d+)"
@@ -219,6 +222,24 @@ def check_files(text, files):
     return {"ok": not errors, "words": words, "questions": files, "errors": errors}
 
 
+def answers_of(decided):
+    """The files that hold what the doubt check answered; one when nothing says how many looks there are."""
+    return ANSWERS.get(depths.now(decided, depths.DOUBT) if decided else "once", ["doubt.md"])
+
+
+def screens_problem(text, root="."):
+    """What is wrong with how a page of /design-ux shows the screens, or None."""
+    index, wires = "design/ux/index.html", "design/ux/SCREENS.md"
+    for path, what in ((index, "the screens, which the person looks at before they say yes"), (wires, "the page of screens")):
+        if os.path.isfile(os.path.join(root, path)):
+            line = next((ln for ln in text.splitlines() if path in [t for _, t in LINK.findall(ln)]), None)
+            if line is None:
+                return "the page does not link %s, %s" % (path, what)
+            if path == index and not re.search(r"(?i)double-click|\bopen\b", LINK.sub("", line)):
+                return "the page links %s and does not say how to open it: \"double-click it, or type open %s\"" % (path, path)
+    return None
+
+
 def digest(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -259,6 +280,12 @@ def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=
     if doubt and not dict(sections(text, "##")).get(DOUBTED):
         result["errors"].append("the page has no part '## %s'; say each finding and what changed, or that it found no fault" % DOUBTED)
         result["ok"] = False
+    if doubt and os.path.exists(os.path.join(work, "doubt-2.md")) and not all(
+            re.search(r"(?i)\b%s look\b" % n, dict(sections(text, "##")).get(DOUBTED) or "") for n in ("first", "second")):
+        result["errors"].append("'%s' does not say what the first look and the second look found, each in its own words" % DOUBTED)
+    shows = screens_problem(text, root) if command == "design-ux" and not doubt and not files else None
+    result["errors"] += [shows] if shows else []
+    result["ok"] = not result["errors"]
     if not result["ok"]:
         for path in (page, kept):
             if os.path.exists(path):

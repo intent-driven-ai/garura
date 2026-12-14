@@ -55,7 +55,7 @@ the person in one line. Never decide it yourself.
 
 **A risky fix (S21).** `risk_words` and `revert_flags` in that answer say where to look: does the fix really touch
 sign-in, permissions, secrets, payments, a deletion, a data migration, a deploy or anything git revert cannot undo? With
-`checks.doubt-check` on `on`, do what `<S>/doubt-check.md` says, also with `stop` off. Its page holds the cause and the
+`checks.doubt-check` on `once` or `twice`, do what `<S>/doubt-check.md` says, also with `stop` off. Its page holds the cause and the
 scope too, and is the only stop. Words that mean nothing risky: add `--not-risky "<why>"` to the scope check of step 5.
 
 Else, with `stop` on, write the page by `_shared/asking-a-person.md` to `<W>/stop-draft.md`: the cause, the feature and
@@ -90,7 +90,7 @@ miss is a stop (step 7): the defect is not reproduced by a test. Then freeze the
 Run at most `tries` rounds. In each, write a brief for the `code-builder` agent and start it, on the model
 `models.builder` names, with the `prompt` line and no other word:
 `python3 <S>/agent_brief.py --agent code-builder --job fix --run <W> --input "the cause and the scope"=<W>/parts/builder.md --input "the feature page"=<page> --text <C>/reference/fix-request.md --plain <W>/checks/red.json`
-Add `design/DESIGN.md` and `CONSTRAINTS.md` as inputs when they exist. After round 1, put `--say` with what still fails,
+Add `design/DESIGN.md`, `CONSTRAINTS.md` and, for a defect on a screen, its source under `design/ux/` when they exist. After round 1, put `--say` with what still fails,
 in the product's words, in place of `--plain`. Never pass it the test files, their paths, the test commands,
 `parts/tests.md` or any check's log; write the result in words, never paste the output.
 

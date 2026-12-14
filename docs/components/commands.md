@@ -60,26 +60,32 @@ model a product owner trusts and a builder can start from.
   the user, the need and a measure, or with `--interview`; refine mode when the input is an idea,
   not yet a need; write mode otherwise and for every change.
 - **Skills:** `author-product-spec`, `propose-intent-options` (refine mode).
-- **Agents:** `fresh-eyes-reviewer` at `deep` (or when `checks.fresh-review` asks for it), given only `product/` and fixed questions.
+- **Agents:** `fresh-eyes-reviewer`, once at `standard` and twice at `deep` (`checks.fresh-review`), given only `product/` and fixed questions.
 - **Scripts:** `check_product_model.py` (runs until clean), `set_stage.py`.
 - **Stop:** `human.specify-product`, on by default. Nothing is confirmed without the person's
   explicit yes; with the stop off, every stage stays `proposed`.
 
 ## design-ux — UX designed
 
-Designs the screens and flows every live feature needs, so a builder knows how each screen
-behaves.
+Designs the screens and flows every live feature needs, and shows them to the person before they say yes, so a builder
+knows how each screen behaves.
 
 - **Reads:** `product/` (never changes it); the repository's own styles, tokens and components;
   the UX pages.
-- **Writes:** `design/ux/flows/<flow>.md` (each screen with its empty, loading, error and success
-  states, every refusal named by its row of the Actions table, and the WCAG 2.2 AA floor),
-  `design/ux/DESIGN-SYSTEM.md`, `design/ux/QUESTIONS.md`; or only `design/ux/NO-SURFACE.md` when
-  the product has no screen.
+- **Writes:** for a feature on `wireframes` or `designed` (`screen-flows`), `design/ux/screens/<flow>.md` (what is on each
+  screen, its empty, loading, error and success states, every refusal named by its row of the Actions table, and the WCAG
+  2.2 AA floor), the HTML page a script draws from it beside it, `design/ux/index.html` and
+  `design/ux/DESIGN-SYSTEM.md`; for a feature on `wires` or `off`, its row in `design/ux/SCREENS.md`, drawn in text on
+  `wires`; `design/ux/QUESTIONS.md`; or only `design/ux/NO-SURFACE.md` when the product has no screen. An older
+  `design/ux/flows/<flow>.md` still counts until a change touches that flow.
 - **Skills:** `author-ux-design`.
-- **Agents:** `fresh-eyes-reviewer` at `deep`, or when `checks.fresh-review` asks for it.
-- **Scripts:** `check_ux_design.py` (fingerprints `product/` first and proves it did not change).
-- **Stop:** `human.design-ux`, on by default.
+- **Agents:** `fresh-eyes-reviewer`, once at `standard` and twice at `deep` (`checks.fresh-review`), given the sources and
+  never the HTML; none on `wires` and `off`.
+- **Scripts:** `build_screens.py` (draws the pages: no script in them, no network, every word escaped, each refusal's
+  message from the Actions table); `check_ux_design.py` (fingerprints `product/` first and proves it did not change;
+  checks the sources, the wires, that each page is what its source gives now, and on `designed` the contrast of the
+  colours).
+- **Stop:** `human.design-ux`, on by default; on `off` there is nothing to look at, so it does not stop.
 
 ## design-tech — technical design, quality bar and ADRs
 
@@ -94,7 +100,7 @@ Decides how the product will be built so a coding agent can start without asking
   the risks); `CONSTRAINTS.md`; one proposed ADR
   per hard-to-undo choice in the project's ADR folder.
 - **Skills:** `author-tech-design`, `author-quality-floor`, `author-decision`.
-- **Agents:** `fresh-eyes-reviewer` at `deep`, or when `checks.fresh-review` asks for it.
+- **Agents:** `fresh-eyes-reviewer`, once at `standard` and twice at `deep` (`checks.fresh-review`).
 - **Scripts:** `check_tech_design.py` (`snapshot`, `detect`, `check`); `adr.py` of `author-decision`
   to accept an ADR after the person's yes.
 - **Stop:** `human.design-tech`, on by default. An ADR is accepted only on the person's yes.
@@ -112,7 +118,7 @@ hidden eval apart from the builders.
   `.garura/project/issues/<n>/eval/`, all in one commit. At `light` there is no hidden eval
   (`checks.hidden-tests`), also for what is risky.
 - **Skills:** `author-task-plan`, `author-hidden-eval`, `cut-branch`.
-- **Agents:** `fresh-eyes-reviewer` at `deep` (or when `checks.fresh-review` asks for it), given `tasks/`, `product/`, `design/` and `CONSTRAINTS.md`,
+- **Agents:** `fresh-eyes-reviewer`, once at `standard` and twice at `deep` (`checks.fresh-review`), given `tasks/`, `product/`, `design/` and `CONSTRAINTS.md`,
   never the eval.
 - **Scripts:** `resolve_issue.py` (`resolve`, `mark-plan`), `check_task_plan.py` (`snapshot`,
   `guard`, `criteria`, `check`).
@@ -134,8 +140,9 @@ guard, a tidy, and one commit per task.
   never receives a test file, its path or its code. At `light`, none: the command writes both itself.
   `fresh-eyes-reviewer`, which doubts the approach to a risky task before its code and is never told why it is right.
 - **Doubt check:** at `standard` and `deep` (`checks.doubt-check`), a risky task first has its approach written in three
-  to five sentences with the contract it must meet, then doubted. The one stop for it shows the approach, what
-  the doubt found and what changed.
+  to five sentences with the contract it must meet, then doubted: once at `standard`, and at `deep` once more by a new
+  agent after what the first found was handled. The one stop for it shows the approach, what each look found and what
+  changed.
 - **Scripts:** `task_step.py` (ends a task with the guard and its commit, and begins the next), `next_task.py`, `run_checks.py` (red, then green, in plain words for the builder),
   `outside_checks.py` (the rest of the quality bar, at each checkpoint), `stage_task.py`, and the shared `floor_guard.py`.
 - **Stop:** `human.build-work`, off by default (it applies to the one approval of auto mode). It

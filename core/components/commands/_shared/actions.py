@@ -113,9 +113,9 @@ class Refusals:
                     entry["message"], entry["same_as"] = first["message"], (norm(entry["as_in"]), key[1])
 
     def add(self, path, action, refusal):
-        case, messages = case_of(refusal), quoted(refusal)
+        silent = bool(SILENT.search(refusal.split('"')[0]))  # the reason may quote something; that is no message
+        case, messages = case_of(refusal), [] if silent else quoted(refusal)
         points = AS_IN.search(refusal) if not messages else None
-        silent = not messages and bool(SILENT.search(refusal))
         key = (norm(action), norm(case))
         if len(messages) > 1:
             self.problems.append("%s: \"%s > %s\" has %d messages; a refusal has exactly one"

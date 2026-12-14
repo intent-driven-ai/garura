@@ -29,7 +29,7 @@ The command gives you:
 | `mode` | `new`, `change` or `fix` |
 | `sources` | the files to keep: the person's input, and an interview restatement or one-pager when there was one |
 | `answers` | questions already answered: each answer is a fact |
-| `depth` | the settings of the run: a feature with `screen-flows` off gets no UX flow later, so its page holds the screen notes |
+| `depth` | the settings of the run: a feature with `screen-flows` on `wires` or `off` gets no UX flow later, so its page holds the screen notes |
 | `findings` | in fix mode: the check script's errors and warnings, or the reviewer's findings |
 
 ## Process
@@ -135,7 +135,7 @@ Serves: bi-<n>   ·   Stage: proposed
 
 ## Expectation
 - What the person sees and enters: <what input is allowed: kinds, sizes, limits, how many; for a
-  feature with `screen-flows` off also what shows before, while and after, and where the focus goes>
+  feature with `screen-flows` on `wires` or `off` also what shows before, while and after, and where the focus goes>
 - When it is refused:
   - <action> > <case>          (a row of the Actions table, never its message)
 - What the product keeps: <the facts it records, named as DATA.md names them>

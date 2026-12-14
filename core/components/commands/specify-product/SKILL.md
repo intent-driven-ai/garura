@@ -70,7 +70,7 @@ mode if the confirmed intent is still an idea, else to Step 3.
 
 Give the `author-product-spec` skill: `pages`, the source files to keep, whether this is a new model or a change, the
 answers already given, and the `depth` line. The skill writes or changes `product/` (with the screen notes in each
-feature page where `screen-flows` is off, S17) and returns its open questions, its assumptions that matter most, and for
+feature page where `screen-flows` is `wires` or `off`, S17) and returns its open questions, its assumptions that matter most, and for
 a change the decisions it applied and the parts it superseded. Only you ask the person.
 
 ## Step 4: Check until clean

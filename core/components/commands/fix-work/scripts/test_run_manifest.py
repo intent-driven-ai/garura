@@ -15,7 +15,7 @@ import run_check  # noqa: E402
 from test_manifest_support import ManifestCase  # noqa: E402
 
 TEST_STEPS = ("guard-analysis", "light-guard", "guard")
-RISKY_STEPS = ("doubt", "risky-yes")  # only a fix that touches something risky has them: RiskyFixRun
+RISKY_STEPS = ("doubt", "second-doubt", "risky-yes")  # only a fix that touches something risky has them: RiskyFixRun
 CODE_STEPS = ("analysis", "light-red", "red", "light-green", "fix")
 
 
@@ -71,11 +71,19 @@ class RiskyFixRun(FixWorkRun):
     answers human.fix-work too, so there is one stop."""
 
     files = {"analysis.json": {"risky": True}}
-    not_here = ("finding", "restore", "stop", "doubt") + TEST_STEPS  # with no doubt the yes is refused; below
+    not_here = ("finding", "restore", "stop", "doubt", "second-doubt") + TEST_STEPS  # with no doubt the yes is refused; below
 
     def test_S21_no_yes_is_recorded_before_the_doubt(self):
         p = self.project()
         self.assertIn("doubt.md", run_check.record_beside(p.run, "yes, approved")["plain"])
+
+    def test_S21_at_deep_a_second_new_reviewer_doubts_it_before_the_yes(self):
+        p = self.project("deep")
+        p.do_all()
+        self.assertEqual(p.check()[0], 0)
+        self.assertEqual([a["agentType"] for a in p.started()].count("fresh-eyes-reviewer"), 2)
+        os.remove(p.work + "/doubt-2.md")
+        self.assertIn("second-doubt", [m["step"] for m in p.check()[1]["missing"]])
 
     def test_S21_the_one_yes_is_asked_for_with_the_stop_off_too(self):
         self.settings = {"fix-work": "off"}

@@ -23,15 +23,15 @@ from test_manifest_support import PAGE, Project, call, write  # noqa: E402
 
 AT = {  # the table the product owner approved: auto at light, standard, deep
     "evidence": ("off", "summary", "full"),
-    "checks.fresh-review": ("off", "off", "twice"),
+    "checks.fresh-review": ("off", "once", "twice"),
     "checks.reviewer-thinking": ("low", "medium", "high"),
     "checks.code-reviewers": ("1", "3", "4"),
     "checks.test-writer": ("same", "separate", "separate"),
     "checks.hidden-tests": ("off", "all", "all"),
     "checks.quality-bar": ("basic", "checkpoint", "every-task"),
     "checks.quality-guard": ("on", "on", "on"),
-    "checks.doubt-check": ("off", "on", "on"),
-    "screen-flows": ("off", "on", "on"),
+    "checks.doubt-check": ("off", "once", "twice"),
+    "screen-flows": ("wires", "wireframes", "designed"),
 }
 USED_BY = {"evidence": "learn-work", "checks.fresh-review": "design-tech", "checks.reviewer-thinking": "review-work",
            "checks.code-reviewers": "review-work", "checks.test-writer": "build-work", "checks.hidden-tests": "shape-work",
@@ -84,7 +84,7 @@ class Values(test_depth.Base):
                 ("build-work", "checks.test-writer", "2", "4", "same", "separate"),
                 ("build-work", "checks.quality-bar", "2", "4", "basic", "checkpoint"),
                 ("review-work", "checks.code-reviewers", "2", "4", "1", "3"),
-                ("design-ux", "screen-flows", "fn-days", "fn-number", "off", "on"),
+                ("design-ux", "screen-flows", "fn-days", "fn-number", "wires", "wireframes"),
                 ("design-ux", "checks.reviewer-thinking", "fn-days", "fn-number", "low", "medium")):
             out = self.decide(command, "depth: light\n")
             self.assertEqual((depth.value(out, name, ordinary), depth.value(out, name, risky), depth.now(out, name)),
@@ -115,13 +115,28 @@ class Values(test_depth.Base):
         os.remove("product/_index.yaml")  # a new product: nobody knows yet what is risky in it
         self.assertIn("once the features are written", self.decide("specify-product", "depth: light\nchecks:\n  fresh-review: risky\n")["plain"])
 
-    def test_no_agent_reads_the_documents_at_light_or_standard_and_the_run_says_who_checks_them(self):
+    def test_an_agent_reads_the_documents_once_at_standard_twice_at_deep_and_at_light_the_run_says_who_checks_them(self):
         for command in ("specify-product", "design-ux", "design-tech", "shape-work"):
-            for level, rounds in (("light", 0), ("standard", 0), ("deep", 2)):
+            for level, rounds in (("light", 0), ("standard", 1), ("deep", 2)):
                 out = self.decide(command, "depth: %s\n" % level)
                 self.assertEqual(out["does"]["rounds"], rounds, (command, level))
                 if not rounds:
                     self.assertIn("the person is the only one who checks it", out["does"]["checks.fresh-review"])
+
+    def test_a_config_that_says_on_as_before_the_three_values_reads_as_the_standard_one(self):
+        for name, wanted in (("checks.doubt-check", "once"), ("screen-flows", "wireframes")):
+            for written in ("on", "true", "On"):
+                for level in settings.LEVELS:
+                    found = self.decide(USED_BY[name], "depth: %s\n%s" % (level, line(name, written)))["settings"][name]
+                    self.assertEqual((found["value"], found["from"]), (wanted, "you set it"), (name, written, level))
+            off = self.decide(USED_BY[name], line(name, "off"))["settings"][name]
+            self.assertEqual((off["value"], off["from"]), ("off", "you set it"))
+            self.config(line(name, "maybe"))
+            self.assertNotRegex(self.ask("build-work")[1]["cannot_run"].split("it can be")[1], r"\bon\b")  # an old word is read, and no longer offered
+
+    def test_a_person_can_have_every_screen_designed_at_light_and_no_agent_is_added(self):
+        out = self.decide("design-ux", "depth: light\nscreen-flows: designed\n")
+        self.assertEqual((set(out["settings"]["screen-flows"]["parts"].values()), out["does"]["rounds"]), ({"designed"}, 0))
 
     def test_an_unknown_value_stops_and_names_what_is_allowed(self):
         for name in list(settings.AUTO) + ["depth"]:

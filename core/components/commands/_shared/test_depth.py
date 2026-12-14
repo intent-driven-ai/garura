@@ -153,7 +153,7 @@ class Raised(Base):
         self.assertIsNone(depth.risk_of("the author writes the list of open days"))
 
     def test_standard_and_deep_raise_nothing(self):
-        for level, rounds in (("standard", 0), ("deep", 2)):
+        for level, rounds in (("standard", 1), ("deep", 2)):
             out = self.ask("specify-product", "--depth", level)[1]
             self.assertEqual((out["raised"], out["highest"], out["does"]["rounds"]), ([], level, rounds))
 
