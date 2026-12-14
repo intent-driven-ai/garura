@@ -20,7 +20,9 @@ A script then builds the answer from those names:
   - A page that belongs to a technology, a framework or a cloud is used when the project names it or an accepted decision does; then its sections
     say which decision they follow from. Where a question asks what to choose, each such page is an option, with when it fits and when it does not, in the
     page's words: one choice for each thing to decide, each with two options or more. The finder never chooses. A page for something the project has not taken on is otherwise left out.
-  - Whoever designs, builds or reviews always gets a section of each page about the technology the project is built with.
+  - A structure, such as one deployment or many services, is taken on in the same way. A decision names it in its own words, so the model says which decision
+    that is, and the script looks whether it is an accepted one and whether the page is about a structure (prepare.py).
+  - Whoever designs, builds or reviews always gets a section of each page about the technology the project is built with, and of its structure the section that keeps it whole.
   - A question that no picked section and no rule answers is unanswered.
 
 Rules for choosing (rules.py) are read in the same call, with the outline. The model names the ones that hold for this project and what each led it to; the script
@@ -77,6 +79,8 @@ Someone waits for this, so think only briefly. Answer with one JSON object and n
  "answers": {"<question number>": [the sections that answer that question in full]},
  "asks": {"<question number>": [what that question asks the project to choose, of "back end", "front end", "structure", "where it runs"; only when it asks for a choice]},
  "options": [every page that is a whole answer to what "asks" holds, only when a question asks for a choice, else none],
+ "fixed": {"<name of a page marked as a structure>": "<name of the accepted decision that takes that structure on, or project when the request does>"}. A decision says it in its
+   own words and seldom by the title of the page. Empty when nobody decided the structure; a size, a technology or a place to run does not decide it,
  "settled": [pages that are one of several ways to do the same, when the project or an accepted decision has already taken the other way, else none],
  "technology": true when the project or an accepted decision names a language or a framework, else false,
  "open": [at most 3 short questions this work asks for that this role must know and that nothing held rules on, at most 15 words each, else none. When a question
@@ -143,6 +147,7 @@ class LocalFinder:
         listed = self.catalogue.get(may_renew)
         far = listed["pages"]
         self.titles = {e["path"]: e["title"] for e in far}
+        self.structures = self.facts.structures(far)
         stand = rules.that_stand(library.project_rules(self.engine), listed["rules"])
         own_rule = learning.answer_behind(self.engine)  # an approved answer that is held here goes before the rule this project made of it
         self.rules = [r for r in stand if r["tier"] == "project" or not any(e["name"].startswith(own_rule.get(r["name"], "\0")) for e in own + near if e.get("name"))]
@@ -199,10 +204,10 @@ class LocalFinder:
         lines += [f"Question {n}: {q}" for n, q in enumerate(request["questions"], 1)]
         return "<request>\n" + "\n".join(lines) + "\n</request>"
 
-    @staticmethod
-    def line(name, e):
+    def line(self, name, e):
         held = "; ".join(f"{k.replace('-', ' ').replace('_', ' ')}: {v}" for k, v in e["conditions"].items())
         out = f"[{name}] {FROM[e['tier']]} | {e['title']}"
+        out += " | a structure" if e["path"] in self.structures else ""
         for label, value in (("holds for", held), ("applies", e["applies"][:260]), ("not", e["not_when"][:260])):
             out += f" | {label}: {value}" if value else ""
         return (out + " | sections: " + "; ".join(f"{name}.{m} {s['heading'] or 'The page in short'}" for m, s in enumerate(e["sections"], 1))).replace("<", "‹")
@@ -223,7 +228,7 @@ class LocalFinder:
         system = f"{PICK}\n\n<outline>\n" + "\n".join(lines[:far]) + "\n</outline>" + told  # the same from request to request, so the model's cache holds it
         prompt = ("<nearer>\n" + "\n".join(lines[far:]) + "\n</nearer>\n\n" if far < len(lines) else "") + self.told(request)
         said, cost = self.ask(system, prompt, self.s["finder_model"], self.s["finder_seconds"], self.s["finder_budget"], os.path.join(self.s["finder_cache"], "empty"))
-        if not isinstance(said.get("governs"), list) or not isinstance(said.get("sections"), list):
+        if not all(isinstance(said.get(k), list) for k in ("governs", "sections", "open")) or not {"answers", "technology"} <= set(said):  # also one that stops half way
             raise unavailable("the model gave an answer that does not have the shape asked for.")
 
         def pages(value):
@@ -253,6 +258,8 @@ class LocalFinder:
                 "rules": [(stand[name], set(pages(v if isinstance(v, list) else [v]))) for name, v in led.items() if name in stand],
                 "by_rule": {int(q) for q, v in answers.items() if str(q).isdigit() and {str(x) for x in (v if isinstance(v, list) else [v])} & set(led) & set(stand)},
                 "asks": {int(q): [x for x in QUESTIONS if x in (v if isinstance(v, list) else [v])] for q, v in (said.get("asks") if isinstance(said.get("asks"), dict) else {}).items() if str(q).isdigit()},
+                "fixed": {n: decided for name, by in (said["fixed"].items() if isinstance(said.get("fixed"), dict) else []) for n in pages([name])
+                          if entries[n - 1]["path"] in self.structures and (decided := "project" if by == "project" else entries[at[str(by)] - 1].get("name") if str(by) in at else None)},
                 "set_aside": [stand[str(name)]["title"] for name in said.get("set_aside") or [] if str(name) in stand and str(name) not in led],
                 "technology": said.get("technology") is True, "open": [str(q).strip() for q in said.get("open") or [] if str(q).strip()][:3]}, cost
 
@@ -264,7 +271,7 @@ class LocalFinder:
         picked, cost = self.pick(request, entries)
         ways, clashes, labels, read = self.facts.for_pages([e for e in entries if e["tier"] == "phoenix"])
         if not read:
-            notes.append("The context was not prepared for this version, so two rules that clash are only reported where a page says so itself.")
+            notes.append("The context was not prepared for this version, so two rules that clash are only reported where a page says so itself, and the rules of a structure the project took on are not looked for.")
         if picked["set_aside"]:
             notes.append(f"Rules that hold for this project and that this work does not seem to need: {'; '.join(picked['set_aside'])}.")
         answer = self.build(request, entries, picked, ways, clashes, labels, notes)
@@ -281,7 +288,11 @@ class LocalFinder:
             return labels.get(page(n)["path"], question_of(page(n)))
 
         def taken(n):
-            """None for a page that belongs to no technology or to one the project names; the decision it follows from; or False when nobody chose it."""
+            """None for a page that belongs to no technology or to one the project names; the decision it follows from; or False when nobody chose it.
+            The same for a page about a structure."""
+            if page(n)["path"] in self.structures:
+                by = picked["fixed"].get(n, False)
+                return None if by == "project" else by
             names = names_of(page(n))
             by = next((name for name, text in decided.items() if names and named(names, text)), None)
             return by or (None if not names or named(names, project) else False)
@@ -293,7 +304,7 @@ class LocalFinder:
         for asked, wants in picked["asks"].items():
             for q in wants if 1 <= asked <= len(request["questions"]) else []:
                 held = answers_to[q]
-                if not set(held) & set(picked["options"]) or any(names_of(page(n)) and taken(n) is not False for n in held):
+                if not set(held) & set(picked["options"]) or any((names_of(page(n)) or n in picked["fixed"]) and taken(n) is not False for n in held):
                     continue
                 if q not in offered and len(held) > 1:
                     offered[q] = (asked, held)
@@ -329,8 +340,10 @@ class LocalFinder:
                 if e["conditions"].get("stack") and names_of(e) and taken(n) is not False and n not in options:
                     own = [part for part in wanted if part[0] == n] or [(n, m) for m in range(1, min(MOST_OF_A_PAGE, len(e["sections"])) + 1)]
                     wanted[:0] = own[:1 if n not in governs else None]
+                elif n in picked["fixed"] and n not in options:
+                    wanted.insert(0, (n, self.structures[e["path"]]))
         sections, of_a_page = [], {}
-        for n, m in dict.fromkeys(wanted):
+        for n, m in sorted(dict.fromkeys(wanted), key=lambda part: page(part[0])["tier"] == "phoenix"):  # what is near takes its places first
             if n in options or page(n)["tier"] == "phoenix" and (len(sections) >= MOST_SECTIONS or n not in governs and of_a_page.get(n, 0) >= MOST_OF_A_PAGE):
                 continue
             of_a_page[n] = of_a_page.get(n, 0) + 1
@@ -399,7 +412,7 @@ class LocalFinder:
                         "source": {**{k: r[k] for k in ("tier", "path", "version", "start", "end")}, "quote": r["do"]}} for r, _ in led]
         for r in given_rules:
             r.update({k: in_place(library.unlinked(r[k]), titles) for k in ("do", "because", "how")})
-        if not out and not choices and not given_rules and not unanswered:
+        if not picked["sections"] and not any(picked["answers"].values()) and not choices and not given_rules and not unanswered:  # a section the script added is no pick
             unanswered = [request["work"]]
         return {"sections": [{k: v for k, v in s.items() if k != "page"} for s in out], "conflicts": conflicts, "choices": choices, "rules": given_rules, "unanswered": unanswered}
 

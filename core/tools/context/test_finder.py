@@ -155,6 +155,11 @@ class APageCutIntoItsRules(unittest.TestCase):
         self.assertEqual(self.cut(MACHINE)[0][0], "Rules")
         self.assertEqual(self.cut("# T\n```\nmake all of the things now\n```\n"), [])
 
+    def test_a_reference_structure_is_a_rule_and_a_list_of_references_is_not(self):
+        text = ("# A way to build\n\n## Reference structure\n\n- Modules import each other only through one file.\n\n"
+                "## References\n\n- A book that says the same thing.\n")
+        self.assertEqual([s["heading"] for s in library.cut(text) if s["rules"]], ["Reference structure"])
+
     def test_a_section_keeps_its_words_and_its_lines(self):
         tokens = library.cut(CLAIMS)[0]
         self.assertEqual((tokens["text"], tokens["start"], tokens["end"]), (TOKENS, 14, 16))
@@ -225,6 +230,23 @@ class WhatComesBack(Asking):
         self.assertEqual(len(a["sections"]), 1)
         self.assertIn("technology", a["missing_facts"][0])
         self.assertTrue(any("Left out, because the project has not taken it on: Java backend" in n for n in a["notes"]))
+
+    def test_a_pick_of_nothing_is_said_also_when_the_script_adds_a_section(self):
+        a = self.put(Model(), role="builder")
+        self.assertEqual((self.texts(a), a["unanswered"]), ([SPRING], ["let people sign in"]))
+
+    def test_an_answer_that_stops_half_way_is_an_error(self):
+        for key in ("answers", "technology", "open"):
+            fake = Model(sections=["claims.1"])
+            del fake.said[key]
+            self.assertEqual(self.put(fake)["error"]["code"], "finder_unavailable", key)
+
+    def test_twelve_in_all_with_what_the_project_itself_holds(self):
+        write(self.records, "003-java.md", ADR)
+        write(self.phoenix, "knowledge/technology/many.md", "# many\n" + "".join(f"\n## Part {n}\n- Rule number {n} of this long page.\n" for n in range(1, 30)))
+        self.commit("a long page")
+        a = self.put(Model(governs=["many"], sections=[f"many.{n}" for n in range(1, 30)] + ["003-java.1"]))
+        self.assertEqual((len(a["sections"]), a["sections"][0]["from"]), (12, "this-project"))
 
     def test_an_answer_of_another_shape_is_an_error_and_not_an_empty_answer(self):
         fake = Model()
@@ -363,6 +385,87 @@ class NewDecisions(Asking):
         self.ask("decide", {"id": update["id"], "verdict": "approve", "by": "a person", "reply": "yes", "decided_in": "session"})
         self.ask("apply", {"id": update["id"]})
         self.assertEqual([(i["from"], i["follows"]) for i in ask()], [(f, f"{update['id']}: The language") for f in ("this-issue", "phoenix")])
+
+
+class AStructureThatIsTakenOn(Asking):
+    """Which pages are about a structure, and which of their sections keeps it whole, is worked out in the preparation."""
+    MODULES = "# One deployment with modules\n\n## When to choose\nA small team.\n\n## What a module is\n- A module is one part of the business.\n\n## Keeping them apart\n- No module reads the tables of another one.\n"
+    SERVICES = "# Many services\n\n## When to choose\nMany teams.\n\n## Rules\n- Each service owns its own data store.\n"
+    APART = "- No module reads the tables of another one."
+    SHAPE = "# ADR 004: One product\n\n**Status:** Accepted\n\n## Decision\nAll of it ships as one, split by part of the business.\n"
+
+    def setUp(self):
+        super().setUp()
+        write(self.phoenix, "knowledge/architecture/modules.md", self.MODULES)
+        write(self.phoenix, "knowledge/architecture/services.md", self.SERVICES)
+        self.commit("two structures")
+        self.prepared()
+
+    def prepared(self, keeps=2):
+        fake = Model()
+        with mock.patch.object(local_finder, "ask_model", fake):
+            self.ask("prepare", {})
+            (told,) = [p for system, p in fake.calls if system == prepare.LABEL]
+            at = {title: int(n) for n, title in re.findall(r"^\[(\d+)\] (.+)$", told, re.M)}
+            labels = [{"page": at["One deployment with modules"], "question": "structure", "keeps": keeps}, {"page": at["Many services"], "question": "structure", "keeps": 1}]
+            with mock.patch.object(prepare, "SYSTEM", prepare.LABEL):
+                fake.facts = {"labels": labels}
+                self.ask("prepare", {})
+        return told
+
+    def model(self, fixed=None, **more):
+        fake = Model(**more)
+        fake.said["fixed"] = fixed or {}
+        return fake
+
+    def given(self, a, title="One deployment with modules"):
+        return [(i["text"], i["follows"]) for i in a["sections"] if i["subject"] == title]
+
+    def test_whoever_builds_gets_the_section_that_keeps_it_whole_and_the_decision_it_follows_from(self):
+        write(self.records, "004-one.md", self.SHAPE)
+        for issue, (role, got) in enumerate((("builder", 1), ("tech-lead", 1), ("code-reviewer", 1), ("security-auditor", 0)), 50):
+            a = self.put(self.model({"modules": "004-one"}), issue=issue, role=role)
+            self.assertEqual(self.given(a), [(self.APART, "ADR 004: One product")] * got, role)
+
+    def test_it_comes_first_also_when_the_model_picked_other_sections(self):
+        write(self.records, "004-one.md", self.SHAPE)
+        a = self.put(self.model({"modules": "004-one"}, sections=["modules.1", "claims.1", "services.1"]), role="builder")
+        self.assertIn(self.APART, [t for t, _ in self.given(a)])
+        self.assertEqual(self.given(a, "Many services"), [])  # the other way to build it is settled
+
+    def test_a_structure_nobody_took_on_is_left_out_and_said(self):
+        a = self.put(self.model(sections=["modules.1", "claims.1"]), role="builder")
+        self.assertEqual(self.given(a), [])
+        self.assertTrue(any("has not taken it on: One deployment with modules" in n for n in a["notes"]))
+
+    def test_only_an_accepted_decision_or_the_project_itself_fixes_it(self):
+        write(self.records, "004-one.md", self.SHAPE.replace("Accepted", "Proposed"))
+        for issue, by in enumerate(("004-one", "claims", "nothing", 7), 60):
+            self.assertEqual(self.given(self.put(self.model({"modules": by}), issue=issue, role="builder")), [], by)
+        self.assertEqual(self.given(self.put(self.model({"modules": "project"}), issue=70, role="builder")), [(self.APART, None)])
+        self.assertEqual(self.put(self.model({"claims": "project"}), issue=71, role="builder")["sections"][0]["subject"], "Java backend")  # no structure: nothing comes of it
+
+    def test_what_is_fixed_is_no_choice_any_more(self):
+        ask = {"questions": ["Which structure?"], "role": "tech-lead"}
+        said = {"options": ["modules", "services"], "asks": {"1": ["structure"]}}
+        self.assertEqual([c["decides"] for c in self.put(self.model(**said), **ask)["choices"]], ["structure"])
+        write(self.records, "004-one.md", self.SHAPE)
+        a = self.put(self.model({"modules": "004-one"}, **said), issue=8, **ask)
+        self.assertEqual((a["choices"], len(self.given(a))), ([], 1))
+
+    def test_the_outline_says_which_pages_are_a_structure_and_the_preparation_reads_their_sections(self):
+        fake = self.model()
+        self.put(fake)
+        self.assertEqual(fake.calls[0][0].split("<outline>")[1].count("| a structure"), 2)
+        self.assertIn("2 Keeping them apart", self.prepared())
+
+    def test_a_preparation_of_an_earlier_shape_is_made_again(self):
+        path = os.path.join(self.cache, "facts.json")
+        with open(path, encoding="utf-8") as fh:
+            kept = json.load(fh)
+        kept.pop("shape")
+        write(self.cache, "facts.json", json.dumps(kept))
+        self.assertTrue(any("not prepared for this version" in n for n in self.put(self.model())["notes"]))
 
 
 class WhatIsRead(Asking):

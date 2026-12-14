@@ -118,7 +118,7 @@ def describe(path, text):
 
 # sections that say when a page holds, why, or where it came from: facts about the page, not rules for the work
 NOT_RULES = re.compile(r"^(related|provenance|evolve|topic|rationale|when this applies|when to choose|when to avoid|when to use|conditions|scale profile|"
-                       r"where it comes|references?|sources?|status|date)\b", re.I)
+                       r"where it comes|references|sources?|status|date)\b", re.I)
 NOTE = re.compile(r"^\*\*(Applies|Does\s+not|There is another way)", re.I)
 ITEM = re.compile(r"^(\s*)(?:[-*+]|\d+\.)\s+(.*)$")
 

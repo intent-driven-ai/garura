@@ -220,7 +220,8 @@ above it knows where the logic runs. `local_finder.py` is the home built today.
 
 1. Once for each version of the context, `library.py` cuts every page into its sections, as they are written, and reads when the page applies and when
    it does not, from the front matter, the headings or the paragraph at the top. `prepare.py` works out the facts that take judgment: which pages are
-   two ways to do the same, which two rules clash, and which question a page is an answer to. It points at rules and labels them, and rewords none.
+   two ways to do the same, which two rules clash, which question a page is an answer to and, for a page about a structure (one deployment, many services),
+   which of its sections keeps that structure whole. It points at rules and labels them, and rewords none.
 2. For a request, the model runs once (`model.py`, through Claude Code, with no tools, no settings and no session). It reads an outline, which is the titles,
    when each page applies and the headings, and the rules for choosing. It answers with the names of the rules that hold and of the sections that fit.
 3. A script returns those rules and sections.
@@ -240,6 +241,9 @@ A new page is found with nothing else to do, when it says at its top when it app
 - Of the project's decision records only the accepted ones count. A page that belongs to a technology or a cloud is used when the project names it or an accepted
   decision does, and then says which decision it follows from. Otherwise it is an option, or it is left out and `notes` says so.
 - Whoever designs, builds or reviews (`tech-lead`, `builder`, `code-reviewer`) always gets a section of each page about the technology the project names or has decided on.
+  For a structure it is the section with the rules that keep it whole.
+- A structure counts as taken on when an accepted decision says so, in its own words, or when the request does. The model names the decision and the script checks that it is accepted.
+  Nothing is given from a page about a structure nobody took on, and `notes` says so. This needs `prepare` to have run for this version.
 - With no technology named in `project`, only what holds for any technology is given, and `missing_facts` says so.
 - A model that cannot be run (no `claude` command, no login, the time limit, the budget cap) is the error `finder_unavailable`. It never
   looks like "nothing found".
