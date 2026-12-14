@@ -59,7 +59,7 @@ Each only if the manifest recorded it:
   (`.garura/project/issues/`) and the project's context folder (`.garura/core/context/`) go
   only when they are empty.
 
-Phoenix context's place on the machine (`~/.phoenix/core/memory`) is never removed: the install
+Phoenix context's place on the machine (`~/.phoenix/core/context`, or `~/.phoenix/core/memory` from before its rename) is never removed: the install
 did not put it there, and other projects use it.
 
 The **shared context** (machine-wide, recorded in the manifest) is kept by default, because

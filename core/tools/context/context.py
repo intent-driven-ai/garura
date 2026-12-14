@@ -45,11 +45,13 @@ Relative places in a file are relative to the file.
                                                environment, a list in a file; default
                                                core/context, product)
     phoenix          CONTEXT_PHOENIX_ROOT       Phoenix context's git repository: a place on
-                                               this machine, shared by every project
+                                               this machine, shared by every project. A copy in
+                                               the folder's earlier name is used where it is
     phoenix_source   CONTEXT_PHOENIX_SOURCE     where Phoenix context is downloaded from. When
                                                its place is empty, the first command that
                                                needs Phoenix context downloads it there;
-                                               health only reports
+                                               health only reports. When the address does not
+                                               answer, the repository's other name is asked
     phoenix_ref      CONTEXT_PHOENIX_REF        Phoenix context's approved version
                                                (default origin/main)
     shipped          CONTEXT_SHIPPED_ROOT       the pages the install laid on this machine. They
@@ -95,7 +97,7 @@ KEYS = {"engine": "CONTEXT_ENGINE", "short-term": "CONTEXT_SHORT_TERM_ROOT",
         "phoenix_source": "CONTEXT_PHOENIX_SOURCE",
         "phoenix_ref": "CONTEXT_PHOENIX_REF", "shipped": "CONTEXT_SHIPPED_ROOT", "project_folders": "CONTEXT_PROJECT_FOLDERS",
         "updates_dir": "CONTEXT_UPDATES_DIR", "citations_file": "CONTEXT_CITATIONS_FILE"}
-# Names an earlier install used, still read when the new name is not set.
+# The old names: an earlier install called context memory. They are still read when the new name is not set.
 OLD_KEYS = {"CONTEXT_PROJECT_ROOT": "MEMORY_GARURA_ROOT", "CONTEXT_PROJECT_FOLDERS": "MEMORY_GARURA_FOLDERS"}
 OLD_SETTINGS_KEYS = {"project": "garura", "project_folders": "garura_folders"}
 TIER_ALIASES = {"garura": "project"}  # "garura" is still accepted as a tier name in a request
@@ -145,6 +147,7 @@ def load_settings(env=None):
         for tier in [*ORDER, "shipped"]:
             if settings[tier]:
                 settings[tier] = os.path.abspath(os.path.expanduser(settings[tier]))
+    settings["phoenix"] = phoenix_git.here(settings["phoenix"])
     if not any(settings[t] for t in ORDER):
         raise Refusal("settings_missing", "The context tool has no settings: set CONTEXT_SETTINGS, "
                       "or CONTEXT_SHORT_TERM_ROOT, CONTEXT_PROJECT_ROOT and CONTEXT_PHOENIX_ROOT.")

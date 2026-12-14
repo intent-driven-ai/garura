@@ -283,7 +283,7 @@ class Lifecycle(unittest.TestCase):
         self.assertTrue(cc.check_meaning(s, CONTRACT))
 
     def test_every_update_goes_to_short_term(self):
-        # version 3: "STM - always STM", whatever drafted it
+        # version 3: an update always lands in short-term context, whatever drafted it
         for source in ("person", "context", "web", "model"):
             s = sample("propose.json")
             for part in (s["request"], s["response"]["update"]):

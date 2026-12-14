@@ -18,6 +18,7 @@
 - `/merge-work` commits what is left over, has the change reviewed, and merges on one yes.
 - The product model is a folder of plain pages, `product/`, with every rule traced to the line that asked for it.
 - "Memory" is now called "context". One agent gathers the pages a run needs; the others read copies.
+- Phoenix context's folder on a machine is now `~/.phoenix/core/context` and its repository `phoenix-context`; both said "memory". A machine or a project that has the old ones keeps working with nothing to do, and a re-install writes the new ones into the project's settings (#1103).
 
 **Fixed**
 - The public installer no longer replaces a project's own `CLAUDE.md`; it writes `CLAUDE.md.new` beside it.

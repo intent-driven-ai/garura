@@ -38,7 +38,7 @@ orchestrator selects one by `--tool` and delegates the host surface to it:
   - codex: stopped for now (#863).
 
 The orchestrator owns the tool-agnostic work: shared context, garura's own
-`.garura/core/config.yaml`, the STM scaffold, and the install manifest.
+`.garura/core/config.yaml`, the short-term folders, and the install manifest.
 
 The orchestrator also lays the context system (`context_system.py`, shared with the public
 installer): the context tool in `.garura/core/tools/context/` with its settings, the project's
@@ -340,7 +340,7 @@ def install(source, target, tool, force, quiet, context_dest,
         if tool == "claude":
             config_system.set_writer_model(target, common.read_text(cfg_dest), _info)
 
-    # 5. target STM scaffold: the context system lays short-term context, .garura/project/issues/
+    # 5. the target's short-term folders: the context system lays short-term context, .garura/project/issues/
     #    (context_system.py); .garura/project/specs/ is not part of the layout (ADR 039 §5)
 
     # 5b. status-marker ignore rule — keeps machine-local resume files out of git
@@ -480,11 +480,12 @@ def main(argv=None):
     ap.add_argument("--force-config", action="store_true",
                     help="overwrite an existing target .garura/core/config.yaml")
     ap.add_argument("--phoenix-place", default=context_system.PHOENIX_PLACE,
-                    help="where Phoenix context lives on this machine (default ~/.phoenix/core/memory, "
-                         "which keeps its old name for now); the context tool downloads it there "
-                         "the first time it is needed")
+                    help="where Phoenix context lives on this machine (default ~/.phoenix/core/context); "
+                         "the context tool downloads it there the first time it is needed, and uses a copy "
+                         "in the folder's earlier name, ~/.phoenix/core/memory, where it is")
     ap.add_argument("--phoenix-source", default=context_system.PHOENIX_SOURCE,
-                    help="where the context tool downloads Phoenix context from")
+                    help="where the context tool downloads Phoenix context from (default "
+                         f"{context_system.PHOENIX_SOURCE})")
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args(argv)
     stop_if_deprecated(args.tool)

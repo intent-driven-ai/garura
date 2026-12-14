@@ -182,6 +182,7 @@ import install
 sys.stdout.write(install.transform_config(sys.stdin.read(), sys.argv[2], "claude", install.detect_remote(sys.argv[3])))
 ' "$scripts" "$name" "$TARGET_DIR" 2>/dev/null && return
   fi
+  # (an older release calls the context folder `memory` in its config)
   echo "$content" \
     | sed -E "s/^([[:space:]]*name:[[:space:]]*).+$/\1$name/" \
     | sed -E "s/^([[:space:]]*type:[[:space:]]*).+$/\1Project/" \
@@ -269,7 +270,7 @@ new_diagram = '''\`\`\`
 \u251c\u2500\u2500 core/
 \u2502   \u251c\u2500\u2500 context/          # Project context: practices, templates, standards
 \u2502   \u2514\u2500\u2500 config.yaml       # Project configuration
-\u2514\u2500\u2500 project/              # STM: checkpoints, specs
+\u2514\u2500\u2500 project/              # Short-term context: checkpoints, specs
     \u2514\u2500\u2500 specs/
 \`\`\`'''
 
@@ -303,8 +304,8 @@ with open('$tmpfile', 'w') as f:
 # the context guide every agent reads, laid by the same script the install-garura tool uses;
 # then a check that the tool runs and reaches the project's tiers. The install brings no
 # context: the tool downloads Phoenix context the first time it needs it. A release without the
-# script installs as before. An upgrade removes the memory tool and the memory guide an earlier
-# install laid, because the tool and its guide are now named context.
+# script installs as before. An upgrade removes the memory tool and the memory guide an install before
+# ADR 076 laid, because the tool and its guide are now named context.
 
 install_context_system() {
   local script="$COMPONENTS_DIR/plays/install-garura/scripts/context_system.py"

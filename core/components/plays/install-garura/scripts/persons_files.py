@@ -174,6 +174,7 @@ def main(argv=None):
         here = lambda *paths: [f for f in paths if os.path.exists(os.path.join(a.target, f))]  # noqa: E731
         tools = os.path.join(".garura", "core", "tools")
         names = sorted(os.listdir(os.path.join(a.target, tools))) if here(tools) else []
+        # "memory" below is the context tool's folder in an older install: never recorded as a tool of today
         write_record(a.target, {
             "tool": "claude", "components": a.components + gone, "instruction_surface": a.surface, "context": a.context, "global_files": [],
             "config": (here(".garura/core/config.yaml") or [None])[0], "status_gitignore": (here(".garura/.gitignore") or [None])[0],

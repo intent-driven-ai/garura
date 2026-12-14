@@ -46,7 +46,8 @@ import sys
 TOOLS_DEST = os.path.join(".garura", "core", "tools")
 # context: context_system.py lays it. The names after it are tools the rewrite removed (ADR 072);
 # they are listed so an older checkout that still holds one never lays it (play-reviewer was a
-# prototype, naming checks Garura's own repository only, the rest ran the removed plays).
+# prototype, naming checks Garura's own repository only, memory is the context tool before ADR 076,
+# the rest ran the removed plays).
 NOT_LAID = {"context", "memory", "play-reviewer", "naming", "plan", "rebuild-eval", "lint-play"}
 CACHES = {"__pycache__", ".ruff_cache", ".pytest_cache", ".mypy_cache"}
 GITIGNORE = os.path.join(TOOLS_DEST, ".gitignore")
