@@ -11,87 +11,120 @@ open-source coding commands on the same work, the result is given
 
 ## What makes Garura different
 
-### It keeps what was asked
+### Product Engineering
 
-- **Living Product Model.** `/specify-product` turns a brief into business intents with a
-  measurable proof, one page per feature (its Intent, Context and Expectation), the data the
-  product keeps, and every action with each way it can be refused. The model is the record of what
-  was asked, in the product owner's words ([IDSD](docs/philosophy/idsd.md)). *In a blind comparison
-  two judges ranked it first as a record of what was asked, and first to build from.*
-- **Traced to the Source.** Every rule and number cites the line of the brief it came from, or
-  carries a tag that says it is an assumption. An assumption may fill a gap, but never change a
-  rule the person stated. *Traceability scored 5 of 5.*
-- **One Truth.** When the person changes their mind, the new decision replaces the old rule on
-  every page that stated it, and the old page shrinks to a short note. No page is left telling a
-  builder to build what was dropped. *Scored 5 of 5 after a change that reversed an earlier rule.*
+Garura keeps your requirements as a live product model. As the team builds, the Specifiers can see
+that the work still meets the business need, and can tell stakeholders where the work and the
+product stand. `/specify-product` turns a brief into business goals with a measurable proof, one page
+for each feature, the data the product keeps, and every action with each way it can be refused
+([IDSD](docs/philosophy/idsd.md)). Every rule and number names the line of the brief it came from,
+or is marked as an assumption, and an assumption never changes a rule you stated.
 
-### It proves the work
+- **Screens You Can See.** You look at the screens before you approve a design: drawn in text at
+  `light`, as wireframes you click through in a browser at `standard`, and as pages in your own
+  design system at `deep`. Each screen names the feature it serves and shows its empty, loading and
+  error states.
 
-- **Sealed Eval.** Before any code exists, `/shape-work` writes a check for every acceptance
-  criterion and every "must never" rule, and keeps it where no builder looks. `/validate-work`
-  runs it as a script, with no agent and no score: it passes only when every scenario passes. It is off at
-  `light`, and the verdict then says so and runs the project's own tests when it has nothing else to check.
-  *On code with planted defects it named all 4 that changed behaviour, by rule, file and line.*
-- **Kept Apart.** The agent that writes the tests never sees the code, the agent that writes the
-  code never sees the tests, and reviewers never see each other's findings, so no one marks their
-  own work. *The code passed 38 of 38 hidden acceptance tests.*
-- **Fresh Eyes.** From `standard` up, before a specification, a design or a plan is shown to the person, a reviewer who
-  saw none of the reasoning behind it compares it with the sources and lists only what is wrong; at `deep` a second,
-  new one reads it again. One setting, `checks.fresh-review`, turns it up or down at any depth.
-- **Doubt Before Risk.** From `standard` up, before work that touches sign-in, payments, a deletion, a data
-  migration or anything `git revert` cannot undo, a reviewer who is never told why the approach is right looks
-  for what is wrong with it, and at `deep` a second one after it. Then you say yes once, knowing what each found.
-  `checks.doubt-check` sets it.
-- **Floor Guard.** A script reads every change for the five ways a quality bar gets lowered
-  quietly: a threshold moved down, a test skipped or deleted, a check silenced, a stub left behind,
-  or a new exception nobody discussed. *It caught a lowered coverage bar and 50 deleted tests.*
+*In a blind comparison two judges ranked the `standard` model first as a record of what was asked, and first to
+build from.*
 
-- **Proof of Run.** When a command finishes at `standard` or `deep`, a script checks that every step left
-  its result, in order, that each stop for a person was answered or turned off, and that every agent
-  opened only what it may see. If anything is missing, the run closes as incomplete and says what. One
-  setting, `evidence`, makes the record short, full or none; what a person approved is always kept.
-  *It passed on ten of ten test runs, and caught a run whose agents looked in closed folders.*
+### Managed Decisions
 
-- **A Way Back.** The page you approve before a merge holds a rollback plan: the signs that say to take the change
-  back, the exact command, and what `git revert` does not undo, such as a data migration. After the merge it is kept
-  with the real merge commit in it, at every setting.
+Garura manages every decision, business and technical. Business decisions live in the product model
+and technical ones in ADRs. When you change your mind, the new decision replaces the old one on every
+page that stated it, so no page still tells a builder to build what you dropped. Each task names the
+business rules it covers, and the plan names the ADRs it rests on, so the work does not drift from
+what you decided.
 
-### It runs on scripts where a script will do
+*Scored 5 of 5 after a change that reversed an earlier rule.*
 
-- **Scripted Core.** Anything a machine can do the same way every time is a tested script:
-  checking the model and the plan, picking the next task, running the tests, deciding a verdict by
-  rule, merging. The model is left for judgment: writing, designing, finding causes.
-- **Decision Trail.** Every decision names what it rests on, the line of the source or the
-  project's own knowledge, with a fingerprint that a later check reads again to see whether it
-  still holds.
-- **Nothing Without a Reason.** When a command cannot say what backs a recommendation, it says
-  so and recommends nothing, instead of offering a default that hides the gap.
+### Sealed Evals
 
-### It fits the way you work
+Before any code exists, `/shape-work` writes a check for every acceptance criterion and every "must
+never" rule, and keeps it where no builder looks. `/validate-work` runs it as a script, with no agent
+and no score: it passes only when every scenario passes. It is off at `light`, and the verdict then
+says so and runs the project's own tests when it has nothing else to check.
 
-- **Knowledge That Grows.** Lessons from finished work move up one step at a time: this issue,
-  then this project, then the shared knowledge of every project. Only a person moves one up.
-- **Screens You Can See.** Before you approve a design you look at it: drawn in text at `light`, as wireframes you click
-  through in a browser at `standard`, and as pages in your own design system at `deep`. Each screen names the feature it
-  serves and shows its empty, loading and error states. The pages are plain files that open with a double-click.
+*On code with planted defects it named all 4 that changed behaviour, by rule, file and line.*
+
+### Earned Rewards
+
+This solves reward hacking, where an agent makes the work look done without doing the job.
+
+- **Kept Apart.** The agent that writes the code never sees the tests, and the agent that writes the
+  tests never sees the code. Reviewers never see each other's findings.
+- **Fresh Eyes.** A reviewer who never saw the reasoning checks each specification, design and plan
+  before you do, and lists only what is wrong.
+- **Doubt Before Risk.** Before work that touches sign-in, payments, a deletion, a data migration or
+  anything `git revert` cannot undo, a reviewer who is never told why the approach is right looks for
+  what is wrong with it.
+- **Floor Guard.** A script reads every change for the five ways a quality bar gets lowered quietly: a
+  limit moved down, a test skipped or deleted, a check silenced, a stub left behind, or a new
+  exception nobody discussed.
+
+`standard` and `deep` do all four; at `deep`, Fresh Eyes and Doubt Before Risk run twice, with a new
+reviewer each time. `light` keeps Floor Guard, and one session writes both the tests and the code.
+
+*The code passed 38 of 38 hidden acceptance tests. Floor Guard caught a lowered coverage bar and 50 deleted tests.*
+
+### Proof by Evidence
+
+When a command finishes at `standard` or `deep`, a script checks that every step left its result, in
+order, that each stop for a person was answered or turned off, and that every agent opened only what
+it may see. If anything is missing, the run closes as incomplete and says what. One setting,
+`evidence`, makes the record short, full or none; what a person approved is always kept.
+
+- **Decision Trail.** A decision names what it rests on: a line of the brief, a file in the project or
+  a practice page.
+- **Nothing Without a Reason.** When nothing backs a recommendation, Garura says so and recommends
+  nothing, instead of offering a default that hides the gap.
+
+*It passed on ten of ten test runs, and caught a run whose agents looked in closed folders.*
+
+### Token Economics
+
+Garura spends tokens only where a model earns them.
+
+- **Scripted Core.** Whatever a script can do, a script does: checking the model and the plan, picking
+  the next task, running the tests, deciding a verdict by rule, merging. That runs on CPUs, not GPUs,
+  and scripts pass each other data, not prose. The model is left for judgment: writing, designing,
+  finding causes.
+- **Depth.** One setting, `light`, `standard` or `deep`, decides how much checking each command does,
+  for the whole project or one run, and each check can be set on its own beside it. At `light`, work
+  that touches sign-in, permissions, payments, deletion, secrets, or health and identity records gets
+  the `standard` checks, that part alone, unless you set them otherwise. The hidden eval and the doubt
+  check are for the whole run, and are off at `light`.
+
+### Knowledge and Context Engineering
+
+Every agent works from the engineering practice and the project knowledge its work needs, in copies
+kept with the issue.
+
+- **Knowledge That Grows.** After work merges, `/learn-work` writes down what it taught, as rules for
+  next time. A lesson moves up one step at a time: this issue, then this project, then the shared
+  context of every project. Only a person moves one up.
+
+### Human in the Loop (HITL)
+
+People make the decisions, and Garura keeps each one quick to make.
+
 - **One Page to Approve.** At every stop a person reads one page of at most 600 words: what is being
-  approved, what changed, the guesses that matter, and the open questions. Everything else is
-  written for the agents and linked. *From a brief to a ready task list a person approves about
-  2,300 words; before, it was 49,000.*
-- **Depth.** One setting, `light`, `standard` or `deep`, decides how much checking each command
-  does, for the whole project or one run, and each check can be set on its own beside it. At `light`,
-  work that touches sign-in, permissions, payments, deletion, secrets, or health and identity records
-  gets the `standard` checks, that part alone, unless you set them otherwise. The hidden eval and the doubt check
-  are for the whole run, and are off at `light`.
-  *`light` cost 23% less and took 28% less time for about one point of quality; both levels ranked
-  above the reference commands in a blind comparison.*
-- **Any Tracker, or None.** The same commands run on GitHub, on GitLab, or on plain files in the
-  repository with no tracker at all.
-- **Your Stops, Your Choice.** Each place a command waits for a person is a switch in the
-  project's config, on or off. A command always says when it skipped one.
-- **Pick Up Where You Left Off.** Each run keeps its status apart from its record, so a command
-  that stopped continues from there, and the record of what was read, done and decided stays in
-  the repository.
+  approved, what changed, the guesses that matter, and the open questions. Everything else is linked.
+- **Your Stops, Your Choice.** Each place a command waits for a person is a switch in the project's
+  config, on or off. A command always says when it skipped one.
+
+*From a brief to a ready task list a person approves about 2,300 words; before, it was 49,000.*
+
+### Composable Orchestration
+
+The commands fit the tools your team already has, and the pace it works at.
+
+- **Any Tracker, or None.** The same commands work with GitHub, with GitLab, or with plain files in
+  the repository and no tracker at all.
+- **Your Own Checks.** The quality bar runs the test, build and lint tools your project already uses.
+- **Pick Up Where You Left Off.** A command that was stopped carries on from there. `/build-work`
+  always starts at the next open task. At `standard` and `deep` the other commands remember the steps
+  they finished; at `light` they do so when they stopped to wait for you.
 
 ## The 11 commands
 
