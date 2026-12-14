@@ -36,7 +36,7 @@ The values `auto` takes, as the product owner set them on 2026-12-14:
 | `checks.doubt-check` | off | once | twice |
 | `screen-flows` | a Markdown page with the wires drawn in text | wireframes in HTML | properly designed pages |
 
-Three of these are agreed and not built yet: `checks.fresh-review` at standard (the code says off), `checks.doubt-check` at deep (the code says once, and calls it `on`), and the three kinds of screens (the code writes Markdown pages). They are #1104 (screens can be seen as wires or designed pages, and deep checks risky work twice).
+Three of these were agreed first and are built since 2026-12-14: `checks.fresh-review` at standard, `checks.doubt-check` at deep, and the three kinds of screens. They are #1104 (screens can be seen as wires or designed pages, and deep checks risky work twice).
 
 ### 2. What a person sets wins, and the run says so
 

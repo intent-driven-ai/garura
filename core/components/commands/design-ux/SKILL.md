@@ -1,6 +1,6 @@
 ---
 name: design-ux
-description: Design the screens and flows of a product from its product model - one page per flow (who, where they start, each screen with what it shows, what the person can do, and its empty, loading, error and success states, with the exact error messages), a short design-system page, and the accessibility floor (WCAG 2.2 AA) for each flow - so a builder can build the interface without asking how a screen behaves. Step 2 of doneness, "UX designed". Reads product/ and never changes it. A product with no human-facing surface (a library, an API) gets one page saying so. Use when someone says "/design-ux", "design the UX", "design the screens", or the product model is confirmed and the interface comes next.
+description: Design the screens and flows of a product from its product model, and show them before anyone says yes - as wires in text, as wireframes to click through in a browser, or as designed pages, by the depth. Each screen has what it shows, what the person can do, and its empty, loading, error and success states with the exact messages; with them a short design-system page and the accessibility floor (WCAG 2.2 AA) for each flow, so a builder can build the interface without asking how a screen behaves. Step 2 of doneness, "UX designed". Reads product/ and never changes it. A product with no human-facing surface (a library, an API) gets one page saying so. Use when someone says "/design-ux", "design the UX", "design the screens", or the product model is confirmed and the interface comes next.
 user-invocable: true
 model: opus
 argument-hint: "[--depth light|standard|deep] [#issue]"
@@ -20,13 +20,16 @@ to fresh eyes and asks the person.
 
 ```
 design/ux/
-  flows/<flow>.md     one page per flow, about 400 words: Features, Who, Entry, Screens with four states, Accessibility
-  DESIGN-SYSTEM.md    Follows, Layout grid, Type scale, Colour roles, Spacing, Components used, Shared states
-  QUESTIONS.md        Q1, Q2 ... only what product/ does not settle, each with a proposed answer
-  NO-SURFACE.md       instead of all the above, only when the product has no human-facing surface
+  screens/<flow>.md     the source of one flow, about 400 words: what is on each screen, its four states, Accessibility
+  screens/<flow>.html   the page a person opens, drawn from that source by a script
+  index.html            every flow and screen by person, with the features each serves
+  DESIGN-SYSTEM.md      Follows, Layout grid, Bars, Type scale, Colour roles, Spacing, Components used, Shared states
+  SCREENS.md            the screens of the features with no flow: a table and, on `wires`, each one drawn in text
+  QUESTIONS.md          Q1, Q2 ... only what product/ does not settle, each with a proposed answer
+  NO-SURFACE.md         instead of all the above, only when the product has no human-facing surface
 ```
 
-`C` below is `.claude/skills/design-ux/scripts/check_ux_design.py`, `<S>` is `.claude/skills/_shared/`, `<I>` the
+`B` below is `.claude/skills/design-ux/scripts/build_screens.py`, `C` is `check_ux_design.py` beside it, `<S>` is `.claude/skills/_shared/`, `<I>` the
 issue's folder and `<W>` its working folder, `<I>/context/design-ux/`.
 
 ## Step 0: Start (S10, S12, S14)
@@ -55,27 +58,30 @@ When it finds none (a library, an API, a job that runs alone), it writes only `d
 product is, the lines of `product/` that say so, and what would change the answer. Run Step 4's check, close the run
 (Step 7), tell the person in one sentence, and stop. Design nothing else (S3).
 
-**Features with no flow (S12).** Where `screen-flows` is `off` for a feature, no flow page is designed for it. Those
-features share one page, `design/ux/SCREENS.md`, with a row for each screen: the skill writes it in its `screens` mode.
-When it is `off` for every feature, that page is all: run Step 4's check, close the run (Step 7), name the page to the
-person in one sentence, and stop. When it is `on` for some, write it and then design flows for those alone.
+**What `screen-flows` says for each feature (S12).** `wireframes` or `designed`: a flow (Step 3). `wires` or `off`: no
+flow; those features share one page, `design/ux/SCREENS.md`, which the skill writes in its `screens` mode, with each
+screen drawn in text on `wires` (S17). When no feature has a flow, that page is all there is: skip Step 3, run Step 4's
+check, then go to Step 6, with no gatherer and no practice page. On `off` there is nothing to look at: close the run
+(Step 7), name the page to the person in one sentence, and stop. A feature that a flow of an earlier run already shows
+keeps that flow: change its source.
 
 ## Step 3: Design
 
 Have the `author-ux-design` skill write `design/ux/` in its `write` mode, with `pages`, the product folder, the
-repository's root and `<W>/depth.json`. It groups the live features into flows, writes every flow page (S1), names each
+repository's root and `<W>/depth.json`. It groups the live features into flows, writes the source of each (S1), names each
 refusal of each feature page in an error state by its row of the Actions table, never its message (S2), states the
 accessibility floor for each flow (S5), gives every screen its four states (S7), writes the design-system page from what
 the repository already has, with the states every screen shares (S9), and puts what the model does not settle in
-`QUESTIONS.md` with a proposed answer (S6).
+`QUESTIONS.md` with a proposed answer (S6). Nobody writes HTML by hand. A change to an older design writes the source of
+each flow it touches and deletes that flow's `flows/<flow>.md`; the other pages stay as they are (S18).
 
-## Step 4: Check (S1, S2, S3, S4, S5, S6, S7, S9, S11, S12)
+## Step 4: Draw and check (S1, S2, S3, S4, S5, S6, S7, S9, S11, S12, S15, S16, S17, S18)
 
-Run `python3 C check --product product/ --ux design/ux/ --hashes <I>/status/design-ux.product-hashes.json --depth-file
-<W>/depth.json > <W>/check.json` and read the answer.
+In one call: `python3 B --product product/ --ux design/ux/ --depth-file <W>/depth.json; python3 C check --product product/ --ux design/ux/ --hashes <I>/status/design-ux.product-hashes.json --depth-file
+<W>/depth.json > <W>/check.json`, then read both answers. The first draws the HTML, the second checks everything.
 
-- `"ok": false`: hand the errors to the skill in its `fix` mode, then run the check again. Repeat until it passes. Never
-  edit the script, and never write a file only to pass it.
+- `"ok": false`: hand the errors to the skill in its `fix` mode, then run both again. Repeat until it passes. Never
+  edit a script or a drawn page, and never write a file only to pass.
 - An error that a file under `product/` changed (S4): stop. Name the file to the person and record it; never put it back
   yourself, since `product/` may hold their uncommitted work.
 - A warning that a refusal has no message goes into `QUESTIONS.md` with a proposed message. A warning that a page is
@@ -91,15 +97,17 @@ word:
 `python3 <S>/agent_brief.py --agent fresh-eyes-reviewer --job review --run <W> --input "the work"=design/ux --input "the contract"=product --text .claude/skills/design-ux/reference/review-questions.md`
 
 Start the agent with the `prompt` line it prints and no other word, at the `effort` it prints (the Agent tool's
-`effort`). Never pass it the skill's summary, your reasoning, the check's output, or your view that the work is done
+`effort`). The script gives it the sources and leaves the HTML out. Never pass it the skill's summary, your reasoning, the check's output, or your view that the work is done
 (the agent's **Never receives** list). Save its answer to `<W>/review.md`, hand the findings to the skill in `fix` mode,
 run Step 4 again, and record each finding not fixed with why it stands. A second round is a new brief, and its answer
 goes to `<W>/review-2.md`.
 
 ## Step 6: One page, then stop for the person (S6, S13)
 
-Write the page by `_shared/asking-a-person.md` ("The page at a stop") to `<W>/stop-draft.md`: the flows, named by what
-each person gets done; what the design follows in the repository, or that it found nothing; the messages the design
+Write the page by `_shared/asking-a-person.md` ("The page at a stop") to `<W>/stop-draft.md`: the flows, or on `wires`
+the screens, named by what each person gets done; under "Full files" first the screens themselves: `- [the screens, to
+click through](design/ux/index.html): double-click it, or type open design/ux/index.html`, or a link to
+`design/ux/SCREENS.md`; what the design follows in the repository, or that it found nothing; the messages the design
 proposes because the model gives none; the features still `proposed`; and every open question of `QUESTIONS.md`, all at
 once (S6). Show it exactly as it is (S13). Before they see it, run `python3 <S>/stop_page.py --command design-ux
 --issue-dir <I> --draft <W>/stop-draft.md` and show `<W>/stop.md`.
@@ -107,15 +115,15 @@ once (S6). Show it exactly as it is (S13). Before they see it, run `python3 <S>/
 `stop`, which start printed from `human.design-ux`:
 
 - `on`: wait for the person's typed reply. Only an explicit yes approves; "sounds good" or "whatever you think" is not a
-  yes (`<W>/pages/standards/rules/user-questions.md`). On a correction, have the skill apply it in `fix` mode, run Step
+  yes (`<W>/pages/standards/rules/user-questions.md`, when it was copied). On a correction, have the skill apply it in `fix` mode, run Step
   4, and show a new page with what changed; do not run Step 5 again. Ask nothing new that the page did not hold.
 - `off`: the stop is skipped, with no page; go on.
 
 On a yes, record it in their own words: `python3 <S>/run_check.py stop --command design-ux --issue-dir <I> --answer
 "<their words, as typed>"`. It keeps the yes in `<I>/runs/approvals.md`; not `ok`:
 correct the page and show it again. Then make each answered question one line under `## Settled` in `QUESTIONS.md` (`-
-Q<n>: <question>: <answer> (person, <date>)`) and put `Status: approved - <date>` at the top of `DESIGN-SYSTEM.md` and
-of every flow page. Never mark them approved without the yes.
+Q<n>: <question>: <answer> (person, <date>)`) and put `Status: approved - <date>` under the title of `DESIGN-SYSTEM.md`,
+`SCREENS.md` and the source of every flow. Never mark them approved without the yes.
 
 ## Step 7: Close the run (S8, S10)
 
@@ -130,7 +138,7 @@ What `evidence` says decides what is written:
   Decided` (each design decision and the line it rests on) and `## Left open`. Before the close, run Step 4's check with
   `--run-record <that file>` added, and fix the record until it passes.
 
-Reply to the person: the outcome in a sentence, then the flows, then where the files are.
+Reply to the person: the outcome in a sentence, then the flows, then how to open the screens and where the files are.
 
 ## Boundaries
 

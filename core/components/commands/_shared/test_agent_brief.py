@@ -13,6 +13,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import agent_brief  # noqa: E402
+import depth as depths  # noqa: E402
 from test_manifest_support import Project, call, write  # noqa: E402
 
 AGENTS = os.path.join(HERE, "..", "..", "agents")
@@ -58,6 +59,17 @@ class Briefs(unittest.TestCase):
         for part in ("- the work: `design`", "- the contract: `product`", "Compare the two.", "the hidden eval of the work"):
             self.assertIn(part, text)
         self.assertTrue(self.brief("fresh-eyes-reviewer")[1]["brief"].endswith("-2.md"))
+
+    def test_the_fresh_eyes_reviewer_gets_the_sources_of_the_screens_and_never_the_html(self):
+        for path in ("design/ux/index.html", "design/ux/screens/book.html", "design/ux/screens/book.md", "design/ux/DESIGN-SYSTEM.md"):
+            write(path, "x\n")
+        for given in ("design", "design/ux"):
+            paths = [i["path"] for i in self.label(self.brief("fresh-eyes-reviewer", "--input", "the work=" + given)[1])["inputs"]]
+            self.assertEqual(paths, (["design/DESIGN.md"] if given == "design" else []) + ["design/ux/DESIGN-SYSTEM.md", "design/ux/screens/book.md"])
+        self.assertEqual([i["path"] for i in self.label(self.brief("accessibility-auditor", "--input", "it=design/ux")[1])["inputs"]], ["design/ux"])
+        self.assertEqual(depths.narrow({"risky": {"fn-x": "why"}}, "design/ux"), ["design/ux/DESIGN-SYSTEM.md"])
+        write("design/ux/screens/book.md", "Features: fn-x\n")
+        self.assertIn("design/ux/screens/book.md", depths.narrow({"risky": {"fn-x": "why"}}, "design/ux"))
 
     def test_the_hidden_eval_is_refused_for_every_agent(self):
         write(self.i + "/eval/fn-book.feature", "Scenario: x\n")

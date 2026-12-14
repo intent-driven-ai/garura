@@ -20,7 +20,7 @@ can test, and nothing about how to pass them. No builder ever reads what you wri
 | `criteria` | yes | For each planned feature: its page, its title and its ids (`<feature-id>/criterion-<n>`, `<feature-id>/never-<n>`) with the text of each line |
 | `product` | yes | The product model's folder, to read each feature page in full |
 | `depth` | yes | `depth.json` of the run: a feature that is `must-never` under `settings`, `checks.hidden-tests`, `parts` gets a scenario for each "Must never" line only |
-| `design` | yes | `design/DESIGN.md` (its interfaces, errors and commands), and `design/ux/` when it exists |
+| `design` | yes | `design/DESIGN.md` (its interfaces, errors and commands), and, when they exist, the sources of the screens: `design/ux/screens/*.md` (older: `design/ux/flows/*.md`) or `design/ux/SCREENS.md`, never the HTML |
 | `eval_dir` | yes | The issue's eval folder, `.garura/project/issues/<n>/eval/` |
 | `fix` | no | Problems the command's check found, each with its file. When given, fix only these |
 

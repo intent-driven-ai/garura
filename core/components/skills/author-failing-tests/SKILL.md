@@ -23,7 +23,7 @@ its existing tests.
 | `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
 | `task` | in `task` | The task's block in `tasks/plan.md`: what it delivers, the criterion ids it covers, its check |
 | `feature_pages` | yes | The paths of the feature pages the task names (in `defect`: the one page the defect breaks), and the `capability.md` beside each: its Actions table holds the exact message of every refusal a page names as `<action> > <case>` |
-| `design` | in `task` | `design/DESIGN.md`: the interfaces, the error codes, the test command, where tests live |
+| `design` | in `task` | `design/DESIGN.md`: the interfaces, the error codes, the test command, where tests live; for a screen, the source of its flow, whose states say what a person sees |
 | `constraints` | no | `CONSTRAINTS.md`, for what the floor forbids in a test (skips, suppressions) |
 | `defect` | in `defect`, `guard` | fix-work's `parts/tests.md`: the steps that reproduce the defect, the wrong result and the right result; in `guard`, what to do and the right result. Nothing more |
 | `sent_back` | in `sent_back` | Each test the check named, with its result (`pass`, `error`, `no test`) and message |

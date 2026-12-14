@@ -212,6 +212,16 @@ class ReviewerInputs(unittest.TestCase):
         self.assertNotIn("CLAUDE.md.new", diff)
         self.assertIn("the project's", diff)
 
+    def test_S14_the_pages_drawn_from_the_screens_reach_no_reviewer_and_their_sources_do(self):
+        for path in ("design/ux/index.html", "design/ux/screens/book.html", "design/ux/screens/book.md", "web/index.html"):
+            self.write(path, "words of %s\n" % path)
+        sh(self.repo, "add", "-A")
+        sh(self.repo, "commit", "-qm", "the screens")
+        with open(self.collect()["inputs"]) as fh:
+            self.assertEqual(json.load(fh)["touched"], ["design/ux/screens/book.md", "src/book.py", "tests/test_book.py", "web/index.html"])
+        with open(os.path.join(self.out, "change.diff")) as fh:
+            self.assertNotIn("design/ux/screens/book.html", fh.read())
+
     def test_S16_the_status_file_answers_when_the_comment_holds_no_findings(self):
         commit = sh(self.repo, "rev-parse", "HEAD").strip()
         host = self.host([self.F1])

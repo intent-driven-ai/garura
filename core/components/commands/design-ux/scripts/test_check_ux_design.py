@@ -392,7 +392,9 @@ class TestS12Light(Base):
 
     SCREENS = ("# Screens\n\n| Screen | Who | Shows | The person can | Features |\n|---|---|---|---|---|\n"
                "| Pick a time | patient | free times of a day | book one | fn-book-visit |\n"
-               "| Your visits | patient | the visits to come | cancel one | fn-cancel-visit |\n")
+               "| Your visits | patient | the visits to come | cancel one | fn-cancel-visit |\n\n"
+               "### Pick a time\n```\n| 10:15 [[ Book ]] |\n```\nEmpty: the next free day. Refused: above the times.\n\n"
+               "### Your visits\n```\n| Tue 10:15 [[ Cancel ]] |\n```\nEmpty: a link to book. Refused: beside the visit.\n")
 
     def test_S12_the_light_depth_needs_one_page_of_screens_and_no_flow(self):
         shutil.rmtree(self.ux)

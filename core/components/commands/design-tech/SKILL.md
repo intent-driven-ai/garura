@@ -47,7 +47,8 @@ issue's folder, `.garura/project/issues/<issue>/`, and `<W>` its working folder,
 
 Read `product/README.md`, `product/DATA.md`, every live capability's Actions table and every live feature page. Skip
 pages marked superseded or dropped. Read the repository's existing code, an existing `design/`, `CONSTRAINTS.md` and the
-ADR folder: they are decisions already made. When `product/` holds UX pages from `/design-ux`, read them too.
+ADR folder: they are decisions already made. When `design/ux/` is there, read its sources and no HTML: `screens/*.md`
+(in an older design `flows/*.md`), `SCREENS.md` and `DESIGN-SYSTEM.md`.
 
 ## Step 3: Write the design
 

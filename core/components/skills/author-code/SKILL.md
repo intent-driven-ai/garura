@@ -23,7 +23,7 @@ The code-builder agent hands these over; where checks.test-writer is `same` the 
 | `task` | in `build`, `tidy` | The task's block in `tasks/plan.md`: what it delivers, the criterion ids it covers |
 | `builder_part` | in `fix`, `fix_tidy` | fix-work's `parts/builder.md`: the feature, the cause, the files in scope and what the fix must change |
 | `feature_pages` | yes | The feature pages the work serves, under `product/`, and the `capability.md` beside each: its Actions table holds the exact message of every refusal a page or a flow names as `<action> > <case>` |
-| `design` | in `build`; when it exists otherwise | `design/DESIGN.md`: the structure, the interfaces, the error codes |
+| `design` | in `build`; when it exists otherwise | `design/DESIGN.md`: the structure, the interfaces, the error codes; for a screen, the source of its flow under `design/ux/screens/` (or its wire in `SCREENS.md`) with every state, and `DESIGN-SYSTEM.md` |
 | `constraints` | when it exists | `CONSTRAINTS.md`: the quality bar, never to be weakened |
 | `check_result` | yes | The command's check result in plain words: which criteria still fail and the message. On the first round of a build, all of the task's criteria |
 | `earlier_rounds` | no | Your own answers from the earlier rounds of this work |

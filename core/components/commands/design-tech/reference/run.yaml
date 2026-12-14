@@ -3,7 +3,7 @@
 command: design-tech
 jobs: {gather: context-gatherer, review: fresh-eyes-reviewer}
 context:
-  work: [product/README.md, product/DATA.md, design/ux]
+  work: [product/README.md, product/DATA.md, design/ux/DESIGN-SYSTEM.md, design/ux/SCREENS.md]
   must:
     - {page: knowledge/architecture/interface-contracts.md, for: [author-tech-design], why: "what an interface promises, one error format, safe retries"}
     - {page: knowledge/technology/source-grounding.md, for: [author-tech-design], why: how a technology choice gets its source}

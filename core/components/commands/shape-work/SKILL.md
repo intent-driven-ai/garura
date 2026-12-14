@@ -68,7 +68,7 @@ Read, and write no code: this step writes only under `tasks/` and `<W>`.
 1. List what the plan must cover:
    `python3 <C>/scripts/check_task_plan.py criteria --product product > <W>/criteria.json`
 2. Use the `author-task-plan` skill. Hand it the issue number, `pages`, the paths of `product/`, `design/` (with
-   `design/ux/` when it exists), `CONSTRAINTS.md` and the repository, `<W>/criteria.json`, the guard's answer, and the
+   the sources under `design/ux/` when there are any), `CONSTRAINTS.md` and the repository, `<W>/criteria.json`, the guard's answer, and the
    answers in `<I>/context/grounding-questions.md`. It writes `tasks/plan.md` (starting with `Source spec: product/` and
    `Issue: #<n>`, S7, then the task and checkpoint blocks) and `tasks/todo.md` (the matching checklist), and returns its
    open questions and the assumptions that matter most.
@@ -85,7 +85,7 @@ With `checks.hidden-tests` on `off`, as at light, write none, read no page about
 that there are no hidden tests, also for what is risky (S8).
 
 Else use the `author-hidden-eval` skill: give it `pages`, `<W>/criteria.json` for the planned features alone, the
-feature pages with their capability pages (the refusal messages), `design/DESIGN.md`, `design/ux/` when it exists,
+feature pages with their capability pages (the refusal messages), `design/DESIGN.md`, the sources under `design/ux/`,
 `<W>/depth.json` and the folder `<I>/eval/`. It writes `<I>/eval/<feature-id>.feature` for each (on `must-never`, a
 scenario for each "Must never" line only, S18) with its step library. Then check again, adding `--eval <I>/eval --steps
 <I>/eval/steps-<kind>.yaml --depth-file <W>/depth.json`, and hand every error back until it passes. The eval folder is

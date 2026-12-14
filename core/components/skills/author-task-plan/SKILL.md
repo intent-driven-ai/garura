@@ -19,7 +19,7 @@ When they are wrong or silent, write a question for the command, not an edit.
 | `issue` | yes | The issue number, for the plan's `Issue:` line |
 | `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
 | `product` | yes | The product model's folder, `product/` |
-| `design` | yes | `design/` (DESIGN.md), and `design/ux/` when it exists |
+| `design` | yes | `design/` (DESIGN.md), and the sources of the screens under `design/ux/` when they exist, never the HTML |
 | `constraints` | yes | `CONSTRAINTS.md`, with its "To set up" section |
 | `repo` | yes | The repository's root |
 | `criteria` | yes | The `criteria` answer of shape-work's check script: each live feature with its ids (`<feature-id>/criterion-<n>`, `<feature-id>/never-<n>`) and their text |
@@ -48,7 +48,7 @@ The run check records them.
 Read only; write nothing yet. Read `product/README.md`, `product/DATA.md`, every capability's
 Actions table and every live feature page the `criteria` list names; skip superseded and dropped
 pages. Read `design/DESIGN.md` (stack, structure, data, interfaces, test approach), the screens
-in `design/ux/` when they exist (a task that builds a screen names its flow page, or its row of `SCREENS.md`), and `CONSTRAINTS.md`. Read the code: the patterns it already
+in `design/ux/` when they exist, and `CONSTRAINTS.md`. Read the code: the patterns it already
 uses, where each part lives, the test and build commands. Note the risks and the unknowns.
 
 Decide the scope: the features this issue delivers. By default it is every live feature in
@@ -83,13 +83,14 @@ exactly:
 ```markdown
 ## Task <n>: <short title, no "and">
 
-**Delivers:** <two or three sentences: what a person or a test can see working after it, for which feature>
+**Delivers:** <two or three sentences: what a person or a test can see working after it, for which feature; for a
+screen, which one: `design/ux/screens/<flow>.md`, <screen>>
 **Covers:** <feature-id>/criterion-<n>, <feature-id>/never-<n>   (or "setup" for the set-up task)
 **Files likely touched:** <paths, comma-separated>
 **Check:**
 - [ ] Tests pass: <the project's focused test command>
 - [ ] Build succeeds: <the project's build command>
-- [ ] By hand: <what a person would look at, if anything>
+- [ ] By hand: <what a person would look at, if anything; a screen beside its page, `design/ux/screens/<flow>.html`>
 **Depends on:** <task numbers, or none>
 **Size:** <XS | S | M | L>
 **Risk:** <high | medium | low>: <why, in one line>
@@ -119,6 +120,8 @@ The rules each task must meet:
   that do not depend on each other, or when it cannot be done inside a single focused session.
 - **Check** names the project's own commands, found as the test-first rule says, never assumed. A
   check that cannot fail is not a check.
+- **A task that builds a screen names it** in Delivers: its flow's source and the screen, or its row of
+  `design/ux/SCREENS.md`. The builder and the test writer get that source.
 - **Risk** is high when the task rests on something unproven: an outside service, a tool not yet
   set up, a data change that is hard to undo, an interface the design marks UNVERIFIED.
 

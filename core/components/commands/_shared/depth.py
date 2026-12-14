@@ -34,6 +34,7 @@ for a value or a setting it does not know.
 Python 3 with PyYAML.
 """
 import argparse
+import glob
 import json
 import os
 import re
@@ -94,10 +95,14 @@ DO = {
                            "every-task": "the full quality bar after every task"},
     "checks.quality-guard": {"on": "the quality guard reads every change",
                              "off": "the quality guard does not run, so nobody looks for a weakened quality bar, and that stays owed"},
-    "checks.doubt-check": {"on": "before work that touches something risky, fresh eyes doubt the approach, and the person then says yes once",
+    "checks.doubt-check": {"once": "before work that touches something risky, fresh eyes doubt the approach, and the person then says yes once",
+                           "twice": "before work that touches something risky, fresh eyes doubt the approach twice, each time a new reviewer, "
+                                    "and the person then says yes once",
                            "off": "nobody doubts the approach to risky work before its code"},
-    "screen-flows": {"off": "no UX folder: the screen notes are in the feature pages, under what the person sees and enters",
-                     "on": "a flow page for each journey"},
+    "screen-flows": {"off": "one page that lists every screen, and no drawing",
+                     "wires": "one page that lists every screen and draws each one in text",
+                     "wireframes": "wireframes of every screen that a person opens in a browser",
+                     "designed": "designed pages of every screen, with the design system, that a person opens in a browser"},
 }
 THINKS, GUARD, DOUBT = "checks.reviewer-thinking", "checks.quality-guard", "checks.doubt-check"
 USES = {
@@ -391,13 +396,25 @@ def narrow(decision, path, root="."):
         found = [x for p in pages for x in (p, os.path.join(os.path.dirname(p), "capability.md"))]
         found += ["DATA.md", "ASSUMPTIONS.md", "sources"]
     elif path == "design/ux":
-        flows = sorted(os.listdir(os.path.join(full, "flows"))) if os.path.isdir(os.path.join(full, "flows")) else []
-        found = ["flows/" + f for f in flows if any(i in (read(os.path.join(full, "flows", f)) or "") for i in ids)]
-        found += ["DESIGN-SYSTEM.md", "QUESTIONS.md"]
+        flows = [os.path.relpath(f, full) for place in ("screens", "flows") for f in sorted(glob.glob(os.path.join(full, place, "*.md")))]
+        found = [f for f in flows if any(i in (read(os.path.join(full, f)) or "") for i in ids)]
+        found += ["SCREENS.md", "DESIGN-SYSTEM.md", "QUESTIONS.md"]
     else:
         return [path]
     found = [os.path.normpath(os.path.join(path, f)) for f in dict.fromkeys(found)]
     return [f for f in found if os.path.exists(os.path.join(root, f))] or [path]
+
+
+def without_html(path, root="."):
+    """A folder of the design as what is written in it, without the HTML the screens were drawn as: that is made
+    by a script from the sources beside it, and costs a reader many times their words."""
+    drawn = lambda p: p.endswith(".html") and (p.startswith("design/ux/") or "/design/ux/" in p)  # noqa: E731
+    path = os.path.normpath(path)
+    full = os.path.join(root, path)
+    if not os.path.isdir(full) or not any(drawn(os.path.join(r, f)) for r, _, fs in os.walk(full) for f in fs):
+        return [path]
+    found = [os.path.join(path, f) for f in sorted(os.listdir(full)) if not f.startswith(".")]
+    return [p for f in found if not drawn(f) for p in without_html(f, root)]
 
 
 def say_only(decision):

@@ -7,8 +7,8 @@ Usage (from the project's root; <I> is the issue's folder):
 
 Risky is a task, or the fix of a defect, that touches sign-in, permissions, secrets, payments, a deletion, a data
 migration, a deploy, or anything git revert cannot undo. depth.py's words find it, and the command judges whether
-the work really touches it. `checks.doubt-check` says whether the check is done (off at light, on at standard and
-deep). How a command does it is in doubt-check.md beside this file.
+the work really touches it. `checks.doubt-check` says how many times it is doubted: off (light), once (standard) or
+twice (deep), each time by a new agent. How a command does it is in doubt-check.md beside this file.
 
 brief   reads <T>/approach.md, which the command wrote, and writes the brief of the fresh-eyes-reviewer
         (agent_brief.py, job `doubt`): the approach, the contract, the pages of the features it covers and the
@@ -16,7 +16,8 @@ brief   reads <T>/approach.md, which the command wrote, and writes the brief of 
           - an approach that is not three to five sentences, or a file that holds more than the two parts;
           - a contract that leaves out a criterion or a "Must never" line the task covers;
           - words that claim the approach is right: handing over the claim buys agreement;
-          - a second round on an approach that did not change, and a third round.
+          - words that tell of an earlier look: the second reviewer must not know what the first one found;
+          - a second look before the answer of the first one is in <T>/doubt.md, and a look more than the setting gives.
         It prints the one sentence to start the agent with, and the effort.
 
 Other scripts ask `unanswered`: is this work risky, with no yes on record and no reason why its words do not mean it?
@@ -39,11 +40,15 @@ import depth as depths  # noqa: E402
 import rollback  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
-AGENT, JOB, ROUNDS = "fresh-eyes-reviewer", "doubt", 2
+AGENT, JOB = "fresh-eyes-reviewer", "doubt"
+LOOKS = {"off": 0, "once": 1, "twice": 2}
 REQUEST = os.path.join(HERE, "doubt-request.md")
 PARTS = ["approach", "contract"]
 CLAIM = re.compile(r"(?i)\b(?:i|we) (?:think|believe|am sure|are sure|checked|know)\b|\bthis is (?:safe|right|correct|fine|the best)\b|"
                    r"\b(?:obviously|of course|trust me|no risk|risk-free|already (?:checked|approved|reviewed))\b")
+
+EARLIER = re.compile(r"(?i)\b(?:first|last|earlier|previous|second) (?:look|doubt)\b|"
+                     r"\bdoubt check\b|\breviewers? found\b")
 
 
 def folder(work, task=None):
@@ -78,6 +83,9 @@ def problems(text, covers=()):
     claim = CLAIM.search(found["approach"] + "\n" + found["contract"])
     if claim:
         out.append("\"%s\" says the approach is right; say what will be done and leave that to the reviewer" % claim.group(0))
+    told = EARLIER.search(found["approach"] + "\n" + found["contract"])
+    if told:
+        out.append("\"%s\" tells of an earlier look; write the approach as it is now, and nothing of how it came to be" % told.group(0))
     if not re.search(r"(?m)^\s*[-*]\s+\S", found["contract"]):
         out.append("the contract has no line that the approach must meet")
     out += ["the contract leaves out %s, which the task covers" % i for i in covers if i not in found["contract"]]
@@ -125,10 +133,11 @@ def brief(command, issue_dir, task=None, plan=tasklist.PLAN, root="."):
         covers_pages = pages_of(root, covers)
     wrong = problems(text, covers)
     before = rounds(work, task)
-    if len(before) >= ROUNDS:
-        wrong.append("the approach was doubted %d times, and that is the most: show the person what is left" % ROUNDS)
-    elif before and agent_brief.text_hash(text) in [t["hash"] for t in before[-1]["texts"]]:
-        wrong.append("the approach did not change since the last round, so a new one finds nothing new: ask the person")
+    most = looks(agent_brief.decision_of(work), task)
+    if most and len(before) >= most:
+        wrong.append("the approach was doubted %s, and that is the most: show the person what is left" % ("once" if most == 1 else "twice"))
+    elif before and not os.path.isfile(os.path.join(folder(work, task), "doubt.md")):
+        wrong.append("what the first look found is not in %s: save its answer and class each finding first" % os.path.join(folder(work, task), "doubt.md"))
     if wrong:
         return {"ok": False, "problems": wrong, "plain": "No doubt was asked for: %s." % "; ".join(wrong)}
     args = argparse.Namespace(agent=AGENT, job=JOB, run=work, input=["a feature it touches=%s" % p for p in covers_pages],
@@ -140,10 +149,20 @@ def brief(command, issue_dir, task=None, plan=tasklist.PLAN, root="."):
 
 # --- what the other scripts ask -------------------------------------------------------------------
 
+def looks(decided, task=None):
+    """How many times the approach to this work is doubted."""
+    return LOOKS[depths.value(decided, depths.DOUBT, task) if task else depths.now(decided, depths.DOUBT)]
+
+
+def answers(work, decided, task=None):
+    """The files the answers of the doubt are in."""
+    return ["doubt.md", "doubt-2.md"][:looks(decided, task)]
+
+
 def unanswered(work, words, decided, task=None, why=None):
     """Why risky work cannot end yet, in plain words, or None. `words` are the ones of depth.py that mark it;
     `why` says why they do not mean it here, and is kept beside the work."""
-    if depths.now(decided, depths.DOUBT) != "on" or not words:
+    if not looks(decided, task) or not words:
         return None
     where = folder(work, task)
     if (read_json(os.path.join(where, "answer.json")) or {}).get("words"):

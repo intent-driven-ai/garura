@@ -10,7 +10,11 @@
 - Every merge has a rollback plan: the signs to watch, the steps, and what a revert does not undo.
 - Issues and pull requests as local files, for a project with no GitHub or GitLab.
 
+- You see the screens before you say yes to them: drawn in text at `light`, as wireframes to click through in a browser at `standard`, and as designed pages at `deep`. Open `design/ux/index.html` with a double-click (#1104).
+
 **Changed**
+- An agent that saw none of the reasoning checks the product model, the screens, the design and the plan once at `standard` too; at `deep` it stays twice (#1104).
+- At `deep` the approach to risky work is doubted twice, each time by a new reviewer, and you still say yes once. `checks.doubt-check` takes `off`, `once` and `twice`, and `screen-flows` takes `off`, `wires`, `wireframes` and `designed`; a config that says `on` keeps working (#1104).
 - `/merge-work` commits what is left over, has the change reviewed, and merges on one yes.
 - The product model is a folder of plain pages, `product/`, with every rule traced to the line that asked for it.
 - "Memory" is now called "context". One agent gathers the pages a run needs; the others read copies.

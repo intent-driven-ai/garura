@@ -59,10 +59,10 @@ guard. The full suite, the build and the outside checks run at each checkpoint a
 --depth-file <W>/depth.json --base <base branch> --task <id> --out <T>/outside.json --log <T>/outside.txt` (S14).
 
 **In one session (S14).** Start no agent and write no brief. Before the first one, read once for the whole run:
-`design/DESIGN.md`, `CONSTRAINTS.md`, `design/ux/SCREENS.md`, the `capability.md` of each open task's capability, and the skills
-`author-failing-tests`, `author-code` and `commit-files` with the copied pages they name. Read the skills as files
+`design/DESIGN.md`, `CONSTRAINTS.md`, `design/ux/SCREENS.md` and `DESIGN-SYSTEM.md`, the `capability.md` of each open task's
+capability, and the skills `author-failing-tests`, `author-code` and `commit-files` with the copied pages they name. Read the skills as files
 (`.claude/skills/<name>/SKILL.md`): starting one moves the session to its model. Open none of these again. Then:
-1. 3a, then read the task's own feature pages and the code it touches, no other page.
+1. 3a, then read the task's own feature pages, the flow its screen is in and the code it touches, no other page.
 2. Write its failing tests (`author-failing-tests`, task mode) and run 3b's check. No code before it says `"ok": true`.
 3. Write the code (`author-code`, build mode), tidy it, and run 3c's check with `--since-red <T>/red.json`, which fails
    when a test changed since it was seen to fail. A test that is wrong: take the code out, correct the test, run 3b's
@@ -72,7 +72,7 @@ guard. The full suite, the build and the outside checks run at each checkpoint a
 **3a. Ask before starting (S9, S17).** Read the task's `section`. It is risky when it really touches sign-in,
 permissions, secrets, a data migration, a deletion, payments, a deploy or anything git revert cannot undo: `risk_words`
 and `revert_flags` say where to look, and you judge. Before any code of a risky task:
-- `checks.doubt-check` on `on`: do what `<S>/doubt-check.md` says, then go on after their yes, here and in auto mode.
+- `checks.doubt-check` on `once` or `twice`: do what `<S>/doubt-check.md` says, then go on after their yes, in auto too.
 - `off`: stop and ask (Step 4), and say on that page that nobody doubted this approach.
 
 A task whose `risk_words` mean nothing risky gets `--not-risky "<why>"` in 3e, and no stop. Stop and ask too when it
@@ -81,8 +81,8 @@ design. **A set-up task** (`"setup": true`) skips 3b, 3c and 3d: nothing can fai
 yourself, else `code-builder`, job `setup`), run each line in `setup_checks`, and go to 3e (S12).
 
 **3b. Red: the tests first (S3).** Start the `test-engineer` agent on `models.test-writer`, job `tests`. Its brief holds
-the feature pages the task names and the `capability.md` beside each (the refusal messages), `design/DESIGN.md` and
-`CONSTRAINTS.md`, and never anything from `<I>/eval/`, the builder's reports, or another task's unmerged tests. It
+the feature pages the task names and the `capability.md` beside each (the refusal messages), `design/DESIGN.md`,
+`CONSTRAINTS.md` and the source of the screen the task names (`design/ux/screens/<flow>.md` or `SCREENS.md`), and never anything from `<I>/eval/`, the builder's reports, or another task's unmerged tests. It
 writes the tests through the `author-failing-tests` skill, one for each criterion and each "Must never" line, each with
 the id of the line it checks (`<feature-id>/criterion-<n>` or `<feature-id>/never-<n>`), and reports its count (S11):
 `python3 <C>/scripts/run_checks.py --expect red --product product --criteria <fn-x:criterion-1,fn-x:never-1,...> --test-file <each file> --out <T>/red.json`
@@ -91,7 +91,7 @@ times as many tests as criteria: cut the fan-out, once (S11). Still failing: sto
 only when its message shows the behaviour is missing (a module or function), never a typo of its own.
 
 **3c. Green: the code, in rounds (S4, S7).** Start the `code-builder` agent on `models.builder`, job `code`. Its brief
-holds only the feature and capability pages, `design/DESIGN.md`, `CONSTRAINTS.md` and the check result in plain words
+holds only those pages, for a screen also `design/ux/DESIGN-SYSTEM.md`, and the check result in plain words
 (`--plain <T>/red.json`, later `<T>/green.json`), never a test, its path or the test-engineer's answer. It writes the
 code through the `author-code` skill in build mode. After each round, run only the task's tests and those of the files it
 touched (S10):

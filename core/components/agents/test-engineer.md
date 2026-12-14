@@ -24,7 +24,8 @@ finished. So each test must check an outcome a person cares about, in words a pe
 - **The feature pages** it names (Intent, Context, Expectation; the "Must never" lines), and the
   capability page of each, whose Actions table holds the exact message of every refusal.
 - **The design:** the interface of each action the task touches, the error format, the test
-  command and where tests live (`design/DESIGN.md`, `CONSTRAINTS.md`).
+  command and where tests live (`design/DESIGN.md`, `CONSTRAINTS.md`); for a screen, the source of its flow, whose
+  states say what a person sees.
 - **The practice pages** your brief lists, for the skill you use. Read no context anywhere else.
 - **For a defect:** the defect report and the steps that show it, never the fix.
 - **For a missing test on code that is right:** what a person does and the right result, never the line

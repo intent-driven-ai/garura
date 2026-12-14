@@ -71,7 +71,7 @@ wait for all before Step 5). Each runs on `models.reviewer`:
 | Lens | Agent | Pass it |
 |---|---|---|
 | performance | `performance-auditor` | the plan's `budgets` (kind of work, number, reason, command) and `not_usable` rows, the address when given |
-| accessibility | `accessibility-auditor` | the mode (deep or quick), the tool rows, the address, `design/ux/` |
+| accessibility | `accessibility-auditor` | the mode (deep or quick), the tool rows, the address, `design/ux/` (the source of each flow holds its states and its floor; the HTML shows them) |
 | security | `security-auditor` | the mode (code or running product), the tool rows, the address, `product/` for the Must never lines |
 
 Give each one also `design/DESIGN.md`, `CONSTRAINTS.md` and the code, all through its brief:

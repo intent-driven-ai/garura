@@ -24,16 +24,18 @@ LEVELS = ("light", "standard", "deep")
 # each setting: its values from the least work to the most, and what auto is at light, standard, deep
 AUTO = {
     "evidence": (("off", "summary", "full"), ("off", "summary", "full")),
-    "checks.fresh-review": (("off", "risky", "once", "twice"), ("off", "off", "twice")),
+    "checks.fresh-review": (("off", "risky", "once", "twice"), ("off", "once", "twice")),
     "checks.reviewer-thinking": (("low", "medium", "high"), ("low", "medium", "high")),
     "checks.code-reviewers": (("1", "3", "4"), ("1", "3", "4")),
     "checks.test-writer": (("same", "separate"), ("same", "separate", "separate")),
     "checks.hidden-tests": (("off", "must-never", "all"), ("off", "all", "all")),
     "checks.quality-bar": (("basic", "checkpoint", "every-task"), ("basic", "checkpoint", "every-task")),
     "checks.quality-guard": (("off", "on"), ("on", "on", "on")),
-    "checks.doubt-check": (("off", "on"), ("off", "on", "on")),
-    "screen-flows": (("off", "on"), ("off", "on", "on")),
+    "checks.doubt-check": (("off", "once", "twice"), ("off", "once", "twice")),
+    "screen-flows": (("off", "wires", "wireframes", "designed"), ("wires", "wireframes", "designed")),
 }
+# what a value of an older config means now
+BEFORE = {("checks.doubt-check", "on"): "once", ("screen-flows", "on"): "wireframes"}
 NO_AUTO = ("checks.quality-guard",)  # on or off, the same at every depth
 # about the whole run, or with a scope of its own: a risky part never changes them
 WHOLE_RUN = ("evidence", "checks.quality-guard", "checks.fresh-review", "checks.hidden-tests", "checks.doubt-check")
@@ -73,6 +75,7 @@ def value_of(name, value):
     if of_v3(name, value):
         return None
     word = word_of(value)
+    word = BEFORE.get((name, word), word)
     if word == ("auto" if name not in NO_AUTO else for_level(name, "standard")):
         return None  # the default, so no one chose it
     if word not in AUTO[name][0]:

@@ -42,7 +42,8 @@ is found by the hash. --check reads one brief again: its hash, and its inputs ag
 A job can name the setting it waits for. Where the tests and the code are written in one session
 (checks.test-writer is `same`), a brief for that work is refused, and so is one for a fresh-eyes review
 that is off. When the fresh-eyes review reads only what is risky, this script narrows each input to the
-files of those features and what they touch, and adds the words that say so.
+files of those features and what they touch, and adds the words that say so. The fresh-eyes reviewer gets the sources
+of the screens, never the HTML a script drew from them.
 
 For a reviewer or an auditor it also prints `effort`, how hard the agent thinks
 (checks.reviewer-thinking): the command passes it as the Agent tool's `effort`. The environment variable
@@ -310,7 +311,8 @@ def round_of(folder, run, label):
 
 def compose(label, number, limits, words):
     lines = ["# Brief: %s %d" % (label["agent"], number), "",
-             "Job: %s%s, round %d." % (label["job"], " for task %s" % label["task"] if label["task"] else "", label["round"])]
+             "Job: %s%s%s." % (label["job"], " for task %s" % label["task"] if label["task"] else "",
+                               "" if label["job"] == "doubt" else ", round %d" % label["round"])]  # a doubter is not told it is the second
     lines += ["", "## What you receive", ""]
     lines += ["- %s: `%s`" % (i["is"], i["path"]) for i in label["inputs"]] or ["Only what this brief says."]
     if label["pages"]:
@@ -373,6 +375,8 @@ def write_brief(args, root="."):
         if not eq or not path.strip():
             raise BadLimits("--input is <label>=<path>; got %r" % pair)
         paths = depths.narrow(decided, path.strip(), root) if only_risky else [path.strip()]
+        if args.agent == "fresh-eyes-reviewer":
+            paths = [p for path_ in paths for p in depths.without_html(path_, root)]
         inputs += [(label.strip(), p) for p in paths]
     texts = [(t, tasklist.read(t)) for t in args.text or []]
     words = [text for _, text in texts] + list(args.say or []) + ([depths.say_only(decided)] if only_risky else [])

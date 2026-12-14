@@ -23,6 +23,9 @@ fail, in the feature's own words.
 - **The task:** its title, the features and acceptance criteria it delivers.
 - **The feature pages** it names, the capability page of each (its Actions table holds the exact
   message of every refusal), and the design (`design/DESIGN.md`, `CONSTRAINTS.md`).
+- **For a screen:** the source of its flow (`design/ux/screens/<flow>.md`), or its row and wire in `design/ux/SCREENS.md`,
+  and `design/ux/DESIGN-SYSTEM.md`. Build every state it names; a refusal's words are in its Actions row. The HTML beside
+  the source shows how it should look: open that page when you need to see it, and never copy its markup.
 - **The practice pages** your brief lists, for the skill you use. Read no context anywhere else.
 - **The check result:** which criteria or "Must never" lines still fail, and the failure message
   in plain words. On the first round, all of them.

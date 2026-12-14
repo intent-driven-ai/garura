@@ -74,19 +74,48 @@ class Doubt(unittest.TestCase):
             self.assertIn(said, out["plain"])
         self.assertFalse(os.path.isdir(p.issue + "/briefs/build-work") and [f for f in os.listdir(p.issue + "/briefs/build-work") if "fresh" in f])
 
-    def test_a_second_round_needs_a_changed_approach_and_there_is_no_third(self):
+    def test_once_is_one_look_also_when_the_approach_changed_after_it(self):
         p = self.project()
-        self.ask(p)
-        self.assertIn("did not change since the last round", self.ask(p)[1]["plain"])
-        write(self.place + "/approach.md", APPROACH.replace("changes nothing", "says that it was cancelled already"))
-        self.assertEqual(self.ask(p)[1]["round"], 2)
+        self.assertEqual(self.ask(p)[1]["round"], 1)
+        write(self.place + "/doubt.md", "The reminder can go out first.\n")
         write(self.place + "/approach.md", APPROACH.replace("changes nothing", "is refused"))
-        self.assertIn("doubted 2 times, and that is the most", self.ask(p)[1]["plain"])
+        self.assertIn("doubted once, and that is the most", self.ask(p)[1]["plain"])
+
+    def test_twice_is_a_second_new_look_also_when_nothing_changed_and_there_is_no_third(self):
+        for text in (APPROACH, APPROACH.replace("changes nothing", "says that it was cancelled already")):
+            p = self.project(level="deep")
+            self.ask(p)
+            self.assertIn("what the first look found is not in", self.ask(p)[1]["plain"])  # two looks at once are not two looks
+            write(self.place + "/doubt.md", "The reminder can go out first.\n")
+            write(self.place + "/approach.md", text)
+            code, out = self.ask(p)
+            self.assertEqual((code, out["round"]), (0, 2), out)
+            self.assertNotEqual(out["brief"], self.place)
+            write(self.place + "/doubt-2.md", "I found no fault.\n")
+            self.assertIn("doubted twice, and that is the most", self.ask(p)[1]["plain"])
+
+    def test_the_second_reviewer_is_never_told_of_the_first_one(self):
+        p = self.project(level="deep")
+        self.ask(p)
+        write(self.place + "/doubt.md", "The reminder can go out first.\n")
+        out = self.ask(p)[1]
+        text = self.text(out["brief"])
+        for word in ("The reminder can go out first", "round 2", "doubt.md", "second look"):
+            self.assertNotIn(word, text)
+        for said in ("The reviewer found that a second cancel is open.", "After the first look the reminder goes first."):
+            write(self.place + "/approach.md", APPROACH.replace("A second cancel of the same visit changes nothing.", said))
+            self.assertIn("tells of an earlier look", "; ".join(doubt.problems(self.text(self.place + "/approach.md"))))
+
+    def test_a_project_that_says_on_as_before_gets_one_look(self):
+        p = self.project(level="deep", checks="checks:\n  doubt-check: on\n")
+        self.assertEqual(self.ask(p)[1]["round"], 1)
+        write(self.place + "/doubt.md", "x\n")
+        self.assertIn("that is the most", self.ask(p)[1]["plain"])
 
     def test_at_light_no_brief_is_written_unless_the_person_turned_it_on(self):
         code, out = self.ask(self.project(level="light"))
         self.assertEqual((code, "checks.doubt-check is off" in out["plain"]), (1, True), out)
-        self.assertEqual(self.ask(self.project(level="light", checks="checks:\n  doubt-check: on\n"))[0], 0)
+        self.assertEqual(self.ask(self.project(level="light", checks="checks:\n  doubt-check: once\n"))[0], 0)
 
     def test_a_review_of_what_is_risky_never_narrows_a_doubt(self):
         p = self.project(checks="checks:\n  fresh-review: risky\n")
@@ -112,6 +141,18 @@ class Doubt(unittest.TestCase):
         self.assertIn("What the doubt check found", out["errors"][0])
         write(draft, DOUBT_PAGE)
         self.assertEqual(call(stop_page.main, argv)[1]["page"], p.work + "/task-2/stop.md")
+
+    def test_after_two_looks_the_page_says_what_each_one_found_and_the_yes_waits_for_both(self):
+        p = self.project(level="deep")
+        write(self.place + "/doubt.md", "x\n")
+        draft = self.place + "/stop-draft.md"
+        argv = ["--command", "build-work", "--issue-dir", p.issue, "--draft", draft, "--doubt", "--task", "2"]
+        self.assertIn("doubt-2.md", run_check.record_beside(p.run, "yes, approved", "2")["plain"])
+        write(self.place + "/doubt-2.md", "x\n")
+        write(draft, DOUBT_PAGE)
+        self.assertIn("what the first look and the second look found", call(stop_page.main, argv)[1]["errors"][0])
+        write(draft, DOUBT_PAGE.replace("It found no fault.", "The first look found no fault. The second look found none either."))
+        self.assertTrue(call(stop_page.main, argv)[1]["ok"])
 
     def test_risky_work_waits_for_a_yes_or_a_reason_and_only_while_the_check_is_on(self):
         p = self.project()

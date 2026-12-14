@@ -65,7 +65,7 @@ command does. An agent never calls another agent; only the command composes them
    `.garura/core/config.yaml` (`on` or `off`), and one page to approve (rule 14). With it `off`, the command says that the stop
    was skipped and goes on. Every yes, with who gave it, when and in which words, is kept in the issue's
    `runs/approvals.md` (`_shared/approvals.py`), at every value of `evidence`. Two stops are beside it: the yes before risky work
-   (`_shared/doubt-check.md`), which no setting skips, and the one for uncommitted files nobody can place, which `merge-work`
+   (`_shared/doubt-check.md`), one yes however often it was doubted, which no setting skips, and the one for uncommitted files nobody can place, which `merge-work`
    asks for only when there are any, in one short question a file (at most 60 words) and no page. Merging to `main` is `on` unless the project turns it off.
 8. **Every decision names what it rests on.** A rule cites the line of the source it came from;
    a guess carries an assumption tag; a decision that rests on a practice page names the page and the lines in
@@ -109,7 +109,8 @@ command does. An agent never calls another agent; only the command composes them
 14. **One page at every stop.** The person approves one page, never a set of files: at most 600
     words, in plain words, with what they approve, what changed since last time, the assumptions that
     matter most, every open question with its proposed answer and what it rests on, and links to the
-    full files. The shape is in `_shared/asking-a-person.md`. `_shared/stop_page.py` checks the page and
+    full files. The page of `/design-ux` links the screens and says how to open them. The shape is in
+    `_shared/asking-a-person.md`. `_shared/stop_page.py` checks the page and
     keeps it as `<W>/stop.md`: at `evidence: full` before it is shown, else when the answer is recorded, which is refused
     when the page breaks a rule. The command shows exactly that page, and the run check accepts an answer
     only when the page was there, unchanged and shown. What is behind the page is short too: the limits
@@ -120,7 +121,7 @@ command does. An agent never calls another agent; only the command composes them
     eight `checks.*` settings and `screen-flows`, each on `auto` until a person sets it. Their values are in
     `_shared/settings.py`, and `_shared/depth.py` resolves them once for each run and each part; a command acts on the value
     it prints, a manifest asks for it with `{setting, is}`, and no command decides by prose. What a person set wins, for
-    risky parts too, and the run says so in one line. At light a part that touches sign-in, permissions, secrets, money,
+    risky parts too, and the run says so in one line. A word an older config holds (`on`) is read as the value it means now. At light a part that touches sign-in, permissions, secrets, money,
     deletion, or health or identity records gets the `standard` values, that part alone and never the whole run. A setting
     about the whole run (`evidence`, `checks.fresh-review`, `checks.hidden-tests`, `checks.doubt-check`,
     `checks.quality-guard`) is not raised by a part. An unknown

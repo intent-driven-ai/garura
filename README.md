@@ -35,12 +35,13 @@ open-source coding commands on the same work, the result is given
 - **Kept Apart.** The agent that writes the tests never sees the code, the agent that writes the
   code never sees the tests, and reviewers never see each other's findings, so no one marks their
   own work. *The code passed 38 of 38 hidden acceptance tests.*
-- **Fresh Eyes.** At `deep`, before a specification, a design or a plan is shown to the person, a reviewer who
-  saw none of the reasoning behind it compares it with the sources and lists only what is wrong. One setting,
-  `checks.fresh-review`, turns it on at `light` or `standard` too.
+- **Fresh Eyes.** From `standard` up, before a specification, a design or a plan is shown to the person, a reviewer who
+  saw none of the reasoning behind it compares it with the sources and lists only what is wrong; at `deep` a second,
+  new one reads it again. One setting, `checks.fresh-review`, turns it up or down at any depth.
 - **Doubt Before Risk.** From `standard` up, before work that touches sign-in, payments, a deletion, a data
   migration or anything `git revert` cannot undo, a reviewer who is never told why the approach is right looks
-  for what is wrong with it. Then you say yes once, knowing what was found. `checks.doubt-check` sets it.
+  for what is wrong with it, and at `deep` a second one after it. Then you say yes once, knowing what each found.
+  `checks.doubt-check` sets it.
 - **Floor Guard.** A script reads every change for the five ways a quality bar gets lowered
   quietly: a threshold moved down, a test skipped or deleted, a check silenced, a stub left behind,
   or a new exception nobody discussed. *It caught a lowered coverage bar and 50 deleted tests.*
@@ -70,6 +71,9 @@ open-source coding commands on the same work, the result is given
 
 - **Knowledge That Grows.** Lessons from finished work move up one step at a time: this issue,
   then this project, then the shared knowledge of every project. Only a person moves one up.
+- **Screens You Can See.** Before you approve a design you look at it: drawn in text at `light`, as wireframes you click
+  through in a browser at `standard`, and as pages in your own design system at `deep`. Each screen names the feature it
+  serves and shows its empty, loading and error states. The pages are plain files that open with a double-click.
 - **One Page to Approve.** At every stop a person reads one page of at most 600 words: what is being
   approved, what changed, the guesses that matter, and the open questions. Everything else is
   written for the agents and linked. *From a brief to a ready task list a person approves about
@@ -94,7 +98,7 @@ open-source coding commands on the same work, the result is given
 | Step of doneness | Command | What it does | What it writes |
 |---|---|---|---|
 | 1 Requirement scoped | `/specify-product` | Turns a brief, a document or plain words into the product model; interviews the person when the input is thin, and applies a change of mind everywhere it reaches | `product/` |
-| 2 UX designed | `/design-ux` | Designs every flow and screen the features need, with each screen's empty, loading, error and success states and the accessibility floor | `design/ux/` |
+| 2 UX designed | `/design-ux` | Designs every flow and screen the features need, with each screen's empty, loading, error and success states and the accessibility floor, and shows them as wires, wireframes or designed pages | `design/ux/` |
 | 3 Technical design | `/design-tech` | Chooses the stack with a source for each choice, maps the data to storage, gives every action an interface and every refusal an error code, sets the quality bar, and records each hard-to-undo choice as an ADR | `design/DESIGN.md`, `CONSTRAINTS.md`, `docs/adr/` |
 | 4 Stories ready | `/shape-work` | Finds or opens the issue, cuts its branch, splits the work into small tasks (riskiest first), and writes the hidden eval | `tasks/plan.md`, `tasks/todo.md`, the hidden eval |
 | 5 Developed and unit-tested | `/build-work` | Builds the next task (or every task with `auto`): failing tests first, then code, a check by script, a guard against a weakened quality bar, and one commit per task | code, tests, one commit per task |

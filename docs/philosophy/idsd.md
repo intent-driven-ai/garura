@@ -99,7 +99,7 @@ command intent keeps each step of that work honest.
 ## How the model is checked and confirmed
 
 - A script checks the shape of every page until it is clean.
-- At `deep`, or when `checks.fresh-review` is set, a fresh-eyes reviewer, who never sees the author's
+- At `standard`, and twice at `deep` (`checks.fresh-review`), a fresh-eyes reviewer, who never sees the author's
   reasoning, compares the model with its sources
   and lists every line reflected nowhere, every number that differs, and every replaced rule still
   stated.
