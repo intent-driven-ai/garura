@@ -232,7 +232,7 @@ describing Agency as "decision-making with conviction".
 | **Perception** | **Signals.** What we receive. Always carried *on an intent* (§5). |
 | **Cognition** | **Garura.** Cognition is an engine; in IDSD that engine is the harness itself. |
 | **Agency** | The doing — tool access, the work, and the experience delivered outward. |
-| **Manifestation** | **The Product Graph** — the context the work leaves and the shape together. What is left behind. Read it, and it tells you what is driving the business and agent intents. |
+| **Manifestation** | **The Product Graph** — the kept context and the shape, together. What is left behind. Read it, and it tells you what is driving the business and agent intents. |
 
 Two consequences worth stating plainly:
 
