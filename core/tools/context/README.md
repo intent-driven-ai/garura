@@ -7,7 +7,7 @@ scripts call it; every other part reads the copies it makes (ADR 039, section 3)
 
 This folder holds the contract (version 5), sample answers, the check that keeps them in
 step, and the tool: `context.py` (with `pull.py` for the Phoenix side, `gathered.py` for
-the pages of a run, `updates.py` for context updates, `citations.py` for decision records, `asking.py`
+the pages of a run, `search.py` with its words in `vocabulary.md` for the quick search, `updates.py` for context updates, `citations.py` for decision records, `asking.py`
 with the finder behind it for what a worker asks, and `learning.py` with `rules.py` and `submissions.py` for how the context learns). It answers every command in the contract:
 `health`, `find`, `search`, `read`, `gather`, `propose`, `updates`, `decide`, `apply`, `cite`,
 `citations`, `offers`, `ask`, `have`, `gaps`, `prepare`, `trace`, `answer`, `approve`, `refuse`, `keep`,
@@ -254,6 +254,22 @@ decision, or an answer is added to the issue, the next request is looked up agai
 
 **The list on the machine** is made from Phoenix context's approved version and kept for a day. It is renewed only by a
 request that starts new work, never by one in an issue that was already given something.
+
+## The quick search
+
+`search.py` makes a short list of what may fit a request, so that the model can pick from that list and not from everything that is held. **It is built and tested, and `ask` does not use it yet:**
+`local_finder.py` still gives the model the outline of everything.
+
+- It runs no model and does not guess by likeness. It ranks by words (BM25) over five fields with weights: title, when it applies, headings, search words and text.
+- The sub-agent names its topics, and each one is a search of its own, beside the work, the role, each question and each accepted decision. The lists are joined by place, so what several topics find comes first.
+- What says that it is for another technology, region, industry, size of team or role is left out, with the reason. What says nothing about it stays.
+- `vocabulary.md` holds the words that mean the same or belong together, and which region, technology or industry lies in which. A person can add to it, and the index follows.
+- `search.Words` has a model give each page and rule a line of search words, once, when the context is prepared. They are kept beside the list and go when the page changes.
+- What a found page names comes along one step, and then what this role used in at least two finished works (`search.Used`, plain counts in a file of the project). Both stand below what the words found.
+- Each piece says why it is there. The same request gives the same list.
+- The index of Phoenix context and of each project is a small file in `finder_cache`. What an issue holds is only ever in memory.
+
+`test_search.py` holds two sets of requests with the pages each should find, and a floor for both.
 
 ## How Phoenix context learns
 

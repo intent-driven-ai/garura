@@ -93,6 +93,20 @@ def section(text, heading, most=None):
     return plain(part, most) if most else words(re.sub(r"^\s*> ?", "", part, flags=re.M))
 
 
+LINK = re.compile(r"\]\(([^)#\s]+\.(?:md|ya?ml))(?:#[^)]*)?\)|`([\w.-]+(?:/[\w.-]+)*)`")
+
+
+def links(path, text):
+    """What a page names that may be another page, for the search (search.py): the target of a link, and a name between backticks."""
+    found = []
+    for link, name in LINK.findall(text):
+        if link and not link.startswith(("http:", "https:")):
+            found.append(os.path.normpath(os.path.join(os.path.dirname(path), link)).replace(os.sep, "/"))
+        elif name and re.search(r"[a-z]{4}", name):
+            found.append(name)
+    return list(dict.fromkeys(found))
+
+
 def describe(path, text):
     """A page's title, the lines that say when it applies, and the pages it names as another way to do the same (`others`)."""
     front = front_matter(text)
@@ -110,7 +124,7 @@ def describe(path, text):
     held = {k: v for k, v in conditions.items() if v and not v.startswith("[")}
     return {"title": title, "conditions": held, "applies": applies, "not_when": not_when,
             "other_way": words(said.get("other", "")), "choose": section(body, re.compile(r"^#+ .*when to choose.*$", re.I | re.M)),
-            "avoid": section(body, NOT_WHEN), "others": [os.path.normpath(os.path.join(os.path.dirname(path), link)).replace(os.sep, "/")
+            "avoid": section(body, NOT_WHEN), "links": links(path, body), "others": [os.path.normpath(os.path.join(os.path.dirname(path), link)).replace(os.sep, "/")
                        for link in re.findall(r"\]\(([^)#]+\.md)\)", said.get("other", ""))]}
 
 
