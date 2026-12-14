@@ -26,17 +26,17 @@ The values `auto` takes, as the product owner set them on 2026-12-14:
 | Setting | light | standard | deep |
 |---|---|---|---|
 | `evidence` | off | summary | full |
-| `checks.fresh-review` | off | off | once |
+| `checks.fresh-review` | off | once | twice |
 | `checks.reviewer-thinking` | low | medium | high |
 | `checks.code-reviewers` | 1 | 3 | 4 |
 | `checks.test-writer` | same | separate | separate |
 | `checks.hidden-tests` | off | all | all |
 | `checks.quality-bar` | basic | checkpoint | every-task |
 | `checks.quality-guard` | on | on | on |
-| `checks.doubt-check` | off | on | twice |
+| `checks.doubt-check` | off | once | twice |
 | `screen-flows` | a Markdown page with the wires drawn in text | wireframes in HTML | properly designed pages |
 
-Three of these are agreed and not built yet: `checks.fresh-review` at deep (the code says twice), `checks.doubt-check` at deep (the code says once), and the three kinds of screens (the code writes Markdown pages). They are #1104 (screens can be seen as wires or designed pages, and deep checks risky work twice).
+Three of these are agreed and not built yet: `checks.fresh-review` at standard (the code says off), `checks.doubt-check` at deep (the code says once, and calls it `on`), and the three kinds of screens (the code writes Markdown pages). They are #1104 (screens can be seen as wires or designed pages, and deep checks risky work twice).
 
 ### 2. What a person sets wins, and the run says so
 
@@ -46,9 +46,11 @@ A value a person set wins over the depth, also for risky work. The run names it 
 
 At light, a feature or a task that touches sign-in, permissions, secrets, money, deletion, or health or identity records gets the standard values for itself. The rest of the run stays light: the added code reviewers read only the risky tasks. Settings about the whole run are not raised by a part: `evidence`, `checks.fresh-review`, `checks.hidden-tests`, `checks.doubt-check` and `checks.quality-guard`.
 
-### 3a. The documents are read by an agent only at deep
+### 3a. An agent reads the documents at standard and deep
 
-The fresh-eyes review of the product model, the screens, the design and the plan is off at light and standard, and runs once at deep. It took 28 of 76 minutes of a light brief and 34 of 91 of a standard one. At light and standard the person who approves the page is the only one who checks the documents, and the run says so. `checks.fresh-review` turns it on.
+The fresh-eyes review of the product model, the screens, the design and the plan is off at light, runs once at standard and twice at deep, each time with a new reviewer. At light the person who approves the page is the only one who checks the documents, and the run says so. `checks.fresh-review` changes it at any depth.
+
+It costs time: before the settings, it took 34 of the 91 minutes of a standard brief. With the review off, a standard brief cost $16.85 and 44 minutes; with it on, and the reviewer thinking harder than it does now, $23.11 and 83 minutes. What it costs today is measured when #1104 is built.
 
 ### 3b. The hidden tests start at standard
 
