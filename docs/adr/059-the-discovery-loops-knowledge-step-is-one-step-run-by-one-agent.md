@@ -1,6 +1,6 @@
 # ADR 059 — The Discovery Loop's Knowledge Step Is One Step Run by One Agent, the Three Knowledge Plays Are Removed, and the Memory That Taught Them Is Corrected
 
-**Status:** Accepted
+**Status:** Superseded by [ADR 072](072-garura-is-one-edition-of-eleven-commands-and-the-product-management-version-is-removed.md)
 **Date:** 2026-10-28
 **Level:** framework
 **Decided by:** Kapil Viren Ahuja

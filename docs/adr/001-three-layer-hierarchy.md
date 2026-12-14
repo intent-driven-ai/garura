@@ -1,5 +1,7 @@
 # ADR 001: Three-Layer Hierarchy (L2 → L1 → Skills)
 
+**Status:** (not recorded) — amended in part by [ADR 074](074-a-command-is-a-hand-written-skill-with-its-own-ice-and-a-check-and-there-is-no-compiler.md): the layers
+
 ## Status
 
 Accepted

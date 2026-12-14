@@ -1,6 +1,6 @@
 # ADR 070 — Each Feature in the Product Model Records Its Own State, and Plays Read "Built" From the Model
 
-**Status:** Accepted
+**Status:** Superseded by [ADR 075](075-the-product-model-takes-the-idsd-v4-shape-with-ice-inside-each-feature-page.md)
 **Date:** 2026-11-12
 **Level:** framework
 **Decided by:** Kapil Viren Ahuja · **Decided in:** #1056 (the feature's state in the model), from the /shape-plan and /design-eval rework session for #1025, and the accept checkpoint of the first draft

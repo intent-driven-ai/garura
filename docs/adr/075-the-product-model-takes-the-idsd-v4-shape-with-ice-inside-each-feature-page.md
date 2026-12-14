@@ -1,12 +1,12 @@
 # ADR 075 — The Product Model Takes the IDSD v4 Shape, With the ICE Inside Each Feature Page
 
-**Status:** Proposed
-**Date:** 2026-12-12
+**Status:** Accepted
+**Date:** 2026-12-14
 **Level:** framework
-**Decided by:** — (proposed; the person who accepts it signs here) · **Decided in:** #1084 (rewrite of Garura into 11 commands)
+**Decided by:** the product owner, who accepted the proposal · **Decided in:** #1084 (rewrite of Garura into 11 commands)
 **Supersedes:** ADR 047 (in full) · ADR 070 (in full) · ADR 026 (in part — the keyed persist scripts, the containment split between per-node pages and shared files, and the scoped-diff guard; a command still writes the model directly, with no draft folder)
 **Amends:** ADR 027 — "ICE is the IDSD model": the ICE of a feature is three sections inside its page, not a node of its own · ADR 031 — §1 and §3: a feature's ICE is written on its page, under its capability · ADR 033 — §2, §5, §6 and §7: approval is the page's `Stage:` line (proposed, confirmed, superseded, dropped), set by `specify-product` after the person's yes, with no fingerprint and no review tool; §3, agents build only from confirmed pieces, stands
-**Affects:** the product model's files (`.garura/product/product-os/` in Garura's own repo); `core/components/memory/standards/schemas/product-os/` (`ontology.md`, `spine.yaml`, `ice.yaml`, `product-profile.yaml`, `slice.yaml`, `epic.yaml`); `core/components/memory/standards/templates/product-ontology.md`; the new `specify-product` command; `docs/philosophy/idsd.md`; `core/grounding/glossary.md`
+**Affects:** the product model's files (`.garura/product/product-os/` in Garura's own repo); `core/components/context/standards/schemas/product-os/` (`ontology.md`, `spine.yaml`, `ice.yaml`, `product-profile.yaml`, `slice.yaml`, `epic.yaml`); `core/components/context/standards/templates/product-ontology.md`; the new `specify-product` command; `docs/philosophy/idsd.md`; `core/grounding/glossary.md`
 **ICE impact:** Product ICE moves from separate `ice.md` nodes into each feature page's Intent, Context and Expectation sections. Agent intents of commands are unchanged by this ADR (ADR 074 covers them).
 **Business intent check:** kind — the Business Intent kind changes: its fields become outcome, why, asked by, measurable proof, must not, stage and source lines. No person's business intent changes.
 **Related:** ADR 072, ADR 073, ADR 074, ADR 031, ADR 048, #1084
@@ -64,7 +64,8 @@ A feature is written only when a source asks for it or a stated need cannot work
 ### Negative / Risks
 
 - Garura's existing model under `.garura/product/` is in the old shape and is not migrated by this ADR.
-- Without the ontology file, the shape lives in the `specify-product` skill and its check script only.
+- Without the ontology file, the shape lives in the `specify-product` skill and its check script only. An ontology in a standard format can be written from this shape once real use has settled it.
+- Known gap: because Garura's own model is in the old shape, the 11 commands do not read it. Garura's own work is tracked in issues and decision records until the model is written again.
 
 ## Alternatives Considered
 
@@ -76,7 +77,7 @@ A feature is written only when a source asks for it or a stated need cannot work
 
 ### The product profile and the ontology go without a stated replacement in the tests
 
-- **What and where:** `core/components/memory/standards/schemas/product-os/product-profile.yaml` and `ontology.md`, and Garura's own `.garura/product/product-os/`.
+- **What and where:** `core/components/context/standards/schemas/product-os/product-profile.yaml` and `ontology.md`, and Garura's own `.garura/product/product-os/`.
 - **What is wrong, or worth knowing:** the bake-off's v4 skill had neither. The quality bar moves to `design-tech` (`tasks/plan.md`, step 3), but no test covered it.
 - **Why it matters:** a project that relied on the profile's NFR levels loses them until `design-tech` sets a quality bar.
 - **What this decision does:** drops both from the model's shape; Garura's own files stay as data (ADR 072 §4).

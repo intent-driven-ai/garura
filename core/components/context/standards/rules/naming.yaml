@@ -10,9 +10,9 @@ play:
     builder: [build, fix, refactor]
     validator: [validate]
     orchestrator: [shape, reshape, view, list]
-  # Verbs no role owns: the work commands, which anyone can run, the admin tools, and release,
-  # which is parked with deploy (ADR 073 §2).
-  no_role: [start, commit, review, merge, install, uninstall, release]
+  # Verbs no role owns: the work commands, which anyone can run, the admin tools, and ship, whose command is
+  # agreed and not built (ADR 073 §2, #1098).
+  no_role: [start, commit, review, merge, install, uninstall, ship]
   verbs:
     specify: Specifier. Turn what a person gives into a spec — business intents, capabilities and features.
     learn: Specifier. Read what the work taught, correct the spec and context, and record the person's sign-off.
@@ -31,7 +31,7 @@ play:
     merge: No role. Take finished work to the base branch, reviewed and with a person's yes.
     install: No role. Put Garura into a project.
     uninstall: No role. Take Garura out of a project.
-    release: No role yet. Put it where people use it. Parked (ADR 073 §2).
+    ship: No role. Put merged work where people use it, on a test environment or in production. No command uses it yet (ADR 073 §2, #1098).
   one_word: []
 skill:
   verbs:

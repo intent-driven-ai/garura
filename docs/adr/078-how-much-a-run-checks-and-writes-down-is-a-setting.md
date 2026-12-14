@@ -1,9 +1,9 @@
 # ADR 078 — How Much a Run Checks and Writes Down Is a Setting
 
-**Status:** Proposed
-**Date:** 2026-12-13
+**Status:** Accepted
+**Date:** 2026-12-14
 **Level:** framework
-**Decided by:** — (proposed; the person who accepts it signs here) · **Decided in:** #1084 (rewrite of Garura into 11 commands)
+**Decided by:** the product owner, who accepted the proposal · **Decided in:** #1084 (rewrite of Garura into 11 commands)
 **Supersedes:** none
 **Amends:** ADR 037 — a decision keeps its trace in the run only where `evidence` is `full`; the citation on a product page, a design or an ADR stays at every value · ADR 074 — §4, whether the test writer and the builder are apart is the setting `checks.test-writer`
 **Affects:** `core/config.yaml`; `core/components/commands/_shared/` (`settings.py`, `depth.py`, `run_check.py`, `approvals.py`, `agent_brief.py`, `doubt.py`, `rollback.py`); the `SKILL.md`, `ice.md` and `run.yaml` of each command; the installer; `docs/standards/command-standard.md` (rules 3, 7, 9, 13, 14, 15); `docs/standards/harness-standard.md` (principles 5, 6, 10, 11)
@@ -21,6 +21,23 @@ On one brief the 11 commands cost about three times the reference commands. At t
 
 `evidence`, eight `checks.*` settings and `screen-flows` are in the config, each on `auto`. `depth` is a preset that gives every `auto` its value. The table is in the [usage guide](../usage/README.md#how-deep-to-work). One script resolves them for each run and each part; no command decides one.
 
+The values `auto` takes, as the product owner set them on 2026-12-14:
+
+| Setting | light | standard | deep |
+|---|---|---|---|
+| `evidence` | off | summary | full |
+| `checks.fresh-review` | off | once | twice |
+| `checks.reviewer-thinking` | low | medium | high |
+| `checks.code-reviewers` | 1 | 3 | 4 |
+| `checks.test-writer` | same | separate | separate |
+| `checks.hidden-tests` | off | all | all |
+| `checks.quality-bar` | basic | checkpoint | every-task |
+| `checks.quality-guard` | on | on | on |
+| `checks.doubt-check` | off | once | twice |
+| `screen-flows` | a Markdown page with the wires drawn in text | wireframes in HTML | properly designed pages |
+
+Three of these are agreed and not built yet: `checks.fresh-review` at standard (the code says off), `checks.doubt-check` at deep (the code says once, and calls it `on`), and the three kinds of screens (the code writes Markdown pages). They are #1104 (screens can be seen as wires or designed pages, and deep checks risky work twice).
+
 ### 2. What a person sets wins, and the run says so
 
 A value a person set wins over the depth, also for risky work. The run names it in one line, and the run check names each check that was turned off and asks for none of its steps.
@@ -29,17 +46,19 @@ A value a person set wins over the depth, also for risky work. The run names it 
 
 At light, a feature or a task that touches sign-in, permissions, secrets, money, deletion, or health or identity records gets the standard values for itself. The rest of the run stays light: the added code reviewers read only the risky tasks. Settings about the whole run are not raised by a part: `evidence`, `checks.fresh-review`, `checks.hidden-tests`, `checks.doubt-check` and `checks.quality-guard`.
 
-### 3a. The documents are read by an agent only at deep
+### 3a. An agent reads the documents at standard and deep
 
-The fresh-eyes review of the product model, the screens, the design and the plan is off at light and standard, and runs twice at deep. It took 28 of 76 minutes of a light brief and 34 of 91 of a standard one. At light and standard the person who approves the page is the only one who checks the documents, and the run says so. `checks.fresh-review` turns it on.
+The fresh-eyes review of the product model, the screens, the design and the plan is off at light, runs once at standard and twice at deep, each time with a new reviewer. At light the person who approves the page is the only one who checks the documents, and the run says so. `checks.fresh-review` changes it at any depth.
+
+It costs time: before the settings, it took 34 of the 91 minutes of a standard brief. With the review off, a standard brief cost $16.85 and 44 minutes; with it on, and the reviewer thinking harder than it does now, $23.11 and 83 minutes. What it costs today is measured when #1104 is built.
 
 ### 3b. The hidden tests start at standard
 
-`checks.hidden-tests` is off at light for the whole run, also for what is risky; a person can still set `must-never` or `all` there. `/validate-work` then never says that more passed than it checked: the functional lens reads "not run: hidden tests are off at light", the verdict names what was checked and what was not, and the sign-off repeats it. With no other lens to run, it runs the project's own test suite once and calls it that.
+`checks.hidden-tests` is off at light for the whole run, also for what is risky; a person can still set `must-never` or `all` there. `/validate-work` then never says that more passed than it checked: the functional lens reads "not run: hidden tests are off at light", the verdict names what was checked and what was not, and the sign-off repeats it. While the hidden tests are off, it always runs the project's own test suite once and calls it that.
 
 ### 3c. Risky work is doubted before its code, from standard up
 
-`checks.doubt-check` is off at light and on at standard and deep. Before a task or a fix that touches something risky, the command writes its approach and the contract it must meet, and a fresh-eyes reviewer, who gets those and never a claim that they are right, looks for faults, once, or twice when the approach changed. The stop that was there already then shows what it found. Work whose words do not mean risk is cleared with a reason, so the check never blocks without a way on.
+`checks.doubt-check` is off at light and on at standard and deep. Before a task or a fix that touches something risky, the command writes its approach and the contract it must meet, and a fresh-eyes reviewer, who gets those and never a claim that they are right, looks for faults: once at standard, twice at deep, each time with a new agent, the second time at what the first one changed. The stop that was there already then shows what it found. Work whose words do not mean risk is cleared with a reason, so the check never blocks without a way on.
 
 ### 4. Some things stay at every value
 
@@ -77,11 +96,12 @@ With the quality guard off, the review's comment, the merge page, `/view-work` a
 - **What is wrong, or worth knowing:** a decision's trace to the line of a practice page is kept only at `full`.
 - **Why it matters:** a team that must show how each decision was made needs `evidence: full`.
 - **What this decision does:** the setting is there, and the config's comment says what each value keeps.
-- **What you decide:** whether `standard` should keep the full record.
+- **What you decide:** nothing; settled on acceptance: `standard` keeps the summary. The line of the source on each product page, design choice and ADR stays at every depth.
 
 ## Work This Creates
 
-- Measure the clinic brief again at light and standard with these settings.
+- Build the three changes of #1104 and measure the clinic brief again at each depth that changed.
+- Done on 2026-12-13: the clinic brief measured with these settings, from $22.12 to $12.57 at light and from $23.11 to $16.85 at standard.
 
 ## References
 

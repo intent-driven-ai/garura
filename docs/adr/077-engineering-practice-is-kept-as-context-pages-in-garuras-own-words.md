@@ -1,9 +1,9 @@
 # ADR 077 — Engineering Practice Is Kept as Context Pages in Garura's Own Words
 
-**Status:** Proposed
-**Date:** 2026-12-12
+**Status:** Accepted
+**Date:** 2026-12-14
 **Level:** framework
-**Decided by:** — (proposed; the person who accepts it signs here) · **Decided in:** #1084 (rewrite of Garura into 11 commands)
+**Decided by:** the product owner, who accepted the proposal · **Decided in:** #1084 (rewrite of Garura into 11 commands)
 **Affects:** `core/components/context/knowledge/` (the engineering practice pages); `core/components/context/standards/rules/` (the practice rules); the 11 command skills (ADR 073); the component linter (`core/tools/lint-components`)
 **ICE impact:** Each command's `reference/ice.md` may name the practice it follows (for example test-first order in `build-work`); no existing ICE changes.
 **Business intent check:** none — where engineering practice is kept and how it is checked; no business intent and no kind changes.
@@ -22,9 +22,9 @@ Engineering practice such as this is published and widely shared. It belongs to 
 Stable rules and checklists (how to size a task, what an interface contract holds, what a reviewer looks at) go into context pages, as knowledge shelves or standards (ADR 076). Each command lists the pages it reads in the `context` block of its `reference/run.yaml`;
 its run gathers them, and its skills and agents read the copies (ADR 039, section 3). Procedures, the steps a command or a skill takes, stay in the command and skill files.
 
-### 2. The pages are written in Garura's own words
+### 2. The pages are in Garura's own words
 
-The practice draws on published engineering practice. Garura does not claim to have invented it. Every page is written in Garura's own words, rules and naming, and says nothing about where an idea first appeared.
+The pages are in Garura's own words. They draw on practice that's widely published.
 
 ### 3. Every practice page is asked for, and every page asked for exists
 
@@ -36,9 +36,9 @@ chosen by what the work is, so for those three shelves one entry for the whole s
 pages are for the people who build Garura or for a script, and no run reads them; the linter names each
 with who does.
 
-### 4. When Garura's design and common practice disagree
+### 4. Garura's own tests decide
 
-Where the reference command set's design and Garura's conflict, the reference design is the default. A Garura addition is kept only where the bake-off backed it: the light product model (ADR 075), the fresh-eyes review, trace-or-label and supersede. The separate test writer and the hidden eval are on trial in the build test (`tasks/plan.md`, Tests) and stay only if that test backs them.
+Garura's design changes when Garura's own tests show a better way, wherever the idea comes from. Until these commands were tested, the reference command set's design was the default where the two differed. The tests of 2026-12-13 put `standard` ahead of it on both questions, so that default ends. The separate test writer and the hidden eval are no longer on trial: the code passed the same hidden tests with and without a separate writer, and both are settings now (ADR 078).
 
 ## Consequences
 
