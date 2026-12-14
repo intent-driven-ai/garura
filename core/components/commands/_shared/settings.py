@@ -62,8 +62,16 @@ def word_of(value):
     return {"true": "on", "false": "off", "yes": "on", "no": "off"}.get(word, word)
 
 
+def of_v3(name, value):
+    """v3.0.0 had an `evidence:` block of another shape (record, plays). An update keeps a project's config,
+    so the block can still be there; it says nothing about today's setting."""
+    return name == "evidence" and isinstance(value, dict) and "record" in value and set(value) <= {"record", "plays"}
+
+
 def value_of(name, value):
     """A value as a person wrote it: one of the setting's own, None for auto, else an error."""
+    if of_v3(name, value):
+        return None
     word = word_of(value)
     if word == ("auto" if name not in NO_AUTO else for_level(name, "standard")):
         return None  # the default, so no one chose it

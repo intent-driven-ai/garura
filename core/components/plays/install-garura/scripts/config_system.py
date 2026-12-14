@@ -60,8 +60,20 @@ def nested(lines):
     return out
 
 
+def retire_v3(existing):
+    """v3.0.0 had an `evidence:` block of another shape under the same name. Its lines become comments, so
+    that the setting of today can be added and the person still sees what they had."""
+    for key, _, lines in blocks(existing):
+        under = {k for k, _ in nested(lines[1:])}
+        if key == "evidence" and not value_of(KEY.match(lines[0]).group(2)) and "record" in under and under <= {"record", "plays", "loop-product-spec"}:
+            old = "\n".join(lines)
+            return existing.replace(old, "# Garura before the 11 commands; nothing reads it now:\n" + "\n".join("# " + line for line in lines), 1)
+    return existing
+
+
 def add_missing(existing, source):
     """(the config with each missing setting added, the names added)."""
+    existing = retire_v3(existing)
     theirs = {key: lines for key, _, lines in blocks(existing)}
     new, names = [], []
     for key, comment, lines in blocks(source):

@@ -249,6 +249,16 @@ class LaysTheCommandsSkillsAndAgents(Installed):
         self.assertIn("\n  quality-guard: on\n", text)
         self.assertEqual(config_system.add_missing(text, self.source_config()), (text, []))  # a second upgrade adds nothing
 
+    def test_the_evidence_block_of_v3_becomes_a_comment_and_the_setting_of_today_is_added(self):
+        for block in ("evidence:\n  record: false\n", "evidence:\n  record: false\n  plays:\n    loop-product-spec: true   # a loop\n"):
+            old = "platform: github\n\n# Evidence recording\n" + block + "\nreview-pr:\n  bypass: true\n"
+            text, names = config_system.add_missing(old, self.source_config())
+            self.assertIn("evidence", names)
+            self.assertIn("#   record: false\n", text)
+            self.assertEqual([line for line in text.splitlines() if line.startswith("evidence:")], ["evidence: auto"])
+            self.assertIn("review-pr:\n  bypass: true\n", text)
+            self.assertEqual(config_system.add_missing(text, self.source_config()), (text, []))
+
     def test_a_config_keeps_its_own_line_endings(self):
         path = os.path.join(self.work, "config.yaml")
         mine = b"# mine\r\nplatform: local\r\n\r\nhuman:\r\n  build-work: on\r\n"
@@ -1494,6 +1504,28 @@ class PublicInstaller(unittest.TestCase):
         kept = [n for n in os.listdir(self.path(".claude", "agents")) if "before-garura" in n]
         self.assertEqual(kept, ["code-builder.md.before-garura"])  # the parts that are the same are not kept twice
         self.assertIn("code-builder.md.before-garura", run.stdout)
+
+    def test_an_update_from_v3_moves_its_plays_away_and_keeps_the_persons_own_skill(self):
+        """v3.0.0's public installer left no list of its parts, and its plays stayed beside the commands."""
+        write(self.path(".garura", "core", "garura-version"), "v3.0.0\n")
+        write(self.path(".garura", "core", "config.yaml"), "platform: github\n\nevidence:\n  record: false\n")
+        for name in ("play-creator", "start-change", "my-own-skill"):
+            write(self.path(".claude", "skills", name, "SKILL.md"), "---\nname: %s\n---\nedited\n" % name)
+        write(self.path(".claude", "agents", "repo-orchestrator.md"), "old\n")
+        run = self.run_installer(self.archive())
+        self.assertEqual(run.returncode, 0, run.stderr)
+        skills = os.listdir(self.path(".claude", "skills"))
+        self.assertIn("my-own-skill", skills)
+        self.assertIn("build-work", skills)
+        away = self.path(".garura", "before-11-commands", ".claude")
+        for old in (("skills", "play-creator"), ("skills", "start-change"), ("agents", "repo-orchestrator.md")):
+            self.assertFalse(os.path.exists(self.path(".claude", *old)), old)
+            self.assertTrue(os.path.exists(os.path.join(away, *old)), old)
+        self.assertIn("edited", text_of(os.path.join(away, "skills", "play-creator", "SKILL.md")))
+        self.assertIn("MOVED AWAY: 3 skills and agents", run.stdout)
+        self.assertIn("\nevidence: auto", text_of(self.path(".garura", "core", "config.yaml")))
+        again = self.run_installer(self.archive())
+        self.assertNotIn("MOVED AWAY", again.stdout)
 
     def test_the_shipped_pages_are_named_in_the_settings_with_their_version(self):
         self.assertEqual(self.run_installer(self.archive()).returncode, 0)

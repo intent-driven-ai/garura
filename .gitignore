@@ -16,6 +16,7 @@ Thumbs.db
 .claude/scheduled_tasks.lock
 .claude/assets/
 .claude/rules/garura-memory.md
+.claude/rules/garura-context.md
 
 # Factory Droids
 .factory/

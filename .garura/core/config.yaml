@@ -130,11 +130,9 @@ loops:
       kind: subagent
       model: sonnet
 
-# Evidence recording — when false, STM evidence writes are skipped across ship and all sub-plays
-evidence:
-  record: false
-  plays:
-    loop-product-spec: true           # a loop always records its evidence (ADR 029)
+# What a run writes down about itself: auto, off, summary or full. auto: off at light, summary at
+# standard, full at deep.
+evidence: auto
 
 # Grounding eval — the content-quality judge over product-model grounding docs
 # (domain/capability/feature/epic). The linter (lint_grounding.py) checks shape;
@@ -214,3 +212,42 @@ gates:
     # ledger to write the one project policy (gate-config.md, "Where the history and the policy live").
     ledger: .garura/project/issues/{issue}/review/gate-evals.jsonl  # live-eval ledger (append-only, committed)
     policy: .garura/core/gate-policy.yaml    # learned per-project policy (distilled)
+
+# light, standard or deep.
+depth: standard
+
+checks:
+  # Who reads the product model, the UX, the design and the plan with fresh eyes: auto, off, risky (the
+  # risky features only), once or twice. auto: off at light and at standard, twice at deep. With off, you are
+  # the only one who checks these documents before the work goes on.
+  fresh-review: auto
+  # How hard each reviewer and auditor thinks: auto, low, medium or high. auto: low at light, medium at
+  # standard, high at deep.
+  reviewer-thinking: auto
+  # How many reviewers /review-work starts: auto, 1 (code), 3 (code, security and tests) or 4 (and a
+  # second code reviewer on another model). auto: 1 at light, 3 at standard, 4 at deep.
+  code-reviewers: auto
+  # Who writes the tests: auto, same (the session that writes the code) or separate (an agent whose tests
+  # the builder never sees). auto: same at light, separate at standard and deep.
+  test-writer: auto
+  # What the hidden tests cover: auto, off (none are written or run), must-never (only what must never
+  # happen) or all. auto: off at light, also for risky work, and all at standard and deep. With off,
+  # /validate-work says that nobody ran them, and runs the project's own tests when it has nothing else to check.
+  hidden-tests: auto
+  # When the quality bar of CONSTRAINTS.md is checked: auto, basic (tests, types and secrets at each
+  # checkpoint), checkpoint (everything at each checkpoint) or every-task (everything after every task).
+  # auto: basic at light, checkpoint at standard, every-task at deep.
+  quality-bar: auto
+  # The script that stops a change that weakens the quality bar (a skipped test, a silenced check, a
+  # lowered number): on or off. It is on at every depth. With it off, the review, the merge and /view-work
+  # say that nobody looked, and it stays owed.
+  quality-guard: on
+  # Whether fresh eyes try to find what is wrong with the approach to risky work, before its code is
+  # written: auto, off or on. /build-work and /fix-work stop for your yes there either way; with on, the page
+  # says what the doubt found and what changed because of it. auto: off at light, also for risky work, and on
+  # at standard and deep.
+  doubt-check: auto
+
+# A page for each flow of screens, written by /design-ux: auto, on or off. auto: off at light, where the
+# feature pages say what a person sees, and on at standard and deep.
+screen-flows: auto

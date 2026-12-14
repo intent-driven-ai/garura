@@ -142,6 +142,16 @@ class Values(test_depth.Base):
         self.config("claude:\n  skills: ./.claude/skills/\nproduct:\n  base-path: product/\nreview-pr:\n  bypass: true\n")
         self.assertEqual(self.ask("build-work")[0], 0)  # the keys of an older config are left alone
 
+    def test_the_evidence_block_of_v3_stops_no_command_and_counts_as_auto(self):
+        """v3.0.0 had an `evidence:` block of another shape, and an update keeps a project's own config."""
+        for old in ("evidence:\n  record: false\n", "evidence:\n  record: true\n  plays:\n    loop-product-spec: true\n"):
+            for command in ("build-work", "learn-work"):
+                code, out = (self.config("depth: standard\n" + old), self.ask(command))[1]
+                self.assertEqual(code, 0, out)
+                self.assertEqual((out["settings"]["evidence"]["value"], out["settings"]["evidence"]["from"]), ("summary", "the depth"), out)
+        self.config("evidence:\n  when: later\n")
+        self.assertEqual(self.ask("build-work")[0], 2)  # a block that v3 never had is still a mistake
+
     def test_a_setting_can_be_written_with_its_whole_name_and_on_and_off_in_any_form(self):
         self.config("checks.code-reviewers: 1\nscreen-flows: false\nevidence: \"off\"   # none\n")
         out = self.ask("design-ux")[1]["settings"]

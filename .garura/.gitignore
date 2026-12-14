@@ -1,7 +1,23 @@
 # Status / resume markers — machine-local, never committed (ADR 021).
-# Plays write these to resume; they sit locally and are never shared via git.
+# Commands write these to resume; they sit locally and are never shared via git.
 # The durable record is the evidence system (_evidence/), never these.
 **/status/
 **/_status/
 # Python's caches beside the installed tools' scripts — never part of a change (#613).
 **/__pycache__/
+# Each command's working folder under an issue's context/ — what one run needs while it runs,
+# never part of a change. context/grounding-questions.md and context/lessons/ are kept.
+project/issues/*/context/design-ux/
+project/issues/*/context/design-tech/
+project/issues/*/context/build-work/
+project/issues/*/context/shape-work/
+project/issues/*/context/specify-product/
+project/issues/*/context/fix-work/
+project/issues/*/context/review-work/
+project/issues/*/context/validate-work/
+project/issues/*/context/learn-work/
+project/issues/*/context/merge-work/
+# What each agent of a run was given to start from (_shared/agent_brief.py).
+project/issues/*/briefs/
+# The decisions of a run and the lines they rest on; the run record, which is committed, lists them.
+project/issues/*/context/citations.jsonl
