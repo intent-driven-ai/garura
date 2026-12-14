@@ -3,7 +3,7 @@
 adapters/common.py — shared helpers for the install adapters.
 
 The install orchestrator owns the tool-agnostic work (context, config, manifest,
-STM scaffold). Each adapter owns one host tool's surface (Claude Code, Codex).
+short-term folders). Each adapter owns one host tool's surface (Claude Code, Codex).
 This module holds what both adapters need: frontmatter splitting, a model-tier
 abstraction, and a few filesystem helpers. No third-party deps — this runs on a
 consumer's machine at install time where PyYAML may be absent.

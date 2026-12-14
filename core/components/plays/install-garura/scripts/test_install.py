@@ -117,7 +117,7 @@ class Installed(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.work, ignore_errors=True)
         self.source_tree = make_source(self.work)
         self.target = os.path.join(self.work, "shop")
-        self.place = os.path.join(self.work, "machine", "phoenix-memory")
+        self.place = os.path.join(self.work, "machine", "phoenix-context")
         self.source = os.path.join(self.work, "phoenix-source")
         os.makedirs(os.path.join(self.source, "knowledge", "domains"))
         with open(os.path.join(self.source, "knowledge", "domains", "user-management.md"), "w") as fh:
@@ -604,6 +604,87 @@ class TheCheck(Installed):
 def text_of(path):
     with open(path, encoding="utf-8") as fh:
         return fh.read()
+
+
+class AfterTheRename(Installed):
+    """Phoenix context's repository and its folder on a machine said memory before #1103. What an earlier install left
+    goes on working with nothing done, and a re-install writes today's names."""
+
+    OLD = {"phoenix": "~/.phoenix/core/memory", "phoenix_source": "https://github.com/intent-driven-ai/phoenix-memory.git"}
+    NEW = {"phoenix": "~/.phoenix/core/context", "phoenix_source": "https://github.com/intent-driven-ai/phoenix-context.git"}
+
+    def settings(self, **change):
+        """What the tool's settings say, after `change` is written into them."""
+        path = self.path(".garura", "core", "tools", "context", "settings.json")
+        said = json.loads(text_of(path))
+        if change:
+            said.update(change)
+            write(path, json.dumps(said))
+        return said
+
+    def test_a_new_install_writes_todays_folder_and_address(self):
+        self.assertEqual((context_system.PHOENIX_PLACE, context_system.PHOENIX_SOURCE), (self.NEW["phoenix"], self.NEW["phoenix_source"]))
+        said = context_system.settings_for(context_system.PHOENIX_PLACE, context_system.PHOENIX_SOURCE)
+        self.assertEqual({k: said[k] for k in self.NEW}, self.NEW)
+        self.assertNotIn("memory", json.dumps(said))
+
+    def test_a_reinstall_moves_settings_that_hold_the_old_defaults_and_no_other_value(self):
+        self.install()
+        kept = self.settings(**self.OLD, phoenix_ref="main")
+        with mock.patch.object(context_system, "check", lambda *a, **k: {"ok": True, "messages": [], "tiers": {}}):
+            self.install()
+            self.assertEqual(self.settings(), dict(kept, **self.NEW))
+            for mine in ({"phoenix": "~/.phoenix/core/memory/"}, {"phoenix": "/srv/team/memory"},
+                         {"phoenix_source": "https://example.com/acme/phoenix-memory.git"}):
+                kept = self.settings(**dict(self.OLD, **mine))
+                self.install()
+                self.assertEqual(self.settings(), dict(kept, **dict(self.NEW, **mine)))
+
+    def machine(self, name):
+        """A machine that holds Phoenix context in the folder of this name."""
+        home = os.path.join(self.work, "home-" + name)
+        place = os.path.join(home, ".phoenix", "core", name)
+        os.makedirs(os.path.dirname(place))
+        git(self.work, "clone", "-q", self.source, place)
+        patch = mock.patch.dict(os.environ, {"HOME": home})
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.place = "~/.phoenix/core/context"
+        return place
+
+    def test_a_machine_with_the_old_folder_is_told_where_it_is_and_downloads_nothing(self):
+        old = self.machine("memory")
+        write(os.path.join(old, "knowledge", "draft.md"), "not committed\n")
+        check = self.install()["context_system"]["check"]
+        self.assertEqual((check["ok"], check["tiers"]["phoenix"]), (True, True))
+        self.assertIn(f"It is in {old}, the folder's earlier name, and is used there", " ".join(check["messages"]))
+        self.assertEqual(self.tool("search", "--pattern", "Password reset")["answered_by"], "phoenix")
+        self.assertEqual(os.listdir(os.path.dirname(old)), ["memory"])
+        self.assertEqual(text_of(os.path.join(old, "knowledge", "draft.md")), "not committed\n")
+
+    def test_a_machine_with_todays_folder_is_told_nothing_about_the_old_one(self):
+        self.machine("context")
+        self.assertNotIn("earlier name", " ".join(self.install()["context_system"]["check"]["messages"]))
+
+    def test_an_old_folder_the_tool_cannot_read_is_named(self):
+        old = self.machine("memory")
+        shutil.rmtree(os.path.join(old, ".git", "refs"))
+        os.remove(os.path.join(old, ".git", "packed-refs"))
+        said = " ".join(self.install()["context_system"]["check"]["messages"])
+        self.assertIn(f"{old}, holds something the tool cannot read", said)
+
+    def test_the_check_says_which_of_the_two_addresses_answers(self):
+        both = [os.path.join(self.work, f"phoenix-{n}.git") for n in ("context", "memory")]
+        real = self.source
+        for there, asked in (both, reversed(both)):
+            git(self.work, "clone", "-q", "--bare", real, there)
+            self.source = asked
+            said = " ".join(self.install()["context_system"]["check"]["messages"])
+            self.assertIn(f"{asked}, does not answer from here now", said)
+            self.assertIn(f"Its other name, {there}, does, and the tool downloads it from there", said)
+            shutil.rmtree(there)
+            shutil.rmtree(self.target)
+        self.assertIn(both[0], " ".join(self.install()["context_system"]["check"]["messages"]))  # neither answers
 
 
 class KeepsWhatThePersonHad(Installed):
@@ -1094,7 +1175,7 @@ class AnEmptyProject(unittest.TestCase):
         self.source_tree = make_source(self.work)
         self.target = os.path.join(self.work, "shop")
         os.makedirs(self.target)
-        self.place = os.path.join(self.work, "machine", "phoenix-memory")
+        self.place = os.path.join(self.work, "machine", "phoenix-context")
         self.source = os.path.join(self.work, "phoenix-source")
         os.makedirs(self.source)
         git(self.source, "init", "-q", "-b", "main")
@@ -1378,14 +1459,15 @@ class PublicInstaller(unittest.TestCase):
         return path
 
     def run_installer(self, archive):
-        # Phoenix context's default source is answered by a local repository: no network, no keychain
+        # Phoenix context's default source, under both its names, is answered by a local repository: no network, no keychain
         home = os.path.join(self.work, "home")
         source = os.path.join(self.work, "phoenix-source")
         if not os.path.isdir(source):
             os.makedirs(home)
             git(self.work, "init", "-q", "--bare", source)
             with open(os.path.join(home, ".gitconfig"), "w") as fh:
-                fh.write(f'[url "{source}"]\n\tinsteadOf = {context_system.PHOENIX_SOURCE}\n')
+                fh.write(f'[url "{source}"]\n\tinsteadOf = {context_system.PHOENIX_SOURCE}\n'
+                         f'\tinsteadOf = {context_system.OLD_PHOENIX_SOURCE}\n')
         env = dict(os.environ, PATH=self.bin + os.pathsep + os.environ["PATH"], GARURA_TEST_ARCHIVE=archive,
                    HOME=home, GIT_CONFIG_NOSYSTEM="1")
         env = {k: v for k, v in env.items() if not k.startswith(("MEMORY_", "CONTEXT_"))}
@@ -1405,7 +1487,8 @@ class PublicInstaller(unittest.TestCase):
         self.assertTrue(os.path.isfile(self.path(".claude", "skills", "_shared", "close.md")))
         self.assertFalse(os.path.exists(self.path(".claude", "skills", "install-garura")))
         self.assertIn("Short-term context: reached.", run.stdout)
-        self.assertFalse(os.path.exists(os.path.join(self.work, "home", ".phoenix", "core", "memory")))
+        for name in ("context", "memory"):  # the folder of today, and the one before it
+            self.assertFalse(os.path.exists(os.path.join(self.work, "home", ".phoenix", "core", name)))
         self.assertTrue(os.path.isdir(os.path.join(self.work, "home", ".garura", "core", "context")))
         with open(self.path(".garura", "core", "garura-version")) as fh:
             self.assertEqual(fh.read().strip(), "main@01234567")

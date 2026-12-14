@@ -228,7 +228,7 @@ def _profile_toml(tier, prof):
 def write_global_config(info):
     """Write base config + the three tier profiles into the Codex home.
 
-    Machine-global, like shared memory. Never clobbers an existing file (the
+    Machine-global, like the shared context. Never clobbers an existing file (the
     user's own settings win); only the files this run *creates* are returned, so
     uninstall --purge removes exactly those.
     """

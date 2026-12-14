@@ -16,12 +16,13 @@ Both install paths call this: the install-garura play (install.py) and the publi
     codex   one marked block in AGENTS.md — Codex reads AGENTS.md at the start of every
             session; a project's own AGENTS.md keeps its text, and gains only the block
 
-The install brings no context. Phoenix context has one place per machine (still the folder
-named memory under ~/.phoenix/core, until a person promotes the rename, ADR 076); the tool
-downloads it there from its source the first time a command needs it. A re-install replaces the
+The install brings no context. Phoenix context has one place per machine, ~/.phoenix/core/context;
+the tool downloads it there from its source the first time a command needs it. The folder and the
+source's repository said memory until #1103: a machine that has only the old folder keeps it where it
+is, and settings that hold exactly the old folder or the old address get the new one. A re-install replaces the
 tool and the guide, and keeps settings a person edited. The pages that came with the install, laid on the
 machine by the installer, are named in the settings (shipped): the tool reads them when Phoenix context cannot
-be reached or lacks a page. Older settings get that one line. What an older install laid is removed
+be reached or lacks a page. Older settings get that one line. What an older install laid, before ADR 076, is removed
 when its manifest recorded it: the memory tool (.garura/core/tools/memory/, or the older
 .garura/tools/memory/) and the guide .claude/rules/garura-memory.md. The new settings are
 written new: the old ones name tiers and places that no longer exist.
@@ -44,10 +45,10 @@ Exit: 0 = laid and checked, 1 = the check failed, 2 = bad input. Standard librar
 
 import argparse
 import glob
+import importlib.util
 import json
 import os
 import shutil
-import signal
 import subprocess
 import sys
 
@@ -66,13 +67,28 @@ BLOCK_END = "<!-- garura-context:end -->"
 OLD_BLOCK_START = ("<!-- garura-memory:start — written by the Garura install; "
                    "a re-install replaces this block, uninstall removes it -->")
 OLD_BLOCK_END = "<!-- garura-memory:end -->"
-PHOENIX_PLACE = "~/.phoenix/core/memory"  # keeps the old name until a person promotes the rename (ADR 076)
+PHOENIX_PLACE = "~/.phoenix/core/context"
+OLD_PHOENIX_PLACE = "~/.phoenix/core/memory"  # what an install before #1103 wrote
 SHIPPED = "~/.garura/core/context"  # where an install lays the pages that come with it
 SHIPPED_LIST = ".garura-shipped.json"  # beside them; the context tool reads it too
 NOT_REACHED = "Phoenix context cannot be reached; the pages that came with this install are used"
-PHOENIX_SOURCE = "https://github.com/intent-driven-ai/phoenix-memory.git"
+PHOENIX_SOURCE = "https://github.com/intent-driven-ai/phoenix-context.git"
+OLD_PHOENIX_SOURCE = "https://github.com/intent-driven-ai/phoenix-memory.git"  # what an install before #1103 wrote
 NEEDS_PYTHON = (3, 10)
 REACH_SECONDS = 30  # how long the check waits to learn whether Phoenix context's source answers
+
+
+def _phoenix_code():
+    """The context tool's own Phoenix code, from the checkout this script is in, so that the check looks for Phoenix
+    context in the same places as the tool does."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "tools", "context", "pull.py")
+    spec = importlib.util.spec_from_file_location("garura_context_pull", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+phoenix_code = _phoenix_code()
 
 
 def _bad(msg):
@@ -114,15 +130,21 @@ def list_shipped(pages, dest, version):
         fh.write("\n")
 
 
-def with_shipped(kept, shipped):
-    """A person's own settings with the place of the shipped pages added, when they name none. Nothing else changes."""
+def up_to_date(kept, shipped):
+    """A person's own settings with the place of the shipped pages added, when they name none, and with the folder and
+    the address an install before #1103 wrote replaced by today's. Any other value stays as the person set it."""
     try:
         data = json.loads(kept)
     except ValueError:
         return kept
-    if not isinstance(data, dict) or "shipped" in data:
+    if not isinstance(data, dict):
         return kept
-    return json.dumps(dict(data, shipped=shipped), indent=2) + "\n"
+    now = dict(data)
+    now.setdefault("shipped", shipped)
+    for key, old, new in (("phoenix", OLD_PHOENIX_PLACE, PHOENIX_PLACE), ("phoenix_source", OLD_PHOENIX_SOURCE, PHOENIX_SOURCE)):
+        if now.get(key) == old:
+            now[key] = new
+    return kept if now == data else json.dumps(now, indent=2) + "\n"
 
 
 def settings_for(phoenix_place, phoenix_source, shipped=SHIPPED):
@@ -203,7 +225,7 @@ def lay(source, target, tool, phoenix_place=PHOENIX_PLACE, phoenix_source=PHOENI
     try:
         shutil.copytree(src, new, ignore=_skip)
         with open(os.path.join(new, "settings.json"), "w", encoding="utf-8") as fh:
-            fh.write(with_shipped(kept, shipped) if kept is not None else
+            fh.write(up_to_date(kept, shipped) if kept is not None else
                      json.dumps(settings_for(phoenix_place, phoenix_source, shipped), indent=2) + "\n")
     except BaseException:
         shutil.rmtree(new, ignore_errors=True)  # never leave a half copy behind
@@ -369,9 +391,15 @@ def _phoenix_lines(target, phoenix, env):
     with open(os.path.join(target, TOOL_DEST, "settings.json"), encoding="utf-8") as fh:
         settings = json.load(fh)
     place = settings.get("phoenix") or "(no setting)"
+    full = os.path.join(target, TOOL_DEST, os.path.expanduser(place))
+    if phoenix_code.here(full) != full:  # the copy an earlier install downloaded, under the folder's earlier name
+        full = place = phoenix_code.here(full)
+        earlier = f" It is in {place}, the folder's earlier name, and is used there."
+    else:
+        earlier = ""
     if phoenix.get("reachable"):
-        return [f"Phoenix context: on this machine, at version {phoenix['version']}."], False
-    if os.path.exists(os.path.join(target, TOOL_DEST, os.path.expanduser(place))):
+        return [f"Phoenix context: on this machine, at version {phoenix['version']}.{earlier}"], False
+    if os.path.exists(full):
         return [f"NOTE: Phoenix context's place, {place}, holds something the tool cannot read. "
                 "Move it away, and the tool downloads Phoenix context again."] + ([NOT_REACHED + "."] if shipped else []), shipped
     lines = [f"Phoenix context: not on this machine yet. The tool downloads it to {place} the first "
@@ -381,15 +409,13 @@ def _phoenix_lines(target, phoenix, env):
         return lines + ["NOTE: the tool's settings name no source for Phoenix context (phoenix_source), "
                         "so it cannot download it."] + ([NOT_REACHED + "."] if shipped else []), shipped
     try:
-        code, err = _run_limited(["git", "ls-remote", "--exit-code", "--", source, "HEAD"], REACH_SECONDS,
-                                 dict(env, GIT_TERMINAL_PROMPT="0"))
-        if code is None:
-            why = f"no answer within {REACH_SECONDS} seconds"
-        else:
-            said = err.decode(errors="replace").strip().splitlines() or ["no answer"]
-            why = next((s for s in said if s.startswith(("fatal:", "ERROR:", "remote:"))), said[-1]) if code else None
+        address, reasons = phoenix_code.ask(source, REACH_SECONDS, lambda a: ["git", "ls-remote", "--exit-code", "--", a, "HEAD"], env)
     except OSError as exc:
-        why = str(exc)
+        address, reasons = None, [str(exc)]
+    why = "; ".join(reasons).removeprefix(f"{source}: ")  # the message names the source itself
+    if address and why:
+        return lines + [f"NOTE: Phoenix context's source, {source}, does not answer from here now ({why}). Its other name, "
+                        f"{address}, does, and the tool downloads it from there."], False
     if why and shipped:
         asked = os.path.join(target, TOOL_DEST, os.path.dirname(os.path.expanduser(place)), ".phoenix-no-answer")
         try:
@@ -404,23 +430,6 @@ def _phoenix_lines(target, phoenix, env):
         lines.append(f"NOTE: Phoenix context's source, {source}, does not answer from here now ({why}). "
                      "The first context command that needs Phoenix context fails until it does.")
     return lines, False
-
-
-def _run_limited(cmd, seconds, env):
-    """Run a command for at most `seconds`, then stop it with every process it started (git's
-    password helpers too), so none is left waiting. Returns (exit code, stderr), or (None, b"")."""
-    proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, env=env,
-                            start_new_session=True)
-    try:
-        _, err = proc.communicate(timeout=seconds)
-        return proc.returncode, err
-    except subprocess.TimeoutExpired:
-        try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except OSError:
-            pass
-        proc.communicate()
-        return None, b""
 
 
 def _say(report, info):

@@ -12,15 +12,15 @@
 
 IDD rests on three testable hypotheses. These are not proven — they are the bets the paradigm makes. If any is falsified, the paradigm must adapt.
 
-## H1: Memory-Driven Intent Self-Generation
+## H1: Intent Self-Generation from Kept Outcomes
 
-**Hypothesis**: A system that accumulates enough structured intent→outcome pairs in LTM can eventually generate well-formed intents from observed production patterns, reducing human involvement from "author all intents" to "approve or refine generated intents."
+**Hypothesis**: A system that accumulates enough structured intent→outcome pairs in its long-term context can eventually generate well-formed intents from observed production patterns, reducing human involvement from "author all intents" to "approve or refine generated intents."
 
-**Preconditions**: Rich LTM with contextual metadata. Production monitoring integration. Pattern correlation capability. Well-defined governance for generated vs human-authored intents.
+**Preconditions**: Rich long-term context with metadata that says when each entry applies. Production monitoring integration. Pattern correlation capability. Well-defined governance for generated vs human-authored intents.
 
-**Current state**: The accumulation mechanism (STM→LTM promotion) is designed. The generation mechanism is not. This hypothesis cannot be tested until steps 1-3 of the [memory path to intent self-generation](./intent-driven-development.md#memory-as-foundation-for-intent-self-generation) are operational and producing a critical mass of intent→outcome data.
+**Current state**: The accumulation mechanism (promotion from short-term to long-term context) is designed. The generation mechanism is not. This hypothesis cannot be tested until steps 1-3 of the [path from kept context to intent self-generation](./intent-driven-development.md#kept-context-as-foundation-for-intent-self-generation) are operational and producing a critical mass of intent→outcome data.
 
-**Falsification signal**: If systems with rich LTM consistently generate intents that humans reject >80% of the time, the hypothesis is falsified — memory accumulation does not lead to generation capability.
+**Falsification signal**: If systems with rich long-term context consistently generate intents that humans reject >80% of the time, the hypothesis is falsified — keeping outcomes does not lead to the ability to generate intents.
 
 ## H2: Hypothesis Layer Above Intents
 
@@ -34,7 +34,7 @@ IDD rests on three testable hypotheses. These are not proven — they are the be
 
 ## H3: Cross-Domain Applicability
 
-**Hypothesis**: The IDD paradigm — intent triples, constraints vs failure conditions, compartmented evaluation, memory architecture — applies beyond software development. Initial domains: UX design, supply chain management, agentic system design.
+**Hypothesis**: The IDD paradigm — intent triples, constraints vs failure conditions, compartmented evaluation, the two kinds of kept context — applies beyond software development. Initial domains: UX design, supply chain management, agentic system design.
 
 **Current state**: Preliminary exploration in UX contexts shows the intent triple (goal + constraints + failure conditions) transfers naturally. Failure conditions for UX are harder to make binary and observable (P3 challenge). No exploration in other domains.
 

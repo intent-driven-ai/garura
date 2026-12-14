@@ -55,7 +55,8 @@ RULE = re.compile(r"^\s*When\b.+?,.+\bbecause\b.+\S", re.I | re.S)
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SHELF = re.compile(r"^(knowledge|standards)(/[a-z0-9-]+)+$")
 ENTRY_HEADINGS = ("Topic", "Conditions", "Recommendation", "Rationale", "Evolve when", "Provenance")
-FORBIDDEN_PLACES = re.compile(r"components/context|\.phoenix|phoenix-memory|~/\.garura")
+# phoenix-memory is the older name of the repository phoenix-context (#1103); it leads to the same place
+FORBIDDEN_PLACES = re.compile(r"components/context|\.phoenix|phoenix-context|phoenix-memory|~/\.garura")
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 PROJECT_CONTEXT = ".garura/core/context"
 YES = {"yes", "y", "approved", "yes approved", "approve", "go", "yes go", "go ahead", "yes go ahead", "do it",

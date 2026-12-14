@@ -70,7 +70,7 @@ def test_adr_skipped():
 def test_stm_skipped():
     print("A stm-evidence path gets no finding")
     res = st.scan(TAXONOMY, _diff(".garura/project/issues/9/run.md", ["text"]) +
-                  _diff(".garura/core/memory/x.md", ["text"]))
+                  _diff(".garura/core/context/x.md", ["text"]))
     check("both paths in changed", len(res["changed"]) == 2)
     check("no finding", res["findings"] == [])
 

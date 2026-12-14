@@ -37,7 +37,7 @@ def paths_of(text):
         found += record.get(key) or []
     for key in ("status_gitignore", "tools_gitignore"):
         found.append(record.get(key))
-    for key in ("context_system", "memory_system"):
+    for key in ("context_system", "memory_system"):  # the second name is an older install's (before ADR 076)
         found += [(record.get(key) or {}).get(k) for k in ("tool", "guide")]
     if "components" not in record:  # the first form of the manifest kept names only
         found += [".claude/skills/%s" % n for k in ("skills", "plays", "commands") for n in record.get(k) or []]

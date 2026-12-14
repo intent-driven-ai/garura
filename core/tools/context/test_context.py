@@ -10,6 +10,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import unittest
 from unittest import mock
@@ -494,6 +495,42 @@ class AfterAnInstall(Tiers):
         self.assertIn("could not be put in its place", a["error"]["message"])
         self.assertEqual(os.listdir(os.path.dirname(self.place)), [])
 
+    def machine_with_the_old_folder(self):
+        """A machine that downloaded Phoenix context before its folder was called context."""
+        core = os.path.join(scratch(self), ".phoenix", "core")
+        self.old, self.new = os.path.join(core, "memory"), os.path.join(core, "context")
+        context.phoenix_git.download(self.phoenix, self.old)
+        return dict(self.env, CONTEXT_PHOENIX_ROOT=self.new, CONTEXT_PHOENIX_REF="origin/main",
+                    CONTEXT_PHOENIX_SOURCE=os.path.join(self.project, "never-asked"))
+
+    def test_a_machine_with_the_old_folder_keeps_working_with_no_second_download(self):
+        env = self.machine_with_the_old_folder()
+        write(self.old, "standards/rules/commits.md", "an edit not committed\n")
+        with mock.patch.object(context.phoenix_git, "download", side_effect=AssertionError("downloaded again")):
+            self.assertTrue(self.ask("health", {}, env)["tiers"][2]["reachable"])
+            self.assertEqual(self.ask("search", {"issue": 7, "pattern": "reset link"}, env)["answered_by"], "phoenix")
+        self.assertFalse(os.path.lexists(self.new))
+        with open(os.path.join(self.old, "standards/rules/commits.md")) as fh:
+            self.assertEqual(fh.read(), "an edit not committed\n")
+
+    def test_settings_that_name_the_old_folder_find_the_new_one(self):
+        env = self.machine_with_the_old_folder()
+        os.rename(self.old, self.new)  # a person renamed it
+        write(self.project, "old.json", json.dumps({"short-term": self.short, "project": self.garura, "phoenix": self.old,
+                                                    "phoenix_source": env["CONTEXT_PHOENIX_SOURCE"]}))
+        for old_env in (dict(env, CONTEXT_PHOENIX_ROOT=self.old), {"CONTEXT_SETTINGS": os.path.join(self.project, "old.json")}):
+            self.assertEqual(self.ask("search", {"issue": 7, "pattern": "reset link"}, old_env)["answered_by"], "phoenix")
+        self.assertFalse(os.path.lexists(self.old))
+
+    def test_two_first_runs_at_once_on_a_machine_with_the_old_folder_both_answer(self):
+        env = dict({k: v for k, v in os.environ.items() if not k.startswith(("MEMORY_", "CONTEXT_"))},
+                   **self.machine_with_the_old_folder())
+        runs = [subprocess.Popen([sys.executable, os.path.join(HERE, "context.py"), "search", "--issue", "7", "--pattern", "reset link"],
+                                 env=env, stdout=subprocess.PIPE, text=True) for _ in range(6)]
+        for run in runs:
+            self.assertEqual(json.loads(run.communicate()[0])["answered_by"], "phoenix")
+        self.assertEqual(os.listdir(os.path.dirname(self.old)), ["memory"])
+
     def test_the_tools_own_folder_is_not_garura_context(self):
         tool = os.path.join(self.garura, "core", "tools", "context")
         write(tool, "README.md", "Reset link: the tool's own words, not context.\n")
@@ -902,7 +939,7 @@ class HiddenWhateverTheSpelling(Tiers):
                              "draft_source": "model", "sources": [], "requested_by": "test agent"})
         hits = self.ask("search", {"issue": 9, "pattern": "secret draft", "tier": "short-term"})["hits"]
         files = self.ask("find", {"issue": 9, "glob": "**", "tier": "short-term"})["matches"]
-        self.assertEqual(([h["path"] for h in hits], [m["path"] for m in files if "emory-updates" in m["path"]]), ([], []))
+        self.assertEqual(([h["path"] for h in hits], [m["path"] for m in files if "ontext-updates" in m["path"]]), ([], []))
 
     def test_short_term_context_given_through_a_link_is_still_not_garura_context(self):
         link = os.path.join(self.project, "short-term-link")

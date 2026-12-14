@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Tests for pull.py, the Phoenix side. Run from the tool's folder: python3 test_pull.py"""
 
+import contextlib
+import io
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -79,6 +82,115 @@ class Refresh(Tiers):
     def test_a_repository_with_no_source_is_left_alone(self):
         self.assertFalse(pull.refresh(self.phoenix, "origin/main"))
         self.assertFalse(pull.refresh(self.phoenix, "main"))
+
+
+class TwoAddresses(Tiers):
+    """The repository of Phoenix context was called phoenix-memory before it was called phoenix-context. A copy of the
+    repository stands at one address, at the other, or at both."""
+
+    def setUp(self):
+        super().setUp()
+        self.host = scratch(self)
+        self.new, self.old = (os.path.join(self.host, n) for n in ("phoenix-context.git", "phoenix-memory.git"))
+        self.place = os.path.join(scratch(self), "core", "context")
+
+    def serve(self, *addresses):
+        for address in addresses:
+            subprocess.run(["git", "clone", "-q", "--bare", self.phoenix, address], check=True, capture_output=True)
+
+    def said(self, call, *args):
+        """Run a call; return what it answered and what it told the person."""
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            answer = call(*args)
+        return answer, err.getvalue()
+
+    def test_the_other_name_of_an_address_is_known_both_ways_and_no_other_address_has_one(self):
+        for a, b in (("https://github.com/acme/phoenix-context.git", "https://github.com/acme/phoenix-memory.git"),
+                     ("git@github.com:acme/phoenix-context", "git@github.com:acme/phoenix-memory"), (self.new, self.old)):
+            self.assertEqual((pull.other_address(a), pull.other_address(b)), (b, a))
+        for alone in ("https://github.com/acme/our-context.git", "https://github.com/acme/phoenix-memory/pages.git", "", None):
+            self.assertIsNone(pull.other_address(alone))
+
+    def test_each_address_answers_alone_whichever_one_is_asked_for(self):
+        for there, asked in ((self.new, self.new), (self.new, self.old), (self.old, self.new), (self.old, self.old)):
+            self.serve(there)
+            _, said = self.said(pull.download, asked, self.place)
+            self.assertTrue(pull.files(self.place, "origin/main"), (there, asked))
+            if there == asked:
+                self.assertEqual(said, "")
+            else:
+                self.assertIn(f"{asked} did not answer, so Phoenix context was downloaded from its other name, {there}", said)
+            self.assertEqual(os.listdir(os.path.dirname(self.place)), ["context"])
+            shutil.rmtree(self.place)
+            shutil.rmtree(there)
+
+    def test_the_other_address_is_never_asked_when_the_first_answers(self):
+        self.serve(self.new, self.old)
+        asked, real = [], pull.run_limited
+        with mock.patch.object(pull, "run_limited", lambda cmd, *a: asked.append(cmd) or real(cmd, *a)):
+            pull.download(self.new, self.place)
+        self.assertEqual([c for c in asked if self.old in c], [])
+        self.assertEqual(len(asked), 1)
+
+    def test_when_neither_answers_the_reason_names_both(self):
+        with self.assertRaises(pull.Refusal) as caught:
+            pull.download(self.new, self.place)
+        self.assertIn(self.new, caught.exception.message)
+        self.assertIn(self.old, caught.exception.message)
+        self.assertEqual(os.listdir(os.path.dirname(self.place)), [])
+
+    def test_a_stalled_network_is_not_waited_for_twice(self):
+        asked = []
+        with mock.patch.object(pull, "run_limited", lambda cmd, *a: asked.append(cmd) or (None, b"")):
+            with self.assertRaises(pull.Refusal):
+                pull.download(self.new, self.place)
+        self.assertEqual(len(asked), 1)
+
+    def test_a_copy_from_one_address_is_brought_up_to_date_from_the_other(self):
+        self.serve(self.old)
+        pull.download(self.old, self.place)
+        shutil.rmtree(self.old)
+        write(self.phoenix, "standards/rules/new.md", "# New\n")
+        now = self.commit("a new page")
+        self.serve(self.new)
+        moved, said = self.said(pull.refresh, self.place, "origin/main")
+        self.assertTrue(moved)
+        self.assertEqual(pull.version(self.place, "origin/main"), now)
+        self.assertIn(f"was brought up to date from its other name, {self.new}", said)
+
+
+class OneFolderOnAMachine(Tiers):
+    """The folder was ~/.phoenix/core/memory before it was ~/.phoenix/core/context. A machine keeps the one it has."""
+
+    def setUp(self):
+        super().setUp()
+        self.core = os.path.join(scratch(self), ".phoenix", "core")
+        self.new, self.old = os.path.join(self.core, "context"), os.path.join(self.core, "memory")
+
+    def test_with_neither_folder_the_one_the_settings_name_is_used(self):
+        self.assertEqual((pull.here(self.new), pull.here(self.old)), (self.new, self.old))
+
+    def test_the_only_copy_is_used_where_it_is_whichever_name_the_settings_have(self):
+        for there, named in ((self.old, self.new), (self.new, self.old)):
+            pull.download(self.phoenix, there)
+            self.assertEqual(pull.here(named), there)
+            shutil.rmtree(there)
+
+    def test_with_both_folders_the_one_the_settings_name_is_used(self):
+        pull.download(self.phoenix, self.old)
+        pull.download(self.phoenix, self.new)
+        self.assertEqual((pull.here(self.new), pull.here(self.old)), (self.new, self.old))
+
+    def test_a_folder_that_is_no_copy_is_not_taken_for_one(self):
+        write(self.old, "notes.md", "a person's own notes\n")
+        self.assertEqual(pull.here(self.new), self.new)
+
+    def test_a_place_a_person_chose_has_no_other_name(self):
+        chosen = os.path.join(scratch(self), "team", "context")
+        pull.download(self.phoenix, os.path.join(os.path.dirname(chosen), "memory"))
+        self.assertEqual(pull.here(chosen), chosen)
+        self.assertIsNone(pull.here(None))
 
 
 class PhoenixSide(Tiers):

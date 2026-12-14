@@ -83,14 +83,19 @@ The install also lays:
     tests and samples) with `settings.json` beside it. The settings name short-term context
     (`.garura/project/issues/`), project context (read inside `.garura/`: `core/context/`, then
     the product folder `product/`), Phoenix context's place on the machine
-    (`~/.phoenix/core/memory`, which keeps its old name until a person promotes the rename) and
+    (`~/.phoenix/core/context`) and
     where it is downloaded from, and the shared context below (`shipped`). A re-install replaces the tool and keeps
     settings a person edited; older settings get the `shipped` line they lack.
+  - **The names before the rename (#1103).** Phoenix context's folder was `~/.phoenix/core/memory` and its repository
+    `phoenix-memory`. A machine that has only the old folder keeps it: the tool uses the copy where it is, with
+    nothing to do and no second download. When the address in the settings does not answer, the tool asks the
+    repository's other name and says which one it used. A re-install changes settings that hold exactly the old folder
+    or the old address to today's, and leaves every other value alone.
   - `.garura/core/context/`: the project's own context folder, made empty.
   - The context guide (`core/tools/context/GUIDE.md`), which says that one agent gathers the pages of a
     run and everyone else reads the copies: for Claude Code,
     `.claude/rules/garura-context.md`, which loads for every session and every sub-agent.
-  - **An older install is cleaned up.** When the previous manifest recorded the memory tool,
+  - **An older install is cleaned up.** When the previous manifest recorded the memory tool (the context tool's old name),
     the guide `.claude/rules/garura-memory.md` or its `AGENTS.md` block, the install removes
     them. A file a person wrote under those names is never touched, because only recorded
     paths are candidates.
@@ -137,11 +142,11 @@ Options:
 - `--tool claude` picks the host tool (default `claude`). `codex` is deprecated (#863).
 - `--source <garura-checkout>` points at the checkout when the script is not beside the source.
 - `--context-dest <path>` says where the shared context goes (default `~/.garura/core/context`).
-  `--memory-dest` is the same option under its old name. For a dry test, point it at a temp
+  `--memory-dest`, the option's old name, still works. For a dry test, point it at a temp
   folder so you never touch the real machine-wide copy.
 - `--force-config` overwrites an existing `.garura/core/config.yaml` instead of keeping it.
 - `--phoenix-place <path>` and `--phoenix-source <address>` say where Phoenix context lives on
-  this machine (default `~/.phoenix/core/memory`) and where the tool downloads it from. Point
+  this machine (default `~/.phoenix/core/context`) and where the tool downloads it from. Point
   the place at a temp folder for a dry test.
 - `--quiet` prints less.
 

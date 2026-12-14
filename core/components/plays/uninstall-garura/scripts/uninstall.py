@@ -30,7 +30,7 @@ Three safety rules shape the default, and nothing outside the target is ever tou
 2. **What the person had is put back.** When the install found a person's own agent, skill or file in a
    place it needed, it kept it beside as `<name>.before-garura`; uninstall gives it its place again.
 
-3. **The target's own STM is left alone.** Anything under `.garura/project/` the
+3. **The target's own short-term context is left alone.** Anything under `.garura/project/` the
    user produced is their work, not an install artifact. Uninstall removes the
    config and manifest it wrote and prunes empty shells, but never deletes work.
 

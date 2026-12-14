@@ -41,8 +41,8 @@ a settings file are relative to that file.
 | `short-term` | `CONTEXT_SHORT_TERM_ROOT` | The folder that holds one folder per issue |
 | `project` | `CONTEXT_PROJECT_ROOT` | Project context's root: the project's Garura folder. Only its `project_folders` are Project context. If the short-term folder or the tool itself sits inside one of them, that part is still not Project context |
 | `project_folders` | `CONTEXT_PROJECT_FOLDERS` | The folders inside that root that are project context, in lookup order: a list in a settings file, a comma list in the environment (default `core/context`, then `product` — the product model). Nothing else in the root is project context |
-| `phoenix` | `CONTEXT_PHOENIX_ROOT` | Phoenix context's git repository: one place on the machine, shared by every project (an install names `~/.phoenix/core/memory`) |
-| `phoenix_source` | `CONTEXT_PHOENIX_SOURCE` | Where Phoenix context is downloaded from. When its place is empty, the first command that needs Phoenix context downloads it there |
+| `phoenix` | `CONTEXT_PHOENIX_ROOT` | Phoenix context's git repository: one place on the machine, shared by every project (an install names `~/.phoenix/core/context`). When nothing is there, a copy in the folder's old name, `~/.phoenix/core/memory`, is used where it is |
+| `phoenix_source` | `CONTEXT_PHOENIX_SOURCE` | Where Phoenix context is downloaded from. When its place is empty, the first command that needs Phoenix context downloads it there. When the address does not answer, the repository's other name is asked (`phoenix-context`, which was `phoenix-memory`) |
 | `phoenix_ref` | `CONTEXT_PHOENIX_REF` | Phoenix context's approved version (default `origin/main`) |
 | `shipped` | `CONTEXT_SHIPPED_ROOT` | The pages an install laid on this machine (the install writes the place). They stand in for Phoenix context when it cannot be reached, and for a page it lacks once it is up to date |
 | `updates_dir` | `CONTEXT_UPDATES_DIR` | Where an issue's context updates are kept, inside its short-term folder (default `review/context-updates`). A lookup never reads them: a draft is used only once a person approved it and it was applied |
@@ -56,6 +56,12 @@ Three rules the folder engine keeps:
   whole or not at all, and never waits for a password. If the download fails, the answer is
   `tier_missing` for Phoenix context, with the reason. `health` only reports; it never
   downloads.
+- **The old names still lead to it.** The repository was called `phoenix-memory` and the folder
+  `~/.phoenix/core/memory` before both were renamed (#1103). The tool asks the address in its settings
+  first, and only when that is refused the other name; it says on stderr which one it used. A copy in the
+  old folder is used where it is and is never moved: a move could pull the folder from under a person who works in it, and
+  a project with an older Garura on the same machine would download a second copy. The environment names
+  that start with `MEMORY_` are still read when the `CONTEXT_` one is not set.
 - **The pages that came with the install stand in for Phoenix context**, so a person with no access to its
   source can still work. `find`, `search`, `read` and `gather` see them under the same rule: Phoenix wins for every
   page it holds, after it was brought up to date. A page of the install keeps the tier `phoenix`, and its version
@@ -149,8 +155,8 @@ A context update moves through `waiting` → `approved` or `rejected` → `appli
 ## When no tier answers
 
 1. The agent finds the answer by research — the web or the model may draft it — and raises it
-   with `propose`, in the issue's short-term context. Every update lands there ("STM - always
-   STM"), whatever drafted it. It says whether it blocks the work: the rest of the work goes
+   with `propose`, in the issue's short-term context. Every update lands there,
+   whatever drafted it. It says whether it blocks the work: the rest of the work goes
    on unless it does.
 2. A person approves or rejects it, one update at a time, in the review tool (`decide`). Until
    that tool is built, the person types the decision in a Claude Code session that records

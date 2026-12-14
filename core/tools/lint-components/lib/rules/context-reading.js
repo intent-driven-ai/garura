@@ -10,8 +10,9 @@
 //                                    under a "## Context Reading Protocol" (or the old "## Memory
 //                                    Reading Protocol") heading, or the inline
 //                                    `python3 -c 'import json,os,sys; a=json.load(sys.stdin)` copy
-//   context-reading/old-memory-path  (warning) it still names the memory tool (memory.py, the
-//                                    memory tool) or an old guide; the tool is now
+//   context-reading/old-name         (warning) a part written for an older install: it calls the
+//                                    context tool by its name before ADR 076 (memory.py, the
+//                                    memory tool) or points to its old guide; the tool is now
 //                                    .garura/core/tools/context/context.py
 //
 // The shared guides, by their installed place: the rules file the install writes for every
@@ -21,7 +22,7 @@ const fs = require('fs');
 
 const MISSING = 'context-reading/missing-pointer';
 const PASTED = 'context-reading/pasted-protocol';
-const OLD = 'context-reading/old-memory-path';
+const OLD = 'context-reading/old-name';
 
 const GUIDES = ['rules/garura-context.md', 'tools/context/GUIDE.md', '_shared/context-reading.md'];
 const OLD_GUIDES = ['rules/garura-memory.md', '_shared/memory-reading.md'];
@@ -67,7 +68,7 @@ function checkText(file, content, name, kind = 'agent') {
       file,
       rule: OLD,
       severity: 'warning',
-      message: `The ${kind} ${name} still names the memory tool. Memory is now context (ADR 076): ` +
+      message: `The ${kind} ${name} calls the context tool by its old name, the memory tool (ADR 076): ` +
         'call .garura/core/tools/context/context.py.',
       line: firstLine(lines, USES_OLD_TOOL),
     });
@@ -77,7 +78,7 @@ function checkText(file, content, name, kind = 'agent') {
       file,
       rule: OLD,
       severity: 'warning',
-      message: `The ${kind} ${name} points to the old memory guide. Point to .claude/${GUIDES[0]}.`,
+      message: `The ${kind} ${name} points to the context guide by its old name. Point to .claude/${GUIDES[0]}.`,
       line: firstLine(lines, new RegExp(OLD_GUIDES.map((g) => g.replace(/[.]/g, '\\.')).join('|'))),
     });
   }

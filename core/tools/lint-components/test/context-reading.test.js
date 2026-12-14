@@ -1,6 +1,6 @@
 'use strict';
 // Command standard rule 4, ADR 076: an agent or skill that uses the context tool points to its
-// shared guide and carries no pasted protocol; the old memory tool path is a warning.
+// shared guide and carries no pasted protocol; the tool's old name, the memory tool, is a warning.
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
@@ -35,7 +35,7 @@ t('the old memory tool with a pointer is only a warning',
   rules(`${FM}${POINTS}Run memory.py find.\n`), [`${OLD}:6`]);
 t('the old guide alone is accepted as a pointer, with a warning',
   rules(`${FM}Use context.py as .claude/rules/garura-memory.md says.\n`), [`${OLD}:5`]);
-t('the old memory path is a warning, not an error',
+t('the old name is a warning, not an error',
   checkText('a.md', `${FM}${POINTS}memory.py\n`, 'a').map((v) => v.severity), ['warning']);
 t('the pasted steps under the heading fail, even with the pointer',
   rules(`${FM}${POINTS}${PASTED_STEPS}`), [`${PASTED}:10`]);

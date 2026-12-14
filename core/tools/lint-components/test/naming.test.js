@@ -53,15 +53,15 @@ const dup = check({
 }, '/nowhere', { naming: writeStandard() }).map((v) => `${v.file}:${v.rule}`);
 t('a skill with the name of a command is a duplicate', dup.includes('b:naming-duplicate'), true);
 
-// Where the standard is found: context/ first, the old memory/ place while the folder is renamed.
+// Where the standard is found: in context/, and nowhere else.
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'naming-'));
 fs.mkdirSync(path.join(root, 'memory', 'standards', 'rules'), { recursive: true });
 fs.writeFileSync(path.join(root, 'memory', 'standards', 'rules', 'naming.yaml'), 'reserved: []\n');
-t('with only memory/ the old naming file is used',
-  standardFile(root), path.join(root, 'memory', 'standards', 'rules', 'naming.yaml'));
+t('a naming file in the folder\'s old name, memory/, is not used',
+  standardFile(root), path.join(root, 'context', 'standards', 'rules', 'naming.yaml'));
 fs.mkdirSync(path.join(root, 'context', 'standards', 'rules'), { recursive: true });
 fs.writeFileSync(path.join(root, 'context', 'standards', 'rules', 'naming.yaml'), 'reserved: []\n');
-t('with context/ the new naming file is used',
+t('the naming file in context/ is used',
   standardFile(root), path.join(root, 'context', 'standards', 'rules', 'naming.yaml'));
 t('the installed layout with no --naming has no standard', standardFile(root, { layout: 'installed' }), null);
 

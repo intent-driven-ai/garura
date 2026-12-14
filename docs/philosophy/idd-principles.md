@@ -56,7 +56,7 @@ Intents are stable across toolchain changes. Skills change when tools change. Ag
 
 ## Principle 2: Constraints Are Boundaries, Not Preferences
 
-Constraints define the walls of the solution space. Crossing a constraint is always a failure. If crossing it is sometimes acceptable, it is a preference, not a constraint, and it belongs in LTM as a practice — not in the intent.
+Constraints define the walls of the solution space. Crossing a constraint is always a failure. If crossing it is sometimes acceptable, it is a preference, not a constraint, and it belongs in long-term context as a practice — not in the intent.
 
 **Test:** If the system violates this constraint, do you reject the output unconditionally? If the answer is "it depends," it's not a constraint.
 
@@ -68,8 +68,8 @@ Constraints define the walls of the solution space. Crossing a constraint is alw
 
 **Examples of preferences masquerading as constraints:**
 - Should use TypeScript (preference — what if the project is Java?)
-- Should have test coverage above 80% (practice, belongs in LTM quality gates)
-- Should follow clean architecture (standard, belongs in LTM practices)
+- Should have test coverage above 80% (practice, belongs in the quality gates of long-term context)
+- Should follow clean architecture (standard, belongs in the practices of long-term context)
 
 **The trap this prevents:** Constraint lists that grow to 15+ items per intent. When everything is a constraint, nothing is. Agents cannot distinguish real boundaries from nice-to-haves, and the system drifts toward SDD's worst failure mode — an interconnected web of requirements where missing one cascades.
 
@@ -160,7 +160,7 @@ If a requirement shapes the builder's design choices (API compatibility, depende
 | "Response time must not exceed current p99 by more than 10%" | Constraint | Shapes algorithmic and architectural choices |
 | "The generated code must compile" | Failure condition | Builder should try to write compilable code regardless — knowing this is a check doesn't help |
 | "Test coverage must not drop below threshold" | Failure condition | Evaluable only after code exists; giving it to builder invites coverage gaming |
-| "No secrets in source code" | Failure condition | Binary check on output; builder should follow secure coding practices from LTM |
+| "No secrets in source code" | Failure condition | Binary check on output; builder should follow secure coding practices from long-term context |
 | "PR description must not be empty" | Failure condition | Evaluable only from output artifact |
 | "Must not modify files outside src/" | Constraint | Directly shapes which files the builder touches |
 
@@ -219,16 +219,16 @@ The barrier adds value when the builder must make **judgment calls** — creativ
 
 ---
 
-## Principle 5: Each Intent Is Self-Contained; Cross-Cutting Concerns Live in LTM
+## Principle 5: Each Intent Is Self-Contained; Cross-Cutting Concerns Live in Long-Term Context
 
-An intent must not depend on another intent's internal state. If two intents need to share knowledge, that knowledge belongs in LTM (practices, standards, quality gates) or STM (issue-specific artifacts), not in the intent itself.
+An intent must not depend on another intent's internal state. If two intents need to share knowledge, that knowledge belongs in long-term context (practices, standards, quality gates) or short-term context (issue-specific artifacts), not in the intent itself.
 
 **Test:** Can this intent execute correctly if every other intent in the system is deleted? If not, you have a hidden dependency.
 
 **Correct separation:**
 ```
-LTM (practices/logging.md):     "All services use structured JSON logging via the project logger"
-LTM (quality-gates/security.md): "No secrets in source; all credentials via environment variables"
+Long-term context (practices/logging.md):     "All services use structured JSON logging via the project logger"
+Long-term context (quality-gates/security.md): "No secrets in source; all credentials via environment variables"
 
 Intent (for a new endpoint):
   Goal: Add a /users/export endpoint that returns CSV
@@ -236,11 +236,11 @@ Intent (for a new endpoint):
   Failure: Endpoint accessible without valid token; response not valid CSV
 ```
 
-The logging and security concerns are not in the intent. They are in LTM, where they apply to all work implicitly. The intent focuses only on what is unique to this specific piece of work.
+The logging and security concerns are not in the intent. They are in long-term context, where they apply to all work implicitly. The intent focuses only on what is unique to this specific piece of work.
 
-**The trap this prevents:** LTM bloat. When cross-cutting concerns accumulate in LTM unchecked, LTM becomes a shadow spec. Guard against this by applying the same discipline to LTM entries: each practice must be independently valuable, not dependent on other practices to make sense.
+**The trap this prevents:** Long-term context bloat. When cross-cutting concerns accumulate there unchecked, long-term context becomes a shadow spec. Guard against this by applying the same discipline to its entries: each practice must be independently valuable, not dependent on other practices to make sense.
 
-**LTM hygiene rule:** If LTM exceeds 20 practice files, audit for overlap, contradiction, and redundancy. Merge or remove entries. LTM should grow logarithmically with project complexity, not linearly.
+**Hygiene rule:** If long-term context exceeds 20 practice files, audit for overlap, contradiction, and redundancy. Merge or remove entries. It should grow logarithmically with project complexity, not linearly.
 
 ---
 
@@ -345,7 +345,7 @@ A successful outcome (code shipped, PR merged) does not mean the intent was well
 | Constraint violation frequency | Rare | Frequent | Constraints unclear or contradictory |
 | Failure condition trigger rate | Occasional | Never triggered | Failure conditions may be too lenient |
 | Downstream rework | Rare | Frequent rejections in later steps | Early intents not catching problems |
-| LTM dependency count | 0-3 practices referenced | 10+ practices needed | Intent is underspecified, leaning on LTM as a crutch |
+| Long-term context dependency count | 0-3 practices referenced | 10+ practices needed | Intent is underspecified, leaning on long-term context as a crutch |
 | Builder-validator alignment rate | >80% converge within 2 iterations | <50% require 3+ iterations | Barrier partition quality or intent clarity |
 | Rework cycles per intent | 1-2 cycles | 3+ cycles | Intent may be ambiguous or barrier may be misconfigured |
 

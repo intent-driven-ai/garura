@@ -19,16 +19,12 @@ const yaml = require('js-yaml');
 const SHORTENED = ['arch', 'impl', 'cfg', 'env', 'util', 'utils', 'mgr', 'misc', 'tmp'];
 
 // The naming standard: the file named with --naming, else (source layout only)
-// <components>/context/standards/rules/naming.yaml, or the old memory/ place while the folder
-// is being renamed. The installed layout reads context only through the context tool, so with
-// no --naming it skips.
+// <components>/context/standards/rules/naming.yaml. The installed layout reads context only
+// through the context tool, so with no --naming it skips.
 function standardFile(targetDir, opts = {}) {
   if (opts.naming) return path.resolve(process.cwd(), opts.naming);
   if (opts.layout === 'installed') return null;
-  const current = path.join(targetDir, 'context', 'standards', 'rules', 'naming.yaml');
-  const old = path.join(targetDir, 'memory', 'standards', 'rules', 'naming.yaml');
-  if (!fs.existsSync(current) && fs.existsSync(old)) return old;
-  return current;
+  return path.join(targetDir, 'context', 'standards', 'rules', 'naming.yaml');
 }
 
 function loadStandard(targetDir, opts = {}) {
