@@ -249,6 +249,16 @@ class LaysTheCommandsSkillsAndAgents(Installed):
         self.assertIn("\n  quality-guard: on\n", text)
         self.assertEqual(config_system.add_missing(text, self.source_config()), (text, []))  # a second upgrade adds nothing
 
+    def test_the_evidence_block_of_v3_becomes_a_comment_and_the_setting_of_today_is_added(self):
+        for block in ("evidence:\n  record: false\n", "evidence:\n  record: false\n  plays:\n    loop-product-spec: true   # a loop\n"):
+            old = "platform: github\n\n# Evidence recording\n" + block + "\nreview-pr:\n  bypass: true\n"
+            text, names = config_system.add_missing(old, self.source_config())
+            self.assertIn("evidence", names)
+            self.assertIn("#   record: false\n", text)
+            self.assertEqual([line for line in text.splitlines() if line.startswith("evidence:")], ["evidence: auto"])
+            self.assertIn("review-pr:\n  bypass: true\n", text)
+            self.assertEqual(config_system.add_missing(text, self.source_config()), (text, []))
+
     def test_a_config_keeps_its_own_line_endings(self):
         path = os.path.join(self.work, "config.yaml")
         mine = b"# mine\r\nplatform: local\r\n\r\nhuman:\r\n  build-work: on\r\n"

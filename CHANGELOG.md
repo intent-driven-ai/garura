@@ -17,6 +17,7 @@
 
 **Fixed**
 - The public installer no longer replaces a project's own `CLAUDE.md`; it writes `CLAUDE.md.new` beside it.
+- A project that updates from v3.0.0 can start every command: the old `evidence:` block of its config becomes a comment, and the setting of today is added (#1100).
 
 **Removed**
 - Every play and loop of v3.0.0, and the skills, agents and tools only they used. v3.0.0 still installs with `--version v3.0.0`.
