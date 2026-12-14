@@ -3,8 +3,8 @@
 // installed-paths/source-path (#860; command standard, rule 11). An installed part reads only
 // installed files. A command, skill or agent, every file in its folder (its reference files and
 // scripts), and the shared files must not name Garura's source (core/components/, core/tools/), a
-// context folder (~/.garura/core/context, .garura/core/context/, or the old memory folders) or
-// Garura's own documentation (docs/). The context tool's place, .garura/core/tools/context/, is an
+// context folder (~/.garura/core/context, .garura/core/context/, or the same folders by their old
+// name, memory) or Garura's own documentation (docs/). The context tool's place, .garura/core/tools/context/, is an
 // installed place and passes. It runs in both layouts. In the installed layout it also scans the
 // tools the install lays beside the target (<project>/.garura/core/tools/<tool>/, not
 // node_modules or caches).

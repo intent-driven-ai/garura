@@ -41,7 +41,7 @@ function rules(body, opts = {}) {
 t('a command that asks the person with no pointer fails', rules(ASKS), [RULE_ID]);
 t('a command that asks the person with the pointer passes', rules(ASKS + POINTER), []);
 t('a command that asks no one passes', rules(SILENT), []);
-t('the old memory path does not count', rules(ASKS + OLD_POINTER), [RULE_ID]);
+t('the old path of the rule does not count', rules(ASKS + OLD_POINTER), [RULE_ID]);
 t('a skill is never checked: a skill does not ask a person', rules(ASKS, { kind: 'skill', name: 'author-thing' }), []);
 t('the signals of asking: ask the user, stop for a person, wait for their yes, a human: key',
   ['Ask the user which file.', 'This stops for a person.', 'It waits for their yes.', 'The stop is `human: plan`.']
