@@ -1170,6 +1170,8 @@ def check(run, projects=None, record=None, limits=agent_brief.LIMITS, summary=No
             run.data["sessions"].append(session)
         checker = Check(run, projects, limits)
         result = checker.result()
+        if result["ok"] and handoff.asks(run.manifest()):
+            handoff.count_used(run)
         if summary:
             result["record"] = write_summary(run, summary, result, checker.depth)
     close(run, result, record)

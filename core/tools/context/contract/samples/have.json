@@ -147,7 +147,11 @@
             "from": "phoenix",
             "version": "4f1c2e9a7b3d"
           }
-        ]
+        ],
+        "search": "full",
+        "judged": true,
+        "topics": [],
+        "facts": {}
       }
     ]
   }

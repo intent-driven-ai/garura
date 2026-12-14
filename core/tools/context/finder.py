@@ -11,7 +11,7 @@ homes, and one setting, `finder`, says which is used:
 Both answer the same questions, and nothing above this file knows which one answered:
 
   offers()              the kinds of context held and the subjects of each
-  find(request)         request: {issue, role, work, project, want: [kind], questions: [text]}
+  find(request)         request: {issue, role, work, project, want: [kind], questions: [text], search: full, shortlist or quick, topics: [text], facts: {technology, industry, region, size}}
                         answer: {rules, sections, conflicts, choices, unanswered, missing_facts, notes, cost}
                         a rule: {rule, when, do, because, how, decides, points_to, source}, a rule that says what to decide first for a role that plans; `led_by` of a section or an option holds the places in this
                         list of the rules that led to it
@@ -27,6 +27,16 @@ Standard library only.
 """
 
 from pull import Refusal
+
+SEARCHES = {  # what a caller is told of each (offers); a name says what it gives and not how it is built
+    "full": "A model looks over everything that is held and picks what this work needs, also what your words do not name. It answers in some seconds and costs about "
+            "one cent, and eight for the first one in an hour.",
+    "shortlist": "A search by words first makes a short list from your work, your questions and your topics; then a model picks from that list. It leaves out what is for another "
+                 "technology, region or industry, and says so. Name your topics: what no word leads to is not on the list. It takes as long as full and costs two to three cents, also when "
+                 "the context grows: it is for a context that is too large to look over whole.",
+    "quick": "The first sections of that short list, the best first, in less than a second and for nothing. No model judges whether they hold for this work or answer a question, so you "
+             "judge that yourself. Good for one clear subject that you can name.",
+}
 
 
 class ApiFinder:

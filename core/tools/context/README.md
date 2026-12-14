@@ -7,10 +7,10 @@ scripts call it; every other part reads the copies it makes (ADR 039, section 3)
 
 This folder holds the contract (version 5), sample answers, the check that keeps them in
 step, and the tool: `context.py` (with `pull.py` for the Phoenix side, `gathered.py` for
-the pages of a run, `search.py` with its words in `vocabulary.md` for the quick search, `updates.py` for context updates, `citations.py` for decision records, `asking.py`
+the pages of a run, `search.py` with its words in `vocabulary.md` for the short list, `updates.py` for context updates, `citations.py` for decision records, `asking.py`
 with the finder behind it for what a worker asks, and `learning.py` with `rules.py` and `submissions.py` for how the context learns). It answers every command in the contract:
 `health`, `find`, `search`, `read`, `gather`, `propose`, `updates`, `decide`, `apply`, `cite`,
-`citations`, `offers`, `ask`, `have`, `gaps`, `prepare`, `trace`, `answer`, `approve`, `refuse`, `keep`,
+`citations`, `offers`, `ask`, `have`, `gaps`, `prepare`, `trace`, `used`, `answer`, `approve`, `refuse`, `keep`,
 `rule draft`, `rule submit` and `rule status`.
 
 An install puts the tool in the project's Garura folder, in its tools folder, with its
@@ -53,6 +53,7 @@ a settings file are relative to that file.
 | `finder` | `CONTEXT_FINDER` | Where the logic behind `ask` runs: `local` (default), or the address of an API, which is not built yet and says so |
 | `finder_model` | `CONTEXT_FINDER_MODEL` | The model that picks, once for each request (default `sonnet`; `haiku` is twice as fast and a tenth of the price, and picked the wrong page much more often) |
 | `finder_prepare_model` | `CONTEXT_FINDER_PREPARE_MODEL` | The model that `prepare` uses (default `haiku`) |
+| `finder_search` | `CONTEXT_FINDER_SEARCH` | The search `ask` uses when the caller names none: `full` (default), `shortlist` or `quick` |
 | `finder_seconds` | `CONTEXT_FINDER_SECONDS` | The longest one request may take (default 60) |
 | `finder_budget` | `CONTEXT_FINDER_BUDGET` | The most one run of the model may cost, in US dollars (default 0.25) |
 | `finder_cache` | `CONTEXT_FINDER_CACHE` | Where the list of what Phoenix context holds is kept on this machine (default: the folder `.context-finder` beside Phoenix context) |
@@ -88,7 +89,7 @@ Three rules the folder engine keeps:
   The next lookup for the same thing goes up to Phoenix context again, until then.
 - **What a run finds out is written to short-term context.** That is where the pages gathered for a run, an issue's context updates,
   the answers from outside and the decision records go. Three commands write the project's own long-term context, each on purpose:
-  `keep`, `rule draft` and `rule submit` (and `rule status`, which keeps the state it read). No command writes Phoenix context: a rule gets there
+  `keep`, `rule draft` and `rule submit` (and `rule status`, which keeps the state it read). `used` adds to one file of counts there. No command writes Phoenix context: a rule gets there
   only when its reviewer merges it.
 
 `pull.py` holds the Phoenix side: the download on first use, the approved version, its files
@@ -166,12 +167,13 @@ with `ok`, `contract_version` and `command`.
 
 | Command | What it does |
 |---|---|
-| `offers` | Says which kinds of context are held and the subjects of each. |
-| `ask` | Gives a role what it needs to know for a piece of work, as the sections that fit, in their own words. It runs a model once, unless the issue already holds the answer. |
+| `offers` | Says which kinds of context are held and the subjects of each, and which searches `ask` has. |
+| `ask` | Gives a role what it needs to know for a piece of work, as the sections that fit, in their own words. The caller may say which search it wants. It runs a model at most once, and not at all for a quick search or when the issue already holds the answer. |
 | `have` | Gives back what a role was already given in this issue. |
 | `gaps` | Says which subjects are offered for this kind of role and project and are not yet held in this issue. |
-| `prepare` | Works out, once for each version of Phoenix context, which pages and which rules cannot both be followed, and which question a page is an answer to. It runs a model over all rules and takes minutes, so it is run when nobody waits. |
+| `prepare` | Works out, once for each version of Phoenix context, which pages and which rules cannot both be followed, and which question a page is an answer to. It also makes the search words of each page. It runs a model over all rules and takes minutes, so it is run when nobody waits. |
 | `trace` | For a person or a check: says where a section, a side of a conflict or an option came from, and whether its source still says it. |
+| `used` | For a command's script, when the work is finished: counts what a role really used of what it was given. |
 
 **Learning from what a project found out** (see "How Phoenix context learns")
 
@@ -222,7 +224,7 @@ above it knows where the logic runs. `local_finder.py` is the home built today.
    it does not, from the front matter, the headings or the paragraph at the top. `prepare.py` works out the facts that take judgment: which pages are
    two ways to do the same, which two rules clash, which question a page is an answer to and, for a page about a structure (one deployment, many services),
    which of its sections keeps that structure whole. It points at rules and labels them, and rewords none.
-2. For a request, the model runs once (`model.py`, through Claude Code, with no tools, no settings and no session). It reads an outline, which is the titles,
+2. For a request with the search `full` (the next section tells the other two), the model runs once (`model.py`, through Claude Code, with no tools, no settings and no session). It reads an outline, which is the titles,
    when each page applies and the headings, and the rules for choosing. It answers with the names of the rules that hold and of the sections that fit.
 3. A script returns those rules and sections.
 
@@ -255,21 +257,46 @@ decision, or an answer is added to the issue, the next request is looked up agai
 **The list on the machine** is made from Phoenix context's approved version and kept for a day. It is renewed only by a
 request that starts new work, never by one in an issue that was already given something.
 
-## The quick search
+## The three searches
 
-`search.py` makes a short list of what may fit a request, so that the model can pick from that list and not from everything that is held. **It is built and tested, and `ask` does not use it yet:**
-`local_finder.py` still gives the model the outline of everything.
+The caller of `ask` says which search it wants with `--search`, and it works as asked. `offers` lists them, so a caller learns them from the tool.
 
-- It runs no model and does not guess by likeness. It ranks by words (BM25) over five fields with weights: title, when it applies, headings, search words and text.
-- The sub-agent names its topics, and each one is a search of its own, beside the work, the role, each question and each accepted decision. The lists are joined by place, so what several topics find comes first.
-- What says that it is for another technology, region, industry, size of team or role is left out, with the reason. What says nothing about it stays.
+| Search | What happens | Good for |
+|---|---|---|
+| `full` (default) | A model looks over everything that is held and picks | New work, a choice to make, or when you cannot name what you need |
+| `shortlist` | A search by words makes a short list, and a model picks from it | Work whose topics you can name, in a context too large to show a model whole |
+| `quick` | The first sections of that short list, the best first. No model runs | A fast look at one clear subject |
+
+```
+python3 context.py ask --issue 12 --role builder --work "let patients book a visit" --project "a service of a clinic" \
+                       --want technical-standards --search quick --topic "booking" --topic "free times" \
+                       --facts technology=Java 21, industry=health, region=France, size=a team of three
+```
+
+- `--topic` is a subject the work touches, in one to three words, as often as needed. `shortlist` and `quick` look for each one. `full` does not need them, and they are kept with the answer all the same.
+- `--facts` says what the project is: `technology`, `industry`, `region` and `size`. A fact counts in every search as if it stood in `--project`.
+- The answer says which search gave it (`search`) and whether a model judged it (`judged`). The same request with another search, or with other facts, is asked anew. A new topic is looked up alone.
+- A quick answer holds at most twenty sections, two of each of the first two pages and one of each other page. No model judged them, so every question comes back under `unanswered`, and `notes` says that the
+  one who asked must judge. A script gives a rule only when it can see that the project meets each condition, and names the others in `notes`. It offers a choice only when a question names it, such as "which back end".
+- Measured on 2026-12-14 with 98 pages, over 13 requests: `full` and `shortlist` gave everything the sample scenarios ask for, `full` in 7 seconds for 1.2 cents and `shortlist` in 6 seconds for 2.5 cents. `full` is
+  cheaper because the model's cache holds its outline, which costs 8 cents when nobody asked for an hour. `quick` took a tenth of a second and nothing, and gave all that was asked for in 5 of the 13.
+- What a role may see is the same in all three. They start from the same entries, so the notes kept from a role, drafts, the hidden eval and proposed decisions are in none of them.
+
+**How the short list is made** (`search.py`)
+
+- It ranks by words (BM25) over five fields with weights: title, when it applies, headings, search words and text. It runs no model and does not guess by likeness.
+- Each topic is a search of its own, and so are the work, the role, each question and each accepted decision. The lists are joined by place, so what several of them find comes first.
+- What says that it is for another technology, region, industry, size of team or role is left out, and `notes` says what and why. What says nothing about it stays.
 - `vocabulary.md` holds the words that mean the same or belong together, and which region, technology or industry lies in which. A person can add to it, and the index follows.
-- `search.Words` has a model give each page and rule a line of search words, once, when the context is prepared. They are kept beside the list and go when the page changes.
-- What a found page names comes along one step, and then what this role used in at least two finished works (`search.Used`, plain counts in a file of the project). Both stand below what the words found.
-- Each piece says why it is there. The same request gives the same list.
+- `prepare` has a model give each page and rule a line of search words, once for each text. They are kept beside the list and go when the page changes.
+- What a found page names comes along one step, and then what this role used in at least two finished works. Both stand below what the words found.
+- The page a rule points to is always on the list, and so is each page about a structure once the project has decided something.
 - The index of Phoenix context and of each project is a small file in `finder_cache`. What an issue holds is only ever in memory.
 
-`test_search.py` holds two sets of requests with the pages each should find, and a floor for both.
+**What a role used.** When a run of a command is whole, its script tells the tool with `used` which parts the role weighed or rested its work on. The tool counts them for that role in
+`learning/used.json` of the project's long-term context, once for each piece of work. No lookup reads the file.
+
+`test_searches.py` tests the three searches. `test_search.py` holds two sets of requests with the pages the short list should find, and a floor for both.
 
 ## How Phoenix context learns
 

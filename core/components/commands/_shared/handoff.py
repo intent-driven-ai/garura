@@ -49,6 +49,7 @@ findings or the result of a check. <W>/handoffs.json holds every form, what was 
 Python 3 with PyYAML.
 """
 import argparse
+import contextlib
 import datetime
 import fnmatch
 import glob
@@ -77,6 +78,7 @@ AREA_OF = {"structure": "deployment and runtime", "where it runs": "deployment a
 MOST_LEARNED = 2
 FIX = "fix"
 CALL = re.compile(r"context\.py[\"']?\s+(rule\s+[a-z]+|[a-z][a-z-]*)")
+PART = re.compile(r"c\d+-[0-9a-f]{12}$")  # the id of a part the context tool gave
 MAY_CALL = {"offers", "have", "ask", "gaps", "answer", "rule draft", "rule-draft"}
 A_PERSONS = re.compile(r"--source[= ]+[\"']?person|\"source\"\s*:\s*\"person\"")
 ROLE = re.compile(r"--role[= ]+[\"']?([a-z][\w-]*)|\"role\"\s*:\s*\"([\w-]+)\"")
@@ -144,7 +146,7 @@ def forget(run):
 
 def tool(run, command, **request):
     issue = gather.issue_of(run)
-    if issue is not None and command in ("ask", "have", "answer"):
+    if issue is not None and command in ("ask", "have", "answer", "used"):
         request["issue"] = issue
     return gather.ask(run.root, command, request)
 
@@ -1036,10 +1038,23 @@ def settled_right(check, state, lack):
             lack(what)
 
 
+def count_used(run):
+    """For run_check.py, once a run is whole: the parts each role weighed or rested its work on are counted by the tool, so that a later search brings them to that role.
+    It only helps a later search, so a run never fails for it."""
+    used = {}
+    for f in read(run)["forms"]:
+        ids = [i for d in f.get("decisions") or [] for i in d["rests_on"]] + [i for e in f.get("ask") or [] for i in ids_of(e)]
+        used.setdefault(f["role"], []).extend(i for i in ids if PART.match(i))
+    for role, ids in used.items():
+        if ids:
+            with contextlib.suppress(gather.BadGather):
+                tool(run, "used", role=role, for_command=run.command, ids=list(dict.fromkeys(ids)))
+
+
 def record_rests(run, state):
     """Record, through the tool, each decision that rests on a part the role was given."""
     done, problems = run.data.setdefault("cited", {}), []
-    rows = [(f["role"], d, i) for f in state["forms"] for d in f.get("decisions") or [] for i in d["rests_on"] if re.match(r"c\d+-[0-9a-f]{12}$", i)]
+    rows = [(f["role"], d, i) for f in state["forms"] for d in f.get("decisions") or [] for i in d["rests_on"] if PART.match(i)]
     if gather.issue_of(run) is None:
         return [], ["the work has no issue yet, so what its decisions rest on stays in %s" % os.path.relpath(file_of(run), run.root)] if rows else []
     for role, d, i in rows:

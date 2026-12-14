@@ -4,12 +4,15 @@ asking.py — what a worker asks the context tool for, and what it is given (#11
 
   offers   which kinds of context are held, and the subjects of each. No model runs.
   ask      what this role needs to know for this work in this project, as sections in the words they were written in. A request that was already
-           answered in this issue is answered from what was kept, and no model runs.
+           answered in this issue is answered from what was kept, and no model runs. The caller may say which search it wants (finder.SEARCHES), and name its topics and
+           the facts of its project.
   have     what this role was already given in this issue. No model runs.
   gaps     the subjects that are offered and that this issue does not hold for this role. No model runs. Whether what it
            has is enough is for the worker to judge, never for this tool.
   prepare  once for each version of the context: what a request needs and the pages do not say. The only command here that may take
            a minute, so it is run when nobody waits. An ask works without it, and says so.
+  used     when a piece of work is finished, a command's script says which of the sections a role was given it really used, by their ids. They are only counted, in
+           one file of the project, so that a search can bring what this role needed before. No model runs.
   trace    for a person or a check: where a section, a side of a conflict or an option came from. The only command here that names a place.
 
 Every answer is kept in the issue's short-term context, in <issue>/context/asked/<role>.json, with the version of each
@@ -30,8 +33,10 @@ import json
 import os
 import re
 
+import learning
 import library
-from finder import make
+import search
+from finder import SEARCHES, make
 from gathered import folder_of, write_whole
 from library import FROM, KINDS
 from pull import Refusal
@@ -148,6 +153,11 @@ def shown(record):
             **{k: record[k] for k in ("unanswered", "missing_facts", "notes")}}
 
 
+def asked_how(record):
+    """The search of a kept answer, and what it was told. One that was kept before there were several was a full one."""
+    return {"search": record.get("search", "full"), "judged": record.get("judged", True), "topics": record.get("topics", []), "facts": record.get("facts", {})}
+
+
 def joined(parts):
     """Several answers to one piece of work, as one. What two of them hold comes once."""
     mark = lambda v: v.get("id") or json.dumps(v) if isinstance(v, dict) else v  # noqa: E731
@@ -163,30 +173,37 @@ def ask(engine, request):
     issue, role = request.get("issue"), request["role"]
     want = [k for k in KINDS if k in request["want"]]
     questions = [q.strip() for q in request.get("questions") or []]
+    how, facts = request.get("search") or engine.s["finder_search"], {k: v.strip() for k, v in (request.get("facts") or {}).items()}
+    topics = list({same(t): t.strip() for t in request.get("topics") or []}.values())
     kept = Kept(engine)
     records = kept.records(issue, role)
     state = near_state(engine, issue, role)
-    about = [r for r in records if same(r["work"]) == same(request["work"]) and same(r["project"]) == same(request["project"]) and r["near"] == state]
-    # only what was not asked before is asked now: a kind for this work, or a question over kinds already asked for
+    about = [r for r in records if same(r["work"]) == same(request["work"]) and same(r["project"]) == same(request["project"]) and r["near"] == state
+             and (asked_how(r)["search"], asked_how(r)["facts"]) == (how, facts)]
+    # only what was not asked before is asked now: a kind for this work, or a question or a topic over kinds already asked for. A full search looks over everything, so a topic is nothing new to it
     known = {k for r in about for k in r["want"]}
     put = {same(q) for r in about for q in r["questions"]}
     new_kinds, new_questions = [k for k in want if k not in known], [q for q in questions if same(q) not in put]
+    told = {same(t) for r in about for t in asked_how(r)["topics"]}
+    new_topics = [t for t in topics if same(t) not in told] if how != "full" else []
     cost = {"model": engine.s["finder_model"], "model_calls": 0, "usd": 0, "seconds": 0, "tokens_in": 0, "tokens_out": 0}
-    if new_kinds or new_questions:
+    if new_kinds or new_questions or new_topics:
         asked = {"issue": issue, "role": role, "work": request["work"], "project": request["project"],
-                 "want": want if new_questions else new_kinds, "questions": new_questions}
+                 "want": want if new_questions or new_topics else new_kinds, "questions": new_questions,
+                 "search": how, "topics": topics if new_kinds else new_topics, "facts": facts}
         answer = make(engine).find(asked, may_renew=not kept.roles(issue))
-        record = {**{k: asked[k] for k in ("work", "project", "want", "questions")}, "at": now(), "near": state, **with_ids(asked, answer, accepted(engine, issue, role))}
+        record = {**{k: asked[k] for k in ("work", "project", "want", "questions", "search", "topics", "facts")}, "judged": how != "quick", "at": now(), "near": state,
+                  **with_ids(asked, answer, accepted(engine, issue, role))}
         cost = record["cost"]
         kept.save(issue, role, kept.records(issue, role) + [record])
         about.append(record)
-    return {"issue": issue, "role": role, **joined([shown(r) for r in about]), "cost": cost}
+    return {"issue": issue, "role": role, "search": how, "judged": how != "quick", **joined([shown(r) for r in about]), "cost": cost}
 
 
 def have(engine, request):
     records = Kept(engine).records(request.get("issue"), request["role"])
     return {"issue": request.get("issue"), "role": request["role"],
-            "held": [{**{k: r[k] for k in ("work", "project", "want", "questions", "at")}, **shown(r)} for r in records]}
+            "held": [{**{k: r[k] for k in ("work", "project", "want", "questions", "at")}, **asked_how(r), **shown(r)} for r in records]}
 
 
 def statements(record):
@@ -200,6 +217,7 @@ def offers(engine, request):
     order = usual(role) + [k for k in KINDS if k not in usual(role)] if role else KINDS
     out = {"kinds": [{"kind": k, "about": ABOUT[k], "subjects": [{x: s[x] for x in ("subject", "from")} for s in held["kinds"][k]],
                       **({"usual_for_this_role": k in usual(role)} if role else {})} for k in order],
+           "searches": [{"search": name, "about": about, "default": name == engine.s["finder_search"]} for name, about in SEARCHES.items()],
            "version": held["version"], "listed_at": datetime.datetime.fromtimestamp(held["made"], datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
            "notes": [] if held["decisions_known"] else ["The place of the project's decision records is not set, so none is listed."]}
     return out
@@ -233,6 +251,16 @@ def gaps(engine, request):
         kinds.append({"kind": kind, "asked_for_this_work": kind in asked, "held": [s for s in subjects if s in titles],
                       "not_held": [s for s in subjects if s not in titles]})
     return {"issue": issue, "role": role, "kinds": kinds, "unanswered": list(dict.fromkeys(u for r in records for u in r["unanswered"]))}
+
+
+def used(engine, request):
+    """Count which pages of Phoenix context a role really used in one finished piece of work: the ones behind the ids it names, as far as this role was given them."""
+    issue, role = request.get("issue"), request["role"]
+    records, ids = Kept(engine).records(issue, role), set(request["ids"])
+    paths = {p["source"]["path"] for r in records for p in statements(r) if p["id"] in ids and p["source"]["tier"] == "phoenix"}
+    work = f"{issue if issue is not None else records[0]['at'] if records else None} {request['for_command']}"  # work with no issue is told by when it began to ask
+    new = bool(paths) and search.Used(learning.used_file(engine)).add(work, role, paths)
+    return {"issue": issue, "role": role, "counted": len(paths) if new else 0}
 
 
 def trace(engine, request):

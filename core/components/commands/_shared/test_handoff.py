@@ -464,7 +464,8 @@ class WhatTheRunProves(Case):
     def test_an_agent_that_asked_in_another_role_or_looked_for_a_place(self):
         for command, says in (("ask --issue 9 --role fresh-eyes-reviewer --work x", "it asked in the role fresh-eyes-reviewer"), ("find --issue 9 --glob 'x'", "it used `find`"),
                               ("approve --id mu-20261214-001 --by me", "it used `approve`"), ("rule submit --id x", "it used `rule submit`"),
-                              ("answer --issue 9 --role tech-lead --source person --by me", "its own words to the context as those of a person"), ("trace --id c9-000000000000", "it used `trace`")):
+                              ("answer --issue 9 --role tech-lead --source person --by me", "its own words to the context as those of a person"), ("trace --id c9-000000000000", "it used `trace`"),
+                              ("used --issue 9 --role tech-lead --for-command design-tech --id c9-000000000000", "it used `used`")):
             with self.subTest(command=command):
                 p = self.project("light")
                 call_ = p.ask("tech-lead", "What is the back end built with?")
@@ -534,6 +535,20 @@ class WhatTheRunProves(Case):
         code, out = call(run_check.main, ["check", "--command", "design-tech", "--issue-dir", p.issue, "--projects-dir", p.projects, "--summary", "The design was written."])
         self.assertEqual(code, 0, out)
         self.assertRegex(read(out["record"]), r"The tech lead was told 2 parts: 2 from Phoenix context at [0-9a-f]+\.")
+
+    def test_what_the_role_rested_its_work_on_is_counted_once_when_the_run_is_whole(self):
+        path = ".garura/core/context/learning/used.json"
+        p = self.project("light")
+        call_ = p.ask("tech-lead", "What is the back end built with?")
+        p.work_of(p.started["prompt"], "tech-lead", [call_], {"status": "needs-person", "says": "x", "ask": [p.choice()]})
+        self.assertEqual(p.check()[0], 1)
+        self.assertFalse(os.path.exists(path))  # not finished yet
+        p.close()
+        p = self.project("light")
+        p.whole(0)
+        for _ in range(2):
+            self.assertEqual(p.check()[0], 0)
+            self.assertEqual(json.loads(read(path))["counts"], {"tech-lead": {"knowledge/technology/java.md": 1, "knowledge/technology/node.md": 1}})
 
     def test_at_full_each_decision_is_recorded_with_the_part_it_rests_on(self):
         p = self.project("light")

@@ -80,16 +80,17 @@ def first_object(text):
     return said if isinstance(said, dict) else None
 
 
-def ask_model(system, prompt, model, seconds, budget, folder, effort=EFFORT):
+def ask_model(system, prompt, model, seconds, budget, folder, effort=EFFORT, again=True):
     """One question, one answer, a JSON object. `folder` is an empty working folder: always the same one, so
-    the same system text is read from the model's cache the next time."""
+    the same system text is read from the model's cache the next time. `again` is False for a text that nobody sends a second
+    time: it is not put in that cache, which costs more than reading it once (2.6 and not 4.5 cents for a short list, 2026-12-14)."""
     os.makedirs(folder, exist_ok=True)
     handle, system_file = tempfile.mkstemp(prefix="system-", suffix=".txt")
     began = time.time()
     try:
         with os.fdopen(handle, "w", encoding="utf-8") as fh:
             fh.write(system)
-        code, out, err = start(command(model, budget, system_file, effort), prompt, seconds, folder, clean_env())
+        code, out, err = start(command(model, budget, system_file, effort), prompt, seconds, folder, {**clean_env(), **({} if again else {"DISABLE_PROMPT_CACHING": "1"})})
     except FileNotFoundError as exc:
         raise unavailable("there is no claude command on this machine.") from exc
     except subprocess.TimeoutExpired as exc:

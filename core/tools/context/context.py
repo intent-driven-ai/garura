@@ -16,10 +16,12 @@ context.py — the context tool: the one way context is found (contract version 
     python3 context.py citations --issue 659 [--play /specify-domains] [--check]
     python3 context.py offers  [--role R]
     python3 context.py ask     --issue N --role R --work "..." --project "..." --want KIND,KIND [--question "..."]...
+                             [--topic "..."]... [--facts technology=..., industry=..., region=..., size=...] [--search full|shortlist|quick]
     python3 context.py have    --issue N --role R
     python3 context.py gaps    --issue N --role R --work "..." --project "..."
     python3 context.py prepare
     python3 context.py trace   --id c1108-...
+    python3 context.py used    --issue N --role R --for-command NAME --id c1108-...    (by a command's script, when the work is finished)
     python3 context.py answer  --issue N --role R --question "..." --answer "..." --source web|model|person [--link URL]... [--by WHO] [--instead-of "..."]
     python3 context.py approve --id mu-... --by "<the person>"        (or refuse, with --reason "...")
     python3 context.py keep    --id mu-...
@@ -87,6 +89,8 @@ Relative places in a file are relative to the file.
     finder_prepare_model CONTEXT_FINDER_PREPARE_MODEL  the model that prepare uses (default haiku)
     finder_prepare   CONTEXT_FINDER_PREPARE     auto (default), or off: `prepare --if-new` then does nothing. The
                                                environment wins over a settings file here
+    finder_search    CONTEXT_FINDER_SEARCH      the search ask uses when the caller names none: full (default), shortlist or quick;
+                                               `offers` says what each does
     finder_seconds   CONTEXT_FINDER_SECONDS     how long one request may take (default 60)
     finder_budget    CONTEXT_FINDER_BUDGET      the most one run of it may cost, in US dollars (default 0.25)
     finder_cache     CONTEXT_FINDER_CACHE       where the list of what Phoenix context holds is kept on
@@ -106,6 +110,7 @@ import contextlib
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -131,9 +136,9 @@ KEYS = {"engine": "CONTEXT_ENGINE", "short-term": "CONTEXT_SHORT_TERM_ROOT",
         "phoenix_source": "CONTEXT_PHOENIX_SOURCE",
         "phoenix_ref": "CONTEXT_PHOENIX_REF", "shipped": "CONTEXT_SHIPPED_ROOT", "project_folders": "CONTEXT_PROJECT_FOLDERS",
         "updates_dir": "CONTEXT_UPDATES_DIR", "citations_file": "CONTEXT_CITATIONS_FILE", "decisions": "CONTEXT_DECISIONS_ROOT",
-        "finder": "CONTEXT_FINDER", "finder_model": "CONTEXT_FINDER_MODEL", "finder_prepare_model": "CONTEXT_FINDER_PREPARE_MODEL", "finder_prepare": "CONTEXT_FINDER_PREPARE", "finder_seconds": "CONTEXT_FINDER_SECONDS",
+        "finder": "CONTEXT_FINDER", "finder_model": "CONTEXT_FINDER_MODEL", "finder_prepare_model": "CONTEXT_FINDER_PREPARE_MODEL", "finder_prepare": "CONTEXT_FINDER_PREPARE", "finder_search": "CONTEXT_FINDER_SEARCH", "finder_seconds": "CONTEXT_FINDER_SECONDS",
         "finder_budget": "CONTEXT_FINDER_BUDGET", "finder_cache": "CONTEXT_FINDER_CACHE", "rules_to": "CONTEXT_RULES_TO", "project_names": "CONTEXT_PROJECT_NAMES"}
-FINDER = {"finder": "local", "finder_model": "sonnet", "finder_prepare_model": "haiku", "finder_prepare": "auto", "finder_seconds": 60, "finder_budget": 0.25}
+FINDER = {"finder": "local", "finder_model": "sonnet", "finder_prepare_model": "haiku", "finder_prepare": "auto", "finder_search": "full", "finder_seconds": 60, "finder_budget": 0.25}
 PLACES = ("shipped", "decisions", "finder_cache")  # the settings beside the tiers that name a place
 # The old names: an earlier install called context memory. They are still read when the new name is not set.
 OLD_KEYS = {"CONTEXT_PROJECT_ROOT": "MEMORY_GARURA_ROOT", "CONTEXT_PROJECT_FOLDERS": "MEMORY_GARURA_FOLDERS"}
@@ -657,7 +662,7 @@ COMMANDS = {"health": cmd_health, "find": cmd_find, "search": cmd_search, "read"
             "gather": cmd_gather,
             "propose": cmd_propose, "updates": cmd_updates,
             "decide": cmd_decide, "apply": cmd_apply, "cite": cmd_cite, "citations": cmd_citations,
-            **{n: asked(n, getattr(asking, n)) for n in ("offers", "ask", "have", "gaps", "prepare", "trace")},
+            **{n: asked(n, getattr(asking, n)) for n in ("offers", "ask", "have", "gaps", "prepare", "trace", "used")},
             **{n: asked(n, getattr(learning, n.replace("-", "_"))) for n in ("answer", "approve", "refuse", "keep", "rule-draft", "rule-submit", "rule-status")}}
 
 
@@ -689,7 +694,7 @@ def run(command, request, env=None):
         if command in ("gather", "cite", "citations", "propose", "updates", "decide", "apply", "ask", "answer", "approve", "refuse"):
             verb = "read" if command in ("citations", "updates") else "written"
             refusal = Refusal("tier_missing", f"Short-term context cannot be {verb}: {exc}.", "short-term")
-        elif command in ("keep", "rule-draft", "rule-submit", "rule-status"):
+        elif command in ("keep", "used", "rule-draft", "rule-submit", "rule-status"):
             refusal = Refusal("tier_missing", f"Project context cannot be written: {exc}.", "project")
         else:
             refusal = Refusal("tier_missing", f"Context cannot be read: {exc}.", request.get("tier"))
@@ -714,6 +719,14 @@ def condition(text):
     if not key.strip() or not value.strip():
         raise argparse.ArgumentTypeError(f"{text!r} is not a condition: write it as industry=banking")
     return key.strip(), value.strip()
+
+
+def facts(text):
+    """`technology=Java 21, industry=health` as {name: value}. A value may hold a comma: a new fact starts only at a name and its =."""
+    found = {m[1]: m[2].strip() for m in re.finditer(r"([\w-]+)=(.*?)(?=[\s,;]+[\w-]+=|[\s,;]*$)", text)}
+    if not found or not all(found.values()) or not re.match(r"\s*[\w-]+=", text):
+        raise BadFlags(f"{text!r} names no fact: write it as technology=..., industry=..., region=..., size=...")
+    return found
 
 
 def parse(argv):
@@ -784,6 +797,14 @@ def parse(argv):
         if name == "ask":
             p.add_argument("--want", type=lambda kinds: [k.strip() for k in kinds.split(",") if k.strip()])
             p.add_argument("--question", dest="questions", action="append")
+            p.add_argument("--topic", dest="topics", action="append")
+            p.add_argument("--facts", nargs="+", action="extend")
+            p.add_argument("--search")
+        if name == "used":
+            p.add_argument("--issue", type=int)
+            p.add_argument("--role")
+            p.add_argument("--for-command", dest="for_command")
+            p.add_argument("--id", dest="ids", action="append")
         if name in ("apply", "trace", "approve", "refuse", "keep", "rule-draft", "rule-submit"):
             p.add_argument("--id")
         if name == "citations":
@@ -804,6 +825,8 @@ def parse(argv):
         request = {k: v for k, v in vars(ns).items() if k not in ("command", "request") and v not in (None, [])}
         if "when" in request:
             request["when"] = dict(request["when"])
+        if "facts" in request:
+            request["facts"] = facts(" ".join(request["facts"]))
         if ns.command == "gather":  # one reader list and one reason for every page named
             about = {"for": request.pop("readers", None), "why": request.pop("why", None), "must": request.pop("must", None)}
             about = {k: v for k, v in about.items() if v is not None}

@@ -33,7 +33,7 @@ def page(file, title, text, applies="Applies to all work.", tier="phoenix", kind
 
 
 def rule(name, do, tier="phoenix", points_to=None, **when):
-    text = rules.written({"title": name, "when": when, "points_to": points_to, "do": do, "because": "It was found out.", "how": "A person approved it."})
+    text = rules.written({"title": name, "when": when, "points_to": [points_to] if points_to else [], "do": do, "because": "It was found out.", "how": "A person approved it."})
     return rules.entry(tier, f"choosing/{rules.slug(name)}.md", text, library.short_hash(text))
 
 

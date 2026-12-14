@@ -56,7 +56,7 @@ def profile(engine, issue, role, question):
     from asking import Kept, same
     records = Kept(engine).records(issue, role)
     asked = [r for r in records if same(question) in {same(q) for q in r["questions"] + r["unanswered"]}] or records
-    return asked[-1]["project"] if asked else None
+    return library.with_facts(asked[-1]) if asked else None
 
 
 def answer(engine, request):
@@ -114,6 +114,11 @@ def approved(engine, uid):
 def home(engine, *parts):
     """A place in the project's long-term context, relative to the project's root."""
     return "/".join([engine.s["project_folders"][0], *parts])
+
+
+def used_file(engine):
+    """Where this project counts what each role used (search.Used)."""
+    return os.path.join(engine.root("project"), home(engine, LEARNING, "used.json"))
 
 
 def keep(engine, request):

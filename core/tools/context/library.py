@@ -38,7 +38,7 @@ DAY = 24 * 3600
 ANSWERS = "answers"  # in the project's long-term context: the approved answers that were kept for the project
 LEARNING = "learning"  # beside it: what the project passes on to Phoenix context. No lookup reads it
 ANSWER = "## Answer"  # the heading over an answer from outside
-LIST_SHAPE = 9  # raised when the cached list changes shape, so an older one is made again
+LIST_SHAPE = 10  # raised when the cached list changes shape, so an older one is made again
 FRONT = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 NOTES = re.compile(r"(?:issue\.md|context/grounding-questions\.md|context/answers/[^/].*\.md)\Z", re.I)
 APPLIES = re.compile(r"^#+ .*\b(when this applies|when to choose|conditions|when to use|topic)\b.*$", re.I | re.M)
@@ -94,6 +94,12 @@ def section(text, heading, most=None):
 
 
 LINK = re.compile(r"\]\(([^)#\s]+\.(?:md|ya?ml))(?:#[^)]*)?\)|`([\w.-]+(?:/[\w.-]+)*)`")
+
+
+def with_facts(part):
+    """What the project is, with the facts the caller named beside it, for whoever reads it as text."""
+    facts = "; ".join(f"{k}: {v}" for k, v in (part.get("facts") or {}).items())
+    return f"{part['project']} ({facts})" if facts else part["project"]
 
 
 def links(path, text):

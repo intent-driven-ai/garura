@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
-search.py — the quick search that makes a short list, from which a model picks (#1108, principle 24).
+search.py — the search by words that makes a short list (#1108, principle 24).
 
 It ranks what the context holds by the words of a request, in milliseconds. It runs no model and it does not guess by
-likeness: every place on the list has a reason that can be said. The model (local_finder.py) then reads the short list and picks the sections.
+likeness: every place on the list has a reason that can be said. Of the searches of `ask`, `shortlist` has the model pick from this list, `quick` gives the first
+of it with no model, and `full` does not use it (local_finder.py).
 
   words       Each page, rule and accepted decision is a record with five fields that weigh differently (FIELDS): its title, when it
               applies, its headings, its search words and its text. A field is scored with BM25. The text is counted for each section, so the list says which
@@ -40,7 +41,7 @@ from concurrent.futures import ThreadPoolExecutor
 from gathered import write_whole
 from pull import Refusal
 
-SHAPE = 1  # raised when the index changes shape, so an older one is made again
+SHAPE = 2  # raised when the index changes shape, so an older one is made again
 FIELDS = {"title": (6.0, 0.3), "applies": (3.0, 0.5), "headings": (2.5, 0.5), "words": (3.0, 0.3), "text": (1.0, 0.75)}  # its weight, and how much a long one is held back
 K1 = 1.2  # how soon one more use of the same word stops to count
 JOIN = 10  # how much the first places of a list count more than the later ones
@@ -173,7 +174,7 @@ def mark_of(piece):
 def record(piece, words):
     """The five fields of a page, a decision or a rule, and its text for each section."""
     if "do" in piece:  # a rule for choosing
-        return {"title": piece["title"], "applies": "; ".join(piece["when"].values()), "headings": "", "words": words}, [piece["do"] + "\n" + piece["because"]]
+        return {"title": piece["title"], "applies": "; ".join([*piece["when"].values(), *piece["decides"]]), "headings": "", "words": words}, [piece["do"] + "\n" + piece["because"]]
     name = re.sub(r"[-_./]+", " ", os.path.splitext(os.path.basename(piece["path"]))[0])
     held = " ".join(v for k, v in piece["conditions"].items() if not re.fullmatch(r"true|false|any", v))
     return ({"title": f"{piece['title']} {name}", "applies": f"{piece['applies']} {held}", "headings": "\n".join(s["heading"] for s in piece["sections"]), "words": words},
@@ -183,8 +184,8 @@ def record(piece, words):
 def links_of(piece, by_name):
     """The pieces this one names: by a link, by its place, or by its bare name when it stands in the same folder. A rule of the project may point to a page of Phoenix context."""
     found, folder = [], os.path.dirname(piece["path"])
-    for name in [piece.get("points_to")] + (piece.get("links") or piece.get("others") or []):
-        place = os.path.splitext(name)[0] if name else ""
+    for name in piece.get("points_to") or piece.get("links") or piece.get("others") or []:
+        place = os.path.splitext(name)[0]
         for key in by_name.get(os.path.basename(place), ()):
             here = os.path.splitext(key[1])[0]
             if key not in found and key != (piece["tier"], piece["path"]) and (here == place or here.endswith("/" + place) if "/" in place else os.path.dirname(key[1]) == folder):
@@ -344,6 +345,26 @@ class Facts:
             return f"it is for a team of {size}", False
         return None, fits
 
+    def meets(self, rule):
+        """True when a script can see that the project meets every condition of a rule. A rule for a region holds for what lies in it, and not the other way round."""
+        fact_of = {key: fact for fact, keys in SAYS.items() for key in keys}
+        for key, value in rule["when"].items():
+            if key in ("team-size", "team_size", "size"):
+                asked = span(value)
+                met = bool(asked and self.size) and asked[0] <= self.size[0] and self.size[1] <= asked[1]
+            else:
+                fact, tree = fact_of.get(key), ANSWERS_TO.get(fact_of.get(key))
+                its = self.vocabulary.named(tree, value) if fact else set()
+                met = bool(its) and any(a == b or a in self.vocabulary.trees[tree][b]["within"] for a in its for b in self.named[fact])
+            if not met and value.lower() not in ("any", "all"):
+                return False
+        return True
+
+    def built_with(self):
+        """True when a language or a framework is named. A cloud is none."""
+        nodes = self.vocabulary.trees.get(ANSWERS_TO["technology"], {})
+        return any(n != "Cloud" and "Cloud" not in nodes[n]["within"] for n in self.named["technology"])
+
 
 # --- what a role used before ----------------------------------------------------------------
 
@@ -407,10 +428,13 @@ class Words:
     def of(self, pieces):
         return {p["path"]: self.kept[p["path"]][1] for p in pieces if p["path"] in self.kept and self.kept[p["path"]][0] == mark_of(p)}
 
+    def missing(self, pieces):
+        have = self.of(pieces)
+        return [p for p in pieces if p["path"] not in have]
+
     def prepare(self, pieces, ask):
         """Have the model give the words of each piece that has none yet. ask(system, prompt) gives (said, cost). Returns the costs."""
-        have = self.of(pieces)
-        new = [p for p in pieces if p["path"] not in have]
+        new = self.missing(pieces)
 
         def one(batch):
             told = []
@@ -421,10 +445,9 @@ class Words:
                 said, cost = ask(ASK_WORDS, "\n\n".join(told).replace("<", "‹"))
             except Refusal as refusal:  # these pages have no search words yet, and are asked for again the next time
                 return refusal
-            for n, p in enumerate(batch, 1):
+            for n, p in enumerate(batch, 1):  # a page it gave no words for is kept too, so that it is not asked for again and again
                 words = said.get(str(n))
-                if isinstance(words, (str, list)) and words:
-                    self.kept[p["path"]] = [mark_of(p), (words if isinstance(words, str) else ", ".join(map(str, words)))[:600]]
+                self.kept[p["path"]] = [mark_of(p), (words if isinstance(words, str) else ", ".join(map(str, words if isinstance(words, list) else [])))[:600]]
             return cost
 
         with ThreadPoolExecutor(6) as pool:
@@ -475,7 +498,8 @@ class Search:
         of a tier holds the whole tier; what does not count is sorted out here. place: what tells this project from another one.
         together: lists of paths of Phoenix context that are ways to do the same, so where one is on the list the others are too. choices: lists of paths that are each an answer to one thing a
         new product decides, such as its back end. A question that asks for such a choice seldom uses a word of them, so with a question they all come.
-        Returns {pieces: [{tier, path, sections: [number], why: [..]}], rules: [the same], left_out: [{tier, path, title, because}]}."""
+        Returns {pieces: [{tier, path, sections: [number], why: [..]}], rules: [the same, and `met`: whether a script can see that the project meets every condition],
+        left_out: [{tier, path, title, because}], technology: whether a language or a framework is named}."""
         pieces = {(p["tier"], p["path"]): p for p in [*entries, *rules]}
         tiers = {}
         for p in pieces.values():
@@ -506,9 +530,9 @@ class Search:
         notes = [k for k in pieces if k[0] == "short-term"]
         decided = [k for k, p in pieces.items() if p.get("name") and "do" not in p and k not in notes]
         if len(decided) > MOST_BINDING:
-            first, _ = self.found(self.searches(request), shelves, may)
+            first, _ = self.found(self.searches(request), shelves, may, pieces)
             decided = sorted(decided, key=lambda k: (-first.get(k, 0), k))[:MOST_BINDING]
-        found, explain = self.found(self.searches(request, [pieces[k] for k in notes + decided if pieces[k].get("name")]), shelves, may)
+        found, explain = self.found(self.searches(request, [pieces[k] for k in notes + decided if pieces[k].get("name")]), shelves, may, pieces)
         order = sorted(found, key=lambda key: (-found[key], ("short-term", "project", "phoenix").index(key[0]), key[1]))
         at = {key: n for n, key in enumerate(order)}
         by_place = lambda key: (at.get(key, len(order)), key)  # noqa: E731
@@ -554,13 +578,14 @@ class Search:
         listed, out = out, []
         for key in hold:
             put(key, *(["it names a fact of this project"] if key in fits else []))
+            out[-1]["met"] = facts.meets(pieces[key])
         for shelf in shelves.values():
             if shelf not in self.shelves.values():  # in memory, for this request only
                 shelf.db.close()
-        return {"pieces": listed, "rules": out,
+        return {"pieces": listed, "rules": out, "technology": facts.built_with(),
                 "left_out": [{"tier": k[0], "path": k[1], "title": pieces[k]["title"], "because": why} for k, why in sorted(left_out.items())]}
 
-    def found(self, searches, shelves, may):
+    def found(self, searches, shelves, may, pieces):
         """(the score of every piece that is among the first of a search, and a function that says of one piece why it was found and which sections fit)."""
         wanted = sorted(set().union(*(terms for _, _, terms, _ in searches))) if searches else []
         totals = [sum(t) for t in zip(*(s.totals() for s in shelves.values()))]
@@ -604,12 +629,19 @@ class Search:
         def explain(key):
             fields = shelves[key[0]].fields(key[1], [t for t in wanted if key in held.get(t, ())])
             hits, sections = [], Counter()
+            parts = pieces[key].get("sections") or []
+            # a long section uses every word more often, so it is held back, as a long field is; a word of its heading counts for more
+            longer = [0.3 + 0.7 * len(s["text"]) / (sum(len(x["text"]) for x in parts) / len(parts)) if len(parts) > 1 else 1 for s in parts]
+            heads = [self.vocabulary.terms(s["heading"]) for s in parts]
             for (name, text, terms, weight), first in zip(searches, places):
                 told = sorted(((held[t][key] * rare[t] * strength, t) for t, strength in terms.items() if key in held.get(t, ())), reverse=True)
                 for worth, t in told:
                     for part in fields[t][1].split():
                         n, _, count = part.partition(":")
-                        sections[int(n)] += weight * worth * int(count) / (int(count) + 2)
+                        sections[int(n)] += weight * worth * int(count) / (int(count) + 2 * (longer[int(n) - 1] if longer else 1))
+                    for n, head in enumerate(heads, 1):
+                        if t in head:
+                            sections[n] += weight * worth
                 if key in first:
                     read = {stem(w): w for w in reversed(WORD.findall(plain(text)))}
                     words = list(dict.fromkeys([read[t] for _, t in told if t[0] != "~"] + [f"also called {self.vocabulary.names[int(t[1:])]}" if self.vocabulary.groups[int(t[1:])] == SAME

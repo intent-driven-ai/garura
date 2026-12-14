@@ -107,7 +107,7 @@ def is_rule(path):
 def entry(tier, path, text, version):
     """A rule as the finder reads it, or None."""
     said = parse(text)
-    return said and {**said, "tier": tier, "path": path, "version": version, "name": name_of(path)}
+    return said and {**said, "tier": tier, "path": path, "version": version, "mark": library.short_hash(text), "name": name_of(path)}
 
 
 def that_stand(near, far):

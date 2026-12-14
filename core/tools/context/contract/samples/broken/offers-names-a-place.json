@@ -46,6 +46,23 @@
     ],
     "version": "4f1c2e9a7b3d",
     "listed_at": "2026-12-14T08:00:00Z",
-    "notes": []
+    "notes": [],
+    "searches": [
+      {
+        "search": "full",
+        "about": "What this search does.",
+        "default": true
+      },
+      {
+        "search": "shortlist",
+        "about": "What this search does.",
+        "default": false
+      },
+      {
+        "search": "quick",
+        "about": "What this search does.",
+        "default": false
+      }
+    ]
   }
 }

@@ -284,7 +284,7 @@ def every_text(value):
 
 def check_asked(request, response):
     """What a worker is given holds no place, and each choice is marked as the rules say (answer rules
-    an_answer_names_no_place, given_ids_name_their_issue, follows_is_not_new, answered_from_what_is_kept)."""
+    an_answer_names_no_place, given_ids_name_their_issue, follows_is_not_new, answered_from_what_is_kept, judged_by_a_model)."""
     problems = []
     if response["command"] not in ("trace", "prepare"):
         problems += [f"the answer names a place in the context: {found[0]}" for t in every_text(response) if (found := PLACE.search(re.sub(r"https?://\S+", "", t)))]
@@ -298,12 +298,18 @@ def check_asked(request, response):
                      if i["follows"] and i["new_decision"]]
         problems += ["both sides of a conflict are the same statement" for pair in sides if len({s["id"] for s in pair}) < len(pair)]
     for given in answers:
+        if given["judged"] == (given["search"] == "quick"):
+            problems.append(f"an answer of the search {given['search']} says judged {given['judged']}")
         known = {r["id"] for r in given["rules"]}
         problems += [f"{i.get('subject') or i['option']} was led by a rule that is not in the answer" for i in given["sections"] + [o for c in given["choices"] for o in c["options"]]
                      if set(i["led_by"]) - known]
     if response["command"] == "ask" and response["cost"]["model_calls"] == 0 and response["cost"]["usd"]:
         problems.append("no model ran, and the answer says it cost something")
-    if response["command"] in ("ask", "have", "gaps") and (response["issue"], response["role"]) != (request.get("issue"), request.get("role")):
+    if response["command"] == "ask" and (request.get("search", response["search"]) != response["search"] or response["search"] == "quick" and response["cost"]["model_calls"]):
+        problems.append("the answer is of another search than the one asked for, or a quick search ran a model")
+    if response["command"] == "offers" and sum(s["default"] for s in response["searches"]) != 1:
+        problems.append("exactly one search is the one used when the caller names none")
+    if response["command"] in ("ask", "have", "gaps", "used") and (response["issue"], response["role"]) != (request.get("issue"), request.get("role")):
         problems.append("the answer is for another issue or another role than the one asked")
     if response["command"] == "trace" and (response["id"] != request.get("id") or response["source"]["end"] < response["source"]["start"]
                                            or (response["still_there"] and response["source"]["text"] is None)):
@@ -385,7 +391,7 @@ def check_meaning(sample, contract):
         problems += check_citations(request, response)
     if response.get("command") == "gather":
         problems += check_gather(request, response)
-    if response.get("command") in ("offers", "ask", "have", "gaps", "prepare", "trace"):
+    if response.get("command") in ("offers", "ask", "have", "gaps", "prepare", "trace", "used"):
         problems += check_asked(request, response)
     if response.get("command") in ("answer", "approve", "refuse", "keep", "rule-draft", "rule-submit", "rule-status"):
         problems += check_learned(request, response)

@@ -104,7 +104,7 @@ class Model:
                      "settled": list(settled), "technology": technology, "open": list(still_open)}
         self.facts, self.calls = facts or {}, []
 
-    def __call__(self, system, prompt, name, seconds, budget, folder, effort="low"):
+    def __call__(self, system, prompt, name, seconds, budget, folder, effort="low", again=True):
         self.calls.append((system, prompt))
         return self.facts if system == prepare.SYSTEM else self.said, {"usd": 0.01, "seconds": 1.5, "tokens_in": 10, "tokens_out": 5}
 

@@ -155,6 +155,8 @@
           "path": "x"
         }
       }
-    ]
+    ],
+    "search": "full",
+    "judged": true
   }
 }

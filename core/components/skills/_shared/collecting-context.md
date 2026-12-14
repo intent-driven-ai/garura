@@ -13,6 +13,8 @@ they were written in. It never names a page or a place, and you look for none.
 4. **Ask once, for all you need:** `ask --work "..." --project "..." --want <kinds, with commas> --question "..."`, with
    at most eight questions. For each area your role decides and the project leaves open, ask what has to be decided there and
    what there is to choose from. A rule with `decides` tells you which questions to settle and how to weigh them: work by it.
+   Add `--topic "..."` for each subject the work touches, also those it does not name, in one to three words an engineer would look for ("refund",
+   "screen reader", "database backup"). Leave `--search` out unless you have a reason; `offers` says what each search is good for.
 5. **Judge it yourself.** Can you do your work with this? When something is missing, ask once more, for that only: a
    new question, or the same work said from that side. Never ask again for what you hold.
 6. **What nothing answered,** and the work cannot be done without:

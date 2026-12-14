@@ -6,7 +6,10 @@ Once for each version of the context, not at each request, every page is cut int
 (library.py), and the facts that take judgment are worked out and kept: which pages are different ways to do the same,
 which rules of two pages cannot both be followed, and which question a page is an answer to (prepare.py).
 
-For a request the model runs once. It reads the request and an outline, which is the title of everything held, when it applies and
+A request says which search it wants (SEARCHES). With `full` the model reads an outline of everything. With `shortlist` the search by words (search.py) makes a list of some thirty
+pages first, and the model reads the outline of those only. With `quick` no model runs: a script takes the best sections of that list (by_script).
+
+With a model, it runs once. It reads the request and an outline, which is the title of everything held, when it applies and
 the headings of its sections, and it answers with the names of the sections that fit. It does not match on labels or on words.
 It writes nothing that a worker follows, so it can invent nothing.
 
@@ -38,6 +41,8 @@ import time
 import learning
 import library
 import rules
+import search
+from finder import SEARCHES
 from library import FROM, KINDS
 from model import ask_model, unavailable
 from prepare import PREPARE_EFFORT, PREPARE_SECONDS, QUESTIONS, Facts, names_of, question_of, takeable
@@ -46,6 +51,10 @@ from pull import Refusal
 MOST_GOVERNING = 2
 MOST_SECTIONS = 12
 MOST_OF_A_PAGE = 2
+# without a model: more pages with less of each, because the right one is seldom the first
+MOST_QUICK = 20
+MOST_OF_FIRST = 2  # sections of each of the two pages that fit best; of any other page it is one
+LONG = 700  # words: of a page without a model a section longer than this is passed over for its next best one
 NEAR = {"short-term": 0, "project": 1, "phoenix": 2}
 PLANS = ("tech-lead", "planner", "product-owner", "designer")  # the roles that decide: a rule that says what to decide comes first for them, with the options that are held
 BUILDS = ("tech-lead", "builder", "code-reviewer")  # the roles that always get the pages of the technology the project is built with
@@ -153,14 +162,17 @@ class LocalFinder:
         because they bind the work whatever was asked for; pages are those of the kinds asked for."""
         near = library.issue_notes(self.engine, issue, role)
         own = library.project_pages(self.engine, issue)
+        decided = library.decisions(self.where_decisions)
         listed = self.catalogue.get(may_renew)
         far = listed["pages"]
         self.titles = {e["path"]: e["title"] for e in far}
         self.structures = self.facts.structures(far)
-        stand = rules.that_stand(library.project_rules(self.engine), listed["rules"])
+        own_rules = library.project_rules(self.engine)
+        stand = rules.that_stand(own_rules, listed["rules"])
+        self.held = ([*far, *own, *decided, *near], [*listed["rules"], *own_rules])  # all of it, for the index of the search
         own_rule = learning.answer_behind(self.engine)  # an approved answer that is held here goes before the rule this project made of it
         self.rules = [r for r in stand if r["tier"] == "project" or not any(e["name"].startswith(own_rule.get(r["name"], "\0")) for e in own + near if e.get("name"))]
-        return [e for e in far if e["kind"] in want] + [e for e in own if e["kind"] in want or e.get("name")] + library.decisions(self.where_decisions) + near
+        return [e for e in far if e["kind"] in want] + [e for e in own if e["kind"] in want or e.get("name")] + decided + near
 
     def offers(self, may_renew=True):
         held = {kind: [] for kind in KINDS}
@@ -177,20 +189,23 @@ class LocalFinder:
         if if_new and self.s["finder_prepare"] == "off":
             return self.prepared("off", self.catalogue.kept() or {"version": "not listed", "pages": []})
         listed = self.catalogue.get()
-        if if_new and self.facts.for_pages(listed["pages"])[3]:
+        have, words = self.facts.for_pages(listed["pages"])[3], search.Words(self.s["finder_cache"])
+        if if_new and have and not words.missing(listed["pages"] + listed["rules"]):
             return self.prepared("there", listed)
         if not self.facts.begin(if_new):
             return self.prepared("under-way", listed)
         try:
-            return self.prepare_now(listed)
+            return self.prepare_now(listed, words, facts=not (if_new and have))
         finally:
             self.facts.end()
 
-    def prepare_now(self, listed):
-        ask = lambda system, prompt: self.ask(system, prompt, self.s["finder_prepare_model"], PREPARE_SECONDS, self.s["finder_budget"],  # noqa: E731
-                                              os.path.join(self.s["finder_cache"], "empty"), PREPARE_EFFORT)
-        _, costs, seconds = self.facts.prepare(listed["pages"], ask)
-        return self.prepared("made", listed, costs, seconds)
+    def prepare_now(self, listed, words, facts):
+        began = time.time()
+        ask = lambda system, prompt, effort=PREPARE_EFFORT: self.ask(system, prompt, self.s["finder_prepare_model"], PREPARE_SECONDS, self.s["finder_budget"],  # noqa: E731
+                                              os.path.join(self.s["finder_cache"], "empty"), effort)
+        costs = self.facts.prepare(listed["pages"], ask)[1] if facts else []
+        costs += words.prepare(listed["pages"] + listed["rules"], lambda system, prompt: ask(system, prompt, "low"))  # the search words of each page and rule
+        return self.prepared("made", listed, costs, round(time.time() - began, 1))
 
     def prepared(self, state, listed, costs=(), seconds=0):
         ways, clashes, _, _ = self.facts.for_pages(listed["pages"])
@@ -241,7 +256,7 @@ class LocalFinder:
         points = "".join(f" | {label}: {', '.join(values)}" for label, values in (("says what to decide", r["decides"]), ("points to", [called[p] for p in r["points_to"] if p in called])) if values)
         return f"[{r['name']}] {FROM[r['tier']]} | {r['title']} | holds when: {held} | do: {library.plain(r['do'], 600)} | because: {library.plain(r['because'], 300)}{points}".replace("<", "‹")
 
-    def pick(self, request, entries):
+    def pick(self, request, entries, all_of_it=True):
         """What the model picked, as numbers that exist: {governs, options, settled: [page], sections: [(page, section)], answers: {question: [(page, section)]}}."""
         called = names(entries)
         told = "\n".join(self.rule_line(r, {e["path"]: n for e, n in zip(entries, called) if e["tier"] == "phoenix"}) for r in self.rules)
@@ -249,9 +264,10 @@ class LocalFinder:
         at = {name: n for n, name in enumerate(called, 1)}
         lines = [self.line(name, e) for name, e in zip(called, entries)]
         far = sum(e["tier"] == "phoenix" for e in entries)
-        system = f"{PICK}\n\n<outline>\n" + "\n".join(lines[:far]) + "\n</outline>" + told  # the same from request to request, so the model's cache holds it
+        outline = "<outline>\n" + "\n".join(lines[:far]) + "\n</outline>"
+        system = f"{PICK}\n\n{outline}{told}"  # of everything it is the same from request to request, so the model's cache holds it. A short list is another one each time
         prompt = ("<nearer>\n" + "\n".join(lines[far:]) + "\n</nearer>\n\n" if far < len(lines) else "") + self.told(request)
-        said, cost = self.ask(system, prompt, self.s["finder_model"], self.s["finder_seconds"], self.s["finder_budget"], os.path.join(self.s["finder_cache"], "empty"))
+        said, cost = self.ask(system, prompt, self.s["finder_model"], self.s["finder_seconds"], self.s["finder_budget"], os.path.join(self.s["finder_cache"], "empty"), **({} if all_of_it else {"again": False}))
         if not all(isinstance(said.get(k), list) for k in ("governs", "sections", "open")) or not {"answers", "technology"} <= set(said):  # also one that stops half way
             raise unavailable("the model gave an answer that does not have the shape asked for.")
 
@@ -289,18 +305,76 @@ class LocalFinder:
 
     # the answer, by script
     def find(self, request, may_renew=True):
-        began = time.time()
+        began, how = time.time(), request.get("search") or self.s["finder_search"]
         notes = [] if self.where_decisions else ["The place of the project's decision records is not set, so no decision of this project was read."]
         entries = self.entries(request["issue"], request["want"], may_renew, request["role"])
-        picked, cost = self.pick(request, entries)
         ways, clashes, labels, read = self.facts.for_pages([e for e in entries if e["tier"] == "phoenix"])
         if not read:
             notes.append("The context was not prepared for this version, so two rules that clash are only reported where a page says so itself, and the rules of a structure the project took on are not looked for.")
+        if how != "full":
+            found, entries = self.short_list(request, entries, ways, labels)
+        request = {**request, "project": library.with_facts(request)}
+        picked, cost = self.by_script(request, entries, found, ways, notes) if how == "quick" else self.pick(request, entries, how == "full")
+        if how != "full" and found["left_out"]:
+            notes.append("Left out by the search: " + "; ".join(f"{x['title']} ({x['because']})" for x in found["left_out"]) + ".")
         if picked["set_aside"]:
             notes.append(f"Rules that hold for this project and that this work does not seem to need: {'; '.join(picked['set_aside'])}.")
         answer = self.build(request, entries, picked, ways, clashes, labels, notes)
         missing = [] if picked["technology"] else ["The technology the product is built with (its language or its framework). Only what holds for any technology is given."]
-        return {**answer, "missing_facts": missing, "notes": notes, "cost": self.cost([cost], round(time.time() - began, 1))}
+        return {**answer, "missing_facts": missing, "notes": notes, "cost": self.cost([cost] if cost else [], round(time.time() - began, 3 if how == "quick" else 1))}
+
+    def short_list(self, request, entries, ways, labels):
+        """(what the search found, the entries on its list: farthest first, and the best first in each tier). The rules that stand are cut down to its list too."""
+        kinds, role = {}, request["role"]
+        for path, question in labels.items():
+            if question:
+                kinds.setdefault(question, []).append(path)
+        about = {**request, "role_does": ROLES.get(ALIASES.get(role, role)), "facts": request.get("facts") or {}}
+        searching = search.Search(self.s["finder_cache"])
+        try:
+            found = searching.short_list(about, *self.held, place=f"{self.s.get('project')} {self.where_decisions}", used=search.Used(learning.used_file(self.engine)) if self.s.get("project") else None,
+                                         together=[[w["a"][0], w["b"][0]] for w in ways], choices=list(kinds.values()))
+        finally:
+            searching.close()
+        rank, stand = {(p["tier"], p["path"]): n for n, p in enumerate(found["pieces"])}, {(r["tier"], r["path"]): r for r in self.rules}
+        found["rules"] = [(stand[r["tier"], r["path"]], r["met"]) for r in found["rules"] if (r["tier"], r["path"]) in stand]
+        self.rules = [r for r, _ in found["rules"]]
+        # what the list must not lack: the page a rule points to, and, once something is decided, each structure, because a decision takes one on in words of its own
+        also, out = {p for r in self.rules for p in r["points_to"]}, {(x["tier"], x["path"]) for x in found["left_out"]}
+        if any(e.get("name") for e in entries):
+            also |= set(self.structures)
+        key = lambda e: (e["tier"], e["path"])  # noqa: E731
+        on = [e for e in entries if key(e) in rank or e["path"] in also and e["tier"] == "phoenix" and key(e) not in out]
+        return found, sorted(on, key=lambda e: (-NEAR[e["tier"]], rank.get(key(e), len(rank)), e["path"]))
+
+    @staticmethod
+    def binds(entry):
+        """True for what holds for this work whatever its words are: a note of the issue, or a decision a person accepted."""
+        return entry["tier"] == "short-term" or bool(entry.get("name"))
+
+    def by_script(self, request, entries, found, ways, notes):
+        """The best of the short list in the shape of a pick, for a request that wants no model. A script judges nothing: it takes on only what is named."""
+        notes.append("No model looked at this. These are the sections whose words fit the request best, the best first. Whether each one holds for this work, and whether it answers a question, "
+                     "is for you to judge.")
+        maybe = [r["title"] for r, met in found["rules"] if not met]
+        if maybe:
+            notes.append(f"Rules that may hold here, if the project meets their conditions: {'; '.join(maybe)}.")
+        at, head = {(e["tier"], e["path"]): n for n, e in enumerate(entries, 1)}, lambda e: e["title"].split(":")[0].lower()
+        decided = [(e["name"], f"{e['name']} {e.get('decides') or e['applies']}".lower()) for e in entries if e.get("name")]  # what it decides, and not what it rejects
+        by = lambda e: next((name for name, text in [("project", request["project"].lower()), *decided] if head(e) in text), None)  # what took it on, by its title  # noqa: E731
+        took = {n: name for n, e in enumerate(entries, 1) if e["tier"] == "phoenix" and (name := by(e))}
+        pieces = [(at[p["tier"], p["path"]], p["sections"]) for p in found["pieces"] if (p["tier"], p["path"]) in at]
+        far = [n for n, _ in pieces if entries[n - 1]["tier"] == "phoenix"]
+        many = lambda n: len(entries[n - 1]["sections"]) if self.binds(entries[n - 1]) else MOST_OF_FIRST if n in far[:MOST_GOVERNING] else 1  # noqa: E731
+
+        def best(n, found_in):
+            inside = found_in or list(range(1, len(entries[n - 1]["sections"]) + 1))
+            return ([m for m in inside if self.binds(entries[n - 1]) or len(entries[n - 1]["sections"][m - 1]["text"].split()) <= LONG] or inside)[:many(n)]
+        asks = {q: [x for x in QUESTIONS if x in re.sub(r"\b(back|front)-?end", r"\1 end", text.lower())] for q, text in enumerate(request["questions"], 1)}
+        return {"governs": far[:MOST_GOVERNING], "options": list(range(1, len(entries) + 1)), "settled": [n for n in took if any(entries[n - 1]["path"] in (w["a"][0], w["b"][0]) for w in ways)],
+                "sections": [(n, m) for n, found_in in pieces for m in best(n, found_in)], "answers": {}, "rules": [(r, set()) for r, met in found["rules"] if met],
+                "by_rule": set(), "asks": asks, "fixed": {n: name for n, name in took.items() if entries[n - 1]["path"] in self.structures}, "set_aside": [],
+                "technology": found["technology"], "open": [], "ranked": True}, None
 
     def build(self, request, entries, picked, ways, clashes, labels, notes):
         page = lambda n: entries[n - 1]  # noqa: E731
@@ -324,7 +398,7 @@ class LocalFinder:
         # An option is a page that answers what a question asks to choose and that the project has not taken on. The options of one choice answer one
         # question. A page picked as one brings the others that answer the same. What is decided already is no choice, and neither is one option.
         offered, options, alone = {}, [], []
-        answers_to = {q: [n for n, e in enumerate(entries, 1) if takeable(e) and question(n) == q] for q in QUESTIONS}
+        answers_to = {q: sorted((n for n, e in enumerate(entries, 1) if takeable(e) and question(n) == q), key=lambda n: (-NEAR[page(n)["tier"]], page(n)["path"])) for q in QUESTIONS}
         plans = ALIASES.get(request["role"], request["role"]) in PLANS
         by_rule = [q for r, _ in picked["rules"] for q in r["decides"] if plans and q in QUESTIONS]  # a rule that says what to decide brings what there is to choose from
         for asked, wants in [(n, w) for n, w in picked["asks"].items() if 1 <= n <= len(request["questions"])] + [(0, by_rule)]:
@@ -368,9 +442,10 @@ class LocalFinder:
                     wanted[:0] = own[:1 if n not in governs else None]
                 elif n in picked["fixed"] and n not in options:
                     wanted.insert(0, (n, self.structures[e["path"]]))
-        sections, of_a_page = [], {}
-        for n, m in sorted(dict.fromkeys(wanted), key=lambda part: page(part[0])["tier"] == "phoenix"):  # what is near takes its places first
-            if n in options or page(n)["tier"] == "phoenix" and (len(sections) >= MOST_SECTIONS or n not in governs and of_a_page.get(n, 0) >= MOST_OF_A_PAGE):
+        sections, of_a_page, most = [], {}, MOST_QUICK if picked.get("ranked") else MOST_SECTIONS
+        limited = lambda n: not self.binds(page(n)) if picked.get("ranked") else page(n)["tier"] == "phoenix"  # noqa: E731
+        for n, m in sorted(dict.fromkeys(wanted), key=lambda part: limited(part[0])):  # what is near takes its places first; without a model only what binds does
+            if n in options or limited(n) and (len(sections) >= most or n not in governs and of_a_page.get(n, 0) >= MOST_OF_A_PAGE):
                 continue
             of_a_page[n] = of_a_page.get(n, 0) + 1
             sections.append((n, m))
@@ -379,7 +454,8 @@ class LocalFinder:
             notes.append(f"Left out, because the project has not taken it on: {'; '.join(page(n)['title'] for n in left)}.")
             sections = [(n, m) for n, m in sections if n not in left]
         order = list(dict.fromkeys(n for n, _ in sections))
-        sections.sort(key=lambda s: (NEAR[page(s[0])["tier"]], order.index(s[0]), s[1]))  # nearest first, and a page's sections in its own order
+        if not picked.get("ranked"):
+            sections.sort(key=lambda s: (NEAR[page(s[0])["tier"]], order.index(s[0]), s[1]))  # nearest first, and a page's sections in its own order
         given = {n for n, _ in sections}
 
         titles = self.titles
@@ -445,6 +521,8 @@ class LocalFinder:
 
 def settings_problem(settings):
     """Refuse settings the finder cannot run with."""
+    if settings["finder_search"] not in SEARCHES:
+        raise Refusal("settings_missing", f"The setting `finder_search` is {settings['finder_search']!r}: it is full, shortlist or quick.")
     if settings["finder_prepare"] not in ("auto", "off"):
         raise Refusal("settings_missing", f"The setting `finder_prepare` is {settings['finder_prepare']!r}: it is auto or off.")
     for key in ("finder_seconds", "finder_budget"):
