@@ -20,11 +20,12 @@ context.py — the context tool: the one way context is found (contract version 
     python3 context.py gaps    --issue N --role R --work "..." --project "..."
     python3 context.py prepare
     python3 context.py trace   --id c1108-...
-    python3 context.py answer  --issue N --role R --question "..." --answer "..." --source web|model [--link URL]...
+    python3 context.py answer  --issue N --role R --question "..." --answer "..." --source web|model|person [--link URL]... [--by WHO] [--instead-of "..."]
     python3 context.py approve --id mu-... --by "<the person>"        (or refuse, with --reason "...")
     python3 context.py keep    --id mu-...
-    python3 context.py rule draft  --id mu-... [--title T --when KEY=VALUE... --do D --because B] [--points-to SUBJECT]
-    python3 context.py rule submit --id <rule>
+    python3 context.py rule draft  --id mu-... [--title T --when KEY=VALUE... --do D --because B] [--decides AREA]... [--points-to SUBJECT]...
+                                          (or, with no approved answer: --role R --source finding|web|model --rests-on "..." [--link URL]... in place of --id)
+    python3 context.py rule submit --id <rule> [--by "<the person>"]
     python3 context.py rule status
     python3 context.py <command> --request '{"issue": 657, ...}'
 
@@ -763,15 +764,23 @@ def parse(argv):
             p.add_argument("--link", dest="links", action="append")
         if name == "prepare":
             p.add_argument("--if-new", dest="if_new", action="store_true", default=None)
-        if name in ("approve", "refuse"):
+        if name in ("approve", "refuse", "answer", "rule-submit"):
             p.add_argument("--by")
+        if name == "answer":
+            p.add_argument("--instead-of", dest="instead_of")
+        if name in ("approve", "refuse"):
             p.add_argument("--reason")
         if name == "rule-draft":
             p.add_argument("--title")
             p.add_argument("--when", type=condition, action="append")
             p.add_argument("--do")
             p.add_argument("--because")
-            p.add_argument("--points-to", dest="points_to")
+            p.add_argument("--points-to", dest="points_to", action="append")
+            p.add_argument("--decides", action="append")
+            p.add_argument("--role")
+            p.add_argument("--source")
+            p.add_argument("--rests-on", dest="rests_on")
+            p.add_argument("--link", dest="links", action="append")
         if name == "ask":
             p.add_argument("--want", type=lambda kinds: [k.strip() for k in kinds.split(",") if k.strip()])
             p.add_argument("--question", dest="questions", action="append")

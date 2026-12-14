@@ -18,7 +18,7 @@ question.
 
 Each question asks one thing. When a question has an "and" in it, make it two questions.
 
-Each question shows four parts, in this order:
+Each question about what the product must do shows four parts, in this order (a technical choice has the form further down):
 
 1. **Question** — the one thing the person decides, in plain words.
 2. **Answer** — what the model or the proposal gives back: a real answer, in general words.
@@ -56,6 +56,19 @@ Also open, each with its proposed answer in the file: Q7, Q8
 
 ## Full files
 - [<what it is>](<path from the project's root>)
+```
+
+A technical choice goes to an architect, so it takes another form, in the terms engineers use. One question is one
+area of architecture, with everything to decide in it, and never one product name:
+
+```markdown
+### Q4: <the area, such as Front end>
+- To decide: **<sub-question>**: <short answer>; **<sub-question>**: <short answer>
+- Recommendation: <what to take, for the whole area>
+- Because: <the facts of the product, and the engineering reason>
+- Rejected: **<a real alternative>**: <why it lost>; **<another>**: <why it lost>
+- Revisit when: <the change that would reopen it>
+- Source: <where the options come from, and who recommends>
 ```
 
 - With nothing behind an answer, write `- Answer: none proposed, because <why>` and no "Rests on".

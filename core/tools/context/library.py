@@ -38,7 +38,7 @@ DAY = 24 * 3600
 ANSWERS = "answers"  # in the project's long-term context: the approved answers that were kept for the project
 LEARNING = "learning"  # beside it: what the project passes on to Phoenix context. No lookup reads it
 ANSWER = "## Answer"  # the heading over an answer from outside
-LIST_SHAPE = 8  # raised when the cached list changes shape, so an older one is made again
+LIST_SHAPE = 9  # raised when the cached list changes shape, so an older one is made again
 FRONT = re.compile(r"\A---\n(.*?)\n---\n", re.S)
 NOTES = re.compile(r"(?:issue\.md|context/grounding-questions\.md|context/answers/[^/].*\.md)\Z", re.I)
 APPLIES = re.compile(r"^#+ .*\b(when this applies|when to choose|conditions|when to use|topic)\b.*$", re.I | re.M)
@@ -377,8 +377,7 @@ class Catalogue:
         if kept and self.readable(kept) and (not may_renew or time.time() - kept["made"] < DAY):
             return kept
         self.engine.root("phoenix")  # downloaded on first use; out of reach is an error, never an empty list
-        if kept:
-            self.engine.refresh()
+        self.engine.refresh()  # also when there is no list: it was thrown away because something new was approved
         pages, held = [], []
         for path in self.engine.files("phoenix", None):
             if is_page(path):

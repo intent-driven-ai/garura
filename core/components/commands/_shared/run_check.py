@@ -33,7 +33,7 @@ stop    records the person's answer at the command's stop, in their own words as
         answer about uncommitted files nobody can place, which merge-work asks for before its review (<W>/files).
         With --choices it is the answer to the page on which a person settles what the work rests on, before the work:
         --change Q2="<what they want instead>" for each one they change, --refuse Q4 for an answer from outside they
-        refuse. It prints what comes next (handoff.py).
+        refuse, --remark "<their words>" for what they say about the questions themselves. It prints what comes next (handoff.py).
 skip    records why a step the manifest calls optional was not done. Any other step is refused. Only
         `full` asks for it.
 check   reads the command's manifest, reference/run.yaml, and closes the run: it writes the step
@@ -526,7 +526,7 @@ def record_beside(run, answer, task=None, files=False):
     return {"ok": True, "stop": entry}
 
 
-def record_choices(run, answer, changes=None, refused=()):
+def record_choices(run, answer, changes=None, refused=(), remark=None):
     """The person settled what the work rests on (handoff.py). What was typed is kept, the tool is told, and the answer says what is next."""
     if not words_of(answer) or words_of(answer) in DECIDES_NOTHING:
         return {"ok": False, "plain": "That reply decides nothing; ask again with what each choice changes."}
@@ -538,7 +538,7 @@ def record_choices(run, answer, changes=None, refused=()):
         return {"ok": False, "plain": "No answer was recorded: %s. Write the page, show it and ask again." % problem}
     who, at = approvals.who(run.root), time.time()
     try:
-        out = handoff.answer(run, answer, changes, refused, who)
+        out = handoff.answer(run, answer, changes, refused, who, remark)
     except handoff.Wrong as exc:
         return {"ok": False, "plain": str(exc)}
     entry = {"words": answer, "at": at, "on": stamp(at)[:19] + "Z", "by": who, "page": stop_page.digest(text)}
@@ -1196,6 +1196,7 @@ def main(argv=None):
     p.add_argument("--choices", action="store_true")
     p.add_argument("--change", action="append", default=[], help="Q2=what the person wants in its place")
     p.add_argument("--refuse", action="append", default=[], help="the number of an answer from outside the person refused")
+    p.add_argument("--remark", help="what the person says about the questions themselves")
     p.add_argument("--step")
     p.add_argument("--why")
     p.add_argument("--record")
@@ -1212,7 +1213,7 @@ def main(argv=None):
         if a.do == "stop" and (a.doubt or a.files):
             return emit(record_beside(run, a.answer, a.task, a.files))
         if a.do == "stop" and a.choices:
-            return emit(record_choices(run, a.answer, dict(c.split("=", 1) for c in a.change if "=" in c), a.refuse))
+            return emit(record_choices(run, a.answer, dict(c.split("=", 1) for c in a.change if "=" in c), a.refuse, a.remark))
         if a.do == "stop":
             return emit(record_stop(run, a.answer, a.skipped, a.questions, a.projects_dir))
         if a.do == "skip":

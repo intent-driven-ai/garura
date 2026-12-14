@@ -120,6 +120,15 @@ class Page(unittest.TestCase):
             self.refused(PAGE.replace(line + "\n", ""), "has no '%s' line" % part.split(" (")[0])
         self.refused(PAGE.replace("### Q1: Is", "### Is"), "does not start with its id")
 
+    def test_a_technical_choice_has_the_form_for_an_architect(self):
+        area = ("### Q1: Front end\n- To decide: **rendering**: on the server.\n- Recommendation: One front end.\n- Because: The pages must be found.\n- Rejected: **SPA**: not found.\n"
+                "- Revisit when: a second team comes.\n- Source: recommendation by the tech lead.\n\n## Full files")
+        page = PAGE[:PAGE.index("### Q1")] + area + PAGE.split("## Full files")[1]
+        self.assertEqual(self.run_page(page)[0], 0)
+        for part, _ in stop_page.AREA_PARTS:
+            line = next(ln for ln in page.splitlines() if ln.startswith("- " + part))
+            self.refused(page.replace(line + "\n", ""), "has no '%s' line" % part)
+
     def test_no_proposed_answer_needs_its_reason_and_rests_on_nothing(self):
         bare = PAGE.replace("- Rests on: change.md:6, which speaks of cancelling only.\n", "")
         self.refused(bare.replace("Answer (proposed): No.", "Answer: none."), "does not say why")

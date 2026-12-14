@@ -13,7 +13,7 @@ Both answer the same questions, and nothing above this file knows which one answ
   offers()              the kinds of context held and the subjects of each
   find(request)         request: {issue, role, work, project, want: [kind], questions: [text]}
                         answer: {rules, sections, conflicts, choices, unanswered, missing_facts, notes, cost}
-                        a rule: {rule, when, do, because, how, points_to, source}; `led_by` of a section or an option holds the places in this
+                        a rule: {rule, when, do, because, how, decides, points_to, source}, a rule that says what to decide first for a role that plans; `led_by` of a section or an option holds the places in this
                         list of the rules that led to it
                         a section: {subject, heading, text, kind, source, follows, only_if, disputed, led_by}; its text is as it was written
                         a choice: {question, decides, options: [{option, fits, does_not_fit, kind, source, follows, led_by}]}, where

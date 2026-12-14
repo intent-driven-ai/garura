@@ -39,12 +39,13 @@ repository already uses, which the tech lead follows (S3). Not `ok`: tell the pe
 ## Step 2: The tech lead collects, asks, and writes
 
 1. Follow the loop from what start printed. The tech lead asks the context for what its role must know, and then either
-   hands the finished work in, or the questions a person must settle first: an open choice (the language, the front end,
-   the structure, where it runs, the store), a conflict, or an answer from the model or the web (S16, S18).
+   hands the finished work in, or what an architect must settle first: an open area of the architecture (front end, back
+   end, data, deployment and runtime, sign-in and security), a conflict, or an answer from the model or the web (S16, S18).
 2. At `ask`, the person settles them on one page (S7, S15). "Whatever you think" or "sounds good" is not a yes: ask again
    as `_shared/asking-a-person.md` says. Then record their words, each change and each refusal:
    `python3 <S>/run_check.py stop --command design-tech --issue-dir <I> --choices --answer "<their words, as typed>"
-   [--change Q2="<what they want instead>" ...] [--refuse Q4 ...]`
+   [--change Q2="<what they want instead>" ...] [--refuse Q4 ...] [--remark "<what they say about the questions themselves>"]`
+   When the questions are wrong and nothing is settled, run step 5's `handoff.py fix --say` instead: they are asked again, and the context learns (S19).
    It goes on with the loop: the tech lead starts again with the answers, collects what follows from them, and writes.
 
 What the work must hold is the tech lead's job and its skills': an interface for each action and one code for each refusal

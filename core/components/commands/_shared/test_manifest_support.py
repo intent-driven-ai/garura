@@ -680,11 +680,11 @@ class RoleProject(Project):
             fh.write("".join(json.dumps(r) + "\n" for r in lines))
 
     def choice(self, **more):
-        """The question the tech lead puts for the open back end."""
+        """The open back end, as the tech lead puts it to an architect."""
         (c,) = self.asked["choices"]
-        return {"decides": "back end", "question": "What is the back end written in?", "propose": "Java", "why": "The clinic is regulated.", "matters": "A change later means writing it again.",
-                "example": "A bank takes Java, a chat tool takes Node.", "options": [
-                    {"id": o["id"], "name": "Java" if "Java" in o["option"] else "Node", "fits": "when the group knows it"} for o in c["options"]], **more}
+        java, node = sorted(c["options"], key=lambda o: "Java" not in o["option"])
+        return {"decides": "back end", "decide": [{"what": "language", "take": "Java 21"}, {"what": "API style", "take": "REST"}], "recommend": "Java 21", "because": "The clinic is regulated.",
+                "rejected": [{"name": "Node", "id": node["id"], "why": "the group does not know it"}], "revisit": "the team changes", "ids": [java["id"]], **more}
 
     def show(self, path):
         with open(path, encoding="utf-8") as fh:

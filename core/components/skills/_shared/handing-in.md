@@ -17,24 +17,33 @@ Leave out every list that would be empty.
   you were given, product/x.md:12, or an address>"], "record": "<the file of its decision record, when it has one>", "settles": "Q2"}`.
   `settles` names the question a person answered.
 - `findings`, from a reviewer only: `{"where": "<file:line>", "what": "<what is wrong>", "breaks": "<the source line or rule>"}`, worst first.
-- `open`: what is left open, a line each. `ask`: a question that does not block you, in the form below, with `rests_on`.
+- `open`: what is left open, a line each. `ask`: what does not block you and a person should still settle, in the form below.
+- `learned`, with any status but `stopped`: the ids of the rules you drafted, nothing of what they say.
 - When your brief asks for the last page: `product` (at most eight words), `approve` (two or three sentences: what the person says
-  yes to, with no file name) and `assumptions` (at most three).
+  yes to, with no file name) and `assumptions` (as below).
 
-**`needs-person`**: a person must settle something before you can work. A script makes the one page they read out of it, so
-write for someone who knows the product and not its technology: short, whole sentences, no file names.
-- `product`: at most eight words. `assumptions`: at most three facts you took for granted that would change a proposal,
-  at most 15 words each.
-- `ask`: an entry for each thing to settle:
-  `{"decides": "back end", "question": "...", "options": [{"id": "<the option's id>", "name": "<at most four words>", "fits": "<when it
-  fits this product, at most 12 words>"}], "propose": "<the name of one option>", "why": "<for this product, at most 20 words>",
-  "matters": "<what goes wrong with the wrong one, at most 15 words>", "example": "<what other kinds of product take, at most 12 words>"}`
-  - `decides` is `back end`, `front end`, `structure`, `where it runs`, `store`, `sign-in`, `other`, or `product` for a question to the
-    product owner, which says with `rests_on` what your proposal comes from.
-  - `propose` can be used as it stands after a plain yes. For a fact only the person knows, such as the country, propose the one you would
-    work with. When every option takes for granted what nobody decided, such as one cloud, say that in the question.
-  - For an answer from outside, add `"answer": "<its id>"`. With one answer it needs no `options`, and `propose` is that answer in
-    one sentence. For a section marked `new_decision`, add `"ids": ["<its id>"]`.
+**`needs-person`**: a person must settle something before you can work. A script makes the one page they read out of it: at most 600
+words for everything, so ask only what the work hangs on. Who reads it follows from what you ask:
+
+- **How it is built: an architect.** Write as one engineer to another, in the exact terms of the field, and give an engineer's reason: the
+  facts of the product, and what follows from them for load, data, team, releases, security or running it. One entry is one area of architecture with
+  everything to decide in it, never one brand name. An entry has at most 75 words, and the page holds four areas and one question about the
+  product: with more open, ask the ones that are hardest to undo and decide the others in your work, where the last page shows them. To make it
+  fit, shorten the words; never drop a sub-question or a real alternative:
+  `{"decides": "<area>", "decide": [{"what": "<sub-question, a few words>", "take": "<the answer, at most 5 words>"}], "recommend": "<the whole area, at most 12 words>",
+  "because": "<whole sentences, at most 25 words>", "rejected": [{"name": "<a real alternative>", "id": "<its id>", "why": "<why it lost here, at most 6 words>"}], "revisit": "<the change
+  that reopens it>", "ids": ["<the id of each option you recommend>"]}`
+  - `decides` is `front end`, `back end`, `data`, `deployment and runtime`, `sign-in and security`, `operations` or `other`. The choices `structure` and `where it
+    runs` belong to one area, deployment and runtime.
+  - `decide` holds every sub-question the area has for this product, also those no option of the context names. Reject what an architect
+    would really weigh for any of them (a rendering, an app shape, a structure, a product), not only what the context listed. Never recommend or reject anything as if the context had said so: the options are the context's, the judgement is yours.
+- **What the product must do, or a fact about it: the product owner.** Whole, short sentences in their words, with no technical term and no file name:
+  `{"decides": "product", "question": "...", "propose": "<can be used as it stands after a plain yes>", "why": "<at most 15 words>", "matters": "<what goes
+  wrong otherwise, at most 12 words>", "example": "<other kinds of product, at most 12 words>", "rests_on": "<what your proposal comes from>"}`
+- For an answer from outside, either kind has `"answers": ["<its id>"]`; for a section marked `new_decision`, `"ids": ["<its id>"]`.
+- `product`: at most eight words.
+- `assumptions`: at most three, your own reading of something the files do say and that a choice rests on: `{"says": "<at most 12 words>", "rests_on": "product/x.md:12"}`. What no
+  file says outright and would change a choice, such as the country, the size or who runs it, is a question and never an assumption. A hint does not count: a currency is no country.
 - `leave`: `{"ids": ["..."], "why": "<why this work need not settle it>"}`. Every option of a choice, both sides of a conflict, every section
   marked `new_decision` and every answer from outside is in `ask` or in `leave`.
 

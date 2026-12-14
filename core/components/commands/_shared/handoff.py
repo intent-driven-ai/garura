@@ -38,6 +38,9 @@ fix       the line to start the lead with, to correct what a check or a person f
 page      accepts the records of what was settled, and makes <W>/stop.md. With the stop off it makes none.
 answer()  run_check.py stop --choices calls it with the person's words, and prints what `next` would. It tells the tool which
           answers from outside were approved and which refused. Nothing else may.
+          What the person changes, and what they say about the questions (--remark), also goes to the tool as their correction, so
+          that the context can learn from it. fix --say on a page that waits is the same for a page whose questions are wrong: nothing
+          is settled, and the lead asks again.
 on_yes()  run_check.py stop calls it after the last yes: the records are accepted, and the command's own script marks the files.
 
 What an agent is handed is a file too: <W>/to-<role>-<n>.json, written by this script, with the person's answers, the
@@ -61,6 +64,7 @@ import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import approvals  # noqa: E402
 import gather  # noqa: E402
 import stop_page  # noqa: E402
 
@@ -68,10 +72,13 @@ RESEARCH = ("tech-lead", "code-builder", "test-engineer")  # who decides or writ
 SCHEMA = os.path.join(HERE, "handoff-schema.json")
 PAGES = "choices"  # the pages a person settles things on: <W>/choices, <W>/choices-2, ...
 MOST_RECORDS = 4
-DECIDES = ("back end", "store", "where it runs", "structure", "front end", "sign-in")  # hard to undo, the hardest first
+RECORDS = ("back end", "data", "deployment and runtime", "front end", "sign-in and security")  # the areas that are hard to undo, the hardest first
+AREA_OF = {"structure": "deployment and runtime", "where it runs": "deployment and runtime"}  # a choice of the context tool -> the area of architecture it is part of
+MOST_LEARNED = 2
 FIX = "fix"
-CALL = re.compile(r"context\.py[\"']?\s+([a-z][a-z-]*)")
-MAY_CALL = {"offers", "have", "ask", "gaps", "answer"}
+CALL = re.compile(r"context\.py[\"']?\s+(rule\s+[a-z]+|[a-z][a-z-]*)")
+MAY_CALL = {"offers", "have", "ask", "gaps", "answer", "rule draft", "rule-draft"}
+A_PERSONS = re.compile(r"--source[= ]+[\"']?person|\"source\"\s*:\s*\"person\"")
 ROLE = re.compile(r"--role[= ]+[\"']?([a-z][\w-]*)|\"role\"\s*:\s*\"([\w-]+)\"")
 
 
@@ -215,8 +222,8 @@ def words(run, agent, job):
              "- %s" % profile(run),
              "- You %s research what nothing answers." % ("may" if agent in RESEARCH else "may not"),
              "- Your commands, and no others of the context tool:", "", "```"]
-    for name in ("have", "offers", "ask") + (("answer",) if agent in RESEARCH else ()):
-        lines.append("python3 %s %s --role %s%s" % (gather.TOOL, name + ("" if name == "offers" else flag), agent, " ..." if name in ("ask", "answer") else ""))
+    for name in ("have", "offers", "ask") + (("answer",) if agent in RESEARCH else ()) + ("rule draft",):
+        lines.append("python3 %s %s --role %s%s" % (gather.TOOL, name + ("" if name in ("offers", "rule draft") else flag), agent, " ..." if name in ("ask", "answer", "rule draft") else ""))
     return "\n".join(lines + ["python3 %s hand-in --command %s --issue-dir %s --role %s <<'JSON'" % (shown_place(run, "handoff.py"), run.command, run.dir, agent), "```"])
 
 
@@ -263,7 +270,8 @@ def start_after_answers(run, state):
     """The lead once more, with what was settled."""
     lead, settled = lead_of(run.manifest()), state["settled"]
     records = [s["q"] for s in to_record(settled)]
-    path = hand_over(run, state, {"answers": [{"q": s["q"], "question": s["question"], "answer": s["chosen"] or "Refused, and nothing in its place.", "by": s["by"]} for s in settled],
+    path = hand_over(run, state, {"answers": [{"q": s["q"], "question": s["question"], "answer": s["chosen"] or "Refused, and nothing in its place.", "by": s["by"],
+                                               **{k: s[k] for k in ("decided", "rejected", "besides", "correction") if s.get(k)}} for s in settled],
                                   "record": records}, "the person")
     say = [run.fill(lead["task"]), "", "`%s` holds what was settled. It goes before everything else you know." % path, "",
            "1. Collect what follows from the answers, and only that. Say the project again with what was settled in the place of what was open, "
@@ -313,6 +321,9 @@ def begin(run, resumed):
 def schema_problems(value, shape, at="the form"):
     """What does not fit the schema, in plain words."""
     kinds = {"object": dict, "array": list, "string": str}
+    if "if" in shape and isinstance(value, dict):  # one shape or the other, by the value of one field
+        ((key, said),) = shape["if"]["properties"].items()
+        shape = shape["then" if value.get(key) == said["const"] else "else"]
     if "enum" in shape:
         return [] if value in shape["enum"] else ["%s is %r, and it is one of %s" % (at, value, ", ".join(shape["enum"]))]
     if not isinstance(value, kinds[shape["type"]]):
@@ -345,18 +356,36 @@ def parts_of(held):
 
 
 def ids_of(entry):
-    return [o["id"] for o in entry.get("options") or [] if o.get("id")] + (entry.get("ids") or [])
+    return [o["id"] for o in (entry.get("options") or []) + (entry.get("rejected") or []) if o.get("id")] + (entry.get("ids") or [])
+
+
+def is_area(entry):
+    """An area of architecture, for an architect; the other kind is a question for the product owner."""
+    return entry["decides"] != "product"
+
+
+def asked(entry):
+    """What an entry puts to the person, in one line."""
+    return "%s: %s" % (entry["decides"].capitalize(), ", ".join(d["what"] for d in entry["decide"])) if is_area(entry) else entry["question"]
+
+
+def proposed(entry):
+    return entry["recommend" if is_area(entry) else "propose"]
+
+
+def reason(entry):
+    return entry.get("because" if is_area(entry) else "why")
 
 
 def unsettled(form, state, parts, waiting):
     """What the role was given that a person has to settle and that the form neither asks nor leaves."""
     known = {i for s in state["settled"] for i in s["ids"]} | {i for f in state["forms"] for e in f.get("leave") or [] for i in e["ids"]}
     closed = {s["decides"] for s in state["settled"] if s.get("chosen")}
-    covered = known | {i for e in form.get("leave") or [] for i in e["ids"]} | {i for e in form.get("ask") or [] for i in ids_of(e) + [e.get("answer")]}
+    covered = known | {i for e in form.get("leave") or [] for i in e["ids"]} | {i for e in form.get("ask") or [] for i in ids_of(e) + (e.get("answers") or [])}
     missing = lambda ids: [i for i in ids if i not in covered]  # noqa: E731
     named = lambda pairs: "; ".join("%s (%s)" % p for p in pairs)  # noqa: E731
     out = ["the choice of the %s is neither asked nor left: %s" % (c["decides"], named((o["option"], o["id"]) for o in c["options"]))
-           for c in parts["choices"] if c["decides"] not in closed and missing(o["id"] for o in c["options"])]
+           for c in parts["choices"] if AREA_OF.get(c["decides"], c["decides"]) not in closed and missing(o["id"] for o in c["options"])]
     out += ["the conflict about %s is neither asked nor left: %s" % (c["about"], named((s["subject"], s["id"]) for s in c["sides"])) for c in parts["conflicts"] if missing(s["id"] for s in c["sides"])]
     out += ["the new decision %s (%s) is neither asked nor left" % (parts["new"][i], i) for i in missing(parts["new"])]
     return out + ["the answer from outside %s waits, and is neither asked nor left: %s" % (i, waiting[i]["question"]) for i in missing(waiting)]
@@ -377,16 +406,27 @@ def check_form(run, role, form, state):
         what = "`ask` %d" % n
         names = [o["name"] for o in e.get("options") or []]
         wrong += ["%s names %s, which the context tool never gave this role" % (what, i) for i in ids_of(e) if i not in parts["from"]]
-        if e.get("answer") and e["answer"] not in waiting:
-            wrong.append("%s names the answer %s, and no such answer waits for a person" % (what, e["answer"]))
+        wrong += ["%s names the answer %s, and no such answer waits for a person" % (what, i) for i in e.get("answers") or [] if i not in waiting]
         if names and e["propose"] not in names:
             wrong.append("%s proposes %r, which is not the name of one of its options" % (what, e["propose"]))
-        if not (ids_of(e) or e.get("answer") or e.get("rests_on")):
+        if is_area(e):
+            wrong += ["%s has an empty `%s`: %s" % (what, k, say) for k, say in (("decide", "name each thing to decide in this area, with what you recommend"),
+                                                                                  ("rejected", "name each real alternative and why it lost")) if not e[k]]
+        elif not (ids_of(e) or e.get("answers") or e.get("rests_on")):
             wrong.append("%s rests on nothing: give the ids of its options, the answer from outside, or `rests_on`" % what)
-        if e["decides"] != "product" and not e.get("why"):
-            wrong.append("%s has no `why`" % what)
-        if form["status"] == "done" and (ids_of(e) or e.get("answer")):
+        if form["status"] == "done" and (ids_of(e) or e.get("answers")):
             wrong.append("%s must be settled before the work, so the status is needs-person" % what)
+    areas = [e["decides"] for e in form.get("ask") or [] if is_area(e) and e["decides"] != "other"]
+    wrong += ["%s stands in `ask` more than once: one entry holds the whole area" % a for a in sorted({a for a in areas if areas.count(a) > 1})]
+    for a in form.get("assumptions") or []:
+        path = a["rests_on"].split(":")[0].strip()
+        if not os.path.isfile(os.path.join(run.root, path)):
+            wrong.append("no file of the project supports the assumption %r (%s is no file): ask it as a question of `product`, or leave it out when it changes nothing" % (a["says"], a["rests_on"]))
+    if form.get("learned"):
+        there = {r["id"] for r in tool(run, "rule-status")["rules"]}
+        wrong += ["`learned` names %s, and no such rule was drafted" % i for i in form["learned"] if i not in there]
+        if len(form["learned"]) > MOST_LEARNED:
+            wrong.append("`learned` holds %d rules, and at most %d: keep those another project can use" % (len(form["learned"]), MOST_LEARNED))
     wrong += unsettled(form, state, parts, waiting)
     if form["status"] == "needs-person" and not form.get("ask"):
         wrong.append("the status is needs-person, and `ask` holds nothing")
@@ -434,7 +474,10 @@ def hand_in(run, role, text):
     is_lead = role == (lead_of(run.manifest()) or {}).get("role")
     if not wrong and is_lead and form["status"] == "needs-person":
         page, waiting = page_of(run, number(run, kept), state)
-        wrong = stop_page.check(page, waiting, run.root)["errors"]
+        judged = stop_page.check(page, waiting, run.root)
+        wrong = judged["errors"]
+        if judged["words"] > 600:
+            wrong.append("ask at most four areas, those that are hardest to undo, and drop no sub-question and no real alternative of them. Words in each entry of `ask`: " + ", ".join("%s %d" % (e["decides"], every_word({k: v for k, v in e.items() if k not in ("ids", "answers")})) for e in form["ask"]))
     if not wrong and is_lead and form["status"] == "done" and label["job"] != FIX:
         wrong = ["`%s` is missing, for the last page" % k for k in ("product", "approve") if not form.get(k)] or ["the last page: " + e for e in stop_page.check(
             *last_page(run, dict(state, forms=state["forms"] + [number(run, kept)])), run.root)["errors"]]
@@ -475,8 +518,7 @@ def number(run, form):
 def came_from(entry, parts, answers):
     """What a proposal rests on, in words a person can check: the tier and its version, or what was found outside."""
     out = []
-    if entry.get("answer") in answers:
-        a = answers[entry["answer"]]
+    for a in [answers[i] for i in entry.get("answers") or [] if i in answers]:
         out.append("the web, opened and read: " + ", ".join("[%s](%s)" % (re.sub(r"^https?://(?:www\.)?([^/]+).*", r"\1", u), u) for u in a["links"])
                    if a["source"] == "web" else "what the model knows; no source was opened")
     tiers = {}
@@ -486,6 +528,14 @@ def came_from(entry, parts, answers):
     names = {"phoenix": "Phoenix context, version %s", "this-project": "this project's own context", "this-issue": "this work's own notes"}
     out += [names[t] % v[:20] if "%s" in names[t] else names[t] for t, v in tiers.items()]
     return "; ".join(out) or entry.get("rests_on") or "nothing"
+
+
+def source_of(entry, parts, answers, role):
+    """Where an area's options come from and who recommends, so that nobody takes a recommendation for what the context says."""
+    tiers = list(dict.fromkeys(parts["from"][i][0] for i in ids_of(entry) if i in parts["from"]))
+    where = [{"phoenix": "Phoenix context", "this-project": "this project's context", "this-issue": "this work's notes"}[t] for t in tiers]
+    found = came_from({"answers": entry.get("answers")}, parts, answers) if entry.get("answers") else ""
+    return "%srecommendation by the %s%s" % ("options from %s, " % " and ".join(where) if where else "", role.replace("-", " "), "; %s" % found if found else "" if where else ", no context holds options")
 
 
 def ready_file(run):
@@ -502,12 +552,17 @@ def questions_part(run, form, full, also_open):
     parts, answers = parts_of(given(run, form["role"])), outside(run, form["role"])
     blocks = []
     for e in full:
+        if is_area(e):
+            rows = (("To decide", "; ".join("**%s**: %s" % (d["what"], d["take"].rstrip(".")) for d in e["decide"])), ("Recommendation", e["recommend"]), ("Because", e["because"]),
+                    ("Rejected", "; ".join("**%s**: %s" % (r["name"], r["why"].rstrip(".")) for r in e["rejected"])), ("Revisit when", e["revisit"]), ("Source", source_of(e, parts, answers, form["role"])))
+            blocks.append("\n".join(["### %s: %s" % (e["q"], e["decides"].capitalize())] + ["- %s: %s." % (k, v.rstrip(".")) for k, v in rows]))
+            continue
         lines = ["### %s: %s" % (e["q"], e["question"]), "- Answer (proposed): %s%s" % (e["propose"].rstrip(".") + ".", " " + e["why"] if e.get("why") else "")]
         if len(e.get("options") or []) > 1:
             lines.append("- Options, and when each fits: " + "; ".join("**%s**: %s" % (o["name"], o["fits"].rstrip(".")) for o in e["options"]) + ".")
         blocks.append("\n".join(lines + ["- Rests on: " + came_from(e, parts, answers), "- Why it matters: " + e["matters"], "- Example: " + e["example"]]))
     if also_open:
-        said = {e["q"]: e["question"].rstrip("?") for e in form.get("ask") or []}
+        said = {e["q"]: asked(e).rstrip("?") for e in form.get("ask") or []}
         blocks.append("Also open, each with its proposed answer in the file: " + "; ".join("%s (%s)" % (q, said[q]) if q in said else q for q in also_open))
     return "\n\n".join(blocks) or "None."
 
@@ -524,24 +579,29 @@ def fitted(run, form, head, must, rest, tail):
         shown.pop()
 
 
-def listed(values):
-    return ["- " + v for v in (values or [])[:3]] or ["None."]
+def listed(form):
+    """The assumptions, named as what they are: they come from the one who did the work, and not from the product."""
+    held = (form.get("assumptions") or [])[:3]
+    return (["The %s's own reading, so say which one is wrong:" % form["role"].replace("-", " ")] if held else []) + ["- %s (%s)" % (a["says"].rstrip("."), a["rests_on"]) for a in held] or ["None."]
 
 
 def page_of(run, form, state, items=None):
     """The page on which a person settles what the work rests on."""
     rest = [e for e in form["ask"] if e["decides"] == "product"]
     items = [e for e in form["ask"] if e not in rest] if items is None else items
-    many, questions = len(items) or len(rest), ready_file(run)
+    many, questions = len(items) + len(rest), ready_file(run)
     example = (items or rest)[0]["q"]
-    head = ["# Approve: %s, and what it is built on" % form.get("product", "the product").rstrip("."), "", "## What you approve",
-            "%s must be settled before the work goes on, because nothing in this project decides %s. After your yes the work follows it%s. To change one, type its number and what you want "
-            "instead, for example \"%s: the other one, the rest yes\"." % ("One thing" if many == 1 else "%d things" % many, "it" if many == 1 else "them",
-                                                                         ", and it is written down as a decision of the project" if any(e["decides"] in DECIDES for e in items) else "", example),
+    count = lambda n, what: "%s %s%s" % ("One" if n == 1 else n, what, "" if n == 1 else "s")  # noqa: E731
+    things = " and ".join(([count(len(items), "architecture decision")] if items else []) + ([count(len(rest), "question").replace("One", "one" if items else "One") + " about the product"] if rest else []))
+    head = ["# Approve: %s%s" % (form.get("product", "the product").rstrip("."), ", its architecture" if items else ", what must be settled first"), "", "## What you approve",
+            "%s must be settled before the work goes on: nothing in this project decides %s. The %s recommends, you decide%s. To change one, type for example "
+            "\"%s: ..., the rest yes\". When a question itself is wrong, say what it should be." % (
+                things, "it" if many == 1 else "them", form["role"].replace("-", " "),
+                ", and what is hard to undo becomes a decision record" if any(e["decides"] in RECORDS for e in items) else "", example),
             "", "## What changed since last time", "You settled the earlier questions. These came up after that." if state["settled"] else "First time.",
-            "", "## Assumptions that matter most"] + listed(form.get("assumptions"))
+            "", "## Assumptions that matter most"] + listed(form)
     tail = ["", "## Full files"] + (["- [what the product must do](product/README.md)"] if os.path.exists(os.path.join(run.root, "product", "README.md")) else []) + ["- [every question in full](%s)" % questions]
-    return fitted(run, form, head, items, rest, tail)
+    return fitted(run, form, head, items + rest, [], tail)
 
 
 def whole(run, state):
@@ -566,7 +626,7 @@ def last_page(run, state):
     if not any(h.startswith("- ") for h in head):
         head.pop()
     head += ["", "## What changed since last time", "You settled what it rests on: %s." % ", ".join(settled) if any(s["by"] == "person" for s in state["settled"]) else "First time.",
-             "", "## Assumptions that matter most"] + listed(form.get("assumptions"))
+             "", "## Assumptions that matter most"] + listed(form)
     files = [(w["what"], f) for w in lead["writes"] for f in sorted(glob.glob(os.path.join(run.root, w["path"]))) if os.path.getmtime(f) + 1 >= (run.data.get("started") or 0)]
     tail = ["", "## Full files"] + ["- [%s](%s)" % (what, os.path.relpath(f, run.root)) for what, f in files] + ["- [every question in full](%s)" % questions]
     asked = [e for e in form.get("ask") or [] if e["q"] not in settled]
@@ -575,9 +635,11 @@ def last_page(run, state):
 
 def entry_of(e, command, role, rests_on):
     quoted = lambda v: json.dumps(v, ensure_ascii=False)  # noqa: E731
-    said = "; ".join("%s: %s" % (o["name"], o["fits"]) for o in e.get("options") or [])
-    rows = [("id", e["q"]), ("asked_at", now()), ("topic", e["decides"]), ("question", e["question"]), ("source", "/%s, the %s" % (command, role.replace("-", " "))), ("options", said or None),
-            ("proposed_answer", "%s%s" % (e["propose"].rstrip(".") + ".", " " + e["why"] if e.get("why") else "")), ("basis", rests_on), ("impact_if_unknown", e["matters"]),
+    said = "; ".join("%s: %s" % (o["name"], o["fits"]) for o in e.get("options") or []) or "; ".join("rejected %s: %s" % (r["name"], r["why"]) for r in e.get("rejected") or [])
+    given_back = "%s%s" % (proposed(e).rstrip(".") + ".", " " + reason(e) if reason(e) else "")
+    given_back += " Decided with it: %s." % "; ".join("%s: %s" % (d["what"], d["take"].rstrip(".")) for d in e["decide"]) if is_area(e) else ""
+    rows = [("id", e["q"]), ("asked_at", now()), ("topic", e["decides"]), ("question", asked(e)), ("source", "/%s, the %s" % (command, role.replace("-", " "))), ("options", said or None),
+            ("proposed_answer", given_back), ("basis", rests_on), ("impact_if_unknown", "Revisit when: " + e["revisit"] if is_area(e) else e["matters"]),
             ("blocking", True), ("user_decision", None), ("user_answer", None), ("resolved_at", None)]
     return "- " + "\n  ".join("%s: %s" % (k, quoted(v)) for k, v in rows) + "\n"
 
@@ -589,7 +651,7 @@ def now():
 def keep_questions(run, form):
     """Put the questions of a form in the issue's file: as items of its list, or in a block of their own when the file is written in prose."""
     parts, answers = parts_of(given(run, form["role"])), outside(run, form["role"])
-    new = "".join(entry_of(e, run.command, form["role"], came_from(e, parts, answers)) for e in form.get("ask") or [])
+    new = "".join(entry_of(e, run.command, form["role"], source_of(e, parts, answers, form["role"]) if is_area(e) else came_from(e, parts, answers)) for e in form.get("ask") or [])
     path = os.path.join(run.root, ready_file(run))
     if not new:
         return
@@ -631,12 +693,13 @@ def open_page(run):
 
 
 def settled_entry(e, by, chosen, **more):
-    return {"q": e["q"], "decides": e["decides"], "question": e["question"], "why": e.get("why"), "ids": ids_of(e), "answer": e.get("answer"), "chosen": chosen, "by": by, "at": time.time(), **more}
+    settled = {"q": e["q"], "decides": e["decides"], "question": asked(e), "why": reason(e), "ids": ids_of(e), "answers": e.get("answers") or [], "chosen": chosen, "by": by, "at": time.time(), **more}
+    return dict(settled, decided={d["what"]: d["take"] for d in e["decide"]}, rejected=e["rejected"]) if is_area(e) and chosen else settled
 
 
 def to_record(settled):
     """What was settled and is hard to undo: at most four, the hardest first."""
-    return sorted((s for s in settled if s.get("chosen") and s["decides"] in DECIDES), key=lambda s: DECIDES.index(s["decides"]))[:MOST_RECORDS]
+    return sorted((s for s in settled if s.get("chosen") and s["decides"] in RECORDS), key=lambda s: RECORDS.index(s["decides"]))[:MOST_RECORDS]
 
 
 def stops_for_a_person(run):
@@ -702,11 +765,11 @@ def form_to_settle(run, state, form):
     form = state["forms"][-1] = number(run, form)
     stops = stops_for_a_person(run)
     owner = [e for e in form["ask"] if e["decides"] == "product"]
-    items = [e for e in form["ask"] if e not in owner and (stops or e.get("answer"))]
+    items = [e for e in form["ask"] if e not in owner and (stops or e.get("answers"))]
     keep_questions(run, form)
     for e in form["ask"]:
         if not stops and e not in items:  # what Phoenix context proposes, with the person's stop off: taken, and still open for the person
-            state["settled"].append(settled_entry(e, "setting", e["propose"]))
+            state["settled"].append(settled_entry(e, "setting", proposed(e)))
     if not items and not (owner and stops):
         form["used"] = time.time()
         form["next"] = out = start_after_answers(run, state)
@@ -732,7 +795,12 @@ def asked_for(run, form):
     return {"ok": True, "next": "ask", "page": path, "show": read_text(os.path.join(run.root, path)), **({"why": form["why_asked"]} if form.get("why_asked") else {})}
 
 
-def answer(run, said, changes=None, refused=(), who="the person at the keyboard"):
+def correction(run, form, question, right, before, who):
+    """What a person said is right, handed to the context tool, which keeps it and can make a rule of it. Returns its id."""
+    return tool(run, "answer", role=form["role"], question=question, answer=right, source="person", by=who, instead_of=before)["answer"]["id"]
+
+
+def answer(run, said, changes=None, refused=(), who="the person at the keyboard", remark=None):
     """The person answered the page: tell the tool about each answer from outside, close each question, and say what is next."""
     state = read(run)
     form = last_form(state) or {}
@@ -742,19 +810,54 @@ def answer(run, said, changes=None, refused=(), who="the person at the keyboard"
     unknown = [q for q in [*changes, *refused] if q not in shown]
     if unknown:
         raise Wrong("the page has no %s" % ", ".join(unknown))
-    nothing = [q for q in refused if not shown[q].get("answer")]
+    nothing = [q for q in refused if not shown[q].get("answers")]
     if nothing:
         raise Wrong("%s is a choice: say with --change what the person wants in its place" % ", ".join(nothing))
     waits = outside(run, form["role"])
     for q, e in shown.items():
         no = q in changes or q in refused
-        if waits.get(e.get("answer"), {}).get("state") == "waiting":
-            tool(run, "refuse" if no else "approve", id=e["answer"], by=who, reason="Decided in its place: %s" % changes[q] if q in changes else said)
-        chosen = changes.get(q) or (None if no else e["propose"])
-        state["settled"].append(settled_entry(e, "person", chosen, who=who, page=form["page"], **({"why": "The person chose it."} if q in changes else {})))
+        for uid in [i for i in e.get("answers") or [] if waits.get(i, {}).get("state") == "waiting"]:
+            tool(run, "refuse" if no else "approve", id=uid, by=who, reason="Decided in its place: %s" % changes[q] if q in changes else said)
+        chosen = changes.get(q) or (None if no else proposed(e))
+        more = {"why": "The person chose it.", "correction": correction(run, form, asked(e), changes[q], "Recommended: %s" % proposed(e), who)} if q in changes else {}
+        if more and is_area(e):
+            more["besides"] = "What these words leave open in this area stays as you recommended it (`decided`)."
+        state["settled"].append(settled_entry(e, "person", chosen, who=who, page=form["page"], **more))
         close_question(run, q, "replaced_with" if q in changes else "out_of_scope" if no else "in_scope", chosen or "No. %s" % said)
+    if remark:
+        correction(run, form, about_the_questions(form), HOW_TO_ASK + remark, as_asked(form), who)
     form["used"] = time.time()
     form["next"] = out = start_after_answers(run, state)
+    save(run, state)
+    return out
+
+
+HOW_TO_ASK = "This says how to ask, and decides nothing by itself. "  # the sentence an answer opens with is what a project takes on (the tool's library.py)
+
+
+def about_the_questions(form):
+    return "What the %s asks a person before the work: %s" % (form["role"].replace("-", " "), "; ".join(e["decides"] for e in form["ask"]))
+
+
+def as_asked(form):
+    return " | ".join(asked(e) for e in form["ask"])
+
+
+def ask_again(run, say):
+    """The person says that the questions are wrong. Nothing is settled; their words go to the context, and the lead asks again by them."""
+    state, who, at = read(run), approvals.who(run.root), time.time()
+    form, page = last_form(state), open_page(run)
+    uid = correction(run, form, about_the_questions(form), HOW_TO_ASK + say, as_asked(form), who)
+    for q in form["shown"]:
+        close_question(run, q, "asked_again", say)
+    write_json(os.path.join(run.root, page, "answer.json"), {"words": say, "at": at, "by": who, "page": stop_page.digest(read_text(os.path.join(run.root, page, "stop.md")))})
+    path = hand_over(run, state, {"said": say, "correction": uid, "asked": form["ask"]}, "the person")
+    text = ["`%s` holds your questions and what the person said about them. Nothing on that page is settled yet, and what they said goes before everything else you know." % path, "",
+            "1. Look at every question again in the light of their words, not only the one they named. What their words answer is what you recommend now.",
+            "2. Ask the context for what you lack to ask it well. Write nothing of the work.",
+            "3. Hand in `needs-person` again, whole."]
+    form["used"], form["said"] = at, say
+    form["next"] = out = start(run, lead_of(run.manifest())["job"], "\n".join(text), [("what the person said", path)])
     save(run, state)
     return out
 
@@ -769,6 +872,8 @@ def fix(run, check=None, say=None):
         problems, who = [text_of(e) if isinstance(e, str) else e for e in found.get("errors") or [found]], "a script"
     else:
         problems, who = [text_of(say)], "the person"
+        if problems[0] and open_page(run):
+            return ask_again(run, say.strip())
     if not any(problems):
         raise Wrong("say what is wrong")
     return start_to_fix(run, state, problems, who)
@@ -843,7 +948,7 @@ def on_yes(run, who):
     if not form:
         return {}
     for e in form.get("ask") or []:
-        close_question(run, e["q"], "in_scope", e["propose"])
+        close_question(run, e["q"], "in_scope", proposed(e))
     out = {"accepted": accept(run, {d["record"]: who for d in form.get("decisions") or [] if d.get("record")})}
     done = script_of(run, "approved")
     if done is not None and done.returncode != 0:
@@ -867,10 +972,12 @@ def proof(check):
             if calls:
                 leak("the command itself" if main else (agent.type or "an agent").split(":")[-1], "it called the context tool itself; only a role asks", calls[0][0])
             continue
-        for command, verb in calls:
+        for command, verb in [(c, " ".join(v.split())) for c, v in calls]:
             roles = {a or b for a, b in ROLE.findall(command)} - {mine["agent"]}
             if verb not in MAY_CALL or verb == "answer" and mine["agent"] not in RESEARCH:
                 leak(mine["agent"], "it used `%s` of the context tool, which is not for a role" % verb, command)
+            elif verb == "answer" and A_PERSONS.search(command):
+                leak(mine["agent"], "it handed its own words to the context as those of a person", command)
             elif roles:
                 leak(mine["agent"], "it asked in the role %s" % ", ".join(sorted(roles)), command)
         if not main and mine["job"] != FIX and not {"ask", "have"} & {verb for _, verb in calls}:
@@ -885,6 +992,8 @@ def proof(check):
         check.lack(work, "the finished work of the %s%s" % (lead["role"], "; it stopped for a person, and was not started again" if last else ""))
     settled_right(check, state, lack)
     told = [line for role in dict.fromkeys(f["role"] for f in state["forms"]) if (line := told_to(run, state, role))]
+    learned = list(dict.fromkeys(i for f in state["forms"] for i in f.get("learned") or []))
+    told += ["Drafted as a rule for other projects, and given to nobody yet: %s." % ", ".join(learned)] if learned else []
     cited, not_cited = record_rests(run, state) if check.evidence == "full" else ([], [])
     plain = " ".join(told) + (" Not recorded: %s." % "; ".join(not_cited) if not_cited else "")
     return {"title": "What each role was told", "plain": plain, "note": plain or None, "cited": cited, "not_cited": not_cited}
@@ -913,7 +1022,7 @@ def settled_right(check, state, lack):
         early = [c for c in form["changed"] if any(fnmatch.fnmatch(c, p) for p in paths)] if form["status"] == "needs-person" else []
         if early:
             lack("%s was written before a person settled what it rests on" % ", ".join(early))
-    by_person = {s["answer"] for s in state["settled"] if s.get("answer") and s["by"] == "person"}
+    by_person = {i for s in state["settled"] if s["by"] == "person" for i in s.get("answers") or []}
     for uid, a in outside(run).items():
         fresh = seconds_of(a["at"]) + 1 >= check.started
         if fresh and a["state"] == "approved" and uid not in by_person:

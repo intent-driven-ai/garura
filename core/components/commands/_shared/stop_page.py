@@ -19,6 +19,13 @@ this script, and then shows <W>/stop.md to the person exactly as it is. The page
     - Rests on: <the line, file or answer behind it>
     - Why it matters: <what goes wrong if the answer is wrong>
     - Example: <several, from different domains>
+    ### Q4: <an area of architecture>               (a technical choice, for an architect)
+    - To decide: **<sub-question>**: <short answer>; ...
+    - Recommendation: <...>
+    - Because: <the facts of the product, and the engineering reason>
+    - Rejected: **<alternative>**: <why it lost>; ...
+    - Revisit when: <...>
+    - Source: <where the options come from, and who recommends>
     Also open, each with its proposed answer in the file: Q7, Q8
     ## Full files
     - [<what it is>](<path from the project's root, or an address>)
@@ -28,7 +35,8 @@ What it checks:
   - every part is there, in this order, and none is blank ("None." and "First time." are answers);
   - the first part names no file: what the person decides comes first, in their words;
   - every question has its answer, what the answer rests on, why it matters and an example; a
-    question with nothing behind an answer says that none is proposed, and why;
+    question with nothing behind an answer says that none is proposed, and why. A technical choice, which
+    has a "To decide" or a "Recommendation" line, has the six parts of its own form instead;
   - no open question is left out. The open questions are read from --questions, else from the file
     the command keeps them in: product/QUESTIONS.md for specify-product, design/ux/QUESTIONS.md for
     design-ux, <I>/context/grounding-questions.md for the others. Each is on the page in full or on
@@ -76,6 +84,7 @@ PARTS = ("What you approve", "What changed since last time", "Assumptions that m
          "Full files")
 QUESTION_PARTS = (("Answer", r"answer\s*(?:\(proposed\))?"), ("Rests on", r"rests on"),
                   ("Why it matters", r"why it matters"), ("Example", r"examples?"))
+AREA_PARTS = tuple((n, n.lower()) for n in ("To decide", "Recommendation", "Because", "Rejected", "Revisit when", "Source"))
 DOUBTED = "What the doubt check found"
 ANSWERS = {"once": ["doubt.md"], "twice": ["doubt.md", "doubt-2.md"]}  # of doubt-check.md, by checks.doubt-check
 # a file name is no word for a person; the name of a technology is one
@@ -174,7 +183,8 @@ def check(text, waiting, root="."):
             errors.append("the question '%s' does not start with its id, such as 'Q3: ...'" % title)
             continue
         shown.append(m.group(1))
-        for name, pattern in QUESTION_PARTS:
+        technical = any(part(question, pattern) is not None for _, pattern in AREA_PARTS[:2])
+        for name, pattern in AREA_PARTS if technical else QUESTION_PARTS:
             value = part(question, pattern)
             if name == "Rests on" and NONE.match(part(question, QUESTION_PARTS[0][1]) or ""):
                 continue

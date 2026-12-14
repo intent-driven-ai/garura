@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Context tool contract",
-  "version": "5.5.0",
+  "version": "5.6.0",
   "contract_version": "5",
-  "description": "The one agreement between agents and the context tool: the commands to find context and to update it, what each takes and gives back, and how each fails. A request is a JSON object; on the command line its fields are the flags, and on a server they are the request body. A response is always a JSON object with ok, contract_version and command. Plain-words guide: ../README.md. Version 2 (#657): a lookup of Garura or Phoenix context works without an issue; a glob never steps outside its tier; Phoenix context is read only at its approved version; a file read from Phoenix context is saved into project context. Version 3 (#658): every context update lands in an issue's short-term context — moving context up is the /learn-context and /promote-context plays, not this tool; an update says whether it blocks the work; a person decides each update in the review tool; a used file is never saved over a different Garura file. Version 4 (#659): every decision is recorded with the context it rests on — cite records the question, the answer, who decided, the play, and each source's tier, file, lines and fingerprint (or the approved context update it came from); citations lists an issue's decision records and checks that each source still exists and still says the same thing; a waiting draft is never found by a lookup. Version 5 (#661, ADR 039): the tool never copies a Phoenix file — read writes nothing, and pull and pulled are gone; project context is its folders in order, core/context then the product model, product (part of project context), and nothing else in its root; every write the tool makes goes to the issue's short-term context, and moving context up is a promotion a person makes. Version 5.1 (#662, additive — no request or answer valid in 5.0 stops being valid): decided_in may be session, a person typing the decision in a Claude Code session that records their exact reply, until the review tool's context section is built (#664); cite names the applied update a decision rests on itself when a step's source is that update's written file. A minor version adds to a contract and keeps its contract_version; anything else is a new vN.json. Version 5.2 (#1084): gather copies the pages one run of a command needs into the issue's short-term context, with a list of what was copied from where and what no tier holds; a lookup never answers from such a copy. Version 5.3 (#1084): the pages an install laid on the machine stand in for Phoenix context when it cannot be reached, and for a page it lacks once it is up to date; such a page has the tier phoenix and a version that starts with 'shipped-', and health says it in note. Version 5.4 (#1108): a worker asks for what its role needs to know for a piece of work and is given the sections that fit, in the words they were written in, never a page or a place: offers says which kinds of context are held, ask finds what fits and keeps it in the issue's short-term context, have gives back what a role already has, gaps says what is offered and not held, and trace, for a person or a check, says where one of them came from. Nothing that was there changed. The same version lets Phoenix context learn. ask gives the rules for choosing that hold for the project and says for each section and option which rule led to it; answer, approve, refuse, keep, rule-draft, rule-submit and rule-status take what a project found out from a waiting answer to a rule of Phoenix context. Version 5.5 (#1108): work that has no issue yet asks with no issue and is kept under _unfiled; an approved answer from outside is not given to a role that must never see what the other role learned; prepare takes if_new.",
+  "description": "The one agreement between agents and the context tool: the commands to find context and to update it, what each takes and gives back, and how each fails. A request is a JSON object; on the command line its fields are the flags, and on a server they are the request body. A response is always a JSON object with ok, contract_version and command. Plain-words guide: ../README.md. Version 2 (#657): a lookup of Garura or Phoenix context works without an issue; a glob never steps outside its tier; Phoenix context is read only at its approved version; a file read from Phoenix context is saved into project context. Version 3 (#658): every context update lands in an issue's short-term context — moving context up is the /learn-context and /promote-context plays, not this tool; an update says whether it blocks the work; a person decides each update in the review tool; a used file is never saved over a different Garura file. Version 4 (#659): every decision is recorded with the context it rests on — cite records the question, the answer, who decided, the play, and each source's tier, file, lines and fingerprint (or the approved context update it came from); citations lists an issue's decision records and checks that each source still exists and still says the same thing; a waiting draft is never found by a lookup. Version 5 (#661, ADR 039): the tool never copies a Phoenix file — read writes nothing, and pull and pulled are gone; project context is its folders in order, core/context then the product model, product (part of project context), and nothing else in its root; every write the tool makes goes to the issue's short-term context, and moving context up is a promotion a person makes. Version 5.1 (#662, additive — no request or answer valid in 5.0 stops being valid): decided_in may be session, a person typing the decision in a Claude Code session that records their exact reply, until the review tool's context section is built (#664); cite names the applied update a decision rests on itself when a step's source is that update's written file. A minor version adds to a contract and keeps its contract_version; anything else is a new vN.json. Version 5.2 (#1084): gather copies the pages one run of a command needs into the issue's short-term context, with a list of what was copied from where and what no tier holds; a lookup never answers from such a copy. Version 5.3 (#1084): the pages an install laid on the machine stand in for Phoenix context when it cannot be reached, and for a page it lacks once it is up to date; such a page has the tier phoenix and a version that starts with 'shipped-', and health says it in note. Version 5.4 (#1108): a worker asks for what its role needs to know for a piece of work and is given the sections that fit, in the words they were written in, never a page or a place: offers says which kinds of context are held, ask finds what fits and keeps it in the issue's short-term context, have gives back what a role already has, gaps says what is offered and not held, and trace, for a person or a check, says where one of them came from. Nothing that was there changed. The same version lets Phoenix context learn. ask gives the rules for choosing that hold for the project and says for each section and option which rule led to it; answer, approve, refuse, keep, rule-draft, rule-submit and rule-status take what a project found out from a waiting answer to a rule of Phoenix context. Version 5.5 (#1108): work that has no issue yet asks with no issue and is kept under _unfiled; an approved answer from outside is not given to a role that must never see what the other role learned; prepare takes if_new. Version 5.6 (#1108): answer takes the words of a person too, with who said them and what was asked or proposed before; they count at once in their project. A rule may say what must be decided or asked (decides) and may point to several subjects; for a role that plans it comes first, with the options that are held. A worker may draft a rule itself from what it learned while it worked; nobody is given a draft.",
   "tiers": {
     "short-term": "One issue's own context: the plans, specs and context of the work on that issue. Root: the folder that holds one folder per issue. A lookup that names an issue reads short-term context only in that issue's folder ('<issue>/'), never in another issue's; otherwise another issue's notes would answer first, and Garura and Phoenix context would never be reached. A lookup with no issue has no short-term context. Every context update lands here.",
     "project": "Project context: the project's own context. Its root is the project's Garura folder, and only its folders are read, in order: core/context (project_folders' first entry), then the product model, product — part of Project context, not all of it. Nothing else in that root is Project context. It is built from only the part of Phoenix context the project needs (by initialize) and from what people promote; it never holds a copy the tool made (ADR 039).",
@@ -55,7 +55,7 @@
     "answered_from_what_is_kept": "With model_calls 0, ask cost nothing: the answer came from the issue's short-term context.",
     "what_was_given_is_hidden": "A lookup never answers from what another agent was given: find, search and read leave out '<issue>/context/asked/'.",
     "led_by_names_a_rule": "Every id in led_by, of a section or an option, is the id of a rule in the same answer.",
-    "outside_waits_for_a_person": "answer gives the state waiting, with nobody and no time. approve gives approved and refuse refused, with the person, exactly as given, and the time. An answer from the web has at least one address.",
+    "outside_waits_for_a_person": "answer gives the state waiting, with nobody and no time, for what the model or the web said. The words of a person come with who said them and are approved at once. approve gives approved and refuse refused, with the person, exactly as given, and the time. An answer from the web has at least one address.",
     "passed_on_rules": "rule-draft gives a rule that is drafted and has no link, with when, do and because; rule-submit gives the rule asked for as submitted. Only a refused rule has a reason.",
     "roles_kept_apart": "An answer from outside that a person approved is not given to a role that must never see what the role that found it learned: the test writer and the builder, the reviewers and auditors among each other, and the fresh-eyes reviewer, who gets no note of the issue but its ticket."
   },
@@ -943,7 +943,7 @@
       }
     },
     "ask": {
-      "summary": "Give a role what it needs to know for a piece of work: the sections that fit, in the words they were written in, and never a page. A model picks which ones and writes none of them. The finder looks near first: this issue, then this project, then Phoenix context. conflicts are two statements that cannot both be followed, with when each side holds in the words of its page; disputed names such a statement in the section that holds it. choices are what a person has to choose, one for each thing to decide, with two options or more: each option that is held, with when it fits and when it does not; the tool never chooses, and new_decision is false only when every option follows from an accepted decision. unanswered are the questions nothing answered, then what the work itself asks for and nothing held rules on. missing_facts are the facts about the project that were not given and that matter; with no technology named, only what holds for any technology is given. follows names the accepted decision a section follows from; new_decision is true when that decision is not there or not accepted. only_if is the way a section holds for, when a person still has to choose between two. The answer is kept in the issue's short-term context, and what was already asked is answered from there with no run of a model. Nothing in an answer names a page or a place.",
+      "summary": "Give a role what it needs to know for a piece of work: the sections that fit, in the words they were written in, and never a page. A model picks which ones and writes none of them. The finder looks near first: this issue, then this project, then Phoenix context. conflicts are two statements that cannot both be followed, with when each side holds in the words of its page; disputed names such a statement in the section that holds it. choices are what a person has to choose, one for each thing to decide, with two options or more: each option that is held, with when it fits and when it does not; the tool never chooses, and new_decision is false only when every option follows from an accepted decision. unanswered are the questions nothing answered, then what the work itself asks for and nothing held rules on. rules are the rules for choosing that hold; one with decides says what must be decided or asked, and comes first for a role that plans. missing_facts are the facts about the project that were not given and that matter; with no technology named, only what holds for any technology is given. follows names the accepted decision a section follows from; new_decision is true when that decision is not there or not accepted. only_if is the way a section holds for, when a person still has to choose between two. The answer is kept in the issue's short-term context, and what was already asked is answered from there with no run of a model. Nothing in an answer names a page or a place.",
       "request": {
         "type": "object",
         "properties": {
@@ -1434,7 +1434,7 @@
       }
     },
     "answer": {
-      "summary": "Hand over an answer the worker found with the model or on the web, for a question that came back unanswered. It is kept as waiting and no answer of ask or have holds it. links are the pages that were opened and read; an answer from the web has at least one, and one without any says in its text that no source was opened.",
+      "summary": "Hand over an answer the worker found with the model or on the web, for a question that came back unanswered. It is kept as waiting and no answer of ask or have holds it. links are the pages that were opened and read; an answer from the web has at least one, and one without any says in its text that no source was opened. With the source person it is what a person said: by names them, and instead_of holds what was asked or proposed before, when their words correct it. It is approved at once, because a person's own words need no further yes in their project. Only the command that heard the person hands it over, never a worker.",
       "request": {
         "type": "object",
         "properties": {
@@ -1455,7 +1455,8 @@
           "source": {
             "enum": [
               "web",
-              "model"
+              "model",
+              "person"
             ]
           },
           "links": {
@@ -1463,6 +1464,14 @@
             "items": {
               "$ref": "#/$defs/web_address"
             }
+          },
+          "by": {
+            "type": "string",
+            "minLength": 1
+          },
+          "instead_of": {
+            "type": "string",
+            "minLength": 1
           }
         },
         "required": [
@@ -1679,7 +1688,7 @@
       }
     },
     "rule-draft": {
-      "summary": "Write an approved answer as a rule for choosing that other projects can use. A model words it, unless title, when, do and because are all given. A draft that names the project, a person or a client, or that does not say when, what to do or because of what, is refused as not_a_rule. points_to is the subject of Phoenix context the rule points to.",
+      "summary": "Write a rule for choosing that other projects can use: from an approved answer (id), or in the words of a worker that learned something while it worked (role, title, when, do, because, source and rests_on). A model words an approved answer, unless title, when, do and because are all given. A draft that names the project, a person or a client, or that does not say when, what to do or because of what, is refused as not_a_rule. points_to are the subjects of Phoenix context the rule points to. decides are the areas about which the rule says what must be decided or asked, and not what the right answer is.",
       "request": {
         "type": "object",
         "properties": {
@@ -1702,13 +1711,41 @@
             "minLength": 1
           },
           "points_to": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "decides": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "role": {
+            "$ref": "#/$defs/role"
+          },
+          "source": {
+            "enum": [
+              "finding",
+              "web",
+              "model"
+            ]
+          },
+          "rests_on": {
             "type": "string",
             "minLength": 1
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/web_address"
+            }
           }
         },
-        "required": [
-          "id"
-        ],
+        "required": [],
         "additionalProperties": false
       },
       "response": {
@@ -1748,12 +1785,16 @@
       }
     },
     "rule-submit": {
-      "summary": "Hand a drafted rule to the reviewer of Phoenix context: a branch and, on a code host, one pull request. The main branch is never written and nothing is merged.",
+      "summary": "Hand a drafted rule to the reviewer of Phoenix context: a branch and, on a code host, one pull request. The main branch is never written and nothing is merged. A rule a worker drafted from the web or from what a model knew needs a person's yes first: by names who said it, and without it the answer is not_approved.",
       "request": {
         "type": "object",
         "properties": {
           "id": {
             "$ref": "#/$defs/rule_id"
+          },
+          "by": {
+            "type": "string",
+            "minLength": 1
           }
         },
         "required": [
@@ -2986,10 +3027,11 @@
           "type": "string"
         },
         "points_to": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
         "how": {
           "type": "string"
@@ -3000,6 +3042,13 @@
         "version": {
           "type": "string",
           "minLength": 1
+        },
+        "decides": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       },
       "required": [
@@ -3011,7 +3060,8 @@
         "points_to",
         "how",
         "from",
-        "version"
+        "version",
+        "decides"
       ],
       "additionalProperties": false
     },
@@ -3038,7 +3088,8 @@
         "source": {
           "enum": [
             "web",
-            "model"
+            "model",
+            "person"
           ]
         },
         "links": {
@@ -3071,6 +3122,10 @@
             "string",
             "null"
           ]
+        },
+        "instead_of": {
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [
@@ -3110,17 +3165,25 @@
           "minLength": 1
         },
         "points_to": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         },
         "how": {
           "type": "string",
           "minLength": 1
         },
         "answer": {
-          "$ref": "#/$defs/update_id"
+          "oneOf": [
+            {
+              "$ref": "#/$defs/update_id"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "state": {
           "enum": [
@@ -3141,6 +3204,13 @@
             "string",
             "null"
           ]
+        },
+        "decides": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       },
       "required": [
@@ -3154,7 +3224,8 @@
         "answer",
         "state",
         "link",
-        "reason"
+        "reason",
+        "decides"
       ],
       "additionalProperties": false
     },

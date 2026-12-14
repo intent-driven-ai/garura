@@ -498,6 +498,10 @@ class TestCommandSteps(unittest.TestCase):
         self.assertIn("human.design-tech", self.skill)
         self.assertIn("at most four", self.skill)
 
+    def test_S19_wrong_questions_are_asked_again_and_the_words_go_to_the_context(self):
+        for part in ("S19", "what an architect must settle first", "--remark", "`handoff.py fix --say`"):
+            self.assertIn(part, self.skill)
+
     def test_S10_the_reviewer_gets_only_the_work_the_contract_and_the_questions(self):
         self.assertIn("fresh-eyes-reviewer", self.skill)
         self.assertIn("`checks.fresh-review` says how many rounds", self.skill)

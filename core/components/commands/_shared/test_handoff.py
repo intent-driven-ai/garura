@@ -42,8 +42,8 @@ class Case(unittest.TestCase):
         return a["answer"]["id"]
 
     def where(self, uid, **more):
-        return {"decides": "where it runs", "question": "Where may the data be kept?", "propose": OUTSIDE, "why": "The law asks for it.", "matters": "A fine.",
-                "example": "A bank does the same.", "answer": uid, **more}
+        return {"decides": "data", "decide": [{"what": "where the data is kept", "take": "inside the country"}], "recommend": OUTSIDE, "because": "The law asks for it.",
+                "rejected": [{"name": "A region abroad", "why": "the law does not allow it"}], "revisit": "the law changes", "answers": [uid], **more}
 
     def both(self, p):
         """The first start of a run in which a choice is open and an answer came from the web."""
@@ -150,9 +150,10 @@ class TheForm(Case):
         p = self.project()
         p.ask("tech-lead", "What is the back end built with?")
         ask = lambda **more: self.hand(p, {"status": "needs-person", "says": "x", "ask": [p.choice(**more)]})["plain"]  # noqa: E731
-        self.assertIn("not the name of one of its options", ask(propose="Kotlin"))
+        owner = {"decides": "product", "question": "a?", "propose": "b", "matters": "c", "example": "d", "rests_on": "e", "options": [{"name": "x", "fits": "y"}]}
+        self.assertIn("not the name of one of its options", self.hand(p, {"status": "needs-person", "says": "x", "ask": [p.choice(), owner]})["plain"])
         self.assertIn("never gave this role", ask(ids=["c9-000000000000"]))
-        self.assertIn("no such answer waits", ask(answer="mu-20261214-001"))
+        self.assertIn("no such answer waits", ask(answers=["mu-20261214-001"]))
         self.assertIn("is not there", self.hand(p, {"status": "done", "says": "x", "decisions": [{"decision": "x", "rests_on": ["UNVERIFIED"], "record": "docs/adr/009-x.md"}]})["plain"])
 
     def test_an_answer_from_outside_that_waits_is_put_to_the_person(self):
@@ -187,8 +188,9 @@ class WhatAPersonSettles(Case):
         out = self.both(p)
         self.assertEqual(out["next"], "ask")
         page = read(out["page"])
-        for part in ("# Approve: a clinic's bookings, and what it is built on", "2 things must be settled", "### Q1: What is the back end written in?", "- Answer (proposed): Java. The clinic is regulated.",
-                     "- Options, and when each fits: **Java**: when the group knows it; **Node**: when the group knows it.", "- Rests on: Phoenix context, version ", "- Rests on: the web, opened and read: [rules.example.org](%s)" % LINK,
+        for part in ("# Approve: a clinic's bookings, its architecture", "2 architecture decisions must be settled", "### Q1: Back end", "- To decide: **language**: Java 21; **API style**: REST.",
+                     "- Recommendation: Java 21.", "- Because: The clinic is regulated.", "- Rejected: **Node**: the group does not know it.", "- Revisit when: the team changes.",
+                     "- Source: options from Phoenix context, recommendation by the tech lead.", "- Source: recommendation by the tech lead; the web, opened and read: [rules.example.org](%s)" % LINK,
                      "[what the product must do](product/README.md)"):
             self.assertIn(part, page)
         self.assertEqual(stop_page.standing(os.path.dirname(out["page"]))[0], None)
@@ -204,9 +206,10 @@ class WhatAPersonSettles(Case):
         out = p.choices("yes, all of it")[1]
         self.assertEqual((out["next"], out["agent"]), ("start", "tech-lead"))
         given = json.loads(read(p.work + "/to-tech-lead-1.json"))
-        self.assertEqual([(a["q"], a["answer"], a["by"]) for a in given["answers"]], [("Q1", "Java", "person"), ("Q2", OUTSIDE, "person")])
+        self.assertEqual([(a["q"], a["answer"], a["by"]) for a in given["answers"]], [("Q1", "Java 21", "person"), ("Q2", OUTSIDE, "person")])
         self.assertEqual(given["record"], ["Q1", "Q2"])
         self.assertIn("to-tech-lead-1.json", read(out["prompt"].split()[1]))
+        self.assertEqual((given["answers"][0]["decided"], given["answers"][0]["rejected"][0]["name"]), ({"language": "Java 21", "API style": "REST"}, "Node"))
         (u,) = self.tool("updates")["updates"]
         self.assertEqual((u["status"], u["decided_by"], u["reply"]), ("applied", "test", "yes, all of it"))
         self.assertEqual(stop_page.open_questions(p.issue + "/context/grounding-questions.md"), {})
@@ -221,7 +224,10 @@ class WhatAPersonSettles(Case):
         self.assertEqual(out["next"], "start")
         given = json.loads(read(p.work + "/to-tech-lead-1.json"))["answers"]
         self.assertEqual([a["answer"] for a in given], ["Kotlin 2", "Refused, and nothing in its place."])
-        self.assertEqual(self.tool("updates")["updates"][0]["status"], "rejected")
+        web, said = self.tool("updates")["updates"]
+        self.assertEqual(web["status"], "rejected")
+        self.assertEqual((said["draft_source"], said["status"], said["missing"], said["id"]), ("person", "applied", "Back end: language, API style", json.loads(read(p.work + "/to-tech-lead-1.json"))["answers"][0]["correction"]))
+        self.assertIn("It takes the place of: Recommended: Java 21", said["draft"])
         kept = read(p.issue + "/context/grounding-questions.md")
         self.assertIn('user_decision: "replaced_with"', kept)
 
@@ -238,7 +244,120 @@ class WhatAPersonSettles(Case):
         out = p.work_of(p.started["prompt"], "tech-lead", [call_], {"status": "needs-person", "says": "x", "ask": [p.choice(), {
             "decides": "product", "question": "May two clinics share one diary?", "propose": "No", "rests_on": "product/README.md:1", "matters": "It doubles the work.", "example": "A shop has one stock."}]})
         self.assertIn("### Q2: May two clinics share one diary?", read(out["page"]))
-        self.assertIn("One thing must be settled", read(out["page"]))
+        self.assertIn("One architecture decision and one question about the product must be settled", read(out["page"]))
+        self.assertIn("- Example: A shop has one stock.", read(out["page"]))  # what the product must do keeps the older form
+
+
+class HowItAsksAnArchitect(Case):
+    """design-tech S19."""
+
+    def refused(self, says, **more):
+        p = self.project()
+        p.ask("tech-lead", "What is the back end built with?")
+        out = self.hand(p, {"status": "needs-person", "says": "x", "ask": [p.choice(**more)]})
+        self.assertFalse(out["ok"], more)
+        self.assertIn(says, out["plain"])
+        p.close()
+
+    def test_an_area_has_what_to_decide_what_lost_and_when_to_look_again_and_no_parts_of_the_older_form(self):
+        self.refused("an empty `decide`", decide=[])
+        self.refused("an empty `rejected`", rejected=[])
+        self.refused("`example`, which no form has", example="A bank takes Java.")
+        self.refused("is 'React', and it is one of front end", decides="React")
+        p = self.project()
+        p.ask("tech-lead", "What is the back end built with?")
+        twice = self.hand(p, {"status": "needs-person", "says": "x", "ask": [p.choice(), p.choice()]})
+        self.assertIn("back end stands in `ask` more than once", twice["plain"])
+
+    def test_a_structure_and_a_place_to_run_are_one_area(self):
+        self.assertEqual({handoff.AREA_OF[c] for c in ("structure", "where it runs")}, {"deployment and runtime"})
+        part = {"choices": [{"decides": "structure", "options": [{"option": "One", "id": "c1-1"}]}], "conflicts": [], "new": {}}
+        state = {"forms": [], "settled": [{"decides": "deployment and runtime", "chosen": "x", "ids": []}]}
+        self.assertEqual(handoff.unsettled({}, state, part, {}), [])
+
+    def test_an_assumption_no_file_supports_is_a_question(self):
+        p = self.project()
+        p.ask("tech-lead", "What is the back end built with?")
+        form = {"status": "needs-person", "says": "x", "product": "x", "ask": [p.choice()], "assumptions": [{"says": "The clinic is in France", "rests_on": "nothing"}]}
+        self.assertIn("ask it as a question of `product`", self.hand(p, form)["plain"])
+        form["assumptions"] = [{"says": "One clinic only", "rests_on": "product/README.md:1"}]
+        self.assertTrue(self.hand(p, form)["ok"])
+        self.assertIn("The tech lead's own reading, so say which one is wrong:\n- One clinic only (product/README.md:1)", p.cli("next")[1]["show"])
+
+    def test_a_page_that_is_too_long_says_how_many_words_each_area_has(self):
+        p = self.project()
+        p.ask("tech-lead", "What is the back end built with?")
+        out = self.hand(p, {"status": "needs-person", "says": "x", "ask": [p.choice(because="word " * 472)]})
+        self.assertRegex(out["plain"], r"ask at most four areas.* Words in each entry of `ask`: back end 4\d\d")
+
+    def test_what_the_person_says_about_the_questions_goes_to_the_context(self):
+        p = self.project()
+        p.collect(p.started)
+        out = p.choices("yes, and ask for the release cadence next time", "--remark", "ask for the release cadence")[1]
+        self.assertEqual(out["next"], "start")
+        (said,) = self.tool("updates")["updates"]
+        self.assertEqual((said["draft_source"], said["status"], said["decided_by"]), ("person", "applied", "test"))
+        self.assertIn("ask for the release cadence", said["draft"])
+        self.assertIn("It takes the place of: Back end: language, API style", said["draft"])
+
+    def test_wrong_questions_settle_nothing_are_kept_and_are_asked_again(self):
+        p = self.project("light", picks={**PICKS, "tech-lead": PICKS["tech-lead"][:1] + PICKS["tech-lead"]})  # the choice is open the second time too
+        p.collect(p.started)
+        p.show(p.cli("next")[1]["page"])
+        words = "Not like this. Ask which rendering, and say why."
+        p.say(words)
+        out = p.cli("fix", "--say", words)[1]
+        self.assertEqual((out["next"], out["agent"], handoff.read(p.run)["settled"]), ("start", "tech-lead", []))
+        given = json.loads(read(p.work + "/to-tech-lead-1.json"))
+        self.assertEqual((given["said"], given["asked"][0]["decides"]), (words, "back end"))
+        self.assertIn("Nothing on that page is settled yet", read(out["prompt"].split()[1]))
+        (said,) = self.tool("updates")["updates"]
+        self.assertEqual(said["id"], given["correction"])
+        self.assertIn("decides nothing by itself. " + words, said["draft"])  # so no technology they name in passing counts as taken on
+        self.assertEqual(stop_page.open_questions(p.issue + "/context/grounding-questions.md"), {})
+        self.assertEqual(p.cli("next")[1], out)
+        call_ = p.ask("tech-lead", "What is the back end built with?", project="a clinic's booking service, said again")
+        again = p.work_of(out["prompt"], "tech-lead", [call_], {"status": "needs-person", "says": "Asked again.", "product": "a clinic's bookings", "ask": [p.choice()]})
+        self.assertIn("### Q2: Back end", again["show"])
+        p.write_it(p.choices()[1]["prompt"], settles="Q2")
+        p.last_page()
+        write(p.issue + "/runs/design-tech-20261214-1200.md", "# The run\n")
+        code, said = p.check()
+        self.assertEqual(code, 0, said)
+
+
+class WhatAnAgentLearns(Case):
+    """Every sub-agent may teach the context at most two rules; it hands in only their ids."""
+
+    def rule(self, role="tech-lead", title="Codes are limited"):
+        return self.tool("rule", "draft", "--role", role, "--title", title, "--when", "sign_in=with a code", "--do", "Limit the tries.", "--because", "A code can be guessed.",
+                         "--source", "finding", "--rests-on", "A review found no limit.")["rule"]["id"]
+
+    def test_it_hands_in_the_ids_and_the_run_says_so(self):
+        p = self.project("light")
+        p.collect(p.started)
+        uid = self.rule()
+        p.write_it(p.choices()[1]["prompt"], learned=[uid])
+        p.last_page()
+        write(p.issue + "/runs/design-tech-20261214-1200.md", "# The run\n")
+        code, out = p.check()
+        self.assertEqual(code, 0, out)
+        self.assertIn("Drafted as a rule for other projects, and given to nobody yet: codes-are-limited.", out["pages"]["plain"])
+
+    def test_at_most_two_and_only_what_was_drafted(self):
+        p = self.project()
+        done = {"status": "done", "says": "x", "product": "x", "approve": "y"}
+        self.assertIn("no such rule was drafted", self.hand(p, {**done, "learned": ["nothing"]})["plain"])
+        three = [self.rule(title="Rule %s" % n) for n in ("one", "two", "three")]
+        self.assertIn("`learned` holds 3 rules, and at most 2", self.hand(p, {**done, "learned": three})["plain"])
+
+    def test_every_role_is_given_the_command_and_no_role_may_open_what_another_learned(self):
+        p = self.project()
+        for role, job in (("tech-lead", "design"), ("fresh-eyes-reviewer", "review")):
+            self.assertIn("context.py rule draft --role %s ..." % role, read(p.brief(role, job)[0]))
+        limits = agent_brief.read_limits()
+        self.assertIn(".garura/**/learning/rules/**", limits["kinds"]["working-files"]["paths"])
+        self.assertTrue(all("working-files" in a["never"] for a in limits["agents"].values()))
 
 
 class WithTheStopOff(Case):
@@ -262,7 +381,7 @@ class WithTheStopOff(Case):
         self.assertEqual(out["next"], "ask")
         self.assertIn("human.design-tech is off, and an answer from the model or the web still needs your yes", out["why"])
         page = read(out["page"])
-        self.assertIn("### Q2: Where may the data be kept?", page)
+        self.assertIn("### Q2: Data", page)
         self.assertNotIn("### Q1", page)
         self.assertEqual(p.choices()[1]["next"], "start")
         self.assertEqual([(s["q"], s["by"]) for s in handoff.read(p.run)["settled"]], [("Q1", "setting"), ("Q2", "person")])
@@ -344,7 +463,8 @@ class WhatTheRunProves(Case):
 
     def test_an_agent_that_asked_in_another_role_or_looked_for_a_place(self):
         for command, says in (("ask --issue 9 --role fresh-eyes-reviewer --work x", "it asked in the role fresh-eyes-reviewer"), ("find --issue 9 --glob 'x'", "it used `find`"),
-                              ("approve --id mu-20261214-001 --by me", "it used `approve`"), ("trace --id c9-000000000000", "it used `trace`")):
+                              ("approve --id mu-20261214-001 --by me", "it used `approve`"), ("rule submit --id x", "it used `rule submit`"),
+                              ("answer --issue 9 --role tech-lead --source person --by me", "its own words to the context as those of a person"), ("trace --id c9-000000000000", "it used `trace`")):
             with self.subTest(command=command):
                 p = self.project("light")
                 call_ = p.ask("tech-lead", "What is the back end built with?")

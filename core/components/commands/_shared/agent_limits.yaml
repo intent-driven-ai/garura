@@ -39,7 +39,7 @@ kinds:
     paths: [".garura/project/issues/*/runs/**", ".garura/project/issues/*/status/**"]
   working-files:
     says: the command's working files (notes, drafts, analysis, briefs and answers of other agents)
-    paths: [".garura/project/issues/*/context/**", ".garura/project/issues/*/briefs/**"]
+    paths: [".garura/project/issues/*/context/**", ".garura/project/issues/*/briefs/**", ".garura/**/learning/rules/**"]  # the last one: what each role learned
   conversation:
     says: the conversation the work was made in
     paths: ["~/.claude/projects/**/*.jsonl"]

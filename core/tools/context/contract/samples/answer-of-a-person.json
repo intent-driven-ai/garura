@@ -1,0 +1,31 @@
+{
+  "command": "answer",
+  "request": {
+    "issue": 12,
+    "role": "tech-lead",
+    "question": "Front end: rendering, app shape",
+    "answer": "Server-side rendered, one front end. Ask about SEO too.",
+    "source": "person",
+    "by": "the architect",
+    "instead_of": "What should the screens be built with? Proposed: a framework."
+  },
+  "response": {
+    "ok": true,
+    "contract_version": "5",
+    "command": "answer",
+    "answer": {
+      "id": "mu-20261214-002",
+      "issue": 12,
+      "role": "tech-lead",
+      "question": "Front end: rendering, app shape",
+      "answer": "Server-side rendered, one front end. Ask about SEO too.",
+      "source": "person",
+      "links": [],
+      "state": "approved",
+      "by": "the architect",
+      "decided_at": "2026-12-14T10:00:00Z",
+      "reason": null,
+      "instead_of": "What should the screens be built with? Proposed: a framework."
+    }
+  }
+}

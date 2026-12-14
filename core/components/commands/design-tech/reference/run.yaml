@@ -13,7 +13,7 @@ lead:
     hand the finished work in, run `python3 .claude/skills/design-tech/scripts/check_tech_design.py check --issue-dir <I>` and put right
     what it names.
   cover:
-    - what the product is built with, how it is structured, and where it runs
+    - each area of the architecture that is still open, with what has to be decided in it and what there is to choose from
     - the practice of each technology that is decided
     - what an interface promises to whoever calls it, its errors and its safe repeats
     - who may call what, when people or other systems come in

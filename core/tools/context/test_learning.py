@@ -99,7 +99,7 @@ class RulesForChoosing(Learning):
         (r,) = a["rules"]
         self.assertEqual((r["rule"], r["when"], r["do"], r["because"], r["points_to"], r["from"]),
                          ("Customer data stays in the country", {"industry": "banking", "region": "United Arab Emirates"},
-                          "Keep the data of customers on machines **inside the country**.", "The regulator of the banks asks for it.", "Identity and claims", "phoenix"))
+                          "Keep the data of customers on machines **inside the country**.", "The regulator of the banks asks for it.", ["Identity and claims"], "phoenix"))
         self.assertIn(LINK, r["how"])  # an address is kept whole, also when a part of it looks like a place in the context
         self.assertEqual({s["subject"]: s["led_by"] for s in a["sections"]}, {"Identity and claims": [r["id"]], "Java backend": []})
         self.assertEqual((a["unanswered"], len(fake.calls)), ([], 1))
@@ -167,11 +167,133 @@ class RulesForChoosing(Learning):
         self.assertNotIn("Customer data stays", json.dumps(self.ask("offers", {})))
 
     def test_what_a_file_says_is_read_back_as_it_was_written(self):
-        rule = {"title": "A: title", "when": {"industry": 'retail "online"', "region": "any #1 city"}, "do": "Do this.\n\n- And that.", "because": "It is so.", "how": "Once.", "points_to": None}
+        rule = {"title": "A: title", "when": {"industry": 'retail "online"', "region": "any #1 city"}, "do": "Do this.\n\n- And that.", "because": "It is so.", "how": "Once.", "decides": ["front end", "data"], "points_to": ["knowledge/a.md", "knowledge/b.md"]}
         back = rules.parse(rules.written(rule))
-        self.assertEqual((back["do"], back["because"], back["title"], back["points_to"]), (rule["do"], rule["because"], rule["title"], None))
+        self.assertEqual((back["do"], back["because"], back["title"], back["points_to"], back["decides"]), (rule["do"], rule["because"], rule["title"], rule["points_to"], rule["decides"]))
         self.assertEqual(back["when"], {"industry": "retail online", "region": "any 1 city"})
         self.assertEqual(rules.parse(rules.written({**rule, "do": "One.\n\n## Because\nTwo."}))["because"], "It is so.")  # a heading cannot end a part
+
+
+WHAT_TO_DECIDE = """---
+when:
+  back_end: "the product has one, and nobody has decided it"
+decides: "back end, data"
+points_to: "knowledge/technology/java.md, knowledge/architecture/claims.md"
+---
+
+# What to decide about the back end
+
+## Do
+Decide the language first, then the structure in code.
+
+## Because
+Both are hard to undo.
+
+## How it came about
+A person corrected this in a project that met these conditions, on 2026-12-14.
+"""
+
+
+class ARuleThatSaysWhatToDecide(Learning):
+    """It comes first for a role that plans, and brings what there is to choose from, also when the model picked no option."""
+
+    def both(self, **more):
+        self.rule()
+        self.rule(WHAT_TO_DECIDE, "back-end")
+        self.fake = Model(rules_={"rule-customer-data": [], "rule-back-end": []}, technology=False)
+        return self.put(self.fake, project="a service of a bank in Dubai", **more)
+
+    def test_it_comes_first_for_the_role_that_plans_with_the_options_that_are_held(self):
+        a = self.both()
+        self.assertEqual([(r["rule"], r["decides"]) for r in a["rules"]], [("What to decide about the back end", ["back end", "data"]), ("Customer data stays in the country", [])])
+        self.assertEqual(a["rules"][0]["points_to"], ["Java backend", "Identity and claims"])
+        (c,) = a["choices"]
+        self.assertEqual((c["decides"], c["about"], c["new_decision"], {o["option"] for o in c["options"]}), ("back end", "let people sign in", True, {"Java backend", "Node backend"}))
+        self.assertIn("says what to decide: back end, data", self.told(self.fake))
+
+    def test_for_a_role_that_does_not_plan_it_brings_no_choice_and_no_new_order(self):
+        a = self.both(role="builder")
+        self.assertEqual((a["choices"], a["rules"][0]["rule"]), ([], "Customer data stays in the country"))
+
+    def test_what_the_project_took_on_is_offered_no_more(self):
+        self.rule(WHAT_TO_DECIDE, "back-end")
+        self.assertEqual(self.put(Model(rules_={"rule-back-end": []}), project="a service in Java")["choices"], [])
+
+
+class WhatAPersonCorrects(Learning):
+    WRONG = "One program with clear parts, or several services?"
+
+    def corrected(self, **more):
+        return self.ask("answer", {"issue": 7, "role": "tech-lead", "question": "Deployment: what is to be decided?", "answer": "Say modular monolith or microservices, and how many deployables.",
+                                   "source": "person", "by": "Rana Haddad", "instead_of": self.WRONG, **more})
+
+    def test_their_own_words_count_at_once_in_their_project(self):
+        said = self.corrected()["answer"]
+        self.assertEqual((said["state"], said["by"], said["instead_of"], said["links"]), ("approved", "Rana Haddad", self.WRONG, []))
+        fake = Model(sections=[f"{said['id']}.1"])
+        (s,) = [s for s in self.put(fake)["sections"] if s["from"] == "this-issue"]
+        self.assertIn("how many deployables", s["text"])
+        self.assertIn("A person of this project said this.\nIt takes the place of: " + self.WRONG, s["text"])
+        self.assertNotIn("what the model knew", s["text"])
+        self.assertEqual(self.ask("keep", {"id": said["id"]})["written"]["tier"], "project")
+
+    def test_it_needs_who_said_it_and_no_other_answer_has_that(self):
+        self.assertEqual(self.ask("answer", {"issue": 7, "role": "tech-lead", "question": "a?", "answer": "b", "source": "person"})["error"]["code"], "bad_request")
+        self.assertEqual(self.outside(by="Rana Haddad")["error"]["code"], "bad_request")
+        self.assertEqual(self.outside(instead_of="x")["error"]["code"], "bad_request")
+
+    def test_it_becomes_a_rule_that_says_what_to_decide_and_names_nobody(self):
+        uid = self.corrected()["answer"]["id"]
+        fake = Model(draft={"title": "What to decide about deployment", "when": {"deployment": "nothing is decided"}, "do": "Decide the structure, then the deployables.",
+                            "because": "They are hard to undo.", "decides": ["structure", "where it runs"], "names": []})
+        rule = self.with_model(fake, "rule-draft", id=uid)["rule"]
+        self.assertEqual(rule["decides"], ["structure", "where it runs"])
+        self.assertTrue(rule["how"].startswith("A person corrected this in a project that met these conditions, on 20"))
+        self.assertNotIn("Haddad", json.dumps(rule))
+        self.assertIn(self.WRONG, fake.calls[0][1])  # what was wrong is told to the model that words the rule
+        self.ask("rule-submit", {"id": rule["id"]})
+        git(self.phoenix, "merge", "-q", "--no-ff", "-m", "approved", "rule/" + rule["id"])
+        with open(os.path.join(self.phoenix, "choosing", rule["id"] + ".md"), encoding="utf-8") as fh:
+            self.assertIn('decides: "structure, where it runs"', fh.read())
+
+
+class WhatAWorkerLearns(Learning):
+    """A worker says in one call what the next one should know. It is a draft of the project until a person lets it go further."""
+
+    SAID = {"role": "code-reviewer", "title": "A code is limited", "when": {"sign_in": "with a code"}, "do": "Limit how often a code is tried.", "because": "A code can be guessed.",
+            "source": "finding", "rests_on": "A review found no limit."}
+
+    def learned(self, **more):
+        return self.ask("rule-draft", {**self.SAID, **more})
+
+    def test_it_is_drafted_with_what_it_rests_on_and_nobody_is_given_it(self):
+        said = self.learned()
+        self.assertEqual((said["rule"]["state"], said["rule"]["answer"], said["cost"]["model_calls"]), ("drafted", None, 0))
+        self.assertIn("It was a finding of the work: A review found no limit.", said["rule"]["how"])
+        fake = Model()
+        self.put(fake, role="builder")
+        self.assertNotIn("A code is limited", self.told(fake))
+        self.assertEqual(self.ask("rule-submit", {"id": said["rule"]["id"]})["rule"]["state"], "submitted")
+
+    def test_what_rests_on_the_web_or_the_model_needs_a_persons_yes_before_it_goes_further(self):
+        for source, more in (("model", {}), ("web", {"links": [LINK]})):
+            uid = self.learned(source=source, title="From the " + source, **more)["rule"]["id"]
+            self.assertEqual(self.ask("rule-submit", {"id": uid})["error"]["code"], "not_approved")
+            rule = self.ask("rule-submit", {"id": uid, "by": "Rana Haddad"})["rule"]
+            self.assertEqual(rule["state"], "submitted")
+            self.assertIn("A person approved it on", rule["how"])
+            self.assertNotIn("Haddad", json.dumps(rule))
+
+    def test_each_part_must_be_there_and_it_rests_on_one_thing(self):
+        for more in ({"rests_on": ""}, {"source": "person"}, {"source": "web"}, {"links": [LINK]}, {"id": "mu-20261214-001"}):
+            self.assertEqual(self.learned(**more)["error"]["code"], "bad_request", more)
+        self.assertEqual(self.ask("rule-draft", {"title": "x"})["error"]["code"], "bad_request")
+        self.assertEqual(self.learned(do="Do as Blue Falcon does.")["error"]["code"], "not_a_rule")
+
+    def test_two_roles_that_use_one_title_keep_both_and_neither_learns_of_the_other(self):
+        first, second = self.learned()["rule"], self.learned(role="builder", do="Try three times.")["rule"]
+        self.assertEqual((first["id"], second["id"]), ("a-code-is-limited", "a-code-is-limited-builder"))
+        self.assertNotIn("Limit how often", json.dumps(second))
 
 
 class AnAnswerFromOutside(Learning):
@@ -256,8 +378,8 @@ class ADraftOfARule(Learning):
 
     def test_a_draft_with_every_part_given_runs_no_model(self):
         fake = Model()
-        said = self.drafted(fake, title="Data stays near", when={"industry": "banking"}, do="Keep it near.", because="The law says so.", points_to="Identity and claims")
-        self.assertEqual((said["cost"]["model_calls"], said["rule"]["points_to"], said["rule"]["when"]), (0, "Identity and claims", {"industry": "banking"}))
+        said = self.drafted(fake, title="Data stays near", when={"industry": "banking"}, do="Keep it near.", because="The law says so.", points_to=["Identity and claims"])
+        self.assertEqual((said["cost"]["model_calls"], said["rule"]["points_to"], said["rule"]["when"]), (0, ["Identity and claims"], {"industry": "banking"}))
 
     def test_a_draft_that_names_the_project_a_person_or_a_client_is_refused(self):
         git(self.project, "init", "-q")
@@ -281,7 +403,7 @@ class ADraftOfARule(Learning):
             self.assertIn(f'"{part}"', a["error"]["message"])
 
     def test_a_subject_that_is_not_held_cannot_be_pointed_to(self):
-        self.assertEqual(self.drafted(points_to="Nothing of the kind")["error"]["code"], "not_found")
+        self.assertEqual(self.drafted(points_to=["Nothing of the kind"])["error"]["code"], "not_found")
 
     def test_a_draft_is_never_read_by_a_lookup_or_a_request(self):
         self.drafted()
@@ -318,6 +440,18 @@ class SubmittedToPhoenix(Learning):
         self.assertNotIn("Customer data stays", self.told(fake))
         self.assertEqual(self.state(), ("submitted", None))
         self.assertEqual(self.submit()["error"]["code"], "wrong_state")
+
+    def test_a_machine_with_its_own_copy_sees_it_at_the_next_piece_of_work(self):
+        copy = os.path.join(scratch(self), "phoenix")
+        git(os.path.dirname(copy), "clone", "-q", self.phoenix, copy)
+        self.env.update(CONTEXT_PHOENIX_ROOT=copy, CONTEXT_PHOENIX_REF="origin/main", CONTEXT_RULES_TO=self.phoenix)
+        self.submit()
+        self.put(Model(), issue=9)  # the list of the copy is made before the merge
+        git(self.phoenix, "merge", "-q", "--no-ff", "-m", "approved", "rule/customer-data-stays-in-the-country")
+        self.assertEqual(self.state(), ("approved", None))
+        fake = Model()
+        self.put(fake, issue=10)
+        self.assertIn("Customer data stays", self.told(fake))
 
     def test_once_merged_it_is_approved_and_the_next_project_gets_it(self):
         self.submit()
@@ -440,7 +574,7 @@ class TheCommandLine(Learning):
                 (["approve", "--id", "mu-1", "--by", "A Person"], ("approve", {"id": "mu-1", "by": "A Person"})),
                 (["refuse", "--id", "mu-1", "--by", "A Person", "--reason", "old"], ("refuse", {"id": "mu-1", "by": "A Person", "reason": "old"})),
                 (["rule", "draft", "--id", "mu-1", "--when", "industry=banking", "--when", "region=a=b", "--points-to", "X"],
-                 ("rule-draft", {"id": "mu-1", "when": {"industry": "banking", "region": "a=b"}, "points_to": "X"})),
+                 ("rule-draft", {"id": "mu-1", "when": {"industry": "banking", "region": "a=b"}, "points_to": ["X"]})),
                 (["rule", "submit", "--id", "x"], ("rule-submit", {"id": "x"})), (["rule", "status"], ("rule-status", {}))):
             self.assertEqual(context.parse(argv), want)
         for argv in (["rule"], ["rule", "merge"], ["rule", "draft", "--when", "banking"]):

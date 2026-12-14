@@ -316,12 +316,13 @@ def check_learned(request, response):
     problems, command = [], response["command"]
     said = response.get("answer")
     if said:
-        want = {"answer": "waiting", "refuse": "refused"}.get(command, "approved")
+        by_person = said["source"] == "person"  # their own words need no further yes
+        want = {"answer": "approved" if by_person else "waiting", "refuse": "refused"}.get(command, "approved")
         if said["state"] != want:
             problems.append(f"{command} answered {said['state']!r}, not {want!r}")
         if (said["by"] is None) != (want == "waiting") or (said["decided_at"] is None) != (want == "waiting"):
             problems.append("an answer has a person and a time exactly when it was decided")
-        if command in ("approve", "refuse") and said["by"] != request.get("by"):
+        if (command in ("approve", "refuse") or command == "answer" and by_person) and said["by"] != request.get("by"):
             problems.append(f"{command} must record the person exactly as given")
         if command != "answer" and said["id"] != request.get("id"):
             problems.append(f"{command} answered {said['id']}, not {request.get('id')}")

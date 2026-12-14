@@ -177,10 +177,10 @@ with `ok`, `contract_version` and `command`.
 
 | Command | What it does |
 |---|---|
-| `answer` | Hands over an answer found with the model or on the web, for a question that came back unanswered. It waits for a person. |
+| `answer` | Hands over an answer found with the model or on the web, for a question that came back unanswered. It waits for a person. With `--source person` it is what a person said was right, and it counts at once in their project. |
 | `approve`, `refuse` | Records what a person said about a waiting answer: who, when and, if given, why. |
 | `keep` | Puts an approved answer in the project's long-term context. |
-| `rule draft` | Writes an approved answer as a rule that other projects can use. |
+| `rule draft` | Writes a rule that other projects can use: from an approved answer, or in the words of a worker that learned something while it worked. |
 | `rule submit` | Hands the rule to the reviewer of Phoenix context. |
 | `rule status` | Lists every rule of this project with its state, and the reviewer's reason when it was refused. |
 
@@ -206,7 +206,7 @@ The kinds are `engineering-practices`, `technical-standards`, `domain-knowledge`
 
 | Field | What it says |
 |---|---|
-| `rules` | The rules for choosing that hold for this project and bear on this work, in their own words: what to do, because of what, when the rule holds, how it came about and the subject it points to |
+| `rules` | The rules for choosing that hold for this project and bear on this work, in their own words: what to do, because of what, when the rule holds, how it came about and the subjects it points to. One with `decides` says what must be decided or asked there, and stands first for a role that plans |
 | `sections` | Each with its `id`, its `subject` and `heading`, its `text` as it was written, its `kind`, where it is `from` (`this-issue`, `this-project` or `phoenix`) and its `version`. `follows` names the accepted decision it follows from; `new_decision` is true when that decision is not there or not accepted. `only_if` names the way it holds for, when a person still has to choose between two. `disputed` holds its rules that clash with another one. `led_by` names the rules for choosing that led to it; an option of a choice has it too |
 | `conflicts` | Two statements that cannot both be followed, and when each holds, in the words of its page. A person settles it |
 | `choices` | What a person has to choose, when a question asks for it: one choice for each thing to decide (`back end`, `front end`, `structure`, `where it runs`), with two options or more. It gives every option that is held, with when it fits and when it does not. The tool never chooses. `new_decision` is true until a decision is accepted |
@@ -267,6 +267,7 @@ region or size must do. That folder does not exist until the first rule is appro
 when:
   industry: "banking"
   region: "..."
+decides: "front end"
 points_to: "<a page of the raw layer>"
 ---
 
@@ -282,7 +283,9 @@ The law, the risk or the experience behind it.
 When a person approved it, and the sources that were opened.
 ```
 
-- Every condition under `when` is optional and may have any name: `product`, `industry`, `region`, `size` or another fact. `points_to` stands there only when the rule points to a page.
+- Every condition under `when` is optional and may have any name: `product`, `industry`, `region`, `size` or another fact. `points_to` stands there only when the rule points to a page, or to several with commas between them.
+- `decides` stands there only when the rule says what must be decided or asked in a situation, and not what the right answer is, such as "when the front end is open, decide rendering, app shape, SEO and the number of front ends".
+  It names the areas. For a role that plans (`tech-lead`, `planner`, `product-owner`, `designer`) such a rule comes first, and for `back end`, `front end`, `structure` and `where it runs` the options that are held come with it.
 - The finder reads all rules in the one call it makes. It decides by meaning which ones hold: a rule for a country holds for a company in one of its cities, and never for one in another country.
 - A rule that holds and that the work does not seem to need is named in `notes`, so nobody has to guess that it exists.
 - A project may have rules of its own, in the folder `choosing` of its long-term context. One with the same file name as a rule of Phoenix context takes its place. When two with other names settle the
@@ -318,6 +321,25 @@ python3 context.py rule status
 
 A rule counts from the moment it is merged. A machine sees it when it makes its list of Phoenix context again, which is at most a day later. The machine that submitted it sees it at the next piece of work after
 `rule status` read the approval.
+
+**What a person corrects.** When a person says that a question was asked wrongly, or answers it in another way than was proposed, the command that heard them hands it over:
+
+```
+python3 context.py answer --issue 12 --role tech-lead --question "Front end: rendering, app shape" --answer "<what they say is right>" \
+                          --source person --by "<the person>" --instead-of "<what was asked or proposed before>"
+```
+
+It is approved at once, because a person's own words need no further yes in their project. It is kept, drafted and submitted like any other answer. The rule says that a person corrected this, and never who. A worker
+never hands over words as those of a person; the run check finds one that does.
+
+**What a worker learns while it works.** The tool only stores and finds. The worker notices what was missing, and saves it in one call, so that the next one in its role gets it:
+
+```
+python3 context.py rule draft --role code-reviewer --title "..." --when sign_in="with a code" --do "..." --because "..." --source finding --rests-on "<what was found>"
+```
+
+`--source` is `finding`, `web` (with `--link`) or `model`; a rule made of an approved answer or a correction has `--id` in their place. It is a draft of the project, which no lookup and no request reads, so no other role learns of it.
+A draft that rests on the web or the model is submitted only with a person's yes: `rule submit --id <rule> --by "<the person>"`.
 
 **What a project needs is not kept as a list of its own.** It was built and measured on 2026-12-14, and taken out. Six requests gave the same rules with the list and without it, because the finder reads
 all rules in its one call anyway. The list cost one more run of the model and would miss a rule that was approved after it was made. It is worth building when there are too many rules for one call:
@@ -426,7 +448,8 @@ The check holds every sample to these, beyond its shape:
 - The contract changes only by a new version. A minor version (5.1) only adds — a new allowed
   value or an optional field — keeps `contract_version` and every 5.0 request and answer valid;
   anything else is a new `vN.json`. Version 5.4 (#1108) adds `offers`, `ask`, `have`, `gaps`, `prepare` and `trace`, then `answer`, `approve`, `refuse`, `keep`,
-  `rule-draft`, `rule-submit` and `rule-status`, and the errors of the finder and of the rules. Version 5.1 (#662) adds `decided_in: session` and lets `cite`
+  `rule-draft`, `rule-submit` and `rule-status`, and the errors of the finder and of the rules. Version 5.6 (#1108) lets `answer` take the words of a person, and lets a rule say what must be decided (`decides`), point to several
+  subjects and be drafted by a worker. Version 5.1 (#662) adds `decided_in: session` and lets `cite`
   name the applied update a decision rests on. Version 5 is `contract/v5.json` (#661, ADR 039:
   the tool never copies a Phoenix file — `read` writes nothing, and `pull` and `pulled` are
   gone; project context is its folders, `core/context` then the product model; every write goes to
