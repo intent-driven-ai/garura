@@ -1505,6 +1505,28 @@ class PublicInstaller(unittest.TestCase):
         self.assertEqual(kept, ["code-builder.md.before-garura"])  # the parts that are the same are not kept twice
         self.assertIn("code-builder.md.before-garura", run.stdout)
 
+    def test_an_update_from_v3_moves_its_plays_away_and_keeps_the_persons_own_skill(self):
+        """v3.0.0's public installer left no list of its parts, and its plays stayed beside the commands."""
+        write(self.path(".garura", "core", "garura-version"), "v3.0.0\n")
+        write(self.path(".garura", "core", "config.yaml"), "platform: github\n\nevidence:\n  record: false\n")
+        for name in ("play-creator", "start-change", "my-own-skill"):
+            write(self.path(".claude", "skills", name, "SKILL.md"), "---\nname: %s\n---\nedited\n" % name)
+        write(self.path(".claude", "agents", "repo-orchestrator.md"), "old\n")
+        run = self.run_installer(self.archive())
+        self.assertEqual(run.returncode, 0, run.stderr)
+        skills = os.listdir(self.path(".claude", "skills"))
+        self.assertIn("my-own-skill", skills)
+        self.assertIn("build-work", skills)
+        away = self.path(".garura", "before-11-commands", ".claude")
+        for old in (("skills", "play-creator"), ("skills", "start-change"), ("agents", "repo-orchestrator.md")):
+            self.assertFalse(os.path.exists(self.path(".claude", *old)), old)
+            self.assertTrue(os.path.exists(os.path.join(away, *old)), old)
+        self.assertIn("edited", text_of(os.path.join(away, "skills", "play-creator", "SKILL.md")))
+        self.assertIn("MOVED AWAY: 3 skills and agents", run.stdout)
+        self.assertIn("\nevidence: auto", text_of(self.path(".garura", "core", "config.yaml")))
+        again = self.run_installer(self.archive())
+        self.assertNotIn("MOVED AWAY", again.stdout)
+
     def test_the_shipped_pages_are_named_in_the_settings_with_their_version(self):
         self.assertEqual(self.run_installer(self.archive()).returncode, 0)
         settings = json.loads(text_of(self.path(".garura", "core", "tools", "context", "settings.json")))

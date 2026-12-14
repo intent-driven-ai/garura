@@ -529,6 +529,12 @@ else
   info "  From: $PREVIOUS_VERSION"
   info "  To:   $INSTALLED_VERSION"
 
+  # 0. An install before the 11 commands left no list of its parts: take them out of the way first
+  earlier="$COMPONENTS_DIR/plays/install-garura/scripts/earlier_parts.py"
+  if [ -f "$earlier" ]; then
+    python3 "$earlier" --target "$TARGET_DIR" --source "$SRC_DIR" --version "$PREVIOUS_VERSION"
+  fi
+
   # 1. Upgrade agents (overwrite managed files)
   if [ -d "$COMPONENTS_DIR/agents" ]; then
     info "  Upgrading agents..."
