@@ -30,10 +30,12 @@ next; `/view-work` tells them when they forget.
 *Why:* a bake-off on 2026-12-12 showed the heavier chain of plays, loops and plans cost the most
 and delivered the least. A small set of steps a person can see is easier to learn, test and trust.
 
-### 2. A command does its own work; a sub-agent only where something must stay unseen
+### 2. A command does its own work; a sub-agent gathers the context, or must not see something
 
-A command runs its steps itself and uses skills for practice. It starts an agent only where the
-agent must not see something the command has seen: the fresh-eyes reviewer never sees the
+A command runs its steps itself and uses skills for practice. It starts an agent for one of two
+reasons. One agent of a run gathers the pages the work needs into the issue's short-term context,
+and every skill and other agent reads only those copies (ADR 039 §3). Every other agent is there
+because it must not see something the command has seen: the fresh-eyes reviewer never sees the
 author's reasoning, the test writer never sees the code, the builder never sees the tests, and the
 reviewers and auditors never see each other's findings. Every agent has a **Never receives** list,
 and an agent never starts another agent (ADR 074).

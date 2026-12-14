@@ -1,6 +1,6 @@
 # ADR 027 — ICE Is the IDSD Model; PCAM Is the Design That Drives It
 
-**Status:** Accepted
+**Status:** Accepted — amended in part by [ADR 074](074-a-command-is-a-hand-written-skill-with-its-own-ice-and-a-check-and-there-is-no-compiler.md): the Garura row of "The layers"; and amended in part by [ADR 075](075-the-product-model-takes-the-idsd-v4-shape-with-ice-inside-each-feature-page.md): "ICE is the IDSD model"
 **Date:** 2026-10-04
 **Supersedes:** the "Eight Elements of IDD" as the structure of IDD's machinery
 **Related:** ADR 023 (three execution trinities), ADR 025 (Level 3 skeleton and loop), issue #456

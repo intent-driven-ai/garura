@@ -1,6 +1,6 @@
 # ADR 055 — Installed Parts Read Only Installed Files, Because Garura's Source Is Precompiled Code
 
-**Status:** Accepted
+**Status:** Accepted — amended in part by [ADR 072](072-garura-is-one-edition-of-eleven-commands-and-the-product-management-version-is-removed.md): §5, the named source-only parts; and amended in part by [ADR 076](076-memory-is-renamed-context-and-is-still-read-only-through-its-tool.md): §2, "memory is never read by a folder path" now reads "context"
 **Date:** 2026-10-25
 **Level:** framework
 **Decided by:** the product owner · **Decided in:** plan 788, issue #860, 2026-10-25

@@ -1,9 +1,9 @@
 # ADR 072 — Garura Is One Edition of Eleven Commands, and the Heavier Product-Management Version Is Removed
 
-**Status:** Proposed
-**Date:** 2026-12-12
+**Status:** Accepted
+**Date:** 2026-12-14
 **Level:** framework
-**Decided by:** — (proposed; the person who accepts it signs here) · **Decided in:** #1084 (rewrite of Garura into 11 commands)
+**Decided by:** the product owner, who accepted the proposal · **Decided in:** #1084 (rewrite of Garura into 11 commands)
 **Supersedes:** ADR 023 (in full) · ADR 024 (in full) · ADR 028 (in full) · ADR 029 (in full) · ADR 032 (in full) · ADR 041 (in full) · ADR 043 (in full) · ADR 044 (in full) · ADR 045 (in full) · ADR 052 (in full) · ADR 056 (in full) · ADR 058 (in full) · ADR 059 (in full) · ADR 060 (in full) · ADR 061 (in full) · ADR 062 (in full) · ADR 063 (in full) · ADR 064 (in full) · ADR 068 (in full) · ADR 069 (in full) · ADR 048 (in part — §1, §2, §3 and §5: the plan as the thread, slices, epics and stories, the epic record) · ADR 065 (in part — §1, the two model-index skills, and §2, deleting a plan)
 **Amends:** ADR 066 — §3, loops: no loop is kept · ADR 055 — §5, the named source-only parts: of the plays and skills it lists, only `install-garura` and `uninstall-garura` remain
 **Affects:** every play in `core/components/plays/` except `install-garura` and `uninstall-garura`; `core/components/loops/` (the loop `loop-product-spec` and `_shared/loop-run.md`); the skills and agents only those plays use; `core/components/plays/_shared/play-close.md`; `core/tools/plan/`, `core/tools/rebuild-eval/`, `core/tools/lint-play/`; `docs/components/plays.md`, `docs/components/loops.md`; `docs/standards/harness-standard.md` (principles 1, 7 and 8); `CLAUDE.md` (Play Pipeline Rules, Work Tracking)
@@ -78,6 +78,14 @@ Work is tracked as one issue, one branch and one pull request off `main`. Plan b
 - **Why it matters:** these six ADRs were written with `adr.py`; if the script is deleted with the play, the next ADR has no linter.
 - **What this decision does:** assumes `adr.py` is kept as a script `design-tech` calls; the `/design-adr` play itself goes.
 - **What you decide:** confirm that `adr.py` stays.
+
+### Both points are settled
+
+- **What and where:** the two points above.
+- **What is wrong, or worth knowing:** nothing is left open.
+- **Why it matters:** a later reader should not look for an answer that was given.
+- **What this decision does:** the findings file now holds the final figures, and `adr.py` was kept with the `author-decision` skill.
+- **What you decide:** nothing.
 
 ## Work This Creates
 

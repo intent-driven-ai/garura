@@ -10,7 +10,7 @@ Every change has exactly one GitHub issue, one branch and one pull request off `
 - **The issue stays short.** Its title says the outcome, in the words of the person it helps, not
   the files it touches. Its body says what the change delivers and points to the plan on the
   branch. A defect says what was done, what was seen and what was expected.
-- **The type goes in the issue's type field** (Bug, Task or Feature), never as a title prefix such
+- **The type goes in the issue's type field** (Bug, Chore or Feature), never as a title prefix such
   as `[Bug]`. The repository uses no labels for type.
 - **The branch** is `feature/<n>-<slug>`, or `fix/<n>-<slug>` for a defect, cut from `main`.
 - **The plan lives on the branch**, in `tasks/plan.md` (one block per task and checkpoint) and

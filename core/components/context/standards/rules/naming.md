@@ -45,7 +45,7 @@ verbs under its `play` key.
 
 `view` means one thing; `list` means more than one. Some commands have no role: `review-work` and
 `merge-work`, which anyone can run, and the admin tools `install-garura` and `uninstall-garura`.
-`release` has no role and no command; it is parked with deploy. The verbs `refactor`, `reshape`,
+`ship` has no role; its command, `ship-work`, is agreed and not built yet. The verbs `refactor`, `reshape`,
 `list`, `start` and `commit` stay listed but no command uses them now.
 
 **Skills** — `<verb>-<object>`, the verb from the skill verbs (`author`, `infer`, `derive`, `scan`,

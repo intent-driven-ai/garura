@@ -1,10 +1,10 @@
 # ADR 076 — Memory Is Renamed Context, and Is Still Read Only Through Its Tool
 
-**Status:** Proposed
-**Date:** 2026-12-12
+**Status:** Accepted
+**Date:** 2026-12-14
 **Level:** framework
-**Decided by:** — (proposed; the person who accepts it signs here) · **Decided in:** #1084 (rewrite of Garura into 11 commands)
-**Amends:** ADR 035 — the word only: "memory", "the memory tool" and "a memory update" become "context", "the context tool" and "a context update"; the three tiers, the lookup order and the rule that agents read it only through the tool stand · ADR 038 — the word only, in "the memory tool lives in the project" · ADR 039 — §3 and §6, the word only, in the tiers and their config paths · ADR 055 — §2, "memory is never read by a folder path" now reads "context"
+**Decided by:** the product owner, who accepted the proposal · **Decided in:** #1084 (rewrite of Garura into 11 commands)
+**Amends:** ADR 035 — the word only: "memory", "the memory tool" and "a memory update" become "context", "the context tool" and "a context update"; the three tiers, the lookup order and the rule that agents read it only through the tool stand · ADR 038 — "the install brings no memory": it now brings a copy that is read only when Phoenix context cannot be reached (§4); and the word, in "the memory tool lives in the project" · ADR 039 — §3 and §6, the word only, in the tiers and their config paths · ADR 055 — §2, "memory is never read by a folder path" now reads "context"
 **Affects:** `core/tools/memory/` (`memory.py`, `GUIDE.md`, `README.md` and its tests); the installed guide `.claude/rules/garura-memory.md`; `core/components/plays/install-garura/` (`scripts/memory_system.py`) and `uninstall-garura/`; `core/components/memory/` (the folder name); `core/config.yaml` (the memory keys, line 62 and the ontology note at lines 189–190); `docs/components/memory.md`; `docs/standards/harness-standard.md` (principle 9 and "The parts"); `CLAUDE.md` (Behavioral Rule 6)
 **ICE impact:** none of substance — every command's ICE that names memory says context instead; what it may read and write does not change.
 **Business intent check:** none — a word changes; no business intent and no kind changes.
@@ -26,9 +26,15 @@ In the coding tools Garura runs in, "memory" already means something else: Claud
 
 The three tiers, their lookup order, the rule that every write goes to the issue's short-term tier, the trace each decision keeps, and the rule that context is read only through the tool all stand as ADR 035 and ADR 039 set them. As ADR 039 §3 says, one agent of a run, the `context-gatherer`, and the commands' scripts call the tool; every skill and every other agent reads the copies in the issue's short-term context.
 
-### 3. Nothing is written to the separate global repository
+### 3. The global repository
 
-This change renames inside Garura's repo only. Nothing is written to the separate global repository that holds Phoenix memory. Promoting the renamed and new context there is owed to a person, who makes it on purpose.
+The new pages were put into the separate repository that holds Phoenix context on 2026-12-13, on the product owner's word; its earlier state is the tag `garura-v3-memory`. A later promotion is still a person's act.
+
+The repository and its folder on each machine still say "memory". They are renamed too: `phoenix-memory` becomes `phoenix-context`, and `~/.phoenix/core/memory` becomes `~/.phoenix/core/context`. What is left to rename is #1103 (Garura says context everywhere, and nothing still says memory). An older install keeps working.
+
+### 4. The install brings a copy of the pages, for when Phoenix context cannot be reached
+
+This changes ADR 038, which says that an install brings no memory. The global repository is private, so a person outside the organisation could not start one command. The install now lays the pages it was released with at `~/.garura/core/context`. The context tool reads them only when Phoenix context cannot be reached, or does not hold a page a command must have, and every run says where each page came from. Phoenix context wins whenever it holds the page.
 
 ## Consequences
 
@@ -62,8 +68,8 @@ This change renames inside Garura's repo only. Nothing is written to the separat
 - **What and where:** the separate repository that holds Phoenix memory, and each machine's copy at `~/.phoenix/core/memory`.
 - **What is wrong, or worth knowing:** the context tool downloads that repository on first use (ADR 038 §2); its paths still say `memory`.
 - **Why it matters:** if the tool's new paths expect `context`, a fresh project finds no global tier until the promotion is made.
-- **What this decision does:** keeps the tool able to read the old path until the promotion is made.
-- **What you decide:** when to promote.
+- **What this decision does:** the pages were promoted on 2026-12-13; the tool reads the old path until #1103 renames it.
+- **What you decide:** nothing; settled on acceptance.
 
 ## Work This Creates
 

@@ -1,6 +1,6 @@
 # ADR 066 — Names Say Who Does the Work: Five Roles Own the Verbs, Loops Are Named loop-<from>-<to>, and a Name May Start With a Tool's Command
 
-**Status:** Accepted
+**Status:** Accepted — amended in part by [ADR 072](072-garura-is-one-edition-of-eleven-commands-and-the-product-management-version-is-removed.md): §3, loops; and amended in part by [ADR 073](073-the-eleven-commands-are-named-verb-object-one-for-each-step-of-doneness.md): §4, the work plays
 **Date:** 2026-11-03
 **Level:** framework
 **Decided by:** Kapil Viren Ahuja

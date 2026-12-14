@@ -1,6 +1,6 @@
 # ADR 030 — Plan Mode: Every Change Works From a Plan on Disk
 
-**Status:** Accepted — amended in part by [ADR 032](032-drive-review-of-outcomes.md): §5, the bullet "Inside a drive, big updates are ... approved together at the drive's end review" - the plan is not shown in the review; the drive's big plan updates are marked approved when the person's answers are applied, in the same commit.
+**Status:** Accepted — amended in part by [ADR 032](032-drive-review-of-outcomes.md): §5, the bullet "Inside a drive, big updates are ... approved together at the drive's end review" - the plan is not shown in the review; the drive's big plan updates are marked approved when the person's answers are applied, in the same commit; and amended in part by [ADR 073](073-the-eleven-commands-are-named-verb-object-one-for-each-step-of-doneness.md): §2 and §3, where a change's plan lives and who writes it
 **Date:** 2026-10-08
 **Decided in:** #619 (spike), under business intent #539
 **Amends:** ADR 025 (Level 3) in part — the task DAG no longer carries the evidence contract; the plan does. ADR 029 (drives) — a drive keeps one plan for all its plays.
