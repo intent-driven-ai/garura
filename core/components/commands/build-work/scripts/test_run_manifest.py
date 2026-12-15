@@ -122,8 +122,9 @@ class BuildWorkRun(ManifestCase, unittest.TestCase):
 
 
 class WokenOrNew(unittest.TestCase):
-    """S18: an agent in the middle of its task is woken while its own wake setting allows; one that needs a person writes its
-    handoff first, and the command asks; what comes back names the files it wrote."""
+    """S18: a task is one job of its builder. After each step in the middle of it the builder writes its handoff and hands in
+    mid-job, and is woken while its own wake setting allows; the end of the task is done, and a builder that handed in done is
+    never woken. One that needs a person writes its handoff first, and the command asks; what comes back names the files it wrote."""
 
     def project(self):
         p = Project("build-work", {"build-work": "on"}, {"mode": "one"}, BuildWorkRun.files)
@@ -131,17 +132,66 @@ class WokenOrNew(unittest.TestCase):
         p.start()
         return p
 
-    def test_S18_a_builder_mid_task_is_woken_while_it_holds_less_than_its_limit(self):
+    def hand_in(self, p, form):
+        import handoff
+        argv = ["hand-in", "--command", "build-work", "--issue-dir", p.issue, "--role", "code-builder", "--manifest", p.run.manifest_file]
+        with unittest.mock.patch("sys.stdin", __import__("io").StringIO(__import__("json").dumps(form))):
+            return call(handoff.main, argv)
+
+    def test_S18_a_builder_mid_task_hands_in_mid_job_with_its_handoff_and_is_woken_while_it_holds_less_than_its_limit(self):
+        import handoff
+        p = self.project()
+        for job in ("approach", "code"):
+            p.brief("code-builder", job, "--task", "2")
+            code, out = self.hand_in(p, {"status": "done", "says": "Booking works."})
+            self.assertEqual(code, 1, job)  # a step in the middle of the task never ends the job
+            self.assertIn("mid-job", out["plain"])
+            code, out = self.hand_in(p, {"status": "mid-job", "says": "Booking works."})
+            self.assertEqual(code, 1, job)  # and leaves its handoff first
+            self.assertIn("handoff.md", out["plain"])
+        p.put("src/book.py", "x = 2\n", __import__("time").time() + 5)
+        write(p.work + "/code-builder/handoff.md", "Done: booking. Next: the tidy, once the tests pass.\n")
+        for size, woken in ((1000, True), (700000, False), (None, False)):
+            with self.subTest(size=size), unittest.mock.patch.object(handoff, "held", return_value=size):
+                out = p.hand_in("code-builder", {"status": "mid-job", "says": "Booking works.", "notes": ["seen: an unused import"]})
+                self.assertEqual((out["next"], out["wake"]), ("go-on", woken), out)
+                self.assertTrue(out["handoff"].endswith("code-builder/handoff.md"))
+                self.assertIn("src/book.py", out["changed"])
+                self.assertEqual(out["notes"], ["seen: an unused import"])
+
+    def test_S18_the_end_of_the_task_is_done_and_a_builder_that_handed_in_done_is_never_woken(self):
+        import handoff
+        p = self.project()
+        p.brief("code-builder", "tidy", "--task", "2")
+        write(p.work + "/code-builder/handoff.md", "Done: booking.\n")
+        code, out = self.hand_in(p, {"status": "mid-job", "says": "Tidied."})
+        self.assertEqual(code, 1)  # the tidy ends the task's job: it is done, never mid-job
+        self.assertIn("`done`", out["plain"])
+        with unittest.mock.patch.object(handoff, "wake_rule", return_value=("always", None)):
+            out = p.hand_in("code-builder", {"status": "done", "says": "Tidied."})
+            self.assertEqual((out["next"], out["wake"]), ("go-on", False), out)
+            self.assertFalse(handoff.may_wake(p.run, handoff.read(p.run), "code-builder"))
+
+    def test_S18_the_tasks_commit_ends_every_job_of_it_so_the_next_task_starts_new_agents(self):
         import handoff
         p = self.project()
         p.brief("code-builder", "code", "--task", "2")
-        p.put("src/book.py", "x = 2\n", __import__("time").time() + 5)
-        for size, woken in ((1000, True), (700000, False), (None, False)):
-            with self.subTest(size=size), unittest.mock.patch.object(handoff, "held", return_value=size):
-                out = p.hand_in("code-builder", {"status": "done", "says": "Booking works.", "notes": ["seen: an unused import"]})
-                self.assertEqual((out["next"], out["wake"]), ("go-on", woken), out)
-                self.assertIn("src/book.py", out["changed"])
-                self.assertEqual(out["notes"], ["seen: an unused import"])
+        write(p.work + "/code-builder/handoff.md", "Done: booking.\n")
+        with unittest.mock.patch.object(handoff, "wake_rule", return_value=("always", None)):
+            self.assertTrue(p.hand_in("code-builder", {"status": "mid-job", "says": "Booking works."})["wake"])
+            self.assertTrue(handoff.may_wake(p.run, handoff.read(p.run), "code-builder"))
+            self.assertEqual(handoff.end_all(p.run), ["code-builder"])
+            self.assertFalse(handoff.may_wake(p.run, handoff.read(p.run), "code-builder"))
+        with open(os.path.join(HERE, "task_step.py"), encoding="utf-8") as fh:
+            self.assertIn("handoff.end_all(", fh.read())  # finish ends them, after the commit
+
+    def test_S18_each_brief_says_whether_its_step_ends_the_job(self):
+        p = self.project()
+        for job, says in (("code", "hand in `mid-job`, never `done`"), ("approach", "hand in `mid-job`, never `done`"),
+                          ("tidy", "This step ends your job: hand in `done`")):
+            path, _ = p.brief("code-builder", job, "--task", "2")
+            with open(path, encoding="utf-8") as fh:
+                self.assertIn(says, " ".join(fh.read().split()), job)
 
     def test_S18_one_that_needs_a_person_writes_its_handoff_first_and_the_command_asks(self):
         p = self.project()

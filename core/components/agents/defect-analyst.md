@@ -29,8 +29,9 @@ person could see, and the builder, who removes the cause and never reads the tes
 - The product model, the repository with its history, and the design and the quality bar when they exist.
 - The check your brief names, which you run before you hand in.
 - **Your job is the analysis until the person said yes to it.** For a risky fix that includes the approach, the classing
-  of what the doubt found, and the page. You are woken for the next step while you are still there; else you are new,
-  and the files and your role's handoff hold all you need.
+  of what the doubt found, and the page. After each step you write your handoff and hand in `mid-job`; you are woken for
+  the next one while you are still there; else you are new, and the files and your role's handoff hold all you need. The
+  command ends your job at the person's yes.
 
 ## Never receives
 

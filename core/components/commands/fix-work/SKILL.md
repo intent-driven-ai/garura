@@ -2,6 +2,7 @@
 name: fix-work
 description: Fix one reported defect the show-the-bug-first way - read or file its issue, work on fix/<n>-<slug>, have a defect analyst find the root cause (reproduce, locate, reduce, trace it to the logic that is wrong) and name the feature and criterion of the product model it breaks, have a test writer who never sees the cause write a test that fails on today's code and a builder who never sees the test make the smallest fix inside the named scope (with checks.test-writer on same, one builder writes both, the test first), then prove the test and the full suite pass and the quality floor holds, and commit the test and the fix together. Stops and asks when the defect cannot be reproduced, the cause needs a person's decision or the fix needs a design change; a report the product model does not cover goes to specify-product. With --finding, or words that name a finding of the open review, it fixes that finding on the pull request's own branch, one commit each - wrong behaviour as above, a missing test proved by breaking the line it guards in a throwaway copy, a lowered quality bar put back from git. Use when someone types /fix-work, reports a bug, says "fix this defect", or says "fix it" or "fix F3" after a review.
 user-invocable: true
+model: sonnet
 argument-hint: "[--depth light|standard|deep] [#issue] [the defect in words] | [--finding <F1,F3|all>]"
 ---
 # /fix-work
@@ -20,16 +21,17 @@ places are the paths `start` prints in `places`.
 - **The brief.** `python3 <S>/agent_brief.py --agent <name> --job <job> --run <W> --input "<what it is>"=<path> ...
   [--text <file>] [--say "<words>"] [--plain <a check's answer>]` writes it and refuses what the agent must never receive;
   it also tells the agent how to ask for what its role must know and how to hand in. No gatherer starts. Start it with the
-  `prompt` line it prints and no other word, at the `effort` it prints: the `defect-analyst` on its own file's model, the
-  `test-engineer` on `models.test-writer`, the `code-builder` on `models.builder`, the `fresh-eyes-reviewer` on
-  `models.reviewer`. Never a fork.
+  `prompt` line it prints and no other word, at the `effort` it prints, never as a fork: the `defect-analyst` on
+  `models.defect-analyst-design`, the `test-engineer` on `models.test-writer`, the `code-builder` on `models.builder`, the
+  reviewer on `models.reviewer`.
 - **What comes back.** When it ended: `python3 <S>/handoff.py next --command fix-work --issue-dir <I> --role <name>`.
   `go-on`: go on, with its `says`, `notes`, `ask` and `changed` (the files it wrote). `ask`: it needs a person's answer
   and wrote its handoff; ask as step 7 does, then start it again with their decision in `--say`. `stop`: say `plain`, stop.
-- **Woken or new.** The analysis up to the yes, the test and the fix are each one job of one role. When a role goes on
-  with its job (a next round, the classing of a doubt, an answer) and `wake` was true, send the new brief's `prompt` line
-  to that agent (SendMessage, with its id); else start a new one, with `--input "where the last one stopped"=<W>/<name>/handoff.md`
-  when that file is there. Only files and JSON pass on: never the chat with the person.
+- **Woken or new (S22).** The analysis up to the yes is one job of the analyst, the fix (its rounds, the tidy) one of the
+  builder: after each step in between the agent writes its handoff and hands in `mid-job`; the end of the job is `done`,
+  and an agent that handed in `done` is never woken. When a role goes on with its job and `wake` was true, send the new
+  brief's `prompt` line to that agent (SendMessage, with its id); else start a new one, with
+  `--input "where the last one stopped"=<W>/<name>/handoff.md`. Only files and JSON pass on: never the chat with the person.
 
 ## Step 1: The issue and the branch (S10)
 
@@ -46,8 +48,7 @@ is put back from git (S19). With `findings` empty, it is a defect of its own:
 3. Copy the issue's title and text, or the typed words, into `<W>/report.md` word for word. Then start the run, in one
    call: `python3 <S>/run_check.py start --command fix-work --issue-dir <I> [--depth <the level typed>]` (S14): `stop`,
    `tries`, `models`, the settings, and in `depth` what they come to. Not `ok`: tell the person its `plain` line and stop.
-4. Stop and name the files when the tree has uncommitted changes outside `<I>`. Keep `git rev-parse HEAD` as
-   `<start_head>`, the commit the fix starts from.
+4. Stop and name the files when the tree has uncommitted changes outside `<I>`. Keep `git rev-parse HEAD` as `<start_head>`.
 5. Unless the branch is already `fix/<n>-...`: `python3 <C>/scripts/fix_run.py branch --issue <n> --title "<title>" --cut`.
 
 ## Step 2: Understand (S8)
@@ -75,6 +76,7 @@ words, as typed>"`.
 
 ## Step 3: Show the bug first (S1, S2)
 
+The analyst's job ends here: `python3 <S>/handoff.py end --command fix-work --issue-dir <I> --role defect-analyst` (S22).
 **With `checks.test-writer` on `same` (S15)** no test writer starts: one `code-builder`, job `tests-and-code`, gets
 `<W>/parts/tests.md`, `<W>/parts/builder.md`, the feature page the analysis names with the `capability.md` beside it,
 `--text <C>/reference/build-request.md`, and in `--say` the red check and the freeze below. It writes the test, sees it red,
@@ -107,9 +109,8 @@ In this order, all must pass:
 3. The floor, unless `checks.quality-guard` is `off` (then the reply says it stays owed):
    `python3 .claude/skills/_shared/floor_guard.py --start-head <start_head> --bar fixed --out <W>/checks/floor.json`; exit 2 is no pass.
 4. The full suite: `run_tests.py --cmd "<full-suite command>" --expect pass --log <W>/checks/suite.log --out <W>/checks/suite.json`.
-A problem in the builder's files goes back to the builder as the next round, one in a test file to the test writer. When
-all pass, the builder may tidy the files of the fix once (job `tidy`; at `same` a next brief of job `tests-and-code`); then run the
-guard again.
+A problem in the builder's files goes back to it as the next round, one in a test file to the test writer. When all pass,
+the builder may tidy the fix's files once (job `tidy`; at `same` a next `tests-and-code` brief), then the guard runs again.
 
 ## Step 6: Commit (S7)
 1. `python3 <C>/scripts/fix_run.py tick --issue <n>` ticks the open task in `<specs>/todo.md` whose title names `#<n>`. Then
@@ -126,13 +127,12 @@ guard again.
 A stop before the fix changes nothing in the project: `python3 <C>/scripts/check_scope.py check --none --start-head
 <start_head> --issue <n>` confirms it. After the tries ran out, name the test and the last attempt, left uncommitted; the
 next run analyses the defect again. Write each question to `<I>/context/grounding-questions.md`, then ask them all at once
-by `_shared/asking-a-person.md`, each with its proposed answer and what it rests on, from what the agents handed in. For a
-new need, ask nothing: name the need and `/specify-product`.
+by `_shared/asking-a-person.md`, each with its proposed answer and what it rests on, from what the agents handed in. A
+new need: ask nothing, name the need and `/specify-product`.
 
 ## Step 8: Close the run (S13, S14)
 
-What `evidence` says decides what is written:
-- `off`: nothing. What the fix rests on is in the commit's message.
+What `evidence` says decides what is written. `off`: nothing; what the fix rests on is in the commit's message.
 - `summary`: `python3 <S>/run_check.py check --command fix-work --issue-dir <I> --summary "<at most 100 words: what was
   reported, the cause, the fix, what was found and not touched, what is left open>"` writes the run record and checks
   the run. Not `ok`: do the step it names and run it again, else the run is **incomplete** and the reply says so.

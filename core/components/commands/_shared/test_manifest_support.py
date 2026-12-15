@@ -351,7 +351,7 @@ class Project:
             asks = handoff.asks(self.run.manifest())  # a role that collects its own context asks for it, and hands its work in
             self.agent(name, "Read %s and do what it says." % path, [("Read", {"file_path": path})] + (
                 [("Bash", {"command": "python3 %s have --issue 9 --role %s" % (gather.TOOL, name)})] if asks else []), at)
-            if asks:
+            if asks:  # a step in the middle of a role's job hands in mid-job, with its handoff (hand_in)
                 self.hand_in(name, self.forms.get(name), brief=path)
         for spec in step.get("outputs") or []:
             spec = spec if isinstance(spec, dict) else {"path": spec}
@@ -387,6 +387,9 @@ class Project:
     def hand_in(self, role, form=None, brief=None):
         """What a role of a command with no lead hands in, and what `next` says to that."""
         argv = ["--command", self.command, "--issue-dir", self.issue, "--manifest", self.run.manifest_file]
+        if form is None and handoff.mid_step(self.run, handoff.last_brief(self.run, role, brief)[0]["job"]):
+            write(handoff.handoff_file(self.run, role), "Done: this step. Next: the step after it.\n")  # a step in the middle of the job
+            form = {"status": "mid-job", "says": "This step is done."}
         with unittest.mock.patch("sys.stdin", io.StringIO(json.dumps(form or {"status": "done", "says": "Done."}))):
             code, out = call(handoff.main, ["hand-in", "--role", role] + argv + (["--brief", brief] if brief else []))
         assert code == 0, out

@@ -28,7 +28,8 @@ finish  ends the task that was begun, in this order, and stops at the first thin
              not end. `left_out` names every changed file that is not in the commit, with why;
           4. no file looks like a secret (secret_check.py);
           5. the tick, and one commit of those files and no other. The message is a conventional one; the
-             line "Issue: #<n>" is added. When git refuses the commit, the tick is taken back.
+             line "Issue: #<n>" is added. When git refuses the commit, the tick is taken back;
+          6. the job of every agent that worked on the task ends (handoff.py end_all): none is woken for the next one.
         A checkpoint ends only when <W>/bar.json and <W>/outside-checks.json are ok and newer than the last commit
         of the work.
         With --auto it then begins the next item, as `begin` does. Without it, it says how many are left.
@@ -230,8 +231,15 @@ class Step:
                                if not p.startswith(".garura/")]
         out["committed"] = {"commit": self.commit(task, message, files), "files": files}
         self.write_start(dict(began, ended=True))
+        self.end_jobs()
         return dict(self.begin(), **out) if self.auto else dict(out, open_left=len(tasklist.open_items(
             tasklist.parse_todo(tasklist.read(self.todo))["items"])))
+
+    def end_jobs(self):
+        """The task is committed, so the job of each agent that worked on it is finished: none is woken for the next task."""
+        import handoff
+        import run_check
+        handoff.end_all(run_check.Run("build-work", self.dir))
 
     def commit(self, task, message, files):
         secret = secret_check.refusal(".", files)

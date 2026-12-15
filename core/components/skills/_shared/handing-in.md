@@ -12,7 +12,7 @@ root as your brief or the files gave them, never as `<product>` or another word 
 reads cites what a reader can follow: the subject and section the part came from, a product page and line, an official
 address, or UNVERIFIED.
 
-`{"status": "done" | "needs-person" | "stopped", "says": "<one sentence>", ...}`
+`{"status": "done" | "mid-job" | "needs-person" | "stopped", "says": "<one sentence>", ...}`
 
 **`done`**, the work is there:
 - `decisions`: the choices that shape the work, a line each: `{"decision": "<what, and because of what>", "rests_on": ["<a part's id,
@@ -34,6 +34,10 @@ known". A question a person settled is never asked again: work by its answer.
 **`assumptions`**: at most three, your own reading of something the files do say and a choice rests on:
 `{"says": "<at most 12 words>", "rests_on": "<product>/x.md:12"}`. What no file says outright and would change a choice (the country, the
 size, who runs it) is a question, never an assumption; a currency, a language or a phone format is no country.
+
+**`mid-job`**, one step of a longer job is there and the job goes on (your brief says when a step is one): write your handoff
+first, where your brief says, then hand in what `done` would. You may be woken for the next step. `done` ends your job, and nobody
+wakes you after it.
 
 **`needs-person`**, a person must settle something before you can work: write your handoff first, where your brief says, then hand in
 `ask` and `leave`. A script makes one page of at most 600 words from it, so ask only what the work hangs on; your brief says how to

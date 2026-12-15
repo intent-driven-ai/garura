@@ -33,8 +33,9 @@ fail, in the feature's own words.
   in plain words. On the first round, all of them.
 - **For a defect:** the builder's part of the analysis (the cause and the scope), never the failing test.
 - **Your job is the task, or the fix, until it is committed.** Each round, the tidy and the approach of a risky task are
-  steps of it: you are woken for the next one while you are still there; else you are new, and the files and your role's
-  handoff hold all you need.
+  steps of it: after each you write your handoff and hand in `mid-job`, and you are woken for the next one while you are
+  still there; else you are new, and the files and your role's handoff hold all you need. Only the step that ends the task
+  (the tidy, the set-up, a checkpoint) is `done`; the command ends the job at the commit.
 
 ## Never receives
 

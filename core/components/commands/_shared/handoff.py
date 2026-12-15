@@ -29,6 +29,7 @@ Usage (from the project's root; <I> is the issue's folder, <W> is <I>/context/<c
     python3 handoff.py next    --command <name> --issue-dir <I> [--role <role>]  what comes after an agent ended
     python3 handoff.py fix     --command <name> --issue-dir <I> (--check <file> | --say "<the person's words>")
     python3 handoff.py page    --command <name> --issue-dir <I>                  the last page a person approves
+    python3 handoff.py end     --command <name> --issue-dir <I> --role <role>    the role's job is finished, by the command's word
 
 hand-in   the agent runs it. The JSON has one schema for every role (handoff-schema.json; how to fill it is in
           _shared/handing-in.md) and a word limit. A form that leaves out a choice, a conflict, a new decision or an answer
@@ -44,7 +45,11 @@ next      the command runs it when an agent ended, and does what `next` says:
             stop    the agent could not work, or the work still fails its check after its one round of fixes; `plain` says why
           A command with no lead (build-work, fix-work) runs its own checks: `next` says what the role handed in (`ask`,
           `decisions`, `findings`, `changed`) and `wake`, whether that agent may be woken when its job needs it again. A
-          role's `needs-person` is `ask` with its questions, and the command asks them as its own stop does.
+          role's `needs-person` is `ask` with its questions, and the command asks them as its own stop does. A job of the
+          manifest marked `mid: true` is one step of a longer job (a builder's task): the agent writes its handoff and hands
+          in `mid-job`, never `done`, and is woken for the next step as its `wake:` allows. Only the step that ends the job
+          hands in `done`, and an agent that did is never woken. When the end of the job is the command's to know (the
+          person's yes, the task's commit), `end` finishes it.
           When an agent's work is done, the lead's check runs first. It names every problem at once, and all of them go to one new
           lead, once in a run (TRIES); when the check still fails after that, the command stops and shows what fails.
           The lead's model is a setting for each step of its job, models.<role>-<step> (STEPS); a step with none runs on opus.
@@ -237,6 +242,48 @@ def last_form(state, role=None, unused=False):
     return None
 
 
+def finished(form):
+    """Did the form end its role's job? `done` does, and so does the command's `end`; `mid-job` and `needs-person` do not."""
+    return form["status"] == "done" or bool(form.get("ended"))
+
+
+def mid_step(run, job):
+    """Is this job of the manifest one step of the role's longer job, after which the same agent goes on (`mid: true`)?"""
+    try:
+        said = (run.manifest().get("jobs") or {}).get(job)
+    except Exception:  # noqa: BLE001 - a brief of a command with no manifest of this kind has no jobs
+        return False
+    return isinstance(said, dict) and said.get("mid") is True
+
+
+def end_all(run):
+    """The end of a task: every role's job of it is finished, so the next task starts new agents. Returns the roles it ended."""
+    state, ended = read(run), []
+    for form in reversed(state["forms"]):
+        if form["role"] not in ended and form is last_form(state, form["role"]):
+            if not finished(form):
+                form["ended"] = time.time()
+                if isinstance(form.get("next"), dict):
+                    form["next"]["wake"] = False
+            ended.append(form["role"])
+    if state["forms"]:
+        save(run, state)
+    return ended
+
+
+def end(run, role):
+    """The command says the role's job is finished: its agent is never woken again, and the next one starts new, from files."""
+    state = read(run)
+    last = last_form(state, role)
+    if last is None:
+        return {"ok": True, "ended": None, "plain": "The %s handed nothing in, so it has no job to end." % role.replace("-", " ")}
+    last["ended"] = time.time()
+    if isinstance(last.get("next"), dict):
+        last["next"]["wake"] = False
+    save(run, state)
+    return {"ok": True, "ended": role, "plain": "The %s's job is finished: a new one starts next time." % role.replace("-", " ")}
+
+
 # --- what an agent is told -------------------------------------------------------------------------
 
 def shown_place(run, name):
@@ -265,6 +312,7 @@ def words(run, agent, job):
     """The part of every brief that says how the agent learns what it must know, and how it hands its work in."""
     issue = gather.issue_of(run)
     flag = " --issue %d" % issue if issue is not None else ""
+    step_job = job  # the job's name in the manifest
     job = job if job != FIX or lead_or_none(run) else "fix the code"  # only a lead's fix starts from what is wrong; a builder's `fix` is its own job
     first = ("Collect what you must know yourself. Read `%s` and `%s` before you start." % (shown_place(run, "collecting-context.md"), shown_place(run, "handing-in.md")) if job != FIX else
              "You start fresh: no conversation reaches you, only files. Read `%s`, the file that names what is wrong, and `to-%s-decided.json`, which holds what the person decided "
@@ -277,6 +325,9 @@ def words(run, agent, job):
              *(["- Before each `needs-person`, write your handoff to `%s` for a new %s to go on from: what you did, what you know that no file holds, "
                 "what you were about to do, which files matter; at most %d words." % (handoff_file(run, agent), agent.replace("-", " "), HANDOFF_WORDS)]
                if asks_a_person(run, agent) and job != FIX else []),
+             *(["- This step is one part of your job, which goes on after it: write your handoff to `%s`, then hand in `mid-job`, never `done`. "
+                "You may be woken for the next step." % handoff_file(run, agent)] if mid_step(run, step_job) else
+               ["- This step ends your job: hand in `done`. Nobody wakes you after it."] if not lead_or_none(run) and step_job in ((run.manifest() or {}).get("jobs") or {}) else []),
              *(["- Before you hand in `done`, run `%s`: it names every problem at once. Put all of them right in one pass, keeping every heading and table "
                 "row it reads, and run it again. What still fails after you hand in goes to one new %s, once, then to a person."
                 % (check_line(run, agent), agent.replace("-", " "))] if check_line(run, agent) else []),
@@ -398,8 +449,8 @@ def hand_over(run, state, what, who):
 
 
 HANDOFF_WORDS = 500
-# the steps of the lead's job, each with a model of its own: models.<role>-<step> in the config, else DEFAULT_MODEL. An older config that names
-# only models.writer gets these defaults: writer is the model of the commands that think in the session, never of a step of the lead.
+# the steps of a thinking role's job, each with a model of its own: models.<role>-<step> in the config, else DEFAULT_MODEL. An older
+# config's models.writer or models.think names no step of any role.
 STEPS = ("ask", "design", "fix")  # ask: collect, and hand back what a person must settle; design: decide and write it all; fix: put right what was found
 DEFAULT_MODEL = "opus"
 
@@ -452,7 +503,7 @@ def may_wake(run, state, role, model=None):
     files. Nor is one woken for a step that runs on another model than the one it runs on. One in the middle of its job is woken as
     its front matter says: always, never, or while it holds fewer tokens than `at`."""
     last = last_form(state, role)
-    if not last or last["status"] == "done" or model and model_of(run, role, step_of(state, role)) != model:
+    if not last or finished(last) or model and model_of(run, role, step_of(state, role)) != model:
         return False
     return wake_now(run, role)
 
@@ -499,7 +550,7 @@ def start(run, job, say, more, state, step=None):
         say += "\n\nWhat you read or were told earlier in this same conversation still stands: do not read it again. When this is the first you hear, look first at the work, and at what you hold with `have`."
     elif state["forms"]:
         more = list(more) + [("what is written", w) for w in written(run)] + [("what was decided and handed in", decided_file(run, state, role))]
-        if last and last["status"] != "done" and os.path.isfile(os.path.join(run.root, handoff_file(run, role))):
+        if last and not finished(last) and os.path.isfile(os.path.join(run.root, handoff_file(run, role))):
             more.append(("where the last one stopped", handoff_file(run, role)))
             say = ("Another %s did this job up to a point and stopped for a person. Read `%s` first: it says what was done, what it knew that no file "
                    "holds, and what it was about to do. Go on from there.\n\n" % (role.replace("-", " "), handoff_file(run, role))) + say
@@ -692,7 +743,7 @@ def check_form(run, role, form, state):
                                                                                   ("rejected", "name each real alternative and why it lost")) if not e[k]]
         elif not (ids_of(e) or e.get("answers") or e.get("rests_on")):
             wrong.append("%s rests on nothing: give the ids of its options, the answer from outside, or `rests_on`" % what)
-        if form["status"] == "done" and (ids_of(e) or e.get("answers")):
+        if form["status"] in ("done", "mid-job") and (ids_of(e) or e.get("answers")):
             wrong.append("%s must be settled before the work, so the status is needs-person" % what)
     for n, e in enumerate(form.get("ask") or [], 1):
         if not is_area(e) and ASKS_BACK.search(e["propose"]):
@@ -807,7 +858,12 @@ def handed_in(run, role, text, brief=None):
     kept = {**(form if not wrong else {}), "role": role, "job": label["job"], "at": time.time(), "brief": at, "words": 0 if wrong else every_word(form),
             **({"brief_file": brief} if brief else {})}
     is_lead = role == (lead_of(run.manifest()) or {}).get("role")
-    if not wrong and form["status"] == "needs-person":
+    mid = mid_step(run, label["job"])
+    if not wrong and form["status"] == "done" and mid:
+        wrong = ["this step is one part of your job, which goes on after it: write your handoff to %s, then hand in `mid-job`, never `done`" % handoff_file(run, role)]
+    if not wrong and form["status"] == "mid-job" and not mid:
+        wrong = ["this step is no part of a longer job: hand in `done` when the work is there, or `needs-person` when a person must settle something first"]
+    if not wrong and form["status"] in ("needs-person", "mid-job"):
         wrong = handoff_problems(run, role, at)
     if not wrong and is_lead and form["status"] == "needs-person":
         page, waiting = page_of(run, number(run, kept), state)
@@ -1007,7 +1063,7 @@ def open_asks(state):
     """Every point for a person that a finished piece of work handed in, from any role and any round, and that nobody settled."""
     settled, seen, out = {s["q"] for s in state["settled"]}, set(), []
     for form in state["forms"]:
-        if form["status"] != "done":
+        if form["status"] not in ("done", "mid-job"):
             continue
         for e in form.get("ask") or []:
             key = e.get("q") or asked(e)
@@ -1145,7 +1201,7 @@ def next_step(run, role=None):
     else:
         out = checked(run, state) or {"ok": True, "next": "go-on", "says": form["says"], "changed": form["changed"], **({"notes": form["notes"]} if form.get("notes") else {})}
     if not lead:
-        return mid_job(run, state, form, out)
+        return mid_job(run, state, form, dict(out, handoff=handoff_file(run, role)) if form["status"] == "mid-job" else out)
     form["used"], form["next"] = time.time(), out
     save(run, state)
     return out
@@ -1153,10 +1209,10 @@ def next_step(run, role=None):
 
 def mid_job(run, state, form, out):
     """For a command with no lead, whose roles each do one step of a longer job (a builder and its task): what the role
-    handed in, with `wake`, whether the agent may be woken when the same job needs it again. Whether the job is finished
-    is the command's to know; `wake` says only what the agent's own `wake:` allows now."""
+    handed in, with `wake`, whether the agent may be woken when the same job needs it again. An agent that handed in `done`
+    finished its job and is never woken; one in the middle of it is woken as its own `wake:` allows now."""
     out = {"ok": True, **{k: form.get(k) for k in ("ask", "decisions", "findings", "notes") if form.get(k)}, "changed": form.get("changed") or [],
-           **out, "wake": wake_now(run, form["role"])}
+           **out, "wake": not finished(form) and wake_now(run, form["role"])}
     form["used"], form["next"] = time.time(), out
     save(run, state)
     return out
@@ -1536,7 +1592,7 @@ def main(argv=None):
     import depth
     import run_check
     p = argparse.ArgumentParser(description="What goes from one step of a command to the next.")
-    p.add_argument("do", choices=("hand-in", "next", "fix", "page"))
+    p.add_argument("do", choices=("hand-in", "next", "fix", "page", "end"))
     p.add_argument("--command", required=True)
     p.add_argument("--issue-dir", required=True)
     p.add_argument("--role")
@@ -1550,9 +1606,9 @@ def main(argv=None):
     try:
         if not asks(run.manifest()):
             raise Wrong("/%s still has its list of pages and works the older way" % a.command)
-        if a.do == "hand-in" and not a.role:
-            raise Wrong("say which role hands it in, with --role")
-        out = hand_in(run, a.role, read_text(a.form) if a.form else sys.stdin.read(), a.brief) if a.do == "hand-in" else next_step(run, a.role) if a.do == "next" else fix(run, a.check, a.say) if a.do == "fix" else page(run)
+        if a.do in ("hand-in", "end") and not a.role:
+            raise Wrong("say which role, with --role")
+        out = hand_in(run, a.role, read_text(a.form) if a.form else sys.stdin.read(), a.brief) if a.do == "hand-in" else next_step(run, a.role) if a.do == "next" else fix(run, a.check, a.say) if a.do == "fix" else end(run, a.role) if a.do == "end" else page(run)
     except Wrong as exc:
         out = {"ok": False, "plain": str(exc)}
     except (gather.BadGather, run_check.BadManifest, agent_brief.BadLimits, depth.BadDepth, OSError, KeyError) as exc:

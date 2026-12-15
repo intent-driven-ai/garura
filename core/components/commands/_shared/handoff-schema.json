@@ -6,7 +6,7 @@
   "required": ["status", "says"],
   "additionalProperties": false,
   "properties": {
-    "status": {"enum": ["done", "needs-person", "stopped"]},
+    "status": {"enum": ["done", "mid-job", "needs-person", "stopped"]},
     "says": {"type": "string"},
     "product": {"type": "string"},
     "approve": {"type": "string"},

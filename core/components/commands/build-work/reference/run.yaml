@@ -4,15 +4,17 @@
 # It has no `context` list: each role asks for what it must know and hands its work in (_shared/handoff.py).
 # With checks.test-writer on `same` one builder writes the tests and the code (job tests-and-code), and what proves the order is
 # that the red result is there, the green result is newer, and the tests did not change between.
+# The builder's job is the whole task: a job marked mid is one step of it, after which the same builder may be woken; the
+# tidy, the set-up and a checkpoint end it, and the task's commit ends whatever is still open (task_step.py finish).
 command: build-work
 first: scripts/task_step.py begin
 jobs:
   tests: {agent: test-engineer, task: true, when: {setting: checks.test-writer, is: separate}}
-  code: {agent: code-builder, task: true, when: {setting: checks.test-writer, is: separate}}
+  code: {agent: code-builder, task: true, mid: true, when: {setting: checks.test-writer, is: separate}}
   tidy: {agent: code-builder, task: true, when: {setting: checks.test-writer, is: separate}}
-  tests-and-code: {agent: code-builder, task: true, when: {setting: checks.test-writer, is: same}}
+  tests-and-code: {agent: code-builder, task: true, mid: true, when: {setting: checks.test-writer, is: same}}
   setup: {agent: code-builder, task: true}
-  approach: {agent: code-builder, task: true}
+  approach: {agent: code-builder, task: true, mid: true}
   doubt: {agent: fresh-eyes-reviewer, task: true, when: {setting: checks.doubt-check, is: [once, twice]}}
   checkpoint: {agent: code-builder}
 steps:

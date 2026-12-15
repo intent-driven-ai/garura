@@ -2,6 +2,7 @@
 name: build-work
 description: Build the open tasks of an issue's task list and plan (written by shape-work) into working, tested code, one task at a time - failing tests first, by a test writer whose tests the builder never sees (with checks.test-writer on same, one builder writes both, the tests first), then the code; a script runs the project's tests and build, a floor guard stops any weakening of the quality bar, and each task ends in its own commit with its tick. /build-work does the next open task and stops; /build-work auto checks the tree is clean, gets one approval and does every open task in dependency order. Stops and asks when a task cannot pass, is ambiguous, or cannot be undone with git revert. Step 5 of doneness. Use when someone types /build-work, says "build the next task" or "build it all", or the task list is approved and code comes next.
 user-invocable: true
+model: sonnet
 argument-hint: "[auto] [--depth light|standard|deep] [#issue]"
 ---
 # /build-work
@@ -48,11 +49,11 @@ explicit yes ("go", "approved", "yes"; S15); "looks reasonable" is none. Record 
   <name>`. `go-on`: go on, with `says`, `notes`, `ask` and `changed` (the files it wrote) kept for the commit and the reply.
   `ask`: the agent needs a person's answer and wrote its handoff; ask its questions as Step 4 does, then start it again
   with their decision in `--say`. `stop`: tell the person `plain`, and stop.
-- **Woken or new (S18).** Each task is one job for its builder, and its tests one job for its test writer. When the same
-  role works on the same task again (a next round, the tidy, the approach after a doubt, the answer to its question) and
-  `wake` was true, send the new brief's `prompt` line to that agent (SendMessage, with its id) instead of starting one. When
-  `wake` was false, or it cannot be reached, start a new one, with `--input "where the last one stopped"=<W>/<name>/handoff.md`
-  when that file is there. A new task always starts new agents. Only files and JSON pass on: never the chat with the person.
+- **Woken or new (S18).** A task is one job of its builder: after the approach and each round of code it writes its
+  handoff and hands in `mid-job`; the tidy (at `same`, the task's commit) ends the job with `done`, and an agent that handed
+  in `done` is never woken. When it goes on with its task and `wake` was true, send the new brief's `prompt` line to that
+  agent (SendMessage, with its id); else start a new one, `--input "where the last one stopped"=<W>/<name>/handoff.md`.
+  A new task always starts new agents. Only files and JSON pass on: never the chat with the person.
 
 ## Step 3: Build one task
 
@@ -65,9 +66,9 @@ guard. The full suite, the build and the outside checks run at each checkpoint a
 --depth-file <W>/depth.json --base <base branch> --task <id> --out <T>/outside.json --log <T>/outside.txt` (S14).
 
 The inputs of a task, for every agent but the reviewer: the feature pages the task names and the `capability.md` beside
-each (the refusal messages), `<arch>/DESIGN.md`, `<arch>/CONSTRAINTS.md`, and for a screen its source (`<ux>/screens/<flow>.md`
-or `SCREENS.md`) and, for the builder, `<ux>/DESIGN-SYSTEM.md`. Never anything from `<evidence>/eval/`, and never another
-task's unmerged tests.
+each (the refusal messages), `<arch>/DESIGN.md`, `<arch>/CONSTRAINTS.md`, and for a screen its source
+(`<ux>/screens/<flow>.md` or `SCREENS.md`) and, for the builder, `<ux>/DESIGN-SYSTEM.md`. Never anything from
+`<evidence>/eval/`, and never another task's unmerged tests.
 
 **3a. Ask before starting (S9, S17).** A task whose section covers no criterion id (Covers `setup` is accepted) or names no
 feature page: stop and ask (Step 4). An agent that finds the pages contradict each other or the design, or the design gives
@@ -130,8 +131,7 @@ in. Then they answer, and the agent goes on (Step 2), or they run `/build-work` 
 ## Step 5: Close the run (S13)
 
 Run the checkpoint check first when tasks were done since the last checkpoint (S10). A run that stopped to ask is not
-closed. Else, as `evidence` says:
-- `off`: write nothing; commit `<evidence>` when it holds a new approval.
+closed. Else, as `evidence` says. `off`: write nothing; commit `<evidence>` when it holds a new approval.
 - `summary`: `python3 <S>/run_check.py check --command build-work --issue-dir <I> --summary "<at most 100 words: the
   tasks, what was decided, what was seen and left alone, what is left open>"` writes the run record and checks the run.
   Not `ok`: do the step it names and run it again, else the run is **incomplete** and the reply says so.

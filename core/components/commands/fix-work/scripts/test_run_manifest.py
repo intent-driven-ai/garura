@@ -13,7 +13,7 @@ import unittest.mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import run_check  # noqa: E402
-from test_manifest_support import ManifestCase  # noqa: E402
+from test_manifest_support import ManifestCase, call, write  # noqa: E402
 
 TEST_STEPS = ("guard-analysis", "guard")
 RISKY_STEPS = ("approach", "doubt", "second-doubt", "risky-yes")  # only a fix that touches something risky has them: RiskyFixRun
@@ -75,24 +75,48 @@ class FixWorkRun(ManifestCase, unittest.TestCase):
     def kind_of(self):
         return getattr(self, "kind", "defect")
 
-    def test_S22_an_analyst_mid_job_is_woken_while_its_wake_setting_allows_and_a_question_comes_back_to_ask(self):
+    def test_S22_an_analyst_mid_job_hands_in_mid_job_and_is_woken_while_its_wake_setting_allows_and_a_question_comes_back_to_ask(self):
         import handoff
         if self.kind_of() == "bar":
             return
         p = self.project()
         p.brief("defect-analyst", "analysis")
+        argv = ["hand-in", "--command", "fix-work", "--issue-dir", p.issue, "--role", "defect-analyst", "--manifest", p.run.manifest_file]
+        with unittest.mock.patch("sys.stdin", __import__("io").StringIO('{"status": "done", "says": "fix, fn-book, one file."}')):
+            code, out = call(handoff.main, argv)
+        self.assertEqual(code, 1)  # the analysis is one step of the job that lasts until the person's yes
+        self.assertIn("mid-job", out["plain"])
+        write(p.work + "/defect-analyst/handoff.md", "Done: the cause. Next: the page, once the check passes.\n")
         for size, woken in ((1000, True), (900000, False)):
             with unittest.mock.patch.object(handoff, "held", return_value=size):
-                self.assertEqual(p.hand_in("defect-analyst", {"status": "done", "says": "fix, fn-book, one file."})["wake"], woken)
+                out = p.hand_in("defect-analyst", {"status": "mid-job", "says": "fix, fn-book, one file."})
+                self.assertEqual((out["wake"], out["handoff"].endswith("defect-analyst/handoff.md")), (woken, True))
         question = {"decides": "product", "question": "Is a visit at midnight on the day it starts or the day before?",
                     "propose": "The day it starts", "matters": "the wrong day is shown otherwise", "example": "a ward, a hotel",
                     "rests_on": "the feature page"}
         p.brief("defect-analyst", "analysis")
-        out = p.hand_in("defect-analyst", {"status": "done", "says": "needs_decision, fn-book.", "ask": [question]})
+        write(p.work + "/defect-analyst/handoff.md", "Done: the cause. Next: the page.\n")
+        out = p.hand_in("defect-analyst", {"status": "mid-job", "says": "needs_decision, fn-book.", "ask": [question]})
         self.assertEqual(out["ask"][0]["propose"], "The day it starts")
+        with unittest.mock.patch.object(handoff, "wake_rule", return_value=("always", None)):
+            self.assertTrue(handoff.may_wake(p.run, handoff.read(p.run), "defect-analyst"))
+            code, out = call(handoff.main, ["end", "--command", "fix-work", "--issue-dir", p.issue, "--role", "defect-analyst", "--manifest", p.run.manifest_file])
+            self.assertEqual((code, out["ended"]), (0, "defect-analyst"))
+            self.assertFalse(handoff.may_wake(p.run, handoff.read(p.run), "defect-analyst"))  # after the yes, a new analyst starts
         skill = self.skill()
-        for words in ("SendMessage", "`wake` was true", "handoff.md", "never the chat"):
+        for words in ("SendMessage", "`wake` was true", "handoff.md", "never the chat", "handoff.py end --command fix-work", "`mid-job`"):
             self.assertIn(words, skill)
+
+    def test_S22_the_builders_fix_rounds_are_mid_job_and_its_tidy_ends_the_job(self):
+        import handoff
+        if self.kind_of() != "defect":
+            return
+        p = self.project()
+        for job, mid in (("fix", True), ("tests-and-code", True), ("tidy", False), ("test", False), ("guard", False)):
+            self.assertEqual(handoff.mid_step(p.run, job), mid, job)
+        p.brief("code-builder", "tidy")
+        with unittest.mock.patch.object(handoff, "wake_rule", return_value=("always", None)):
+            self.assertFalse(p.hand_in("code-builder", {"status": "done", "says": "Tidied."})["wake"])
 
 
 class FindingRun(FixWorkRun):
