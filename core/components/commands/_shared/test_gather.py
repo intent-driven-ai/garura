@@ -19,7 +19,7 @@ import agent_brief  # noqa: E402
 import gather  # noqa: E402
 import run_check  # noqa: E402
 import session_reads  # noqa: E402
-from test_manifest_support import COMPONENTS, Project, call, empty_phoenix, lay_tool, write  # noqa: E402
+from test_manifest_support import Project, call, empty_phoenix, fixture_page, lay_tool, write  # noqa: E402
 
 TESTS, NAMES = "standards/rules/test-first.md", "standards/rules/git.md"
 WATCH = "knowledge/review/observability.md"
@@ -83,8 +83,8 @@ class Pages(unittest.TestCase):
         self.assertEqual((self.said["ok"], self.said["pages"]), (True, 2))
         kept = gather.read_list(self.p.work)
         self.assertEqual([e["page"] for e in kept["pages"]], [TESTS, NAMES])
-        with open(os.path.join(COMPONENTS, "context", TESTS), encoding="utf-8") as fh, open(self.copy(TESTS), encoding="utf-8") as mine:
-            self.assertEqual(fh.read(), mine.read())
+        with open(self.copy(TESTS), encoding="utf-8") as mine:
+            self.assertEqual(fixture_page(TESTS), mine.read())
 
     def test_a_deeper_run_gets_the_pages_of_that_depth(self):
         out = run_check.start(self.p.run, self.p.projects, new=True, level="deep")
@@ -169,21 +169,19 @@ class Pages(unittest.TestCase):
 
     # what the run check proves
 
-    def test_pages_that_came_with_the_install_are_named_at_the_start_and_in_the_run_record(self):
+    def test_with_phoenix_context_out_of_reach_the_run_stops_and_no_old_pages_stand_in(self):
         home = os.path.dirname(gather.TOOL)
-        shutil.copytree(os.path.join(COMPONENTS, "context"), "shipped")
-        write("shipped/.garura-shipped.json", {"version": "v4.0.0", "files": []})
+        old = os.path.abspath("old-install")  # the pages an earlier install laid on the machine, and their old setting
+        for page in (TESTS, NAMES):
+            write(os.path.join(old, page), fixture_page(page))
+        write(os.path.join(old, ".garura-shipped.json"), {"version": "v4.0.0", "files": [TESTS, NAMES]})
         write(os.path.join(home, "settings.json"), {"short-term": "../../../project/issues", "project": "../../..", "phoenix": "none",
-                                                    "shipped": os.path.abspath("shipped")})
-        said = run_check.start(self.p.run, self.p.projects, new=True)
-        self.p.run.data["started"] = self.p.began
-        self.p.run.save()
-        self.assertEqual((said["ok"], said["pages"]), (True, 2), said)
-        self.assertIn("2 of the pages came with this install (shipped-v4.0.0)", said["pages_note"])
-        self.builder()
-        self.p.put(self.p.work + "/green.json", {"ok": True})
-        self.assertIn("2 of the pages came with this install (shipped-v4.0.0)", self.p.check()[1]["pages"]["plain"])
-        self.assertIsNone(self.said.get("pages_note"))
+                                                    "shipped": old})
+        with self.assertRaises(gather.BadGather) as said:
+            run_check.start(self.p.run, self.p.projects, new=True)
+        self.assertIn("phoenix context cannot be reached", str(said.exception))
+        self.assertNotIn("came with this install", str(said.exception))
+        self.assertNotIn("pages_note", self.said)
 
     def test_the_run_record_says_how_many_pages_were_opened_and_by_whom(self):
         self.p.records.append({"type": "assistant", "timestamp": run_check.stamp(self.p.now()), "cwd": self.p.root, "message": {

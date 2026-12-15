@@ -87,7 +87,7 @@ command does. An agent never calls another agent; only the command composes them
     paths, names and numbers come after.
 11. **Installed parts never touch the source.** An installed command, skill, agent or script
     reads only installed files.
-12. **Names follow the naming standard** (`core/components/context/standards/rules/naming.md`):
+12. **Names follow the naming standard** (`standards/rules/naming.md` in Phoenix context; the linter reads `core/tools/lint-components/naming.yaml`):
     commands and skills are `<verb>-<object>`, agents are `<domain>-<role>`.
 13. **A run starts with one call and proves what it did.** `run_check.py start` is the one call at the start, at every
     value of `evidence`: the issue, the settings, the must pages, the gatherer's brief, and what the run begins with

@@ -98,7 +98,7 @@ def make_source(work):
     write(os.path.join(comp, "skills", "_shared", "asking-a-person.md"), "# Asking a Person\n")
     write(os.path.join(comp, "agents", "demo-agent.md"), "---\nname: demo-agent\nmodel: best\n---\n")
     write(os.path.join(comp, "agents", "_shared", "context-reading.md"), "# reading\n")
-    write(os.path.join(comp, "context", "knowledge", "note.md"), "# A note\n")
+    write(os.path.join(comp, "context", "knowledge", "note.md"), "# A note\n")  # a folder of pages an older source had: never laid
     shutil.copy(os.path.join(ROOT, "core", "components", "plays", "install-garura", "project-instructions.md"),
                 os.path.join(comp, "plays", "install-garura", "project-instructions.md")) \
         if os.path.isdir(os.path.join(comp, "plays", "install-garura")) else (
@@ -137,13 +137,11 @@ class Installed(unittest.TestCase):
 
     def args(self, *extra):
         return ["--target", self.target, "--source", self.source_tree, "--quiet",
-                "--context-dest", os.path.join(self.work, "shared-context"),
                 "--phoenix-place", self.place, "--phoenix-source", self.source, *extra]
 
     def install(self, tool="claude"):
         with contextlib.redirect_stdout(io.StringIO()):
             return install.install(self.source_tree, self.target, tool, False, True,
-                                   os.path.join(self.work, "shared-context"),
                                    phoenix_place=self.place, phoenix_source=self.source)
 
     def run_main(self, *extra):
@@ -375,19 +373,19 @@ class LaysTheCommandsSkillsAndAgents(Installed):
         with open(self.path(".garura", "core", "config.yaml")) as fh:
             self.assertIn("name: shop", fh.read())
 
-    def test_the_old_memory_destination_option_still_works_as_the_context_destination(self):
-        dest = os.path.join(self.work, "old-name-dest")
-        with contextlib.redirect_stdout(io.StringIO()):
-            install.main(["--target", self.target, "--source", self.source_tree, "--quiet",
-                          "--memory-dest", dest, "--phoenix-place", self.place, "--phoenix-source", self.source])
-        self.assertTrue(os.path.isfile(os.path.join(dest, "knowledge", "note.md")))
-
-    def test_the_shared_context_goes_to_the_context_destination_and_the_record_says_so(self):
-        record = self.install()
-        dest = os.path.join(self.work, "shared-context")
-        self.assertTrue(os.path.isfile(os.path.join(dest, "knowledge", "note.md")))
-        self.assertEqual(record["context"], dest)
+    def test_the_install_lays_no_practice_pages_on_the_machine_and_leaves_an_older_folder_alone(self):
+        home = os.path.join(self.work, "home")
+        old = os.path.join(home, ".garura", "core", "context")
+        write(os.path.join(old, "standards", "rules", "commits.md"), "an older install's page\n")
+        with mock.patch.dict(os.environ, {"HOME": home}):
+            record = self.install()
+        self.assertEqual(os.listdir(old), ["standards"])
+        self.assertEqual(text_of(os.path.join(old, "standards", "rules", "commits.md")), "an older install's page\n")
+        self.assertFalse([n for n in os.listdir(home) if n != ".garura"])
+        self.assertNotIn("context", record)
         self.assertNotIn("memory", record)
+        settings = json.loads(text_of(self.path(".garura", "core", "tools", "context", "settings.json")))
+        self.assertNotIn("shipped", settings)
 
 
 class LaysTheContextSystem(Installed):
@@ -824,7 +822,7 @@ class KeepsWhatThePersonHad(Installed):
         self.assertEqual(text_of(os.path.join(root, "demo-skill.before-garura", "SKILL.md.before-garura")), "my own demo-skill\n")
 
     def test_a_skill_of_the_person_that_has_an_old_garura_name_is_kept(self):
-        write(os.path.join(self.source_tree, "core", "components", "context", "standards", "rules", "rename-map.yaml"),
+        write(os.path.join(self.source_tree, "core", "components", "plays", "install-garura", "scripts", "rename-map.yaml"),
               "skills:\n  old-skill: demo-skill\n")
         write(self.path(".claude", "skills", "old-skill", "SKILL.md"), "---\nname: old-skill\n---\nmy own words\n")
         self.run_main()
@@ -832,12 +830,19 @@ class KeepsWhatThePersonHad(Installed):
         self.uninstall()
         self.assertIn("my own words", text_of(self.path(".claude", "skills", "old-skill", "SKILL.md")))
 
-    def test_purge_takes_only_what_the_install_laid_and_never_a_folder_of_the_person(self):
+    def test_purge_never_touches_a_folder_of_pages_an_older_install_recorded(self):
         shared = os.path.join(self.work, "shared-context")
         write(os.path.join(shared, "my-diary.md"), "private\n")
+        write(os.path.join(shared, "standards", "rules", "commits.md"), "an older install's page\n")
+        write(os.path.join(shared, ".garura-shipped.json"), json.dumps({"version": "v4", "files": ["standards/rules/commits.md"]}))
         self.run_main()
+        man = self.path(".garura", "install-manifest.json")
+        data = json.loads(text_of(man))
+        data["record"]["context"] = shared
+        write(man, json.dumps(data))
         self.uninstall(purge=True)
-        self.assertEqual((os.listdir(shared), text_of(os.path.join(shared, "my-diary.md"))), (["my-diary.md"], "private\n"))
+        self.assertEqual(sorted(os.listdir(shared)), [".garura-shipped.json", "my-diary.md", "standards"])
+        self.assertEqual(text_of(os.path.join(shared, "standards", "rules", "commits.md")), "an older install's page\n")
 
     def test_uninstall_never_steps_outside_the_project(self):
         outside = os.path.join(self.work, "outside")
@@ -854,38 +859,38 @@ class KeepsWhatThePersonHad(Installed):
         self.assertTrue(os.path.isfile(os.path.join(outside, "a.md")) and os.path.isfile(os.path.join(home, "b.md")))
 
 
-class ShippedPages(Installed):
-    """The pages that came with the install stand in for a Phoenix context this machine cannot reach (#1084)."""
-
-    SAYS = "Phoenix context cannot be reached; the pages that came with this install are used"
+class PhoenixOnly(Installed):
+    """Phoenix context is the only home of practice pages: the install lays none, and nothing stands in for a Phoenix
+    context this machine cannot reach (#1108)."""
 
     def settings(self):
         return json.loads(text_of(self.path(".garura", "core", "tools", "context", "settings.json")))
 
-    def test_with_no_phoenix_context_the_tool_finds_the_shipped_page_and_the_check_says_so(self):
+    def test_with_no_phoenix_context_the_check_says_so_and_a_lookup_says_the_tier_is_out_of_reach(self):
         self.source = os.path.join(self.work, "no-such-repository")
         write(os.path.join(self.source_tree, "core", "components", "commands", "demo-command", "reference", "run.yaml"),
               "command: demo-command\ncontext:\n  work: [x]\n  must:\n"
-              "    - {page: knowledge/note.md, for: [demo-skill], why: x}\n    - {page: standards/gone.md, for: [demo-skill], why: x}\n  may: []\n")
+              "    - {page: knowledge/note.md, for: [demo-skill], why: x}\n  may: []\n")
         check = self.install()["context_system"]["check"]
         self.assertTrue(check["ok"])
-        self.assertIn(self.SAYS, " ".join(check["messages"]))
-        self.assertEqual(check["missing_pages"], ["standards/gone.md"])
+        said = " ".join(check["messages"])
+        self.assertIn("does not answer from here now", said)
+        self.assertIn("fails until it does", said)
+        self.assertNotIn("pages that came with this install", said)
+        self.assertNotIn("missing_pages", check)  # the pages are looked for only once Phoenix context is here
         answer = self.tool("gather", "--issue", "1", "--for-command", "demo-command", "--page", "knowledge/note.md", "--for", "x", "--why", "y", "--must")
-        self.assertTrue(answer["complete"], answer)
-        self.assertRegex(answer["pages"][0]["version"], r"^shipped-\S+$")
-        self.assertNotEqual(answer["pages"][0]["version"], "shipped-unknown")
+        self.assertEqual(answer["error"]["code"], "tier_missing")
 
-    def test_older_settings_get_the_place_and_keep_what_a_person_set(self):
+    def test_older_settings_lose_the_place_of_the_old_pages_and_keep_what_a_person_set(self):
         self.install()
         path = self.path(".garura", "core", "tools", "context", "settings.json")
         mine = {"short-term": "../../../project/issues", "project": "../../..", "phoenix": "/my/own/place", "phoenix_source": "git@host:mine"}
+        write(path, json.dumps(dict(mine, shipped="~/.garura/core/context")))
+        self.install()
+        self.assertEqual(self.settings(), mine)
         write(path, json.dumps(mine))
         self.install()
-        self.assertEqual(self.settings(), dict(mine, shipped=os.path.join(self.work, "shared-context")))
-        write(path, json.dumps(dict(mine, shipped="/elsewhere")))
-        self.install()
-        self.assertEqual(self.settings()["shipped"], "/elsewhere")
+        self.assertEqual(self.settings(), mine)
 
 
 class Uninstall(Installed):
@@ -943,14 +948,15 @@ class Uninstall(Installed):
         uninstall.uninstall(self.target, purge=False, quiet=True, dry=False)
         self.assertFalse(os.path.exists(self.path(".garura", "core", "tools")))
 
-    def test_purge_removes_the_shared_context_and_the_default_keeps_it(self):
-        self.run_main()
+    def test_neither_uninstall_nor_purge_touches_the_folder_an_older_install_laid(self):
         shared = os.path.join(self.work, "shared-context")
-        uninstall.uninstall(self.target, purge=False, quiet=True, dry=False)
-        self.assertTrue(os.path.isdir(shared))
-        self.run_main()
-        uninstall.uninstall(self.target, purge=True, quiet=True, dry=False)
-        self.assertFalse(os.path.exists(shared))
+        write(os.path.join(shared, "knowledge", "x.md"), "x\n")
+        for purge in (False, True):
+            self.run_main()
+            man = self.path(".garura", "install-manifest.json")
+            write(man, json.dumps(dict(json.loads(text_of(man)), record=dict(json.loads(text_of(man))["record"], context=shared))))
+            uninstall.uninstall(self.target, purge=purge, quiet=True, dry=False)
+            self.assertEqual(text_of(os.path.join(shared, "knowledge", "x.md")), "x\n")
 
     def test_an_older_manifest_with_the_memory_names_is_still_reversed(self):
         write(self.path(".claude", "rules", "garura-memory.md"), "# Memory\n")
@@ -964,7 +970,7 @@ class Uninstall(Installed):
         uninstall.uninstall(self.target, purge=True, quiet=True, dry=False)
         self.assertFalse(os.path.exists(self.path(".claude", "rules", "garura-memory.md")))
         self.assertFalse(os.path.exists(self.path(".garura", "core", "tools", "memory")))
-        self.assertFalse(os.path.exists(shared))
+        self.assertTrue(os.path.isfile(os.path.join(shared, "knowledge", "x.md")))  # an older install's pages stay
 
     def test_both_scripts_use_the_same_block_markers(self):
         self.assertEqual(uninstall.BLOCKS[0], (context_system.BLOCK_START, context_system.BLOCK_END))
@@ -989,7 +995,7 @@ class RetiresOldNames(Installed):
             fh.write(f"---\nname: {name}\n---\nold\n")
 
     def test_old_names_go_and_the_project_s_own_folders_stay(self):
-        write(os.path.join(self.source_tree, "core", "components", "context", "standards", "rules", "rename-map.yaml"),
+        write(os.path.join(self.source_tree, "core", "components", "plays", "install-garura", "scripts", "rename-map.yaml"),
               "commands:\n  start-work: shape-work\nskills:\n  old-skill: demo-skill\n")
         write(os.path.join(self.source_tree, "core", "components", "commands", "shape-work", "SKILL.md"),
               "---\nname: shape-work\n---\n")
@@ -1123,12 +1129,6 @@ class SkipsStaleParts(unittest.TestCase):
 class InstallFindings(unittest.TestCase):
     """What Discovery's test runs found in the install (#613): K-0 and K-2."""
 
-    def test_the_record_writes_a_home_path_as_tilde(self):
-        home = os.path.expanduser("~")
-        self.assertEqual(install.portable(os.path.join(home, ".garura", "core", "context")),
-                         os.path.join("~", ".garura", "core", "context"))
-        self.assertEqual(install.portable("/opt/shared/context"), "/opt/shared/context")
-
     def test_the_installed_skills_ignore_python_caches(self):
         work = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, work, ignore_errors=True)
@@ -1253,7 +1253,6 @@ class AnEmptyProject(unittest.TestCase):
     def install(self, target):
         with contextlib.redirect_stdout(io.StringIO()):
             record = install.install(self.source_tree, target, "claude", False, True,
-                                     os.path.join(self.work, "shared-context"),
                                      phoenix_place=self.place, phoenix_source=self.source)
         install.write_manifest(target, record, True)
         return record
@@ -1284,8 +1283,7 @@ class AnEmptyProject(unittest.TestCase):
         with open(man, "w") as fh:
             json.dump(data, fh)
         with contextlib.redirect_stdout(io.StringIO()):
-            install.main(["--target", self.target, "--source", self.source_tree, "--context-dest",
-                          os.path.join(self.work, "shared-context"), "--phoenix-place", self.place,
+            install.main(["--target", self.target, "--source", self.source_tree, "--phoenix-place", self.place,
                           "--phoenix-source", self.source, "--quiet"])
         self.assertFalse(os.path.exists(gone))
         ignore = self.path(".garura", "core", "tools", ".gitignore")
@@ -1553,7 +1551,7 @@ class PublicInstaller(unittest.TestCase):
         self.assertIn("Short-term context: reached.", run.stdout)
         for name in ("context", "memory"):  # the folder of today, and the one before it
             self.assertFalse(os.path.exists(os.path.join(self.work, "home", ".phoenix", "core", name)))
-        self.assertTrue(os.path.isdir(os.path.join(self.work, "home", ".garura", "core", "context")))
+        self.assertFalse(os.path.exists(os.path.join(self.work, "home", ".garura")))  # no practice pages on the machine
         with open(self.path(".garura", "core", "garura-version")) as fh:
             self.assertEqual(fh.read().strip(), "main@01234567")
 
@@ -1674,13 +1672,12 @@ class PublicInstaller(unittest.TestCase):
         again = self.run_installer(self.archive())
         self.assertNotIn("MOVED AWAY", again.stdout)
 
-    def test_the_shipped_pages_are_named_in_the_settings_with_their_version(self):
+    def test_the_installer_lays_no_practice_pages_on_the_machine(self):
         self.assertEqual(self.run_installer(self.archive()).returncode, 0)
         settings = json.loads(text_of(self.path(".garura", "core", "tools", "context", "settings.json")))
-        self.assertEqual(settings["shipped"], "~/.garura/core/context")
-        laid = json.loads(text_of(os.path.join(self.work, "home", ".garura", "core", "context", ".garura-shipped.json")))
-        self.assertEqual(laid["version"], "main@01234567")
-        self.assertIn("standards/rules/commits.md", laid["files"])
+        self.assertNotIn("shipped", settings)
+        self.assertFalse(os.path.exists(os.path.join(self.work, "home", ".garura")))
+        self.assertNotIn("context", json.loads(text_of(self.path(".garura", "install-manifest.json")))["record"])
 
     def test_an_upgrade_keeps_settings_a_person_edited(self):
         archive = self.archive()

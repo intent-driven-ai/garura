@@ -46,7 +46,6 @@ a settings file are relative to that file.
 | `phoenix` | `CONTEXT_PHOENIX_ROOT` | Phoenix context's git repository: one place on the machine, shared by every project (an install names `~/.phoenix/core/context`). When nothing is there, a copy in the folder's old name, `~/.phoenix/core/memory`, is used where it is |
 | `phoenix_source` | `CONTEXT_PHOENIX_SOURCE` | Where Phoenix context is downloaded from. When its place is empty, the first command that needs Phoenix context downloads it there. When the address does not answer, the repository's other name is asked (`phoenix-context`, which was `phoenix-memory`) |
 | `phoenix_ref` | `CONTEXT_PHOENIX_REF` | Phoenix context's approved version (default `origin/main`) |
-| `shipped` | `CONTEXT_SHIPPED_ROOT` | The pages an install laid on this machine (the install writes the place). They stand in for Phoenix context when it cannot be reached, and for a page it lacks once it is up to date |
 | `updates_dir` | `CONTEXT_UPDATES_DIR` | Where an issue's context updates are kept, inside its short-term folder (default `review/context-updates`). A lookup never reads them: a draft is used only once a person approved it and it was applied |
 | `citations_file` | `CONTEXT_CITATIONS_FILE` | Where an issue's decision records are kept, inside its short-term folder (default `context/citations.jsonl`). A lookup never reads them: an agent never decides from its own earlier decision |
 | `decisions` | `CONTEXT_DECISIONS_ROOT` | The folder of the project's decision records, `<arch>/adr` (`product/arch/adr` in the project's Garura folder). Only the accepted ones are read. When it is not set, `ask` and `offers` say that no decision was read |
@@ -74,11 +73,11 @@ Three rules the folder engine keeps:
   old folder is used where it is and is never moved: a move could pull the folder from under a person who works in it, and
   a project with an older Garura on the same machine would download a second copy. The environment names
   that start with `MEMORY_` are still read when the `CONTEXT_` one is not set.
-- **The pages that came with the install stand in for Phoenix context**, so a person with no access to its
-  source can still work. `find`, `search`, `read` and `gather` see them under the same rule: Phoenix wins for every
-  page it holds, after it was brought up to date. A page of the install keeps the tier `phoenix`, and its version
-  starts with `shipped-`. `health` says it in `note`. A source that gave no answer is asked again after 15 minutes.
-  Without that copy, Phoenix context out of reach is `tier_missing`, as before.
+- **Phoenix context is the only home of practice pages.** Garura's source and its install carry none. When
+  Phoenix context cannot be reached, every lookup that needs it answers `tier_missing` with the reason, and
+  nothing stands in for it. A page it lacks is named as missing only after Phoenix context was brought up to
+  date once in the request. The pages an older install laid on the machine, and the `shipped` setting that
+  named them, are no longer read.
 - **Phoenix context is read only at its approved version**, the commit `phoenix_ref` names. A
   change reaches Phoenix context when a person approves it outside Garura; until then — on a
   branch, or edited on disk — the tool does not read it.
@@ -147,7 +146,7 @@ with `ok`, `contract_version` and `command`.
 
 | Command | What it does |
 |---|---|
-| `health` | Reports each tier: reachable or not, folder or server, its version, and a `note` when the pages of the install stand in for Phoenix context. The install check calls this. |
+| `health` | Reports each tier: reachable or not, folder or server, and its version. The install check calls this. |
 | `find` | Finds files by name pattern, in the lookup order. |
 | `search` | Searches the text of files, in the lookup order, and returns each hit with its tier, file and line. |
 | `read` | Reads exact lines of one file and returns them with a fingerprint of the text. |

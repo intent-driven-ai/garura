@@ -123,5 +123,5 @@ command intent keeps each step of that work honest.
 - [IDD](./intent-driven-development.md) — the principles behind IDSD
 - [Commands](../components/commands.md) — the 11 commands that run IDSD
 - ADR 075 — the product model takes the IDSD v4 shape
-- `core/components/context/standards/rules/feature-page.md` — the rule for a feature page
+- `standards/rules/feature-page.md` in Phoenix context — the rule for a feature page
 - `core/grounding/glossary.md` — what each word means

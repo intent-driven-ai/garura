@@ -1,4 +1,4 @@
-# naming.yaml — the machine half of the naming standard (standards/rules/naming.md, ADR 046, #736;
+# naming.yaml — the machine half of the naming standard (standards/rules/naming.md in Phoenix context, ADR 046, #736;
 # ADR 066, #1044; ADR 073, #1084). lint-components reads this file; it holds no naming rule of its own.
 # The `play` key holds the command verbs: a command is named the way a play was (ADR 073).
 industry_terms: [pr, mvp, nfr, rca, lld, kb, ice, ux, tech, ci, yaml, adr, env, perf, uat]

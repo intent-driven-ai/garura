@@ -1,6 +1,6 @@
 ---
 name: install-garura
-description: 'Install Garura into a target project or repository so its eleven commands, skills and agents become discoverable by Claude Code (the Codex installer is deprecated, #863: --tool codex stops with a plain message and changes nothing). Reads this garura checkout''s core/components and runs a per-tool adapter that lays them down in the host''s native shape: for claude, .claude/ skills (commands and skills) and agents with model tiers resolved to Claude models. Also writes a .garura/ tree (config, short-term folders, the context tool and its folders), copies the shared context to the machine-wide ~/.garura, and records an install manifest so uninstall-garura can reverse exactly what was placed. Use when the user wants to install, set up, bootstrap, add, or enable Garura in another folder or repo — "install garura into X", "set up garura in this repo". Takes the target path and an optional --tool. For the reverse, see uninstall-garura.'
+description: 'Install Garura into a target project or repository so its eleven commands, skills and agents become discoverable by Claude Code (the Codex installer is deprecated, #863: --tool codex stops with a plain message and changes nothing). Reads this garura checkout''s core/components and runs a per-tool adapter that lays them down in the host''s native shape: for claude, .claude/ skills (commands and skills) and agents with model tiers resolved to Claude models. Also writes a .garura/ tree (config, short-term folders, the context tool and its folders), lays no practice pages (Phoenix context is their only home), and records an install manifest so uninstall-garura can reverse exactly what was placed. Use when the user wants to install, set up, bootstrap, add, or enable Garura in another folder or repo — "install garura into X", "set up garura in this repo". Takes the target path and an optional --tool. For the reverse, see uninstall-garura.'
 user-invocable: true
 ---
 
@@ -20,7 +20,7 @@ This is an admin tool, not one of the eleven commands. It is never installed int
 
 It is hand-written and harness-led: the tool decides and reports, and a bundled script does the
 file work. [`scripts/install.py`](scripts/install.py) walks the source, does the work that is the
-same for every host tool (shared context, garura's own config, the short-term folders, the
+same for every host tool (garura's own config, the short-term folders, the
 manifest) and **hands the host surface to a per-tool adapter** under
 [`scripts/adapters/`](scripts/adapters/). Do not redo that work in prose. Run the script and
 report what it says.
@@ -90,8 +90,8 @@ The install also lays:
     the product model `product/product/`), the decision records (`.garura/product/arch/adr/`), Phoenix
     context's place on the machine
     (`~/.phoenix/core/context`) and
-    where it is downloaded from, and the shared context below (`shipped`). A re-install replaces the tool and keeps
-    settings a person edited; older settings get the `shipped` line they lack.
+    where it is downloaded from. A re-install replaces the tool and keeps settings a person edited; older
+    settings lose the `shipped` line that named the pages an older install laid, because the tool no longer reads them.
   - **The names before the rename (#1103).** Phoenix context's folder was `~/.phoenix/core/memory` and its repository
     `phoenix-memory`. A machine that has only the old folder keeps it: the tool uses the copy where it is, with
     nothing to do and no second download. When the address in the settings does not answer, the tool asks the
@@ -105,23 +105,22 @@ The install also lays:
     the guide `.claude/rules/garura-memory.md` or its `AGENTS.md` block, the install removes
     them. A file a person wrote under those names is never touched, because only recorded
     paths are candidates.
-  - **The install brings no context into the project.** The tool downloads Phoenix context to
-    its place the first time a command needs it.
+  - **The install brings no practice pages.** Phoenix context is their only home: the tool downloads it to
+    its place the first time a command needs it. When it cannot be reached, a lookup that needs it fails
+    plainly; nothing stands in for it.
   - **The check.** The install runs the tool's `health` command the way an agent does. It fails
     (exit 1, after writing the manifest) when the tool cannot run or when short-term or
     project context cannot be reached. Phoenix context not downloaded yet is reported, not
-    failed. The check asks its source whether it answers. When it does not, it says "Phoenix context cannot be
-    reached; the pages that came with this install are used".
+    failed. The check asks its source whether it answers. When it does not, it says so, and that the first
+    command that needs Phoenix context fails until it does.
   - **The practice pages.** When Phoenix context is on the machine, the check also looks for every page the
     installed commands must have (the `must` pages of each `reference/run.yaml`), and names each one that
     is in no tier, the commands that need it, and what to do. It is a warning: a command that needs a
     missing page stops and names it.
 
-**Shared context** goes to `--context-dest` (default `~/.garura/core/context`). It is
-machine-wide, shared across projects, and the manifest records the path it resolved to. Source
-folders whose name starts with `_` or `.`, and folders with no `SKILL.md`, are skipped. The context tool reads this
-copy when Phoenix context cannot be reached or lacks a page. `.garura-shipped.json` beside the pages names their version
-and the files the install laid.
+**No context on the machine.** The install writes nothing to `~/.garura/core/context`. A folder an older
+install laid there is left as it is, and the context tool never reads it. Source folders whose name starts
+with `_` or `.`, and folders with no `SKILL.md`, are skipped.
 
 ## Before running
 
@@ -147,9 +146,6 @@ python3 core/components/plays/install-garura/scripts/install.py --target <path> 
 Options:
 - `--tool claude` picks the host tool (default `claude`). `codex` is deprecated (#863).
 - `--source <garura-checkout>` points at the checkout when the script is not beside the source.
-- `--context-dest <path>` says where the shared context goes (default `~/.garura/core/context`).
-  `--memory-dest`, the option's old name, still works. For a dry test, point it at a temp
-  folder so you never touch the real machine-wide copy.
 - `--force-config` overwrites an existing `.garura/core/config.yaml` instead of keeping it.
 - `--phoenix-place <path>` and `--phoenix-source <address>` say where Phoenix context lives on
   this machine (default `~/.phoenix/core/context`) and where the tool downloads it from. Point
@@ -159,8 +155,7 @@ Options:
 The old `--scope` option is gone. There is one set of components: every command, skill and
 agent in the source.
 
-The script is **idempotent**: a re-run lays the components again in place and refreshes the
-shared context, and keeps an existing config unless forced, adding only the settings it lacks. It never makes duplicates.
+The script is **idempotent**: a re-run lays the components again in place, and keeps an existing config unless forced, adding only the settings it lacks. It never makes duplicates.
 
 A re-run also **retires**: any component the previous manifest recorded that this install did
 not place again (renamed or removed in source) is deleted from the target and reported as
@@ -174,7 +169,6 @@ user in plain words:
 - which target it installed into and for which tool,
 - how many agents, commands and skills it placed,
 - whether a config was written new or an existing one was kept, and which settings were added to it (`config_added`),
-- where the shared context went,
 - what the context check said: which tiers it reached, that Phoenix context arrives on first use when it is
   not on the machine yet, and every practice page it named as missing, with the commands that will stop; on exit 1, what failed and what to fix,
 - the one next step: open the target in the host tool, and the commands and agents are there.
@@ -189,5 +183,5 @@ Keep it short. The detail lives in the manifest.
   never overwrites an existing `CLAUDE.md` (it writes `CLAUDE.md.new` instead), and into an
   existing `AGENTS.md` it adds only the context guide's marked block. Removing them is
   `uninstall-garura`'s job, and it reverses only what the manifest records.
-- **Protect the shared context.** `~/.garura/core/context` is machine-wide and merged into,
-  never wiped. When testing, point `--context-dest` at a temp folder.
+- **Leave the machine's context alone.** The install never writes to `~/.garura/core/context` or to
+  Phoenix context's place. When testing, point `--phoenix-place` at a temp folder.

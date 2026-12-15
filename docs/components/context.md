@@ -9,11 +9,13 @@ own knowledge, and the working notes of the issue at hand.
 |------|---------------|----------------|
 | **Short-term** | The current issue's own folder: its questions and answers, working files, context updates waiting for a person, and decision records | `.garura/project/issues/<n>/` |
 | **Project** | What this project knows: what was promoted into it, and the product model | `.garura/core/context/`, then `<product>` |
-| **Phoenix** | The global context: everything Garura ships, shared by every project on the machine | one copy per machine, downloaded by the tool the first time a command needs it, and brought up to date by an install and whenever a page a command must have is not in it |
+| **Phoenix** | The global context and the only home of practice pages, shared by every project on the machine | one copy per machine, `~/.phoenix/core/context`, downloaded by the tool the first time a command needs it, and brought up to date by an install and whenever a page a command must have is not in it |
 
 A lookup goes short-term, then project, then Phoenix, and stops at the first tier that answers; the
 answer names that tier. A lookup reads only the issue being worked, never another issue's folder.
-A new project starts with an empty project tier, so its lookups go up to Phoenix context.
+A new project starts with an empty project tier, so its lookups go up to Phoenix context. When Phoenix
+context cannot be reached, a lookup that needs it fails with `tier_missing` and says why: nothing stands in
+for it, and the command that needed it stops.
 
 ## The context tool
 
@@ -62,12 +64,16 @@ not a context lookup.
    writes into the run record how many pages were opened, by whom, and which nobody opened.
 
 The install names each must page that is in no tier yet, so a person can put it there before the first run.
-The linter fails a list that names a page that does not exist, and a practice page that no list names.
+The linter fails a list that gives a page to a part that does not exist, and a part that reads a page no list
+gives it.
 
-## What Garura ships
+## Where the practice pages live
 
-Garura's own context is authored in `core/components/context/` and installed once per machine in
-`~/.garura/core/context/`.
+Garura carries no practice pages: its source has none, and its install lays none on the machine. They live
+only in Phoenix context, a repository of their own, and change there when a person approves the change. A
+folder an older install laid at `~/.garura/core/context/` is left as it is and never read.
+
+Phoenix context holds these shelves:
 
 | Folder | What it holds | Index |
 |--------|---------------|-------|

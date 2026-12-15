@@ -2,7 +2,7 @@
 """
 test_scan_taxonomy.py — tests for scan_taxonomy.py (#851).
 
-Covers: BE-19 and SEC-18 of the real taxonomy (pr.md) fire on SQL-shaped and
+Covers: BE-19 and SEC-18 of the real taxonomy (pr.md, its rows kept below) fire on SQL-shaped and
 permission code and not on plain words; SEC-07 fires on an unsafe load and
 not on a JSON.parse of a file or a tool's output; a changed ADR gets no finding; a stm-evidence path gets no finding; a
 `+++` line inside a hunk is an added line, not a file header; a `--paths` entry
@@ -111,13 +111,36 @@ def test_keys():
         check(f"key {key}", key in res)
 
 
-PR_MD = os.path.normpath(os.path.join(HERE, "..", "..", "..", "context", "standards", "rules", "pr.md"))
+# The real rows of the taxonomy this test checks, copied word for word from pr.md. The page lives in Phoenix context,
+# outside this repository, so the test keeps the rows it checks; a change to one of them there is made here too.
+REAL_ROWS = r'''# PR Severity Taxonomy (the rows this test checks, as Phoenix context holds them)
+
+**Classification table — first match wins, top to bottom (pure globs, no judgment):**
+
+| Artifact type | Path globs |
+|---|---|
+| `garura-prose` | `.claude/skills/**`, `.claude/agents/**`, `.agents/skills/**`, `core/components/**`, `core/grounding/**`, `AGENTS.md`, `CLAUDE.md` |
+| `wireframe` | `.garura/product/ux/**/*.html`, `**/wireframes*.html`, `**/*.wireframe.*`, `**/mockups/**` |
+| `productos-model` | `.garura/product/**`, `**/product-os/**` |
+| `stm-evidence` | `.garura/project/**`, `.garura/core/**` |
+| `tests` | `**/{test,tests,__tests__,spec,e2e,integration,cypress,playwright}/**` |
+| `deployable-config` | `.github/**`, `.gitlab-ci.yml`, `Jenkinsfile`, `.circleci/**`, `Dockerfile*`, `Containerfile*`, `**/{deploy,terraform,helm}/**`, `.env*`, `package.json`, `*-lock.*`, `*.lock`, `go.mod`, `go.sum`, `Gemfile*`, `requirements.txt`, `pom.xml`, `pyproject.toml`, `*.config.{js,ts,mjs,cjs}`, `*.toml`, `*.ini`, `*.properties` |
+| `docs-planning` | `docs/**`, `**/*.md`, `**/*.rst`, `**/*.txt` |
+| `runtime-code` | everything else (the default) |
+
+## Severity Table
+
+| Standard ID | Severity | Match Rule | Evidence Required |
+|---|---|---|---|
+| SEC-06 | P1 | `grep:(multer\|upload\|formidable\|FileUpload)` | file, line, validation-snippet |
+| SEC-07 | P1 | `grep:(pickle\.loads?\s*\(\|marshal\.loads?\s*\(\|yaml\.unsafe_load\s*\(\|yaml\.load\s*\((?!.*SafeLoader)\|JSON\.parse\s*\(\s*(?:await\s+)?(?:\w+\.)*(?:req\|request\|body\|event\|payload\|params\|query\|input)\b)` | file, line, snippet (unsafe loads only: pickle.load(s), marshal.load(s), yaml.load without a safe loader on the line, yaml.unsafe_load, and JSON.parse of request input; not JSON.parse of a file or of a tool's own output, #860) |
+| SEC-18 | P2 | `grep:(\bisAdmin\b\|\bhasRole\s*\(\|\bhasPermission\s*\(\|\.can\s*\(\|\brole\s*==)` | file, line, snippet (permission code only: isAdmin, hasRole(, hasPermission(, .can(, a role == test; not the plain word role) |
+| BE-19 | P2 | `grep:(?-i:["'\x60]\s*(?:SELECT\|select)\b[^"'\x60]*?\b(?:FROM\|from)\b\|\bJOIN\s+[\w."\x60]+(?:\s+(?:AS\s+)?\w+)?\s+ON\b)` | file, line, query (SQL-shaped code only: a SELECT ... FROM in one string, or a JOIN ... ON; not the words from or join, or path.join) |
+'''
 
 
 def _real_hits(rule_id, lines, path="app/service.py"):
-    with open(PR_MD, encoding="utf-8") as fh:
-        taxonomy = fh.read()
-    res = st.scan(taxonomy, _diff(path, lines))
+    res = st.scan(REAL_ROWS, _diff(path, lines))
     return [f["line"] for f in res["findings"] if f["standard_id"] == rule_id]
 
 

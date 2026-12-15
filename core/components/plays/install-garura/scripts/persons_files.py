@@ -10,7 +10,7 @@ install.py's adapters use Keeper. The public installer (installer/install.sh) ru
 
     python3 persons_files.py aside  --target <project> --path <relative path>
     python3 persons_files.py record --target <project> --components <path> ... [--surface CLAUDE.md|CLAUDE.md.new]
-                                    [--context <folder>] [--files <path> ...]
+                                    [--files <path> ...]
 
 aside   makes room for one part, and notes it in the install manifest at once
 record  writes the manifest of the install, so uninstall can reverse it and the next install knows its own parts
@@ -155,7 +155,6 @@ def main(argv=None):
     p.add_argument("--components", nargs="*", default=[])
     p.add_argument("--files", nargs="*", default=[])
     p.add_argument("--surface")
-    p.add_argument("--context")
     a = p.parse_args(argv)
     try:
         if a.do == "aside":
@@ -176,7 +175,7 @@ def main(argv=None):
         names = sorted(os.listdir(os.path.join(a.target, tools))) if here(tools) else []
         # "memory" below is the context tool's folder in an older install: never recorded as a tool of today
         write_record(a.target, {
-            "tool": "claude", "components": a.components + gone, "instruction_surface": a.surface, "context": a.context, "global_files": [],
+            "tool": "claude", "components": a.components + gone, "instruction_surface": a.surface, "global_files": [],
             "config": (here(".garura/core/config.yaml") or [None])[0], "status_gitignore": (here(".garura/.gitignore") or [None])[0],
             "tools": [os.path.join(tools, n) for n in names if n not in ("context", "memory") and os.path.isdir(os.path.join(a.target, tools, n))],
             "tools_gitignore": (here(os.path.join(tools, ".gitignore")) or [None])[0],

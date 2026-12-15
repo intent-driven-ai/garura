@@ -178,13 +178,6 @@ def read_list(work, root="."):
         return None
 
 
-def shipped_note(pages):
-    """One line when pages came with the install, because Phoenix context could not give them; else None."""
-    found = [p["version"] for p in pages if str(p.get("version") or "").startswith("shipped-")]
-    return "%d of the pages came with this install (%s): the global context cannot be reached, or lacks them." % (
-        len(found), ", ".join(dict.fromkeys(found))) if found else None
-
-
 def copy_of(work, page):
     return os.path.join(work, "pages", page)
 
@@ -235,8 +228,7 @@ def gather_must(run, fresh=False):
             os.remove(old)  # the pages of an earlier run are not this one's
         return {"ok": True, "pages": 0, "missing": []}
     answer = copy_pages(run, asked, fresh)
-    out = {"ok": answer["complete"], "pages": len(answer["pages"]), "missing": [m["page"] for m in answer["missing"]],
-           "note": shipped_note(answer["pages"])}
+    out = {"ok": answer["complete"], "pages": len(answer["pages"]), "missing": [m["page"] for m in answer["missing"]]}
     if answer["missing"]:
         out["plain"] = ("/%s stops here. It must have %s, and no tier of the context holds %s. Put the page into this project's "
                         "context, under the same path (the folder core/context inside .garura), or into the global context, and run the "

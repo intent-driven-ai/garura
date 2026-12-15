@@ -6,6 +6,7 @@ Each command's scripts/test_run_manifest.py names its command and what is specia
 and inherits the tests of ManifestCase. Run on its own, this file checks that every command but
 view-work, which only reads, has a manifest and that each agent in it has its limits.
 """
+import atexit
 import contextlib
 import glob
 import io
@@ -99,9 +100,83 @@ def call(main, argv):
     return code, json.loads(out.getvalue())
 
 
-def lay_tool(components=COMPONENTS, phoenix=None):
+# The practice pages the tests read. Phoenix context is their only home, outside this repository, so the tests
+# make their own small folder of them (fixture_pages) and never read Garura's source or a machine's copy.
+STEP_LIBRARY = """schema: { name: eval-step-library, version: 1 }
+kind: command-line
+matches: ["command line", "command-line", "terminal", "cli"]
+steps:
+  - {id: setup, keyword: Given, text: "{name} is set up", does: run the setup the Names list gives for the name}
+  - {id: file-holds, keyword: Given, text: "the file {value} holds {value}", does: write the text into the file}
+  - {id: run, keyword: When, text: "I run {value}", does: run the command and wait for it to end}
+  - {id: run-answer, keyword: When, text: "I run {value} and answer {value}", does: run the command and give each answer}
+  - {id: exit-code, keyword: Then, text: "the exit code is {n}", does: compare the exit code with the number}
+  - {id: output-has, keyword: Then, text: "the output contains {value}", does: look for the text in what it printed}
+  - {id: output-lacks, keyword: Then, text: "the output does not contain {value}", does: check the text is not in what it printed}
+  - {id: file-exists, keyword: Then, text: "the file {value} exists", does: check that the file is there}
+  - {id: file-missing, keyword: Then, text: "the file {value} does not exist", does: check that the file is not there}
+  - {id: file-has, keyword: Then, text: "the file {value} contains {value}", does: look for the text in the file}
+  - {id: file-lacks, keyword: Then, text: "the file {value} does not contain {value}", does: check the text is not in the file}
+  - {id: field-equals, keyword: Then, text: "the file {value} field {value} equals {value}", does: compare a field of a JSON or YAML file}
+  - {id: field-count, keyword: Then, text: "the file {value} field {value} has {n} items", does: count the items of a field's list}
+  - {id: folder-count, keyword: Then, text: "the folder {value} holds {n} files", does: count the files in the folder}
+"""
+TAXONOMY = """# PR Severity Taxonomy
+
+**Classification table — first match wins, top to bottom (pure globs, no judgment):**
+
+| Artifact type | Path globs |
+|---|---|
+| `stm-evidence` | `.garura/project/**`, `.garura/core/**` |
+| `docs-planning` | `docs/**`, `**/*.md` |
+| `runtime-code` | everything else (the default) |
+
+## Severity Table
+
+| Standard ID | Severity | Match Rule | Evidence Required |
+|---|---|---|---|
+| SEC-06 | P1 | `grep:(multer\\|upload\\|formidable\\|FileUpload)` | file, line, validation-snippet |
+| SEC-08 | P1 | `grep:(password\\|secret\\|api_key)\\s*=` | file, line |
+"""
+FIXTURE_PAGES = {
+    "standards/rules/test-first.md": "# Test first\n\n## When this applies\nAny change to code.\n\nWrite the test that fails before the code.\n",
+    "standards/rules/git.md": "# Git\n\n## When this applies\nA branch is cut.\n\nName a branch feature/<n>-<slug>.\n",
+    "standards/rules/increments.md": "# Increments\n\n## When this applies\nWork is built.\n\nCut the work into small pieces that each leave it working.\n",
+    "standards/rules/commits.md": "# Commits\n\n## When this applies\nA commit is made.\n\nKeep the subject under 72 characters.\n",
+    "standards/rules/pr.md": TAXONOMY,
+    "knowledge/review/observability.md": "# Observability\n\n## When this applies\nThe work adds an endpoint.\n\nLog each refusal with its code.\n",
+    "knowledge/technology/_index.md": "# Technology\n",
+    "knowledge/technology/backend-nodejs.md": "# Node back end\n\n## When to choose\nThe team knows TypeScript.\n",
+    "knowledge/technology/backend-java-spring.md": "# Java back end\n\n## When to choose\nThe team knows Java.\n",
+    "standards/schemas/eval/steps-command-line.yaml": STEP_LIBRARY,
+}
+_FIXTURE = []
+
+
+def fixture_pages(root=None):
+    """A folder holding context/ with the practice pages the tests read; made once for this process unless `root` is
+    given. Returns the folder that holds context/."""
+    if root is None:
+        if _FIXTURE:
+            return _FIXTURE[0]
+        root = os.path.realpath(tempfile.mkdtemp(prefix="pages-"))
+        atexit.register(shutil.rmtree, root, ignore_errors=True)
+        _FIXTURE.append(root)
+    for page, text in FIXTURE_PAGES.items():
+        write(os.path.join(root, "context", page), text)
+    return root
+
+
+def fixture_page(page):
+    """The text of one fixture page."""
+    with open(os.path.join(fixture_pages(), "context", page), encoding="utf-8") as fh:
+        return fh.read()
+
+
+def lay_tool(components=None, phoenix=None):
     """The real context tool in the current folder, as an install lays it, reading the pages of
-    `components` (Garura's own by default) as the project's context."""
+    `components` (the tests' own fixture pages by default) as the project's context."""
+    components = fixture_pages() if components is None else components
     home = os.path.dirname(gather.TOOL)
     shutil.copytree(CONTEXT_TOOL, home, dirs_exist_ok=True, ignore=lambda folder, names: [
         n for n in names if n.startswith("test_") or n.endswith(".md") or n in ("samples", "__pycache__", "v1.json", "v2.json", "v3.json", "v4.json")])
@@ -524,7 +599,7 @@ class ManifestCase:
         self.assertTrue(must)
         self.assertEqual(([e["page"] for e in kept["pages"]], kept["missing"]), (must, []))
         for e in kept["pages"]:
-            with open(os.path.join(COMPONENTS, "context", e["page"]), encoding="utf-8") as fh:
+            with open(os.path.join(fixture_pages(), "context", e["page"]), encoding="utf-8") as fh:
                 self.assertTrue(gather.fingerprint(fh.read()) == e["fingerprint"])
             self.assertTrue(os.path.isfile(gather.copy_of(p.work, e["page"])))
         self.assertNotIn("gather.py", skill)  # start, or the script that writes what the work is, prints the sentence
@@ -540,7 +615,7 @@ class ManifestCase:
         gone = gather.must_of(p.run)[0]["page"]
         half = os.path.realpath(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, half, ignore_errors=True)
-        shutil.copytree(os.path.join(COMPONENTS, "context"), os.path.join(half, "context"))
+        fixture_pages(half)
         os.remove(os.path.join(half, "context", gone))
         lay_tool(half, empty_phoenix(os.path.join(half, "phoenix")))
         out = run_check.start(p.run, p.projects, new=True)

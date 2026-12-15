@@ -92,7 +92,7 @@ class TestCheck(unittest.TestCase):
 
     def test_garura_or_global_context_is_refused(self):
         """S4 — nothing is written to Garura's or the global context; a lesson naming them is refused."""
-        for place in ("core/components/context/knowledge/technology", "~/.phoenix/core/context/knowledge",
+        for place in ("~/.garura/core/context/knowledge/technology", "~/.phoenix/core/context/knowledge",
                       "phoenix-context/knowledge", "~/.phoenix/core/memory/knowledge", "phoenix-memory/knowledge"):  # the last two are the older names
             bad = copy.deepcopy(LESSONS)
             bad["lessons"][0]["context"]["shelf"] = place

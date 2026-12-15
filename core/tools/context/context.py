@@ -66,14 +66,13 @@ Relative places in a file are relative to the file.
                                                its place is empty, the first command that
                                                needs Phoenix context downloads it there;
                                                health only reports. When the address does not
-                                               answer, the repository's other name is asked
+                                               answer, the repository's other name is asked.
+                                               Phoenix context is the only home of practice
+                                               pages: when it cannot be reached, a lookup that
+                                               needs it fails with tier_missing; nothing stands
+                                               in for it
     phoenix_ref      CONTEXT_PHOENIX_REF        Phoenix context's approved version
                                                (default origin/main)
-    shipped          CONTEXT_SHIPPED_ROOT       the pages the install laid on this machine. They
-                                               stand in for Phoenix context when it cannot be
-                                               reached, and for a page it lacks once it is up to
-                                               date; a page of it has the tier phoenix and a
-                                               version that starts with "shipped-"
     updates_dir      CONTEXT_UPDATES_DIR        where an issue's context updates are kept,
                                                inside its short-term folder
                                                (default: review/context-updates)
@@ -106,14 +105,12 @@ or newer.
 """
 
 import argparse
-import contextlib
 import hashlib
 import json
 import os
 import re
 import subprocess
 import sys
-import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "contract"))
@@ -134,21 +131,18 @@ ORDER = CONTRACT["lookup_order"]
 KEYS = {"engine": "CONTEXT_ENGINE", "short-term": "CONTEXT_SHORT_TERM_ROOT",
         "project": "CONTEXT_PROJECT_ROOT", "phoenix": "CONTEXT_PHOENIX_ROOT",
         "phoenix_source": "CONTEXT_PHOENIX_SOURCE",
-        "phoenix_ref": "CONTEXT_PHOENIX_REF", "shipped": "CONTEXT_SHIPPED_ROOT", "project_folders": "CONTEXT_PROJECT_FOLDERS",
+        "phoenix_ref": "CONTEXT_PHOENIX_REF", "project_folders": "CONTEXT_PROJECT_FOLDERS",
         "updates_dir": "CONTEXT_UPDATES_DIR", "citations_file": "CONTEXT_CITATIONS_FILE", "decisions": "CONTEXT_DECISIONS_ROOT",
         "finder": "CONTEXT_FINDER", "finder_model": "CONTEXT_FINDER_MODEL", "finder_prepare_model": "CONTEXT_FINDER_PREPARE_MODEL", "finder_prepare": "CONTEXT_FINDER_PREPARE", "finder_search": "CONTEXT_FINDER_SEARCH", "finder_seconds": "CONTEXT_FINDER_SECONDS",
         "finder_budget": "CONTEXT_FINDER_BUDGET", "finder_cache": "CONTEXT_FINDER_CACHE", "rules_to": "CONTEXT_RULES_TO", "project_names": "CONTEXT_PROJECT_NAMES"}
 FINDER = {"finder": "local", "finder_model": "sonnet", "finder_prepare_model": "haiku", "finder_prepare": "auto", "finder_search": "full", "finder_seconds": 60, "finder_budget": 0.25}
-PLACES = ("shipped", "decisions", "finder_cache")  # the settings beside the tiers that name a place
+PLACES = ("decisions", "finder_cache")  # the settings beside the tiers that name a place
 # The old names: an earlier install called context memory. They are still read when the new name is not set.
 OLD_KEYS = {"CONTEXT_PROJECT_ROOT": "MEMORY_GARURA_ROOT", "CONTEXT_PROJECT_FOLDERS": "MEMORY_GARURA_FOLDERS"}
 OLD_SETTINGS_KEYS = {"project": "garura", "project_folders": "garura_folders"}
 TIER_ALIASES = {"garura": "project"}  # "garura" is still accepted as a tier name in a request
 SETTINGS_BESIDE = os.path.join(HERE, "settings.json")  # what an install writes
 TOOL_FOLDER = HERE  # the tool's own files are never context, wherever it is installed
-SHIPPED_LIST = ".garura-shipped.json"  # what the install keeps beside the pages it laid: their version and their names
-NOT_REACHED = "Phoenix context cannot be reached; the pages that came with this install are used"
-ASK_AGAIN = 900  # seconds before a source that gave no answer is asked again, while the shipped pages stand in
 PROJECT_FOLDERS = ["core/context", "product/product"]  # project context inside its root, in lookup order
 
 
@@ -203,7 +197,7 @@ def load_settings(env=None):
     for key, value in FINDER.items():
         settings[key] = settings[key] or value
     settings["finder_cache"] = settings["finder_cache"] or os.path.join(
-        os.path.dirname(settings["phoenix"] or settings["shipped"] or settings["short-term"] or HERE), ".context-finder")
+        os.path.dirname(settings["phoenix"] or settings["short-term"] or HERE), ".context-finder")
     if settings["engine"] != "folder":
         raise Refusal("settings_missing", f"Engine {settings['engine']!r} is not built; "
                       "the only engine is 'folder'.")
@@ -235,75 +229,26 @@ class FolderEngine:
 
     def __init__(self, settings):
         self.s = settings
-        self._down, self._refreshed, self._own, self._at = False, False, None, None  # False and None: not looked at yet
-
-    # the shipped copy
-    def shipped(self):
-        """The folder of the pages the install laid, or None."""
-        path = self.s.get("shipped")
-        return path if path and os.path.isdir(path) else None
-
-    def shipped_version(self):
-        try:
-            with open(os.path.join(self.shipped(), SHIPPED_LIST), encoding="utf-8") as fh:
-                return "shipped-" + str(json.load(fh)["version"])
-        except (OSError, ValueError, KeyError, TypeError):
-            return "shipped-unknown"
-
-    def shipped_files(self):
-        found, root = [], self.shipped()
-        for dirpath, dirnames, names in os.walk(root or ""):
-            dirnames[:] = sorted(d for d in dirnames if d != ".git")
-            found += [os.path.relpath(os.path.join(dirpath, n), root).replace(os.sep, "/") for n in names]
-        return sorted(f for f in found if f != SHIPPED_LIST)
-
-    def shipped_bytes(self, path):
-        root = self.shipped()
-        full = os.path.realpath(os.path.join(root, path)) if root else ""
-        if path == SHIPPED_LIST or not full.startswith(os.path.realpath(root or "/") + os.sep) or not os.path.isfile(full):
-            return None
-        with open(full, "rb") as fh:
-            return fh.read()
-
-    def phoenix_down(self):
-        """Why Phoenix context cannot be read, when the shipped copy stands in for it; None when it answers, or when there
-        is no shipped copy (the lookup then fails, as a tier out of reach does)."""
-        if self._down is False:
-            self._down = None
-            if self.shipped():
-                asked = os.path.join(os.path.dirname(self.s.get("phoenix") or ""), ".phoenix-no-answer")
-                try:
-                    if not os.path.exists(self.s.get("phoenix") or "") and os.path.exists(asked) and \
-                            time.time() - os.path.getmtime(asked) < ASK_AGAIN:
-                        raise Refusal("tier_missing", "Phoenix context's source gave no answer a short while ago.", "phoenix")
-                    self.phoenix_root()
-                except Refusal as exc:
-                    self._down = exc
-                    if self.s.get("phoenix_source") and os.path.isdir(os.path.dirname(asked)) and "a short while ago" not in exc.message:
-                        with contextlib.suppress(OSError), open(asked, "w", encoding="utf-8"):
-                            pass
-        return self._down
+        self._refreshed, self._own, self._at = False, None, None  # False and None: not looked at yet
 
     def refresh(self):
         """Bring Phoenix context up to its source, once in a request. Says whether it moved."""
-        if self._refreshed or self.phoenix_down():
+        if self._refreshed:
             return False
         self._refreshed, self._own, self._at = True, None, None
         return phoenix_git.refresh(self.root("phoenix"), self.s["phoenix_ref"])
 
     def own_files(self):
-        """The files Phoenix context itself holds."""
+        """The files Phoenix context holds."""
         if self._own is None:
-            self._own = set() if self.phoenix_down() else set(phoenix_git.files(self.root("phoenix"), self.s["phoenix_ref"]))
+            self._own = set(phoenix_git.files(self.root("phoenix"), self.s["phoenix_ref"]))
         return self._own
 
     # where things are
     def root(self, tier, download=True):
         """A tier's folder. Phoenix context not yet on this machine is downloaded from its
         source the first time a command needs it — never when download is False (health). When it
-        cannot be reached, the pages the install laid stand in for it."""
-        if tier == "phoenix" and download and self.phoenix_down():
-            return self.shipped()
+        cannot be reached, the tier is out of reach (tier_missing): nothing stands in for it."""
         return self.phoenix_root(download) if tier == "phoenix" else self.reach(tier)
 
     def phoenix_root(self, download=True):
@@ -324,8 +269,6 @@ class FolderEngine:
 
     def version(self, tier, download=True):
         if tier == "phoenix":
-            if download and self.phoenix_down():
-                return self.shipped_version()
             if self._at is None:
                 self._at = phoenix_git.version(self.root(tier, download), self.s["phoenix_ref"])
             return self._at
@@ -333,9 +276,7 @@ class FolderEngine:
         return None
 
     def version_of(self, tier, path):
-        """The version a file was read at: Phoenix's own, or the install's when the file came with it."""
-        if tier == "phoenix" and self.shipped() and path not in self.own_files():
-            return self.shipped_version()
+        """The version a file was read at."""
         return self.version(tier)
 
     def excluded(self, tier):
@@ -403,7 +344,7 @@ class FolderEngine:
     # finding
     def files(self, tier, issue):
         if tier == "phoenix":
-            return sorted(self.own_files() | set(self.shipped_files()))
+            return sorted(self.own_files())
         found = []
         for folder, prefix in self.folders(tier, issue):
             for dirpath, dirnames, names in os.walk(folder):
@@ -418,15 +359,9 @@ class FolderEngine:
     def grep(self, tier, issue, pattern, fixed, ignore_case):
         """(path, line, text) for every matching line, with git grep's ERE (or plain text)."""
         flags = ["-n", "-z", "-I", "-F" if fixed else "-E"] + (["-i"] if ignore_case else [])
-        own = set()
         if tier == "phoenix":
-            ref, runs = self.s["phoenix_ref"], []
-            if not self.phoenix_down():
-                own = self.own_files()
-                runs.append((phoenix_git.git(self.root(tier), "grep", *flags, "-e", pattern, ref, "--"), ref + ":", ""))
-            if self.shipped():  # only the pages Phoenix context lacks are read here
-                runs.append((subprocess.run(["git", "-C", self.shipped(), "grep", "--no-index", *flags, "-e", pattern, "--"],
-                                            capture_output=True), "", None))
+            ref = self.s["phoenix_ref"]
+            runs = [(phoenix_git.git(self.root(tier), "grep", *flags, "-e", pattern, ref, "--"), ref + ":", "")]
         else:
             runs = [(subprocess.run(["git", "-C", folder, "grep", "--no-index", *flags, "-e", pattern, "--"],
                                     capture_output=True), "", prefix)
@@ -444,9 +379,7 @@ class FolderEngine:
                     continue
                 path, line, text = parts
                 path = path[len(strip):] if strip and path.startswith(strip) else path
-                if prefix is None and (path in own or path == SHIPPED_LIST):
-                    continue
-                path = (prefix or "") + path
+                path = prefix + path
                 if path.startswith(".git/") or "/.git/" in path or (tier != "phoenix" and self.hidden(tier, path)):
                     continue
                 if (path, int(line)) in seen:  # one folder nested in another: one hit
@@ -455,14 +388,10 @@ class FolderEngine:
                 hits.append((path, int(line), text))
         return hits
 
-    def read(self, tier, path, shipped=True):
-        """The text of one file, or None when the tier has no such file. A page Phoenix context lacks, also once it is up
-        to date, comes from the shipped copy, unless `shipped` is False."""
+    def read(self, tier, path):
+        """The text of one file, or None when the tier has no such file."""
         if tier == "phoenix":
-            data = None if self.phoenix_down() else phoenix_git.show(self.root(tier), path, self.s["phoenix_ref"])
-            if data is None and shipped and self.shipped_bytes(path) is not None:
-                data = phoenix_git.show(self.root(tier), path, self.s["phoenix_ref"]) if self.refresh() else None
-                data = self.shipped_bytes(path) if data is None else data
+            data = phoenix_git.show(self.root(tier), path, self.s["phoenix_ref"])
         else:
             if self.hidden(tier, path):
                 return None
@@ -539,9 +468,7 @@ def cmd_health(engine, request):
             tiers.append({"tier": tier, "reachable": True, "kind": "folder",
                           "version": engine.version(tier, download=False)})
         except Refusal:
-            stands_in = tier == "phoenix" and engine.shipped()
-            tiers.append(dict({"tier": tier, "reachable": False, "kind": "folder",
-                               "version": engine.shipped_version() if stands_in else None}, **({"note": NOT_REACHED} if stands_in else {})))
+            tiers.append({"tier": tier, "reachable": False, "kind": "folder", "version": None})
     return ok("health", tiers=tiers)
 
 
@@ -626,26 +553,24 @@ def cmd_citations(engine, request):
 def cmd_gather(engine, request):
     """Copy each page to the run's own folder from the first tier that holds it. A page no tier holds
     may be newer than this machine's copy of Phoenix context, so that copy is brought up to date once
-    and the pages are gathered again, all from the one version. What is missing even then comes from the pages
-    the install laid, and its version says so."""
+    and the pages are gathered again, all from the one version. What is missing even then is listed as missing:
+    nothing stands in for Phoenix context."""
     issue = request.get("issue")
     tiers = [t for t in ORDER if t != "short-term" or issue is not None]
 
-    def source(shipped):
-        def of(page):
-            for tier in tiers:
-                engine.root(tier)  # a tier out of reach fails the command; it is never "not found"
-                for path in engine.places(tier, issue, page):
-                    text = engine.read(tier, path, shipped)
-                    if text is not None:
-                        return {"tier": tier, "path": path, "version": engine.version_of(tier, path)}, text
-            return None, None
-        return of
+    def source(page):
+        for tier in tiers:
+            engine.root(tier)  # a tier out of reach fails the command; it is never "not found"
+            for path in engine.places(tier, issue, page):
+                text = engine.read(tier, path)
+                if text is not None:
+                    return {"tier": tier, "path": path, "version": engine.version_of(tier, path)}, text
+        return None, None
 
-    listed, stands_in = engine.gathered(issue, request["for_command"]), bool(engine.phoenix_down())
-    pages, missing = listed.gather(request["pages"], source(stands_in), request.get("fresh", False))
-    if missing and not stands_in and (engine.refresh() or engine.shipped()):
-        pages, missing = listed.gather(request["pages"], source(True), request.get("fresh", False))
+    listed = engine.gathered(issue, request["for_command"])
+    pages, missing = listed.gather(request["pages"], source, request.get("fresh", False))
+    if missing and engine.refresh():
+        pages, missing = listed.gather(request["pages"], source, request.get("fresh", False))
     return ok("gather", list=listed.list_path, complete=not any(m["must"] for m in missing),
               pages=pages, missing=missing)
 

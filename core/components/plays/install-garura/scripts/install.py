@@ -8,7 +8,7 @@ reports; this script does the deterministic file work.
 Model
 -----
 This installs THIS garura checkout into a **target** project — a directory the
-user names. It reads garura's `core/components/` (commands, skills, agents, context)
+user names. It reads garura's `core/components/` (commands, skills, agents)
 and the source `core/config.yaml` + the project instructions, and lays them down so a
 host coding tool can discover them in the target.
 
@@ -18,8 +18,6 @@ host coding tool can discover them in the target.
   --tool          which host tool to target: claude (default). codex is deprecated (#863):
                   it stops at once with a plain message and changes nothing
   --source        the garura checkout to install FROM (auto-derived if omitted)
-  --context-dest  where shared context goes (default ~/.garura/core/context);
-                  --memory-dest is the same option under its old name
   --force-config  overwrite an existing target .garura/core/config.yaml
   --quiet         less output
 
@@ -37,14 +35,16 @@ orchestrator selects one by `--tool` and delegates the host surface to it:
     `.claude/agents`, writes CLAUDE.md.
   - codex: stopped for now (#863).
 
-The orchestrator owns the tool-agnostic work: shared context, garura's own
+The orchestrator owns the tool-agnostic work: garura's own
 `.garura/core/config.yaml`, the short-term folders, and the install manifest.
 
 The orchestrator also lays the context system (`context_system.py`, shared with the public
 installer): the context tool in `.garura/core/tools/context/` with its settings, the project's
 context folder `.garura/core/context/`, short-term context's folder, and the context guide
 where the host tool loads it for every agent. It then checks the tool runs and reaches the
-project's tiers. The install brings no context.
+project's tiers. The install brings no context: Phoenix context is the only home of practice
+pages, and the tool downloads it the first time it is needed. A folder an earlier install laid at
+~/.garura/core/context is left as it is and never read.
 
 It also lays every other tool (`tools_system.py`, shared with the public installer) in
 `.garura/core/tools/<name>/`, because commands and skills run them after the install. Today
@@ -246,15 +246,6 @@ STATUS_GITIGNORE = (
 )
 
 
-def portable(path):
-    """A path fit to commit: under the home folder it is written `~/…`, so a project's install
-    record never carries a person's home folder (#613 finding K-0). Uninstall expands it."""
-    home = os.path.expanduser("~")
-    if path == home or path.startswith(home + os.sep):
-        return "~" + path[len(home):]
-    return path
-
-
 # --- the install --------------------------------------------------------------
 
 def component_kinds(components, paths):
@@ -277,7 +268,7 @@ def component_kinds(components, paths):
     return kinds
 
 
-def install(source, target, tool, force, quiet, context_dest,
+def install(source, target, tool, force, quiet,
             phoenix_place=context_system.PHOENIX_PLACE, phoenix_source=context_system.PHOENIX_SOURCE):
     stop_if_deprecated(tool)
     adapter = get_adapter(tool)
@@ -294,7 +285,6 @@ def install(source, target, tool, force, quiet, context_dest,
         "counts": {},
         "instruction_surface": None,
         "config": None,
-        "context": None,
         "global_files": [],
         "tools": [],
     }
@@ -309,16 +299,7 @@ def install(source, target, tool, force, quiet, context_dest,
     # 2. machine-global host config (Codex profiles; Claude: none)
     record["global_files"] = adapter.write_global_config(_info)
 
-    # 3. shared context — machine-global, tool-agnostic
-    src = os.path.join(components, "context")
-    if os.path.isdir(src):
-        ctx_dest = os.path.abspath(os.path.expanduser(context_dest))
-        common.copy_tree_merge(src, ctx_dest)
-        record["context"] = portable(ctx_dest)
-        context_system.list_shipped(src, ctx_dest, context_system.version_of(source))
-        _info(f"  context: {ctx_dest}")
-
-    # 4. target-local garura config.yaml (transformed from the source core/config.yaml, ADR 040);
+    # 3. target-local garura config.yaml (transformed from the source core/config.yaml, ADR 040);
     #    an existing one is kept unless forced, and gets the settings it lacks (config_system.py)
     proj_core = os.path.join(target, ".garura", "core")
     os.makedirs(proj_core, exist_ok=True)
@@ -335,7 +316,7 @@ def install(source, target, tool, force, quiet, context_dest,
             _info("  config: wrote .garura/core/config.yaml")
         record["config"] = ".garura/core/config.yaml"
 
-    # 5. the target's short-term folders: the context system lays short-term context, .garura/project/issues/
+    # 4. the target's short-term folders: the context system lays short-term context, .garura/project/issues/
     #    (context_system.py). Earlier work at the root or in an issue's old folders moves into the layout (#1119),
     #    after the config, which names the places, and before anything reads them
     moved = layout_move.move(target)
@@ -343,13 +324,13 @@ def install(source, target, tool, force, quiet, context_dest,
     for line in moved["lines"]:
         _info(line)
 
-    # 5b. status-marker ignore rule — keeps machine-local resume files out of git
+    # 4b. status-marker ignore rule — keeps machine-local resume files out of git
     #     (ADR 021). Idempotent; overwritten on re-run to stay current with source.
     common.write_text(os.path.join(target, ".garura", ".gitignore"), STATUS_GITIGNORE)
     record["status_gitignore"] = ".garura/.gitignore"
     _info("  scaffold: wrote .garura/.gitignore (status markers)")
 
-    # 6. instruction surface (CLAUDE.md / AGENTS.md) — owned by the adapter
+    # 5. instruction surface (CLAUDE.md / AGENTS.md) — owned by the adapter
     # The project's own instructions — not Garura's development guide (the repository's
     # CLAUDE.md), which would put how Garura is built into every agent of the project (#689).
     src_md = os.path.join(source, "core", "components", "plays", "install-garura", "project-instructions.md")
@@ -357,16 +338,15 @@ def install(source, target, tool, force, quiet, context_dest,
         record["instruction_surface"] = adapter.write_instruction_surface(
             common.read_text(src_md), project_name, target, _info)
 
-    # 7. the context system (ADR 035 §8, ADR 076): the tool, its settings, the project's
+    # 6. the context system (ADR 035 §8, ADR 076): the tool, its settings, the project's
     #    context folder, short-term context's folder and the guide every agent reads — then a
     #    check that the tool runs and reaches the project's tiers. The install brings no
     #    context: the tool downloads Phoenix context the first time it needs it.
-    record["context_system"] = context_system.lay(source, target, tool, phoenix_place, phoenix_source, _info,
-                                                  shipped=portable(os.path.abspath(os.path.expanduser(context_dest))))
+    record["context_system"] = context_system.lay(source, target, tool, phoenix_place, phoenix_source, _info)
     record["context_system"]["check"] = context_system.check(target, _info)
     context_system.prepare_later(target, record["context_system"]["check"], _info)
 
-    # 8. the tools (decision 6 of #860): every tool but the context tool (laid above), in
+    # 7. the tools (decision 6 of #860): every tool but the context tool (laid above), in
     #    .garura/core/tools/<name>/, each with its packages and a smoke check, and the tools'
     #    ignore file (decisions 20, 23, 24)
     try:
@@ -415,13 +395,13 @@ def retire_stale(target, new_paths, quiet):
 
 def retire_renamed(source, target, new_paths, quiet, kept=None):
     """Rename-map retirement (#748): a component a Garura install placed under its OLD name
-    (standards/rules/rename-map.yaml) is removed once its new name is laid. It covers projects
+    (rename-map.yaml, beside this script) is removed once its new name is laid. It covers projects
     installed before the install manifest existed, which retire_stale cannot see. A path is
     taken away only when its file still says `name: <old name>`; a folder the project wrote itself
     rarely carries Garura's old name line. When no manifest says whose it is, it is kept beside, as
     everything else the install finds, and added to `kept`. Returns the paths taken away."""
     keeper = persons_files.Keeper(target, lambda m: info(quiet, m))
-    map_path = os.path.join(source, "core", "components", "context", "standards", "rules", "rename-map.yaml")
+    map_path = os.path.join(source, "core", "components", "plays", "install-garura", "scripts", "rename-map.yaml")
     if not os.path.isfile(map_path):
         return []
     import yaml
@@ -475,9 +455,6 @@ def main(argv=None):
     ap.add_argument("--tool", default="claude", choices=known(),
                     help="host tool to target (default: claude; codex is deprecated, #863)")
     ap.add_argument("--source", help="garura checkout to install from (auto-derived if omitted)")
-    ap.add_argument("--context-dest", "--memory-dest", dest="context_dest", default="~/.garura/core/context",
-                    help="where shared context goes (default ~/.garura/core/context); "
-                         "--memory-dest is the old name of this option")
     ap.add_argument("--force-config", action="store_true",
                     help="overwrite an existing target .garura/core/config.yaml")
     ap.add_argument("--phoenix-place", default=context_system.PHOENIX_PLACE,
@@ -497,7 +474,6 @@ def main(argv=None):
 
     info(args.quiet, f"installing garura ({source}) into {target} for {args.tool}")
     record = install(source, target, args.tool, args.force_config, args.quiet,
-                     args.context_dest,
                      phoenix_place=args.phoenix_place, phoenix_source=args.phoenix_source)
     record["retired"] = retire_stale(target, record["components"] + record["tools"], args.quiet)
     renamed = []
