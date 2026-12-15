@@ -5,15 +5,15 @@ project:
   type: Project
 
 # Which tracker holds what. Tools read this; plays, skills and sub-agents never name a tracker.
-trackers:
-  intents:                  # business intents
-    platform: github
-    owner: intent-driven-ai
-    name: garura
-  work:                     # agent work: epics, stories, bugs, chores, spikes
-    platform: github
-    owner: intent-driven-ai
-    name: garura
+# Where issues and pull requests are kept, the one setting for it: local, github, gitlab, jira, ado or
+# linear. When nothing is set it is local. Tools read it; commands, skills and agents never name a tracker.
+#   local    issues and pull requests are files in each issue's specs/ and review/, which git ignores, and
+#            /merge-work merges with git on this machine.
+#   github, gitlab   on that host; its details (owner, name, host) are in its block below.
+#   jira, ado, linear   accepted, not built yet: a command that needs the tracker stops and says so.
+# The code itself (branches, pushes, pull or merge requests on a git host) goes to the git remote.
+tracker:
+  platform: local
 
 # Schema documentation: uncomment and populate to switch to GitLab.
 # GitLab owner is a group path (may be nested, e.g. dx_innovations/phoenix).
@@ -251,3 +251,39 @@ checks:
 # A page for each flow of screens, written by /design-ux: auto, on or off. auto: off at light, where the
 # feature pages say what a person sees, and on at standard and deep.
 screen-flows: auto
+
+# --- Where Garura keeps its work ---------------------------------------------------------------
+# Everything Garura writes sits under .garura/. At the project's root it adds only .claude/, .garura/ and
+# CLAUDE.md.new; the project's own CLAUDE.md is never changed, and what a command adds goes into .garura/CLAUDE.md.
+# Commands, skills and agents name each place by its word (<product>, <specs> ...); one script reads this block.
+# The layout is fixed: a place may take another name inside its own part of .garura/, never move out of it.
+places:
+  product: .garura/product/product   # the product model
+  ux: .garura/product/ux             # the screens and the design system
+  arch: .garura/product/arch         # the technical design (DESIGN.md), the quality bar (CONSTRAINTS.md), the decision records (adr/)
+  issues: .garura/project/issues     # one folder for each issue, which holds the five below
+  specs: specs                       # the plan and the task list (plan.md, todo.md)
+  evidence: evidence                 # run records and proofs; eval/ in it is the hidden eval, which no builder reads
+  checkpoint: checkpoint             # the status of each command and each stop
+  context: context                   # briefs, hand-ins and what was gathered
+  review: review                     # review comments and verdicts
+
+models:
+  # The model of each step of each role that thinks. A command itself only holds the workflow and runs on the model its own
+  # file names (sonnet); the roles do the work on these. Steps: ask, collecting what it must know and handing back what a
+  # person must settle first; design, deciding and writing; fix, putting right what a review, a check or a person found.
+  # A step with none runs on opus
+  tech-lead-ask: opus             # design-tech
+  tech-lead-design: opus
+  tech-lead-fix: opus
+  product-manager-ask: opus       # specify-product
+  product-manager-design: opus
+  product-manager-fix: opus
+  ux-designer-ask: opus           # design-ux
+  ux-designer-fix: opus
+  delivery-lead-design: opus      # shape-work: the plan
+  delivery-lead-fix: opus
+  eval-engineer-design: opus      # shape-work: the hidden eval
+  lessons-analyst-design: opus    # learn-work
+  lessons-analyst-fix: opus
+  defect-analyst-design: opus     # fix-work: the cause, the scope, and the approach to a risky fix

@@ -149,7 +149,7 @@ Each change is one GitHub issue, one branch (`feature/<n>-<slug>`, or `fix/<n>-<
 defect) and one pull request. The issue stays short; the plan of the change is in `tasks/plan.md`
 and its checklist in `tasks/todo.md` on the branch, ticked as each task is done. Work found along
 the way that is outside the issue becomes its own issue. Read
-`.garura/user-provided/managing-work.md` before filing or working an issue.
+`.garura/core/context/managing-work.md` before filing or working an issue.
 
 ## Reference
 
