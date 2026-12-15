@@ -41,7 +41,7 @@ request is ready or needs only that. A failing check or a conflict is never acce
 A branch whose base has moved on is `behind`: not a blocker, but the command runs `update`
 and `wait`, then `check` again (S2). A pull request already merged answers `already_merged`.
 
-In a repository with no git remote, or with `platform: local`, the branches here are the ones that
+In a repository with no git remote, or with `tracker.platform: local`, the branches here are the ones that
 count: nothing is fetched, and `update` merges and skips the push, saying so (S10).
 
 `update` merges the base into the branch (never a rebase) and pushes it, never with force

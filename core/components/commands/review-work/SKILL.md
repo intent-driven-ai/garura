@@ -44,10 +44,10 @@ finish the open tasks with `/build-work` (or name the part to review). Exit 2: s
 ## Step 3: Push and open the pull request (S2, S6)
 
 Use the `open-pr` skill with `title`, `body_file: <W>/pr-body.md`, `base` and `out: <W>/pr.json`. It pushes the branch
-and opens the one pull request, or updates the open one, on GitHub or GitLab as `platform` says. A failure: stop and
+and opens the one pull request, or updates the open one, on GitHub or GitLab as `tracker.platform` says. A failure: stop and
 show the host's message. `on_target: false`: tell the person the open pull request points at another base, and go on.
-`pushed: false` with a `note` (no git remote; with `platform: local` the pull request is a file in the project): tell
-the person that line and go on (S10). Tell the person its address now.
+`pushed: false` with a `note` (no git remote; with `tracker.platform: local` the pull request is a file in the project), or `off`
+(tracking is off): tell the person that line and go on (S10). Tell the person its address now.
 
 ## Step 4: What the reviewers receive (S3, S14, S16)
 

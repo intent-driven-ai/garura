@@ -163,42 +163,34 @@ def detect_remote(target):
     return platform, host, "/".join(parts[:-1]), parts[-1]
 
 
-# What the config says beside `platform: local`, written when the target has no git remote.
+# What the config says beside `tracker.platform: local`, written when the target has no git remote.
 LOCAL_COMMENT = ("   # no git remote: issues and pull requests are files here. To switch later, set github "
-                 "or gitlab here and under trackers.work, and fill in that block")
+                 "or gitlab here and fill in that block")
 
 
 def transform_config(content, project_name, tool, remote=None):
     """Transform garura's own config for a target project + host tool.
 
-    Only the project block takes the project's name; the code host (platform, its github:/gitlab: block, trackers.work) comes
-    from the target's git remote when it has one. With none, the platform is `local`: issues and
-    pull requests are files in the project, and the github: block is left empty to fill later.
+    Only the project block takes the project's name; tracker.platform and its github:/gitlab: block are filled
+    at install from the target's git remote when it has one, and written down, so nothing guesses later. With
+    none, tracker.platform is `local`: issues and pull requests are files in the project, and the github:
+    block is left empty to fill later.
     """
     platform, host, owner, name = remote if remote else ("local", "", "", "")
     out_lines = []
     block = None          # the top-level key whose block we are in
-    sub = None            # the second-level key inside trackers:
     for line in content.splitlines():
         top = re.match(r"^([A-Za-z_-]+):", line)
         if top:
-            block, sub = top.group(1), None
-        elif block == "trackers":
-            m2 = re.match(r"^  ([A-Za-z_-]+):", line)
-            if m2:
-                sub = m2.group(1)
-        if block == "platform" and top:
-            line = "platform: " + platform + ("" if remote else LOCAL_COMMENT)
+            block = top.group(1)
+        if block == "tracker" and re.match(r"^\s+platform:", line):
+            line = "  platform: " + platform + ("" if remote else LOCAL_COMMENT)
         elif block in ("github", "gitlab") and not top:
             line = re.sub(r"^(\s*repo:\s*).+$", r"\1" + (("https://%s/%s/%s.git" % (host, owner, name)) if owner else '""   # set this to your repository URL'), line)
             line = re.sub(r"^(\s*owner:\s*).+$", r"\1" + (owner or '""   # set this to your account or group'), line)
             line = re.sub(r"^(\s*name:\s*).+$", r"\1" + (name or '""   # set this to your repository name'), line)
         elif block == "github" and top and platform == "gitlab":
             line = "gitlab:"
-        elif block == "trackers" and sub == "work" and not re.match(r"^  [A-Za-z]", line):
-            line = re.sub(r"^(\s*platform:\s*).+$", r"\1" + platform, line)
-            line = re.sub(r"^(\s*owner:\s*).+$", r"\1" + (owner or '""   # set this to where issues live'), line)
-            line = re.sub(r"^(\s*name:\s*).+$", r"\1" + (name or '""'), line)
         elif block == "project":
             line = re.sub(r"^(\s*name:\s*).+$", r"\1" + project_name, line)
             line = re.sub(r"^(\s*type:\s*).+$", r"\1Project", line)

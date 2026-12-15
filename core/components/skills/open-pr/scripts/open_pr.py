@@ -20,7 +20,8 @@ push  pushes the branch only, for a commit made after the pull request was opene
 
 Every host call goes through the shared tracker client (`_shared/tracker.py`, beside the
 installed skills), for GitHub (gh), GitLab (glab) and `local`, where the pull request is a file in
-the project; the platform is `platform:` in .garura/core/config.yaml. `run` is injected, so tests never reach git or a host.
+the project; the platform is `tracker.platform` in .garura/core/config.yaml. With `none` the branch is
+pushed, no pull request is written, and `off` holds the line that says so. `run` is injected, so tests never reach git or a host.
 
 One line of JSON on stdout. Exit 0 done, 1 the push or the host refused, 2 bad input.
 
@@ -46,8 +47,11 @@ class Host:
     """What this script needs from the tracker client, as (exit code, stdout, stderr)."""
 
     def __init__(self, config, run=default_run):
-        if config.get("platform") not in ("github", "gitlab", "local"):
-            raise ValueError("platform %s is not supported; use github, gitlab or local" % config.get("platform"))
+        import settings
+        if config.get("platform") in settings.NOT_BUILT:
+            raise ValueError(settings.not_built(config["platform"]))
+        if config.get("platform") not in ("github", "gitlab", "local", "none"):
+            raise ValueError("tracker.platform %s is not supported; use github, gitlab, local or none" % config.get("platform"))
         self.platform = config["platform"]
         self.tracker = tracker.Tracker(config, run=run)
 
@@ -89,6 +93,10 @@ def open_pr(host, title, body, base, draft=False, run=default_run):
     ok, pushed, said = push(run)
     if not ok:
         return {"ok": False, "error": "the push failed: %s" % said}
+    if host.platform == "none":
+        import settings
+        return {"ok": True, "pushed": pushed, "note": said, "number": None, "state": None, "base": None, "url": None,
+                "action": "off", "updated": None, "on_target": None, "asked_base": base, "off": settings.TRACKING_OFF}
     try:
         found = host.view_pr()
     except tracker.HostError as exc:  # not "there is none": a second pull request could be the answer to that

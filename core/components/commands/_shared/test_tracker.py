@@ -44,31 +44,102 @@ class Config(unittest.TestCase):
         return fh.name
 
     def test_read_config(self):
-        path = self.write("platform: github\n\ngithub:\n  repo: https://github.com/acme/clinic.git\n"
-                          "  owner: acme   # the owner\n  name: clinic\n\ntrackers:\n  work:\n    platform: github\n"
-                          "    owner: acme\n    name: tickets\n\nhuman:\n  merge-work: off   # no stop\n"
+        path = self.write("tracker:\n  platform: github\n\ngithub:\n  repo: https://github.com/acme/clinic.git\n"
+                          "  owner: acme   # the owner\n  name: clinic\n\nhuman:\n  merge-work: off   # no stop\n"
                           "merge-work:\n  style: rebase\n")
         c = tracker.read_config(path)
         self.assertEqual((c["platform"], c["owner"], c["name"]), ("github", "acme", "clinic"))
         self.assertEqual(c["repo"], "https://github.com/acme/clinic.git")
-        self.assertEqual(c["work"], {"platform": "github", "owner": "acme", "name": "tickets", "host": None})
+        self.assertEqual(c["work"], {"platform": "github", "owner": "acme", "name": "clinic", "host": None})
         self.assertEqual(c["merge_style"], "rebase")
         self.assertEqual(tracker.human_stop(c, "merge-work"), "off")
         self.assertEqual(tracker.human_stop(c, "shape-work"), "on")
 
-    def test_a_missing_config_means_github_squash_and_every_stop_on(self):
+    def test_a_missing_config_means_local_squash_and_every_stop_on(self):
         c = tracker.read_config("/nonexistent/config.yaml")
-        self.assertEqual((c["platform"], c["merge_style"]), ("github", "squash"))
+        self.assertEqual((c["platform"], c["merge_style"]), ("local", "squash"))
         self.assertEqual(tracker.human_stop(c, "merge-work"), "on")
 
     def test_an_unknown_merge_style_falls_back_to_squash(self):
         self.assertEqual(tracker.read_config(self.write("merge-work:\n  style: octopus\n"))["merge_style"], "squash")
 
     def test_gitlab_builds_its_address(self):
-        c = tracker.read_config(self.write("platform: gitlab\ngitlab:\n  host: git.example.com\n"
+        c = tracker.read_config(self.write("tracker:\n  platform: gitlab\ngitlab:\n  host: git.example.com\n"
                                            "  owner: acme/web\n  name: clinic\n"))
         self.assertEqual(c["repo"], "https://git.example.com/acme/web/clinic")
         self.assertEqual(c["work"]["platform"], "gitlab")
+
+
+class TrackerSetting(unittest.TestCase):
+    """One setting, tracker.platform, says where issues and pull requests live; nothing guesses it."""
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        subprocess.run(["git", "init", "-q", "-b", "main", self.root], check=True)
+        subprocess.run(["git", "-C", self.root, "remote", "add", "origin", "https://github.com/acme/clinic.git"], check=True)
+
+    def config(self, text):
+        path = os.path.join(self.root, ".garura", "core", "config.yaml")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        return tracker.read_config(path)
+
+    def test_nothing_set_is_local_even_with_a_git_remote(self):
+        self.assertEqual(self.config("depth: standard\n")["platform"], "local")
+        self.assertEqual(self.config("tracker:\n  platform: \"\"\n")["platform"], "local")
+
+    def test_each_value_is_read_as_written(self):
+        for value in ("none", "local", "github", "gitlab", "jira", "ado", "linear"):
+            c = self.config("tracker:\n  platform: %s   # where issues live\n" % value)
+            self.assertEqual((c["platform"], c["work"]["platform"]), (value, value))
+
+    def test_an_unknown_value_names_the_ones_allowed(self):
+        with self.assertRaises(ValueError) as said:
+            self.config("tracker:\n  platform: trello\n")
+        self.assertIn("none, local, github, gitlab, jira, ado or linear", str(said.exception))
+
+    def test_the_hosts_details_stay_under_its_block(self):
+        c = self.config("tracker:\n  platform: gitlab\n\ngitlab:\n  host: git.example.com\n  owner: team/web\n  name: app\n")
+        self.assertEqual((c["owner"], c["name"], c["host"]), ("team/web", "app", "git.example.com"))
+
+    def test_an_older_config_keeps_working(self):
+        self.assertEqual(self.config("platform: github\n")["platform"], "github")
+        self.assertEqual(self.config("platform: github\ntrackers:\n  work:\n    platform: local\n")["platform"], "local")
+        self.assertEqual(self.config("trackers:\n  work:\n    platform: gitlab\n")["platform"], "gitlab")
+        self.assertEqual(self.config("tracker:\n  platform: none\nplatform: github\n")["platform"], "none")
+
+    def test_nothing_reads_the_git_remote_to_choose(self):
+        self.assertFalse(hasattr(tracker, "has_remote") and "has_remote" in tracker.read_config.__code__.co_names)
+
+    def test_none_tracks_nothing_and_says_so_in_one_line(self):
+        t = tracker.Tracker({"platform": "none", "root": self.root}, run=lambda argv: self.fail("no call: %s" % argv))
+        self.assertIsNone(t.view_issue(3))
+        self.assertEqual((t.list_issues(), t.find_issues("book"), t.find_prs(issue=3)), ([], [], []))
+        self.assertIsNone(t.view_pr("feature/3-x"))
+        self.assertIsNone(t.create_issue("Book", "b"))
+        self.assertIsNone(t.comment_issue(3, "x"))
+        self.assertIsNone(t.open_pr("feature/3-x", "main", "t", "b"))
+        self.assertEqual(t.off, ["Tracking is off (tracker.platform is none): no issue or pull request is written."])
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            code = tracker.main(["--config", self.write_config("tracker:\n  platform: none\n"), "create-issue",
+                                 "--title", "Book", "--body", "b"], run=lambda argv: self.fail("no call"))
+        said = json.loads(out.getvalue())
+        self.assertEqual((code, said["ok"], said["issue"]), (0, True, None))
+        self.assertTrue(said["off"].startswith("Tracking is off"))
+
+    def write_config(self, text):
+        self.config(text)
+        return os.path.join(self.root, ".garura", "core", "config.yaml")
+
+    def test_a_tracker_not_built_yet_stops_in_one_plain_line(self):
+        for value in ("jira", "ado", "linear"):
+            t = tracker.Tracker({"platform": value, "root": self.root}, run=lambda argv: self.fail("no call"))
+            with self.assertRaises(tracker.HostError) as said:
+                t.view_issue(3)
+            self.assertEqual(str(said.exception), "The %s tracker is not built yet: set tracker.platform to local, github, "
+                                                  "gitlab or none." % value)
 
 
 class Issues(unittest.TestCase):
@@ -446,17 +517,16 @@ class Local(unittest.TestCase):
             self.write(".garura/core/config.yaml", text)
         return tracker.read_config(path)
 
-    def test_local_is_chosen_by_the_config_or_by_the_lack_of_a_remote(self):
-        self.assertEqual(self.config()["platform"], "local")                        # no config, no remote
+    def test_local_is_chosen_by_the_config_or_when_nothing_is_set(self):
+        self.assertEqual(self.config()["platform"], "local")                        # no config
         self.assertEqual(self.config()["work"]["platform"], "local")
         self.assertEqual(self.config()["root"], self.root)
-        c = self.config("platform: local   # files\ntrackers:\n  work:\n    platform: local\n    owner: \"\"\n")
+        c = self.config("tracker:\n  platform: local   # files\n")
         self.assertEqual((c["platform"], c["work"]["platform"], c["repo"]), ("local", "local", None))
-        self.assertEqual(self.config("platform: github\n")["platform"], "github")   # named: never guessed
-        self.assertEqual(self.config("trackers:\n  work:\n    platform: github\n")["platform"], "github")
+        self.assertEqual(self.config("tracker:\n  platform: github\n")["platform"], "github")
         self.write(".garura/core/config.yaml", "human:\n  merge-work: on\n")
         self.git("remote", "add", "origin", "https://example.com/x/y.git")
-        self.assertEqual(self.config()["platform"], "github")
+        self.assertEqual(self.config()["platform"], "local")                        # a remote changes nothing
 
     def test_issues_can_be_local_while_pull_requests_are_on_a_host(self):
         run, seen = runner([ok("https://github.com/acme/clinic/pull/8\n")])
@@ -653,8 +723,11 @@ class CommandLine(unittest.TestCase):
     def call(self, argv, replies):
         run, seen = runner(replies)
         out = io.StringIO()
+        with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False) as fh:
+            fh.write("tracker:\n  platform: github\n")
+        self.addCleanup(os.remove, fh.name)
         with contextlib.redirect_stdout(out):
-            code = tracker.main(["--config", "/nonexistent"] + argv, run=run)
+            code = tracker.main(["--config", fh.name] + argv, run=run)
         return code, json.loads(out.getvalue()), seen
 
     def test_view_issue_and_a_missing_one(self):

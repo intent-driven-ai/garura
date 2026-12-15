@@ -192,6 +192,7 @@ sys.stdout.write(install.transform_config(sys.stdin.read(), sys.argv[2], "claude
     | sed -E "s|^([[:space:]]*context:[[:space:]]*).+$|\1~/.garura/core/context/|" \
     | sed -E "s|^([[:space:]]*memory:[[:space:]]*).+$|\1~/.garura/core/context/|" \
     | sed -E '/^platform:/d' \
+    | sed -E 's/^(  platform:[[:space:]]*).+$/\1local/' \
     | sed -E '/^github:/,/^[^ ]/{ /^github:/d; /^  /d; }' \
     | sed -E '/^$/N;/^\n$/d'
 }

@@ -103,6 +103,18 @@ class OpenPr(unittest.TestCase):
         with self.assertRaises(ValueError):
             open_pr.Host({"platform": "bitbucket"}, Fake([]))
 
+    def test_with_tracking_off_the_branch_is_pushed_and_no_pull_request_is_written(self):
+        run = Fake([])
+        rec = open_pr.open_pr(self.host("none", run), "T", "b", "main", run=run)
+        self.assertEqual((rec["ok"], rec["pushed"], rec["number"], rec["action"]), (True, True, None, "off"))
+        self.assertTrue(rec["off"].startswith("Tracking is off"))
+        self.assertEqual([c[:2] for c in run.calls], [["git", "remote"], ["git", "push"]])
+
+    def test_a_tracker_not_built_yet_is_refused_in_one_line(self):
+        with self.assertRaises(ValueError) as said:
+            open_pr.Host({"platform": "jira"}, Fake([]))
+        self.assertIn("The jira tracker is not built yet", str(said.exception))
+
     def test_with_no_remote_the_push_is_skipped_and_the_local_pull_request_opens(self):
         """No tracker, no remote: the real client and real git; nothing reaches a host."""
         root = tempfile.mkdtemp()

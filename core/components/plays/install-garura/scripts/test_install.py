@@ -233,7 +233,7 @@ class LaysTheCommandsSkillsAndAgents(Installed):
         for gone in ("components:", "claude:", "base-path", "core/components"):
             self.assertNotIn(gone, text)
 
-    OLD = ("# my own words\nplatform: local\n\nhuman:\n  build-work: on   # I want to see it\n\nclaude:\n  skills: ./.claude/skills/\n"
+    OLD = ("# my own words\ntracker:\n  platform: local\n\nhuman:\n  build-work: on   # I want to see it\n\nclaude:\n  skills: ./.claude/skills/\n"
            "models:\n  writer: sonnet  # cheaper\n")
 
     def source_config(self):
@@ -261,9 +261,27 @@ class LaysTheCommandsSkillsAndAgents(Installed):
             self.assertIn("review-pr:\n  bypass: true\n", text)
             self.assertEqual(config_system.add_missing(text, self.source_config()), (text, []))
 
+    def test_an_older_configs_platform_and_trackers_become_tracker_platform(self):
+        for old, value in (("platform: github\n\ngithub:\n  owner: acme\n  name: shop\n\n# Where work is tracked.\n"
+                            "trackers:\n  work:\n    platform: github\n    owner: acme\n    name: shop\n\nhuman:\n  build-work: on\n", "github"),
+                           ("platform: local   # files\n\nhuman:\n  build-work: on\n", "local"),
+                           ("platform: github\ntrackers:\n  work:\n    platform: gitlab\n", "gitlab")):
+            said = []
+            text, names = config_system.add_missing(old, self.source_config(), said.append)
+            self.assertIn("tracker:\n  platform: %s\n" % value, text)
+            self.assertNotRegex(text, r"(?m)^platform:|^trackers:")
+            self.assertIn("tracker.platform", names)
+            self.assertIn("github:\n  owner: acme\n  name: shop\n", text) if value == "github" else None
+            self.assertEqual(config_system.add_missing(text, self.source_config()), (text, []))  # once only
+
+    def test_a_config_that_names_no_tracker_gets_local(self):
+        text, names = config_system.add_missing("human:\n  build-work: on\n", self.source_config())
+        self.assertIn("tracker:\n  platform: local\n", text)
+        self.assertIn("tracker.platform", names)
+
     def test_a_config_keeps_its_own_line_endings(self):
         path = os.path.join(self.work, "config.yaml")
-        mine = b"# mine\r\nplatform: local\r\n\r\nhuman:\r\n  build-work: on\r\n"
+        mine = b"# mine\r\ntracker:\r\n  platform: local\r\n\r\nhuman:\r\n  build-work: on\r\n"
         with open(path, "wb") as fh:
             fh.write(mine)
         config_system.update(path, self.source_config(), lambda m: None)
@@ -1524,7 +1542,7 @@ class PublicInstaller(unittest.TestCase):
         run = self.run_installer(self.archive())
         self.assertEqual(run.returncode, 0, run.stderr)
         config = self.path(".garura", "core", "config.yaml")
-        mine = "# mine\nplatform: local\n\nhuman:\n  build-work: on   # I look\n\nchecks:\n  fresh-review: off\n"
+        mine = "# mine\ntracker:\n  platform: local\n\nhuman:\n  build-work: on   # I look\n\nchecks:\n  fresh-review: off\n"
         write(config, mine)
         for _ in range(2):
             run = self.run_installer(self.archive())
@@ -1675,8 +1693,8 @@ class PublicInstaller(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stderr)
         with open(self.path(".garura", "core", "config.yaml"), encoding="utf-8") as fh:
             config = fh.read()
-        self.assertRegex(config, r"(?m)^platform: local ")   # the target has no git remote
-        self.assertIn("  work:\n    platform: local\n", config)
+        self.assertRegex(config, r"(?m)^tracker:\n  platform: local ")   # the target has no git remote
+        self.assertNotIn("trackers:", config)
         self.assertNotIn("intent-driven-ai", config)
         self.assertFalse(os.path.exists(self.path(".garura", "project", "specs")))
 
@@ -1708,33 +1726,30 @@ class PublicInstaller(unittest.TestCase):
 
 class TheConfigKeepsTheCodeHost(unittest.TestCase):
     """Only the project block takes the folder's name; the code host comes from the git remote."""
-    SRC = ("project:\n  name: Garura\n  type: Agentic Framework\n\nplatform: github\n\ngithub:\n"
+    SRC = ("project:\n  name: Garura\n  type: Agentic Framework\n\ntracker:\n  platform: github\n\ngithub:\n"
            "  repo: https://github.com/intent-driven-ai/garura.git\n  owner: intent-driven-ai\n  name: garura\n\n"
-           "trackers:\n  work:\n    platform: github\n    owner: intent-driven-ai\n    name: garura\n\n"
            "components:\n  commands: ./core/components/commands/\n")
 
     def test_a_github_remote_fills_the_tracker(self):
         out = install.transform_config(self.SRC, "my-folder", "claude", ("github", "github.com", "acme", "shop"))
         self.assertIn("  name: my-folder\n  type: Project", out)
-        self.assertEqual(out.count("platform: github\n"), 2)  # top level and trackers.work, once each
+        self.assertEqual(out.count("platform: github\n"), 1)  # tracker.platform, the one setting
         self.assertIn("  owner: acme\n  name: shop", out)
-        self.assertIn("    platform: github\n    owner: acme\n    name: shop", out)
         self.assertIn("repo: https://github.com/acme/shop.git", out)
         self.assertNotIn("name: garura", out)
 
     def test_a_gitlab_remote_names_gitlab_and_its_group(self):
         out = install.transform_config(self.SRC, "f", "claude", ("gitlab", "gitlab.example.com", "team/sub", "app"))
-        self.assertIn("platform: gitlab", out)
+        self.assertIn("tracker:\n  platform: gitlab\n", out)
         self.assertIn("gitlab:", out)
-        self.assertIn("    platform: gitlab\n    owner: team/sub\n    name: app", out)
+        self.assertIn("  owner: team/sub\n  name: app", out)
         self.assertIn("host: gitlab.example.com", out)
 
     def test_no_remote_writes_the_local_platform_and_says_how_to_switch(self):
         out = install.transform_config(self.SRC, "f", "claude", None)
-        top = [l for l in out.splitlines() if l.startswith("platform:")]
+        top = [l for l in out.splitlines() if l.lstrip().startswith("platform:")]
         self.assertEqual(len(top), 1)
-        self.assertRegex(top[0], r"^platform: local +# .*github or gitlab")
-        self.assertIn("  work:\n    platform: local\n", out)
+        self.assertRegex(top[0], r"^  platform: local +# .*github or gitlab")
         self.assertIn('owner: ""', out)
         self.assertNotIn("intent-driven-ai", out)
         self.assertIn("  name: f\n  type: Project", out)

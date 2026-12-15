@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """The `local` platform of the shared tracker client: issues and pull requests kept as files.
 
-tracker.py calls this when the config says `platform: local` (or `trackers.work.platform: local`),
-or names no platform and the repository has no git remote. Nothing here reaches a host. Not run on
-its own.
+tracker.py calls this when the config's `tracker.platform` is `local`, or names no platform. Nothing
+here reaches a host. Not run on its own.
 
     <issues>/<n>/specs/issue.md       the issue: front matter (number, title, state, labels, type),
                                       then its body

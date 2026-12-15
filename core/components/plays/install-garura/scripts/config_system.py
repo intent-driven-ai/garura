@@ -6,6 +6,9 @@
 Two steps, shared by the install-garura tool and the public installer:
 1. An install over an existing config changes nothing a person wrote. It adds each setting of SETTINGS
    the config lacks, with its comment and its default; `places`, where Garura keeps its work (#1119), is one.
+   One setting says where issues and pull requests live, `tracker.platform`: an older config's top-level
+   `platform:` and its `trackers:` block become it, with the value they gave (where issues lived wins),
+   and the install says so. A config that names none gets `local`. The host's block (github:, gitlab:) stays.
    A setting a person wrote on one line (`checks: {...}`) is left as it is. --keep-config skips this step: the config is new.
 2. models.think of the config (an older config's models.writer) becomes the `model:` line of the three
    commands that work on it: a higher model thinks, a lower one (models.write) writes. Claude
@@ -22,6 +25,11 @@ import re
 import sys
 
 from adapters import common
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.abspath(os.path.join(HERE, "..", "..", "..", "commands", "_shared")))
+import settings  # noqa: E402
+import tracker  # noqa: E402
 
 SETTINGS = ("places", "depth", "evidence", "checks", "screen-flows")
 WRITERS = ("specify-product", "design-ux", "shape-work")  # /design-tech starts its tech lead on that model instead
@@ -72,9 +80,55 @@ def retire_v3(existing):
     return existing
 
 
-def add_missing(existing, source):
+def to_tracker(existing, source):
+    """(the config with one `tracker:` block, what it says in one line or None). An older config's
+    top-level `platform:` line and its `trackers:` block go, with the comments Garura wrote about them; the
+    value they gave becomes tracker.platform. A config with a `tracker:` block is left as it is."""
+    if "tracker" in {key for key, _, _ in blocks(existing)}:
+        return existing, None
+    try:
+        value, older = settings.tracker_platform(tracker.parse_config(existing))
+    except settings.BadSetting:
+        value, older = "local", None
+    comment, lines = next(((c, l) for key, c, l in blocks(source) if key == "tracker"), ([], ["tracker:", "  platform: local"]))
+    new = comment + [re.sub(r"^(\s+platform:\s*)\S+", lambda m: m.group(1) + value, line) for line in lines]
+    out, para, at, skip = [], [], None, False
+    for line in existing.splitlines():
+        top = KEY.match(line)
+        if skip and (top or not line.strip() or line.startswith("#")):
+            skip = False
+        if skip:
+            continue
+        if line.startswith("#"):
+            para.append(line)
+            continue
+        if top and top.group(1) in ("platform", "trackers"):
+            if not any("trackers" in p or p.startswith("# Where work is tracked") for p in para):
+                out += para
+            para, skip = [], top.group(1) == "trackers"
+            at = len(out) if at is None else at
+            continue
+        if para and not any("trackers.work" in p for p in para):
+            out += para
+        para = []
+        out.append(line)
+    out += [p for p in para if "trackers.work" not in p]
+    if at is None:
+        out += [""] + new
+    else:
+        out[at:at] = new
+    text = re.sub(r"\n{3,}", "\n\n", "\n".join(out).strip("\n") + "\n")
+    if older:
+        return text, "config: %s became tracker.platform: %s" % (" and ".join(older), value)
+    return text, "config: added tracker.platform: local, where issues and pull requests are kept"
+
+
+def add_missing(existing, source, info=None):
     """(the config with each missing setting added, the names added)."""
     existing = retire_v3(existing)
+    existing, said = to_tracker(existing, source)
+    if said and info:
+        info("  " + said)
     theirs = {key: lines for key, _, lines in blocks(existing)}
     new, names = [], []
     for key, comment, lines in blocks(source):
@@ -105,7 +159,7 @@ def add_missing(existing, source):
             existing = "\n".join(at) + "\n"
     if new:
         existing = existing.rstrip("\n") + "\n" + "\n".join(new) + "\n"
-    return existing, names
+    return existing, (["tracker.platform"] if said else []) + names
 
 
 def update(path, source_text, info=print):
@@ -113,7 +167,7 @@ def update(path, source_text, info=print):
     with open(path, encoding="utf-8", newline="") as fh:
         existing = fh.read()
     end = "\r\n" if "\r\n" in existing else "\n"  # the file keeps the line endings it has
-    text, names = add_missing(existing.replace("\r\n", "\n"), source_text)
+    text, names = add_missing(existing.replace("\r\n", "\n"), source_text, info)
     if names:
         with open(path, "w", encoding="utf-8", newline="") as fh:
             fh.write(text.replace("\n", end))

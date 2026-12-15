@@ -30,7 +30,7 @@ python3 <this skill>/scripts/open_pr.py open --title "<title>" --base <base> \
     --body-file <body_file> --out <out> [--draft]
 ```
 
-The script reads `platform:` from `.garura/core/config.yaml` and runs only the platform
+The script reads `tracker.platform` from `.garura/core/config.yaml` and runs only the platform
 adapter's verbs, with the commands its reference lists for that platform:
 
 | Step | GitHub | GitLab |
@@ -40,7 +40,7 @@ adapter's verbs, with the commands its reference lists for that platform:
 | Open one (create-pr) | `gh pr create` | `glab mr create` |
 | Update the open one | edit-issue-body: the body is replaced | comment-pr: GitLab has no verb that edits a merge request, so the new body is posted as a note |
 
-With `platform: local` the pull request is a file in the project, `<issues>/<n>/review/pr.json`,
+With `tracker.platform: local` the pull request is a file in the project, `<issues>/<n>/review/pr.json`,
 and no host is called. With no git remote the push is skipped and the script's `note` says so.
 
 ### 2. Check

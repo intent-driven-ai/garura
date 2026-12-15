@@ -37,7 +37,7 @@ merge   (S4, S5, S6, S9)
            on the pull request (S16). A re-run writes no second comment.
         No step force-pushes (S7).
         With no git remote the same steps run on the branches here: nothing is fetched, pulled or
-        pushed, no remote branch is deleted, and `notes` says so (S10). With `platform: local` and
+        pushed, no remote branch is deleted, and `notes` says so (S10). With `tracker.platform: local` and
         a remote, the base is pushed after the merge, and the remote branch is deleted only when
         that push went through. `notes` also says when the merge style is not the one asked for: a
         local merge does not rebase.

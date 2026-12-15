@@ -17,13 +17,26 @@ Install Garura into the project (see the [README](../../README.md#install), whic
 the UX, the technical design, the task list, the merge and the lessons, and every other step runs
 without stopping. Turn a stop `on` or `off` under `human:`.
 
-**Without a tracker.** A project with no git remote needs no GitHub, no GitLab and no extra setup:
-the install writes `platform: local`, and every command takes the same steps. Issues, comments and
-pull requests are files on your machine, under `.garura/project/issues/<n>/` (`issue.md`,
-`comments.md`, `pr.json`). Git ignores them, so a comment never changes the branch it is about; back
-them up if you need them elsewhere. `/merge-work` merges with git into your base branch, and each
-command says in one line which remote step it skipped. To move to GitHub or GitLab later, set
-`platform:` and `trackers.work` in the config.
+**Where issues live.** One setting says it: `tracker.platform`, which is `none`, `local`, `github`,
+`gitlab`, `jira`, `ado` or `linear`. When nothing is set it is `local`. The install fills it in from
+the project's git remote, and nothing guesses it after that. The host's details (owner, name, host)
+sit in its own block, `github:` or `gitlab:`. The code itself (branches and pushes) goes to the git
+remote.
+
+- `local` needs no GitHub, no GitLab and no extra setup, and every command takes the same steps.
+  Issues, comments and pull requests are files on your machine, in each issue's folder under
+  `.garura/project/issues/<n>/`: `specs/issue.md`, `review/comments.md` and `review/pr.json`. Git
+  ignores them, so a comment never changes the branch it is about; back them up if you need them
+  elsewhere. `/merge-work` merges with git into your base branch, and each command says in one line
+  which remote step it skipped.
+- `github` and `gitlab` keep issues and pull requests on that host.
+- `none` tracks nothing: a command that would write an issue or a pull request says in one line that
+  tracking is off and goes on.
+- `jira`, `ado` and `linear` are accepted and not built yet: a command that needs the tracker stops and
+  says so.
+
+An older config with `platform:` or `trackers:` keeps working, and the next install turns them into
+`tracker.platform` and says so.
 
 **How deep to work.** `depth: standard` in the config is right for most work; see
 [How deep to work](#how-deep-to-work) for `light` and `deep`, and for the settings you can change one by one.
@@ -336,7 +349,7 @@ mistake is expensive.
 | `models.*` | which model does which job | a model's name | see the config | |
 | `build-work.tries`, `fix-work.tries` | rounds before a task that still fails comes back to you | a number | `3` | |
 | `merge-work.style` | how a pull request lands | `squash`, `merge`, `rebase` | `squash` | |
-| `platform`, `trackers.work` | where the code and the issues live | `github`, `gitlab`, `local` | from the git remote | |
+| `tracker.platform` | where issues and pull requests are kept | `none`, `local`, `github`, `gitlab`, `jira`, `ado`, `linear` | `local` | |
 
 **Change one thing.** Keep the preset and set what you want different:
 
