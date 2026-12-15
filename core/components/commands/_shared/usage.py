@@ -65,8 +65,8 @@ def measure(path, since=None, table=None, until=None):
     out.update(compacted=0, largest=0)
     for rec in session_reads.records(path):
         at = rec.get("timestamp")
-        if at and (since and at < since or until and at >= until):
-            continue
+        if at and (since and at < since or until and at >= until) or session_reads.copied(rec):
+            continue  # what Claude Code copied in from the session that started an agent is no part of its work
         times += [seconds_of(at)] if at else []
         if rec.get("type") == "system" and rec.get("subtype") == "compact_boundary":
             out["compacted"] += 1
@@ -123,10 +123,30 @@ def asked_for(run):
     return out
 
 
+def of_this_run(run, projects, since):
+    """The ids of the sessions that did this run: of those the run names, each one kept in the project's own folder of
+    sessions, or that worked at the project's root after the run began. A session that only looked at the run from
+    elsewhere (a person's other conversation, a script that drove it) is no part of what the run used."""
+    projects = projects or session_reads.projects_dir()
+    root = os.path.realpath(run.root)
+    out = []
+    for i in dict.fromkeys(run.data.get("sessions") or []):
+        if not i:
+            continue
+        if os.path.exists(os.path.join(projects, session_reads.folder_of(root), i + ".jsonl")):
+            out.append(i)
+            continue
+        for path in glob.glob(os.path.join(projects, "*", i + ".jsonl")):
+            if any(rec.get("timestamp", "") >= since and rec.get("cwd") and os.path.realpath(rec["cwd"]) == root for rec in session_reads.records(path)):
+                out.append(i)
+                break
+    return out
+
+
 def of_run(run, projects=None):
     """Each start of the run and the command itself, with the whole; None when the session's record cannot be read."""
     since = datetime.datetime.fromtimestamp(run.data["started"], datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
-    session = session_reads.Session(run.data.get("sessions") or [], run.root, projects, since)
+    session = session_reads.Session(of_this_run(run, projects, since), run.root, projects, since)
     if not session.found:
         return None
     table = prices()

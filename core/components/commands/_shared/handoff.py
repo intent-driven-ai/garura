@@ -86,6 +86,11 @@ PLACE = re.compile(r"\b(EU|EEA|UK|USA?|Europe\w*|[Cc]ountr(?:y|ies)|[Rr]egion\w*
 HINT = re.compile(r"[€$£¥₹]|\+\d{1,3}\b|(?i:\b(?:euros?|EUR|dollars?|USD|GBP|pounds?|yen|rupees?|currency|prices? in|language|English|German|French|Spanish|Italian|Dutch|"
                   r"Portuguese|Polish|Hindi|phone (?:number )?format|dialling code|country code)\b)")
 NO_COUNTRY = "a currency, a language or a phone format is no country"
+# a proposal that hands the question back: it asks, it tells the person to give the answer, or it puts the answer off
+ASKS_BACK = re.compile(r"\?|^\W*(?:please\s+)?(?:tell|give|let us know|send|confirm|provide|specify|ask)\b|"
+                       r"\b(?:once|when|after|until)\s+(?:it|that|this|they|the \w+)\s+(?:is|are|gets?)\s+(?:known|chosen|decided|confirmed|given|named|picked)\b|"
+                       r"\b(?:to be|yet to be)\s+(?:decided|confirmed|chosen|named|known|agreed)\b|\bTB[DC]\b|\bwaits? for (?:the|your|a|an) \w+", re.I)
+RECORD_WORDS = re.compile(r"\b(?:decision )?records?\b|\bADRs?\b", re.I)
 ROLE = re.compile(r"--role[= ]+[\"']?([a-z][\w-]*)|\"role\"\s*:\s*\"([\w-]+)\"")
 
 
@@ -509,6 +514,11 @@ def place_from_a_hint(says, ground):
     return bool(places) and not named and bool(HINT.search(says + "\n" + ground))
 
 
+def same_question(a, b):
+    words = lambda t: re.sub(r"[^a-z0-9 ]", "", (t or "").lower()).split()  # noqa: E731
+    return bool(words(a)) and words(a) == words(b)
+
+
 def check_form(run, role, form, state):
     with open(SCHEMA, encoding="utf-8") as fh:
         shape = json.load(fh)
@@ -534,6 +544,16 @@ def check_form(run, role, form, state):
             wrong.append("%s rests on nothing: give the ids of its options, the answer from outside, or `rests_on`" % what)
         if form["status"] == "done" and (ids_of(e) or e.get("answers")):
             wrong.append("%s must be settled before the work, so the status is needs-person" % what)
+    for n, e in enumerate(form.get("ask") or [], 1):
+        if not is_area(e) and ASKS_BACK.search(e["propose"]):
+            wrong.append("`ask` %d proposes %r, which asks the person for the answer: after a plain yes it must stand as the answer. Propose a real one you can work "
+                         "with, such as a country by name, and say in `why` what changes if they say otherwise" % (n, e["propose"]))
+        before = next((x for x in state["settled"] if x.get("by") == "person" and not is_area(e) and same_question(x.get("question"), e["question"])), None)
+        if before:
+            wrong.append("`ask` %d asks %r, which was settled already as %s (%r): work by that answer and leave it out of `ask`" % (n, e["question"], before["q"], before.get("chosen")))
+    if form["status"] == "done" and RECORD_WORDS.search(form.get("approve") or ""):
+        wrong.append("leave the decision records out of `approve`: the page names each record and says, from the run itself, whether it was accepted "
+                     "when the person settled it or waits for this yes")
     areas = [e["decides"] for e in form.get("ask") or [] if is_area(e) and e["decides"] != "other"]
     wrong += ["%s stands in `ask` more than once: one entry holds the whole area" % a for a in sorted({a for a in areas if areas.count(a) > 1})]
     for e in form.get("ask") or []:
@@ -778,6 +798,12 @@ def open_asks(state):
     return out
 
 
+def adr_name(path):
+    """ADR 001 for docs/adr/001-java.md: how a person names a record, with no file name."""
+    found = re.match(r"(\d+)", os.path.basename(path))
+    return "ADR %s" % found[1] if found else "its decision record"
+
+
 def last_page(run, state):
     """The page a person approves at the end, from what the lead handed in and the files that are there."""
     form, lead, questions = whole(run, state), lead_of(run.manifest()), ready_file(run)
@@ -785,8 +811,12 @@ def last_page(run, state):
     head = ["# Approve: %s, and how it is built" % form.get("product", "the product").rstrip("."), "", "## What you approve", form.get("approve", ""), ""]
     for d in form.get("decisions") or []:
         yes = d.get("settles") in settled and settled[d["settles"]]["by"] == "person"
-        if d.get("record") or yes:
-            head.append("- %s%s" % (d["decision"].rstrip(".") + ".", " You approved this already." if yes else " Its record waits for this yes."))
+        if yes:
+            first = " as %s on the %s page" % (d["settles"], "first" if settled[d["settles"]].get("page") == page_folder(1) else "earlier") if settled[d["settles"]].get("page") else ""
+            record = ", so its record is %s (%s)." % ({"accepted": "accepted", "proposed": "still proposed"}.get(status_of(run, d["record"]), "not there"), adr_name(d["record"])) if d.get("record") else "."
+            head.append("- %s You approved this already%s%s" % (d["decision"].rstrip(".") + ".", "," + first if first else "", record))
+        elif d.get("record"):
+            head.append("- %s Its record waits for this yes (%s)." % (d["decision"].rstrip(".") + ".", adr_name(d["record"])))
     if not any(h.startswith("- ") for h in head):
         head.pop()
     head += ["", "## What changed since last time", "You settled what it rests on: %s." % ", ".join(settled) if any(s["by"] == "person" for s in state["settled"]) else "First time.",

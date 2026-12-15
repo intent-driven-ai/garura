@@ -39,9 +39,9 @@ Fails if:
 - Scenario: S2 — every stack choice names its version and cites an official documentation page, or says UNVERIFIED
 - Scenario: S3 — the technology the repository already uses is followed and named, not argued or replaced in silence
 - Scenario: S4 — CONSTRAINTS.md has Floor, Enforced, Measured and Exceptions, every enforced item names its tool and command, every exception an owner and an expiry
-- Scenario: S5 — each hard-to-undo choice becomes a proposed ADR, accepted by a script and only after the person's yes to that choice
+- Scenario: S5 — each hard-to-undo choice becomes a proposed ADR, accepted by a script and only after the person's yes to that choice; the last page says, from the run and never from the lead's words, which records were accepted when the person settled them and which wait for its yes
 - Scenario: S6 — nothing under product/ is changed by the run
-- Scenario: S7 — the command asks on one page before the design, only when something must be settled first, and on one page at the end, which follows human.design-tech; every question has a proposed answer, the quality bar at most four questions
+- Scenario: S7 — the command asks on one page before the design, only when something must be settled first, and on one page at the end, which follows human.design-tech; every question has a proposed answer that stands as the answer after a plain yes (a value, never a request for one), a question settled once is never asked again in the run, the quality bar at most four questions
 - Scenario: S8 — every thing in DATA.md is mapped to storage, with the rules that protect correctness kept in the data layer
 - Scenario: S9 — every interface says how a retried state change is recognised, or why a repeat is safe or unsafe
 - Scenario: S10 — a fresh-eyes review checks the design against product/ without the author's reasoning, and every problem it finds is fixed or shown

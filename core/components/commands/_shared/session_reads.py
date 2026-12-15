@@ -84,10 +84,20 @@ def records(path):
                 yield rec
 
 
+def copied(rec):
+    """Is this what Claude Code copied into a new agent's record from the session that started it (what was said
+    there before, a notice)? It comes ahead of the agent's own brief and was never said to the agent."""
+    att = rec.get("attachment") or {}
+    return rec.get("type") == "attachment" and att.get("type") == "queued_command" and bool(att.get("isMeta")) and \
+        (att.get("origin") or {}).get("kind") == "unclassified"
+
+
 def said(rec, people_only=False):
     """The words a record hands to the one who reads the session, or None: a prompt, a message sent
-    while it worked. Claude Code's own reminders, tool results and notices are not words."""
+    while it worked. Claude Code's own reminders, tool results, notices and copied background are not words."""
     att = rec.get("attachment") or {}
+    if copied(rec):
+        return None
     if rec.get("type") == "attachment" and att.get("type") == "queued_command":
         kind, text = (att.get("origin") or {}).get("kind"), att.get("prompt")
         if kind is None and att.get("commandMode") == "task-notification":
@@ -271,7 +281,7 @@ class Agent:
         self.told, self.opened, self.commands, self.shown, self.started = [], [], [], [], None
         by_id = {}
         for rec in records(path):
-            if since and rec.get("timestamp") and rec["timestamp"] < since:
+            if since and rec.get("timestamp") and rec["timestamp"] < since or copied(rec):
                 continue
             self.started = self.started or rec.get("timestamp")
             words = said(rec)

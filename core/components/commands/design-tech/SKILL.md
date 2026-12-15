@@ -73,8 +73,8 @@ that the design is done. Then follow the loop: with findings the tech lead puts 
 step 2 (S5), and then, by the setting `human.design-tech`:
 
 - **`on`:** it makes the one page of at most 600 words, `<W>/stop.md`, checks it as `python3 <S>/stop_page.py --command
-  design-tech` does, and says `ask`. The page holds what is built and why, each decision, every open question with its
-  proposed answer, and links to the files.
+  design-tech` does, and says `ask`. The page holds what is built and why, each decision with whether its record was accepted when the person settled it
+  or waits for this yes, every open question with its proposed answer, and links to the files.
 - **`off`:** nobody is asked. The proposed answers hold, and every record no person approved stays proposed.
 
 On an explicit yes: `python3 <S>/run_check.py stop --command design-tech --issue-dir <I> --answer "<their words, as typed>"`. It

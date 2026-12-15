@@ -9,6 +9,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 import unittest
 import unittest.mock
 
@@ -442,7 +443,8 @@ class FromTheWorkToTheYes(Case):
         self.assertIn("**Decided by:** test, who accepted the proposal", read("docs/adr/001-java.md"))
         self.assertIn("**Status:** Proposed", read("docs/adr/002-sign-in.md"))
         page = read(out["page"])
-        for part in ("You approved this already.", "Its record waits for this yes.", "[the technical design](design/DESIGN.md)", "[a decision record](docs/adr/002-sign-in.md)"):
+        for part in ("[the technical design](design/DESIGN.md)", "[a decision record](docs/adr/002-sign-in.md)",
+                     "You approved this already, as Q1 on the first page, so its record is accepted (ADR 001).", "Its record waits for this yes (ADR 002)."):
             self.assertIn(part, page)
         p.show(out["page"])
         p.say("yes, approved")
@@ -597,6 +599,55 @@ class WhoPutsItRight(Case):
         write("check.json", {"ok": False, "errors": [{"scenario": "S1", "problem": "no interface for x"}]})
         self.assertFalse(p.cli("fix", "--check", "check.json")[1]["wake"])
         self.assertFalse(p.cli("fix", "--say", "use two databases")[1]["wake"])
+
+
+class WhatTheLastPageSays(Case):
+    """The last page says which records were accepted when the person settled them and which wait for this yes, from the run, never from the lead's words (#1108)."""
+
+    def test_the_lead_leaves_the_records_out_of_what_the_person_approves(self):
+        p = self.project()
+        prompt = (p.collect(p.started), p.choices()[1])[1]["prompt"]
+        call_ = p.ask("tech-lead", project="in Java 21")
+        p.write_files()
+        p.agent("tech-lead", prompt, [("Read", {"file_path": prompt.split()[1]}), call_])
+        for words in ("It is one service in Java. You also approve one decision record, still proposed until you say yes.", "It is one service in Java, and ADR 001 stays proposed."):
+            with self.subTest(words=words):
+                out = self.hand(p, p.done(approve=words))
+                self.assertFalse(out["ok"])
+                self.assertIn("leave the decision records out of `approve`", out["plain"])
+        self.assertTrue(self.hand(p, p.done())["ok"])
+
+
+class EveryProposalIsAnAnswer(Case):
+    """A proposed answer is one a person can say yes to and the work goes on by; a plain yes settles it for the whole run (#1108)."""
+
+    def test_a_proposal_that_asks_the_person_for_the_answer_is_refused(self):
+        p = self.project()
+        p.ask("tech-lead", "What is the back end built with?")
+        for propose in ("Tell us the country; patient data stays in a data centre there.", "Which country is it?", "One that keeps data in the clinic's country, picked once it is known.",
+                        "A test copy is built now; the real one waits for the country.", "To be confirmed by the clinic."):
+            with self.subTest(propose=propose):
+                out = self.hand(p, {"status": "needs-person", "says": "x", "product": "x", "ask": [p.choice(), owner("In which country is the clinic?", propose)]})
+                self.assertFalse(out["ok"])
+                self.assertIn("asks the person for the answer", out["plain"])
+                self.assertIn("what changes if they say otherwise", out["plain"])
+        out = self.hand(p, {"status": "needs-person", "says": "x", "product": "x", "ask": [p.choice(), owner("In which country is the clinic?", "Germany, with data in Frankfurt.")]})
+        self.assertTrue(out["ok"], out)
+
+    def test_a_question_settled_by_a_plain_yes_is_never_asked_again(self):
+        p = self.project()
+        call_ = p.ask("tech-lead", "What is the back end built with?")
+        country = owner("In which country is the clinic?", "Germany, with data in Frankfurt.")
+        said = p.work_of(p.started["prompt"], "tech-lead", [call_], {"status": "needs-person", "says": "x", "product": "a clinic's bookings", "ask": [p.choice(), country]})
+        prompt = p.choices("yes to all")[1]["prompt"]
+        self.assertTrue(said)
+        call_ = p.ask("tech-lead", project="in Java 21")
+        p.write_files()
+        p.agent("tech-lead", prompt, [("Read", {"file_path": prompt.split()[1]}), call_])
+        out = self.hand(p, p.done(ask=[owner("In which country is the clinic?", "Germany.")]))
+        self.assertFalse(out["ok"])
+        self.assertIn("was settled already", out["plain"])
+        self.assertTrue(self.hand(p, p.done())["ok"])
 
 
 class NoCountryFromAHint(Case):
@@ -755,6 +806,43 @@ class WhatARunUsed(Case):
         self.assertTrue(run["roles_collect"])
         self.assertEqual(set(run["total"]), set(usage.NUMBERS))
         self.assertTrue(all("context" in s for s in run["starts"]))
+
+    def starts_of(self, p):
+        (run,) = json.loads(read(p.issue + "/status/design-tech-usage.json"))["runs"].values()
+        return run["starts"]
+
+    def test_a_session_that_did_not_do_the_run_is_never_counted(self):
+        """A session named in the run that worked elsewhere (another project's folder, another root) is no part of it, however busy."""
+        p = self.project("light")
+        p.whole(0)
+        other = os.path.join(p.projects, "-somewhere-else", "1111-outsider.jsonl")
+        write(other, json.dumps(dict(self.turn(1, model="claude-opus-5-5", input_tokens=5, cache_read_input_tokens=744941), timestamp=run_check.stamp(time.time()), cwd="/somewhere/else")) + "\n")
+        p.run.data["sessions"].insert(0, "1111-outsider")
+        p.run.save()
+        p.check()
+        starts = self.starts_of(p)
+        self.assertEqual([s["who"] for s in starts], ["the command itself", "tech-lead", "tech-lead"])
+        self.assertTrue(all(s["largest"] < 744941 for s in starts), starts)
+
+    def test_each_start_is_named_by_what_happened_when_claude_code_copied_the_background_in(self):
+        """Claude Code copies what the person said before into a new agent's record, ahead of its brief: that is no start and no waking."""
+        p = self.project("light")
+        p.run.data["started"] -= 600
+        p.run.save()
+        p.whole(0)
+        for path in sorted(glob.glob(os.path.join(p.session[:-6], "subagents", "agent-*.jsonl"))):
+            lines = read(path)
+            first = json.loads(lines.splitlines()[0])
+            copied = {"type": "attachment", "isSidechain": True, "timestamp": run_check.stamp(time.time() - 300), "cwd": p.root,
+                      "attachment": {"type": "queued_command", "prompt": "yes to all", "isMeta": True, "origin": {"kind": "unclassified"}}}
+            self.assertNotIn("yes to all", lines)
+            write(path, json.dumps(copied) + "\n" + lines)
+            self.assertIn("briefs", first["message"]["content"])
+        p.check()
+        starts = self.starts_of(p)
+        self.assertEqual([(s["who"], s["brief"], s.get("how")) for s in starts],
+                         [("the command itself", None, None), ("tech-lead", "tech-lead-1", "started"), ("tech-lead", "tech-lead-2", "started")])
+        self.assertTrue(all(s["seconds"] < 300 for s in starts[1:]), starts)
 
 
 if __name__ == "__main__":

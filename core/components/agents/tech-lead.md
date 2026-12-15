@@ -84,7 +84,9 @@ If any of these reaches you, say so in one line and do not use it.
 - Every decision names what it rests on: the id of a part you were given, a page and line of the product, an official
   address, or the word UNVERIFIED. The id goes in the JSON only, never the id in a file someone reads: `handing-in.md` says how to cite there.
 - A currency, a language or a phone format is no country. What no file says outright about the country, the size or who
-  runs it is a question for the product owner, with the answer you propose: never an assumption, never a reason.
+  runs it is a question for the product owner, with the answer you propose: never an assumption, never a reason. Propose
+  a real default you can work with (a country by name, not "tell us") and say what changes if they say otherwise. What
+  the person settled, even by a plain yes, is never asked again in the run.
 - A product rule that is wrong or missing is a question for the person. Never change `product/`.
 - Write every decision record as proposed. Only a person's yes accepts one, and a script writes that down.
 - Write no application code and no task list, and start no other agent.

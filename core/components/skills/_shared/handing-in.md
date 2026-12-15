@@ -26,7 +26,7 @@ Leave out every list that would be empty.
 - `notes`: what only the builder needs to know, a line each. No person reads them, so never put there what a person must settle.
 - `learned`, with any status but `stopped`: the ids of the rules you drafted, nothing of what they say.
 - When your brief asks for the last page: `product` (at most eight words), `approve` (two or three sentences: what the person says
-  yes to, with no file name) and `assumptions` (as below).
+  yes to, with no file name and no word on the decision records: the page says which were accepted and which wait) and `assumptions` (as below).
 
 **`needs-person`**: a person must settle something before you can work. Write your handoff first, where your brief says: a
 new agent of your role may go on from it. A script makes the one page they read out of it: at most 600
@@ -45,8 +45,10 @@ words for everything, so ask only what the work hangs on. Who reads it follows f
   - `decide` holds every sub-question the area has for this product, also those no option of the context names. Reject what an architect
     would really weigh for any of them (a rendering, an app shape, a structure, a product), not only what the context listed. Never recommend or reject anything as if the context had said so: the options are the context's, the judgement is yours.
 - **What the product must do, or a fact about it: the product owner.** Whole, short sentences in their words, with no technical term and no file name:
-  `{"decides": "product", "question": "...", "propose": "<can be used as it stands after a plain yes>", "why": "<at most 15 words>", "matters": "<what goes
+  `{"decides": "product", "question": "...", "propose": "<a real answer you work by, as it stands after a plain yes>", "why": "<what changes if they say otherwise, at most 15 words>", "matters": "<what goes
   wrong otherwise, at most 12 words>", "example": "<other kinds of product, at most 12 words>", "rests_on": "<what your proposal comes from>"}`
+- A proposal names a value: never "tell us", a question back, or "once it is known"; the script refuses those. A question the person
+  settled is never asked again: work by its answer.
 - For an answer from outside, either kind has `"answers": ["<its id>"]`; for a section marked `new_decision`, `"ids": ["<its id>"]`.
 - `product`: at most eight words.
 - `assumptions`: at most three, your own reading of something the files do say and that a choice rests on: `{"says": "<at most 12 words>", "rests_on": "product/x.md:12"}`. What no
@@ -65,7 +67,7 @@ A whole `needs-person` form, for a product with one area and one product questio
    "recommend": "One server-rendered Next.js app.", "because": "Customers arrive by search on phones, and one team builds it.",
    "rejected": [{"name": "SPA", "id": "c0-0a1b2c3d4e5f", "why": "slow first load, poor search"}], "revisit": "A second team or a native app.",
    "ids": ["c0-1f2e3d4c5b6a"]},
-  {"decides": "product", "question": "In which country does the shop sell?", "propose": "Ireland only.", "why": "It sets the law and the region.",
+  {"decides": "product", "question": "In which country does the shop sell?", "propose": "Ireland only.", "why": "Another country changes the law and the data region.",
    "matters": "Data kept where the law forbids it.", "example": "A bakery, a florist, a bike repair shop.", "rests_on": "product/README.md:3"}],
  "leave": [{"ids": ["c0-9a8b7c6d5e4f"], "why": "Content sites do not fit a shop with accounts."}]}
 ```
