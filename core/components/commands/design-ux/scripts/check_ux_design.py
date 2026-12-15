@@ -2,6 +2,13 @@
 """Check the UX design that design-ux writes under <ux> against the product model, <product>.
 
 Usage:
+    check_ux_design.py begin --issue-dir <I>          run_check.py start runs it: <product>/_index.yaml must be there, and it is
+                                                      fingerprinted to <checkpoint>/design-ux.product-hashes.json (S4)
+    check_ux_design.py check --issue-dir <I>          the screens are drawn (build_screens.py), then checked on the usual places,
+                                                      with the run's fingerprints and depth; the answer is kept as <W>/check.json
+    check_ux_design.py approve [--date <YYYY-MM-DD>]  after the person's yes: "Status: approved - <date>" under the title of
+                                                      DESIGN-SYSTEM.md, SCREENS.md and the source of each flow, and each open question
+                                                      of QUESTIONS.md with a proposed answer settled as proposed, one line under Settled
     check_ux_design.py snapshot [--product <product>] --out <hashes.json>
     check_ux_design.py check [--product <product>] [--ux <ux>] [--hashes <hashes.json>]
                              [--run-record <run-record.md>] [--depth-file <W>/depth.json]
@@ -692,10 +699,91 @@ def arg(argv, name):
     return None
 
 
+def run_places(issue_dir):
+    """(the fingerprints of the product model, the run's working folder) of an issue's folder."""
+    issue_dir = issue_dir.rstrip("/")
+    return (os.path.join(places.path("checkpoint", issue_dir=issue_dir), "design-ux.product-hashes.json"),
+            os.path.join(places.path("context", issue_dir=issue_dir), "design-ux"))
+
+
+def begin(issue_dir):
+    """What a run starts from: the product model is there, and its fingerprints prove that the run changes none of it (S4)."""
+    product = places.path("product")
+    if not os.path.isfile(os.path.join(product, "_index.yaml")):
+        return {"ok": False, "plain": "There is no product model yet, so there are no screens to design. /specify-product comes first."}
+    out = run_places(issue_dir)[0]
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    with open(out, "w", encoding="utf-8") as fh:
+        json.dump(hashes(product), fh, indent=1, sort_keys=True)
+    return {"ok": True}
+
+
+def checked(issue_dir, run_record=None):
+    """Draw the screens, then check everything, on the places of the run; the answer is kept in the run's folder."""
+    prints, work = run_places(issue_dir)
+    depth_file = os.path.join(work, "depth.json")
+    decided = depths.load(depth_file) if os.path.isfile(depth_file) else None
+    product, ux = places.path("product"), places.path("ux")
+    drawn = build_screens.write(product, ux, decided) if os.path.isdir(ux) and not os.path.isfile(os.path.join(ux, "NO-SURFACE.md")) else None
+    result = check(product, ux, prints if os.path.isfile(prints) else None, run_record, decided)
+    if drawn and drawn.get("written"):
+        result["drawn"] = drawn["written"]
+    os.makedirs(work, exist_ok=True)
+    with open(os.path.join(work, "check.json"), "w", encoding="utf-8") as fh:
+        json.dump(result, fh, indent=1)
+    return result
+
+
+SETTLED = re.compile(r"(?m)^(?=#{2,4}\s+Q\d+\b)")
+
+
+def approve(today=None):
+    """Mark what the person said yes to, and settle each open question that has a proposed answer, as proposed."""
+    import datetime
+    today = today or datetime.date.today().isoformat()
+    ux = places.path("ux")
+    line = "Status: approved - %s" % today
+    for path in [os.path.join(ux, "DESIGN-SYSTEM.md"), os.path.join(ux, "SCREENS.md")] + [
+            os.path.join(ux, "screens", n + ".md") for n in build_screens.sources(ux)]:
+        if not os.path.isfile(path):
+            continue
+        text = read(path)
+        text = re.sub(r"(?m)^Status:[^\n]*\n", line + "\n", text, count=1) if re.search(r"(?m)^Status:", text) else \
+            re.sub(r"^(#[^\n]*\n)", lambda m: m.group(1) + "\n" + line + "\n", text, count=1)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+    settled, questions = [], os.path.join(ux, "QUESTIONS.md")
+    if os.path.isfile(questions):
+        body, mark, rest = read(questions).partition("\n## Settled")
+        keep, lines = [], []
+        for block in SETTLED.split(body):
+            head = re.match(r"#{2,4}\s+(Q\d+)\b\s*[:\u2014\u2013-]?\s*(.*)", block)
+            answer = re.search(r"(?mi)^\s*[-*]\s+(?:\*\*)?proposed answer(?:\*\*)?\s*:(?:\*\*)?[ \t]*(.*)$", block)
+            if not head or not answer or not answer[1].strip() or answer[1].strip().lower().startswith("none"):
+                keep.append(block)
+                continue
+            settled.append(head[1])
+            lines.append("- %s: %s: %s (person, %s)" % (head[1], head[2].strip().rstrip("?").rstrip("."), answer[1].strip().rstrip("."), today))
+        if settled:
+            with open(questions, "w", encoding="utf-8") as fh:
+                fh.write("".join(keep).rstrip("\n") + "\n\n## Settled\n" + "".join(x + "\n" for x in lines) + (rest.lstrip("\n") if mark else ""))
+    return {"ok": True, "settled": settled}
+
+
 def main(argv):
-    if len(argv) < 2 or argv[1] not in ("snapshot", "check"):
+    if len(argv) < 2 or argv[1] not in ("snapshot", "check", "begin", "approve"):
         sys.stderr.write(__doc__)
         return 2
+    if argv[1] == "approve":
+        print(json.dumps(approve(arg(argv, "--date"))))
+        return 0
+    if argv[1] == "begin" or argv[1] == "check" and arg(argv, "--issue-dir"):
+        try:
+            result = begin(arg(argv, "--issue-dir")) if argv[1] == "begin" else checked(arg(argv, "--issue-dir"), arg(argv, "--run-record"))
+        except depths.BadDepth as exc:
+            result = {"ok": False, "errors": [str(exc)]}
+        print(json.dumps(result))
+        return 0 if result["ok"] else 1
     product = arg(argv, "--product") or places.path("product")
     if not os.path.isdir(product):
         sys.stderr.write("the product model %s does not exist\n" % product)
