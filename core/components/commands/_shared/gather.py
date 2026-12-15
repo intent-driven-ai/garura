@@ -26,7 +26,7 @@ refused, with "plain" to say to the person; 2 when the manifest or the context t
 The `context` block of reference/run.yaml
 -----------------------------------------
     context:
-      work: [product/, "<W>/input"]      what says what the work is; the gatherer reads what is there
+      work: [<product>, "<W>/input"]     what says what the work is; the gatherer reads what is there
       must:
         - {page: standards/rules/test-first.md, for: [author-failing-tests, test-engineer], why: ...}
         - {page: ..., for: [...], why: ..., when: {setting: checks.test-writer, is: separate}}

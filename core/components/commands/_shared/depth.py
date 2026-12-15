@@ -15,7 +15,7 @@ part takes the standard values, that part alone and never the whole run; a value
 to it too. What is read:
   specify-product, design-ux, design-tech, shape-work, validate-work   each live feature: its title,
                 its Intent, what the product keeps and what it sends
-  build-work, review-work   each task: its block in tasks/plan.md, and the features its Covers line names
+  build-work, review-work   each task: its block in <specs>/plan.md, and the features its Covers line names
   fix-work      the report, the builder's part of the analysis and the feature the defect breaks
   merge-work, learn-work    nothing
 
@@ -44,6 +44,7 @@ import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import places  # noqa: E402
 import settings  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
@@ -179,7 +180,7 @@ def feature_text(page):
 
 def live_features(root):
     """{feature id: the text that says what it touches} of the product model."""
-    text = read(os.path.join(root, "product", "_index.yaml"))
+    text = read(os.path.join(root, places.path("product", root), "_index.yaml"))
     try:
         index = yaml.safe_load(text or "") or {}
     except yaml.YAMLError:
@@ -190,7 +191,7 @@ def live_features(root):
             continue
         if str(entry.get("stage") or "proposed").split()[0].lower() in ("superseded", "dropped"):
             continue
-        page = read(os.path.join(root, "product", entry.get("page") or ""))
+        page = read(os.path.join(root, places.path("product", root), entry.get("page") or ""))
         out[entry["id"]] = feature_text(page) if page else None
     return out
 
@@ -207,9 +208,9 @@ def feature_risks(root):
     return {fid: touches(text) for fid, text in live_features(root).items()}
 
 
-def task_risks(root):
-    """{task id: why it is risky, or None}, from the plan and the features each task covers."""
-    plan = read(os.path.join(root, tasklist.PLAN))
+def task_risks(root, issue_dir=None):
+    """{task id: why it is risky, or None}, from the issue's plan and the features each task covers."""
+    plan = read(os.path.join(root, tasklist.plan_of(root, issue_dir=issue_dir)))
     if plan is None:
         return {}
     features, out = feature_risks(root), {}
@@ -250,7 +251,7 @@ def risks_of(command, issue_dir, root="."):
     if command in FEATURE_COMMANDS:
         return feature_risks(root)
     if command in TASK_COMMANDS:
-        found = task_risks(root)
+        found = task_risks(root, issue_dir)
         return found or ({WHOLE: "no task list says what it touches"} if command == "review-work" else {})
     return {DEFECT: defect_risk(root, issue_dir)} if command == "fix-work" else {}
 
@@ -390,12 +391,12 @@ def narrow(decision, path, root="."):
     folder that cannot be split this way stays whole."""
     ids, path = list(decision["risky"]), path.rstrip("/")
     full = os.path.join(root, path)
-    if path == "product":
+    if path == places.path("product", root):
         index = yaml.safe_load(read(os.path.join(full, "_index.yaml")) or "") or {}
         pages = [f.get("page") for f in index.get("features") or [] if f.get("id") in ids and f.get("page")]
         found = [x for p in pages for x in (p, os.path.join(os.path.dirname(p), "capability.md"))]
         found += ["DATA.md", "ASSUMPTIONS.md", "sources"]
-    elif path == "design/ux":
+    elif path == places.path("ux", root):
         flows = [os.path.relpath(f, full) for place in ("screens", "flows") for f in sorted(glob.glob(os.path.join(full, place, "*.md")))]
         found = [f for f in flows if any(i in (read(os.path.join(full, f)) or "") for i in ids)]
         found += ["SCREENS.md", "DESIGN-SYSTEM.md", "QUESTIONS.md"]
@@ -408,7 +409,8 @@ def narrow(decision, path, root="."):
 def without_html(path, root="."):
     """A folder of the design as what is written in it, without the HTML the screens were drawn as: that is made
     by a script from the sources beside it, and costs a reader many times their words."""
-    drawn = lambda p: p.endswith(".html") and (p.startswith("design/ux/") or "/design/ux/" in p)  # noqa: E731
+    ux = places.path("ux", root) + "/"
+    drawn = lambda p: p.endswith(".html") and (p.startswith(ux) or "/" + ux in p)  # noqa: E731
     path = os.path.normpath(path)
     full = os.path.join(root, path)
     if not os.path.isdir(full) or not any(drawn(os.path.join(r, f)) for r, _, fs in os.walk(full) for f in fs):

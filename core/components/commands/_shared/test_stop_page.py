@@ -36,7 +36,7 @@ First time.
 - Example: A clinic counts both; a hairdresser allows one late move; an airline counts each change.
 
 ## Full files
-- [the product model](product/README.md)
+- [the product model](.garura/product/product/README.md)
 """
 QUESTIONS = """# Questions
 
@@ -71,7 +71,7 @@ class Page(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.root)
         self.addCleanup(os.chdir, os.getcwd())
         os.chdir(self.root)
-        self.put("product/README.md", "# Model\n")
+        self.put(".garura/product/product/README.md", "# Model\n")
         self.work = ".garura/project/issues/9/context/specify-product"
 
     def put(self, path, text):
@@ -136,12 +136,12 @@ class Page(unittest.TestCase):
             "Answer (proposed): No.", "Answer: none proposed, because no source says it."))[0], 0)
 
     def test_no_open_question_is_left_out(self):
-        self.put("product/QUESTIONS.md", QUESTIONS)
-        self.assertEqual(stop_page.open_questions("product/QUESTIONS.md"), {"Q1": True, "Q2": False, "Q3": True})
+        self.put(".garura/product/product/QUESTIONS.md", QUESTIONS)
+        self.assertEqual(stop_page.open_questions(".garura/product/product/QUESTIONS.md"), {"Q1": True, "Q2": False, "Q3": True})
         self.refused(PAGE, "Q3 is open and is not on the page")
         also = PAGE.replace("## Full files", "Also open, each with its proposed answer in the file: Q2, Q3\n\n## Full files")
         self.refused(also, "Q2 is only named")
-        self.put("product/QUESTIONS.md", QUESTIONS.replace("none: no source gives a number", "20 euros\n- Rests on: brief.md:3"))
+        self.put(".garura/product/product/QUESTIONS.md", QUESTIONS.replace("none: no source gives a number", "20 euros\n- Rests on: brief.md:3"))
         self.assertEqual(self.run_page(also)[0], 0)
 
     def test_the_other_commands_keep_their_questions_with_the_issue(self):
@@ -151,22 +151,22 @@ class Page(unittest.TestCase):
         self.refused(PAGE, "Q-scale-1 is open", command="design-tech")
 
     def test_the_page_of_design_ux_links_the_screens_and_says_how_to_open_them(self):
-        self.put("design/ux/SCREENS.md", "# Screens\n")
-        self.assertIn("does not link design/ux/SCREENS.md", stop_page.screens_problem(PAGE))
-        self.assertIsNone(stop_page.screens_problem(PAGE + "- [the screens](design/ux/SCREENS.md)\n"))
-        self.put("design/ux/index.html", "x\n")
-        both = PAGE + "- [the other screens](design/ux/SCREENS.md)\n- [the screens](design/ux/index.html)"
+        self.put(".garura/product/ux/SCREENS.md", "# Screens\n")
+        self.assertIn("does not link .garura/product/ux/SCREENS.md", stop_page.screens_problem(PAGE))
+        self.assertIsNone(stop_page.screens_problem(PAGE + "- [the screens](.garura/product/ux/SCREENS.md)\n"))
+        self.put(".garura/product/ux/index.html", "x\n")
+        both = PAGE + "- [the other screens](.garura/product/ux/SCREENS.md)\n- [the screens](.garura/product/ux/index.html)"
         self.assertIn("does not say how to open it", stop_page.screens_problem(both))
-        self.assertIsNone(stop_page.screens_problem(both + ": double-click it, or type open design/ux/index.html\n"))
-        self.put("design/ux/QUESTIONS.md", "# Questions\n")
+        self.assertIsNone(stop_page.screens_problem(both + ": double-click it, or type open .garura/product/ux/index.html\n"))
+        self.put(".garura/product/ux/QUESTIONS.md", "# Questions\n")
         self.put("draft.md", PAGE)
         out = stop_page.keep("design-ux", ".garura/project/issues/9", "draft.md")
-        self.assertIn("does not link design/ux/index.html", " ".join(out["errors"]))
-        self.assertNotIn("design/ux", " ".join(stop_page.keep("design-tech", ".garura/project/issues/9", "draft.md")["errors"]))
+        self.assertIn("does not link .garura/product/ux/index.html", " ".join(out["errors"]))
+        self.assertNotIn(".garura/product/ux", " ".join(stop_page.keep("design-tech", ".garura/project/issues/9", "draft.md")["errors"]))
 
     def test_a_link_leads_somewhere(self):
-        self.refused(PAGE.replace("product/README.md", "product/GONE.md"), "leads to no file")
-        self.refused(PAGE.replace("[the product model](product/README.md)", "the product model"), "holds no link")
+        self.refused(PAGE.replace(".garura/product/product/README.md", ".garura/product/product/GONE.md"), "leads to no file")
+        self.refused(PAGE.replace("[the product model](.garura/product/product/README.md)", "the product model"), "holds no link")
 
 
 ASK = ("`notes/todo.txt` is a shopping note with one new line. I propose to leave it out, because no task names it. "

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """What a person approved at each stop: who, when and their own words, in one file of the issue,
-<I>/runs/approvals.md, which is committed. It is kept at every value of `evidence`.
+<evidence>/approvals.md, which is committed. It is kept at every value of `evidence`.
 
     add(issue_dir, entry)     one line for one approval; the same approval is written once
     read(issue_dir, text)     [{"at", "command", "by", "words"}], oldest first
@@ -14,8 +14,12 @@ Python 3, standard library only. Not run on its own.
 import os
 import re
 import subprocess
+import sys
 
-FILE = os.path.join("runs", "approvals.md")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import places  # noqa: E402
+
+FILE = os.path.join(places.in_issue("evidence"), "approvals.md")
 HEAD = "# Approvals: #%s\n\nWho approved what at each stop, when, and their own words.\n\n"
 LINE = re.compile(r'^- (\S+), /([\w-]+), (.+?): "(.*)"$')
 

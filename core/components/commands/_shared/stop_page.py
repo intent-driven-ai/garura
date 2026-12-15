@@ -38,7 +38,7 @@ What it checks:
     question with nothing behind an answer says that none is proposed, and why. A technical choice, which
     has a "To decide" or a "Recommendation" line, has the six parts of its own form instead;
   - no open question is left out. The open questions are read from --questions, else from the file
-    the command keeps them in: product/QUESTIONS.md for specify-product, design/ux/QUESTIONS.md for
+    the command keeps them in: <product>/QUESTIONS.md for specify-product, <ux>/QUESTIONS.md for
     design-ux, <I>/context/grounding-questions.md for the others. Each is on the page in full or on
     the "Also open" line, and one that is only on that line has a proposed answer and what it rests
     on in its file;
@@ -78,6 +78,7 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import depth as depths  # noqa: E402
+import places  # noqa: E402
 import word_limits  # noqa: E402
 
 PARTS = ("What you approve", "What changed since last time", "Assumptions that matter most", "Open questions",
@@ -119,8 +120,8 @@ def part(body, pattern):
 # --- the questions that are open -----------------------------------------------------------------
 
 def default_questions(command, issue_dir):
-    return {"specify-product": "product/QUESTIONS.md", "design-ux": "design/ux/QUESTIONS.md"}.get(
-        command, os.path.join(issue_dir, "context", "grounding-questions.md"))
+    return {"specify-product": places.path("product") + "/QUESTIONS.md", "design-ux": places.path("ux") + "/QUESTIONS.md"}.get(
+        command, os.path.join(places.path("context", issue_dir=issue_dir), "grounding-questions.md"))
 
 
 def open_questions(path):
@@ -206,7 +207,7 @@ def check(text, waiting, root="."):
 
     links = LINK.findall(body.get("full files", ""))
     if not links and "full files" in body:
-        errors.append("'Full files' holds no link, such as [the product model](product/README.md)")
+        errors.append("'Full files' holds no link, such as [the product model](%s/README.md)" % places.path("product", root))
     for _, target in LINK.findall(text):
         if "://" not in target and not os.path.exists(os.path.join(root, target.split("#")[0])):
             errors.append("the link %s leads to no file" % target)
@@ -244,7 +245,7 @@ def answers_of(decided):
 
 def screens_problem(text, root="."):
     """What is wrong with how a page of /design-ux shows the screens, or None."""
-    index, wires = "design/ux/index.html", "design/ux/SCREENS.md"
+    index, wires = places.path("ux", root) + "/index.html", places.path("ux", root) + "/SCREENS.md"
     for path, what in ((index, "the screens, which the person looks at before they say yes"), (wires, "the page of screens")):
         if os.path.isfile(os.path.join(root, path)):
             line = next((ln for ln in text.splitlines() if path in [t for _, t in LINK.findall(ln)]), None)
@@ -274,7 +275,7 @@ def standing(work):
 
 def folder_of(command, issue_dir, task=None, files=False, beside=None):
     """Where a page is kept: the command's working folder, or the one of a task, of left files or of choices in it."""
-    work = os.path.join(issue_dir, "context", command)
+    work = os.path.join(places.path("context", issue_dir=issue_dir), command)
     if beside:
         return os.path.join(work, beside)
     return os.path.join(work, "task-%s" % task if task else "files") if task or files else work
@@ -287,7 +288,7 @@ def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=
     page, kept = os.path.join(work, "stop.md"), os.path.join(work, "stop.json")
     text = read(os.path.join(root, draft)).strip() + "\n"
     if files:
-        left = json.loads(read(os.path.join(root, issue_dir, "context", command, "left.json")))
+        left = json.loads(read(os.path.join(root, folder_of(command, issue_dir), "left.json")))
         result = check_files(text, [u["file"] for u in left["unsure"]])
     else:
         waiting = {}

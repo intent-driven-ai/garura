@@ -6,7 +6,7 @@ Usage (from the project's root; <I> is the issue's folder):
 
 run_check.py writes it for every command, the older way and the newer one, when a person answers the stop and when the run is
 checked, at each value of `evidence` that has such a call. Run it by hand at any time after: the session's record stays. One
-file for a command, <I>/status/<command>-usage.json, holds each run by the time it started:
+file for a command, <checkpoint>/<command>-usage.json, holds each run by the time it started:
     {"runs": {"<start>": {"depth": ..., "starts": [{"who", "job", "brief", "how", "model", "calls", "read", "from_cache", "written", "seconds", "usd",
                                                     "context_usd", "handed_in"}], "total": {...}}}}
     how          started, or woken: the same agent went on with its next brief, with all it had read
@@ -40,6 +40,7 @@ import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import places  # noqa: E402
 import session_reads  # noqa: E402
 
 NUMBERS = ("calls", "read", "from_cache", "written", "seconds", "usd", "context_usd", "handed_in", "shown")
@@ -104,7 +105,7 @@ def measure(path, since=None, table=None, until=None):
 
 def label_of(root, words):
     """(the job of the brief an agent was started from, the brief's name)."""
-    found = re.search(r"(\S+/briefs/\S+)\.md", words or "")
+    found = re.search(r"(\S+/%s/\S+)\.md" % re.escape(places.INSIDE["briefs"][1]), words or "")
     if not found:
         return None, None
     try:
@@ -117,7 +118,7 @@ def label_of(root, words):
 def asked_for(run):
     """(role, when, US dollars) of each request to the context tool that ran a model, from what the tool keeps for the issue."""
     out = []
-    for path in glob.glob(os.path.join(run.root, run.dir, "context", "asked", "*.json")):
+    for path in glob.glob(os.path.join(run.root, places.path("asked", run.root, issue_dir=run.dir), "*.json")):
         with open(path, encoding="utf-8") as fh:
             out += [(os.path.basename(path)[:-5], seconds_of(r["at"]), (r.get("cost") or {}).get("usd") or 0) for r in json.load(fh)["asked"]]
     return out
@@ -179,7 +180,7 @@ def keep(run, projects=None):
         return None  # the numbers are for a person who compares; a run never fails for want of them
     if not found:
         return None
-    path = os.path.join(run.root, run.dir, "status", run.command + "-usage.json")
+    path = os.path.join(run.root, places.path("checkpoint", run.root, issue_dir=run.dir), run.command + "-usage.json")
     try:
         with open(path, encoding="utf-8") as fh:
             data = json.load(fh)

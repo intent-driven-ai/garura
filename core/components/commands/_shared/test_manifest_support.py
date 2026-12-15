@@ -33,7 +33,7 @@ COMPONENTS = os.path.dirname(COMMANDS)
 CONTEXT_TOOL = os.path.join(os.path.dirname(COMPONENTS), "tools", "context")
 SESSION = "0000-session"
 PLAN = """# The plan
-Source spec: product/
+Source spec: .garura/product/product/
 Issue: #9
 
 ## Task 1: Install the tools
@@ -64,7 +64,7 @@ None.
 None.
 
 ## Full files
-- [the product model](product/fn-book.md)
+- [the product model](.garura/product/product/fn-book.md)
 """
 FILES_QUESTION = ("`stranger.txt` is a note with one line. I propose to leave it out, because no task names it. "
                   "Type: commit it, leave it out, or ignore it.\n")
@@ -147,9 +147,9 @@ print(json.dumps({"result": json.dumps(pick), "total_cost_usd": 0.01, "usage": {
 PICKS = {"tech-lead": [{"sections": ["interfaces.1"], "asks": {"1": ["back end"]}, "options": ["java", "node"], "answers": {"1": []}}, {"sections": ["java.1"], "technology": True}],
          "fresh-eyes-reviewer": [{"sections": ["doubt.1"]}], "tech-scriber": [{"sections": ["interfaces.1"]}]}
 # what the tech lead outlines for the scribers: the design first, then the quality bar and the record
-OUTLINE = [{"file": "design/DESIGN.md", "sections": [{"name": "Stack", "holds": ["Java 21, one service"], "decisions": ["D1"]}]},
-           {"file": "CONSTRAINTS.md", "sections": [{"name": "Floor", "holds": ["every test passes"]}]},
-           {"file": "docs/adr/001-java.md", "sections": [{"name": "Decision", "holds": ["Java 21"], "decisions": ["D1"]}]}]
+OUTLINE = [{"file": ".garura/product/arch/DESIGN.md", "sections": [{"name": "Stack", "holds": ["Java 21, one service"], "decisions": ["D1"]}]},
+           {"file": ".garura/product/arch/CONSTRAINTS.md", "sections": [{"name": "Floor", "holds": ["every test passes"]}]},
+           {"file": ".garura/product/arch/adr/001-java.md", "sections": [{"name": "Decision", "holds": ["Java 21"], "decisions": ["D1"]}]}]
 
 
 def lay_phoenix(root, picks=None):
@@ -162,7 +162,7 @@ def lay_phoenix(root, picks=None):
     os.chmod(os.path.join(bin_, "claude"), 0o755)
     write(os.path.join(bin_, "picks.json"), picks or PICKS)
     write(os.path.join(os.path.dirname(gather.TOOL), "settings.json"), {
-        "short-term": "../../../project/issues", "project": "../../..", "project_folders": ["core/context"], "decisions": "../../../../docs/adr",
+        "short-term": "../../../project/issues", "project": "../../..", "project_folders": ["core/context"], "decisions": "../../../product/arch/adr",
         "phoenix": os.path.realpath(place), "phoenix_ref": "main"})
     return bin_
 
@@ -181,16 +181,16 @@ class Project:
         write(self.session, "")
         write(".garura/core/config.yaml", "platform: local\n%s%shuman:\n" % ("depth: %s\n" % level if level else "", config) + "".join(
             "  %s: %s\n" % kv for kv in (settings or {command: "on"}).items()))
-        write(".gitignore", "".join(".garura/project/issues/*/%s/\n" % name for name in ("context", "status", "briefs")))
-        write("product/fn-book.md", FEATURE)
-        write("product/README.md", "# A clinic's bookings\n")
-        write("product/_index.yaml", INDEX)
-        write("design/DESIGN.md", "# Design\n")
-        write("CONSTRAINTS.md", "# Constraints\n")
+        write(".gitignore", "".join(".garura/project/issues/*/%s/\n" % name for name in ("context", "checkpoint")))
+        write(".garura/product/product/fn-book.md", FEATURE)
+        write(".garura/product/product/README.md", "# A clinic's bookings\n")
+        write(".garura/product/product/_index.yaml", INDEX)
+        write(".garura/product/arch/DESIGN.md", "# Design\n")
+        write(".garura/product/arch/CONSTRAINTS.md", "# Constraints\n")
         write("src/book.py", "x = 1\n")
         write("tests/test_book.py", "def test_book(): assert True\n")
-        write("tasks/plan.md", PLAN)
-        write("tasks/todo.md", TODO % (" ", " "))
+        write(".garura/project/issues/9/specs/plan.md", PLAN)
+        write(".garura/project/issues/9/specs/todo.md", TODO % (" ", " "))
         for path in absent:
             os.remove(path)
         lay_tool()
@@ -254,7 +254,7 @@ class Project:
 
     def with_screens(self, text):
         """The page of /design-ux links the screens the person looks at, and says how to open them."""
-        for path in ("design/ux/index.html", "design/ux/SCREENS.md"):
+        for path in (".garura/product/ux/index.html", ".garura/product/ux/SCREENS.md"):
             if self.command == "design-ux" and os.path.exists(path):
                 text += "- [the screens](%s): double-click it to open it\n" % path
         return text
@@ -361,16 +361,16 @@ class Project:
             elif "ticked" in spec:
                 pass
             elif spec.get("commit") == "own":
-                with open("tasks/todo.md", encoding="utf-8") as fh:
+                with open(".garura/project/issues/9/specs/todo.md", encoding="utf-8") as fh:
                     todo = fh.read().replace("- [ ] Task %s:" % task, "- [x] Task %s:" % task)
-                write("tasks/todo.md", todo)
+                write(".garura/project/issues/9/specs/todo.md", todo)
                 self.commit("feat: task %s" % task, self.now())
             elif not spec.get("predates") or not os.path.exists(self.run.fill(spec["path"], task)):
                 path = self.run.fill(spec["path"], task).replace("/**", "").replace("*", "a")
                 if os.path.basename(path) == "gather.json":
                     continue  # run_check.py start wrote it, and the gatherer's step is its brief and its agent
-                if path == "product/a.md":
-                    path = "product/README.md"
+                if path == ".garura/product/product/a.md":
+                    path = ".garura/product/product/README.md"
                 content = dict(self.files.get(os.path.basename(path), {}))
                 if "key" in spec and "is" in spec:
                     content[spec["key"]] = spec["is"][0] if isinstance(spec["is"], list) else spec["is"]
@@ -615,7 +615,7 @@ Nothing to watch: nothing runs yet here.
 ## Decisions
 | Choice | Why | Link |
 |---|---|---|
-| Java 21 | settled | [ADR 001](../docs/adr/001-java.md) |
+| Java 21 | settled | [ADR 001](adr/001-java.md) |
 
 ## Risks
 None.
@@ -721,23 +721,23 @@ class RoleProject(Project):
         return self.work_of(said["prompt"], self.lead, [call_], {"status": "needs-person", "says": "One choice is open.", "product": "a clinic's bookings", "ask": [self.choice()]})
 
     def write_files(self):
-        write("design/DESIGN.md", WORKS if self.passes else "# Design: bookings\n\nStatus: draft\n")
-        write("CONSTRAINTS.md", "# Constraints\n\nLast reviewed: never by nobody\n\n## Floor\n\n## Enforced\n\n## Measured\n\n## Exceptions\n")
-        write("docs/adr/001-java.md", ADR)
+        write(".garura/product/arch/DESIGN.md", WORKS if self.passes else "# Design: bookings\n\nStatus: draft\n")
+        write(".garura/product/arch/CONSTRAINTS.md", "# Constraints\n\nLast reviewed: never by nobody\n\n## Floor\n\n## Enforced\n\n## Measured\n\n## Exceptions\n")
+        write(".garura/product/arch/adr/001-java.md", ADR)
 
     def done(self, settles="Q1", **more):
         return {"status": "done", "says": "The design is decided.", "product": "a clinic's bookings", "approve": "It is one service in Java that keeps its visits in one database.",
-                "decisions": [{"decision": "The back end is Java 21, because the clinic is regulated", "rests_on": [self.asked["sections"][0]["id"]], "record": "docs/adr/001-java.md",
+                "decisions": [{"decision": "The back end is Java 21, because the clinic is regulated", "rests_on": [self.asked["sections"][0]["id"]], "record": ".garura/product/arch/adr/001-java.md",
                                **({"settles": settles} if settles else {})}], "outline": OUTLINE, **more}
 
     def write_unit(self, path):
         """What a scriber writes for one document of the outline, or for all of them on a correction."""
-        if path in ("design/DESIGN.md", "all"):
-            write("design/DESIGN.md", WORKS if self.passes else "# Design: bookings\n\nStatus: draft\n")
-        if path in ("CONSTRAINTS.md", "all"):
-            write("CONSTRAINTS.md", "# Constraints\n\nLast reviewed: never by nobody\n\n## Floor\n\n## Enforced\n\n## Measured\n\n## Exceptions\n")
-        if path in ("docs/adr/[0-9]*.md", "all"):
-            write("docs/adr/001-java.md", ADR)
+        if path in (".garura/product/arch/DESIGN.md", "all"):
+            write(".garura/product/arch/DESIGN.md", WORKS if self.passes else "# Design: bookings\n\nStatus: draft\n")
+        if path in (".garura/product/arch/CONSTRAINTS.md", "all"):
+            write(".garura/product/arch/CONSTRAINTS.md", "# Constraints\n\nLast reviewed: never by nobody\n\n## Floor\n\n## Enforced\n\n## Measured\n\n## Exceptions\n")
+        if path in (".garura/product/arch/adr/[0-9]*.md", "all"):
+            write(".garura/product/arch/adr/001-java.md", ADR)
 
     def scribe(self, out, form=None, unit_files=True, once=False):
         """Each scriber the command was told to start writes its document and hands it in, wave after wave, until something else comes next
@@ -761,7 +761,7 @@ class RoleProject(Project):
 
     def review(self, *findings, n=1):
         text = os.path.join(COMMANDS, self.command, "reference", "review-questions.md")
-        path, _ = self.brief("fresh-eyes-reviewer", "review", "--input", "the work=design", "--text", text)
+        path, _ = self.brief("fresh-eyes-reviewer", "review", "--input", "the work=.garura/product/arch/DESIGN.md", "--text", text)
         call_ = self.ask("fresh-eyes-reviewer", work="find what is wrong in the design, round %d" % n)
         return self.work_of("Read %s and do what it says." % path, "fresh-eyes-reviewer", [call_], {
             "status": "done", "says": "I read it all.", **({"findings": list(findings)} if findings else {})})
@@ -805,11 +805,11 @@ class RoleProject(Project):
         if leave_out != "stop":
             self.last_page()
         if leave_out == "bar":
-            os.remove("CONSTRAINTS.md")
+            os.remove(".garura/product/arch/CONSTRAINTS.md")
         if leave_out == "fingerprint":
-            os.remove(self.issue + "/status/%s-product.json" % self.command)
+            os.remove(self.issue + "/checkpoint/%s-product.json" % self.command)
         if leave_out != "record":
-            write(self.issue + "/runs/%s-20261214-1200.md" % self.command, "# The run\n")
+            write(self.issue + "/evidence/%s-20261214-1200.md" % self.command, "# The run\n")
 
 
 class RoleCase:
@@ -819,7 +819,7 @@ class RoleCase:
     rounds = {"light": 0, "standard": 1, "deep": 2}
 
     def project(self, level="standard", config="evidence: full\n", settings=None, picks=None):
-        p = RoleProject(self.command, settings, absent=("CONSTRAINTS.md", "design/DESIGN.md"), level=level, config=config, picks=picks)
+        p = RoleProject(self.command, settings, absent=(".garura/product/arch/CONSTRAINTS.md", ".garura/product/arch/DESIGN.md"), level=level, config=config, picks=picks)
         self.addCleanup(p.close)
         p.started = p.start()
         self.assertTrue(p.started["ok"], p.started)

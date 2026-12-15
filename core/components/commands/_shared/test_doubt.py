@@ -32,9 +32,9 @@ class Doubt(unittest.TestCase):
     def project(self, command="build-work", level="standard", checks=""):
         p = Project(command, level=level, config="evidence: off\n" + checks)
         self.addCleanup(p.close)
-        with open("tasks/plan.md", encoding="utf-8") as fh:
+        with open(".garura/project/issues/9/specs/plan.md", encoding="utf-8") as fh:
             plan = fh.read()
-        write("tasks/plan.md", plan.replace("Task 2: Book a visit", "Task 2: Delete a visit"))
+        write(".garura/project/issues/9/specs/plan.md", plan.replace("Task 2: Book a visit", "Task 2: Delete a visit"))
         p.start()
         self.place = p.work + ("/task-2" if command == "build-work" else "")
         write(self.place + "/approach.md", APPROACH)
@@ -54,7 +54,7 @@ class Doubt(unittest.TestCase):
         self.assertEqual((code, out["round"], out["effort"]), (0, 1, "medium"), out)
         label = run_check.read_json(agent_brief.label_of(out["brief"]))
         self.assertEqual((label["agent"], label["job"], label["task"]), ("fresh-eyes-reviewer", "doubt", "2"))
-        self.assertEqual([i["path"] for i in label["inputs"]], ["product/fn-book.md"])
+        self.assertEqual([i["path"] for i in label["inputs"]], [".garura/product/product/fn-book.md"])
         self.assertEqual([os.path.basename(g["path"]) for g in label["pages"]], ["doubt-review.md"])
         text = self.text(out["brief"])
         for part in ("A cancelled visit is marked", "a visit row is never removed", "Treat its author as overconfident",
@@ -72,7 +72,7 @@ class Doubt(unittest.TestCase):
             code, out = self.ask(p)
             self.assertEqual(code, 1, text)
             self.assertIn(said, out["plain"])
-        self.assertFalse(os.path.isdir(p.issue + "/briefs/build-work") and [f for f in os.listdir(p.issue + "/briefs/build-work") if "fresh" in f])
+        self.assertFalse(os.path.isdir(p.issue + "/context/briefs/build-work") and [f for f in os.listdir(p.issue + "/context/briefs/build-work") if "fresh" in f])
 
     def test_once_is_one_look_also_when_the_approach_changed_after_it(self):
         p = self.project()
@@ -129,7 +129,7 @@ class Doubt(unittest.TestCase):
         write(p.work + "/analysis.json", {"feature": {"id": "fn-book"}})
         code, out = self.ask(p)
         self.assertEqual(code, 0, out)
-        self.assertIn("product/fn-book.md", self.text(out["brief"]))
+        self.assertIn(".garura/product/product/fn-book.md", self.text(out["brief"]))
 
     def test_the_page_must_say_what_the_doubt_found_and_is_kept_beside_the_task(self):
         p = self.project()

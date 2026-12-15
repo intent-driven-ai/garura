@@ -8,7 +8,7 @@ by the role its `lead` block names, which collects its own context and uses its 
     lead:
       role: tech-lead                  the agent that does the work
       job: design                      one of the jobs; `fix` is the other one it does
-      work: [product/, "<W>/input"]    what says what the work is
+      work: [<product>, "<W>/input"]   what says what the work is
       task: ...                        what it does, in a line or two, for the brief
       cover: [...]                     in plain words, what the work needs to know about. Never a page
       writes: [{path, what}]           the files it leaves, named for the person
@@ -71,6 +71,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import approvals  # noqa: E402
 import gather  # noqa: E402
+import places  # noqa: E402
 import stop_page  # noqa: E402
 
 RESEARCH = ("tech-lead", "code-builder", "test-engineer")  # who decides or writes may look outside; who reviews may not
@@ -330,7 +331,7 @@ def held(run, role):
     import usage
     usage.keep(run)
     try:
-        with open(os.path.join(run.root, run.dir, "status", run.command + "-usage.json"), encoding="utf-8") as fh:
+        with open(os.path.join(run.root, places.path("checkpoint", run.root, issue_dir=run.dir), run.command + "-usage.json"), encoding="utf-8") as fh:
             runs = json.load(fh)["runs"]
         started = datetime.datetime.fromtimestamp(run.data["started"]).isoformat(timespec="seconds")
         mine = [s for s in runs[started]["starts"] if s["who"] == role]
@@ -659,7 +660,7 @@ def unsettled(form, state, parts, waiting):
 
 
 def cited_lines(run, rests_on):
-    """The text of product/x.md:12 or :12-15; the whole file when no line is named; '' when there is none."""
+    """The text of <product>/x.md:12 or :12-15; the whole file when no line is named; '' when there is none."""
     path, _, lines = rests_on.partition(":")
     try:
         text = read_text(os.path.join(run.root, path.strip())).splitlines()
@@ -752,11 +753,14 @@ def check_form(run, role, form, state):
 
 
 def changed_since(run, at):
-    """The project's files an agent made or changed, as git and the clock see it. The run's own folder is left out."""
+    """The project's files an agent made or changed, as git and the clock see it: its code, and the product model, the screens and the
+    design under .garura/. The run's own folders and Garura's install are left out."""
     done = subprocess.run(["git", "-C", run.root, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames"], capture_output=True, text=True)
     names = [entry[3:] for entry in done.stdout.split("\0") if len(entry) > 3]
     full = lambda n: os.path.join(run.root, n)  # noqa: E731
-    return sorted(n for n in names if not n.startswith((".garura/", ".claude/")) and os.path.isfile(full(n)) and os.path.getmtime(full(n)) + 1 >= at)
+    work = tuple(places.path(w, run.root) + "/" for w in ("product", "ux", "arch"))
+    mine = lambda n: n.startswith(work) or not n.startswith((".garura/", ".claude/"))  # noqa: E731
+    return sorted(n for n in names if mine(n) and os.path.isfile(full(n)) and os.path.getmtime(full(n)) + 1 >= at)
 
 
 def last_brief(run, role, name=None):
@@ -791,6 +795,8 @@ def hand_in(run, role, text, unit=None):
         form = json.loads(text)
     except ValueError as exc:
         raise Wrong("the form is not one JSON object: %s" % exc) from exc
+    form = places.fill_all(form, run.root, run.dir)  # a place written as its word (<arch>/DESIGN.md) is its path
+    unit = places.fill(unit, run.root, run.dir) if unit else unit
     scriber, units = scriber_of(run.manifest()), (state.get("writing") or {}).get("units") or {}
     if role == scriber and unit not in units:
         raise Wrong("say which document you wrote with --unit: %s" % ", ".join(units) if units else "no scriber was started")
@@ -936,7 +942,8 @@ def page_of(run, form, state, items=None):
                 ", and what is hard to undo becomes a decision record" if any(e["decides"] in RECORDS for e in items) else "", example),
             "", "## What changed since last time", "You settled the earlier questions. These came up after that." if state["settled"] else "First time.",
             "", "## Assumptions that matter most"] + listed(form)
-    tail = ["", "## Full files"] + (["- [what the product must do](product/README.md)"] if os.path.exists(os.path.join(run.root, "product", "README.md")) else []) + ["- [every question in full](%s)" % questions]
+    readme = places.path("product", run.root) + "/README.md"
+    tail = ["", "## Full files"] + (["- [what the product must do](%s)" % readme] if os.path.exists(os.path.join(run.root, readme)) else []) + ["- [every question in full](%s)" % questions]
     return fitted(run, form, head, items + rest, [], tail)
 
 
@@ -980,7 +987,7 @@ def open_asks(state):
 
 
 def adr_name(path):
-    """ADR 001 for docs/adr/001-java.md: how a person names a record, with no file name."""
+    """ADR 001 for <arch>/adr/001-java.md: how a person names a record, with no file name."""
     found = re.match(r"(\d+)", os.path.basename(path))
     return "ADR %s" % found[1] if found else "its decision record"
 

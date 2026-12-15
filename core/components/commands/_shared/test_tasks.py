@@ -14,7 +14,7 @@ import tasks  # noqa: E402
 
 PLAN = """# Plan: clinic bookings
 
-Source spec: product/
+Source spec: .garura/product/product/
 Issue: #42
 Features: fn-hours, fn-book
 
@@ -95,16 +95,16 @@ class TestParse(unittest.TestCase):
         todo = tasks.parse_todo("- [ ] 2 Book a visit\n- [ ] Checkpoint 1: tests\n- [ ] **Task 3** Cancel\n")
         self.assertEqual(todo["items"], [])
         self.assertEqual(len(todo["mismatches"]), 3)
-        self.assertIn("tasks/todo.md:1", todo["mismatches"][0])
+        self.assertIn("todo.md:1", todo["mismatches"][0])
 
     def test_a_task_listed_twice_is_a_mismatch(self):
         todo = tasks.parse_todo("- [ ] Task 1: A\n- [ ] Task 1: A again\n")
-        self.assertIn("tasks/todo.md lists task 1 twice", todo["mismatches"])
+        self.assertIn("todo.md lists task 1 twice", todo["mismatches"])
 
     def test_plan_head_and_blocks(self):
         plan = tasks.parse_plan(PLAN)
         self.assertEqual(plan["title"], "Plan: clinic bookings")
-        self.assertEqual(plan["source_spec"], "product/")
+        self.assertEqual(plan["source_spec"], ".garura/product/product/")
         self.assertEqual(plan["issue"], 42)
         self.assertEqual([b["id"] for b in plan["blocks"]], ["1", "2", "checkpoint-1", "3", "checkpoint-2"])
         two = plan["blocks"][1]
@@ -137,9 +137,9 @@ class TestJoin(unittest.TestCase):
 
     def test_a_task_in_one_file_only(self):
         j = self.joined(todo=TODO + "- [ ] Task 4: Remind a patient\n")
-        self.assertIn("Task 4 is in tasks/todo.md but has no block in tasks/plan.md", j["mismatches"])
+        self.assertIn("Task 4 is in todo.md but has no block in plan.md", j["mismatches"])
         j = self.joined(todo=TODO.replace("- [ ] Task 3: Cancel a visit\n", ""))
-        self.assertIn("Task 3 has a block in tasks/plan.md but no line in tasks/todo.md", j["mismatches"])
+        self.assertIn("Task 3 has a block in plan.md but no line in todo.md", j["mismatches"])
 
     def test_a_title_that_differs(self):
         j = self.joined(todo=TODO.replace("Task 2: Book a visit", "Task 2: Book an appointment"))

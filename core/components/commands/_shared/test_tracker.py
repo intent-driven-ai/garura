@@ -528,8 +528,8 @@ class Local(unittest.TestCase):
         self.assertEqual(self.git("status", "--porcelain", "--untracked-files=all"), "")
         with open(os.path.join(self.root, ".git/info/exclude")) as fh:
             self.assertEqual(fh.read().count("/issue.md"), 1)
-        self.write(".garura/project/issues/1/runs/build-work-20261212-1030.md", "x\n")   # a run record is committed
-        self.assertIn("runs/", self.git("status", "--porcelain", "--untracked-files=all"))
+        self.write(".garura/project/issues/1/evidence/build-work-20261212-1030.md", "x\n")   # a run record is committed
+        self.assertIn("evidence/", self.git("status", "--porcelain", "--untracked-files=all"))
 
     def test_a_linked_worktree_shares_the_main_folders_tracker(self):
         self.t.create_issue("A", "b")
@@ -620,7 +620,7 @@ class Local(unittest.TestCase):
         number, _ = self.pull_request()
         self.assertEqual(self.t.pr_checks(number)["state"], "none")
         self.assertIn("none configured", self.t.pr_checks(number)["note"])
-        self.commit("design/DESIGN.md", "Test command: `echo run >> ../ran-$(basename $PWD); test -f ok`\n", "docs: design")
+        self.commit(".garura/product/arch/DESIGN.md", "Test command: `echo run >> ../ran-$(basename $PWD); test -f ok`\n", "docs: design")
         ran = os.path.join(os.path.dirname(self.root), "ran-" + os.path.basename(self.root))
         self.addCleanup(lambda: os.path.exists(ran) and os.remove(ran))
         self.assertEqual(self.t.pr_checks(number)["state"], "fail")
@@ -630,7 +630,7 @@ class Local(unittest.TestCase):
         with open(ran) as fh:
             self.assertEqual(len(fh.readlines()), 2)                                 # a pass is not run again
         self.git("checkout", "-q", "main")
-        self.write("design/DESIGN.md", "Test command: `true`\n")
+        self.write(".garura/product/arch/DESIGN.md", "Test command: `true`\n")
         self.assertEqual(self.t.pr_checks(number)["state"], "fail")                  # not the head: not tested
 
     def test_the_command_line(self):

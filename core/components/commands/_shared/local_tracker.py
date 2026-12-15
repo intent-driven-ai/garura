@@ -32,9 +32,18 @@ import os
 import re
 import shlex
 import shutil
+import sys
 import tempfile
 
-ISSUES = os.path.join(".garura", "project", "issues")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+
+
+def issues_folder():
+    """The folder of the issues (places.py, imported here so that tracker.py can import this file first)."""
+    import places
+    return places.path("issues")
+
 FILES = ("issue.md", "comments.md", "pr.json")
 CLOSES = re.compile(r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b")
 ISSUE_IN_BRANCH = re.compile(r"(?:^|/)(\d+)-")
@@ -101,23 +110,23 @@ class LocalTracker:
         return self._home
 
     def _path(self, number, name=""):
-        return os.path.join(self.home(), ISSUES, str(number), name)
+        return os.path.join(self.home(), issues_folder(), str(number), name)
 
     def _url(self, number, name):
-        return "/".join((ISSUES.replace(os.sep, "/"), str(number), name))
+        return "/".join((issues_folder(), str(number), name))
 
     def _numbers(self, name=None):
         """The numbered folders, highest first; with `name`, those that hold that file."""
         found = set()
         for base in {self.home(), self.here}:
-            folder = os.path.join(base, ISSUES)
+            folder = os.path.join(base, issues_folder())
             if os.path.isdir(folder):
                 found.update(int(n) for n in os.listdir(folder) if n.isdigit())
         return sorted((n for n in found if not name or os.path.isfile(self._path(n, name))), reverse=True)
 
     def _claim(self):
         """Make the next number's folder, and give the number."""
-        os.makedirs(os.path.join(self.home(), ISSUES), exist_ok=True)
+        os.makedirs(os.path.join(self.home(), issues_folder()), exist_ok=True)
         number = (self._numbers() or [0])[0] + 1
         while True:
             try:
@@ -340,16 +349,18 @@ class LocalTracker:
         self._write_pr(rec)
 
     def pr_checks(self, number):
-        """The project's own test command (design/DESIGN.md names it), run here on the pull
+        """The project's own test command (the technical design, <arch>/DESIGN.md, names it), run here on the pull
         request's head. A pass is kept with the commit it was for and not run again."""
         rec = self._need_pr(number)
+        import places
+        design = places.path("design", self.here)
         try:
-            with open(os.path.join(self.here, "design", "DESIGN.md"), encoding="utf-8") as fh:
+            with open(os.path.join(self.here, design), encoding="utf-8") as fh:
                 m = TEST_COMMAND.search(fh.read())
         except OSError:
             m = None
         if not m:
-            return {"state": "none", "checks": [], "note": "none configured: design/DESIGN.md names no test command"}
+            return {"state": "none", "checks": [], "note": "none configured: %s names no test command" % design}
         command, head = m.group(1).strip(), self._view(rec)["head_sha"]
         if self._git("rev-parse", "HEAD")[1] != head:
             return {"state": "fail", "checks": [{"name": "tests not run, because the checkout is not on %s"

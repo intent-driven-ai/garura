@@ -74,8 +74,8 @@ class LocalFlow(unittest.TestCase):
         branch = made["branch"]
         self.git("switch", "-q", "-c", branch, made["default_branch"])
         self.script("shape-work/scripts/resolve_issue.py", "mark-plan", "--issue", "1", "--branch", branch)
-        self.write("tasks/plan.md", PLAN)
-        self.write("tasks/todo.md", "- [x] Task 1: Book a visit\n")
+        self.write(".garura/project/issues/1/specs/plan.md", PLAN)
+        self.write(".garura/project/issues/1/specs/todo.md", "- [x] Task 1: Book a visit\n")
         self.write("book.py", "print('booked')\n")
         self.commit("feat(book): book a visit (#1)")
 
@@ -98,7 +98,7 @@ class LocalFlow(unittest.TestCase):
         self.assertIn("Next: /merge-work #1", self.script("view-work/scripts/view.py", "current"))
 
         # review-work's last step commits its run record after the verdict; the approval must stand (merge-work S11)
-        record = os.path.join(self.repo, ".garura", "project", "issues", "1", "runs", "review-work-20261213-0900.md")
+        record = os.path.join(self.repo, ".garura", "project", "issues", "1", "evidence", "review-work-20261213-0900.md")
         os.makedirs(os.path.dirname(record), exist_ok=True)
         with open(record, "w") as fh:
             fh.write("# review-work, issue 1: approved\n")
@@ -111,7 +111,7 @@ class LocalFlow(unittest.TestCase):
         self.assertEqual(self.git("branch", "--format=%(refname:short)"), "main")
         read = self.script("_shared/tracker.py", "view-issue", "--number", "1", "--comments")["issue"]
         self.assertEqual(read["state"], "closed")
-        self.assertIn("tasks/plan.md", read["body"])
+        self.assertIn(".garura/project/issues/1/specs/plan.md", read["body"])
         found = self.script("_shared/tracker.py", "find-prs", "--issue", "1")["prs"]
         self.assertEqual([(p["number"], p["state"], p["merge_id"]) for p in found], [(1, "merged", merged["merge_id"])])
 
@@ -163,18 +163,18 @@ class LocalFlow(unittest.TestCase):
             "--depth-file", put("depth.json", {"depth": "light", "highest": "light", "parts": {}}), "--out", os.path.join(work, "review.json"),
             "--comment-out", comment)
         self.script("review-work/scripts/merge_findings.py", "post", "--comment", comment, "--head", head, "--pr", "1", "--status",
-                    issue + "/status/review-work.json")
+                    issue + "/checkpoint/review-work.json")
         return result
 
     def test_a_review_settles_and_a_person_accepts_what_is_left(self):
         """Two must-fix findings: one is fixed, one is accepted, and the work merges with it still owed."""
         self.script("shape-work/scripts/resolve_issue.py", "resolve", "--branch", "main", "--title", "Patients book visits",
                     "--summary", "Patients book their own visits.")
-        self.write(".gitignore", ".garura/project/issues/*/status/\n.garura/project/issues/*/context/\n")
+        self.write(".gitignore", ".garura/project/issues/*/checkpoint/\n.garura/project/issues/*/context/\n")
         self.commit("chore: ignore")
         self.git("switch", "-q", "-c", "feature/1-book", "main")
-        self.write("tasks/plan.md", PLAN)
-        self.write("tasks/todo.md", "- [x] Task 1: Book a visit\n")
+        self.write(".garura/project/issues/1/specs/plan.md", PLAN)
+        self.write(".garura/project/issues/1/specs/todo.md", "- [x] Task 1: Book a visit\n")
         self.write("book.py", "def book(day):\n    return day\n\n\ndef refund(x):\n    return x * 2\n")
         self.write("uv.lock", 'upload-time = "2026"\n')
         self.commit("feat(book): book a visit (#1)")
@@ -233,13 +233,13 @@ class LocalFlow(unittest.TestCase):
         """The task is built and ticked, its files are not committed, and a file of someone else lies beside them."""
         self.script("shape-work/scripts/resolve_issue.py", "resolve", "--branch", "main", "--title", "Patients book visits",
                     "--summary", "Patients book their own visits.")
-        self.write(".gitignore", ".garura/project/issues/*/status/\n.garura/project/issues/*/context/*/\n")
+        self.write(".gitignore", ".garura/project/issues/*/checkpoint/\n.garura/project/issues/*/context/*/\n")
         self.commit("chore: ignore")
         self.git("switch", "-q", "-c", "feature/1-book", "main")
-        self.write("tasks/plan.md", PLAN.replace("**Check:**", "**Files likely touched:** book.py\n**Check:**"))
-        self.write("tasks/todo.md", "- [ ] Task 1: Book a visit\n")
+        self.write(".garura/project/issues/1/specs/plan.md", PLAN.replace("**Check:**", "**Files likely touched:** book.py\n**Check:**"))
+        self.write(".garura/project/issues/1/specs/todo.md", "- [ ] Task 1: Book a visit\n")
         self.commit("chore(plan): tasks for #1")
-        self.write("tasks/todo.md", "- [x] Task 1: Book a visit\n")
+        self.write(".garura/project/issues/1/specs/todo.md", "- [x] Task 1: Book a visit\n")
         self.write("book.py", "def book(day):\n    return day\n")
         self.write("test_book.py", "from book import book\n\n\ndef test_book():\n    assert book(1) == 1\n")
         self.write("wishes.txt", "a bigger desk\n")
@@ -252,7 +252,7 @@ class LocalFlow(unittest.TestCase):
         merge = "merge-work/scripts/"
         left = self.script(merge + "left_behind.py", "sort", "--issue-dir", issue)
         self.assertEqual([(u["file"], u["answer"]) for u in left["unsure"]], [("wishes.txt", "leave out")])
-        self.assertEqual({g["kind"]: g["files"] for g in left["groups"]}, {"code": ["book.py", "test_book.py"], "plan": ["tasks/todo.md"]})
+        self.assertEqual({g["kind"]: g["files"] for g in left["groups"]}, {"code": ["book.py", "test_book.py"], "plan": [".garura/project/issues/1/specs/todo.md"]})
         self.script(merge + "left_behind.py", "check", "--issue-dir", issue, want=1)
         self.script(merge + "left_behind.py", "aside", "--issue-dir", issue, "--files", "wishes.txt")
         for group in left["groups"]:
@@ -268,7 +268,7 @@ class LocalFlow(unittest.TestCase):
         self.script(OPEN_PR, "open", "--title", "Patients book visits", "--base", "main", "--body-file", body, "--out",
                     os.path.join(work, "pr.json"))
         result = self.review(work, findings, [])
-        self.write(issue + "/runs/review-work-20261213-0900.md", "# review-work\n")
+        self.write(issue + "/evidence/review-work-20261213-0900.md", "# review-work\n")
         self.commit("docs(runs): review-work run for #1")
         return result, self.script(merge + "ready_check.py", "need", "--issue-dir", issue)
 
@@ -295,13 +295,13 @@ class LocalFlow(unittest.TestCase):
         self.assertEqual(self.git("status", "--porcelain"), "?? wishes.txt")
         self.assertEqual(self.git("branch", "--format=%(refname:short)"), "main")
         landed = self.git("ls-files").splitlines()
-        for path in ("book.py", "test_book.py", issue + "/runs/approvals.md", issue + "/runs/rollback.md"):
+        for path in ("book.py", "test_book.py", issue + "/evidence/approvals.md", issue + "/evidence/rollback.md"):
             self.assertIn(path, landed)
         self.assertNotIn("wishes.txt", landed)
-        with open(os.path.join(self.repo, issue, "runs", "rollback.md"), encoding="utf-8") as fh:
+        with open(os.path.join(self.repo, issue, "evidence", "rollback.md"), encoding="utf-8") as fh:
             self.assertIn("git revert %s" % merged["merge_id"], fh.read())
         seen = self.script("view-work/scripts/view.py", "current", "--issue", "1")
-        self.assertIn("Rollback plan: %s/runs/rollback.md, and on the pull request." % issue, seen)
+        self.assertIn("Rollback plan: %s/evidence/rollback.md, and on the pull request." % issue, seen)
         self.assertIn("Next: /validate-work #1", seen)
         again = self.script(merge + "ready_check.py", "need", "--issue-dir", issue)  # a second run only tidies up
         self.assertEqual((again["already_merged"], again["review"]), (True, False))
@@ -322,7 +322,7 @@ class LocalFlow(unittest.TestCase):
         self.script(merge + "left_behind.py", "back", "--issue-dir", issue)
         self.assertEqual((self.git("rev-parse", "main"), self.git("rev-parse", "HEAD")), (before, head))
         self.assertEqual(self.git("status", "--porcelain"), "?? wishes.txt")
-        self.assertFalse(os.path.exists(os.path.join(self.repo, issue, "runs", "rollback.md")))
+        self.assertFalse(os.path.exists(os.path.join(self.repo, issue, "evidence", "rollback.md")))
         self.assertIn("/fix-work --finding F1", self.script("view-work/scripts/view.py", "current"))
         # once it is fixed, the head is a new one and is reviewed again
         self.write("book.py", "def book(day):\n    return day or None\n")
@@ -343,7 +343,7 @@ class LocalFlow(unittest.TestCase):
         if kind != "bar":
             self.script("_shared/floor_guard.py", "--start-head", took["start_head"], "--bar", "fixed")
         self.script(fix + "run_tests.py", "--cmd", "python3 -m unittest discover -s tests -t .", "--expect", "pass", "--log", w + "/checks/suite.log")
-        self.write(issue + "/runs/fix-work-20261213-10000%s.md" % fid[1:], "# fix-work, %s of pull request #1\n" % fid)
+        self.write(issue + "/evidence/fix-work-20261213-10000%s.md" % fid[1:], "# fix-work, %s of pull request #1\n" % fid)
         self.commit("%s (%s, #1)" % (subject, fid))
         more = (["--tests"] + list(tests) if tests else []) + (["--scope"] + list(scope) if scope else [])
         self.script(fix + "fix_run.py", "check-commit", "--start-head", took["start_head"], "--issue", "1", "--finding", fid, *more)
@@ -352,14 +352,14 @@ class LocalFlow(unittest.TestCase):
         """Wrong behaviour, a missing test and a lowered bar: fixed on the branch under review, approved, merged."""
         self.script("shape-work/scripts/resolve_issue.py", "resolve", "--branch", "main", "--title", "Patients book visits",
                     "--summary", "Patients book their own visits.")
-        self.write(".gitignore", "__pycache__/\n.garura/project/issues/*/status/\n.garura/project/issues/*/context/\n")
-        self.write("product/_index.yaml", "features:\n  - {id: fn-book-visit, stage: confirmed, page: book.md}\n")
-        self.write("product/book.md", "# Feature: Book\n\n- A refund is paid once\n- Must never: a past day is booked\n")
+        self.write(".gitignore", "__pycache__/\n.garura/project/issues/*/checkpoint/\n.garura/project/issues/*/context/\n")
+        self.write(".garura/product/product/_index.yaml", "features:\n  - {id: fn-book-visit, stage: confirmed, page: book.md}\n")
+        self.write(".garura/product/product/book.md", "# Feature: Book\n\n- A refund is paid once\n- Must never: a past day is booked\n")
         self.write("setup.cfg", "[coverage:report]\nfail_under = 90\n")
         self.commit("chore: the project")
         self.git("switch", "-q", "-c", "feature/1-book", "main")
-        self.write("tasks/plan.md", PLAN)
-        self.write("tasks/todo.md", "- [x] Task 1: Book a visit\n")
+        self.write(".garura/project/issues/1/specs/plan.md", PLAN)
+        self.write(".garura/project/issues/1/specs/todo.md", "- [x] Task 1: Book a visit\n")
         self.write("book.py", "def book(day):\n    if day < 0:\n        raise ValueError('a past day')\n    return day\n\n\ndef refund(x):\n    return x * 2\n")
         self.write("tests/__init__.py", "")
         head = "import unittest\nimport book\n\n\nclass T(unittest.TestCase):\n"

@@ -108,11 +108,11 @@ class Values(test_depth.Base):
         for level in settings.LEVELS:
             out = self.decide("shape-work", "depth: %s\nchecks:\n  fresh-review: risky\n" % level)
             self.assertEqual((depth.reads_only_risky(out), out["does"]["rounds"], list(out["risky"])), (True, 1, ["fn-number"]))
-        self.put("product/number.md", test_depth.PAGE % ("Leave a wish", "A person leaves a wish.", "the wish"))
+        self.put(".garura/product/product/number.md", test_depth.PAGE % ("Leave a wish", "A person leaves a wish.", "the wish"))
         out = self.decide("shape-work", "depth: light\nchecks:\n  fresh-review: risky\n")
         self.assertEqual((depth.now(out, "checks.fresh-review"), out["does"]["rounds"]), ("off", 0))
         self.assertIn("because nothing here is risky", out["plain"])
-        os.remove("product/_index.yaml")  # a new product: nobody knows yet what is risky in it
+        os.remove(".garura/product/product/_index.yaml")  # a new product: nobody knows yet what is risky in it
         self.assertIn("once the features are written", self.decide("specify-product", "depth: light\nchecks:\n  fresh-review: risky\n")["plain"])
 
     def test_an_agent_reads_the_documents_once_at_standard_twice_at_deep_and_at_light_the_run_says_who_checks_them(self):
@@ -203,20 +203,20 @@ class Thinking(test_depth.Base):
             self.assertIn("uses it instead of medium", self.brief("code-reviewer", "standard")["note"])
 
     def test_a_review_of_what_is_risky_gets_those_files_and_no_other(self):
-        self.put("product/DATA.md", "# Data\n")
-        self.put("product/capability.md", "# Capability\n")
-        out = self.brief("fresh-eyes-reviewer", "light", "--input", "the contract=product", config="checks:\n  fresh-review: risky\n")
+        self.put(".garura/product/product/DATA.md", "# Data\n")
+        self.put(".garura/product/product/capability.md", "# Capability\n")
+        out = self.brief("fresh-eyes-reviewer", "light", "--input", "the contract=.garura/product/product", config="checks:\n  fresh-review: risky\n")
         with open(agent_brief.label_of(out["brief"]), encoding="utf-8") as fh:
             paths = [i["path"] for i in json.load(fh)["inputs"]]
-        self.assertEqual(paths, ["product/number.md", "product/capability.md", "product/DATA.md"])
+        self.assertEqual(paths, [".garura/product/product/number.md", ".garura/product/product/capability.md", ".garura/product/product/DATA.md"])
         with open(out["brief"], encoding="utf-8") as fh:
             self.assertIn("leave the rest: fn-number", fh.read())
-        self.assertIn("`product`", self.text(self.brief("fresh-eyes-reviewer", "standard", "--input", "the contract=product")["brief"]))
+        self.assertIn("`.garura/product/product`", self.text(self.brief("fresh-eyes-reviewer", "standard", "--input", "the contract=.garura/product/product")["brief"]))
 
     def test_what_an_agent_may_not_see_is_the_same_at_every_value_of_evidence(self):
-        self.put(self.issue + "/eval/fn-days.feature", "x\n")
+        self.put(self.issue + "/evidence/eval/fn-days.feature", "x\n")
         for value in ("off", "summary", "full"):
-            out = self.brief("code-reviewer", "light", "--input", "it=" + self.issue + "/eval", config="evidence: %s\n" % value)
+            out = self.brief("code-reviewer", "light", "--input", "it=" + self.issue + "/evidence/eval", config="evidence: %s\n" % value)
             self.assertIn("the hidden eval", out["refused"][0]["why"])
             with open(self.brief("code-reviewer", "light", config="evidence: %s\n" % value)["brief"], encoding="utf-8") as fh:
                 self.assertIn("the author's run records", fh.read())
@@ -230,7 +230,7 @@ steps:
   - {id: review, says: fresh eyes read it, agent: fresh-eyes-reviewer, job: review, when: {setting: checks.fresh-review, is: [risky, once, twice]}, outputs: ["<W>/review.md"]}
   - {id: extra, says: the sign-off, optional: the person gave none, outputs: ["<W>/extra.md"]}
   - {id: stop, says: the person agrees, stop: human.demo, page: "<W>/stop.md"}
-  - {id: record, says: the record is written, outputs: ["<I>/runs/demo-*.md"]}
+  - {id: record, says: the record is written, outputs: ["<I>/evidence/demo-*.md"]}
 """
 
 
@@ -271,7 +271,7 @@ class Evidence(unittest.TestCase):
         return out
 
     def runs(self, p):
-        folder = p.issue + "/runs"
+        folder = p.issue + "/evidence"
         return sorted(os.listdir(folder)) if os.path.isdir(folder) else []
 
     def test_at_off_the_approval_is_kept_and_nothing_else_is_written_or_checked(self):
@@ -370,7 +370,7 @@ class Evidence(unittest.TestCase):
         self.work(p, stop=False, review=False)
         run_check.record_skip(p.run, "extra", "none")
         p.answer()
-        p.put(p.issue + "/runs/demo-1.md")
+        p.put(p.issue + "/evidence/demo-1.md")
         code, out = p.check()
         self.assertEqual((code, out["turned_off"]), (0, ["checks.fresh-review"]), out)
         self.assertIn("Turned off by you, so not asked for: checks.fresh-review", out["plain"])
@@ -395,7 +395,7 @@ class Start(unittest.TestCase):
         p, (code, out) = self.start(branch="feature/9-book")
         self.assertEqual((code, out["issue_dir"], out["evidence"], out["stop"]), (0, p.issue, "off", "on"), out)
         self.assertTrue(out["pages"])
-        self.assertRegex(out["gather"], r"^Read \S+/briefs/shape-work/context-gatherer-1\.md and do what it says\.$")
+        self.assertRegex(out["gather"], r"^Read \S+/context/briefs/shape-work/context-gatherer-1\.md and do what it says\.$")
         self.assertEqual(out["settings"], {"evidence": "off", "checks.hidden-tests": "off", "checks.fresh-review": "off", "checks.reviewer-thinking": "low"})
         self.assertEqual(run_check.read_json(p.run.status_file)["step"], "started")
 

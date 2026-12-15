@@ -2,7 +2,7 @@
 """The doubt check on risky work: fresh eyes look for what is wrong with an approach before its code is written.
 
 Usage (from the project's root; <I> is the issue's folder):
-    python3 doubt.py brief --command build-work --issue-dir <I> --task <id> [--plan tasks/plan.md]
+    python3 doubt.py brief --command build-work --issue-dir <I> --task <id> [--plan <specs>/plan.md]
     python3 doubt.py brief --command fix-work   --issue-dir <I>
 
 Risky is a task, or the fix of a defect, that touches sign-in, permissions, secrets, payments, a deletion, a data
@@ -37,6 +37,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import agent_brief  # noqa: E402
 import depth as depths  # noqa: E402
+import places  # noqa: E402
 import rollback  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
@@ -101,12 +102,13 @@ def block_of(plan, task):
 
 def pages_of(root, ids):
     """The pages of the features some criteria belong to."""
-    text = rollback.read(root, "product/_index.yaml") or ""
+    product = places.path("product", root)
+    text = rollback.read(root, product + "/_index.yaml") or ""
     index = agent_brief.yaml.safe_load(text)
     features = (index.get("features") if isinstance(index, dict) else None) or []
     wanted = {i.split("/")[0] for i in ids}
-    return [os.path.join("product", f["page"]) for f in features
-            if isinstance(f, dict) and f.get("id") in wanted and f.get("page") and os.path.exists(os.path.join(root, "product", f["page"]))]
+    return [os.path.join(product, f["page"]) for f in features
+            if isinstance(f, dict) and f.get("id") in wanted and f.get("page") and os.path.exists(os.path.join(root, product, f["page"]))]
 
 
 def rounds(work, task):
@@ -121,8 +123,9 @@ def rounds(work, task):
     return sorted(out, key=lambda b: b["round"])
 
 
-def brief(command, issue_dir, task=None, plan=tasklist.PLAN, root="."):
-    work = os.path.join(issue_dir.rstrip("/"), "context", command)
+def brief(command, issue_dir, task=None, plan=None, root="."):
+    work = os.path.join(places.path("context", root, issue_dir=issue_dir.rstrip("/")), command)
+    plan = plan or os.path.join(root, tasklist.plan_of(root, issue_dir=issue_dir.rstrip("/")))
     path = os.path.join(folder(work, task), "approach.md")
     text = tasklist.read(path)
     covers = block_of(plan, task)["covers"] if task else []
@@ -184,7 +187,7 @@ def main(argv=None):
     p.add_argument("--command", required=True, choices=("build-work", "fix-work"))
     p.add_argument("--issue-dir", required=True)
     p.add_argument("--task")
-    p.add_argument("--plan", default=tasklist.PLAN)
+    p.add_argument("--plan")
     a = p.parse_args(argv)
     try:
         if a.command == "build-work" and not a.task:

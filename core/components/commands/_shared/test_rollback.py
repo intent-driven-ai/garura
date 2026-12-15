@@ -80,7 +80,7 @@ class Base(unittest.TestCase):
 
 class Signs(Base):
     def test_they_are_the_rows_of_watching_it_run_and_the_ones_the_change_names_come_first(self):
-        self.put("design/DESIGN.md", WATCHED)
+        self.put(".garura/product/arch/DESIGN.md", WATCHED)
         self.put("src/book.py", "log('booking_refused')\n")
         self.save()
         signs = rb.facts(self.git, "main...work", "main", self.root)["signs"]
@@ -89,19 +89,19 @@ class Signs(Base):
                                  "A test or the build fails on `main` after this merge."])
 
     def test_with_nothing_to_watch_they_are_the_must_never_lines_the_tasks_name_first(self):
-        self.put("design/DESIGN.md", "## Watching it run\n\nNothing to watch: it is a library.\n")
-        self.put("product/_index.yaml", "features: [{id: fn-cancel, page: cancel.md}]\n")
-        self.put("product/cancel.md", FEATURE)
-        self.put("tasks/plan.md", PLAN)
+        self.put(".garura/product/arch/DESIGN.md", "## Watching it run\n\nNothing to watch: it is a library.\n")
+        self.put(".garura/product/product/_index.yaml", "features: [{id: fn-cancel, page: cancel.md}]\n")
+        self.put(".garura/product/product/cancel.md", FEATURE)
+        self.put(".garura/project/issues/_unfiled/specs/plan.md", PLAN)
         signs = rb.signs(self.root, "main", "")
         said = 'Someone sees what this line of the product rules out: "Must never: %s" (fn-cancel/never-%d).'
         self.assertEqual(signs[:2], [said % ("a cancelled slot stays blocked", 2), said % ("a patient cancels someone else's visit", 1)])
         self.assertTrue(2 <= len(signs) <= 4)
 
     def test_a_must_never_line_is_quoted_as_it_is_written_whatever_its_shape(self):
-        self.put("product/_index.yaml", "features: [{id: fn-cancel, page: cancel.md}]\n")
-        self.put("product/cancel.md", "# Feature: x\n\n- Must never: a refused booking leave anything in the book.\n- Must never: a refused booking leaves a trace.\n")
-        self.put("tasks/plan.md", PLAN)
+        self.put(".garura/product/product/_index.yaml", "features: [{id: fn-cancel, page: cancel.md}]\n")
+        self.put(".garura/product/product/cancel.md", "# Feature: x\n\n- Must never: a refused booking leave anything in the book.\n- Must never: a refused booking leaves a trace.\n")
+        self.put(".garura/project/issues/_unfiled/specs/plan.md", PLAN)
         signs = " ".join(rb.signs(self.root, "main", ""))
         for line in ('"Must never: a refused booking leave anything in the book" (fn-cancel/never-1)', '"Must never: a refused booking leaves a trace" (fn-cancel/never-2)'):
             self.assertIn(line, signs)
@@ -139,7 +139,7 @@ class Flags(Base):
     def test_tests_documents_and_garuras_own_files_flag_nothing(self):
         self.assertEqual(self.kinds({
             "tests/test_purge.py": "run('DELETE FROM visits WHERE 1')\n", "docs/migrations/x.sql": "x\n", "README.md": "DROP TABLE x\n",
-            "tasks/plan.md": "x\n", ".garura/core/config.yaml": "depth: light\n", "src/book.py": "x = 2\n"}), {})
+            ".garura/project/issues/12/specs/plan.md": "x\n", ".garura/core/config.yaml": "depth: light\n", "src/book.py": "x = 2\n"}), {})
 
     def test_a_manifest_that_changes_no_package_flags_nothing_and_one_that_does_is_flagged(self):
         self.assertEqual(self.kinds({"package.json": '{\n "name": "clinic",\n "version": "1.1.0",\n "scripts": {"test": "vitest"}\n}\n'}), {})
@@ -182,7 +182,7 @@ class Plan(Base):
         self.assertIn('"A rollback takes 4 minutes, measured in May." (docs/runbook.md:3)', rb.page(f, HOSTED))
 
     def test_the_page_is_short_even_when_everything_is_flagged_and_what_is_not_known_stays(self):
-        self.put("design/DESIGN.md", WATCHED.replace("\n## Risks", "| Are reminders late? | measure `reminder_delay_seconds` against its own last week |\n"
+        self.put(".garura/product/arch/DESIGN.md", WATCHED.replace("\n## Risks", "| Are reminders late? | measure `reminder_delay_seconds` against its own last week |\n"
                                                                    "| Do people give up? | measure `booking_left_total` by step |\n\n## Risks"))
         f = self.facts(**{
             "db/migrations/0007_rooms.sql": "DROP TABLE rooms;\n", "api/openapi.yaml": "openapi: 3\n", "infra/main.tf": "x\n",

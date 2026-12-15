@@ -38,10 +38,10 @@ class Briefs(unittest.TestCase):
             return json.load(fh)
 
     def refused(self, agent, path, *more):
-        before = glob.glob(self.i + "/briefs/*/*")  # the gatherer's, which start writes
+        before = glob.glob(self.i + "/context/briefs/*/*")  # the gatherer's, which start writes
         code, out = self.brief(agent, "--input", "it=" + path, *more)
         self.assertEqual((code, out["ok"]), (1, False), (agent, path))
-        self.assertEqual(glob.glob(self.i + "/briefs/*/*"), before)
+        self.assertEqual(glob.glob(self.i + "/context/briefs/*/*"), before)
         return out["refused"][0]["why"]
 
     def test_every_agent_file_has_its_limits_and_every_limit_its_agent(self):
@@ -50,39 +50,39 @@ class Briefs(unittest.TestCase):
 
     def test_a_brief_holds_the_inputs_the_words_and_the_one_sentence_to_say(self):
         write("ask.md", "Compare the two.\n")
-        code, out = self.brief("fresh-eyes-reviewer", "--input", "the work=design", "--input", "the contract=product", "--text", "ask.md")
+        code, out = self.brief("fresh-eyes-reviewer", "--input", "the work=.garura/product/arch", "--input", "the contract=.garura/product/product", "--text", "ask.md")
         self.assertEqual(code, 0, out)
         self.assertEqual(out["prompt"], "Read %s and do what it says." % out["brief"])
-        self.assertTrue(out["brief"].endswith("/issues/9/briefs/build-work/fresh-eyes-reviewer-1.md"))
+        self.assertTrue(out["brief"].endswith("/issues/9/context/briefs/build-work/fresh-eyes-reviewer-1.md"))
         with open(out["brief"], encoding="utf-8") as fh:
             text = fh.read()
-        for part in ("- the work: `design`", "- the contract: `product`", "Compare the two.", "the hidden eval of the work"):
+        for part in ("- the work: `.garura/product/arch`", "- the contract: `.garura/product/product`", "Compare the two.", "the hidden eval of the work"):
             self.assertIn(part, text)
         self.assertTrue(self.brief("fresh-eyes-reviewer")[1]["brief"].endswith("-2.md"))
 
     def test_the_fresh_eyes_reviewer_gets_the_sources_of_the_screens_and_never_the_html(self):
-        for path in ("design/ux/index.html", "design/ux/screens/book.html", "design/ux/screens/book.md", "design/ux/DESIGN-SYSTEM.md"):
+        for path in (".garura/product/ux/index.html", ".garura/product/ux/screens/book.html", ".garura/product/ux/screens/book.md", ".garura/product/ux/DESIGN-SYSTEM.md"):
             write(path, "x\n")
-        for given in ("design", "design/ux"):
+        for given in (".garura/product", ".garura/product/ux"):
             paths = [i["path"] for i in self.label(self.brief("fresh-eyes-reviewer", "--input", "the work=" + given)[1])["inputs"]]
-            self.assertEqual(paths, (["design/DESIGN.md"] if given == "design" else []) + ["design/ux/DESIGN-SYSTEM.md", "design/ux/screens/book.md"])
-        self.assertEqual([i["path"] for i in self.label(self.brief("accessibility-auditor", "--input", "it=design/ux")[1])["inputs"]], ["design/ux"])
-        self.assertEqual(depths.narrow({"risky": {"fn-x": "why"}}, "design/ux"), ["design/ux/DESIGN-SYSTEM.md"])
-        write("design/ux/screens/book.md", "Features: fn-x\n")
-        self.assertIn("design/ux/screens/book.md", depths.narrow({"risky": {"fn-x": "why"}}, "design/ux"))
+            self.assertEqual(paths, ([".garura/product/arch", ".garura/product/product"] if given == ".garura/product" else []) + [".garura/product/ux/DESIGN-SYSTEM.md", ".garura/product/ux/screens/book.md"])
+        self.assertEqual([i["path"] for i in self.label(self.brief("accessibility-auditor", "--input", "it=.garura/product/ux")[1])["inputs"]], [".garura/product/ux"])
+        self.assertEqual(depths.narrow({"risky": {"fn-x": "why"}}, ".garura/product/ux"), [".garura/product/ux/DESIGN-SYSTEM.md"])
+        write(".garura/product/ux/screens/book.md", "Features: fn-x\n")
+        self.assertIn(".garura/product/ux/screens/book.md", depths.narrow({"risky": {"fn-x": "why"}}, ".garura/product/ux"))
 
     def test_the_hidden_eval_is_refused_for_every_agent(self):
-        write(self.i + "/eval/fn-book.feature", "Scenario: x\n")
+        write(self.i + "/evidence/eval/fn-book.feature", "Scenario: x\n")
         for agent in agent_brief.read_limits()["agents"]:
-            self.assertIn("the hidden eval", self.refused(agent, self.i + "/eval/fn-book.feature"))
-            self.assertIn("the hidden eval", self.refused(agent, self.i + "/eval"))
+            self.assertIn("the hidden eval", self.refused(agent, self.i + "/evidence/eval/fn-book.feature"))
+            self.assertIn("the hidden eval", self.refused(agent, self.i + "/evidence/eval"))
 
     def test_the_builder_gets_no_test_and_no_folder_that_holds_one(self):
         write("web/book.spec.js", "x\n")
         write("pkg/book_test.go", "x\n")
         for path in ("tests/test_book.py", "tests", "web/book.spec.js", "web", "pkg/book_test.go"):
             self.assertIn("test files", self.refused("code-builder", path))
-        self.assertEqual(self.brief("code-builder", "--input", "the design=design/DESIGN.md")[0], 0)
+        self.assertEqual(self.brief("code-builder", "--input", "the design=.garura/product/arch/DESIGN.md")[0], 0)
 
     def test_light_work_starts_no_agent(self):
         def decide(level):
@@ -99,12 +99,12 @@ class Briefs(unittest.TestCase):
 
     def test_the_label_says_what_the_brief_is_for(self):
         write("ask.md", "Build it.\n")
-        call_it = ("--job", "code", "--task", "2", "--input", "the design=design/DESIGN.md", "--text", "ask.md")
+        call_it = ("--job", "code", "--task", "2", "--input", "the design=.garura/product/arch/DESIGN.md", "--text", "ask.md")
         code, out = self.brief("code-builder", *call_it)
         self.assertEqual(code, 0, out)
         label = self.label(out)
         self.assertEqual([label[k] for k in ("agent", "job", "task", "round", "depth")], ["code-builder", "code", "2", 1, "standard"])
-        self.assertEqual(label["inputs"], [{"is": "the design", "path": "design/DESIGN.md"}])
+        self.assertEqual(label["inputs"], [{"is": "the design", "path": ".garura/product/arch/DESIGN.md"}])
         self.assertRegex(label["hash"], "^[0-9a-f]{64}$")
         self.assertEqual(self.label(self.brief("code-builder", *call_it)[1])["round"], 2)
         self.assertEqual(self.label(self.brief("code-builder", "--job", "tidy", "--task", "2")[1])["round"], 1)
@@ -144,11 +144,11 @@ class Briefs(unittest.TestCase):
         review = self.i + "/context/review-work/"
         write(review + "security.json", "{}")
         write(review + "inputs/change.diff", "diff\n")
-        write(self.i + "/runs/build-work-1.md", "x\n")
+        write(self.i + "/evidence/build-work-1.md", "x\n")
         for agent in ("code-reviewer", "coverage-reviewer", "security-auditor", "performance-auditor",
                       "accessibility-auditor", "fresh-eyes-reviewer"):
             self.assertIn("answers of other agents", self.refused(agent, review + "security.json"))
-            self.assertIn("run records", self.refused(agent, self.i + "/runs/build-work-1.md"))
+            self.assertIn("run records", self.refused(agent, self.i + "/evidence/build-work-1.md"))
         self.assertEqual(self.brief("code-reviewer", "--input", "the change=" + review + "inputs")[0], 0)
 
     def test_words_that_name_a_forbidden_path_are_refused(self):
@@ -178,7 +178,7 @@ class Briefs(unittest.TestCase):
             self.assertIn("Still failing: book a visit.", fh.read())
 
     def test_a_brief_or_a_label_changed_by_hand_is_found(self):
-        out = self.brief("code-builder", "--input", "the design=design/DESIGN.md")[1]
+        out = self.brief("code-builder", "--input", "the design=.garura/product/arch/DESIGN.md")[1]
         path, side = out["brief"], agent_brief.label_of(out["brief"])
         check = lambda: call(agent_brief.main, ["--check", path])  # noqa: E731
         self.assertEqual(check()[0], 0)
@@ -202,7 +202,7 @@ class Briefs(unittest.TestCase):
     def test_bad_calls_never_write(self):
         self.assertEqual(self.brief("nobody")[0], 2)
         self.assertEqual(self.brief("code-builder", "--input", "no path")[0], 2)
-        self.assertIn("does not exist", self.refused("code-builder", "design/none.md"))
+        self.assertIn("does not exist", self.refused("code-builder", ".garura/product/arch/none.md"))
 
 
 class Patterns(unittest.TestCase):

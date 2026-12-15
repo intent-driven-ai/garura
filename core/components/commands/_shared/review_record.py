@@ -6,7 +6,7 @@ review-work ends its verdict comment with a hidden block that holds each finding
          "file", "line", "what", "fix", "sources", "criterion", "move"}], "criteria": [...],
          "last_id": 4} -->
 accept_findings.py writes one comment for each acceptance, and the same text in the issue's record,
-<I>/runs/accepted.md (committed), each with its own block:
+<review>/accepted.md (committed), each with its own block:
     <!-- review-work:accepted {"pr": 7, "by": ..., "at": ..., "why": ..., "until": null,
          "findings": [...]} -->
 
@@ -27,6 +27,10 @@ import datetime
 import json
 import os
 import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import places  # noqa: E402
 
 MARK = re.compile(r"<!--\s*review-work:verdict\s+([0-9a-fA-F]{6,40})\s*-->")
 SAID = re.compile(r"(?im)^#+\s*review:\s*(approved?|changes requested)\b")
@@ -34,8 +38,10 @@ BLOCK = r"<!--\s*review-work:%s\s+(\{.*?\})\s*-->"
 GUARD_OFF = ("The quality guard was off (checks.quality-guard), so no script looked for a weakened quality bar: a skipped or "
              "deleted test, a silenced check, unfinished work, a lowered number or a new exception.")
 MUST = ("Critical", "Required")
-RUN_RECORD = re.compile(r"^\.garura/project/issues/[^/]+/runs/[^/]+\.md$")
-ACCEPTED = os.path.join("runs", "accepted.md")
+# an issue's run record (<evidence>/*.md) or its record of accepted findings (<review>/*.md)
+RUN_RECORD = re.compile(r"^%s/[^/]+/(?:%s|%s)/[^/]+\.md$" % (
+    re.escape(places.path("issues")), re.escape(places.in_issue("evidence")), re.escape(places.in_issue("review"))))
+ACCEPTED = os.path.join(places.in_issue("review"), "accepted.md")
 # What fix-work ends a commit's subject with: "fix(cart): pay a refund once (F3, #12)".
 FIXES = re.compile(r"^fix\b.*\((F\d+(?:,\s*F\d+)*),\s*#\d+\)")
 
