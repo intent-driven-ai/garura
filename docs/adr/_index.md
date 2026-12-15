@@ -84,4 +84,4 @@ may have no Status line.
 | [076](076-memory-is-renamed-context-and-is-still-read-only-through-its-tool.md) | Memory Is Renamed Context, and Is Still Read Only Through Its Tool | Accepted | 2026-12-14 |
 | [077](077-engineering-practice-is-kept-as-context-pages-in-garuras-own-words.md) | Engineering Practice Is Kept as Context Pages in Garura's Own Words | Accepted | 2026-12-14 |
 | [078](078-how-much-a-run-checks-and-writes-down-is-a-setting.md) | How Much a Run Checks and Writes Down Is a Setting | Accepted | 2026-12-14 |
-| [079](079-a-command-holds-the-workflow-and-a-sub-agent-does-the-work-of-its-role.md) | A Command Holds the Workflow, and a Sub-Agent Does the Work of Its Role | Proposed | 2026-12-15 |
+| [079](079-a-command-holds-the-workflow-and-a-sub-agent-does-the-work-of-its-role.md) | A Command Holds the Workflow, and a Sub-Agent Does the Work of Its Role | Accepted | 2026-12-15 |

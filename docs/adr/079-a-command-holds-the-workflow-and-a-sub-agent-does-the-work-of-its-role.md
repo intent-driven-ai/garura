@@ -1,9 +1,9 @@
 # ADR 079 — A Command Holds the Workflow, and a Sub-Agent Does the Work of Its Role
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-15
 **Level:** framework
-**Decided by:** — (proposed; the person who accepts it signs here) · **Decided in:** #1108 (sub-agents ask for the context their role needs) and #1119 (the layout under `.garura/`)
+**Decided by:** the product owner, who accepted the proposal · **Decided in:** #1108 (sub-agents ask for the context their role needs) and #1119 (the layout under `.garura/`)
 **Amends:** ADR 074 — §4, "a command does its own work; a sub-agent only to gather context or keep something unseen": a command holds the workflow, and a sub-agent does the work of its role
 **Affects:** the `SKILL.md` and `ice.md` of the 11 commands; the agents in `core/components/agents/` (a `wake` line in each header); `core/config.yaml` (the wake limit and the models of each role); `docs/standards/command-standard.md`; `docs/standards/harness-standard.md` (principle 2); the installer; the run record
 **ICE impact:** Each command's `ice.md` keeps its guarantees. Its steps now name the sub-agent that does each one; no scenario is dropped.
