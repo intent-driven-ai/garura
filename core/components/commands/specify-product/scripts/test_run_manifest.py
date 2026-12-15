@@ -97,8 +97,9 @@ class SpecifyProductRun(RoleCase, unittest.TestCase):
     project_class = ProductProject
     absent = (PRODUCT + "/fn-book.md", PRODUCT + "/README.md", PRODUCT + "/_index.yaml")
     picks = PICKS
+    not_here = ("map", "map-stop", "capabilities")  # the steps of a run from code, proved in test_from_code.py
 
-    def test_S22_the_model_is_written_in_the_folder_of_the_product_named_else_kept_else_the_only_one(self):
+    def test_S29_the_model_is_written_in_the_folder_of_the_product_named_else_kept_else_the_only_one(self):
         product_choice(self, "specify-product", "product")
         for name in ("argus", "garura"):
             os.rmdir(".garura/product/product/" + name)

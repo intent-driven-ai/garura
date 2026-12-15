@@ -55,6 +55,21 @@ The checks:
   [number]           (warning) a number on a page is neither in a source nor tagged
   [repeated]         (warning) the same sentence on four or more pages belongs once in README
 
+A model written from code (_index.yaml names its `repositories`, from_code.py) has these too, and the file and line of each
+source stand in the page's Sources, never in its words, so [technology], [citation] and [number] read the words alone:
+  [sources-kind]     each source of a page is a test, the code or a document with a file and a line that are there, or the
+                     person; each [n] a page uses is named in its Sources
+  [claim]            each rule and acceptance criterion of a feature page cites a source [n] or carries a tag
+  [built-from-document] a rule or criterion that only a document says is asked for and not built: README, under
+                     "Asked for, not built", never stated as built
+  [asked-not-built]  a line under "Asked for, not built" cites a document and no code or test
+  [defect]           each suspected defect (D1) cites code or a test, is listed under "Suspected defects" in README and stays
+                     on a live page as the code behaves: the model never fixes it
+  [commit]           each page records, for each repository it cites, the commit it was checked against, and the repository
+                     holds that commit
+  [proven]           an acceptance criterion "proven by [n]" names a test; one with no note is a warning, never an error
+While the map of a run from code waits (--issue-dir), the check is the map's (from_code.check_map).
+
 Python 3 and PyYAML (the same as the rest of Garura's scripts).
 """
 import argparse
@@ -77,6 +92,8 @@ import actions as actions_table  # noqa: E402
 import places  # noqa: E402
 import depth as depths  # noqa: E402
 import word_limits  # noqa: E402
+sys.path.insert(0, HERE)
+import from_code  # noqa: E402
 
 STAGES = ("proposed", "confirmed", "superseded", "dropped")
 KINDS = ("intents", "domains", "capabilities", "features")
@@ -270,6 +287,8 @@ def check(base):
 
     texts = pages(base)
     sources = source_files(base)
+    coded = bool(idx.get("repositories"))
+    plain = {rel: from_code.without_sources(text) for rel, text in texts.items()} if coded else texts
     entries = {kind: [e for e in (idx.get(kind) or []) if isinstance(e, dict)] for kind in KINDS}
     by_id = {e.get("id"): e for kind in KINDS for e in entries[kind]}
 
@@ -398,12 +417,12 @@ def check(base):
     for rel, text in texts.items():
         if os.path.basename(rel) in NOT_PAGES:
             continue
-        hit = TECHNOLOGY.search(text)
+        hit = TECHNOLOGY.search(plain[rel])
         if hit:
             errors.append("[technology] %s names a technology (%s)" % (rel, hit.group(0)))
 
     # [citation]
-    for rel, text in texts.items():
+    for rel, text in plain.items():
         for ln, line in enumerate(text.splitlines(), 1):
             for name, start, end in CITE.findall(line):
                 if name not in sources:
@@ -454,7 +473,8 @@ def check(base):
         if os.path.basename(rel) in ("ASSUMPTIONS.md", "QUESTIONS.md") or rel in replaced_pages:
             continue
         for ln, line in enumerate(text.splitlines(), 1):
-            if line.lstrip().startswith(("#", "Serves:")) or TAG_A.search(line) or TAG_Q.search(line) or CITE.search(line):
+            if line.lstrip().startswith(("#", "Serves:")) or TAG_A.search(line) or TAG_Q.search(line) or CITE.search(line) or \
+                    coded and (from_code.marks_in(line) or from_code.SOURCE.search(line)):
                 continue
             for n in NUM.findall(DATE.sub(" ", line)):
                 if n not in source_numbers and n not in ("0", "1", "2"):
@@ -472,6 +492,10 @@ def check(base):
         if n >= 4:
             warnings.append("[repeated] the same sentence is on %d pages; say it once in README: '%s'" % (n, s[:80]))
 
+    if coded:
+        live_pages = {e.get("page") for kind in KINDS for e in entries[kind] if live(e)}
+        from_code.check_model(base, idx, texts, live_pages, errors=errors, warnings=warnings)
+
     return {"ok": not errors, "errors": errors, "warnings": warnings[:40]}
 
 
@@ -480,8 +504,9 @@ def main(argv):
     p.add_argument("product", nargs="?")
     p.add_argument("--issue-dir")
     a = p.parse_args(argv[1:])
-    result = check(a.product or places.path("product"))
-    if a.issue_dir and result["ok"]:
+    mapping = a.issue_dir and from_code.stage(a.issue_dir) == "map"
+    result = from_code.check_map(a.issue_dir) if mapping else check(a.product or places.path("product"))
+    if a.issue_dir and result["ok"] and not mapping:
         try:
             decided = depths.write("specify-product", a.issue_dir.rstrip("/"))
             result["settings"] = {"plain": decided["plain"], "rounds": decided["does"]["rounds"]}

@@ -1,9 +1,9 @@
 ---
 name: specify-product
-description: Turn what a person gives (a brief, a document, plain words, or a change of mind) into the product model - business intents, domains, capabilities with an Actions table, features that each hold their own Intent, Context and Expectation, DATA.md, assumptions and open questions - with every rule and number traced to a source line or tagged as an assumption, and keep it current when the person changes something. Interviews the person one question at a time when the input is too thin, and refines an idea into a one-pager when it is not yet a need. Use when someone says "specify this", hands over a description of a product, or changes a decision about one.
+description: Turn what a person gives (a brief, a document, plain words, or a change of mind) into the product model - business intents, domains, capabilities with an Actions table, features that each hold their own Intent, Context and Expectation, DATA.md, assumptions and open questions - with every rule and number traced to a source line or tagged as an assumption, and keep it current when the person changes something. Interviews the person one question at a time when the input is too thin, and refines an idea into a one-pager when it is not yet a need. With --from-code it builds the model of a product that exists from its code, tests and documents - a map first, then one capability at a time, each line citing the test, code or document behind it. Use when someone says "specify this", hands over a description of a product, or changes a decision about one.
 user-invocable: true
 model: sonnet
-argument-hint: "[<product> | --product <new product>] [--interview] [--depth light|standard|deep] [#issue] <brief, file or plain words>"
+argument-hint: "[<product> | --product <new product>] [--interview | --from-code] [--depth light|standard|deep] [#issue] <brief, file or plain words>"
 ---
 # /specify-product
 
@@ -25,18 +25,20 @@ working folder, `<I>/context/specify-product/`, and `<product>` and the other pl
 - `ask`: your reply is the text in `show`, exactly as it is, with `why` before it when there is one. Then wait.
 - `stop`: tell the person `plain`, and stop.
 
-## Step 1: Keep the input and start (S11, S17, S22)
+## Step 1: Keep the input and start (S11, S17, S29)
 
 1. `<I>` is the folder of the issue: `#<n>` in the arguments, else the number in the branch's name (`<prefix>/<n>-...`), else
    `.garura/project/issues/_unfiled` (S11).
 2. Copy what the person gave into `<W>/input/` as it is: words typed in chat go in `statement-<date>.md`, word for word.
 3. `python3 <S>/run_check.py start --command specify-product --issue-dir <I> --first-word <the first word typed> [--product
    <the name after --product>] [--depth <the level typed>] [--mode interview]`, with `--mode interview` only when the person
-   typed `--interview`. The model goes in the folder of its product (S22): the one after `--product` (a new product is made),
-   else the first word when it names one (`first_word: product`), else the issue's, else the only one. With `needs:
-   product` there is no product yet: ask the person `show`, then run start again with `--product <their name, or `default`
-   on a plain yes>`. It prints `product`, the settings, and in `depth` what they come to: say that line, work by the settings
-   and never decide one yourself (S17). Not `ok` otherwise: tell the person its `plain` line and stop.
+   typed `--interview`, `--mode from-code` only when they typed `--from-code` (then the input names the repositories and
+   documents to read, and step 2 is the one from code). The model goes in the folder of its product (S29): the one after
+   `--product` (a new product is made), else the first word when it names one (`first_word: product`), else the issue's,
+   else the only one. With `needs: product` there is no product yet: ask the person `show`, then run start again with
+   `--product <their name, or `default` on a plain yes>`. It prints `product`, the settings, and in `depth` what they come
+   to: say that line, work by the settings and never decide one yourself (S17). Not `ok` otherwise: tell the person its
+   `plain` line and stop.
 
 ## Step 2: The product manager interviews, refines and writes (S1, S2, S3, S4, S6, S8, S12)
 
@@ -55,6 +57,23 @@ working folder, `<I>/context/specify-product/`, and `<product>` and the other pl
 What the model must hold is the product manager's job and its skills': a source line or a tag for every rule (S1, S12), a
 superseded stub for what a decision replaced (S4), no technology (S6), and only what was asked for (S8).
 
+## Step 2, from code: the map, then one capability at a time (S22, S23, S24, S25, S27, S28)
+
+With `--mode from-code`, `start` says `go-on`: nothing is written before the map. From then on, at every `go-on` of
+`handoff.py next`, run `python3 <C>/scripts/from_code.py next --issue-dir <I>` and follow the loop, until it says `go-on`.
+1. It starts the product manager on the map: what a user or another system can reach, followed through the calls and
+   events behind it across every service and repository named. How to find entry points for the stack, the product
+   manager asks the context; the check holds the map to its shape (S22).
+2. At `ask` show the page exactly as it is: first the map, before any feature page (S22), then one short page for each
+   capability (S23). Record what the person says with `python3 <C>/scripts/from_code.py answer --issue-dir <I> --answer
+   "<their words, as typed>" [--leave C3 ...] [--change Q4="<their answer>" ...] [--say "<what is wrong, as typed>"]`:
+   `--leave` for a capability of the map they leave out, `--change` for a question they answer otherwise, `--say` when the
+   map or the pages are wrong. It prints what comes next.
+3. Each capability is its own pass: a new product manager writes its pages and its questions, citing each line's test,
+   code or document with its file and line and the commit it was read at; whatever the code and a document disagree on goes to the person
+   (S24, S25, S27, S28). It is never woken after it handed in `done`, and the check's round of fixes counts once in each pass.
+At `go-on` every capability is written: go on with step 3.
+
 ## Step 3: Check (S13, S15, S16, S21)
 
 `handoff.py next` runs the command's check, `check_product_model.py`, each time the product manager's work is done (S1,
@@ -68,7 +87,9 @@ passed: never run it again yourself.
 what they touch; the script sees to it) and `once`, two at `twice`. For each round write the brief, word for word:
 `python3 <S>/agent_brief.py --agent fresh-eyes-reviewer --job review --run <W> --input "the model and its sources"=<product> --text <C>/reference/review-questions.md`
 Start the agent with the `prompt` line it prints and no other word, at the `effort` it prints (the Agent tool's `effort`).
-Never pass it what the product manager handed in, your reasoning, or any claim that the model is done (S9). Then follow
+Never pass it what the product manager handed in, your reasoning, or any claim that the model is done (S9).
+From code (S26), first run `python3 <C>/scripts/from_code.py lines --issue-dir <I>` and add to the brief `--input "the lines the
+pages cite"=<W>/cited-lines.md --text <C>/reference/review-from-code.md`: the reviewer checks each claim against its line. Then follow
 the loop: with findings, a new product manager puts them right.
 
 ## Step 5: One page, then confirm (S5, S7, S10, S18)
@@ -99,7 +120,8 @@ What `evidence` says decides what is written:
   manager chose and why (its `says`), what each agent handed in (its decisions and notes), each finding of the review and
   what was done with it, the stop, and what is left open.
 
-Reply to the person in their words: what the model now says and what waits on them. Paths go after, never first.
+Reply to the person in their words: what the model now says and what waits on them. Paths go after, never first. From
+code, say too that `python3 <C>/scripts/from_code.py drift` names every page whose cited lines changed since (S27).
 
 ## Boundaries
 

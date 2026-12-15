@@ -2,36 +2,30 @@
 
 ## Intent
 
-- **Goal:** turn what a person gives (a brief, a document, plain words, or a change) into a product model they trust
-  as the record of what they asked, and that a builder can start from without asking again: business intents,
-  features with Intent, Context and Expectation, `DATA.md` and an Actions table per capability.
+- **Goal:** turn what a person gives (a brief, a document, plain words, a change, or the code, tests and documents of a product that exists) into a product model they trust as the record of what they asked or what the product does, and that a builder can start from without asking again: business intents, features with Intent, Context and Expectation, `DATA.md` and an Actions table per capability.
 - **Limits:**
   - The command holds the workflow: the steps, the stops and the checks. The product manager does the work.
-  - It writes what the product must do and for whom, never how to build it.
-  - Every rule, number and limit cites the source line that says it or carries an assumption tag.
-  - It writes only the features a source asks for or a stated need requires.
+  - It writes what the product must do and for whom, never how to build it, and only the features a source asks for or a stated need requires.
+  - Every rule, number and limit cites the source line that says it (a line of a document, of the code or of a test, or the person's answer) or carries an assumption tag.
   - A decision the person states is applied, not held open; what it replaces becomes a stub.
-  - It asks once, all questions together, except in interview mode and refine mode.
+  - It asks once, all questions together, except in interview mode, refine mode, and from code (once for each capability).
+  - From code, what the code does and what a document asked for are never mixed up: every disagreement goes to the person.
   - What a person has to read stays short: one page at each stop, and size limits on the pages behind it.
-  - A proposed answer names what it rests on; with nothing behind it there is no proposal.
-  - It confirms nothing without the person's explicit yes.
+  - A proposed answer names what it rests on; with nothing behind it there is no proposal. It confirms nothing without the person's explicit yes.
 - **Fails if:**
   - a page names a technology, a framework, a vendor, a database or an endpoint;
-  - a number or rule is stated as fact with neither a source line nor an assumption tag;
+  - a number or rule is stated as fact with neither a source line nor an assumption tag, or a claim from code has no file and line;
+  - a line only a document says is stated as built, or a suspected defect is written as fixed rather than as the code behaves;
   - a live page still states a rule that a stated decision replaced, or a feature no source asks for is a page;
-  - the reviewer sees the author's reasoning, or the product manager sees the conversation;
+  - the reviewer sees the author's reasoning, the product manager sees the conversation, or a part is marked confirmed without the person's explicit yes;
   - an assumption narrows, widens, adds an exception to, or puts a time limit on a rule a source states;
-  - a part is marked confirmed without the person's explicit yes;
   - a live feature page has acceptance criteria that shape-work and build-work cannot read.
 
 ## Context
 
-- **Who runs it:** a product owner, or someone acting for one, at the start of a release or when they change their
-  mind. It is the first of the 11 commands; `design-ux` and `design-tech` read what it writes.
-- **What it reads:** nothing of the work itself. The product manager reads the person's input, `<product>` when it
-  exists, and what the context holds for its role; the fresh-eyes reviewer reads `<product>` and its sources.
-- **What it writes:** the person's input, as given, in its working folder; `<product>`, by the product manager; the
-  issue's run record and status.
+- **Who runs it:** a product owner, or someone acting for one, at the start of a release, when they change their mind, or when a product that exists needs its model. It is the first of the 11 commands; `design-ux` and `design-tech` read what it writes.
+- **What it reads:** nothing of the work itself. The product manager reads the person's input (from code also the repositories and documents it names), `<product>` when it exists, and what the context holds for its role; the fresh-eyes reviewer reads `<product>` and its sources.
+- **What it writes:** the person's input, as given, in its working folder; `<product>`, by the product manager; the issue's run record and status.
 
 ## Expectation
 
@@ -55,5 +49,12 @@
 - Scenario: S18 — the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is: what they approve, what changed, the assumptions that matter most, the open questions and the links
 - Scenario: S19 — the product manager and the reviewer each ask the context for what their role must know, no part of the command names a page of the context, and at summary and full the run proves who asked and what came back from which tier and version
 - Scenario: S20 — a script, never the command, says on which model and at which effort each agent starts: the product manager on a model for each step of its job (models.product-manager-ask, -design and -fix, opus unless the config names another), the reviewer on models.reviewer, and every agent at the effort its own file names
-- Scenario: S21 — the check names every problem at once, and all of them go to one new product manager, once in a run; when the check still fails after that round, the run stops and shows the person what fails
-- Scenario: S22 — the model is written in its product's own folder, `.garura/product/product/<name>/`: the product named (the first word, or --product for a new one), else the one kept for the issue, else the repository's only one; with no product yet the person is asked for its name, the repository's folder name by default; with several and none named, the run stops and names them
+- Scenario: S21 — the check names every problem at once, and all of them go to one new product manager, once in a run (from code, once in each pass); when the check still fails after that round, the run stops and shows the person what fails
+- Scenario: S22 — with --from-code, the product manager first maps what a user or another system can reach (screens, routes, interfaces, events, timed jobs, commands, public functions, pipeline inputs, by the kind of project), followed through the calls and events behind it across every service and repository named; a capability that spans services is one entry citing each, and a call between services is evidence, never a capability; a script checks the map and the person approves its page before any feature page is written; how to find entry points comes from the context, never from the command
+- Scenario: S23 — after the map, each approved capability is its own pass: a new product manager writes its pages, its questions are asked once on its own short page that a script checked, and an agent that handed in done is never woken
+- Scenario: S24 — every claim of a page from code cites its sources by kind in the page's Sources, a test, the code or a document with file and line, or the person, and the text names no technology; a source that is not there, or a line past its end, fails the check
+- Scenario: S25 — code and a document agree: the page cites both; only the code: the capability's question asks "feature or accident?"; only a document: a line under "Asked for, not built" in README, open work, never stated as built on a page; they disagree: a question with today's code as its proposed answer; code that looks wrong: written as it behaves and listed as a suspected defect, never fixed in the model; unclear: left out and asked, never guessed
+- Scenario: S26 — from code, the fresh-eyes reviewer also gets the cited lines, read only, and checks that each claim says what its line says; still never the author's reasoning
+- Scenario: S27 — each page from code records, for each repository it cites, the commit it was checked against, and a script names every page whose cited lines changed since that commit
+- Scenario: S28 — each acceptance criterion from code notes "proven by" a test source or "not proven by a test", and the map counts the tests of each capability; a note only: no check fails, no stop waits and nothing is owed for a missing test
+- Scenario: S29 — the model is written in its product's own folder, `.garura/product/product/<name>/`: the product named (the first word, or --product for a new one), else the one kept for the issue, else the repository's only one; with no product yet the person is asked for its name, the repository's folder name by default; with several and none named, the run stops and names them
