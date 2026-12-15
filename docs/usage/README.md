@@ -386,8 +386,10 @@ before the code exists, the quality guard unless you turn it off, what each agen
 waits for you. With the quality guard off, the review, the merge page, `/view-work` and the sign-off say that nobody
 looked for a weakened quality bar, and it stays owed.
 
-**The writer's model.** `models.writer` is for `/specify-product`, `/design-ux`, `/design-tech` and `/shape-work`. The
-install writes it into these four commands, so run the install again after you change it. Claude Code uses it for the
+**The model that thinks, and the one that writes.** A higher model thinks, a lower one writes. `models.think` (an older
+config's `models.writer`) is for `/specify-product`, `/design-ux`, `/shape-work` and the tech lead of `/design-tech`;
+`models.write` is for the scribers that write the design, the quality bar and the records from the tech lead's outline. The
+install writes `models.think` into the three commands, so run the install again after you change it. Claude Code uses it for the
 turn in which you type the command; in auto mode, in plan mode and after your reply at a stop it uses the session's own
 model. When the two differ the command says so in one line; to be sure, type `/model opus` first.
 

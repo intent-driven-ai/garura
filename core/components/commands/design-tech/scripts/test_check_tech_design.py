@@ -496,9 +496,10 @@ class TestCommandSteps(unittest.TestCase):
     def setUpClass(cls):
         with open(os.path.join(COMMAND, "SKILL.md"), encoding="utf-8") as fh:
             cls.skill = " ".join(fh.read().split())
-        # the work is the tech lead's, so what it must hold is said in its file and its skills
+        # the tech lead decides and its scribers write, so what the work must hold is said in their files and the skills
         parts = os.path.join(COMMAND, "..", "..")
-        for name, path in (("design", "skills/author-tech-design/SKILL.md"), ("bar", "skills/author-quality-floor/SKILL.md"), ("lead", "agents/tech-lead.md")):
+        for name, path in (("design", "skills/author-tech-design/SKILL.md"), ("bar", "skills/author-quality-floor/SKILL.md"), ("lead", "agents/tech-lead.md"),
+                           ("scriber", "agents/tech-scriber.md")):
             with open(os.path.join(parts, path), encoding="utf-8") as fh:
                 setattr(cls, name, " ".join(fh.read().split()))
         with open(os.path.join(COMMAND, "reference", "review-questions.md"), encoding="utf-8") as fh:
@@ -537,9 +538,11 @@ class TestCommandSteps(unittest.TestCase):
     def test_S20_files_cite_what_a_reader_can_follow_and_the_check_says_so(self):
         self.assertIn("S20", self.skill)
         self.assertIn("never the id", self.lead)
+        self.assertIn("Never the id of a context part in a file someone reads", self.scriber)
 
     def test_S5_adrs_are_accepted_only_after_a_yes(self):
-        self.assertIn("Write every decision record as proposed", self.lead)  # that a script accepts it, and when, is in _shared/test_handoff.py
+        self.assertIn("Write every decision record as proposed", self.scriber)  # the scriber writes them; that a script accepts it, and when, is in _shared/test_handoff.py
+        self.assertIn("never accepts a record", self.lead)
         self.assertIn("On an explicit yes", self.skill)
         self.assertIn("every record no person approved stays proposed", self.skill)
 

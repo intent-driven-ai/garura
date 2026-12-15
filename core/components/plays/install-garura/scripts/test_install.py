@@ -323,6 +323,18 @@ class LaysTheCommandsSkillsAndAgents(Installed):
             self.assertEqual([line for line in head.splitlines() if line.startswith("model:")], [wanted] if wanted else [])
             self.assertIn("model: stays", body)
 
+    def test_models_think_becomes_that_model_and_wins_over_the_older_writer(self):
+        name = config_system.WRITERS[0]
+        write(os.path.join(self.source_tree, "core", "components", "commands", name, "SKILL.md"), "---\nname: %s\nuser-invocable: true\nmodel: opus\n---\n# x\n" % name)
+        for config, wanted in (("models:\n  think: fable\n  write: haiku\n", "model: fable"), ("models:\n  writer: sonnet\n  think: fable\n", "model: fable"),
+                               ("models:\n  writer: sonnet\n", "model: sonnet")):
+            with self.subTest(config=config):
+                write(self.path(".garura", "core", "config.yaml"), "name: shop\n" + config)
+                self.install()
+                with open(self.path(".claude", "skills", name, "SKILL.md"), encoding="utf-8") as fh:
+                    head = fh.read().partition("\n---\n")[0]
+                self.assertEqual([line for line in head.splitlines() if line.startswith("model:")], [wanted])
+
     def test_the_config_comes_from_core_config_yaml(self):
         self.install()
         with open(self.path(".garura", "core", "config.yaml")) as fh:

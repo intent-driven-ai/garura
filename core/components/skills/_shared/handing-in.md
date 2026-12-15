@@ -23,6 +23,12 @@ Leave out every list that would be empty.
 - `findings`, from a reviewer only: `{"where": "<file:line>", "what": "<what is wrong>", "breaks": "<the source line or rule>"}`, worst first.
 - `ask`: every point a person must settle that does not block you now (the country, who receives an alert, whether a rule fits
   the law), each a question for the product owner in the form below, with the answer you propose and work by. The last page shows each one.
+- `outline`, from a lead whose documents a scriber writes: one entry for each document, `{"file": "design/DESIGN.md", "after": [],
+  "sections": [{"name": "<section>", "holds": ["<a point it must hold, with every number and name>"], "decisions": ["D1"]}]}`. D1 is the
+  first of your `decisions`. Leave `after` out and the design is written first; `after: []` says the document needs nothing written
+  before it. It has its own limit of 1500 words: name the points, never write the document.
+- `gaps`, from a scriber only: what the outline and the decisions leave out and the document cannot do without, each a question for
+  the lead. A scriber hands in nothing else that decides: no `decisions`, `ask` or `outline`.
 - `notes`: what only the builder needs to know, a line each. No person reads them, so never put there what a person must settle.
 - `learned`, with any status but `stopped`: the ids of the rules you drafted, nothing of what they say.
 - When your brief asks for the last page: `product` (at most eight words), `approve` (two or three sentences: what the person says

@@ -7,7 +7,8 @@ Two steps, shared by the install-garura tool and the public installer:
 1. An install over an existing config changes nothing a person wrote. It adds each setting of SETTINGS
    the config lacks, with its comment and its default. A setting a person wrote on one line
    (`checks: {...}`) is left as it is. --keep-config skips this step: the config is new.
-2. models.writer of the config becomes the `model:` line of the three commands that work on it. Claude
+2. models.think of the config (an older config's models.writer) becomes the `model:` line of the three
+   commands that work on it: a higher model thinks, a lower one (models.write) writes. Claude
    Code gives a command that a person types the model its SKILL.md names, for that turn; in auto mode
    and in plan mode the session keeps its own, and the command then says that the two differ.
 
@@ -123,16 +124,16 @@ def update(path, source_text, info=print):
 
 
 def writer_of(config_text):
-    """models.writer of a config, or None."""
+    """models.think of a config, or the older models.writer when it has no think, or None."""
+    found = {}
     for key, _, lines in blocks(config_text):
         for name, text in nested(lines[1:]) if key == "models" else []:
-            if name == "writer":
-                return value_of(SUBKEY.match(text[-1]).group(3)) or None
-    return None
+            found[name] = value_of(SUBKEY.match(text[-1]).group(3))
+    return found.get("think") or found.get("writer") or None
 
 
 def set_writer_model(target, config_text, info=print):
-    """Write models.writer as the model of the three commands that work on it."""
+    """Write models.think as the model of the three commands that work on it."""
     writer, done = writer_of(config_text), []
     for name in WRITERS:
         path = os.path.join(target, ".claude", "skills", name, "SKILL.md")
@@ -143,7 +144,7 @@ def set_writer_model(target, config_text, info=print):
         common.write_text(path, "\n".join(lines + (["model: %s" % writer] if writer else [])) + sep + body)
         done.append(name)
     if done and writer:
-        info("  models.writer: %s, for %s" % (writer, ", ".join(done)))
+        info("  models.think: %s, for %s" % (writer, ", ".join(done)))
     return done
 
 

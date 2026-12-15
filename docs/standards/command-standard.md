@@ -29,7 +29,11 @@ command does. An agent never calls another agent; only the command composes them
    compiler: a change to what a command guarantees is made in `ice.md` first, then in
    `SKILL.md`, in the same commit.
 2. **Mechanical work is a script; judgment is a model.** Anything a machine can do the same way
-   every time (a check, an index, a count, a git or tracker call) is a script with a test.
+   every time (a check, an index, a count, a git or tracker call) is a script with a test. Of the model's work, a
+   higher model thinks and a lower one writes: the agent that decides (`models.think`) hands in its decisions and an
+   outline of each document, and a new agent on `models.write` writes each document from that outline and decides
+   nothing; what it finds missing goes back to the one that decides as a question. `/design-tech` works so: its tech lead
+   decides, its scribers write the design, the quality bar and the records, side by side when the outline allows it.
 3. **A sub-agent only where something must stay unseen**, and one that gathers the run's context (rule 4). The fresh-eyes reviewer never sees the
    author's reasoning, only the work and what it must meet. The test writer never sees the code. The
    builder never sees the tests. Where `checks.test-writer` is `same` nothing is kept apart between the tests and the

@@ -145,7 +145,11 @@ print(json.dumps({"result": json.dumps(pick), "total_cost_usd": 0.01, "usage": {
 """
 # what the made-up finder picks: the tech lead's first request asks for a choice, its second follows from it
 PICKS = {"tech-lead": [{"sections": ["interfaces.1"], "asks": {"1": ["back end"]}, "options": ["java", "node"], "answers": {"1": []}}, {"sections": ["java.1"], "technology": True}],
-         "fresh-eyes-reviewer": [{"sections": ["doubt.1"]}]}
+         "fresh-eyes-reviewer": [{"sections": ["doubt.1"]}], "tech-scriber": [{"sections": ["interfaces.1"]}]}
+# what the tech lead outlines for the scribers: the design first, then the quality bar and the record
+OUTLINE = [{"file": "design/DESIGN.md", "sections": [{"name": "Stack", "holds": ["Java 21, one service"], "decisions": ["D1"]}]},
+           {"file": "CONSTRAINTS.md", "sections": [{"name": "Floor", "holds": ["every test passes"]}]},
+           {"file": "docs/adr/001-java.md", "sections": [{"name": "Decision", "holds": ["Java 21"], "decisions": ["D1"]}]}]
 
 
 def lay_phoenix(root, picks=None):
@@ -722,15 +726,38 @@ class RoleProject(Project):
         write("docs/adr/001-java.md", ADR)
 
     def done(self, settles="Q1", **more):
-        return {"status": "done", "says": "The design is there.", "product": "a clinic's bookings", "approve": "It is one service in Java that keeps its visits in one database.",
+        return {"status": "done", "says": "The design is decided.", "product": "a clinic's bookings", "approve": "It is one service in Java that keeps its visits in one database.",
                 "decisions": [{"decision": "The back end is Java 21, because the clinic is regulated", "rests_on": [self.asked["sections"][0]["id"]], "record": "docs/adr/001-java.md",
-                               **({"settles": settles} if settles else {})}], **more}
+                               **({"settles": settles} if settles else {})}], "outline": OUTLINE, **more}
+
+    def write_unit(self, path):
+        """What a scriber writes for one document of the outline, or for all of them on a correction."""
+        if path in ("design/DESIGN.md", "all"):
+            write("design/DESIGN.md", WORKS if self.passes else "# Design: bookings\n\nStatus: draft\n")
+        if path in ("CONSTRAINTS.md", "all"):
+            write("CONSTRAINTS.md", "# Constraints\n\nLast reviewed: never by nobody\n\n## Floor\n\n## Enforced\n\n## Measured\n\n## Exceptions\n")
+        if path in ("docs/adr/[0-9]*.md", "all"):
+            write("docs/adr/001-java.md", ADR)
+
+    def scribe(self, out, form=None, unit_files=True, once=False):
+        """Each scriber the command was told to start writes its document and hands it in, wave after wave, until something else comes next
+        (with `once`, one wave)."""
+        while out.get("next") == "start" and out.get("agent") == "tech-scriber":
+            for a in out.get("agents") or [{"prompt": out["prompt"], "writes": "all"}]:
+                if unit_files:
+                    self.write_unit(a["writes"])
+                self.agent("tech-scriber", a["prompt"], [("Read", {"file_path": a["prompt"].split()[1]}), self.ask("tech-scriber", work="write %s" % a["writes"])])
+                code, said = self.cli("hand-in", "--role", "tech-scriber", "--unit", a["writes"], text=form or {"status": "done", "says": "Written."})
+                assert code == 0, said
+            out = self.cli("next", "--role", "tech-scriber")[1]
+            if form or once or not out.get("agents"):
+                return out  # a correction is the test's to make
+        return out
 
     def write_it(self, prompt, wake=False, **more):
-        """The second start: what follows from the answers is collected, and everything is written."""
+        """The second start: what follows from the answers is collected and decided, and the scribers write it all."""
         call_ = self.ask(self.lead, project="a clinic's booking service in Java 21")
-        self.write_files()
-        return self.work_of(prompt, self.lead, [call_], self.done(**more), wake)
+        return self.scribe(self.work_of(prompt, self.lead, [call_], self.done(**more), wake))
 
     def review(self, *findings, n=1):
         text = os.path.join(COMMANDS, self.command, "reference", "review-questions.md")
@@ -740,6 +767,12 @@ class RoleProject(Project):
             "status": "done", "says": "I read it all.", **({"findings": list(findings)} if findings else {})})
 
     def fixed(self, prompt):
+        """The agent the prompt starts puts right what it was given: a scriber with a small edit, the lead with a decision."""
+        import agent_brief
+        with open(agent_brief.label_of(prompt.split()[1]), encoding="utf-8") as fh:
+            agent = json.load(fh)["agent"]
+        if agent == "tech-scriber":
+            return self.scribe({"next": "start", "agent": agent, "prompt": prompt}, once=True)
         return self.work_of(prompt, self.lead, [], {"status": "done", "says": "Put right."})
 
     def last_page(self, words="yes, approved", show=True):
@@ -755,6 +788,10 @@ class RoleProject(Project):
         first = self.collect(self.started)
         said = self.choices()[1] if leave_out != "settle" else first
         if leave_out == "settle" or leave_out == "design":
+            self.write_files()
+        elif leave_out == "write":  # the lead outlines, and nobody writes from it but a hand
+            call_ = self.ask(self.lead, project="a clinic's booking service in Java 21")
+            self.work_of(said["prompt"], self.lead, [call_], self.done())
             self.write_files()
         else:
             self.write_it(said["prompt"])

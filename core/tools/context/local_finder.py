@@ -60,6 +60,7 @@ PLANS = ("tech-lead", "planner", "product-owner", "designer")  # the roles that 
 BUILDS = ("tech-lead", "builder", "code-reviewer")  # the roles that always get the pages of the technology the project is built with
 ROLES = {
     "tech-lead": "decides how the product is built: its structure, its technology, its interfaces and what must hold everywhere",
+    "tech-scriber": "writes a technical document from what the tech lead decided: the design, the quality bar or a decision record",
     "builder": "writes the code and the configuration of this work",
     "code-reviewer": "reads the finished change and says what is wrong with it",
     "security-auditor": "looks for the ways this work can be attacked or can leak",

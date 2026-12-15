@@ -2,16 +2,15 @@
 # run as done only when all of it holds. It has no `context` list: the roles collect their own context (_shared/handoff.py).
 command: design-tech
 first: scripts/check_tech_design.py begin
-jobs: {design: tech-lead, fix: tech-lead, review: fresh-eyes-reviewer}
+jobs: {design: tech-lead, fix: tech-lead, write: tech-scriber, correct: tech-scriber, review: fresh-eyes-reviewer}
 lead:
   role: tech-lead
   job: design
   work: [product, design/ux, CONSTRAINTS.md, docs/adr]
   task: >-
-    Decide how the product under product/ is built, and write it down: the technical design in design/DESIGN.md, the quality bar in
-    CONSTRAINTS.md when there is none, and a decision record for each choice that is truly hard to undo, at most four in a run. When every file is
-    written, the records too, run `python3 .claude/skills/design-tech/scripts/check_tech_design.py check --issue-dir <I>` once and put
-    right what it names.
+    Decide how the product under product/ is built, and outline how it is written down: the technical design in design/DESIGN.md, the quality bar
+    in CONSTRAINTS.md when there is none, and a decision record for each choice that is truly hard to undo, at most four in a run. A scriber writes
+    each document from your outline; a script checks them.
   cover:
     - each area of the architecture that is still open, with what has to be decided in it and what there is to choose from
     - the practice of each technology that is decided
@@ -20,11 +19,15 @@ lead:
     - how a technology choice gets its source
     - what someone who runs the product must be able to see
     - what a quality bar holds, with the numbers to start from and where each check runs
-    - the template of a decision record
   writes:
-    - {path: design/DESIGN.md, what: the technical design}
-    - {path: CONSTRAINTS.md, what: the quality bar}
-    - {path: "docs/adr/[0-9]*.md", what: a decision record}
+    - {path: design/DESIGN.md, what: the technical design, skill: author-tech-design}
+    - {path: CONSTRAINTS.md, what: the quality bar, skill: author-quality-floor, after: [design/DESIGN.md]}
+    - {path: "docs/adr/[0-9]*.md", what: a decision record, skill: author-decision, after: [design/DESIGN.md]}
+  writer:
+    role: tech-scriber
+    cover:
+      - the template of the document it writes, and how such a document is written
+      - how a source is cited in a file that people read
   check: scripts/check_tech_design.py check --issue-dir <I>
   approved: scripts/check_tech_design.py approve
 steps:
@@ -32,9 +35,15 @@ steps:
     says: the product model is fingerprinted before any design
     outputs: ["<I>/status/design-tech-product.json"]
   - id: design
-    says: the tech lead wrote the technical design
+    says: the tech lead decided how it is built and outlined the documents
     agent: tech-lead
     job: design
+    outputs: [design/DESIGN.md]
+    order: free
+  - id: write
+    says: a scriber wrote the documents from the tech lead's outline
+    agent: tech-scriber
+    job: write
     outputs: [design/DESIGN.md]
     order: free
   - id: bar

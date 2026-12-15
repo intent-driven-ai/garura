@@ -15,7 +15,7 @@ stripped every `model:` line, so deployed agents lost their tier):
                   shorthands Claude Code accepts are passed through unchanged.
   - skills/commands: DROP the model line. Claude Code uses it only for a command a person
                   types, so a skill a command uses runs on the session's model. The four
-                  commands that work on models.writer get their line from the project's
+                  commands that work on models.think get their line from the project's
                   config after this (config_system.py).
 Everything else in the frontmatter (tools, allowed-tools, user-invocable, …) is
 left byte-for-byte; this is a faithful copy with one resolved field.

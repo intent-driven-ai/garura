@@ -7,7 +7,8 @@ with the project's quality bar written down and every hard-to-undo choice record
 This is step 3 of doneness: technical design, quality bar and ADRs.
 
 Limits:
-- The command holds the workflow: the steps, the stops and the checks. The tech lead does the work.
+- The command holds the workflow: the steps, the stops and the checks. A higher model thinks, a lower one writes:
+  the tech lead decides and outlines each document, and a scriber writes it from that outline and decides nothing.
 - It reads `product/` and never changes it. A product rule that is wrong or silent becomes a
   question for the person, not an edit.
 - It writes no application code and no task list (`shape-work` cuts the tasks).
@@ -54,4 +55,5 @@ Fails if:
 - Scenario: S17 — design/DESIGN.md says under "Watching it run" the two to four questions someone running the product will ask and the log, measure or alert that answers each, or "Nothing to watch:" with why when nothing runs
 - Scenario: S18 — with human.design-tech off, what Phoenix context proposes is taken with no stop; an answer from the model or the web still stops the run for exactly that, says why, and is used only after the yes
 - Scenario: S19 — the first page talks to an architect: one entry for each open area of architecture with what is to be decided, the recommendation and its engineering reason, the rejected alternatives, when to revisit it, and who recommends; what the person changes or says about the questions goes to the context, and a page whose questions are wrong is asked again
+- Scenario: S21 — the tech lead (models.think) hands in its decisions with what each rests on and an outline of each document, and writes no file; a new scriber (models.write) writes each document from the outline with its skill, the design first and then the quality bar and the records side by side, or all at once when the outline says nothing waits; a check's errors and a reviewer's findings go to a new scriber, and what needs a decision, a scriber's gap or the person's change, to the tech lead
 - Scenario: S20 — no file a person or a builder reads (the design, the quality bar, the records) names the internal id of a context part: each cites the subject and section, a product page and line, an official address, or UNVERIFIED

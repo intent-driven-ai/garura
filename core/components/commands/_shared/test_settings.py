@@ -424,6 +424,13 @@ class Start(unittest.TestCase):
                 self.assertIn("runs on claude-sonnet-5, and models.writer is opus", out["writer"])
         self.assertEqual(out["models"], {"writer": "opus"})
 
+    def test_the_model_that_thinks_is_named_think_and_wins_over_the_older_writer(self):
+        p = Project("design-ux", config="models:\n  writer: sonnet\n  think: opus\n  write: sonnet\n")
+        self.addCleanup(p.close)
+        write(p.session, json.dumps({"type": "assistant", "message": {"model": "claude-sonnet-5", "content": []}}) + "\n")
+        out = run_check.start(p.run, p.projects, new=True)
+        self.assertIn("runs on claude-sonnet-5, and models.think is opus", out["writer"])
+
 
 if __name__ == "__main__":
     unittest.main()

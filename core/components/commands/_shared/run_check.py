@@ -17,7 +17,7 @@ start   the one call a run begins with, at every value of `evidence`. Without --
         decide the settings, copies every practice page the command must have into
         <I>/context/<command>/pages/ (gather.py) and writes the gatherer's brief. It prints the issue's
         folder, the settings and what they come to in plain words, the stop, the models, the sentence to
-        start the gatherer with (`gather`), what the run begins with (`first`, build-work's next task), and a line when the session does not run on models.writer. A
+        start the gatherer with (`gather`), what the run begins with (`first`, build-work's next task), and a line when the session does not run on models.think. A
         run that never closed goes on from where it was; --new begins another one. --depth is the depth
         the person typed, --mode a word the manifest asks for. When no tier of the context holds a page,
         start is not ok and "plain" names the page: the command stops there.
@@ -142,7 +142,7 @@ import tracker  # noqa: E402
 import usage  # noqa: E402
 
 WORDS, WORDS_OF_MINE = 150, 100  # of a short run record: the whole, and what the command writes of it
-WRITERS = ("specify-product", "design-ux", "shape-work")  # they work on models.writer in the session itself
+WRITERS = ("specify-product", "design-ux", "shape-work")  # they work on models.think in the session itself
 MODELS = ("opus", "sonnet", "haiku", "fable")
 SLACK = 1.0  # seconds: two files this close together have no order
 DECIDES_NOTHING = {"sounds good", "whatever you think", "looks reasonable", "looks good", "i guess", "maybe",
@@ -414,7 +414,7 @@ def settings_line(decided):
 
 
 def said_by_config(run, projects, session):
-    """The stop, the models and the tries of this command, and whether the session runs on models.writer."""
+    """The stop, the models and the tries of this command, and whether the session runs on models.think."""
     data = depths.settings.config_of(run.root)
     block = lambda name: data.get(name) if isinstance(data.get(name), dict) else {}  # noqa: E731
     steps = stop_steps(run)
@@ -425,11 +425,12 @@ def said_by_config(run, projects, session):
     if run.command in ("build-work", "fix-work"):
         tries = str(block(run.command).get("tries", ""))
         out["tries"] = int(tries) if tries.isdigit() and int(tries) else 3
-    wanted = str(block("models").get("writer") or "").lower()
+    key = "think" if block("models").get("think") else "writer"  # an older config names the model that thinks `writer`
+    wanted = str(block("models").get(key) or "").lower()
     runs_on = session_reads.model_now(session, projects) if run.command in WRITERS and wanted in MODELS else None
     if runs_on and wanted not in runs_on:
-        out["writer"] = ("This session runs on %s, and models.writer is %s. The work goes on here; to use %s, type /model %s and "
-                         "run the command again." % (runs_on, wanted, wanted, wanted))
+        out["writer"] = ("This session runs on %s, and models.%s is %s. The work goes on here; to use %s, type /model %s and "
+                         "run the command again." % (runs_on, key, wanted, wanted, wanted))
     return out
 
 

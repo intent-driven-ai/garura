@@ -66,6 +66,8 @@ agents:
       - ".garura/project/issues/*/context/learn-work/lessons-input.json"
   tech-lead:
     never: [eval, run-records, working-files, conversation, author-words]
+  tech-scriber:
+    never: [eval, run-records, working-files, conversation, author-words]
   code-builder:
     never: [tests, eval, run-records, working-files, conversation]
     may_open: [".garura/project/issues/*/context/fix-work/parts/builder.md"]

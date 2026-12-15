@@ -113,12 +113,14 @@ human:
   validate-work: off
   learn-work: on           # confirm what goes into the project's context
 
-# Models by job. A test writer and a builder never run on the same model (rule 3).
+# Models by job: a higher model thinks, a lower model writes. A test writer and a builder never run on the same model (rule 3).
 models:
-  writer: opus             # specify-product, design-ux, shape-work, and the tech lead of design-tech. The install writes it
-                           # into the first three, so run the install again after you change it. Claude Code
+  think: opus              # who decides: specify-product, design-ux, shape-work, and the tech lead of design-tech. The install
+                           # writes it into the first three, so run the install again after you change it. Claude Code
                            # uses it when you type the command, and keeps the session's model in auto mode
-                           # and plan mode; the command then says that the two differ
+                           # and plan mode; the command then says that the two differ. An older config's `writer` counts as think
+  write: sonnet            # who writes what was decided: the scribers of design-tech, which write the design, the quality bar
+                           # and the decision records from the tech lead's outline
   test-writer: sonnet      # build-work and fix-work: the agent that writes the failing tests
   builder: opus            # build-work and fix-work: the agent that writes the code
   reviewer: sonnet         # fresh-eyes reviews, review-work's reviewers, validate-work's auditors

@@ -39,7 +39,7 @@ host's model names or file layout belong in its adapter, never in the orchestrat
 - `.claude/skills/<id>/`: one per skill and one per command. A command comes from
   `core/components/commands/<name>/` and is copied whole: its `SKILL.md`, its `reference/ice.md`
   and its `scripts/`. Claude Code has no separate command type, so a command installs like a
-  skill. The `model:` line is dropped, and the commands that work on `models.writer` (specify-product,
+  skill. The `model:` line is dropped, and the commands that work on `models.think` (specify-product,
   design-ux and shape-work) get it from the project's config: Claude Code uses it for the turn
   in which a person types the command, and keeps the session's model in auto mode and plan mode.
 - `.claude/skills/_shared/`: the files the commands, skills and agents share, from the

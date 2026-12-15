@@ -36,6 +36,11 @@
       "properties": {"decision": {"type": "string"}, "rests_on": {"type": "array", "items": {"type": "string"}}, "record": {"type": "string"}, "settles": {"type": "string"}}}},
     "findings": {"type": "array", "items": {"type": "object", "required": ["where", "what", "breaks"], "additionalProperties": false,
       "properties": {"where": {"type": "string"}, "what": {"type": "string"}, "breaks": {"type": "string"}}}},
-    "notes": {"type": "array", "items": {"type": "string"}}
+    "notes": {"type": "array", "items": {"type": "string"}},
+    "outline": {"type": "array", "items": {"type": "object", "required": ["file", "sections"], "additionalProperties": false,
+      "properties": {"file": {"type": "string"}, "after": {"type": "array", "items": {"type": "string"}},
+        "sections": {"type": "array", "items": {"type": "object", "required": ["name", "holds"], "additionalProperties": false,
+          "properties": {"name": {"type": "string"}, "holds": {"type": "array", "items": {"type": "string"}}, "decisions": {"type": "array", "items": {"type": "string"}}}}}}}},
+    "gaps": {"type": "array", "items": {"type": "string"}}
   }
 }
