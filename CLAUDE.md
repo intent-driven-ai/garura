@@ -95,20 +95,19 @@ first sentence. A status update says the outcome before it lists what changed. W
 an agent's output breaks this, rewrite it before showing it. The full rule is
 `core/components/context/standards/rules/user-facing-voice.md`.
 
-### 6. One agent gathers the context, everyone else reads copies
+### 6. Each role asks for the context it needs
 
-Each command lists the practice pages it reads under `context` in its `reference/run.yaml`: the ones it
-must have, and the ones it may have. When a run starts, `run_check.py start` copies the must pages into
-the run's own folder, `.garura/project/issues/<n>/context/<command>/pages/`, and stops the command when a
-page is in no tier. The `context-gatherer` agent then adds the pages this work needs. Skills read the
-copies, named `<pages>/...` in their text; an agent reads the ones its brief lists. Only the gatherer and
-the commands' scripts call the context tool (`.garura/core/tools/context/`; its guide is
-`core/tools/context/GUIDE.md`, installed as `.claude/rules/garura-context.md`).
+No command lists practice pages, and nothing is copied before a run. Each sub-agent asks the context tool
+for what its role needs (`.garura/core/tools/context/`; its guide is `core/tools/context/GUIDE.md`,
+installed as `.claude/rules/garura-context.md`): it says its role, the work and the project, sees what the
+issue already holds, and asks once for what is missing. The tool looks in the issue's short-term context,
+then the project's, then Phoenix context, and gives back sections in the words they were written in.
+Commands and skills never read a page; skills use what their sub-agent hands them
+(`skills/_shared/collecting-context.md`).
 
-A part that needs a new page gets it in its command's `context` block, with `for:` naming the part, in the
-same commit. The linter fails a part that calls the tool, a listed page that does not exist and a practice
-page that no list names; the run check, at `evidence` `summary` and `full`, fails a run whose pages are missing. Every context write goes to the issue's short-term
-context; moving it up is a person's act.
+A practice page says at its top when it applies, so the tool can find it; the linter fails a page that
+does not. What a role learns goes to the issue's short-term context, and it may draft a rule for Phoenix
+context; letting it in is the reviewer's act.
 
 ## How to run every test
 
