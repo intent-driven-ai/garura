@@ -51,7 +51,7 @@ a target's `.claude/` or `.garura/core/`; in this repository `.garura/` is an in
 **Installed parts never touch the source.** An installed command, skill, agent, script or tool
 reads, runs and names only installed files (`.claude/skills/`, `.claude/agents/`, the installed
 `_shared/`, `.garura/core/tools/<name>/`), never `core/components/`, `core/tools/` or Garura's
-own `docs/`, which the install never copies. It reads a practice page only as the copy gathered for its run (rule 6). The
+own `docs/`, which the install never copies. It gets practice only by asking the context tool in its role (rule 6). The
 two admin tools and dev tests are the only exceptions. The linter rule
 `installed-paths/source-path` checks it (command standard, rule 11).
 
