@@ -11,6 +11,11 @@
 > A product decision a person states while specifying is not an ADR: `specify-product` records it
 > in the product model's README and supersedes the pages it replaces (ADR 075 §5).
 
+## When this applies
+
+When a choice that is hard to undo is written down as a decision record, or a record is checked before a person
+accepts it.
+
 ## Core fields
 
 | Field | What it holds | Required |

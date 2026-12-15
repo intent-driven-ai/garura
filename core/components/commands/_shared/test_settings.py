@@ -394,11 +394,11 @@ class Start(unittest.TestCase):
             p.git("switch", "-q", "-c", branch)
         return p, call(run_check.main, ["start", "--command", command, "--projects-dir", p.projects] + list(more))
 
-    def test_one_call_finds_the_issue_decides_the_settings_copies_the_pages_and_writes_the_brief(self):
+    def test_one_call_finds_the_issue_decides_the_settings_and_writes_the_brief_of_the_role_that_does_the_work(self):
         p, (code, out) = self.start(branch="feature/9-book")
         self.assertEqual((code, out["issue_dir"], out["evidence"], out["stop"]), (0, p.issue, "off", "on"), out)
-        self.assertTrue(out["pages"])
-        self.assertRegex(out["gather"], r"^Read \S+/context/briefs/shape-work/context-gatherer-1\.md and do what it says\.$")
+        self.assertNotIn("pages", out)  # shape-work's roles collect their own context (ADR 079)
+        self.assertRegex(out["prompt"], r"^Read \S+/context/briefs/shape-work/delivery-lead-1\.md and do what it says\.$")
         self.assertEqual(out["settings"], {"evidence": "off", "checks.hidden-tests": "off", "checks.fresh-review": "off", "checks.reviewer-thinking": "low"})
         self.assertEqual(run_check.read_json(p.run.status_file)["step"], "started")
 

@@ -269,6 +269,40 @@ class TestCommitDocs(unittest.TestCase):
         self.assertEqual(json.loads(out.getvalue())["action"], "stop")
 
 
+class TestSwitch(unittest.TestCase):
+    """S2: a script, never a skill, puts the work on its branch."""
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.root)
+        subprocess.run(["git", "init", "-q", "-b", "main", self.root], check=True)
+        subprocess.run(["git", "-C", self.root, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "init"], check=True)
+
+    def branch(self):
+        return subprocess.run(["git", "-C", self.root, "branch", "--show-current"], capture_output=True, text=True).stdout.strip()
+
+    def test_S2_the_branch_is_cut_from_the_default_branch_and_found_again_later(self):
+        subprocess.run(["git", "-C", self.root, "switch", "-q", "-c", "other"], check=True)
+        cut = ri.switch(self.root, "feature/12-book-visits", default_branch="main", pull=False)
+        self.assertEqual((cut["ok"], cut["action"], self.branch()), (True, "cut", "feature/12-book-visits"))
+        subprocess.run(["git", "-C", self.root, "switch", "-q", "main"], check=True)
+        self.assertEqual(ri.switch(self.root, "feature/12-book-visits", default_branch="main", pull=False)["action"], "switched")
+        self.assertEqual(ri.switch(self.root, "feature/12-book-visits", on_branch=True)["action"], "stayed")
+
+    def test_S2_a_name_outside_the_rules_cuts_nothing(self):
+        out = ri.switch(self.root, "Feature/12 book", default_branch="main", pull=False)
+        self.assertEqual((out["ok"], self.branch()), (False, "main"))
+
+    def test_S14_with_no_remote_the_pull_is_skipped(self):
+        self.assertFalse(ri.switch(self.root, "feature/3-x", default_branch="main", pull=False)["pulled"])
+
+    def test_S1_with_no_title_the_title_and_summary_come_from_the_products_own_words(self):
+        os.makedirs(os.path.join(self.root, ".garura/product/product"))
+        with open(os.path.join(self.root, ".garura/product/product/README.md"), "w", encoding="utf-8") as fh:
+            fh.write("# Clinic bookings\n\nPatients book and cancel their own visits.\nNobody phones.\n\n## Intents\n- bi-1\n")
+        self.assertEqual(ri.from_product(self.root), ("Clinic bookings", "Patients book and cancel their own visits. Nobody phones."))
+
+
 class TestCommandLine(unittest.TestCase):
     """The real client is the shared tracker client; its own cases live in _shared/test_tracker.py."""
 

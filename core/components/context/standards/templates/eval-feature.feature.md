@@ -7,6 +7,10 @@ agent: each step is a sentence of the step library of the feature's surface kind
 (`standards/schemas/eval/steps-<kind>.yaml`), which a runner does exactly. The rules are in
 `standards/rules/eval-format.md`.
 
+## When this applies
+
+When one hidden eval file is written for one feature: its parts and their order.
+
 ## Shape
 
 ```markdown

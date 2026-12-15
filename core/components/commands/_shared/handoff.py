@@ -20,6 +20,9 @@ by the role its `lead` block names, which collects its own context and uses its 
                                        point a person must settle there, not in `ask`, and the last page shows them in full
       writes entries may add `how`, words after the link on the last page, and `always: true`, listed when it is there,
       also when this run did not change it
+      page: scripts/x.py page ...      (may be left out) the command's own script that writes the last page, <W>/stop-draft.md, in
+                                       place of the one made from what the lead handed in; the lead then hands in no `product` or `approve`
+      approves: and its tasks          (may be left out) what the title of the last page says after the product; ", and how it is built"
 
 Usage (from the project's root; <I> is the issue's folder, <W> is <I>/context/<command>):
     python3 handoff.py hand-in --command <name> --issue-dir <I> --role <role>    an agent's JSON, on standard input
@@ -81,6 +84,8 @@ import places  # noqa: E402
 import stop_page  # noqa: E402
 
 RESEARCH = ("tech-lead", "code-builder", "test-engineer")  # who decides or writes may look outside; who reviews may not
+ASKS_FIRST = ("tech-lead",)  # a lead that may hand back what an architect settles before it writes anything; another lead does the whole work at once
+UNSEEN = ("eval-engineer",)  # roles whose points for a person reach the person, and never another role: what they wrote stays hidden
 SCHEMA = os.path.join(HERE, "handoff-schema.json")
 PAGES = "choices"  # the pages a person settles things on: <W>/choices, <W>/choices-2, ...
 MOST_RECORDS = 4
@@ -123,9 +128,9 @@ def lead_problems(manifest):
         return []
     if "context" in manifest:
         return ["it has a context list and a lead: a command works one way or the other"]
-    need, known = {"role", "job", "work", "task", "cover", "writes"}, {"approved", "check", "asks", "questions"}
+    need, known = {"role", "job", "work", "task", "cover", "writes"}, {"approved", "check", "asks", "questions", "page", "approves"}
     if not isinstance(said, dict) or set(said) - need - known or not all(said.get(k) for k in need):
-        return ["its lead needs %s, with approved, check, asks and questions beside them, and nothing else" % ", ".join(sorted(need))]
+        return ["its lead needs %s, with approved, check, asks, questions, page and approves beside them, and nothing else" % ", ".join(sorted(need))]
     return []
 
 
@@ -352,12 +357,22 @@ ARCHITECT = (
 
 def first_start(run):
     lead, how = lead_of(run.manifest()), asking(run)
+    mode = way_asked(run)
+    head = [run.fill(lead["task"])] + (["", mode] if mode else []) + ["", "What you need to know covers at least:", ""] + ["- " + c for c in lead["cover"]]
+    if not lead.get("asks") and lead["role"] not in ASKS_FIRST:
+        return start_line(run, lead["job"], "\n".join(head + ["", "Do the whole work now. " + last_page_words(run)]), step="design")
     end = (["", "Ask no person before the end: do the whole work now. " + last_words(run)] if how == "never" else [
         "", "When a person must settle something first, hand in `needs-person` and write nothing. When nothing needs a person, do the whole work now. " + last_words(run),
         "", how or ARCHITECT])
-    mode = way_asked(run)
-    return start_line(run, lead["job"], "\n".join(
-        [run.fill(lead["task"])] + (["", mode] if mode else []) + ["", "What you need to know covers at least:", ""] + ["- " + c for c in lead["cover"]] + end), step="ask")
+    return start_line(run, lead["job"], "\n".join(head + end), step="ask")
+
+
+def last_page_words(run):
+    """What the lead hands in at the end: for the page made from it, or, when the command's own script makes the page, the rest."""
+    if not lead_of(run.manifest()).get("page"):
+        return last_words(run)
+    return ("Hand in `done` with `decisions`, every point a person must still settle in `ask` (each with the "
+            "answer you propose), and `notes` for whoever comes next.")
 
 
 def hand_over(run, state, what, who):
@@ -445,10 +460,11 @@ def decided_file(run, state, role):
     Never the words that went back and forth with the person."""
     form = whole(run, state) or {}
     path = os.path.join(run.work, "to-%s-decided.json" % role)
+    hidden = [f for f in state["forms"] if f["role"] in UNSEEN and f["role"] != role]
     write_json(os.path.join(run.root, path), {
         "answers": [{"q": s["q"], "question": s["question"], "answer": s["chosen"] or "Refused, and nothing in its place.", "by": s["by"],
                      **{k: s[k] for k in ("decided", "rejected", "besides") if s.get(k)}} for s in state["settled"]],
-        "decisions": form.get("decisions") or [], "asked": [{"q": e.get("q"), "question": asked(e), "propose": proposed(e)} for e in open_asks(state)],
+        "decisions": form.get("decisions") or [], "asked": [{"q": e.get("q"), "question": asked(e), "propose": proposed(e)} for e in open_asks(dict(state, forms=[f for f in state["forms"] if f not in hidden]))],
         "notes": form.get("notes") or [], "assumptions": form.get("assumptions") or [],
         "handed_in": [{k: v for k, v in f.items() if k not in BOOKKEEPING} for f in state["forms"] if f["role"] == role]})
     return path
@@ -535,6 +551,10 @@ def begin(run, resumed):
         return {k: v for k, v in asked_for(run, last_form(read(run))).items() if k != "ok"}
     if read(run)["forms"]:
         return {"next": "look", "look": "An agent handed its work in already; run handoff.py next."}
+    import run_check
+    work = next((s for s in run.manifest()["steps"] if s.get("agent") == lead["role"] and s.get("job") == lead["job"]), None)
+    if work and not run_check.Check(run, look=False).applies(work):  # nothing to do for the lead in this run: no brief, nobody started
+        return {"next": "go-on", "plain": "The %s has nothing to do in this run: %s does not apply." % (lead["role"].replace("-", " "), work["id"])}
     out = first_start(run)
     if not out:
         return {"next": "stop"}
@@ -760,7 +780,7 @@ def hand_in(run, role, text):
         wrong = judged["errors"]
         if judged["words"] > 600:
             wrong.append("ask at most four areas, those that are hardest to undo, and drop no sub-question and no real alternative of them. Words in each entry of `ask`: " + ", ".join("%s %d" % (e["decides"], every_word({k: v for k, v in e.items() if k not in ("ids", "answers")})) for e in form["ask"]))
-    if not wrong and is_lead and form["status"] == "done" and label["job"] != FIX:
+    if not wrong and is_lead and form["status"] == "done" and label["job"] != FIX and not lead_of(run.manifest()).get("page"):
         wrong = ["`%s` is missing, for the last page" % k for k in ("product", "approve") if not form.get(k)] or ["the last page: " + e for e in stop_page.check(
             *last_page(run, dict(state, forms=state["forms"] + [number(run, kept)])), run.root)["errors"]]
     if wrong:
@@ -972,7 +992,7 @@ def last_page(run, state):
     """The page a person approves at the end, from what the lead handed in and the files that are there."""
     form, lead, questions = whole(run, state), lead_of(run.manifest()), ready_file(run)
     settled = {s["q"]: s for s in state["settled"]}
-    head = ["# Approve: %s%s" % (form.get("product", "the product").rstrip("."), ", and how it is built" if lead["role"] == "tech-lead" else ""), "",
+    head = ["# Approve: %s%s" % (form.get("product", "the product").rstrip("."), lead.get("approves", ", and how it is built" if lead["role"] == "tech-lead" else "")), "",
             "## What you approve", form.get("approve", ""), ""]
     for d in form.get("decisions") or []:
         yes = d.get("settles") in settled and settled[d["settles"]]["by"] == "person"
@@ -1305,9 +1325,15 @@ def page(run):
     if not stops_for_a_person(run):
         return {"ok": True, "next": "go-on", "accepted": accepted, "plain": "human.%s is off, so nobody is asked. What no person approved stays proposed." % run.command}
     draft = os.path.join(run.work, "stop-draft.md")
-    with open(os.path.join(run.root, draft), "w", encoding="utf-8") as fh:
-        fh.write(last_page(run, state)[0])
+    own = script_of(run, "page")
+    if own is not None and own.returncode != 0:
+        raise Wrong("the command's own script could not make the last page: %s" % (own.stdout.strip() or own.stderr.strip())[-300:])
+    if own is None:
+        with open(os.path.join(run.root, draft), "w", encoding="utf-8") as fh:
+            fh.write(last_page(run, state)[0])
     kept = stop_page.keep(run.command, run.dir, draft, questions=question_files(run), root=run.root)
+    if not kept["ok"] and own is not None:
+        raise Wrong("the last page the command's own script made is not right: %s" % "; ".join(kept["errors"]))
     if not kept["ok"]:
         return dict(start_to_fix(run, state, ["The last page is not right: %s" % e for e in kept["errors"]], "a script"), accepted=accepted)
     return {"ok": True, "next": "ask", "page": kept["page"], "show": read_text(os.path.join(run.root, kept["page"])), "accepted": accepted}
@@ -1360,8 +1386,8 @@ def proof(check):
         if b["agent"] and (b["agent"], b["job"]) not in handed:
             lack("what the %s hands in (%s)" % (b["agent"], b["job"]))
     lead, last = lead_of(run.manifest()), last_form(state, (lead_of(run.manifest()) or {}).get("role"))
-    if lead and (not last or last["status"] != "done"):
-        work = next((s for s in run.manifest()["steps"] if s.get("agent") == lead["role"] and s.get("job") == lead["job"]), step)
+    work = next((s for s in run.manifest()["steps"] if s.get("agent") == lead["role"] and s.get("job") == lead["job"]), step) if lead else step
+    if lead and (not last or last["status"] != "done") and check.applies(work):
         check.lack(work, "the finished work of the %s%s" % (lead["role"], "; it stopped for a person, and was not started again" if last else ""))
     settled_right(check, state, lack)
     told = [line for role in dict.fromkeys(f["role"] for f in state["forms"]) if (line := told_to(run, state, role))]

@@ -2,6 +2,12 @@
 """Check the plan and the task list that shape-work writes, and the hidden eval beside them.
 
 Usage:
+    check_task_plan.py begin    --issue-dir <I>          run_check.py start runs it: the product model and the design must be
+                                                         there; it fingerprints <product>, <ux> and <arch> (S11)
+    check_task_plan.py check    --issue-dir <I>          the plan's check on the issue's places, the snapshot of begin included;
+                                                         the result is kept in the run's folder as check.json. It never looks at the eval
+    check_task_plan.py check-eval --issue-dir <I>        the eval's check alone, for the features the plan names, with the step
+                                                         libraries copied beside the eval and the run's depth; kept as eval-check.json
     check_task_plan.py criteria [--product <product>] [--features fn-a,fn-b]
     check_task_plan.py guard    [--tasks <specs>] --issue 42
     check_task_plan.py snapshot --out <file> [--paths <product> <ux> <arch>]
@@ -593,9 +599,71 @@ def check(args):
                         "ids": len(wanted), "covered": len(wanted & covered)}}
 
 
+def run_places(issue_dir):
+    """(the snapshot of the run, its working folder) of an issue's folder."""
+    return (os.path.join(places.path("checkpoint", issue_dir=issue_dir), "shape-work-snapshot.json"),
+            os.path.join(places.path("context", issue_dir=issue_dir), "shape-work"))
+
+
+def issue_number(issue_dir):
+    name = os.path.basename(os.path.normpath(issue_dir))
+    if not name.isdigit():
+        raise SystemExit(json.dumps({"ok": False, "errors": ["[issue] %s is no issue's folder: the plan needs the issue's number" % issue_dir]}))
+    return int(name)
+
+
+def save(path, data):
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, indent=1)
+        fh.write("\n")
+
+
+def begin(issue_dir):
+    """What a run starts from: the product model and the design are there, and their fingerprint proves the run changed neither."""
+    if not os.path.isfile(os.path.join(places.path("product"), "README.md")):
+        return {"ok": False, "plain": "There is no product model yet, so there is nothing to plan. /specify-product comes first."}
+    if not os.path.isfile(places.path("design")):
+        return {"ok": False, "plain": "There is no technical design yet, so there is nothing to plan from. /design-tech comes first."}
+    paths = [p for p in (places.path(w) for w in ("product", "ux", "arch")) if os.path.exists(p)]
+    save(run_places(issue_dir)[0], {"paths": paths, "files": fingerprint(paths)})
+    return {"ok": True}
+
+
+def eval_steps(eval_dir):
+    """The step libraries the eval was written with: the copies beside it, never those it could choose from."""
+    return sorted(os.path.join(eval_dir, n) for n in os.listdir(eval_dir) if re.match(r"steps-[\w-]+\.ya?ml$", n)) if os.path.isdir(eval_dir) else []
+
+
+def held_depth(issue_dir):
+    """The run's depth.json, when the run has one."""
+    path = os.path.join(run_places(issue_dir)[1], "depth.json")
+    return path if os.path.isfile(path) else None
+
+
+def check_hidden_eval(issue_dir, depth_file=None):
+    """[eval] alone, for the features the plan names: what the eval engineer runs, and what shape-work's script runs after it."""
+    issue, errors, warnings = issue_number(issue_dir), [], []
+    tasks_dir, eval_dir = places.path("specs", issue_dir=issue_dir), places.path("eval", issue_dir=issue_dir)
+    plan_path = os.path.join(tasks_dir, "plan.md")
+    scope = plan_features(read(plan_path)) if os.path.isfile(plan_path) else None
+    plan = {f: v for f, v in criteria(places.path("product")).items() if scope is None or f in scope}
+    if not os.path.isdir(eval_dir):
+        errors.append("[eval] the eval folder %s does not exist" % eval_dir)
+    else:
+        check_eval(eval_dir, plan, step_patterns(eval_steps(eval_dir)), errors, warnings, depths.load(depth_file or held_depth(issue_dir)))
+    check_eval_place(tasks_dir, eval_dir, errors)
+    return {"ok": not errors, "errors": errors, "warnings": warnings, "issue": issue}
+
+
 def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
+    b = sub.add_parser("begin")
+    b.add_argument("--issue-dir", required=True)
+    e = sub.add_parser("check-eval")
+    e.add_argument("--issue-dir", required=True)
+    e.add_argument("--depth-file")
     c = sub.add_parser("criteria")
     c.add_argument("--product")
     c.add_argument("--features")
@@ -608,13 +676,27 @@ def main(argv):
     k = sub.add_parser("check")
     k.add_argument("--product")
     k.add_argument("--tasks")
-    k.add_argument("--issue", type=int, required=True)
+    k.add_argument("--issue", type=int)
+    k.add_argument("--issue-dir")
     k.add_argument("--constraints")
     k.add_argument("--eval")
     k.add_argument("--steps", nargs="*")
     k.add_argument("--snapshot")
     k.add_argument("--depth-file")
     args = ap.parse_args(argv[1:])
+    if args.cmd in ("begin", "check-eval"):
+        result = begin(args.issue_dir) if args.cmd == "begin" else check_hidden_eval(args.issue_dir, args.depth_file)
+        if args.cmd == "check-eval":
+            save(os.path.join(run_places(args.issue_dir)[1], "eval-check.json"), result)
+        print(json.dumps(result))
+        return 0 if result["ok"] else 1
+    if args.cmd == "check" and args.issue_dir:
+        args.issue = issue_number(args.issue_dir)
+        args.tasks = args.tasks or places.path("specs", issue_dir=args.issue_dir)
+        snapshot = run_places(args.issue_dir)[0]
+        args.snapshot = args.snapshot or (snapshot if os.path.isfile(snapshot) else None)
+    if args.cmd in ("guard", "check") and args.issue is None:
+        ap.error("--issue or --issue-dir is needed")
     # a folder left out is its place (places.py)
     if getattr(args, "product", "") is None:
         args.product = places.path("product")
@@ -644,6 +726,8 @@ def main(argv):
         result = check(args)
     except depths.BadDepth as exc:
         result = {"ok": False, "errors": ["[depth] %s" % exc], "warnings": []}
+    if args.issue_dir:
+        save(os.path.join(run_places(args.issue_dir)[1], "check.json"), result)
     print(json.dumps(result, indent=2))
     return 0 if result["ok"] else 1
 
