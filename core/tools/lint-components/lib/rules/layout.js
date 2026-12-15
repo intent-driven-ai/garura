@@ -34,7 +34,7 @@ const OLD_IN_ISSUE = ['runs', 'status', 'briefs', 'eval', 'tasks'];
 const BEFORE = String.raw`(?<![\w.\/<>@$:-])`;
 const OLD_ROOT = new RegExp(`${BEFORE}(product|design|tasks)/(?=[\\w*<\\[{.-]|$|[\\s\`'")\\]])|${BEFORE}docs/adr\\b`, 'g');
 const OLD_ISSUE = new RegExp(`(?:<I>|issues/(?:<[\\w-]+>|\\*|[\\w-]+|\\{[^}]*\\}|%s|%d))/(${OLD_IN_ISSUE.join('|')})\\b(?!\\.)`, 'g');
-const GARURA = /\.garura\/([\w.<>*-]+)(\/[\w.<>*-]+)?(\/[\w.<>*{}%-]+)?(\/[\w.<>*-]+)?/g;
+const GARURA = /\.garura\/([\w<*][\w.<>*-]*)(\/[\w.<>*-]+)?(\/[\w.<>*{}%-]+)?(\/[\w.<>*-]+)?/g;
 const JOINED = new RegExp(`os\\.path\\.join\\((?:[^()]*,\\s*)?"(${['product', 'design', 'tasks', 'runs', 'status', 'briefs'].join('|')})"`);
 
 function isFile(name) {
