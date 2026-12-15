@@ -1,11 +1,12 @@
 'use strict';
 // Command standard rule 4, ADR 039 section 3: every command lists the practice pages it reads, every part
-// reads the run's copies, only context-gatherer calls the context tool, and no page is left unread.
+// reads the run's copies, and only context-gatherer calls the context tool. The pages live in Phoenix context, outside
+// this repository, so nothing here looks at them.
 const assert = require('assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { check, NOT_FOR_A_RUN } = require('../lib/rules/context-pages');
+const { check } = require('../lib/rules/context-pages');
 const discover = require('../lib/discover');
 
 let passed = 0;
@@ -30,11 +31,6 @@ const GOOD = {
     'A lesson goes on the shelf `knowledge/technology`.\n',
   'agents/code-reviewer.md': 'Read the pages your brief lists.\n',
   'agents/context-gatherer.md': 'Run context.py find; for example knowledge/technology/node.md.\n',
-  'context/standards/rules/test-first.md': 'x\n',
-  'context/standards/rules/_index.md': 'x\n',
-  'context/standards/rules/naming.yaml': 'x: 1\n',
-  'context/knowledge/review/watching.md': 'x\n',
-  'context/knowledge/technology/node.md': 'x\n',
 };
 
 function found(changes = {}, layout = 'source') {
@@ -50,7 +46,9 @@ function found(changes = {}, layout = 'source') {
 const skill = 'skills/write-tests/SKILL.md';
 const run = 'commands/build-work/reference/run.yaml';
 
-t('a tree whose lists, parts and pages agree passes', found(), []);
+t('a tree whose lists and parts agree passes', found(), []);
+t('a folder of pages beside the parts is never looked at: no page is unused and none is missing',
+  found({ 'context/knowledge/review/new.md': 'x\n', 'context/standards/rules/test-first.md': 'x\n' }), []);
 t('a skill that names the tool fails, by its file or in words',
   [found({ [skill]: `${GOOD[skill]}python3 context.py read\n` }), found({ [skill]: `${GOOD[skill]}Use the context tool.\n` })],
   [[`${skill}:4:calls-the-tool`], [`${skill}:4:calls-the-tool`]]);
@@ -62,23 +60,12 @@ t('a page named by its place in context, not as the copy, fails', found({ [skill
   [`${skill}:4:outside-the-run`]);
 t('a skill that reads a page no list gives it fails', found({ [skill]: `${GOOD[skill]}Read <W>/pages/knowledge/review/watching.md.\n` }),
   [`${skill}:4:not-given`]);
-t('a command with no context block fails, and its pages are then read by nobody', found({ [run]: 'command: build-work\nsteps: []\n' }),
-  [`${run}:1:missing-block`, 'context/knowledge/review/watching.md:1:unused-page', 'context/knowledge/technology/node.md:1:unused-page',
-    'context/standards/rules/test-first.md:1:unused-page', `${skill}:2:not-given`]);
+t('a command with no context block fails, and what its skill reads is then given by nobody', found({ [run]: 'command: build-work\nsteps: []\n' }),
+  [`${run}:1:missing-block`, `${skill}:2:not-given`]);
 t('an empty block passes for a command that reads no page', found({ [run]: 'command: build-work\ncontext: {must: [], may: []}\nsteps: []\n',
-  [skill]: '# tests\n', 'context/standards/rules/test-first.md': null, 'context/knowledge/review/watching.md': null,
-  'context/knowledge/technology/node.md': null }), []);
-t('a listed page that does not exist fails', found({ 'context/knowledge/review/watching.md': null }), [`${run}:7:no-such-page`]);
-t('a subject guide lives in the global context, so it is not looked for here',
-  found({ [run]: RUN.replace('shelf: knowledge/technology/', 'shelf: knowledge/domains/'), [skill]: '# tests\ntest-first.md\n',
-    'context/knowledge/technology/node.md': null }), []);
+  [skill]: '# tests\n' }), []);
 t('a reader that is no part fails', found({ [run]: RUN.replace('[code-reviewer]', '[code-reader]') }), [`${run}:7:no-such-reader`]);
 t('a must page its skill never names fails', found({ [skill]: '# tests\nRead `<pages>/knowledge/technology/`.\n' }), [`${run}:5:never-read`]);
-t('a review page is unused unless a list names it; a shelf entry is not enough',
-  found({ 'context/knowledge/review/new.md': 'x\n', [run]: RUN.replace('steps:', '    - {shelf: knowledge/review/, for: [write-tests], when: x}\nsteps:') }),
-  ['context/knowledge/review/new.md:1:unused-page']);
-t('a technology page is used when its shelf is on a list', found({ 'context/knowledge/technology/rust.md': 'x\n' }), []);
-t('every page left out of the check says who reads it instead', Object.values(NOT_FOR_A_RUN).every((who) => who.length > 5), true);
 
 const check_rules = (changes) => found(changes).map((x) => x.split(':').slice(2).join(':')).map((r) => (r.includes('/') ? r : `context-pages/${r}`));
 
@@ -112,9 +99,6 @@ t('a skill that names the command or an agent fails', check_rules({ ...newer,
 ['context-pages/names-its-caller', 'context-pages/names-its-caller']);
 t('a skill an older command uses too keeps the page that command gives it', found({ ...newer,
   'agents/tech-lead.md': `${newer['agents/tech-lead.md']}And write-tests.\n` }), []);
-t('a page no list names is read once it says when it applies', found({ ...newer,
-  'context/standards/rules/new.md': '# New\n\n## When this applies\nAlways.\n' }), []);
-t('and is unused when it does not', found({ ...newer, 'context/standards/rules/new.md': '# New\n' }), ['context/standards/rules/new.md:1:unused-page']);
 
 // the installed layout: the pages are not there, the rest still holds
 const inst = fs.mkdtempSync(path.join(os.tmpdir(), 'cp-inst-'));

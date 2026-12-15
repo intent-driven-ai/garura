@@ -164,7 +164,7 @@ write_manifest() {
   local persons="$COMPONENTS_DIR/plays/install-garura/scripts/persons_files.py"
   [ -f "$persons" ] || return 0
   python3 "$persons" record --target "$TARGET_DIR" --components ${LAID[@]+"${LAID[@]}"} \
-    --context "~/.garura/core/context" --files .garura/core/garura-version ${SURFACE:+--surface "$SURFACE"}
+    --files .garura/core/garura-version ${SURFACE:+--surface "$SURFACE"}
 }
 
 # --- Transform config.yaml ---
@@ -303,7 +303,8 @@ with open('$tmpfile', 'w') as f:
 # The context tool, its settings, the project's context folder, short-term context's folder and
 # the context guide every agent reads, laid by the same script the install-garura tool uses;
 # then a check that the tool runs and reaches the project's tiers. The install brings no
-# context: the tool downloads Phoenix context the first time it needs it. A release without the
+# practice pages: Phoenix context is their only home, and the tool downloads it the first time it
+# needs it. A folder an earlier release laid at ~/.garura/core/context stays as it is, unread. A release without the
 # script installs as before. An upgrade removes the memory tool and the memory guide an install before
 # ADR 076 laid, because the tool and its guide are now named context.
 
@@ -314,9 +315,7 @@ install_context_system() {
     return 0
   fi
   info "  Installing the context system..."
-  local version=()  # the pages laid on this machine carry the installed version, where the release can say it
-  if grep -q -- "--shipped-version" "$script"; then version=(--shipped-version "$INSTALLED_VERSION"); fi
-  python3 "$script" --target "$TARGET_DIR" --tool claude --source "$SRC_DIR" ${version[@]+"${version[@]}"} || CONTEXT_CHECK_FAILED=1
+  python3 "$script" --target "$TARGET_DIR" --tool claude --source "$SRC_DIR" || CONTEXT_CHECK_FAILED=1
   if [ "$MODE" = "upgrade" ]; then
     rm -f "$TARGET_DIR/.claude/rules/garura-memory.md"
     rm -rf "$TARGET_DIR/.garura/core/tools/memory"
@@ -477,13 +476,7 @@ if [ "$MODE" = "init" ]; then
     done
   fi
 
-  # 4. Deploy context
-  if [ -d "$COMPONENTS_DIR/context" ]; then
-    info "  Deploying context..."
-    copy_dir "$COMPONENTS_DIR/context" "$HOME/.garura/core/context"
-  fi
-
-  # 5. Transform and write config.yaml
+  # 4. Transform and write config.yaml
   if [ -f "$SRC_CONFIG" ]; then
     info "  Writing config..."
     mkdir -p "$TARGET_DIR/.garura/core"
@@ -492,20 +485,20 @@ if [ "$MODE" = "init" ]; then
     update_config --keep-config
   fi
 
-  # 6. Create project directories, and move earlier work into the layout under .garura/
+  # 5. Create project directories, and move earlier work into the layout under .garura/
   info "  Creating project structure..."
   mkdir -p "$TARGET_DIR/.garura/project/issues"
   move_layout
 
-  # 7. The project's instructions: CLAUDE.md, or CLAUDE.md.new beside one that is there
+  # 6. The project's instructions: CLAUDE.md, or CLAUDE.md.new beside one that is there
   write_claude_md
 
-  # 8. The context system
+  # 7. The context system
   install_context_system
   install_tools
   install_gitignore
 
-  # 9. Record the installed version
+  # 8. Record the installed version
   mkdir -p "$(dirname "$VERSION_FILE")"
   echo "$INSTALLED_VERSION" > "$VERSION_FILE"
   write_manifest
@@ -581,13 +574,7 @@ else
     done
   fi
 
-  # 4. Upgrade context
-  if [ -d "$COMPONENTS_DIR/context" ]; then
-    info "  Upgrading context..."
-    copy_dir "$COMPONENTS_DIR/context" "$HOME/.garura/core/context"
-  fi
-
-  # 5. Keep the config and add the settings it lacks; write config.yaml.new to compare
+  # 4. Keep the config and add the settings it lacks; write config.yaml.new to compare
   if [ -f "$SRC_CONFIG" ]; then
     info "  Writing config.yaml.new (to compare)..."
     config_content="$(cat "$SRC_CONFIG")"
@@ -595,18 +582,18 @@ else
     update_config
   fi
 
-  # 6. Move earlier work into the layout under .garura/ (#1119)
+  # 5. Move earlier work into the layout under .garura/ (#1119)
   move_layout
 
-  # 6b. Write CLAUDE.md.new for user to diff/merge
+  # 5b. Write CLAUDE.md.new for user to diff/merge
   write_claude_md
 
-  # 7. The context system (the tool is replaced; its settings are kept)
+  # 6. The context system (the tool is replaced; its settings are kept)
   install_context_system
   install_tools
   install_gitignore
 
-  # 8. Record the installed version
+  # 7. Record the installed version
   echo "$INSTALLED_VERSION" > "$VERSION_FILE"
   write_manifest
   stop_if_context_check_failed
@@ -617,7 +604,6 @@ else
   ok "Updated (overwritten):"
   ok "  .claude/agents/              — Agent definitions"
   ok "  .claude/skills/              — Commands and skills"
-  ok "  ~/.garura/core/context/  — Context (practices, templates)"
   ok ""
   ok "Review these files for changes:"
   ok "  .garura/core/config.yaml.new  — diff with config.yaml"

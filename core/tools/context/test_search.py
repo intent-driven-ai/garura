@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Tests for the search that makes the short list (search.py). Run from the tool's folder: python3 test_search.py
 
-No test runs a model. The last class measures the search over two sets of requests (test_search_cases.json): over the pages that stand in this repository always, and
-over the whole of Phoenix context when a copy of it is on this machine (CONTEXT_PHOENIX_ROOT, else the usual place)."""
+No test runs a model. The last class measures the search over two sets of requests (test_search_cases.json) over the whole of
+Phoenix context, the only home of the pages, when a copy of it is on this machine (CONTEXT_PHOENIX_ROOT, else the usual place)."""
 
 import json
 import os
@@ -413,11 +413,6 @@ class TwoSetsOfRequests(Searching):
             self.assertGreaterEqual(share, least, name)
             self.assertLessEqual(listed, most, name)
             self.assertLess(slowest, 1.0, name)
-
-    def test_over_the_pages_that_stand_in_this_repository(self):
-        pages = self.pages(os.path.join(HERE, "..", "..", "components", "context"))
-        self.assertGreater(len(pages), 60)
-        self.floors(pages, (0.88, 37), (0.95, 37))
 
     def test_over_the_whole_of_phoenix_context(self):
         root = os.environ.get("CONTEXT_PHOENIX_ROOT") or os.path.expanduser("~/.phoenix/core/context")

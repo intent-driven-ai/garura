@@ -209,14 +209,15 @@ your-project/
 └── CLAUDE.md
 ```
 
-Garura's shared engineering context goes to `~/.garura/core/context/`, once per machine. Run the
-same command again to upgrade: it replaces the commands, skills, agents and shared context, and
+Garura's engineering practice lives only in Phoenix context: the context tool downloads it to
+`~/.phoenix/core/context` the first time a command needs it, and the install lays no copy. Run the
+same command again to upgrade: it replaces the commands, skills and agents, and
 writes `config.yaml.new` and `CLAUDE.md.new` beside your own files for you to compare. Settings your config
 lacks are added to it with their defaults; nothing you set is changed. Your
 `.garura/project/`, your config, your `CLAUDE.md` and your Claude Code settings are kept. An agent or a skill of your
 own under a name Garura needs is kept as `<name>.before-garura`, and uninstall puts it back. Updating from v3.0.0 or older moves
-the old plays and agents, unchanged, to `.garura/before-11-commands/`; delete that folder when you miss nothing. With no access to the
-global context, the pages that came with the install are used, and every run says so.
+the old plays and agents, unchanged, to `.garura/before-11-commands/`; delete that folder when you miss nothing. With no access to
+Phoenix context, a command that needs a practice page stops and says that Phoenix context cannot be reached.
 
 To install from a clone of this repository, run the admin tool from its root:
 

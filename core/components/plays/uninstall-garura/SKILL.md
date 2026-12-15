@@ -20,13 +20,12 @@ the deletions in prose. Run the script and report what it says.
 ## What makes this safe: the manifest
 
 `install-garura` writes `.garura/install-manifest.json` in the target. It records the exact
-set of commands, skills, agents, shared files, tools, config, CLAUDE.md and the shared-context
-path it created. `uninstall-garura` reads that manifest and removes **only that set**. It never
+set of commands, skills, agents, shared files, tools, config and CLAUDE.md it created. `uninstall-garura` reads that manifest and removes **only that set**. It never
 guesses and never removes a file it cannot prove the installer placed. No manifest means
 nothing was installed here, so the script says so and exits cleanly.
 
 A manifest written before the rename from memory to context (ADR 076) is read too: it names the
-memory tool, the memory guide and the shared memory folder, and the script removes those.
+memory tool and the memory guide, and the script removes those.
 
 ## The one thing it keeps: your work
 
@@ -62,16 +61,15 @@ Each only if the manifest recorded it:
 Phoenix context's place on the machine (`~/.phoenix/core/context`, or `~/.phoenix/core/memory` from before its rename) is never removed: the install
 did not put it there, and other projects use it.
 
-The **shared context** (machine-wide, recorded in the manifest) is kept by default, because
-other projects on the machine share it. It is removed only on an explicit, confirmed `--purge`,
-and only the files the install laid there, by its list `.garura-shipped.json`; anything else in the folder stays.
+The pages an older install laid on the machine (`~/.garura/core/context`, which an older manifest records) are
+never removed, also with `--purge`: Garura no longer reads them, and the script says it left them as they are.
 
 ## Before running
 
 1. **A target is named.** The user must say which folder to uninstall from. If they did not,
    ask. The target must be an existing folder.
-2. **Purge or not.** The default keeps the shared context. Use `--purge` only when the user
-   clearly wants the machine-wide copy gone too, and confirm first.
+2. **Purge or not.** The default keeps the machine-wide host config (Codex profiles) an install recorded. Use
+   `--purge` only when the user clearly wants it gone too, and confirm first.
 3. **Python 3 is available.** The script is Python 3 with no third-party packages.
 
 ## Run it
@@ -83,7 +81,7 @@ python3 core/components/plays/uninstall-garura/scripts/uninstall.py --target <pa
 Options:
 - `--dry-run` prints what would be removed and changes nothing. Use it to show the user the
   reach of the removal first.
-- `--purge` also removes the shared context recorded in the manifest (confirm first).
+- `--purge` also removes the machine-wide host config recorded in the manifest (confirm first).
 - `--quiet` prints less.
 
 Running it a second time finds no manifest and reports nothing to do.
@@ -94,7 +92,7 @@ Tell the user in plain words:
 
 - which target it cleaned,
 - how many items were removed,
-- whether the shared context was kept (and where) or, with `--purge`, removed,
+- with `--purge`, which machine-wide host config was removed,
 - if there was no manifest: that nothing Garura installed was found, so nothing changed.
 
 Keep it short.
@@ -104,6 +102,6 @@ Keep it short.
 - **Manifest only.** Remove exactly what the manifest records. Never delete a `.claude/` skill
   or `.garura/` file the installer did not create, including the user's own files beside the
   installed ones.
-- **Keep work by default.** The issue and evidence folders and the shared context stay. The
-  shared context goes only on an explicit, confirmed `--purge`.
+- **Keep work by default.** The issue and evidence folders stay, and so does every folder of context on the
+  machine.
 - **Prefer `--dry-run` when unsure.**

@@ -1,7 +1,7 @@
 'use strict';
 
 // Naming rules (harness standard, ADR 046, ADR 066, ADR 073). Every rule's data lives in
-// context/standards/rules/naming.yaml; this file holds no rule of its own.
+// naming.yaml beside this linter; this file holds no rule of its own.
 //
 //   naming-shape      lowercase words joined by "-", at most 64 characters
 //   naming-reserved   exactly a built-in command of Claude Code or Codex
@@ -18,13 +18,14 @@ const yaml = require('js-yaml');
 
 const SHORTENED = ['arch', 'impl', 'cfg', 'env', 'util', 'utils', 'mgr', 'misc', 'tmp'];
 
-// The naming standard: the file named with --naming, else (source layout only)
-// <components>/context/standards/rules/naming.yaml. The installed layout reads context only
-// through the context tool, so with no --naming it skips.
+// The naming standard: the file named with --naming, else (source layout only) naming.yaml beside
+// this linter. The installed layout has no copy of the linter's data, so with no --naming it skips.
+const OWN_STANDARD = path.join(__dirname, '..', '..', 'naming.yaml');
+
 function standardFile(targetDir, opts = {}) {
   if (opts.naming) return path.resolve(process.cwd(), opts.naming);
   if (opts.layout === 'installed') return null;
-  return path.join(targetDir, 'context', 'standards', 'rules', 'naming.yaml');
+  return OWN_STANDARD;
 }
 
 function loadStandard(targetDir, opts = {}) {

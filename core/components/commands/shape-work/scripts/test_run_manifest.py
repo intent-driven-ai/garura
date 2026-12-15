@@ -19,7 +19,7 @@ import agent_brief  # noqa: E402
 import handoff  # noqa: E402
 import hidden_eval  # noqa: E402
 import run_check  # noqa: E402
-from test_manifest_support import COMMANDS, COMPONENTS, RoleProject, call, write  # noqa: E402
+from test_manifest_support import COMMANDS, COMPONENTS, RoleProject, call, fixture_pages, write  # noqa: E402
 
 FEATURE = """# Feature: Book a visit
 
@@ -84,7 +84,7 @@ Written from the feature page `.garura/product/product/fn-book.md`. Surface kind
 """
 PICKS = {"delivery-lead": [{"sections": ["interfaces.1"]}], "eval-engineer": [{"sections": ["interfaces.1"]}],
          "fresh-eyes-reviewer": [{"sections": ["doubt.1"]}]}
-LIBRARY = os.path.join(COMPONENTS, "context", "standards", "schemas", "eval", "steps-command-line.yaml")
+LIBRARY = os.path.join(fixture_pages(), "context", "standards", "schemas", "eval", "steps-command-line.yaml")
 QUESTION = {"decides": "product", "question": "May a person book for someone else?", "propose": "No, only for themselves.",
             "why": "Booking for others needs a second check.", "matters": "a wrong visit is booked", "example": "a pharmacy, a gym, a salon",
             "rests_on": ".garura/product/product/fn-book.md:5"}

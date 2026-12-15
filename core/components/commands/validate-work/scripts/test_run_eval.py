@@ -13,8 +13,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import run_eval as re_  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LIBRARY = os.path.normpath(os.path.join(HERE, "..", "..", "..", "context", "standards", "schemas",
-                                        "eval", "steps-command-line.yaml"))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import test_manifest_support as support  # noqa: E402
+
+# the step library of the command line, from the tests' own fixture pages: Phoenix context is its only home
+LIBRARY = os.path.join(support.fixture_pages(), "context", "standards", "schemas", "eval", "steps-command-line.yaml")
 
 GREET = '''import json, sys
 name = sys.argv[1] if len(sys.argv) > 1 else input()

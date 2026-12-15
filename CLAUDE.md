@@ -21,12 +21,11 @@ core/components/           # the source: edit here
 │   └── _shared/           # check_command.py, tracker.py, tasks.py, floor_guard.py
 ├── skills/                # worker skills (not user-invocable); _shared/asking-a-person.md
 ├── agents/                # 16 role agents, each with its model, its `wake:` line and a "Never receives" list
-├── context/               # Garura's engineering context: knowledge/ and standards/
 └── plays/                 # only the admin tools install-garura and uninstall-garura
 
 core/tools/
 ├── context/               # the context tool, its guide (GUIDE.md) and its tests
-└── lint-components/       # the component linter
+└── lint-components/       # the component linter, and naming.yaml, the data of its naming rules
 
 core/config.yaml           # the settings source; installed as .garura/core/config.yaml. Their values and what
                            # each depth gives them are in commands/_shared/settings.py: change both together
@@ -38,7 +37,10 @@ installer/install.sh       # the public installer
 The install lays commands and skills in a target's `.claude/skills/`, agents in
 `.claude/agents/`, the shared files in `.claude/skills/_shared/`, the tools in
 `.garura/core/tools/<name>/`, and the context guide in `.claude/rules/garura-context.md`.
-Garura's context goes to `~/.garura/core/context/` on the machine. None of that is tracked here.
+None of that is tracked here. The install brings no practice pages: they live only in Phoenix context,
+which the context tool downloads to `~/.phoenix/core/context` the first time a command needs it. When
+Phoenix context cannot be reached, a lookup that needs it fails with `tier_missing`; nothing stands in
+for it. A folder an older install laid at `~/.garura/core/context/` is left alone and never read.
 
 ## Behavioral Rules
 
@@ -93,7 +95,7 @@ Lead every reply with what the person works on: the product, the feature, the ou
 paths, function names, line numbers, field names and agent or skill names go after, never in the
 first sentence. A status update says the outcome before it lists what changed. When a command or
 an agent's output breaks this, rewrite it before showing it. The full rule is
-`core/components/context/standards/rules/user-facing-voice.md`.
+`standards/rules/user-facing-voice.md` in Phoenix context.
 
 ### 6. Each role asks for the context it needs
 
@@ -105,8 +107,8 @@ then the project's, then Phoenix context, and gives back sections in the words t
 Commands and skills never read a page; skills use what their sub-agent hands them
 (`skills/_shared/collecting-context.md`).
 
-A practice page says at its top when it applies, so the tool can find it; the linter fails a page that
-does not. What a role learns goes to the issue's short-term context, and it may draft a rule for Phoenix
+Practice pages live only in Phoenix context, outside this repository. A page says at its top when it
+applies, so the tool can find it. What a role learns goes to the issue's short-term context, and it may draft a rule for Phoenix
 context; letting it in is the reviewer's act.
 
 ## How to run every test
@@ -135,8 +137,8 @@ Run the linter from the repository root: run from its own folder it finds nothin
 Commands and skills are `<verb>-<object>`, agents are `<domain>-<role>`. A command's verb comes
 from one of five roles, each verb has one meaning, and no name is exactly a built-in command of
 Claude Code or Codex (`plan`, `review`, `ship`, `context` and the rest). The rules are
-`core/components/context/standards/rules/naming.md`; `naming.yaml` beside it holds the verbs, and
-the linter enforces them.
+`standards/rules/naming.md` in Phoenix context; `core/tools/lint-components/naming.yaml` holds the
+verbs, and the linter enforces them.
 
 ## No names in this repository
 

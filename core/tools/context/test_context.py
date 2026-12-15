@@ -545,19 +545,19 @@ class AfterAnInstall(Tiers):
                              ["error"]["code"], "not_found")
 
 
-class ShippedCopy(Gather):
-    """The pages the install laid on this machine stand in for what Phoenix context cannot give, and say so."""
+class PhoenixOnly(Gather):
+    """Phoenix context is the only home of practice pages: when it cannot be reached nothing stands in for it, and
+    a page it lacks is named as missing. Pages an earlier install laid on the machine are never read."""
 
     ONLY = "knowledge/review/security.md"
-    SAYS = "Phoenix context cannot be reached; the pages that came with this install are used"
 
     def setUp(self):
         super().setUp()
-        self.shipped = scratch(self)
-        write(self.shipped, self.PAGE, "# Commits, as shipped\n")
-        write(self.shipped, self.ONLY, "# Security\nA shipped reset link rule.\n")
-        write(self.shipped, ".garura-shipped.json", '{"version": "v4.0.0", "files": ["standards/rules/commits.md"]}')
-        self.env["CONTEXT_SHIPPED_ROOT"] = self.shipped
+        self.old = scratch(self)  # what an earlier install laid on the machine, and its old setting
+        write(self.old, self.PAGE, "# Commits, as an earlier install laid them\n")
+        write(self.old, self.ONLY, "# Security\nAn old reset link rule.\n")
+        write(self.old, ".garura-shipped.json", '{"version": "v4.0.0", "files": ["standards/rules/commits.md"]}')
+        self.env["CONTEXT_SHIPPED_ROOT"] = self.old
 
     def out_of_reach(self):
         """A machine whose clone of Phoenix context is refused."""
@@ -565,89 +565,64 @@ class ShippedCopy(Gather):
         self.env.update(CONTEXT_PHOENIX_ROOT=self.place, CONTEXT_PHOENIX_SOURCE=os.path.join(self.project, "no-such-repository"),
                         CONTEXT_PHOENIX_REF="origin/main")
 
-    def test_with_no_phoenix_context_every_command_answers_from_the_shipped_copy_and_says_so(self):
+    def old_pages(self):
+        found = {}
+        for dirpath, _, names in os.walk(self.old):
+            for name in names:
+                with open(os.path.join(dirpath, name), encoding="utf-8") as fh:
+                    found[os.path.relpath(os.path.join(dirpath, name), self.old)] = fh.read()
+        return found
+
+    def test_with_no_phoenix_context_every_lookup_says_the_tier_is_out_of_reach(self):
         self.out_of_reach()
+        before = self.old_pages()
         a = self.gather(self.PAGE, self.ONLY)
-        self.assertTrue(a["complete"], a)
-        self.assertEqual({(p["tier"], p["version"]) for p in self.listed()["pages"]}, {("phoenix", "shipped-v4.0.0")})
-        self.assertEqual(self.copied(self.PAGE), "# Commits, as shipped\n")
-        found = self.ask("find", {"issue": 12, "glob": "knowledge/**/*.md"})
-        self.assertEqual((found["answered_by"], found["matches"]), ("phoenix", [{"tier": "phoenix", "path": self.ONLY, "version": "shipped-v4.0.0"}]))
-        hit = self.ask("search", {"issue": 12, "pattern": "reset link", "glob": "knowledge/**"})["hits"][0]
-        self.assertEqual((hit["tier"], hit["path"], hit["line"]), ("phoenix", self.ONLY, 2))
-        read = self.ask("read", {"issue": 12, "tier": "phoenix", "path": self.ONLY})
-        self.assertEqual((read["text"], read["version"]), ("# Security\nA shipped reset link rule.", "shipped-v4.0.0"))
-        self.assertEqual(self.ask("find", {"issue": 12, "glob": "**/.garura-shipped.json"})["matches"], [])
+        self.assertEqual((a["error"]["code"], "downloading it failed" in a["error"]["message"]), ("tier_missing", True))
+        self.assertEqual(self.ask("find", {"issue": 12, "glob": "knowledge/**/*.md"})["error"]["code"], "tier_missing")
+        self.assertEqual(self.ask("search", {"issue": 12, "pattern": "reset link"})["error"]["code"], "tier_missing")
+        self.assertEqual(self.ask("read", {"issue": 12, "tier": "phoenix", "path": self.ONLY})["error"]["code"], "tier_missing")
         tier = self.ask("health", {})["tiers"][2]
-        self.assertEqual((tier["reachable"], tier["version"], tier["note"]), (False, "shipped-v4.0.0", self.SAYS))
+        self.assertEqual((tier["reachable"], tier["version"], "note" in tier), (False, None, False))
         self.assertFalse(os.path.exists(self.place))
+        self.assertFalse(os.path.exists(os.path.join(self.short, "12")))
+        self.assertEqual(self.old_pages(), before)  # left as it was: never read, never written
 
     def test_a_copy_with_no_approved_version_is_out_of_reach_too(self):
         self.env["CONTEXT_PHOENIX_REF"] = "origin/nowhere"
-        self.assertEqual(self.gather(self.PAGE)["pages"][0]["version"], "shipped-v4.0.0")
+        self.assertEqual(self.gather(self.PAGE)["error"]["code"], "tier_missing")
 
-    def test_phoenix_wins_for_a_page_it_holds_and_the_shipped_copy_gives_only_what_it_lacks(self):
+    def test_a_page_phoenix_lacks_is_missing_and_never_comes_from_an_old_install(self):
         here = context.phoenix_git.version(self.phoenix, "main")
         a = self.gather(self.PAGE, self.ONLY)
-        self.assertEqual([(p["page"], p["version"]) for p in a["pages"]], [(self.PAGE, here), (self.ONLY, "shipped-v4.0.0")])
+        self.assertEqual([(p["page"], p["version"]) for p in a["pages"]], [(self.PAGE, here)])
+        self.assertEqual(([m["page"] for m in a["missing"]], a["complete"]), ([self.ONLY], False))
         self.assertEqual(self.copied(self.PAGE), "# Commits\nSubject under 72.\n")
-        found = {m["path"]: m["version"] for m in self.ask("find", {"issue": 12, "glob": "**/*.md"})["matches"]}
-        self.assertEqual((found[self.PAGE], found[self.ONLY]), (here, "shipped-v4.0.0"))
-        self.assertEqual(self.ask("search", {"issue": 12, "pattern": "as shipped"})["hits"], [])  # Phoenix's own page is the one that is read
-        self.assertEqual(self.ask("search", {"issue": 12, "pattern": "shipped reset"})["hits"][0]["path"], self.ONLY)
-        self.assertNotIn("note", self.ask("health", {})["tiers"][2])
+        self.assertEqual(self.ask("find", {"issue": 12, "glob": "**/security.md"})["matches"], [])
+        self.assertEqual(self.ask("search", {"issue": 12, "pattern": "old reset link"})["hits"], [])
+        self.assertEqual(self.ask("read", {"issue": 12, "tier": "phoenix", "path": self.ONLY})["error"]["code"], "not_found")
+        self.assertEqual(self.ask("find", {"issue": 12, "glob": "**/.garura-shipped.json"})["matches"], [])
 
-    def test_phoenix_is_brought_up_to_date_before_the_shipped_copy_is_asked(self):
+    def test_phoenix_is_brought_up_to_date_before_a_page_is_named_missing(self):
         copy = os.path.join(scratch(self), "copy")
         context.phoenix_git.download(self.phoenix, copy)
         write(self.phoenix, self.ONLY, "# Security, newer\n")
         now = self.commit("a newer page")
         self.env.update(CONTEXT_PHOENIX_ROOT=copy, CONTEXT_PHOENIX_REF="origin/main")
-        read = self.ask("read", {"issue": 12, "tier": "phoenix", "path": self.ONLY})
-        self.assertEqual((read["text"], read["version"]), ("# Security, newer", now))
-        self.assertEqual(self.gather(self.ONLY, self.PAGE)["pages"][0]["version"], now)
+        a = self.gather(self.ONLY, self.PAGE)
+        self.assertEqual((a["complete"], {p["version"] for p in a["pages"]}), (True, {now}))
+        self.assertEqual(self.copied(self.ONLY), "# Security, newer\n")
 
-    def test_the_project_still_comes_before_the_shipped_copy(self):
+    def test_the_project_still_answers_first_while_phoenix_is_out_of_reach(self):
         self.out_of_reach()
         write(self.garura, "core/context/" + self.ONLY, "the project's own\n")
         self.assertEqual(self.gather(self.ONLY)["pages"][0]["tier"], "project")
 
-    def test_a_page_neither_holds_is_missing_and_with_no_shipped_copy_the_tier_is_out_of_reach(self):
-        self.out_of_reach()
-        self.assertEqual([m["page"] for m in self.gather("standards/rules/gone.md")["missing"]], ["standards/rules/gone.md"])
-        self.assertEqual(self.ask("read", {"issue": 12, "tier": "phoenix", "path": "standards/rules/gone.md"})["error"]["code"], "not_found")
-        self.env["CONTEXT_SHIPPED_ROOT"] = os.path.join(self.project, "never-laid")
-        a = self.gather(self.PAGE)
-        self.assertEqual((a["error"]["code"], "downloading it failed" in a["error"]["message"]), ("tier_missing", True))
-
-    def test_a_decision_can_rest_on_a_shipped_page(self):
-        self.out_of_reach()
-        read = self.ask("read", {"issue": 12, "tier": "phoenix", "path": self.ONLY, "start": 2, "end": 2})
-        a = self.ask("cite", {"issue": 12, "question": "q?", "answer": "a", "decided_by": "x", "play": "/design-tech", "trace": [
-            {"asked": "q?", "found": "a", "source": {"tier": "phoenix", "path": self.ONLY, "start": 2, "end": 2, "fingerprint": read["fingerprint"]}}]})
-        self.assertTrue(a["ok"], a)
-        self.assertEqual(self.ask("citations", {"issue": 12, "check": True})["problems"], [])
-
-    def test_a_source_that_does_not_answer_is_not_waited_for_again_and_again(self):
-        self.out_of_reach()
-        self.gather(self.PAGE)
-        with mock.patch.object(context.phoenix_git, "download", side_effect=AssertionError("asked again at once")):
-            self.assertTrue(self.gather(self.ONLY)["complete"])
-        self.env["CONTEXT_PHOENIX_SOURCE"] = self.phoenix  # it was given access: after a while it is asked again
-        for name in os.listdir(os.path.dirname(self.place)):
-            os.utime(os.path.join(os.path.dirname(self.place), name), (1000, 1000))
-        self.assertFalse(self.gather(self.PAGE)["pages"][0]["version"].startswith("shipped-"))
-
-    def test_the_place_comes_from_the_settings_file(self):
+    def test_an_old_setting_for_the_pages_of_an_install_changes_nothing(self):
         self.out_of_reach()
         write(self.project, "settings.json", json.dumps({"short-term": self.short, "project": self.garura, "phoenix": self.place,
-                                                         "phoenix_source": "no-such", "shipped": self.shipped}))
+                                                         "phoenix_source": "no-such", "shipped": self.old}))
         env = {"CONTEXT_SETTINGS": os.path.join(self.project, "settings.json")}
-        self.assertEqual(self.ask("find", {"issue": 12, "glob": "**/security.md"}, env)["matches"][0]["version"], "shipped-v4.0.0")
-
-    def test_a_tier_out_of_reach_is_never_a_missing_page(self):
-        self.env.pop("CONTEXT_SHIPPED_ROOT")  # with the copy there the tier answers; tested above
-        super().test_a_tier_out_of_reach_is_never_a_missing_page()
+        self.assertEqual(self.ask("find", {"issue": 12, "glob": "**/security.md"}, env)["error"]["code"], "tier_missing")
 
 
 class Updates(Tiers):

@@ -390,7 +390,7 @@ class Catalogue:
             return None
 
     def place(self):
-        return short_hash(f"{self.engine.s.get('phoenix')} {self.engine.s['phoenix_ref']} {self.engine.s.get('shipped')}")
+        return short_hash(f"{self.engine.s.get('phoenix')} {self.engine.s['phoenix_ref']}")
 
     def get(self, may_renew=True):
         kept = self.kept()
@@ -421,11 +421,8 @@ class Catalogue:
         return bool(pages) and self.text(pages[0]["path"], pages[0]["version"]) is not None
 
     def text(self, path, version):
-        if version.startswith("shipped-"):
-            data = self.engine.shipped_bytes(path) if self.engine.shipped() else None
-        else:
-            place = self.engine.s.get("phoenix") or ""
-            data = phoenix_git.show(place, path, version) if os.path.isdir(place) else None
+        place = self.engine.s.get("phoenix") or ""
+        data = phoenix_git.show(place, path, version) if os.path.isdir(place) else None
         return None if data is None else data.decode("utf-8", errors="replace")
 
 

@@ -12,20 +12,15 @@ prove the installer created.
     python3 uninstall.py --target <path> [--purge] [--dry-run] [--quiet]
 
   --target    the project directory to uninstall from (a path)
-  --purge     also remove the SHARED context recorded in the manifest
+  --purge     also remove the machine-wide host config recorded in the manifest (Codex profiles)
   --dry-run   report what would be removed; change nothing
   --quiet     less output
 
 Three safety rules shape the default, and nothing outside the target is ever touched:
 
-1. **Shared context is left alone.** install writes context to a machine-global
-   path (default ~/.garura/core/context), shared across every project on the
-   machine. Deleting it on one project's uninstall would yank it from the others.
-   The default keeps it; `--purge` is the explicit opt-in to remove exactly the
-   path the manifest recorded.
-
-   Only the files the install's own list names are removed there; anything else in the folder is a
-   person's and stays.
+1. **Context on the machine is left alone.** Phoenix context (~/.phoenix/core/context) is the only home
+   of practice pages; the install did not put it there and other projects use it. An older install laid
+   pages at ~/.garura/core/context and recorded that folder; it stays as it is, with or without --purge.
 
 2. **What the person had is put back.** When the install found a person's own agent, skill or file in a
    place it needed, it kept it beside as `<name>.before-garura`; uninstall gives it its place again.
@@ -46,7 +41,6 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "install-garura", "scripts"))
 import persons_files  # noqa: E402
-from context_system import SHIPPED_LIST  # noqa: E402
 
 
 def fail(msg):
@@ -125,30 +119,6 @@ def rm_block(path, removed, dry):
     return True
 
 
-def rm_shared(shared, target, removed, dry):
-    """Take away the shared context an install laid: the files its list names, and then the folders left empty.
-    An older install left no list; the whole folder goes then, unless it is plainly more than Garura's.
-    Returns a line when it is left alone."""
-    place = os.path.realpath(os.path.expanduser(shared))
-    try:
-        with open(os.path.join(place, SHIPPED_LIST), encoding="utf-8") as fh:
-            files = list(json.load(fh)["files"]) + [SHIPPED_LIST]
-    except (OSError, ValueError, KeyError, TypeError):
-        files = None
-    if files is None:
-        home = os.path.realpath(os.path.expanduser("~"))
-        holds = [p for p in (home, os.path.realpath(target)) if p == place or p.startswith(place.rstrip(os.sep) + os.sep)]
-        if holds or os.path.exists(os.path.join(place, ".git")):
-            return f"left {shared} alone: it holds more than Garura's pages"
-        rm_dir(place, removed, dry)
-        return None
-    for rel in files:
-        rm_file(persons_files.inside(place, rel), removed, dry)
-    for at, _, _ in os.walk(place, topdown=False):
-        prune_empty(at, dry)
-    return f"kept what else is in {shared}" if os.path.isdir(place) and not dry else None
-
-
 def rm_context_system(target, cs, removed, dry):
     """The context system (ADR 035 §8, ADR 076): the tool with its settings, and the guide.
     Short-term context's folder and the project's context folder are the person's work: they
@@ -225,15 +195,11 @@ def uninstall(target, *, purge, quiet, dry):
     # the tools' ignore file (node_modules/, __pycache__/) the installer wrote (#860)
     if rec.get("tools_gitignore"):
         rm_file(persons_files.inside(target, rec["tools_gitignore"]), removed, dry)
-    # shared context: only on explicit purge, and only the exact recorded path (an install before
-    # ADR 076 recorded it as "memory")
+    # the pages an older install laid on the machine (recorded as "context", or "memory" before ADR 076):
+    # never removed, also with --purge. Garura no longer reads them, and a person may still want them
     shared = rec.get("context") or rec.get("memory")
     if shared:
-        if purge:  # the record keeps `~/…` (install's portable path); expand it here
-            said = rm_shared(shared, target, removed, dry)
-            info(quiet, f"  purged shared context {shared}" if not said else f"  purge: {said}")
-        else:
-            info(quiet, f"  kept shared context {shared} (use --purge to remove)")
+        info(quiet, f"  left {shared} as it is: an older install laid it, and Garura no longer uses it")
 
     # what the person had where a part was laid goes back to its place
     persons_files.put_back(target, rec.get("kept") or [], lambda m: info(quiet, m), dry)

@@ -276,7 +276,7 @@ class TheScanIsAScript(unittest.TestCase):
     def test_patterns_no_tier_holds_are_an_error_and_never_an_empty_scan(self):
         half = os.path.realpath(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, half, ignore_errors=True)
-        shutil.copytree(os.path.join(self.support.COMPONENTS, "context"), os.path.join(half, "context"))
+        self.support.fixture_pages(half)
         os.remove(os.path.join(half, "context", ri.TAXONOMY))
         self.support.lay_tool(half, self.support.empty_phoenix(os.path.join(half, "phoenix")))
         with self.assertRaises(RuntimeError):

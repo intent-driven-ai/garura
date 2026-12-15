@@ -27,7 +27,7 @@ if kind == "lited":
 if kind == "commands":
     # the 11 commands, installed from this checkout the way a project gets them
     subprocess.run(["python3", "core/components/plays/install-garura/scripts/install.py", "--target", proj,
-                    "--tool", "claude", "--context-dest", f"{T}/garura-shared-context",
+                    "--tool", "claude",
                     "--phoenix-place", f"{T}/phoenix-place", "--quiet"], cwd=GARURA, check=True, capture_output=True)
 if kind == "commands" and variant.split("-")[0] in ("light", "deep"):
     cfg = f"{proj}/.garura/core/config.yaml"          # the depth this arm runs at

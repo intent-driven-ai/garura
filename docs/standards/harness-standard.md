@@ -174,8 +174,8 @@ works only inside Garura's own repository.
 
 ## How the standard is kept
 
-- **The rule files:** `core/components/context/standards/rules/naming.md` (for people) and
-  `naming.yaml` (for the linter); the [command standard](command-standard.md).
+- **The rule files:** `standards/rules/naming.md` in Phoenix context (for people) and
+  `core/tools/lint-components/naming.yaml` (for the linter); the [command standard](command-standard.md).
 - **The checks:** run `node core/tools/lint-components/index.js --target core/components` from the
   repository root, and `python3 core/components/commands/_shared/check_command.py
   core/components/commands/<command>` for each command. In an installed project, run

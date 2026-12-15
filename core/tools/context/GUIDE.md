@@ -25,10 +25,10 @@ The rest of this guide is for the commands' scripts and for a person at a termin
   another issue. Every context write goes here.
 - **Project context** is this project's own: `core/context`, then the product model (`product/product`). It holds
   what people promoted into it. A new project starts with none, so lookups go up.
-- **Phoenix context** is the global context, one copy on each machine (`~/.phoenix/core/context`, or its old
-  name `~/.phoenix/core/memory` on a machine that has only that one). The tool downloads it when it is first needed. When
-  it cannot be reached, or lacks a page once it is up to date, the pages that came with the install stand in:
-  the tier stays `phoenix` and the version starts with `shipped-`. Phoenix wins for every page it holds.
+- **Phoenix context** is the global context and the only home of practice pages, one copy on each machine
+  (`~/.phoenix/core/context`, or its old name `~/.phoenix/core/memory` on a machine that has only that one). The tool
+  downloads it when it is first needed, and brings it up to date before it names a page as missing. When it cannot be
+  reached, a lookup that needs it fails with `tier_missing` and says why; nothing stands in for it. Say so, and stop.
 
 ## Find and gather
 

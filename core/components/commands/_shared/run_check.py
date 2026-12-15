@@ -368,8 +368,6 @@ def start(run, projects=None, new=False, level=None, mode=None):
         out["waiting"] = "The last run stopped at the person's page, %s, and has no answer yet." % os.path.relpath(draft_of(run), run.root)
     pages = gather.gather_must(run, fresh=not resumed)
     out["pages"] = pages["pages"]
-    if pages.get("note"):
-        out["pages_note"] = pages["note"]
     if not pages["ok"]:
         out.update(ok=False, missing_pages=pages["missing"], plain=pages["plain"])
         return out
@@ -971,9 +969,7 @@ class Check:
         out = {"gathered": len(by), "opened": sum(bool(v) for v in by.values()) if self.session.found else "not checked",
                "by": {p: who for p, who in by.items() if who}, "not_opened": [p for p, who in by.items() if not who],
                "cited": cited, "not_cited": problems}
-        note = gather.shipped_note((gather.read_list(self.run.work, self.run.root) or {"pages": []})["pages"])
-        out["plain"] = pages_in_words(out) + (" " + note if note else "")
-        out["note"] = note
+        out["plain"] = pages_in_words(out)
         return out
 
     # the whole
@@ -1128,7 +1124,7 @@ def write_summary(run, words, result, decided):
     lines.append("Check: %s" % ("every step was done, in order." if result["ok"] else result["plain"]))
     if result["leaks"]["checked"] is not True:
         lines.append("What the agents opened was not checked.")
-    if (result.get("pages") or {}).get("note"):
+    if (result.get("pages") or {}).get("note"):  # what each role was told, and from where
         lines.append(result["pages"]["note"])
     kept, left = [], WORDS
     for line in lines:

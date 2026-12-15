@@ -77,7 +77,15 @@ const rules = [...new Set(out.violations.map((v) => v.rule))].sort();
 t('the command line reports each new rule',
   ['agent/missing-never-receives', 'command/missing-check', 'command/missing-ice',
     'command/missing-run-manifest', 'command/too-long'].every((r) => rules.includes(r)), true);
-t('the fixture tree has no naming standard, and the output says so',
-  (out.notes || []).some((n) => n.startsWith('naming rules skipped')), true);
+t('the fixture tree is checked against the linter\'s own naming standard',
+  (out.notes || []).some((n) => n.startsWith('naming rules skipped')), false);
+let installed;
+try {
+  installed = JSON.parse(execFileSync('node', [index, '--target', tree, '--layout', 'installed'], { encoding: 'utf8' }));
+} catch (err) {
+  installed = JSON.parse(err.stdout);
+}
+t('an installed tree with no --naming has no naming standard, and the output says so',
+  (installed.notes || []).some((n) => n.startsWith('naming rules skipped')), true);
 
 console.log(`\n${passed} passed, 0 failed`);
