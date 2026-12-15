@@ -296,7 +296,7 @@ class TestCommandLine(unittest.TestCase):
         code, made = call("resolve", "--title", "Patients book visits", "--summary", "Patients book online.")
         self.assertEqual((code, made["action"], made["issue"]["number"]), (0, "created", 1))
         self.assertEqual((made["remote"], made["default_branch"]), (False, "trunk"))
-        self.assertTrue(os.path.isfile(os.path.join(root, ".garura/project/issues/1/issue.md")))
+        self.assertTrue(os.path.isfile(os.path.join(root, ".garura/project/issues/1/specs/issue.md")))
         code, again = call("resolve", "--title", "Patients book visits", "--summary", "x")
         self.assertEqual((again["action"], again["issue"]["number"]), ("found", 1))
         code, _ = call("mark-plan", "--issue", "1", "--branch", made["branch"])

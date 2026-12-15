@@ -14,6 +14,8 @@ issue's folder. The install moves each one into the layout that _shared/places.p
     <I>/status/                    -> <I>/checkpoint/
     <I>/briefs/                    -> <I>/context/briefs/
     <I>/eval/                      -> <I>/evidence/eval/        the hidden eval
+    <I>/issue.md                   -> <I>/specs/issue.md        the local tracker's issue
+    <I>/comments.md, <I>/pr.json   -> <I>/review/               its comments and its pull request
 
 Rules:
   - In a git repository a tracked file moves with `git mv`, so its history follows it; a file git does not
@@ -24,6 +26,8 @@ Rules:
     template writes (**Level:**, **ICE impact:**, **Business intent check:**) at a project level
     (product, capability or feature). A folder that holds any other record stays, and the answer says so.
   - tasks/ moves only its plan.md and todo.md; anything else in it stays and is named.
+  - The local tracker's files are kept out of git (.git/info/exclude); the install adds their new places there
+    too, so a moved file never shows up as a change to commit.
   - Garura's own source repository (it has core/components/commands/) is never moved: its root folders are
     Garura's code, not a project's work.
 
@@ -52,6 +56,8 @@ PROJECT_LEVELS = ("product", "capability", "feature")
 RECORD = re.compile(r"^\d{3}-.+\.md$")
 FIELD = re.compile(r"^\*\*([A-Za-z][A-Za-z ]*):\*\*\s*(.*)$", re.M)
 OLD_IN_ISSUE = {"runs": "evidence", "status": "checkpoint", "briefs": "briefs", "eval": "eval"}
+# the local tracker's files, which sat loose in an issue's folder, and the place that holds each now
+TRACKER_FILES = {"issue.md": "specs", "comments.md": "review", "pr.json": "review"}
 BRANCH_ISSUE = re.compile(r"^[\w.-]+/(\d+)-")
 
 
@@ -167,7 +173,30 @@ def plan(target):
                     add("%s/runs/%s" % (rel, name), "%s/%s" % (to, name))
             else:
                 add("%s/%s" % (rel, old), places.path(word, target, issue_dir=rel))
+        for name, word in TRACKER_FILES.items():
+            if os.path.isfile(os.path.join(folder, name)):
+                add("%s/%s" % (rel, name), "%s/%s" % (places.path(word, target, issue_dir=rel), name))
     return moves, left
+
+
+def exclude_tracker_files(target):
+    """Add the local tracker's places to the repository's own ignore list, as the tracker itself does."""
+    code, out = git(target, "rev-parse", "--git-path", "info/exclude")
+    if code != 0:
+        return
+    path = os.path.join(target, out.strip())
+    issues = places.path("issues", target)
+    lines = ["**/%s/*/%s/%s" % (issues, places.in_issue(word, target), name) for name, word in TRACKER_FILES.items()]
+    text = ""
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+    missing = [l for l in lines if l not in text.splitlines()]
+    if missing:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write(("" if not text or text.endswith("\n") else "\n")
+                     + "# Garura's local tracker: issues, comments and pull requests kept as files\n" + "\n".join(missing) + "\n")
 
 
 def expand(target, move):
@@ -180,6 +209,8 @@ def move(target, dry_run=False):
     target = os.path.abspath(target)
     moves, left = plan(target)
     in_git = is_git(target)
+    if in_git and not dry_run and any(os.path.basename(m["from"]) in TRACKER_FILES for m in moves):
+        exclude_tracker_files(target)
     moved, lines = [], []
     for m in moves:
         pairs = expand(target, m)

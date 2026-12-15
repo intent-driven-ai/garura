@@ -589,7 +589,7 @@ class Merge(unittest.TestCase):
 
     def test_S10_the_verdict_goes_in_the_local_pull_request_file(self):
         """S10: with platform: local the comment is kept with the local pull request, once."""
-        folder = os.path.join(self.d, ".garura/project/issues/7")
+        folder = os.path.join(self.d, ".garura/project/issues/7/review")
         os.makedirs(folder)
         with open(os.path.join(folder, "pr.json"), "w") as fh:
             json.dump({"number": 7, "branch": "feature/7-x", "base": "main", "title": "t", "body": "", "state": "open",

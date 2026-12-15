@@ -627,7 +627,7 @@ class RolesThatAreKeptApart(Learning):
                     self.assertEqual(self.told_of(role, issue), role in seen)
 
     def test_fresh_eyes_see_the_ticket_and_no_question_of_the_issue(self):
-        write(self.short, "7/issue.md", "# Book a visit\nPatients book.\n")
+        write(self.short, "7/specs/issue.md", "# Book a visit\nPatients book.\n")
         write(self.short, "7/context/grounding-questions.md", "# Questions\n- Where may the data be kept?\n")
         fake = Model()
         self.put(fake, role="fresh-eyes-reviewer")

@@ -470,7 +470,7 @@ class Local(unittest.TestCase):
     def test_an_issue_is_a_file_with_front_matter_and_a_body(self):
         body = "First line.\n\n---\n\n# A heading"
         made = self.t.create_issue('Refuse: a "past" date', body, kind="Bug", labels=["bug", ""])
-        with open(os.path.join(self.root, ".garura/project/issues/1/issue.md"), encoding="utf-8") as fh:
+        with open(os.path.join(self.root, ".garura/project/issues/1/specs/issue.md"), encoding="utf-8") as fh:
             text = fh.read()
         self.assertTrue(text.startswith("---\nnumber: 1\ntitle: "), text)
         self.assertIn("\nstate: open\nlabels: [\"bug\"]\ntype: \"Bug\"\n---\n", text)
@@ -485,12 +485,12 @@ class Local(unittest.TestCase):
         self.assertEqual(self.t.create_issue("A", "b")["number"], 42)
 
     def test_an_issue_a_person_wrote_by_hand_is_read(self):
-        self.write(".garura/project/issues/3/issue.md",
+        self.write(".garura/project/issues/3/specs/issue.md",
                    "---\nnumber: 3\ntitle: Cancel a visit: online\nstate: open\nlabels: [bug, p1]\ntype:\n---\nText.\n")
         issue = self.t.view_issue(3)
         self.assertEqual((issue["title"], issue["labels"], issue["type"], issue["body"]),
                          ("Cancel a visit: online", ["bug", "p1"], None, "Text."))
-        self.write(".garura/project/issues/4/issue.md", "no front matter\n")
+        self.write(".garura/project/issues/4/specs/issue.md", "no front matter\n")
         with self.assertRaises(tracker.HostError):
             self.t.view_issue(4)
 

@@ -263,9 +263,9 @@ class WhatStaysApart(Searching):
 
     def test_only_what_stands_for_this_issue_and_this_project_is_read(self):
         for n, how in self.each():
-            for path in (f"{n}/evidence/eval/fn-a.feature.md", "8/issue.md", f"{n}/review/findings.md", f"{n}/context/asked/tech-lead.md", f"{n}/notes.md"):
+            for path in (f"{n}/evidence/eval/fn-a.feature.md", "8/specs/issue.md", f"{n}/review/findings.md", f"{n}/context/asked/tech-lead.md", f"{n}/notes.md"):
                 write(self.short, path, SECRET)
-            write(self.short, f"{n}/issue.md", "# The ticket\nPeople sign in with a code.\n")
+            write(self.short, f"{n}/specs/issue.md", "# The ticket\nPeople sign in with a code.\n")
             write(self.records, "001-secret.md", "# ADR 001: SECRET\n\n**Status:** Proposed\n\n## Decision\nSECRET.\n")
             write(self.records, "003-java.md", ADR)
             fake = Model(sections=["issue.1", "003-java.1"])
@@ -283,7 +283,7 @@ class WhatStaysApart(Searching):
                 self.assertEqual("BUILDERS" in json.dumps(a) or found["id"] in self.told(fake), seen, (how, role))
 
     def test_what_an_issue_holds_is_never_written_to_the_machines_cache(self):
-        write(self.short, "7/issue.md", "# The ticket\nPeople sign in with the word xylophone.\n")
+        write(self.short, "7/specs/issue.md", "# The ticket\nPeople sign in with the word xylophone.\n")
         self.assertIn("xylophone", json.dumps(self.quick()))
         self.put(Model(), search="shortlist")
         for at, _, names in os.walk(self.cache):

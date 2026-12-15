@@ -471,12 +471,12 @@ class AStructureThatIsTakenOn(Asking):
 class WhatIsRead(Asking):
     def test_only_what_stands_for_this_issue_and_this_project_is_shown_to_the_model(self):
         secret = "# Secret\nSECRET words nobody may see.\n"
-        for path in ("7/evidence/eval/fn-a.feature.md", "8/issue.md", "8/context/answers/a.md", "7/review/context-updates/mu-20260101-001.txt", "7/review/findings.md",
+        for path in ("7/evidence/eval/fn-a.feature.md", "8/specs/issue.md", "8/context/answers/a.md", "7/review/context-updates/mu-20260101-001.txt", "7/review/findings.md",
                      "7/evidence/review-work-1.md", "7/context/build-work/pages/knowledge/x.md", "7/context/asked/tech-lead.md", "7/context/briefs/b.md", "7/notes.md"):
             write(self.short, path, secret)
         os.makedirs(os.path.join(self.short, "7", "context", "answers"), exist_ok=True)
         os.symlink(os.path.join(self.short, "7", "evidence", "eval", "fn-a.feature.md"), os.path.join(self.short, "7", "context", "answers", "link.md"))
-        write(self.short, "7/issue.md", "# The ticket\nPeople sign in with a code.\n")
+        write(self.short, "7/specs/issue.md", "# The ticket\nPeople sign in with a code.\n")
         for number, status in (("001", "Proposed"), ("002", "Superseded by [ADR 003](003-x.md)"), ("005", "Rejected"), ("006", "Accepted — superseded by [ADR 009](009-x.md)")):
             write(self.records, f"{number}-secret.md", f"# ADR {number}: SECRET\n\n**Status:** {status}\n\n## Decision\nSECRET.\n")
         write(self.records, "003-java.md", ADR)

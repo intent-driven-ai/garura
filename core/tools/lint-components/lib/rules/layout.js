@@ -16,7 +16,7 @@
 //     project's root, and an issue's runs/, status/, briefs/, eval/ or tasks/ (<I>/runs/ ...);
 //   - in a script, a folder of the old places joined by hand: os.path.join(..., "runs", ...).
 // A file directly in .garura/, .garura/project/ or an issue's folder (install-manifest.json,
-// agent-usage.json, issue.md) is no folder and passes. The two admin tools pass: the install moves the
+// agent-usage.json) is no folder and passes. The two admin tools pass: the install moves the
 // old places into the layout, so it names them. Dev tests and their fixtures pass. A line that reads a
 // project's own folder, never Garura's, says so with "(not Garura's)" and passes.
 const fs = require('fs');

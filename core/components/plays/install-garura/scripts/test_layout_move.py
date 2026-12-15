@@ -174,6 +174,21 @@ class Moves(unittest.TestCase):
         self.assertTrue(os.path.isfile(os.path.join(self.root, "tasks/notes.txt")))
         self.assertIn("tasks/notes.txt", [e["path"] for e in out["left"]])
 
+    def test_the_local_trackers_files_move_into_specs_and_review_and_git_still_ignores_them(self):
+        self.repo()
+        for rel, text in (("issue.md", "---\nnumber: 12\n---\n\nBook a visit.\n"), ("comments.md", "a comment\n"),
+                          ("pr.json", "{}\n")):
+            write(self.root, ".garura/project/issues/12/" + rel, text)
+        lines, out = self.move()
+        now = files(self.root)
+        for rel in ("specs/issue.md", "review/comments.md", "review/pr.json"):
+            self.assertIn(".garura/project/issues/12/" + rel, now)
+        for rel in ("issue.md", "comments.md", "pr.json"):
+            self.assertNotIn(".garura/project/issues/12/" + rel, now)
+        self.assertIn("moved .garura/project/issues/12/issue.md -> .garura/project/issues/12/specs/issue.md", "\n".join(lines))
+        self.assertNotIn(".garura/project/issues/12/specs/issue.md", git(self.root, "status", "--porcelain", "-uall"))
+        self.assertEqual(self.move()[1]["moved"], [])
+
     def test_garuras_own_source_repository_is_never_moved(self):
         write(self.root, "core/components/commands/README.md", "x\n")
         before = files(self.root)

@@ -6,7 +6,7 @@ An entry has its tier, its place (path and version), its kind, its title and, fo
 lines on when it applies, taken from the page by script. Nothing outside the finder sees a place.
 
 What is read, and nothing else:
-  this issue      its ticket (issue.md), the questions put to a person and their answers, and every context update a
+  this issue      its ticket (specs/issue.md, or issue.md in an older folder), the questions put to a person and their answers, and every context update a
                   person approved and that was applied. A list of what may be read, never of what may not: so the hidden
                   eval, another issue's folder, a draft that waits, a review's findings, a run's record and another
                   agent's answer are out of reach whatever they are called.
@@ -40,7 +40,7 @@ LEARNING = "learning"  # beside it: what the project passes on to Phoenix contex
 ANSWER = "## Answer"  # the heading over an answer from outside
 LIST_SHAPE = 10  # raised when the cached list changes shape, so an older one is made again
 FRONT = re.compile(r"\A---\n(.*?)\n---\n", re.S)
-NOTES = re.compile(r"(?:issue\.md|context/grounding-questions\.md|context/answers/[^/].*\.md)\Z", re.I)
+NOTES = re.compile(r"(?:(?:specs/)?issue\.md|context/grounding-questions\.md|context/answers/[^/].*\.md)\Z", re.I)
 APPLIES = re.compile(r"^#+ .*\b(when this applies|when to choose|conditions|when to use|topic)\b.*$", re.I | re.M)
 NOT_WHEN = re.compile(r"^#+ .*\b(when to avoid|when it does not apply|when this does not apply|when not to)\b.*$", re.I | re.M)
 
@@ -299,7 +299,7 @@ def kept_from(role, rel, update):
     """True for a note of the issue that this role must never be given: what the other of two roles found out that are kept apart (the test writer
     and the builder, the reviewers and auditors among each other). Fresh eyes see nothing of what an issue found out or asked, only its ticket."""
     if role == FRESH_EYES:
-        return rel.lower() != "issue.md"
+        return rel.lower() not in ("issue.md", "specs/issue.md")
     by = update["requested_by"].split(" ")[0] if update else None  # "<who> (<command>)" in one raised with propose
     if by is None or by == role:
         return False

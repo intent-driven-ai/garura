@@ -5,11 +5,13 @@ tracker.py calls this when the config says `platform: local` (or `trackers.work.
 or names no platform and the repository has no git remote. Nothing here reaches a host. Not run on
 its own.
 
-    .garura/project/issues/<n>/issue.md      the issue: front matter (number, title, state, labels,
-                                             type), then its body
-    .garura/project/issues/<n>/comments.md   its comments, oldest first, each with its time and author
-    .garura/project/issues/<n>/pr.json       a pull request: branch, base, title, body, state, head
-                                             commit, merge commit and comments
+    <issues>/<n>/specs/issue.md       the issue: front matter (number, title, state, labels, type),
+                                      then its body
+    <issues>/<n>/review/comments.md   its comments, oldest first, each with its time and author
+    <issues>/<n>/review/pr.json       a pull request: branch, base, title, body, state, head commit,
+                                      merge commit and comments
+
+The folders are the issue's places (places.py): specs/ and review/, as the config names them.
 
 Numbers. An issue takes the next number after the highest folder. Issues and pull requests share
 the numbers, as they do on GitHub: the first pull request of issue 12 is number 12, beside the
@@ -44,7 +46,15 @@ def issues_folder():
     import places
     return places.path("issues")
 
-FILES = ("issue.md", "comments.md", "pr.json")
+
+# each file of the tracker, and the place inside the issue's folder that holds it
+FILES = {"issue.md": "specs", "comments.md": "review", "pr.json": "review"}
+
+
+def place_of(name):
+    """The folder inside an issue's folder that holds one of the tracker's files: specs/ or review/."""
+    import places
+    return places.in_issue(FILES[name])
 CLOSES = re.compile(r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b")
 ISSUE_IN_BRANCH = re.compile(r"(?:^|/)(\d+)-")
 # The same line build-work's run_checks.py reads from the technical design.
@@ -69,6 +79,7 @@ def landing_style(style):
 
 def write_file(path, text):
     """Write whole or not at all."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     part = path + ".part"
     with open(part, "w", encoding="utf-8") as fh:
         fh.write(text)
@@ -110,10 +121,12 @@ class LocalTracker:
         return self._home
 
     def _path(self, number, name=""):
-        return os.path.join(self.home(), issues_folder(), str(number), name)
+        if not name:
+            return os.path.join(self.home(), issues_folder(), str(number))
+        return os.path.join(self.home(), issues_folder(), str(number), place_of(name), name)
 
     def _url(self, number, name):
-        return "/".join((issues_folder(), str(number), name))
+        return "/".join((issues_folder(), str(number), place_of(name), name))
 
     def _numbers(self, name=None):
         """The numbered folders, highest first; with `name`, those that hold that file."""
@@ -244,6 +257,7 @@ class LocalTracker:
         self._need_issue(number)
         self._ignore()
         safe = re.sub(r"(?m)^(\\*<!-- comment -->)", r"\\\1", body.strip("\n"))
+        os.makedirs(os.path.dirname(self._path(number, "comments.md")), exist_ok=True)
         with open(self._path(number, "comments.md"), "a", encoding="utf-8") as fh:
             fh.write("<!-- comment -->\n*%s, %s*\n\n%s\n\n" % (now(), self._author(), safe))
 
