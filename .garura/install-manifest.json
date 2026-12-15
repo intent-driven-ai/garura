@@ -56,7 +56,6 @@
     },
     "instruction_surface": "CLAUDE.md.new",
     "config": ".garura/core/config.yaml",
-    "context": "~/.garura/core/context",
     "global_files": [],
     "tools": [
       ".garura/core/tools/argus",
@@ -135,7 +134,7 @@
         "messages": [
           "Short-term context: reached.",
           "Project context: reached.",
-          "Phoenix context: on this machine, at version ee1080414061."
+          "Phoenix context: on this machine, at version fde9bd020bff."
         ],
         "missing_pages": []
       }
