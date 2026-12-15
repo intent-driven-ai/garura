@@ -1,0 +1,336 @@
+{
+ "issue": 1085,
+ "role": "product-manager",
+ "asked": [
+  {
+   "work": "Write the product model of Argus: a person answers, one card at a time on a phone or laptop, every review a Garura command stops for, and the commands read the answers back.",
+   "project": "Argus is a companion to Garura, an agentic framework that takes software from a written need to merged code; its users are product owners and the people who look after Garura's commands. It has screens, works on one machine with no server and no network; no technology is decided.",
+   "want": [
+    "engineering-practices",
+    "domain-knowledge",
+    "templates",
+    "project-decisions"
+   ],
+   "questions": [
+    "What does a feature page hold, and how are its acceptance criteria written?",
+    "How does a decision keep its trace, and how does a stated decision replace what it changes?",
+    "When is a proposed answer left out because nothing backs it?",
+    "How is a person asked a question, and what counts as a yes?",
+    "What must a product that collects approvals from people on a phone settle: recording who approved what and when, stale answers, undo?"
+   ],
+   "search": "full",
+   "topics": [
+    "approval",
+    "feature page",
+    "decision trace",
+    "swipe",
+    "accessibility"
+   ],
+   "facts": {},
+   "judged": true,
+   "at": "2026-12-15T16:14:23Z",
+   "near": "e3b0c44298fc1c14",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1085-c85b9ceed945",
+     "subject": "Feature Page",
+     "heading": "The parts, in order",
+     "text": "| Part | What it holds | Rule |\n|------|---------------|------|\n| Title | `# Feature: <verb phrase>` | One thing a person does. A title that needs \"and\" is two features. |\n| Header line | `Serves: bi-<n>` and `Stage: <stage>` | Names every business intent it serves. Stage is proposed, confirmed, superseded or dropped. |\n| **Intent** | One sentence | What the feature achieves for the person, and the limit it keeps. Exactly one goal. |\n| **Context** | Who, Depends on, Read first, Out of scope | Who acts and how they prove who they are, in plain words. Assumption tags once, on the Depends on line. |\n| **Expectation** | What the person sees and enters, when it is refused, what the product keeps, what it sends, rules, acceptance criteria, an example | Settles every product decision a builder would otherwise ask about. |\n| Sources | Source file and lines | Every page names the source lines it came from. |",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "fde9bd020bff",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "fde9bd020bff",
+      "start": 16,
+      "end": 23,
+      "quote": "| Part | What it holds | Rule |\n|------|---------------|------|\n| Title | `# Feature: <verb phrase>` | One thing a person does. A title that needs \"and\" is two features. |\n| Header line | `Serves: bi-<n>` and `Stage: <stage>` | Names every business intent it serves. Stage is proposed, confirmed, superseded or dropped. |\n| **Intent** | One sentence | What the feature achieves for the person, and the limit it keeps. Exactly one goal. |\n| **Context** | Who, Depends on, Read first, Out of scope | Who acts and how they prove who they are, in plain words. Assumption tags once, on the Depends on line. |\n| **Expectation** | What the person sees and enters, when it is refused, what the product keeps, what it sends, rules, acceptance criteria, an example | Settles every product decision a builder would otherwise ask about. |\n| Sources | Source file and lines | Every page names the source lines it came from. |",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1085-beb614165ae7",
+     "subject": "Feature Page",
+     "heading": "The Expectation, in detail",
+     "text": "- **Allowed input:** kinds, sizes, limits and how many, each traced to a source line or tagged as\n  an assumption.\n- **Refusals:** each refusal, named by its row of the capability's Actions table, `Book a visit > the\n  time is taken`. The message the person sees is written once, in that row, and never on the page.\n- **What the product keeps:** the facts it records, named the way `DATA.md` names them.\n- **What it sends:** each message, to whom, and its wording when the wording matters.\n- **Acceptance criteria:** at most five Given / When / Then lines for what must work, and at least\n  two \"Must never\" lines for what must not happen. Each one is testable by someone who did not\n  build it. These lines are what a hidden eval covers (\"Eval format rules\").\n- **Example:** one concrete case, with personas, times and results.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "fde9bd020bff",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "fde9bd020bff",
+      "start": 27,
+      "end": 36,
+      "quote": "- **Allowed input:** kinds, sizes, limits and how many, each traced to a source line or tagged as\n  an assumption.\n- **Refusals:** each refusal, named by its row of the capability's Actions table, `Book a visit > the\n  time is taken`. The message the person sees is written once, in that row, and never on the page.\n- **What the product keeps:** the facts it records, named the way `DATA.md` names them.\n- **What it sends:** each message, to whom, and its wording when the wording matters.\n- **Acceptance criteria:** at most five Given / When / Then lines for what must work, and at least\n  two \"Must never\" lines for what must not happen. Each one is testable by someone who did not\n  build it. These lines are what a hidden eval covers (`eval-format.md`).\n- **Example:** one concrete case, with personas, times and results.",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1085-8a26a26467b0",
+     "subject": "Decision traces — every decision names what it rests on",
+     "heading": "Where an answer comes from",
+     "text": "A lookup goes through the context tiers in a fixed order and stops at the first tier that answers\n(ADR 035, renamed by ADR 076):\n\n1. **Short-term context** — the current issue's own folder: its files, the questions asked and\n   their answers. A lookup reads only the issue being worked on.\n2. **Garura context** — the project's own context: its standards, its knowledge and its product\n   model.\n3. **Phoenix context** — the global context, one copy on each machine, downloaded on first use.\n\nOne agent of a run, the `context-gatherer`, and the commands' scripts reach the tiers, through the context\ntool. They copy the pages the run needs into its own folder, and every other agent and skill reads those\ncopies and nothing else of the context. `gather.json` beside them says which tier each came from. A\ncommand reads the files of its own run directly.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "fde9bd020bff",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/resolution.md",
+      "version": "fde9bd020bff",
+      "start": 14,
+      "end": 26,
+      "quote": "A lookup goes through the context tiers in a fixed order and stops at the first tier that answers\n(ADR 035, renamed by ADR 076):\n\n1. **Short-term context** — the current issue's own folder: its files, the questions asked and\n   their answers. A lookup reads only the issue being worked on.\n2. **Garura context** — the project's own context: its standards, its knowledge and its product\n   model.\n3. **Phoenix context** — the global context, one copy on each machine, downloaded on first use.\n\nOne agent of a run, the `context-gatherer`, and the commands' scripts reach the tiers, through the context\ntool. They copy the pages the run needs into its own folder, and every other agent and skill reads those\ncopies and nothing else of the context. `gather.json` beside them says which tier each came from. A\ncommand reads the files of its own run directly.",
+      "rank": 4
+     }
+    },
+    {
+     "id": "c1085-a0e9aae411a4",
+     "subject": "Decision traces — every decision names what it rests on",
+     "heading": "What a decision records",
+     "text": "A decision keeps its trace: the question, the answer, and each step taken to reach it. Each step\nsays what was looked for, what was found, and the lines that said so — the tier, the file, the line range and the fingerprint of that text. The part that decides names the question, the answer, the\npage and the lines (`rests-on/<its name>.json` in the run's folder); the run check adds the tier and the\nfingerprint, and records it.\n\nThree kinds of backing are allowed, and each is marked:\n\n- **A source line**, of a page gathered for the run. This is the normal case.\n- **A person's answer**, from the issue's questions file (\"Questions a Command Asks a Person\"), cited by its\n  question ID.\n- **An assumption**, tagged as one and shown to the person. An assumption is never stated as a\n  fact, and a number or limit with no source is always an assumption (ADR 075, trace or label).",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "fde9bd020bff",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/resolution.md",
+      "version": "fde9bd020bff",
+      "start": 30,
+      "end": 41,
+      "quote": "A decision keeps its trace: the question, the answer, and each step taken to reach it. Each step\nsays what was looked for, what was found, and the lines that said so — the tier, the file, the line range and the fingerprint of that text. The part that decides names the question, the answer, the\npage and the lines (`rests-on/<its name>.json` in the run's folder); the run check adds the tier and the\nfingerprint, and records it.\n\nThree kinds of backing are allowed, and each is marked:\n\n- **A source line**, of a page gathered for the run. This is the normal case.\n- **A person's answer**, from the issue's questions file (`user-questions.md`), cited by its\n  question ID.\n- **An assumption**, tagged as one and shown to the person. An assumption is never stated as a\n  fact, and a number or limit with no source is always an assumption (ADR 075, trace or label).",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1085-962f84f434aa",
+     "subject": "No unbacked recommendation — the cardinal rule",
+     "heading": "The failure this rule stops",
+     "text": "A command reaches an entry it cannot resolve. Rather than leave it blank, which looks unfinished,\nit offers something that looks harmless: \"see the docs\", the most common command, the first row of\na table. That default is not neutral. The reader cannot tell it apart from the recommendations the\ncommand did derive, so it borrows their authority while it has none of their backing.\n\nThe case that set the rule: a list of ten issues where eight had no kind label, so the lookup table\nhad no command for them, and each was shown with the same generic pointer. Two of the eight were\nplainly defects that needed a fix. A blank would have been read as \"label these\", which was true.\nThe pointer was read as \"this is the answer\", which was false.\n\nA default offered in place of an answer is worse than the gap, because it hides the gap.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "fde9bd020bff",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/no-unbacked-recommendation.md",
+      "version": "fde9bd020bff",
+      "start": 16,
+      "end": 26,
+      "quote": "A command reaches an entry it cannot resolve. Rather than leave it blank, which looks unfinished,\nit offers something that looks harmless: \"see the docs\", the most common command, the first row of\na table. That default is not neutral. The reader cannot tell it apart from the recommendations the\ncommand did derive, so it borrows their authority while it has none of their backing.\n\nThe case that set the rule: a list of ten issues where eight had no kind label, so the lookup table\nhad no command for them, and each was shown with the same generic pointer. Two of the eight were\nplainly defects that needed a fix. A blank would have been read as \"label these\", which was true.\nThe pointer was read as \"this is the answer\", which was false.\n\nA default offered in place of an answer is worse than the gap, because it hides the gap.",
+      "rank": 7
+     }
+    },
+    {
+     "id": "c1085-41ab7468c1c9",
+     "subject": "No unbacked recommendation — the cardinal rule",
+     "heading": "The rule",
+     "text": "A command in scope meets all four:\n\n1. **Backed or blank.** Every recommendation traces to a named source the command can cite: a\n   table row, a context line read through the context tool, a rule, a person's earlier answer. An\n   entry the command cannot back carries no recommendation.\n2. **No substitute.** The blank is never filled: not with a default, a generic pointer, the most\n   common answer or another command's name. Text shown in place of a recommendation says what is\n   not known and names no action.\n3. **The gap is reported.** The command counts the entries it could not recommend for and shows\n   the count to the person. A gap no one sees is the same failure one step later.\n4. **It is in the command's intent.** The command's `reference/ice.md` states the rule as a limit\n   and as a \"fails if\" line, and a scenario checks it. Its check script fails a run that carries an\n   unbacked recommendation. A fix strips the recommendation; it never picks a different one,\n   because the blank is the right answer.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "fde9bd020bff",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/no-unbacked-recommendation.md",
+      "version": "fde9bd020bff",
+      "start": 30,
+      "end": 43,
+      "quote": "A command in scope meets all four:\n\n1. **Backed or blank.** Every recommendation traces to a named source the command can cite: a\n   table row, a context line read through the context tool, a rule, a person's earlier answer. An\n   entry the command cannot back carries no recommendation.\n2. **No substitute.** The blank is never filled: not with a default, a generic pointer, the most\n   common answer or another command's name. Text shown in place of a recommendation says what is\n   not known and names no action.\n3. **The gap is reported.** The command counts the entries it could not recommend for and shows\n   the count to the person. A gap no one sees is the same failure one step later.\n4. **It is in the command's intent.** The command's `reference/ice.md` states the rule as a limit\n   and as a \"fails if\" line, and a scenario checks it. Its check script fails a run that carries an\n   unbacked recommendation. A fix strips the recommendation; it never picks a different one,\n   because the blank is the right answer.",
+      "rank": 6
+     }
+    },
+    {
+     "id": "c1085-07e185cd13a1",
+     "subject": "Questions a Command Asks a Person",
+     "heading": "When to ask",
+     "text": "- **Ask once.** A command gathers every question that neither the sources nor the context answer,\n  and asks them together, each with a proposed answer and what that answer rests on (command\n  standard, rule 6). A proposed answer with nothing behind it is left out, by\n  \"No unbacked recommendation — the cardinal rule\".\n- **Interview mode is the one exception.** When the input is too thin to name the user, the need\n  and a measure of success, `specify-product` asks one question at a time, each with its own\n  guess, until it can state the intent back.\n- **On one page.** At a stop, the questions are part of the one page the person approves (\"The page at\n  a stop\" in `_shared/asking-a-person.md`), and `_shared/stop_page.py` refuses a page that leaves an\n  open question out.\n- **Ask only what blocks the work.** A question whose answer would not change what the command\n  writes is not asked. It becomes an assumption, tagged as one, and stays visible to the person.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "fde9bd020bff",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/user-questions.md",
+      "version": "fde9bd020bff",
+      "start": 20,
+      "end": 31,
+      "quote": "- **Ask once.** A command gathers every question that neither the sources nor the context answer,\n  and asks them together, each with a proposed answer and what that answer rests on (command\n  standard, rule 6). A proposed answer with nothing behind it is left out, by\n  `no-unbacked-recommendation.md`.\n- **Interview mode is the one exception.** When the input is too thin to name the user, the need\n  and a measure of success, `specify-product` asks one question at a time, each with its own\n  guess, until it can state the intent back.\n- **On one page.** At a stop, the questions are part of the one page the person approves (\"The page at\n  a stop\" in `_shared/asking-a-person.md`), and `_shared/stop_page.py` refuses a page that leaves an\n  open question out.\n- **Ask only what blocks the work.** A question whose answer would not change what the command\n  writes is not asked. It becomes an assumption, tagged as one, and stays visible to the person.",
+      "rank": 14
+     }
+    },
+    {
+     "id": "c1085-0a512134e97b",
+     "subject": "Questions a Command Asks a Person",
+     "heading": "Want versus should want",
+     "text": "The riskiest answer is the one that sounds like what a careful person is supposed to say, rather\nthan what this person wants. Listen for these signs:\n\n- best-practice talk with no specifics (\"it should be scalable\", \"clean architecture\");\n- falling back on habit (\"what most apps do\", \"the usual way\");\n- \"I should probably…\", \"I believe I'm meant to…\", \"good practice says…\";\n- a buzzword in place of an outcome (\"modern\", \"fast\", \"simple\" with no number or example).\n\nWhen you hear one, ask: \"Suppose nobody would ever ask you to defend this. What would you pick?\"\nThen write the answer as a specific outcome the person can check, for example \"a clinic\nmanager sees tomorrow's bookings in under two seconds\", \"a shop owner gets an email when stock\nfalls below ten\", \"a loan officer can export a month of applications as one file\".",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "fde9bd020bff",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/user-questions.md",
+      "version": "fde9bd020bff",
+      "start": 35,
+      "end": 46,
+      "quote": "The riskiest answer is the one that sounds like what a careful person is supposed to say, rather\nthan what this person wants. Listen for these signs:\n\n- best-practice talk with no specifics (\"it should be scalable\", \"clean architecture\");\n- falling back on habit (\"what most apps do\", \"the usual way\");\n- \"I should probably…\", \"I believe I'm meant to…\", \"good practice says…\";\n- a buzzword in place of an outcome (\"modern\", \"fast\", \"simple\" with no number or example).\n\nWhen you hear one, ask: \"Suppose nobody would ever ask you to defend this. What would you pick?\"\nThen write the answer as a specific outcome the person can check, for example \"a clinic\nmanager sees tomorrow's bookings in under two seconds\", \"a shop owner gets an email when stock\nfalls below ten\", \"a loan officer can export a month of applications as one file\".",
+      "rank": 9
+     }
+    },
+    {
+     "id": "c1085-2c87229cbf5b",
+     "subject": "Questions a Command Asks a Person",
+     "heading": "An explicit yes, not \"whatever you think\"",
+     "text": "A command goes on only after an explicit yes. These replies are not a yes:\n\n- **\"Whatever you think is best.\"** The person is handing the choice back. Ask again with two\n  concrete options and say what each one costs.\n- **\"Sounds good.\"** It is unclear. Ask whether there is anything they would change.\n- **\"Sure, let's go.\"** Often a polite way out. Ask the same follow-up.\n- **Silence, then \"let's start\".** The person has stopped answering, not agreed. Say which\n  questions are still open and ask whether you missed something.\n\nWhen the person corrects an answer, fold the correction in and show the changed statement\nagain. A stop that a project has turned off in `.garura/core/config.yaml` (command standard,\nrule 7) is not a yes either: the command records that the stop was skipped.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "fde9bd020bff",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/user-questions.md",
+      "version": "fde9bd020bff",
+      "start": 50,
+      "end": 61,
+      "quote": "A command goes on only after an explicit yes. These replies are not a yes:\n\n- **\"Whatever you think is best.\"** The person is handing the choice back. Ask again with two\n  concrete options and say what each one costs.\n- **\"Sounds good.\"** It is unclear. Ask whether there is anything they would change.\n- **\"Sure, let's go.\"** Often a polite way out. Ask the same follow-up.\n- **Silence, then \"let's start\".** The person has stopped answering, not agreed. Say which\n  questions are still open and ask whether you missed something.\n\nWhen the person corrects an answer, fold the correction in and show the changed statement\nagain. A stop that a project has turned off in `.garura/core/config.yaml` (command standard,\nrule 7) is not a yes either: the command records that the stop was skipped.",
+      "rank": 10
+     }
+    },
+    {
+     "id": "c1085-5b3997b4116e",
+     "subject": "Questions a Command Asks a Person",
+     "heading": "Where a question is kept",
+     "text": "Every question goes into the issue's short-term context, in\n`.garura/project/issues/<issue>/context/grounding-questions.md`, with a unique ID and a place\nfor the answer. It stays there for every run of that issue. Another issue does not see it until\na person promotes it.\n\n```yaml\n- id: Q-<topic>-<sequence>          # unique, the same in every run\n  asked_at: <ISO-8601 timestamp>\n  topic: <short word, for example scale, scope, sign-in, cost>\n  question: \"<the question, in plain words>\"\n  source: \"<which command and which step raised it>\"\n  proposed_answer: null | \"<text>\"  # only with a basis\n  basis: null | {kind: model | context | person, ref: \"<file and lines, or a question id>\"}\n  impact_if_unknown: \"<what happens if the person does not answer>\"\n  blocking: true | false            # true: only the person can answer, and the run waits\n  user_decision: null | in_scope | out_of_scope | deferred | replaced_with\n  user_answer: null | \"<free text>\"\n  resolved_at: null | <ISO-8601>\n  resolved_by_run: null | <run id>\n```",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "fde9bd020bff",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/user-questions.md",
+      "version": "fde9bd020bff",
+      "start": 65,
+      "end": 84,
+      "quote": "Every question goes into the issue's short-term context, in\n`.garura/project/issues/<issue>/context/grounding-questions.md`, with a unique ID and a place\nfor the answer. It stays there for every run of that issue. Another issue does not see it until\na person promotes it.\n\n```yaml\n- id: Q-<topic>-<sequence>          # unique, the same in every run\n  asked_at: <ISO-8601 timestamp>\n  topic: <short word, for example scale, scope, sign-in, cost>\n  question: \"<the question, in plain words>\"\n  source: \"<which command and which step raised it>\"\n  proposed_answer: null | \"<text>\"  # only with a basis\n  basis: null | {kind: model | context | person, ref: \"<file and lines, or a question id>\"}\n  impact_if_unknown: \"<what happens if the person does not answer>\"\n  blocking: true | false            # true: only the person can answer, and the run waits\n  user_decision: null | in_scope | out_of_scope | deferred | replaced_with\n  user_answer: null | \"<free text>\"\n  resolved_at: null | <ISO-8601>\n  resolved_by_run: null | <run id>\n```",
+      "rank": 13
+     }
+    },
+    {
+     "id": "c1085-09f4433a7240",
+     "subject": "A person decides: few stops, each quick to answer, and nothing taken for a yes",
+     "heading": "Know what a yes is",
+     "text": "- Go on only after an explicit yes. \"Sounds good\", \"whatever you think is best\" and silence are not a yes.\n- When the person hands the choice back, ask again with two real options and what each costs.\n- When they correct something, change the page and show it again.\n- Write down who said yes, when, and in which words.\n\nMore on questions and answers is in user questions.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "fde9bd020bff",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/human-in-the-loop.md",
+      "version": "fde9bd020bff",
+      "start": 43,
+      "end": 48,
+      "quote": "- Go on only after an explicit yes. \"Sounds good\", \"whatever you think is best\" and silence are not a yes.\n- When the person hands the choice back, ask again with two real options and what each costs.\n- When they correct something, change the page and show it again.\n- Write down who said yes, when, and in which words.\n\nMore on questions and answers is in [user questions](../../standards/rules/user-questions.md).",
+      "rank": 11
+     }
+    },
+    {
+     "id": "c1085-4461955a2a49",
+     "subject": "A person decides: few stops, each quick to answer, and nothing taken for a yes",
+     "heading": "Keep the decision alive",
+     "text": "- Keep decisions about the product in the product model and technical ones in decision records, so that each\n  has one home.\n- When the person changes their mind, replace the old rule on every page that says it. A decision that still\n  stands somewhere in its old form will be built.\n- Name in each task the rules it covers, and in each plan the decision records it rests on.\n- What a person must approve before knowledge is kept or shared, and what needs no approval, is in\n  context engineering.\n- Never let an agent accept a finding for the person. The person may accept one, by name and with a reason,\n  and it then stays visible as owed.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "fde9bd020bff",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/human-in-the-loop.md",
+      "version": "fde9bd020bff",
+      "start": 52,
+      "end": 60,
+      "quote": "- Keep decisions about the product in the product model and technical ones in decision records, so that each\n  has one home.\n- When the person changes their mind, replace the old rule on every page that says it. A decision that still\n  stands somewhere in its old form will be built.\n- Name in each task the rules it covers, and in each plan the decision records it rests on.\n- What a person must approve before knowledge is kept or shared, and what needs no approval, is in\n  [context engineering](./context-engineering.md).\n- Never let an agent accept a finding for the person. The person may accept one, by name and with a reason,\n  and it then stays visible as owed.",
+      "rank": 12
+     }
+    }
+   ],
+   "conflicts": [],
+   "choices": [],
+   "unanswered": [
+    "What identifies an approver on a single machine with no sign-in?",
+    "How long may an answer stay valid before it counts as stale?"
+   ],
+   "missing_facts": [
+    "The technology the product is built with (its language or its framework). Only what holds for any technology is given."
+   ],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read.",
+    "The context was not prepared for this version, so two rules that clash are only reported where a page says so itself, and the rules of a structure the project took on are not looked for.",
+    "Rules that hold for this project and that this work does not seem to need: Back-end architecture: what to decide, and in which order; Deployment and runtime: what to decide, and in which order; Front-end architecture: what to decide, and in which order."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.060982,
+    "seconds": 5.9,
+    "tokens_in": 14049,
+    "tokens_out": 479
+   }
+  }
+ ]
+}

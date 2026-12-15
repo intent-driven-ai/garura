@@ -1,0 +1,1 @@
+9. yes an agent should ask for registering itself. if argus knows about it, it accepts the registration and gives its claims. if not, it keeps a handshake and gives the agent access to registration event queue, and once appoved the claims are sent and agent can now work as expected

@@ -1,0 +1,160 @@
+{
+ "agents": {
+  "fresh-eyes-reviewer": {
+   "times": 1,
+   "compacted": 0,
+   "average_read": 89712,
+   "average_from_cache": 645497,
+   "average_written": 14450,
+   "average_largest": 89688
+  },
+  "product-manager": {
+   "times": 12,
+   "compacted": 0,
+   "average_read": 99026,
+   "average_from_cache": 1561501,
+   "average_written": 22681,
+   "average_largest": 101971
+  }
+ },
+ "commands": {
+  "specify-product": {
+   "times": 1,
+   "compacted": 0,
+   "average_read": 1371387,
+   "average_from_cache": 38974679,
+   "average_written": 321240,
+   "average_largest": 328107
+  }
+ },
+ "runs": {
+  "specify-product 2026-12-15T21:44:00": [
+   {
+    "who": "the command itself",
+    "job": null,
+    "read": 93365,
+    "from_cache": 19591171,
+    "written": 34616,
+    "largest": 328107,
+    "compacted": 0
+   },
+   {
+    "who": "product-manager",
+    "job": "write",
+    "read": 137579,
+    "from_cache": 2647539,
+    "written": 55868,
+    "largest": 137523,
+    "compacted": 0
+   },
+   {
+    "who": "fresh-eyes-reviewer",
+    "job": "review",
+    "read": 89712,
+    "from_cache": 645497,
+    "written": 14450,
+    "largest": 89688,
+    "compacted": 0
+   },
+   {
+    "who": "product-manager",
+    "job": "fix",
+    "read": 102554,
+    "from_cache": 623588,
+    "written": 18941,
+    "largest": 108504,
+    "compacted": 0
+   },
+   {
+    "who": "product-manager",
+    "job": "fix",
+    "read": 124385,
+    "from_cache": 2832939,
+    "written": 33013,
+    "largest": 130295,
+    "compacted": 0
+   },
+   {
+    "who": "product-manager",
+    "job": "fix",
+    "read": 120389,
+    "from_cache": 1930163,
+    "written": 30755,
+    "largest": 120345,
+    "compacted": 0
+   },
+   {
+    "who": "product-manager",
+    "job": "fix",
+    "read": 129170,
+    "from_cache": 2760953,
+    "written": 36244,
+    "largest": 129112,
+    "compacted": 0
+   },
+   {
+    "who": "product-manager",
+    "job": "fix",
+    "read": 82996,
+    "from_cache": 1416282,
+    "written": 19521,
+    "largest": 88922,
+    "compacted": 0
+   },
+   {
+    "who": "product-manager",
+    "job": "fix",
+    "read": 92317,
+    "from_cache": 1101496,
+    "written": 17686,
+    "largest": 92283,
+    "compacted": 0
+   },
+   {
+    "who": "product-manager",
+    "job": "fix",
+    "read": 79843,
+    "from_cache": 1059588,
+    "written": 15509,
+    "largest": 85777,
+    "compacted": 0
+   },
+   {
+    "who": "product-manager",
+    "job": "fix",
+    "read": 118596,
+    "from_cache": 2354762,
+    "written": 22166,
+    "largest": 124512,
+    "compacted": 0
+   },
+   {
+    "who": "product-manager",
+    "job": "fix",
+    "read": 82226,
+    "from_cache": 1106972,
+    "written": 13180,
+    "largest": 88160,
+    "compacted": 0
+   },
+   {
+    "who": "product-manager",
+    "job": "fix",
+    "read": 62690,
+    "from_cache": 522751,
+    "written": 5087,
+    "largest": 62670,
+    "compacted": 0
+   },
+   {
+    "who": "product-manager",
+    "job": "fix",
+    "read": 55565,
+    "from_cache": 380978,
+    "written": 4204,
+    "largest": 55549,
+    "compacted": 0
+   }
+  ]
+ }
+}
