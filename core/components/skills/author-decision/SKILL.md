@@ -1,6 +1,6 @@
 ---
 name: author-decision
-description: 'Write one decision record (ADR) as Markdown, from the one ADR template, into the project''s ADR folder (NNN-<slug>.md in the architecture folder''s adr/ by default). It drafts each technical choice that is hard to undo: a framework, a store, a data shape, a sign-in method, an interface style, a host. Each record names the older ADRs it supersedes or amends (with the part), what it affects, the alternatives weighed and why each lost, and the consequences. It always writes the record as proposed; it is accepted only after a person''s yes. Its bundled scripts/adr.py does the mechanical work: next number, lint, index, overlap candidates, forward pointers and accept.'
+description: 'Write one decision record (ADR) as Markdown, from the one ADR template, into the project''s ADR folder (NNN-<slug>.md in the architecture folder''s adr/ by default). It drafts each technical choice that is hard to undo: a framework, a store, a data shape, a sign-in method, an interface style, a host. Each record names the older ADRs it supersedes or amends (with the part), what it affects, the alternatives weighed and why each lost, and the consequences. It always writes the record as proposed; it is accepted only after a person''s yes. Its bundled scripts/adr.py does the mechanical work: next number, lint, index, overlap candidates, forward pointers, retiring a record superseded in full, and accept.'
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Glob, Grep, Bash
@@ -59,8 +59,9 @@ their explicit yes `adr.py accept` is run.
    `instance — <what would change>`: it goes to the person and is never applied.
 7. **Find what it overlaps.** Run `adr.py overlaps --adr <draft> --dir <adr_dir>`. Read each
    candidate. When the new decision replaces one in full or in part, add a `**Supersedes:**` or
-   `**Amends:**` line with the part. Never edit the older ADR: its forward pointer is written
-   after acceptance, with `adr.py pointer`.
+   `**Amends:**` line with the part: `(in full)` when nothing of the older record still holds,
+   `(in part — <what part>)` otherwise. Never edit the older ADR: its forward pointer is written
+   after acceptance, with `adr.py pointer`, and a record superseded in full is then retired.
 8. **Write "For the Person Who Accepts This"** when `points` holds any: one `###` point each,
    with its five parts (what and where, what is wrong or worth knowing, why it matters, what
    this decision does, what you decide). Give the detail itself, never a summary.
@@ -90,16 +91,19 @@ only after a person's yes.
 |---------|--------------|
 | `number --dir <adr_dir>` | the next free ADR number |
 | `lint --adr <file>` | checks a record against the template |
-| `index --dir <adr_dir> --out <adr_dir>/_index.md` | writes the ADR index |
+| `index --dir <adr_dir> --out <adr_dir>/_index.md` | writes the register: one line for each record that stands (number, title, status) and one for each retired record |
 | `overlaps --adr <new> --dir <adr_dir>` | older ADRs it may supersede or amend: candidates to judge |
-| `pointer --older <f> --newer <f> --kind amended\|superseded [--what <part>]` | the forward pointer on an older ADR, the only edit an accepted ADR ever gets |
-| `accept --adr <f> --by <person> --date <d>` | proposed to accepted, naming the person |
+| `pointer --older <f> --newer <f> --kind amended\|superseded [--what <part>]` | the forward pointer on an older ADR, the only edit an accepted ADR ever gets; superseded in full (`--what full`, or no `--what`) retires it instead |
+| `retire --adr <f> --by <NNN> [--deleted-in <where>]` | deletes a record replaced in full and adds its retired line to the register |
+| `accept --adr <f> --by <person> --date <d>` | proposed to accepted, naming the person; retires each record its **Supersedes:** line replaces in full |
 
 ## Constraints
 
 - **Draft only, always proposed.** Only a person accepts.
-- **Old ADRs are never edited** by this skill. Old ADRs are never deleted either: they hold
-  the history.
+- **Old ADRs are never edited** by this skill. A record that a newer accepted one supersedes in
+  full is deleted, so nobody reads a decision that no longer holds; the register keeps one line
+  for it ("Retired, replaced by ADR NNN; deleted in the commit that accepted ADR NNN") and git
+  history keeps the file. A record superseded or amended only in part stays, with its pointer.
 - **Never change `<product>`.** A choice that needs the product to change is an open question for
   the person.
 - **About 350 words** for an ADR of a product: the decision, its reasons and why each alternative lost.

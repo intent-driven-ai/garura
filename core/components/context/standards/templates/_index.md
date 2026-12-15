@@ -7,7 +7,7 @@ template instead of inventing its own layout. A run gathers the ones its command
 
 | Path | Description | Consumers |
 |------|-------------|-----------|
-| `adr.md` | The one decision-record template: its core fields, the Markdown shape for `<arch>/adr/`, and the rules (an accepted ADR is never edited; forward pointers both ways; an ADR never changes a person's business intent) | `design-tech`, `author-decision` and its `adr.py lint` |
+| `adr.md` | The one decision-record template: its core fields, the Markdown shape for `<arch>/adr/`, and the rules (an accepted ADR is never edited; forward pointers both ways; a record superseded in full is deleted and listed as retired; an ADR never changes a person's business intent) | `design-tech`, `author-decision` and its `adr.py lint` |
 | `commit-message.md` | `<type>(<scope>): <subject>`, the field rules, with the quality rules in `rules/commits.md` | `commit-files`, `build-work`, `fix-work` |
 | `eval-feature.feature.md` | One hidden eval file per feature: Markdown with Gherkin, a tag per scenario naming the acceptance criterion or "Must never" line it covers, steps from the step library, Names, Untestable and Lines covered; rules in `rules/eval-format.md` | the command that writes the hidden eval, `validate-work` |
 

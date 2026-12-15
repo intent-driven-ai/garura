@@ -20,7 +20,7 @@ Garura's rules and practice as the copies gathered for the run: the command give
 | `author-ux-design` | The source of each flow, with each screen's four states and the accessibility floor, from which a script draws the pages; the page of screens drawn in text; the design-system page; or the one page that says there is no screen | `design-ux` |
 | `author-tech-design` | `<arch>/DESIGN.md`: stack with sources, structure, storage, one interface per action, error codes, retries, tests, what someone running it will ask and what answers it, and risks | `design-tech` |
 | `author-quality-floor` | `<arch>/CONSTRAINTS.md`, after detecting what the repository already has | `design-tech` |
-| `author-decision` | One ADR from the ADR template, always as proposed; its `scripts/adr.py` numbers, lints, accepts, adds forward pointers and rebuilds the index | `design-tech`, `learn-work` |
+| `author-decision` | One ADR from the ADR template, always as proposed; its `scripts/adr.py` numbers, lints, accepts, adds forward pointers, retires a record superseded in full and rebuilds the register | `design-tech`, `learn-work` |
 | `author-task-plan` | `<specs>/plan.md` and `<specs>/todo.md`: small vertical tasks, riskiest first, checkpoints, every criterion covered | `shape-work` |
 | `author-hidden-eval` | One hidden eval file per planned feature, each step a sentence of the step library | `shape-work` |
 | `author-failing-tests` | The tests for one task (task mode) or for one defect (defect mode), each seen to fail for the right reason; or the missing test of code that is right (guard mode), which a script proves by breaking the line it guards in a copy | `test-engineer`, for `build-work` and `fix-work` |
