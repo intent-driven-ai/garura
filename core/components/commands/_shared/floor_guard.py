@@ -58,7 +58,7 @@ from git_plain import PLAIN, names  # noqa: E402
 
 NAMES = {1: "threshold", 2: "test", 3: "silence", 4: "unfinished", 5: "exception"}
 SKIP_PATHS = (".garura/",)
-BAR = places.path("constraints")  # the quality bar, which is read although it sits under .garura/
+BAR = places.anywhere("constraints")  # every product's quality bar, which is read although it sits under .garura/
 TEST_PATH = re.compile(
     r"(?:^|/)(?:tests?|__tests__|spec|specs)/"            # a tests/, test/, __tests__/ or spec/ folder
     r"|(?:^|/)test_[^/]+$"                                # test_booking.py
@@ -259,7 +259,7 @@ def scan(files, read_new=lambda p: None, bar="guarded"):
     findings = []
     moved = lost_assertions(files)
     for path, f in sorted(files.items()):
-        if path == BAR or os.path.basename(path) == "CONSTRAINTS.md" and not path.startswith(SKIP_PATHS):
+        if BAR.match(path) or os.path.basename(path) == "CONSTRAINTS.md" and not path.startswith(SKIP_PATHS):
             findings += constraints_findings(path, f, read_new(path), bar)
             continue
         if path.startswith(SKIP_PATHS):

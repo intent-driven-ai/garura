@@ -47,7 +47,7 @@ DOCS_GLOB_TOKENS = (
 DOCS_GLOB_SUFFIXES = (".md", ".rst", ".txt")
 
 # Paths that get no finding (#851): decision records and run records.
-SKIP_PREFIXES = (places.path("adr") + "/",)
+SKIP_ADR = places.anywhere("adr")  # every product's decision records
 SKIP_TYPES = {"stm-evidence"}
 
 # Files a tool or another project wrote. A match in one says nothing about the change.
@@ -313,7 +313,7 @@ def looks_like_path(entry):
 
 def is_skipped(path, artifact_type):
     """True for a path that gets no finding (#851)."""
-    return path.startswith(SKIP_PREFIXES) or artifact_type in SKIP_TYPES
+    return bool(SKIP_ADR.match(path)) or artifact_type in SKIP_TYPES
 
 
 def marked_generated(paths, repo):

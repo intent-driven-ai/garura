@@ -4,15 +4,27 @@
 Everything Garura writes sits under .garura/, in the layout the product owner set on 2026-04-13:
 
     .garura/core/                       config, tools, context
-    .garura/product/product/            the product model                       <product>
-    .garura/product/ux/                 the screens and the design system       <ux>
-    .garura/product/arch/               the design, the quality bar, the ADRs   <arch>
+    .garura/product/product/<name>/     the product model of one product        <product>
+    .garura/product/ux/<name>/          its screens and design system           <ux>
+    .garura/product/arch/<name>/        its design, quality bar and ADRs        <arch>
     .garura/project/issues/<n>/         one folder for each issue                <I>
       specs/                            the plan and the task list               <specs>
       evidence/                         run records and proofs                   <evidence>
       checkpoint/                       the status of each command and stop      <checkpoint>
       context/                          briefs, hand-ins, what was gathered      <context>
       review/                           review comments and verdicts             <review>
+
+One repository holds the model of one product or of several (#1137): each product has a folder of its own, named
+by the product, under each of the three product places, and the issues stay shared, since an issue names its product.
+Which product a word means is decided by product_of, in this order:
+
+    1. the product named (start's --product, the first word of a command's arguments)
+    2. the product remembered for the issue: <checkpoint>/product.json, which start writes
+    3. the old single model: a product place that holds _index.yaml at its top is the model itself, as before #1137
+       (the install moves it into a folder of its own)
+    4. the one product folder the repository holds
+    With none, the words mean the product places themselves, where nothing is yet. With several and none named or
+    remembered, product_of(strict=True) refuses with the names, and path() falls back to the places themselves.
 
 The places are read from the `places` block of .garura/core/config.yaml (settings.places_of checks them
 against the layout). Commands, skills and agents name them by the words in angle brackets, as
@@ -31,7 +43,14 @@ The words, and what each one is:
                                      records too, so no builder, test writer or reviewer reads it
     briefs, asked                    <context>/briefs, <context>/asked
 
-    path(word, root=".", issue=None, issue_dir=None)   the path of a word, relative to the project's root
+    product_of(root, issue_dir, issue, name, strict)   the product the work is on, or None (see above)
+    products(root)                                     the names of the repository's product folders
+    remember(name, root, issue_dir)                    keep the product for the issue, so later commands need no name
+    top(word, root=".")                                a product place itself, which holds every product's folder
+    anywhere(word, root=".")                           a pattern that matches the path of a word for any product:
+                                                       what sorts files (a document, the quality bar) names them all
+    path(word, root=".", issue=None, issue_dir=None,   the path of a word, relative to the project's root
+         product=None)
     issue_dir(issue=None, root=".")                    the issue's folder: the number given, else the one in
                                                        the branch's name, else _unfiled
     words(root=".", issue_dir=None)                    {word: path} for every word
@@ -41,7 +60,7 @@ The words, and what each one is:
     pattern(text, root=".")                            a glob such as "<issues>/*/<eval>/**", filled in: the
                                                        project's words as paths, an issue's words by in_issue
 
-    python3 places.py [--issue <n> | --issue-dir <I>]  prints the words and their paths as JSON
+    python3 places.py [--issue <n> | --issue-dir <I>] [--product <name>]   prints the words and their paths as JSON
 
 Python 3, standard library only.
 """
@@ -57,6 +76,9 @@ sys.path.insert(0, HERE)
 import settings  # noqa: E402
 
 PROJECT = ("product", "ux", "arch", "issues")
+PER_PRODUCT = ("product", "ux", "arch")  # each holds one folder for each product
+NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
+REMEMBERED = "product.json"  # in the issue's <checkpoint>
 ISSUE = settings.IN_ISSUE
 # a file or a folder inside one of the places: (the place, the name inside it)
 INSIDE = {
@@ -88,9 +110,98 @@ def issue_dir(issue=None, root="."):
     return "/".join((settings.places_of(root)["issues"], str(issue).lstrip("#")))
 
 
-def path(word, root=".", issue=None, issue_dir=None):
+class NoProduct(settings.BadSetting):
+    """Several products and none named: the plain words name them."""
+
+    def __init__(self, plain, names=()):
+        settings.BadSetting.__init__(self, plain)
+        self.names = list(names)
+
+
+def name_of(text):
+    """A folder name for a product: the words in lower case, joined by hyphens (the repository's folder name too)."""
+    return re.sub(r"[^a-z0-9]+", "-", str(text or "").lower()).strip("-")[:40].strip("-")
+
+
+def is_name(text):
+    return bool(NAME.match(str(text or "")))
+
+
+def single(root="."):
+    """True when the product place holds one model at its top (_index.yaml), as before #1137."""
+    return os.path.isfile(os.path.join(root, settings.places_of(root)["product"], "_index.yaml"))
+
+
+def products(root="."):
+    """The names of the product folders under the product place, sorted; none while it holds a single model."""
+    top = os.path.join(root, settings.places_of(root)["product"])
+    if single(root) or not os.path.isdir(top):
+        return []
+    return sorted(n for n in os.listdir(top) if os.path.isdir(os.path.join(top, n)) and is_name(n))
+
+
+def remembered(root=".", issue_dir=None):
+    """The product remembered for the issue, or None."""
+    if not issue_dir:
+        return None
+    try:
+        with open(os.path.join(root, issue_dir, settings.places_of(root)["checkpoint"], REMEMBERED), encoding="utf-8") as fh:
+            name = json.load(fh).get("product")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return name if is_name(name) else None
+
+
+def remember(name, root=".", issue_dir=None):
+    """Keep the product for the issue, in <checkpoint>/product.json."""
+    folder = os.path.join(root, issue_dir or globals()["issue_dir"](None, root), settings.places_of(root)["checkpoint"])
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, REMEMBERED), "w", encoding="utf-8") as fh:
+        json.dump({"product": name}, fh)
+        fh.write("\n")
+
+
+def product_of(root=".", issue_dir=None, issue=None, name=None, strict=False):
+    """The product the work is on: the name given, else the issue's, else the only one; None when the places hold
+    a single model or no product yet. Several and none named: NoProduct when strict, else None."""
+    if name:
+        if not is_name(name):
+            raise settings.BadSetting("%s is not a product name: use lower-case letters, digits and hyphens, such as %s."
+                                      % (name, name_of(name) or "shop"))
+        return name
+    found = remembered(root, issue_dir or globals()["issue_dir"](issue, root))
+    if found:
+        return found
+    names = products(root)
+    if len(names) == 1:
+        return names[0]
+    if len(names) > 1 and strict:
+        raise NoProduct("This repository holds the products %s: name the one the work is on, as the first word of the "
+                        "command, such as /design-tech %s." % (", ".join(names), names[0]), names)
+    return None
+
+
+def top(word, root="."):
+    """The product place itself (product, ux or arch), which holds one folder for each product."""
+    if word not in PER_PRODUCT:
+        raise KeyError("%s is not a product place; they are %s" % (word, ", ".join(PER_PRODUCT)))
+    return settings.places_of(root)[word]
+
+
+def anywhere(word, root="."):
+    """A regular expression that matches a path of `word` for any product, and for the single place before #1137:
+    "<arch>/CONSTRAINTS.md" matches .garura/product/arch/CONSTRAINTS.md and .garura/product/arch/argus/CONSTRAINTS.md."""
+    if word in PER_PRODUCT:
+        return re.compile(r"^%s(?:/|$)" % re.escape(top(word, root)))
+    if word in INSIDE and INSIDE[word][0] in PER_PRODUCT:
+        place, name = INSIDE[word]
+        return re.compile(r"^%s/(?:[^/]+/)?%s(?:/|$)" % (re.escape(top(place, root)), re.escape(name)))
+    raise KeyError("%s is not a word of a product place" % word)
+
+
+def path(word, root=".", issue=None, issue_dir=None, product=None):
     """The path of `word`, relative to the project's root. An issue's word takes `issue_dir`, else the issue
-    `issue`, else the branch's issue."""
+    `issue`, else the branch's issue. A product's word takes `product`, else product_of."""
     if word not in WORDS:
         raise KeyError("places has no word %s; the words are %s" % (word, ", ".join(WORDS)))
     where = settings.places_of(root)
@@ -98,17 +209,21 @@ def path(word, root=".", issue=None, issue_dir=None):
         return NOTES
     if word in INSIDE:
         place, name = INSIDE[word]
-        return "/".join((path(place, root, issue, issue_dir), name))
+        return "/".join((path(place, root, issue, issue_dir, product), name))
+    if word in PER_PRODUCT:
+        product = product or product_of(root, issue_dir, issue)
+        return "/".join((where[word], product)) if product else where[word]
     if word in PROJECT:
         return where[word]
     folder = (issue_dir or globals()["issue_dir"](issue, root)).rstrip("/")
     return "/".join((folder, where[word]))
 
 
-def words(root=".", issue_dir=None, issue=None):
+def words(root=".", issue_dir=None, issue=None, product=None):
     """{word: path} for every word, the issue's words for the issue folder given or the branch's."""
     folder = issue_dir or globals()["issue_dir"](issue, root)
-    return {w: path(w, root, issue_dir=folder) for w in WORDS}
+    product = product or product_of(root, folder)
+    return {w: path(w, root, issue_dir=folder, product=product) for w in WORDS}
 
 
 TOKEN = re.compile(r"<(%s)>" % "|".join(WORDS))
@@ -157,12 +272,15 @@ def main(argv=None):
     p = argparse.ArgumentParser(description="Print where Garura keeps its work in this project.")
     p.add_argument("--issue")
     p.add_argument("--issue-dir")
+    p.add_argument("--product")
     p.add_argument("--root", default=".")
     a = p.parse_args(argv)
     try:
-        out = {"ok": True, "places": words(a.root, a.issue_dir, a.issue)}
+        folder = a.issue_dir or issue_dir(a.issue, a.root)
+        product = product_of(a.root, folder, name=a.product, strict=True)
+        out = {"ok": True, "product": product, "products": products(a.root), "places": words(a.root, folder, product=product)}
     except settings.BadSetting as exc:
-        out = {"ok": False, "plain": str(exc)}
+        out = {"ok": False, "plain": str(exc), "products": getattr(exc, "names", None)}
     print(json.dumps(out, indent=1))
     return 0 if out["ok"] else 1
 

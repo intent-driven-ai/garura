@@ -7,6 +7,7 @@ Usage (from the project's root; <I> is the issue's folder, and <product>, <arch>
 <checkpoint> and the other words of places.py are the places of Garura's work):
     python3 run_check.py start --command <name> [--issue <n> | --issue-dir <I>] [--new]
                                [--depth light|standard|deep] [--mode <word>]
+                               [--product <name>] [--first-word <the first word of the arguments>]
     python3 run_check.py stop  --command <name> --issue-dir <I> (--answer "<their words>" | --skipped)
                                [--doubt [--task <id>] | --files]
     python3 run_check.py skip  --command <name> --issue-dir <I> --step <id> --why "<reason>"
@@ -22,6 +23,13 @@ start   the one call a run begins with, at every value of `evidence`. Without --
         run that never closed goes on from where it was; --new begins another one. --depth is the depth
         the person typed, --mode a word the manifest asks for. When no tier of the context holds a page,
         start is not ok and "plain" names the page: the command stops there.
+        The product (#1137): start first decides which product the run is on (places.product_of): --product, else
+        --first-word when it names a product folder (`first_word` says "product" or "text", so the command knows
+        whether the word is part of what the person gave), else the issue's remembered product, else the only one.
+        It keeps the product for the issue and prints it as `product`, and `places` are that product's. With several
+        products and none named, it refuses and names them. /specify-product makes the product it is told of; with
+        no product yet and none named it is not ok, says `needs: product`, and `show` asks the person for a name,
+        with the repository's folder name as `default`. Any other command told of a product that is not there is refused.
 stop    records the person's answer at the command's stop, in their own words as typed, or that the
         stop was skipped because its setting (human.<command>) is off. It refuses a skip while the
         setting is on, an answer that decides nothing ("sounds good", "whatever you think"), and an
@@ -318,6 +326,47 @@ def stamp(seconds):
 def issue_dir(issue=None, root="."):
     """The issue's folder: the number given, else the one in the branch's name, else _unfiled (places.py)."""
     return places.issue_dir(issue, root)
+
+
+CREATES_PRODUCT = "specify-product"
+
+
+def choose_product(run, named=None, first_word=None):
+    """Which product the run is on, kept for the issue (places.remember); not ok with the plain words when it cannot
+    be decided. See `start` above."""
+    root, out = run.root, {"ok": True}
+    have = places.products(root)
+    if first_word:
+        out["first_word"] = "product" if first_word in have else "text"
+        named = named or (first_word if first_word in have else None)
+    if named and named not in have:
+        if not places.is_name(named):
+            return {"ok": False, "next": "stop", "plain": "%s is not a product name: use lower-case letters, digits and "
+                    "hyphens, such as %s." % (named, places.name_of(named) or "shop")}
+        if places.single(root):
+            return {"ok": False, "next": "stop", "plain": "This repository's product model sits directly in %s, not in a "
+                    "folder of its own: run the Garura install, which moves it into one." % settings_place(root)}
+        if run.command != CREATES_PRODUCT:
+            return {"ok": False, "next": "stop", "plain": "This repository holds no product %s; %s" % (
+                named, "its products are %s." % ", ".join(have) if have else "/specify-product %s makes it." % named)}
+        os.makedirs(os.path.join(root, settings_place(root), named), exist_ok=True)
+    try:
+        product = places.product_of(root, run.dir, name=named, strict=True)
+    except places.NoProduct as exc:
+        return {"ok": False, "next": "stop", "products": exc.names, "plain": str(exc)}
+    if product is None and run.command == CREATES_PRODUCT and not places.single(root):
+        default = places.name_of(os.path.basename(os.path.realpath(root))) or "product"
+        show = ("This repository holds no product yet. What is the product called? Its name becomes the folder of its "
+                "model; say yes to call it %s." % default)
+        return {"ok": False, "next": "ask", "needs": "product", "default": default, "show": show, "plain": show}
+    if product:
+        places.remember(product, root, run.dir)
+    out["product"] = product
+    return out
+
+
+def settings_place(root):
+    return places.settings.places_of(root)["product"]
 
 
 def draft_of(run):
@@ -1197,14 +1246,20 @@ def main(argv=None):
     p.add_argument("--record")
     p.add_argument("--manifest")
     p.add_argument("--projects-dir")
+    p.add_argument("--product")
+    p.add_argument("--first-word", dest="first_word")
     a = p.parse_args(argv)
     if not a.issue_dir and a.do != "start":
         p.error("--issue-dir is needed; start prints it as issue_dir")
     run = Run(a.command, a.issue_dir or issue_dir(a.issue), manifest=a.manifest)
     try:
         if a.do == "start":
+            chosen = choose_product(run, a.product, a.first_word)
+            if not chosen["ok"]:
+                return emit(chosen)
             run.manifest()
-            return emit(start(run, a.projects_dir, a.new, a.depth, a.mode))
+            out = start(run, a.projects_dir, a.new, a.depth, a.mode)
+            return emit(dict(out, **{k: v for k, v in chosen.items() if k != "ok"}))
         if a.do == "stop" and (a.doubt or a.files):
             return emit(record_beside(run, a.answer, a.task, a.files))
         if a.do == "stop" and a.choices:
@@ -1214,7 +1269,7 @@ def main(argv=None):
         if a.do == "skip":
             return emit(record_skip(run, a.step, a.why))
         return emit(check(run, a.projects_dir, a.record, summary=a.summary))
-    except (BadManifest, agent_brief.BadLimits, gather.BadGather, depths.BadDepth, OSError) as exc:
+    except (BadManifest, agent_brief.BadLimits, gather.BadGather, depths.BadDepth, places.settings.BadSetting, OSError) as exc:
         return emit({"ok": False, "cannot_run": str(exc), "plain": str(exc)}, 2)
 
 

@@ -62,7 +62,7 @@ import tracker  # noqa: E402
 
 MADE = re.compile(r"(^|/)(__pycache__|node_modules|\.pytest_cache|\.mypy_cache|\.ruff_cache|\.venv|venv|dist|build|coverage|htmlcov|target|"
                   r"\.next|\.idea|\.vscode)/|(^|/)(\.DS_Store|Thumbs\.db|\.coverage)$|\.(log|tmp|swp|pyc|bak|orig)$")
-DOCUMENTS = tuple(places.path(w) + "/" for w in ("product", "ux", "arch"))
+DOCUMENTS = tuple(places.top(w) + "/" for w in ("product", "ux", "arch"))  # every product's
 DOCUMENT_FILES = ("CHANGELOG.md",)
 # a run's own, never committed: the status files, the briefs and each command's working folder
 LOCAL = re.compile(r"^%s/[^/]+/(%s|%s|%s/[a-z]+-(work|product|ux|tech))/" % (

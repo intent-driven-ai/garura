@@ -3,7 +3,7 @@ name: merge-work
 description: Take an issue's finished work from the branch to its base with one command and one yes. A script finds every file left uncommitted, and the ones that belong to the work are committed; a file nobody can place is asked about once, and a secret is never committed. A commit with no approving verdict is reviewed first, the way /review-work does it; when the review asks for changes the run stops and says what to fix. Then one page shows what lands, the verdict, what nobody checked, what is owed and the rollback plan, and waits for the person's yes (human.merge-work, on by default). It merges in the project's style (squash by default), recovers from a host error by reading the pull request's state again, keeps the rollback plan with the real merge commit in it, pulls the base, deletes the branch here and on the remote, closes the issue and checks that the tree is clean. The person may accept a finding by name, with a reason, and the merge goes on with it kept as owed. Never fixes a finding, never force-pushes; never merges with failing checks, a conflict or a must-fix finding no one accepted. Step 6 of doneness, merged. Use when someone types /merge-work, says "merge it", "land it" or "we are done, get it in", or build-work has finished the tasks.
 user-invocable: true
 model: sonnet
-argument-hint: "[--depth light|standard|deep] [#issue] [pull request number]"
+argument-hint: "[<product>] [--depth light|standard|deep] [#issue] [pull request number]"
 ---
 # /merge-work
 
@@ -19,8 +19,9 @@ the other places are the paths `start` prints in `places`.
 
 ## Step 1: Start (S8, S9)
 
-One call: `python3 <S>/run_check.py start --command merge-work [--issue <n typed>] [--depth <the level typed>]` (S12).
-It finds the issue (the number typed, else the branch's) and prints its folder as `issue_dir`, `stop` (on unless the
+One call: `python3 <S>/run_check.py start --command merge-work [--issue <n typed>] [--product <the product typed first>]
+[--depth <the level typed>]` (S12). It finds the issue (the number typed, else the branch's) and the product (the one
+typed, else the issue's, else the only one), and prints the folder as `issue_dir`, `product`, `stop` (on unless the
 project turned `human.merge-work` off) and `evidence`. Not `ok`: tell the person its `plain` line and stop.
 
 ## Step 2: Nothing left behind (S17)

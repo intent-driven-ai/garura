@@ -17,7 +17,8 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import agent_brief  # noqa: E402
 import test_check_product_model as model  # noqa: E402
-from test_manifest_support import COMMANDS, COMPONENTS, RoleCase, RoleProject, call, write  # noqa: E402
+import run_check  # noqa: E402
+from test_manifest_support import COMMANDS, COMPONENTS, RoleCase, RoleProject, call, write, product_choice  # noqa: E402
 
 PRODUCT = ".garura/product/product"
 INPUT = "statement-2026-12-15.md"
@@ -96,6 +97,19 @@ class SpecifyProductRun(RoleCase, unittest.TestCase):
     project_class = ProductProject
     absent = (PRODUCT + "/fn-book.md", PRODUCT + "/README.md", PRODUCT + "/_index.yaml")
     picks = PICKS
+
+    def test_S22_the_model_is_written_in_the_folder_of_the_product_named_else_kept_else_the_only_one(self):
+        product_choice(self, "specify-product", "product")
+        for name in ("argus", "garura"):
+            os.rmdir(".garura/product/product/" + name)
+        os.remove(".garura/project/issues/9/checkpoint/product.json")
+        asked = run_check.choose_product(run_check.Run("specify-product", ".garura/project/issues/9"))
+        self.assertEqual((asked["next"], asked["needs"]), ("ask", "product"))
+        self.assertEqual(asked["default"], run_check.places.name_of(os.path.basename(os.getcwd())))
+        made = run_check.choose_product(run_check.Run("specify-product", ".garura/project/issues/9"), "shop")
+        self.assertEqual(made["product"], "shop")
+        self.assertTrue(os.path.isdir(".garura/product/product/shop"))
+        self.assertIn("--first-word", self.skill())
 
     def skill(self):
         with open(os.path.join(HERE, "..", "SKILL.md"), encoding="utf-8") as fh:

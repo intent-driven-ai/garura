@@ -19,7 +19,7 @@ import agent_brief  # noqa: E402
 import handoff  # noqa: E402
 import hidden_eval  # noqa: E402
 import run_check  # noqa: E402
-from test_manifest_support import COMMANDS, COMPONENTS, RoleProject, call, fixture_pages, write  # noqa: E402
+from test_manifest_support import COMMANDS, COMPONENTS, RoleProject, call, fixture_pages, write, product_choice  # noqa: E402
 
 FEATURE = """# Feature: Book a visit
 
@@ -156,6 +156,11 @@ class ShapeProject(RoleProject):
 
 class ShapeWorkRun(unittest.TestCase):
     command = "shape-work"
+
+    def test_S23_the_plan_rests_on_the_product_named_else_kept_else_the_only_one(self):
+        product_choice(self, "shape-work", "product")
+        with open(os.path.join(HERE, "..", "SKILL.md"), encoding="utf-8") as fh:
+            self.assertIn("--product", fh.read())
 
     def project(self, level="standard", config="evidence: full\n"):
         p = ShapeProject(self.command, None, absent=(".garura/project/issues/9/specs/plan.md", ".garura/project/issues/9/specs/todo.md"), level=level, config=config)

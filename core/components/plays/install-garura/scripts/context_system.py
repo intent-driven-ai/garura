@@ -63,6 +63,10 @@ SHORT_TERM = places.settings.PLACES["issues"]
 # what an install before #1119 wrote, and what the layout says now
 OLD_DECISIONS = "../../../../docs/adr"
 OLD_PROJECT_FOLDERS = ["core/context", "product"]
+# what an install from #1119 to #1137 wrote, before each product had a folder of its own
+ONE_PRODUCT_DECISIONS = "../../../product/arch/adr"
+ONE_PRODUCT_FOLDERS = ["core/context", "product/product"]
+PRODUCT = "{product}"  # the tool fills in the product the work is on (#1137)
 PROJECT_CONTEXT = os.path.join(".garura", "core", "context")
 GUIDE_CLAUDE = os.path.join(".claude", "rules", "garura-context.md")
 PREVIOUS_GUIDE_CLAUDE = os.path.join(".claude", "rules", "garura-memory.md")  # laid before ADR 076
@@ -124,7 +128,9 @@ def up_to_date(kept, target="."):
     now.pop("shipped", None)
     layout = places_for(target)
     for key, old, new in (("phoenix", OLD_PHOENIX_PLACE, PHOENIX_PLACE), ("phoenix_source", OLD_PHOENIX_SOURCE, PHOENIX_SOURCE),
-                          ("decisions", OLD_DECISIONS, layout["decisions"]), ("project_folders", OLD_PROJECT_FOLDERS, layout["project_folders"])):
+                          ("decisions", OLD_DECISIONS, layout["decisions"]), ("project_folders", OLD_PROJECT_FOLDERS, layout["project_folders"]),
+                          ("decisions", ONE_PRODUCT_DECISIONS, layout["decisions"]),
+                          ("project_folders", ONE_PRODUCT_FOLDERS, layout["project_folders"])):
         if now.get(key) == old:
             now[key] = new
     return kept if now == data else json.dumps(now, indent=2) + "\n"
@@ -134,11 +140,12 @@ def places_for(target="."):
     """The settings that name Garura's places, from the layout (places.py), relative to the settings file in
     .garura/core/tools/context/: short-term context is the issues' folder; project context is .garura/, where
     it reads .garura/core/context/ and then the product model (#1119); `decisions` is the folder of the decision
-    records, which `ask` reads the accepted ones of (#1108)."""
-    rel = lambda word: os.path.relpath(places.path(word, target), TOOL_DEST)  # noqa: E731
-    return {"short-term": rel("issues"), "project": os.path.relpath(".garura", TOOL_DEST),
-            "project_folders": ["core/context", os.path.relpath(places.path("product", target), ".garura")],
-            "decisions": rel("adr")}
+    records, which `ask` reads the accepted ones of (#1108). Both name {product}, which the tool fills in with the
+    product the work is on (#1137)."""
+    where = places.settings.places_of(target)
+    return {"short-term": os.path.relpath(where["issues"], TOOL_DEST), "project": os.path.relpath(".garura", TOOL_DEST),
+            "project_folders": ["core/context", os.path.relpath(where["product"], ".garura") + "/" + PRODUCT],
+            "decisions": os.path.relpath(where["arch"], TOOL_DEST) + "/" + PRODUCT + "/" + places.INSIDE["adr"][1]}
 
 
 def settings_for(phoenix_place, phoenix_source, target="."):

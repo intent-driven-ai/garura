@@ -664,7 +664,7 @@ def check(product, ux, hash_file=None, run_record=None, decided=None):
         flow_texts[rel] = (text, err_text)
         for fid in ids:
             if fid not in known:
-                errors.append("%s: names %s, which is not in %s/_index.yaml (S1)" % (rel, fid, places.path("product")))
+                errors.append("%s: names %s, which is not in the product model's _index.yaml (S1)" % (rel, fid))
             elif fid not in live:
                 errors.append("%s: names %s, which is superseded or dropped (S1)" % (rel, fid))
             else:

@@ -3,7 +3,7 @@ name: specify-product
 description: Turn what a person gives (a brief, a document, plain words, or a change of mind) into the product model - business intents, domains, capabilities with an Actions table, features that each hold their own Intent, Context and Expectation, DATA.md, assumptions and open questions - with every rule and number traced to a source line or tagged as an assumption, and keep it current when the person changes something. Interviews the person one question at a time when the input is too thin, and refines an idea into a one-pager when it is not yet a need. Use when someone says "specify this", hands over a description of a product, or changes a decision about one.
 user-invocable: true
 model: sonnet
-argument-hint: "[--interview] [--depth light|standard|deep] [#issue] <brief, file or plain words>"
+argument-hint: "[<product> | --product <new product>] [--interview] [--depth light|standard|deep] [#issue] <brief, file or plain words>"
 ---
 # /specify-product
 
@@ -25,15 +25,18 @@ working folder, `<I>/context/specify-product/`, and `<product>` and the other pl
 - `ask`: your reply is the text in `show`, exactly as it is, with `why` before it when there is one. Then wait.
 - `stop`: tell the person `plain`, and stop.
 
-## Step 1: Keep the input and start (S11, S17)
+## Step 1: Keep the input and start (S11, S17, S22)
 
 1. `<I>` is the folder of the issue: `#<n>` in the arguments, else the number in the branch's name (`<prefix>/<n>-...`), else
    `.garura/project/issues/_unfiled` (S11).
 2. Copy what the person gave into `<W>/input/` as it is: words typed in chat go in `statement-<date>.md`, word for word.
-3. `python3 <S>/run_check.py start --command specify-product --issue-dir <I> [--depth <the level typed>] [--mode interview]`,
-   with `--mode interview` only when the person typed `--interview`. It prints the settings, and in `depth` what they come
-   to: say that line, work by the settings and never decide one yourself (S17). Not `ok`: tell the person its `plain` line
-   and stop.
+3. `python3 <S>/run_check.py start --command specify-product --issue-dir <I> --first-word <the first word typed> [--product
+   <the name after --product>] [--depth <the level typed>] [--mode interview]`, with `--mode interview` only when the person
+   typed `--interview`. The model goes in the folder of its product (S22): the one after `--product` (a new product is made),
+   else the first word when it names one (`first_word: product`), else the issue's, else the only one. With `needs:
+   product` there is no product yet: ask the person `show`, then run start again with `--product <their name, or `default`
+   on a plain yes>`. It prints `product`, the settings, and in `depth` what they come to: say that line, work by the settings
+   and never decide one yourself (S17). Not `ok` otherwise: tell the person its `plain` line and stop.
 
 ## Step 2: The product manager interviews, refines and writes (S1, S2, S3, S4, S6, S8, S12)
 

@@ -23,7 +23,8 @@ The rest of this guide is for the commands' scripts and for a person at a termin
 - **Short-term context** is the current issue's own folder: its notes, the questions asked of a person and
   the answers, and what its roles were told. A lookup reads only the issue you work on, never
   another issue. Every context write goes here, except a lesson a person approved in `/learn-work`.
-- **Project context** is this project's own: `core/context`, then the product model (`product/product`). It holds
+- **Project context** is this project's own: `core/context`, then the product model of the product the work is on
+  (`product/product/<name>`: the one the issue's run kept, else the only one; `--product <name>` on a lookup names it). It holds
   what people promoted into it: each lesson a person said yes to in `/learn-work` is written to
   `core/context/<shelf>/<slug>.md`. A new project starts with none, so lookups go up.
 - **Phoenix context** is the global context and the only home of practice pages, one copy on each machine

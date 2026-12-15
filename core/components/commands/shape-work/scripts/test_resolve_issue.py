@@ -302,6 +302,14 @@ class TestSwitch(unittest.TestCase):
             fh.write("# Clinic bookings\n\nPatients book and cancel their own visits.\nNobody phones.\n\n## Intents\n- bi-1\n")
         self.assertEqual(ri.from_product(self.root), ("Clinic bookings", "Patients book and cancel their own visits. Nobody phones."))
 
+    def test_S1_S23_with_several_products_the_title_comes_from_the_one_the_work_is_on(self):
+        for name, head in (("clinic", "# Clinic bookings\n\nPatients book visits.\n"), ("pharmacy", "# Pharmacy\n\nOrders.\n")):
+            os.makedirs(os.path.join(self.root, ".garura/product/product", name))
+            with open(os.path.join(self.root, ".garura/product/product", name, "README.md"), "w", encoding="utf-8") as fh:
+                fh.write(head)
+        self.assertEqual(ri.from_product(self.root, "pharmacy"), ("Pharmacy", "Orders."))
+        self.assertEqual(ri.from_product(self.root), (None, None))  # none named: no product's words are taken
+
 
 class TestCommandLine(unittest.TestCase):
     """The real client is the shared tracker client; its own cases live in _shared/test_tracker.py."""

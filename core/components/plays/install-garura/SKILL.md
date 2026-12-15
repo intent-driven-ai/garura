@@ -65,6 +65,10 @@ The install also lays:
   `status/`, `briefs/` or `eval/` is moved there, with `git mv` in a git repository and a plain move
   otherwise. Nothing is deleted; a place whose new place is there already stays, and so does a `docs/adr/`
   that holds records Garura did not write. The install prints what it moved and what it left.
+  Since #1137 each product has its own folder in `<product>`, `<ux>` and `<arch>`: earlier work goes into the folder
+  of the repository's one product, else one named after the repository's folder, and a model kept directly in
+  `.garura/product/product/` (an `_index.yaml` at its top) moves into `.garura/product/product/<name>/`, with what sits
+  loose in `ux/` and `arch/`; with several products, loose `ux/` and `arch/` files stay and are named.
 - `.garura/install-manifest.json`: the exact list of what was placed, so `uninstall-garura`
   can reverse precisely that. Its `tools` record lists each laid tool's folder; its `kinds`
   record names the kind of each component (command, skill or agent), because commands and
@@ -87,7 +91,8 @@ The install also lays:
   - `.garura/core/tools/context/`: the context tool (from `core/tools/context/`, without its
     tests and samples) with `settings.json` beside it. The settings name short-term context
     (`.garura/project/issues/`), project context (read inside `.garura/`: `core/context/`, then
-    the product model `product/product/`), the decision records (`.garura/product/arch/adr/`), Phoenix
+    the product model `product/product/{product}/`, the product the work is on), the decision records
+    (`.garura/product/arch/{product}/adr/`), Phoenix
     context's place on the machine
     (`~/.phoenix/core/context`) and
     where it is downloaded from. A re-install replaces the tool and keeps settings a person edited; older

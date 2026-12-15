@@ -51,7 +51,8 @@ WHOLE_RUN = ("evidence", "checks.quality-guard", "checks.fresh-review", "checks.
 CHECKS = tuple(n for n in AUTO if n.startswith("checks."))
 
 
-# Where Garura keeps its work: the first four from the project's root, the last five inside an issue's folder.
+# Where Garura keeps its work: the first four from the project's root, the last five inside an issue's folder. The first
+# three hold one folder for each product (places.py decides which one a run is on, #1137).
 # The layout is fixed: a place may be renamed inside its own part of .garura/, never moved out of it.
 PLACES = {
     "product": ".garura/product/product",   # the product model

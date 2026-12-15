@@ -181,7 +181,7 @@ class TestS1Flows(Base):
 
     def test_S1_a_flow_naming_an_unknown_feature_fails(self):
         write(self.ux, "flows/extra.md", BOOK_FLOW.replace("fn-book-visit", "fn-made-up"))
-        self.assertFound(self.run_check(), "fn-made-up, which is not in .garura/product/product/_index.yaml")
+        self.assertFound(self.run_check(), "fn-made-up, which is not in the product model's _index.yaml")
 
     def test_S1_the_index_reads_without_yaml(self):
         feats = cux.parse_index_fallback(INDEX)

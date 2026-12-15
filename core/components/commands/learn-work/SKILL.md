@@ -3,7 +3,7 @@ name: learn-work
 description: After work merges, for one issue or a range of merged pull requests, write down what it taught and record the person's acceptance. A script collects what happened - the merged commits and their tasks, review-work's and validate-work's verdicts, fix-work runs, the "Seen, left alone" and "Left open" lists, the "To set up" items, docs that drifted from the code. Each lesson is drafted as a rule ("when X, do Y, because Z") that cites that evidence, and sorted into the project's context (written there by script on the person's yes, where every later issue finds it), an ADR (drafted after the yes, proposed) or CHANGELOG.md (appended in Keep a Changelog style, never rewritten). With --promote-to-phx it submits lessons already in the project's context to Phoenix context as drafts its reviewer accepts or refuses, only when they name no project, client or person; nothing is written into Phoenix context itself. With --uat and the person's words, records the UAT sign-off on the issue (who, when, what was checked, the QA verdict it rests on) only on an explicit yes. Asks once. Steps 7 and 10 of doneness. Use when someone types /learn-work, asks "what did we learn", "update the changelog", "send this lesson to Phoenix" or "UAT is signed off".
 user-invocable: true
 model: sonnet
-argument-hint: "[--depth light|standard|deep] [#issue | --prs 17,18-20] [--uat \"<your sign-off and what you checked>\"] | --promote-to-phx [<page> ...]"
+argument-hint: "[<product>] [--depth light|standard|deep] [#issue | --prs 17,18-20] [--uat \"<your sign-off and what you checked>\"] | --promote-to-phx [<page> ...]"
 ---
 # /learn-work
 
@@ -34,8 +34,9 @@ paths `python3 <S>/places.py --issue <n>` and `start` print.
 
 ## Step 2: Start (S9, S12)
 
-`python3 <S>/run_check.py start --command learn-work --issue-dir <I> [--depth <the level typed>]`. It prints `stop`, `evidence`,
-in `depth` what the settings come to (say that line), and the line that starts the lessons analyst. Not `ok`: tell the person
+`python3 <S>/run_check.py start --command learn-work --issue-dir <I> [--product <the product typed first>] [--depth <the level
+typed>]`. It prints `product` (the one typed, else the issue's, else the only one), `stop`, `evidence`, in `depth` what the
+settings come to (say that line), and the line that starts the lessons analyst. Not `ok`: tell the person
 its `plain` line and stop. When the collection said `empty: true`, start nobody: tell the person its `plain` sentence, close the
 run (Step 7) and stop (S11).
 

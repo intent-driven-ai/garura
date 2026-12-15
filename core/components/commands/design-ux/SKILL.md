@@ -3,7 +3,7 @@ name: design-ux
 description: Design the screens and flows of a product from its product model, and show them before anyone says yes - as wires in text, as wireframes to click through in a browser, or as designed pages, by the depth. Each screen has what it shows, what the person can do, and its empty, loading, error and success states with the exact messages; with them a short design-system page and the accessibility floor (WCAG 2.2 AA) for each flow, so a builder can build the interface without asking how a screen behaves. Step 2 of doneness, "UX designed". Reads the product model and never changes it. A product with no human-facing surface (a library, an API) gets one page saying so. Use when someone says "/design-ux", "design the UX", "design the screens", or the product model is confirmed and the interface comes next.
 user-invocable: true
 model: sonnet
-argument-hint: "[--depth light|standard|deep] [#issue]"
+argument-hint: "[<product>] [--depth light|standard|deep] [#issue]"
 ---
 
 # /design-ux
@@ -30,9 +30,13 @@ folder, `<I>/context/design-ux/`, and `<product>`, `<ux>` and the other places a
 - `ask`: your reply is the text in `show`, exactly as it is. Then wait.
 - `stop`: tell the person `plain`, and stop.
 
-## Step 1: Start (S4, S10, S12)
+## Step 1: Start (S4, S10, S12, S21)
 
-`python3 <S>/run_check.py start --command design-ux [--issue <n typed>] [--depth <the level typed>]`
+`python3 <S>/run_check.py start --command design-ux [--issue <n typed>] [--product <the product typed first>] [--depth <the level typed>]`
+
+`<product>` is the product the work is on: the first word typed when it is not a flag or a number (`/design-ux argus`).
+Start takes the one typed, else the one kept for the issue, else the repository's only one; with several and none known it is
+not `ok` and names them (S21). It keeps the product for the issue and prints it as `product`, and its places in `places`.
 
 It finds the issue (the number typed, else the branch's, else `_unfiled`) and prints its folder as `issue_dir`, the
 settings, and in `depth` what they come to: say that line, work by the settings and never decide one yourself (S12). It

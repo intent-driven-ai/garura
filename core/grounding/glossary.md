@@ -38,7 +38,7 @@ command yet.
 | **Practice pages** | The pages of context one run reads: the must pages of its command, which a script copies when the run starts, and the ones the gatherer adds. The copies are in `.garura/project/issues/<n>/context/<command>/pages/`, and `gather.json` beside them says where each came from and who it is for. |
 | **Context gatherer** | The agent `context-gatherer`. Each command that reads practice pages starts it once. It chooses, from the command's list, the pages this work needs, and has them copied. |
 | **Short-term context** | The current issue's own folder, `.garura/project/issues/<n>/`. It holds the practice pages gathered for its runs too. A lookup reads only the issue being worked. Every context write goes here. |
-| **Project context** | The project's own context, in `.garura/core/context/` and the product folder. A project starts with none. |
+| **Project context** | The project's own context, in `.garura/core/context/` and the folder of the product the work is on. A project starts with none. |
 | **Phoenix context** | The global context, one copy per machine, downloaded by the tool the first time a command needs it. |
 | **Lookup order** | Short-term, then project, then Phoenix context; the first tier that answers wins, and the answer names it. |
 | **Context update** | A drafted answer to something no tier answers. It waits in the issue's short-term context until a person approves it. Moving it up a tier is a promotion a person makes on purpose. |
@@ -47,8 +47,9 @@ command yet.
 
 ## The product model
 
-What `specify-product` writes under `<product>` (`.garura/product/product/`), in the IDSD v4 shape (ADR 075). It says what the
-product must do and for whom, never how to build it.
+What `specify-product` writes under `<product>` (`.garura/product/product/<name>/`), in the IDSD v4 shape (ADR 075). It says what the
+product must do and for whom, never how to build it. One repository may hold several products, each in a folder of its own named
+after it; the product the work is on is the one named first after a command, else the one the issue keeps, else the only one.
 
 | Word | What it means |
 |------|---------------|
@@ -82,8 +83,8 @@ product must do and for whom, never how to build it.
 | **Task plan** | `<specs>/plan.md` (`.garura/project/issues/<n>/specs/plan.md`): one block per task (what it delivers, the criteria it covers, its check, what it needs, its size and risk) and per checkpoint. |
 | **Task list** | `<specs>/todo.md`: one checklist line per task and checkpoint, ticked by the command that finishes it. |
 | **Checkpoint** | A point every two or three tasks where the full check runs before work goes on. |
-| **Technical design** | `<arch>/DESIGN.md` (`.garura/product/arch/DESIGN.md`), written by `design-tech`: the stack, the structure, the storage, one interface per action, the error codes, the tests and the risks. |
-| **UX design** | `<ux>` (`.garura/product/ux/`), written by `design-ux`: the source of each flow and the page a script draws from it, `index.html`, a design-system page and the open questions; or `SCREENS.md`, every screen listed and drawn in text. |
+| **Technical design** | `<arch>/DESIGN.md` (`.garura/product/arch/<name>/DESIGN.md`), written by `design-tech`: the stack, the structure, the storage, one interface per action, the error codes, the tests and the risks. |
+| **UX design** | `<ux>` (`.garura/product/ux/<name>/`), written by `design-ux`: the source of each flow and the page a script draws from it, `index.html`, a design-system page and the open questions; or `SCREENS.md`, every screen listed and drawn in text. |
 | **Wires, wireframes, designed pages** | The three ways a person sees the screens before they say yes, by `screen-flows`: drawn in text (light), grey pages to click through in a browser (standard), or the same pages with the design system (deep). |
 | **Quality bar** | `<arch>/CONSTRAINTS.md`: the floor, the enforced checks (each with its tool and command), what is measured but not yet enforced, and the exceptions with an owner and an expiry. |
 | **Floor guard** | A script that stops a change that weakens the quality bar by any of five moves: skipping or deleting a test, adding a suppression comment, leaving a stub, lowering a threshold, or adding an exception. |

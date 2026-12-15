@@ -353,6 +353,7 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
     command, reason, row = next_command(facts)
     questions = open_questions(repo.file(places.path("context", repo.root, issue_dir=folder) + "/grounding-questions.md") or "", plan or "")
     return {"issue": int(issue), "title": title, "state": state, "branch": branch, "facts": facts,
+            "product": places.remembered(repo.root, folder),
             "items": items, "runs": runs, "statuses": repo.statuses(issue), "last_run": last_run(runs),
             "questions": questions, "owed": [rr.owed_line(r) for r in rr.owed(accepted)], "not_checked": [unguarded] if unguarded else [],
             "rollback": "%s/%s" % (folder, rollback.FILE) if os.path.basename(rollback.FILE) in names else None,
@@ -385,7 +386,7 @@ def current(repo, client, issue=None, config=None):
     return view
 
 
-def all_issues(repo, client, config=None):
+def all_issues(repo, client, config=None, product=None):
     problems = []
     refs = repo.issue_refs()
     here = PLAN_ISSUE.search(repo.file(places.path("plan", repo.root)) or "")
@@ -404,10 +405,12 @@ def all_issues(repo, client, config=None):
         ref = None if info["branch"] == repo.branch() else info["ref"]
         row = gather(repo, client if open_now is not None else None, issue, ref, info["branch"], problems,
                      known=(open_now or {}).get(issue), config=config)
-        rows.append(row)
+        if product is None or row["product"] == product:
+            rows.append(row)
     if not rows:
         return {"empty": True, "rows": [], "problems": problems,
-                "plain": "No open issue has a branch or a plan. Start one with /shape-work."}
+                "plain": ("No open issue of the product %s has a branch or a plan. Start one with /shape-work %s."
+                          % (product, product)) if product else "No open issue has a branch or a plan. Start one with /shape-work."}
     return {"empty": False, "rows": rows, "problems": sorted(set(problems))}
 
 
@@ -429,7 +432,8 @@ def render_current(view):
         return view["plain"] + "\n"
     f, tasks = view["facts"], [i for i in view["items"] if i["kind"] == "task"]
     done = [t for t in tasks if t["done"]]
-    out = ["Issue #%s: %s" % (view["issue"], view["title"] or "(title not read)"), ""]
+    out = ["Issue #%s: %s" % (view["issue"], view["title"] or "(title not read)")]
+    out += ["Product: %s" % view["product"], ""] if view.get("product") else [""]
     if view["next"]:
         out.append("Next: /%s #%s, because %s." % (view["next"], view["issue"], view["why"]))
     else:
@@ -487,6 +491,7 @@ def main(argv, run=tracker.default_run):
     p = argparse.ArgumentParser(description="Where the work stands. Writes nothing.")
     p.add_argument("mode", choices=("current", "all"))
     p.add_argument("--issue", type=int)
+    p.add_argument("--product")
     p.add_argument("--repo", default=".")
     p.add_argument("--config", default=".garura/core/config.yaml")
     p.add_argument("--json", action="store_true")
@@ -495,7 +500,7 @@ def main(argv, run=tracker.default_run):
     client = tracker.Tracker(tracker.read_config(os.path.join(a.repo, a.config)), run=run)
     try:
         config = tracker.parse_config(repo.file(a.config) or "")
-        view = current(repo, client, a.issue, config) if a.mode == "current" else all_issues(repo, client, config)
+        view = current(repo, client, a.issue, config) if a.mode == "current" else all_issues(repo, client, config, a.product)
     except CannotRead as exc:
         print(json.dumps({"ok": False, "error": str(exc)}))
         return 2

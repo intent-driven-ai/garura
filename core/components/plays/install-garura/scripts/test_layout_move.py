@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """The install moves a project's earlier Garura work into the layout under .garura/ (#1119): with git mv in a
 git repository, a plain move otherwise, never a delete; it says what it moved and what it left, and it refuses
-a move whose new place is there already.
+a move whose new place is there already. Since #1137 the product model, the screens and the design go into the folder
+of their product, named after the repository's folder (here "clinic"), and a model kept directly in the product
+folder moves into a folder of its own.
 
     python3 test_layout_move.py
 """
@@ -57,9 +59,9 @@ EARLIER = {
     ".garura/project/issues/12/context/grounding-questions.md": "# Questions\n",
 }
 NOW = {
-    ".garura/product/product/README.md", ".garura/product/product/_index.yaml", ".garura/product/product/front-desk/book.md",
-    ".garura/product/arch/DESIGN.md", ".garura/product/ux/SCREENS.md", ".garura/product/ux/screens/book.html",
-    ".garura/product/arch/CONSTRAINTS.md", ".garura/product/arch/adr/001-one-database.md", ".garura/product/arch/adr/_index.md",
+    ".garura/product/product/clinic/README.md", ".garura/product/product/clinic/_index.yaml", ".garura/product/product/clinic/front-desk/book.md",
+    ".garura/product/arch/clinic/DESIGN.md", ".garura/product/ux/clinic/SCREENS.md", ".garura/product/ux/clinic/screens/book.html",
+    ".garura/product/arch/clinic/CONSTRAINTS.md", ".garura/product/arch/clinic/adr/001-one-database.md", ".garura/product/arch/clinic/adr/_index.md",
     "docs/guide.md", ".garura/project/issues/12/specs/plan.md", ".garura/project/issues/12/specs/todo.md",
     ".garura/project/issues/12/evidence/approvals.md", ".garura/project/issues/12/review/accepted.md",
     ".garura/project/issues/12/evidence/build-work-20261214-1200.md", ".garura/project/issues/12/checkpoint/build-work.json",
@@ -89,8 +91,10 @@ def files(root):
 
 class Moves(unittest.TestCase):
     def setUp(self):
-        self.root = tempfile.mkdtemp()
-        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        work = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, work, ignore_errors=True)
+        self.root = os.path.join(work, "clinic")
+        os.makedirs(self.root)
         for rel, text in EARLIER.items():
             write(self.root, rel, text)
 
@@ -117,12 +121,12 @@ class Moves(unittest.TestCase):
                      ".garura/project/issues/12/briefs", ".garura/project/issues/12/eval"):
             self.assertFalse(os.path.exists(os.path.join(self.root, gone)), gone)
         status = git(self.root, "status", "--porcelain")
-        self.assertIn("R  product/README.md -> .garura/product/product/README.md", status)
-        self.assertIn("R  CONSTRAINTS.md -> .garura/product/arch/CONSTRAINTS.md", status)
+        self.assertIn("R  product/README.md -> .garura/product/product/clinic/README.md", status)
+        self.assertIn("R  CONSTRAINTS.md -> .garura/product/arch/clinic/CONSTRAINTS.md", status)
         self.assertNotIn("D ", status)
         said = "\n".join(lines)
-        for line in ("git mv product -> .garura/product/product (3 files)", "git mv design/ux -> .garura/product/ux (2 files)",
-                     "git mv docs/adr -> .garura/product/arch/adr (2 files)", "git mv tasks/plan.md -> .garura/project/issues/12/specs/plan.md",
+        for line in ("git mv product -> .garura/product/product/clinic (3 files)", "git mv design/ux -> .garura/product/ux/clinic (2 files)",
+                     "git mv docs/adr -> .garura/product/arch/clinic/adr (2 files)", "git mv tasks/plan.md -> .garura/project/issues/12/specs/plan.md",
                      "git mv .garura/project/issues/12/eval -> .garura/project/issues/12/evidence/eval"):
             self.assertIn(line, said)
         self.assertEqual(self.move()[1]["moved"], [])  # a second install finds nothing to move
@@ -131,27 +135,27 @@ class Moves(unittest.TestCase):
         lines, out = self.move()
         self.assertEqual(files(self.root), {p.replace("/12/specs/", "/_unfiled/specs/") for p in NOW})
         self.assertEqual({m["how"] for m in out["moved"]}, {"moved"})
-        self.assertIn("moved product -> .garura/product/product (3 files)", "\n".join(lines))
+        self.assertIn("moved product -> .garura/product/product/clinic (3 files)", "\n".join(lines))
 
     def test_a_dry_run_says_what_would_move_and_moves_nothing(self):
         before = files(self.root)
         lines, out = self.move(dry_run=True)
         self.assertEqual(files(self.root), before)
-        self.assertIn("would move product -> .garura/product/product (3 files)", "\n".join(lines))
+        self.assertIn("would move product -> .garura/product/product/clinic (3 files)", "\n".join(lines))
 
     def test_a_place_whose_new_place_is_there_already_is_refused_and_named(self):
-        write(self.root, ".garura/product/product/README.md", "# A model already moved\n")
-        write(self.root, ".garura/product/arch/CONSTRAINTS.md", "# The bar already moved\n")
+        write(self.root, ".garura/product/product/clinic/README.md", "# A model already moved\n")
+        write(self.root, ".garura/product/arch/clinic/CONSTRAINTS.md", "# The bar already moved\n")
         self.repo()
         lines, out = self.move()
         left = {e["path"]: e["why"] for e in out["left"]}
-        self.assertIn(".garura/product/product is there already, so product was not moved", left["product"])
+        self.assertIn(".garura/product/product/clinic is there already, so product was not moved", left["product"])
         self.assertIn("CONSTRAINTS.md", left)
         for rel in ("product/README.md", "CONSTRAINTS.md"):
             self.assertEqual(open(os.path.join(self.root, rel)).read(), EARLIER[rel])  # both stay as they were
-        self.assertEqual(open(os.path.join(self.root, ".garura/product/product/README.md")).read(), "# A model already moved\n")
-        self.assertTrue(os.path.isfile(os.path.join(self.root, ".garura/product/arch/DESIGN.md")))  # the rest moved
-        self.assertIn("left product: .garura/product/product is there already", "\n".join(lines))
+        self.assertEqual(open(os.path.join(self.root, ".garura/product/product/clinic/README.md")).read(), "# A model already moved\n")
+        self.assertTrue(os.path.isfile(os.path.join(self.root, ".garura/product/arch/clinic/DESIGN.md")))  # the rest moved
+        self.assertIn("left product: .garura/product/product/clinic is there already", "\n".join(lines))
 
     def test_decision_records_garura_did_not_write_stay_where_they_are(self):
         write(self.root, "docs/adr/002-use-a-monorepo.md", OTHER_ADR)
@@ -160,7 +164,7 @@ class Moves(unittest.TestCase):
         (left,) = [e for e in out["left"] if e["path"] == "docs/adr"]
         self.assertIn("002-use-a-monorepo.md", left["why"])
         self.assertTrue(os.path.isfile(os.path.join(self.root, "docs/adr/001-one-database.md")))
-        self.assertFalse(os.path.exists(os.path.join(self.root, ".garura/product/arch/adr")))
+        self.assertFalse(os.path.exists(os.path.join(self.root, ".garura/product/arch/clinic/adr")))
         self.assertIn("left docs/adr: docs/adr/ holds records Garura did not write", "\n".join(lines))
 
     def test_records_of_garura_itself_at_the_framework_level_are_not_a_projects(self):
@@ -189,6 +193,42 @@ class Moves(unittest.TestCase):
         self.assertNotIn(".garura/project/issues/12/specs/issue.md", git(self.root, "status", "--porcelain", "-uall"))
         self.assertEqual(self.move()[1]["moved"], [])
 
+    def test_a_model_kept_directly_in_the_product_folder_moves_into_a_folder_named_after_the_repository(self):
+        # #1137: the layout of #1119 held one model at .garura/product/product/, with its screens and design beside it
+        for rel in list(EARLIER):
+            os.remove(os.path.join(self.root, rel))
+        shutil.rmtree(os.path.join(self.root, "product"))
+        for rel, text in ((".garura/product/product/_index.yaml", "features: []\n"), (".garura/product/product/README.md", "# A clinic\n"),
+                          (".garura/product/product/front-desk/book.md", "# Feature: Book\n"), (".garura/product/ux/SCREENS.md", "# Screens\n"),
+                          (".garura/product/arch/DESIGN.md", "# Design\n"), (".garura/product/arch/adr/001-one-database.md", GARURA_ADR % "product")):
+            write(self.root, rel, text)
+        self.repo()
+        lines, out = self.move()
+        self.assertEqual({f for f in files(self.root) if f.startswith(".garura/product/")}, {
+            ".garura/product/product/clinic/_index.yaml", ".garura/product/product/clinic/README.md",
+            ".garura/product/product/clinic/front-desk/book.md", ".garura/product/ux/clinic/SCREENS.md",
+            ".garura/product/arch/clinic/DESIGN.md", ".garura/product/arch/clinic/adr/001-one-database.md"})
+        status = git(self.root, "status", "--porcelain")
+        self.assertIn("R  .garura/product/product/_index.yaml -> .garura/product/product/clinic/_index.yaml", status)
+        self.assertNotIn("D ", status)
+        said = "\n".join(lines)
+        self.assertIn("git mv .garura/product/product -> .garura/product/product/clinic (3 files): the product model now has a "
+                      "folder of its own", said)
+        self.assertIn("git mv .garura/product/arch -> .garura/product/arch/clinic (2 files)", said)
+        self.assertEqual(self.move()[1]["moved"], [])  # a second install finds nothing to move
+
+    def test_loose_screens_stay_when_the_repository_holds_several_products(self):
+        for rel in list(EARLIER):
+            os.remove(os.path.join(self.root, rel))
+        for rel in (".garura/product/product/clinic/_index.yaml", ".garura/product/product/pharmacy/_index.yaml",
+                    ".garura/product/ux/SCREENS.md", ".garura/product/ux/clinic/flow.md"):
+            write(self.root, rel, "x\n")
+        lines, out = self.move()
+        self.assertTrue(os.path.isfile(os.path.join(self.root, ".garura/product/ux/SCREENS.md")))
+        (left,) = [e for e in out["left"] if e["path"] == ".garura/product/ux"]
+        self.assertIn("SCREENS.md", left["why"])
+        self.assertIn("clinic, pharmacy", left["why"])
+
     def test_garuras_own_source_repository_is_never_moved(self):
         write(self.root, "core/components/commands/README.md", "x\n")
         before = files(self.root)
@@ -205,14 +245,34 @@ class TheInstallMovesIt(test_install.Installed):
         test_install.git(self.target, "init", "-q", "-b", "main")
         record = self.install()
         self.assertEqual([(m["from"], m["to"]) for m in record["layout"]["moved"]],
-                         [("product", ".garura/product/product"), ("CONSTRAINTS.md", ".garura/product/arch/CONSTRAINTS.md")])
-        self.assertTrue(os.path.isfile(os.path.join(self.target, ".garura/product/product/README.md")))
+                         [("product", ".garura/product/product/shop"), ("CONSTRAINTS.md", ".garura/product/arch/shop/CONSTRAINTS.md")])
+        self.assertTrue(os.path.isfile(os.path.join(self.target, ".garura/product/product/shop/README.md")))
         self.assertFalse(os.path.exists(os.path.join(self.target, "product")))
         with open(os.path.join(self.target, ".garura/core/tools/context/settings.json"), encoding="utf-8") as fh:
             settings = json.load(fh)
-        self.assertEqual(settings["decisions"], "../../../product/arch/adr")
-        self.assertEqual(settings["project_folders"], ["core/context", "product/product"])
+        self.assertEqual(settings["decisions"], "../../../product/arch/{product}/adr")
+        self.assertEqual(settings["project_folders"], ["core/context", "product/product/{product}"])
         self.assertEqual(sorted(n for n in os.listdir(self.target) if n != ".git"), [".claude", ".garura", "CLAUDE.md"])
+
+    def test_an_install_moves_a_single_model_into_its_own_folder_says_so_and_updates_the_context_settings(self):
+        # #1137: a project installed between #1119 and #1137 keeps one model directly in the product folder
+        write(self.target, ".garura/product/product/_index.yaml", "features: []\n")
+        write(self.target, ".garura/product/product/README.md", "# A shop\n")
+        write(self.target, ".garura/product/arch/DESIGN.md", "# Design\n")
+        write(self.target, ".garura/core/tools/context/settings.json", json.dumps(
+            {"decisions": "../../../product/arch/adr", "project_folders": ["core/context", "product/product"]}))
+        test_install.git(self.target, "init", "-q", "-b", "main")
+        record = self.install()
+        self.assertEqual([(m["from"], m["to"]) for m in record["layout"]["moved"]], [
+            (".garura/product/product/README.md", ".garura/product/product/shop/README.md"),
+            (".garura/product/product/_index.yaml", ".garura/product/product/shop/_index.yaml"),
+            (".garura/product/arch/DESIGN.md", ".garura/product/arch/shop/DESIGN.md")])
+        self.assertTrue(os.path.isfile(os.path.join(self.target, ".garura/product/product/shop/_index.yaml")))
+        self.assertTrue(os.path.isfile(os.path.join(self.target, ".garura/product/arch/shop/DESIGN.md")))
+        with open(os.path.join(self.target, ".garura/core/tools/context/settings.json"), encoding="utf-8") as fh:
+            settings = json.load(fh)
+        self.assertEqual(settings["project_folders"], ["core/context", "product/product/{product}"])
+        self.assertEqual(settings["decisions"], "../../../product/arch/{product}/adr")
 
 
 if __name__ == "__main__":

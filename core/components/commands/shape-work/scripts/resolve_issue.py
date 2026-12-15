@@ -104,10 +104,11 @@ def short_body(summary):
             "`%s/todo.md` on this issue's branch." % (paragraph, specs, specs))
 
 
-def from_product(root="."):
-    """(title, summary) drafted from <product>/README.md: its first heading and its first paragraph."""
+def from_product(root=".", product=None):
+    """(title, summary) drafted from <product>/README.md: its first heading and its first paragraph. `product` names the
+    product the work is on (#1137), else the places say which."""
     try:
-        with open(os.path.join(root, places.path("product", root), "README.md"), encoding="utf-8") as fh:
+        with open(os.path.join(root, places.path("product", root, product=product), "README.md"), encoding="utf-8") as fh:
             text = fh.read()
     except OSError:
         return None, None
@@ -196,7 +197,7 @@ def mark_plan(client, number, link):
         return {"ok": True, "action": "comment"}
 
 
-DOC_PATHS = tuple(places.path(w) + "/" for w in ("product", "ux", "arch"))
+DOC_PATHS = tuple(places.top(w) + "/" for w in ("product", "ux", "arch"))  # every product's
 DOC_FILES = (places.path("notes"),)
 RECORD = re.compile(r"^%s/[^/]+/(%s/[^/]+\.md|%s/grounding-questions\.md)$" % (
     re.escape(places.path("issues")), re.escape(places.in_issue("evidence")), re.escape(places.in_issue("context"))))
@@ -275,6 +276,7 @@ def main(argv, client=None):
     r.add_argument("--branch")
     r.add_argument("--title")
     r.add_argument("--summary")
+    r.add_argument("--product")
     r.add_argument("--config", default=".garura/core/config.yaml")
     b = sub.add_parser("branch")
     b.add_argument("--number", type=int, required=True)
@@ -311,7 +313,7 @@ def main(argv, client=None):
     config = tracker.read_config(args.config)
     client = client or tracker.Tracker(config)
     if args.cmd == "resolve":
-        title, summary = (args.title, args.summary) if args.title else from_product(config.get("root") or ".")
+        title, summary = (args.title, args.summary) if args.title else from_product(config.get("root") or ".", args.product)
         result = resolve(client, args.issue, args.branch, title, args.summary or summary)
         result.update(remote=tracker.has_remote(config["root"], "origin"),
                       default_branch=tracker.default_branch(config["root"]))

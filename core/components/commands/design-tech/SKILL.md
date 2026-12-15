@@ -3,7 +3,7 @@ name: design-tech
 description: Turn the product model that specify-product wrote into the technical design a builder starts from without asking - the stack with versions and a source for each choice, the structure, how every kept thing is stored, the interfaces as one compact table for each capability with one error format and a code per refusal, the test approach and the risks, in a design a product owner reads in about 20 minutes - plus the project's quality bar and an ADR for each of at most four choices that are truly hard to undo. Asks first for what is not decided yet, such as the language or where it runs. Step 3 of doneness. Never changes the product model and writes no task list. Use when someone types /design-tech, says "design the tech" or "set the quality bar", or the product model is ready and building comes next.
 user-invocable: true
 model: sonnet
-argument-hint: "[--depth light|standard|deep] [issue number]"
+argument-hint: "[<product>] [--depth light|standard|deep] [issue number]"
 ---
 
 # /design-tech
@@ -28,10 +28,13 @@ the quality bar `<arch>/CONSTRAINTS.md`, and a decision record in `<arch>/adr/` 
 - `ask`: your reply is the text in `show`, exactly as it is, with `why` before it when there is one. Then wait.
 - `stop`: tell the person `plain`, and stop.
 
-## Step 1: Start (S13)
+## Step 1: Start (S13, S23)
 
-`python3 <S>/run_check.py start --command design-tech [--issue <n typed>] [--depth <the level typed>]`
+`python3 <S>/run_check.py start --command design-tech [--issue <n typed>] [--product <the product typed first>] [--depth <the level typed>]`
 
+`<product>` is the product the work is on: the first word typed when it is not a flag or a number (`/design-tech argus`).
+Start takes the one typed, else the one kept for the issue, else the repository's only one; with several and none known it is
+not `ok` and names them (S23). It keeps the product for the issue and prints it as `product`, and its places in `places`.
 It finds the issue (the number typed, else the branch's, else `_unfiled` until `/shape-work` files one) and prints its folder
 as `issue_dir`, the settings, and in `depth` what they come to: say that line, work by the settings and never decide one
 yourself (S14). It fingerprints the product model, so the run can prove it changed nothing (S6), and reads what the

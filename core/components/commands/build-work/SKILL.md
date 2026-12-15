@@ -3,7 +3,7 @@ name: build-work
 description: Build the open tasks of an issue's task list and plan (written by shape-work) into working, tested code, one task at a time - failing tests first, by a test writer whose tests the builder never sees (with checks.test-writer on same, one builder writes both, the tests first), then the code; a script runs the project's tests and build, a floor guard stops any weakening of the quality bar, and each task ends in its own commit with its tick. /build-work does the next open task and stops; /build-work auto checks the tree is clean, gets one approval and does every open task in dependency order. Stops and asks when a task cannot pass, is ambiguous, or cannot be undone with git revert. Step 5 of doneness. Use when someone types /build-work, says "build the next task" or "build it all", or the task list is approved and code comes next.
 user-invocable: true
 model: sonnet
-argument-hint: "[auto] [--depth light|standard|deep] [#issue]"
+argument-hint: "[<product>] [auto] [--depth light|standard|deep] [#issue]"
 ---
 # /build-work
 
@@ -20,10 +20,10 @@ hand in. Only you speak to the person. What it must do and never do is in `refer
 
 1. **Mode.** `auto` or `all` in the arguments: auto mode; else one task (S1).
 2. **Start**, in one call (S13): `python3 <S>/run_check.py start --command build-work --mode <auto or one> [--issue <n
-   typed>] [--depth <the level typed>]`. It finds the issue (the number typed, else the branch's) and prints its folder as
-   `issue_dir`, and `stop`, `tries`, `models` and the settings, with the tasks that differ from the rest because they are
-   risky, and in `depth` what they come to. Work by these and never decide one yourself (S14). Not `ok`: tell the person
-   its `plain` line and stop. Say the `depth` line. No gatherer starts: each agent asks for what its role must know (S16).
+   typed>] [--product <the product typed first>] [--depth <the level typed>]`. It prints the issue's folder as `issue_dir`
+   (the number typed, else the branch's), `product` (the one typed, else the issue's, else the only one), `stop`, `tries`,
+   `models`, the settings with the risky tasks, and in `depth` what they come to: say that line, and never decide a setting
+   yourself (S14). Not `ok`: tell the person its `plain` line and stop. No gatherer starts: each agent asks for its context (S16).
 3. `first`, which start printed, is the next open item with its plan block (`section`), `risk_words`, `revert_flags` and
    `start_head`; in auto mode with every open item in `order`. A run left mid-way goes on from the next open task (S8). Not
    `ok`: tell the person its `plain` line (no task list yet: `/shape-work` comes first) and stop. `"all_done": true`: say
@@ -58,7 +58,7 @@ explicit yes ("go", "approved", "yes"; S15); "looks reasonable" is none. Record 
 ## Step 3: Build one task
 
 Do 3a to 3e for the task `first.next` names; its `checks.test-writer` says who builds it. A checkpoint item instead runs
-"The checkpoint check"; when it passes, end it as in 3e (`chore(tasks): checkpoint <n> passes`).
+"The checkpoint check", ended as in 3e when it passes (`chore(tasks): checkpoint <n> passes`).
 
 **Check cadence (S10).** Per task, run only the task's own new tests, the tests of the files it touched, and the floor
 guard. The full suite, the build and the outside checks run at each checkpoint and before the run ends. Only with

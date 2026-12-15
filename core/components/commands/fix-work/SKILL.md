@@ -3,7 +3,7 @@ name: fix-work
 description: Fix one reported defect the show-the-bug-first way - read or file its issue, work on fix/<n>-<slug>, have a defect analyst find the root cause (reproduce, locate, reduce, trace it to the logic that is wrong) and name the feature and criterion of the product model it breaks, have a test writer who never sees the cause write a test that fails on today's code and a builder who never sees the test make the smallest fix inside the named scope (with checks.test-writer on same, one builder writes both, the test first), then prove the test and the full suite pass and the quality floor holds, and commit the test and the fix together. Stops and asks when the defect cannot be reproduced, the cause needs a person's decision or the fix needs a design change; a report the product model does not cover goes to specify-product. With --finding, or words that name a finding of the open review, it fixes that finding on the pull request's own branch, one commit each - wrong behaviour as above, a missing test proved by breaking the line it guards in a throwaway copy, a lowered quality bar put back from git. Use when someone types /fix-work, reports a bug, says "fix this defect", or says "fix it" or "fix F3" after a review.
 user-invocable: true
 model: sonnet
-argument-hint: "[--depth light|standard|deep] [#issue] [the defect in words] | [--finding <F1,F3|all>]"
+argument-hint: "[<product>] [--depth light|standard|deep] [#issue] [the defect in words] | [--finding <F1,F3|all>]"
 ---
 # /fix-work
 
@@ -12,9 +12,8 @@ defect analyst finds the cause, the test writer proves it with a failing test, t
 else. Read, write and judge none of the code, the product or the design yourself: what you need stands in what the scripts
 print and the agents hand in. Only you speak to the person. What it must do and never do is in `reference/ice.md`.
 
-`<C>` is this command's folder (`.claude/skills/fix-work/`), `<S>` is `.claude/skills/_shared/`, `<I>` the issue's
-folder, `.garura/project/issues/<n>/`, and `<W>` is `<I>/context/fix-work/`. `<product>`, `<arch>`, `<specs>` and the other
-places are the paths `start` prints in `places`.
+`<C>` is this command's folder (`.claude/skills/fix-work/`), `<S>` is `.claude/skills/_shared/`, `<I>` the issue's folder,
+`.garura/project/issues/<n>/`, `<W>` is `<I>/context/fix-work/`, and `<product>` and the other places are what `start` prints.
 
 ## How every agent is started, and what comes back (S20, S22)
 
@@ -46,7 +45,8 @@ is put back from git (S19). With `findings` empty, it is a defect of its own:
    <C>/scripts/fix_run.py file-issue --title "<a few words>" --body "<body>"` (type Bug, label `bug`), the body saying
    what the person did, saw and expected, in their words.
 3. Copy the issue's title and text, or the typed words, into `<W>/report.md` word for word. Then start the run, in one
-   call: `python3 <S>/run_check.py start --command fix-work --issue-dir <I> [--depth <the level typed>]` (S14): `stop`,
+   call: `python3 <S>/run_check.py start --command fix-work --issue-dir <I> --first-word <the first word typed> [--depth
+   <the level typed>]` (S14): `product` (that word when it names one, else the issue's, else the only one), `stop`,
    `tries`, `models`, the settings, and in `depth` what they come to. Not `ok`: tell the person its `plain` line and stop.
 4. Stop and name the files when the tree has uncommitted changes outside `<I>`. Keep `git rev-parse HEAD` as `<start_head>`.
 5. Unless the branch is already `fix/<n>-...`: `python3 <C>/scripts/fix_run.py branch --issue <n> --title "<title>" --cut`.

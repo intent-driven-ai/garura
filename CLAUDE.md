@@ -11,7 +11,11 @@ only the workflow, on a cheap model: which sub-agent does each step, where it st
 and which script checks the result. A sub-agent in a role (product manager, tech lead, builder,
 reviewer and the rest) does the whole job of that role on its own model: it asks the context tool
 for what the role needs, uses the worker skills, and hands back one thin JSON (ADR 079). The product
-model they share is the IDSD v4 model (ADR 075). How a command is built is in `docs/standards/command-standard.md`.
+model they share is the IDSD v4 model (ADR 075). One repository may hold the models of several products, each in its own
+folder: `.garura/product/product/<name>/`, with its screens in `.garura/product/ux/<name>/` and its design in
+`.garura/product/arch/<name>/`; the issues stay shared. A command is told the product as its first word (`/design-tech argus`),
+else takes the one its issue keeps, else the only one (`_shared/places.py`). How a command is built is in
+`docs/standards/command-standard.md`.
 
 ## Architecture
 
