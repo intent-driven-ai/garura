@@ -81,9 +81,9 @@ import tasks as tasklist  # noqa: E402
 import tracker  # noqa: E402
 
 # the product model, the screens and the technical design are reviewed; the rest of .garura/ is not
-REVIEWED = tuple(places.path(w) + "/" for w in ("product", "ux", "arch"))
+REVIEWED = tuple(places.top(w) + "/" for w in ("product", "ux", "arch"))  # every product's
 EXCLUDE = [":(exclude).garura/core", ":(exclude).garura/project", ":(exclude,glob).garura/*",
-           ":(exclude,glob)%s/**/*.html" % places.path("ux")]
+           ":(exclude,glob)%s/**/*.html" % places.top("ux")]  # every product's drawn pages
 # an issue's folder (the hidden eval, the run records, the review's own findings) and the like
 FORBIDDEN = re.compile(r"^%s/|(^|/)eval/|(^|/)context/review-work/|self-review|pr-body|"
                        r"(^|/)(code|security|coverage)-findings\.json$" % re.escape(places.path("issues")))

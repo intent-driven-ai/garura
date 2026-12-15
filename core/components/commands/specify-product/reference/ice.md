@@ -17,9 +17,8 @@
   - a number or rule is stated as fact with neither a source line nor an assumption tag, or a claim from code has no file and line;
   - a line only a document says is stated as built, or a suspected defect is written as fixed rather than as the code behaves;
   - a live page still states a rule that a stated decision replaced, or a feature no source asks for is a page;
-  - the reviewer sees the author's reasoning, or the product manager sees the conversation;
+  - the reviewer sees the author's reasoning, the product manager sees the conversation, or a part is marked confirmed without the person's explicit yes;
   - an assumption narrows, widens, adds an exception to, or puts a time limit on a rule a source states;
-  - a part is marked confirmed without the person's explicit yes;
   - a live feature page has acceptance criteria that shape-work and build-work cannot read.
 
 ## Context
@@ -58,3 +57,4 @@
 - Scenario: S26 — from code, the fresh-eyes reviewer also gets the cited lines, read only, and checks that each claim says what its line says; still never the author's reasoning
 - Scenario: S27 — each page from code records, for each repository it cites, the commit it was checked against, and a script names every page whose cited lines changed since that commit
 - Scenario: S28 — each acceptance criterion from code notes "proven by" a test source or "not proven by a test", and the map counts the tests of each capability; a note only: no check fails, no stop waits and nothing is owed for a missing test
+- Scenario: S29 — the model is written in its product's own folder, `.garura/product/product/<name>/`: the product named (the first word, or --product for a new one), else the one kept for the issue, else the repository's only one; with no product yet the person is asked for its name, the repository's folder name by default; with several and none named, the run stops and names them

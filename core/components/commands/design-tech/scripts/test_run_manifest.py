@@ -11,11 +11,16 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
-from test_manifest_support import COMPONENTS, RoleCase  # noqa: E402
+import run_check  # noqa: E402
+from test_manifest_support import COMPONENTS, RoleCase, product_choice  # noqa: E402
 
 
 class DesignTechRun(RoleCase, unittest.TestCase):
     command = "design-tech"
+
+    def test_S23_the_design_is_written_for_the_product_named_else_kept_else_the_only_one(self):
+        product_choice(self, "design-tech", "design")
+        self.assertIn("--product", self.skill())
 
     def skill(self):
         with open(os.path.join(HERE, "..", "SKILL.md"), encoding="utf-8") as fh:

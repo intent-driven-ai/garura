@@ -1222,8 +1222,8 @@ class TheRunCheckIsLaid(unittest.TestCase):
             return subprocess.run([sys.executable, ".claude/skills/_shared/run_check.py", "start", "--command", name,
                                    "--issue-dir", ".garura/project/issues/9"], cwd=target, capture_output=True, text=True)
         # a command whose roles ask for what they must know stops when there is no context tool to ask (ADR 079)
-        os.makedirs(os.path.join(target, ".garura", "product", "product"))
-        write(os.path.join(target, ".garura", "product", "product", "README.md"), "# A product\n")
+        os.makedirs(os.path.join(target, ".garura", "product", "product", "shop"))
+        write(os.path.join(target, ".garura", "product", "product", "shop", "README.md"), "# A product\n")
         for name in ("specify-product", "design-tech"):  # one with no first script, and one whose first script runs
             p = start(name)
             self.assertEqual(p.returncode, 2)

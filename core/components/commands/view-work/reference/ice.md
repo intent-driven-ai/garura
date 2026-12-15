@@ -45,3 +45,4 @@ Fails if:
 - Scenario: S7 — a tracker that cannot be reached is named, and the rest of the view still prints from the files
 - Scenario: S8 — each review finding a person accepted is listed as owed, with who, why and until when, and once every must-fix finding is accepted the next command is merge-work; a quality guard that is or was off is listed as not checked, and owed
 - Scenario: S9 — once the work is merged, the view says where its rollback plan is
+- Scenario: S10 — a product named (`/view-work argus`) lists only the open issues kept for that product, and the view of one issue names the product it is on

@@ -39,7 +39,11 @@ Lookups go short-term -> project -> phoenix and stop at the first tier that answ
 Short-term context is read only in the request's issue folder; a request with no issue has
 no short-term context and starts at Project context. Project context is read only in its folders,
 in order: core/context, then the product model (product) — nothing else in project context's
-root is project context. Phoenix context is read only at its approved version (phoenix_ref).
+root is project context. One repository may hold the models of several products (#1137): the product
+model is then the one of the product the work is on. A lookup names it (product), else the tool reads the
+product the issue's run kept (product_file in the issue's short-term folder), else it takes the one
+product folder the repository holds; with several and none known, no product model is read. A model kept
+directly in the product folder (as before #1137) is read where it is. Phoenix context is read only at its approved version (phoenix_ref).
 
 The tool never copies a Phoenix file into project context (ADR 039). Its writes go to the issue's
 short-term context (the pages gathered for one run, context updates and decision records), with one way
@@ -60,7 +64,8 @@ Relative places in a file are relative to the file.
     project_folders   CONTEXT_PROJECT_FOLDERS     the folders inside that root that are Garura
                                                context, in lookup order (a comma list in the
                                                environment, a list in a file; default
-                                               core/context, product/product: the product model)
+                                               core/context, product/product/{product}: the product
+                                               model; {product} is the product the work is on)
     phoenix          CONTEXT_PHOENIX_ROOT       Phoenix context's git repository: a place on
                                                this machine, shared by every project. A copy in
                                                the folder's earlier name is used where it is
@@ -81,9 +86,11 @@ Relative places in a file are relative to the file.
     citations_file   CONTEXT_CITATIONS_FILE     where an issue's decision records are kept,
                                                inside its short-term folder
                                                (default: context/citations.jsonl)
+    product_file     CONTEXT_PRODUCT_FILE       where the product an issue's work is on is kept, inside
+                                               its short-term folder (default: checkpoint/product.json)
 
     decisions        CONTEXT_DECISIONS_ROOT     the folder of the project's decision records, <arch>/adr
-                                               (product/arch/adr in the project's Garura folder). Only the accepted ones are read
+                                               (product/arch/{product}/adr in the project's Garura folder). Only the accepted ones are read
     finder           CONTEXT_FINDER             where the logic of ask runs: local (default), or the
                                                address of an API, which is not built yet
     finder_model     CONTEXT_FINDER_MODEL       the model that picks, once for each request (default sonnet)
@@ -135,6 +142,7 @@ KEYS = {"engine": "CONTEXT_ENGINE", "short-term": "CONTEXT_SHORT_TERM_ROOT",
         "phoenix_source": "CONTEXT_PHOENIX_SOURCE",
         "phoenix_ref": "CONTEXT_PHOENIX_REF", "project_folders": "CONTEXT_PROJECT_FOLDERS",
         "updates_dir": "CONTEXT_UPDATES_DIR", "citations_file": "CONTEXT_CITATIONS_FILE", "decisions": "CONTEXT_DECISIONS_ROOT",
+        "product_file": "CONTEXT_PRODUCT_FILE",
         "finder": "CONTEXT_FINDER", "finder_model": "CONTEXT_FINDER_MODEL", "finder_prepare_model": "CONTEXT_FINDER_PREPARE_MODEL", "finder_prepare": "CONTEXT_FINDER_PREPARE", "finder_search": "CONTEXT_FINDER_SEARCH", "finder_seconds": "CONTEXT_FINDER_SECONDS",
         "finder_budget": "CONTEXT_FINDER_BUDGET", "finder_cache": "CONTEXT_FINDER_CACHE", "rules_to": "CONTEXT_RULES_TO", "project_names": "CONTEXT_PROJECT_NAMES"}
 FINDER = {"finder": "local", "finder_model": "sonnet", "finder_prepare_model": "haiku", "finder_prepare": "auto", "finder_search": "full", "finder_seconds": 60, "finder_budget": 0.25}
@@ -145,7 +153,9 @@ OLD_SETTINGS_KEYS = {"project": "garura", "project_folders": "garura_folders"}
 TIER_ALIASES = {"garura": "project"}  # "garura" is still accepted as a tier name in a request
 SETTINGS_BESIDE = os.path.join(HERE, "settings.json")  # what an install writes
 TOOL_FOLDER = HERE  # the tool's own files are never context, wherever it is installed
-PROJECT_FOLDERS = ["core/context", "product/product"]  # project context inside its root, in lookup order
+PROJECT_FOLDERS = ["core/context", "product/product/{product}"]  # project context inside its root, in lookup order
+PRODUCT = "{product}"  # in project_folders and decisions: the product the work is on
+PRODUCT_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 
 
 def fingerprint(text):
@@ -196,6 +206,7 @@ def load_settings(env=None):
     settings["project_folders"] = project_folders(settings["project_folders"])
     settings["updates_dir"] = settings["updates_dir"] or "review/context-updates"
     settings["citations_file"] = settings["citations_file"] or "context/citations.jsonl"
+    settings["product_file"] = settings["product_file"] or "checkpoint/product.json"
     for key, value in FINDER.items():
         settings[key] = settings[key] or value
     settings["finder_cache"] = settings["finder_cache"] or os.path.join(
@@ -220,6 +231,47 @@ def project_folders(value):
             raise Refusal("settings_missing", f"project_folders names {folder!r}, which is not a folder "
                           "inside project context's root.")
         out.append(folder)
+    return out
+
+
+def kept_product(settings, issue):
+    """The product an issue's run kept (product_file in its short-term folder), or None."""
+    if not settings.get("short-term"):
+        return None
+    try:
+        with open(os.path.join(settings["short-term"], str(issue if issue is not None else "_unfiled"),
+                               settings["product_file"]), encoding="utf-8") as fh:
+            name = json.load(fh).get("product")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return name if isinstance(name, str) and PRODUCT_NAME.match(name) else None
+
+
+def for_product(settings, request):
+    """The settings with {product} filled in for the product the work is on: the request's, else the one the issue's
+    run kept, else the only product folder. The product model kept directly in its folder (before #1137) is read
+    there, and so is the folder itself while it holds no product folder. With several products and none known, a
+    folder or a place that names {product} is left out."""
+    name = request.get("product") or kept_product(settings, request.get("issue"))
+    out, single = dict(settings), False
+    if not name and settings.get("project"):
+        for folder in settings["project_folders"]:
+            if PRODUCT in folder:
+                top = os.path.join(settings["project"], folder.split("/" + PRODUCT)[0])
+                single = os.path.isfile(os.path.join(top, "_index.yaml"))
+                names = [] if single or not os.path.isdir(top) else sorted(
+                    n for n in os.listdir(top) if PRODUCT_NAME.match(n) and os.path.isdir(os.path.join(top, n)))
+                name = names[0] if len(names) == 1 else None
+                single = single or not names  # no product folder yet: the folder itself, as places.py does
+                break
+
+    def fill(place):
+        if not place or PRODUCT not in place:
+            return place
+        return place.replace(PRODUCT, name) if name else place.replace("/" + PRODUCT, "") if single else None
+    out["product"] = name
+    out["project_folders"] = [f for f in map(fill, settings["project_folders"]) if f] or [settings["project_folders"][0]]
+    out["decisions"] = fill(settings.get("decisions"))
     return out
 
 
@@ -613,7 +665,7 @@ def run(command, request, env=None):
     """Answer one request. Returns the list of its answers (one)."""
     try:
         check_request(command, request)
-        engine = FolderEngine(load_settings(env))
+        engine = FolderEngine(for_product(load_settings(env), request))
         answers = COMMANDS[command](engine, request)
     except Refusal as r:
         answers = error(command, r)
@@ -667,6 +719,8 @@ def parse(argv):
         p.add_argument("--request", help="the whole request as one JSON object")
         if name in ("find", "search", "read", "gather"):
             p.add_argument("--issue", type=int)
+        if name in ("find", "search", "read", "gather", "ask", "have", "gaps"):
+            p.add_argument("--product")
         if name in ("find", "search"):
             p.add_argument("--glob")
             p.add_argument("--tier")

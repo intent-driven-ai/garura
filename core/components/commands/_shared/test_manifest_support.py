@@ -26,6 +26,7 @@ import agent_brief  # noqa: E402
 import depth as depths  # noqa: E402
 import gather  # noqa: E402
 import handoff  # noqa: E402
+import places  # noqa: E402
 import run_check  # noqa: E402
 import session_reads  # noqa: E402
 import stop_page  # noqa: E402
@@ -488,6 +489,31 @@ class Project:
 
     def closed_as(self):
         return run_check.read_json(self.run.status_file)
+
+
+def product_choice(case, command, word):
+    """#1137, the shared scenario of the commands that write or read the product model: in a repository of two
+    products, start refuses with the names when none is named, takes the one named, keeps it for the issue so the
+    next run need not be told, and prints that product's place `word`. Returns what start printed for the product."""
+    root = os.path.realpath(tempfile.mkdtemp())
+    before = os.getcwd()
+    case.addCleanup(shutil.rmtree, root, ignore_errors=True)
+    case.addCleanup(os.chdir, before)
+    os.chdir(root)
+    for name in ("argus", "garura"):
+        os.makedirs(".garura/product/product/" + name)
+    issue = ".garura/project/issues/9"
+    run = run_check.Run(command, issue)
+    refused = run_check.choose_product(run)
+    case.assertEqual((refused["ok"], refused["products"]), (False, ["argus", "garura"]))
+    case.assertIn("argus, garura", refused["plain"])
+    chosen = run_check.choose_product(run, first_word="argus")
+    case.assertEqual((chosen["ok"], chosen["product"], chosen["first_word"]), (True, "argus", "product"))
+    again = run_check.choose_product(run)
+    case.assertEqual(again["product"], "argus")
+    case.assertTrue(places.path(word, root, issue_dir=issue).startswith(".garura/product/"))
+    case.assertIn("/argus", places.path(word, root, issue_dir=issue))
+    return chosen
 
 
 class ManifestCase:

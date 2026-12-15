@@ -477,6 +477,60 @@ class Runs(unittest.TestCase):
         self.assertEqual([f["path"] for f in out["leaks"]["found"]], ["git diff main..HEAD -- src; git -C . log -3"])
 
 
+class TheProduct(unittest.TestCase):
+    """#1137: start decides which product a run is on, keeps it for the issue and prints that product's places."""
+
+    def setUp(self):
+        self.p = Runs.project(self)
+        os.remove(".garura/product/product/_index.yaml")  # no single model: one folder for each product
+        for name in ("argus", "garura"):
+            os.makedirs(".garura/product/product/" + name)
+
+    def start(self, *more, command="demo"):
+        return call(run_check.main, ["start", "--new", "--command", command, "--issue-dir", self.p.issue, "--manifest",
+                                     self.p.run.manifest_file, *more])
+
+    def test_with_several_products_and_none_named_start_refuses_and_names_them(self):
+        code, out = self.start()
+        self.assertEqual(code, 1)
+        self.assertEqual(out["products"], ["argus", "garura"])
+        self.assertIn("This repository holds the products argus, garura", out["plain"])
+
+    def test_the_product_named_is_kept_for_the_issue_and_its_places_are_printed(self):
+        code, out = self.start("--product", "argus")
+        self.assertEqual((code, out["product"]), (0, "argus"), out)
+        self.assertEqual(out["places"]["product"], ".garura/product/product/argus")
+        self.assertEqual(out["places"]["design"], ".garura/product/arch/argus/DESIGN.md")
+        self.assertEqual(out["places"]["specs"], self.p.issue + "/specs")
+        code, out = self.start()  # a later command on the issue need not be told
+        self.assertEqual((code, out["product"]), (0, "argus"), out)
+
+    def test_the_first_word_is_the_product_only_when_it_names_one(self):
+        code, out = self.start("--first-word", "garura")
+        self.assertEqual((code, out["product"], out["first_word"]), (0, "garura", "product"), out)
+        code, out = self.start("--first-word", "please", "--product", "argus")
+        self.assertEqual((code, out["product"], out["first_word"]), (0, "argus", "text"), out)
+
+    def test_a_product_that_is_not_there_is_refused_by_any_command_but_specify_product(self):
+        code, out = self.start("--product", "shop")
+        self.assertEqual(code, 1)
+        self.assertIn("holds no product shop; its products are argus, garura", out["plain"])
+        self.assertFalse(os.path.exists(".garura/product/product/shop"))
+        made = run_check.choose_product(run_check.Run("specify-product", self.p.issue), "shop")
+        self.assertEqual((made["ok"], made["product"]), (True, "shop"))
+        self.assertTrue(os.path.isdir(".garura/product/product/shop"))
+
+    def test_specify_product_with_no_product_yet_asks_for_its_name_with_the_folder_name_as_default(self):
+        for name in ("argus", "garura"):
+            os.rmdir(".garura/product/product/" + name)
+        asked = run_check.choose_product(run_check.Run("specify-product", self.p.issue))
+        self.assertEqual((asked["ok"], asked["next"], asked["needs"]), (False, "ask", "product"))
+        self.assertEqual(asked["default"], run_check.places.name_of(os.path.basename(self.p.root)))
+        self.assertIn("holds no product yet", asked["show"])
+        code, out = self.start()  # another command with no product works on the places themselves
+        self.assertEqual((code, out["product"]), (0, None), out)
+
+
 class Sessions(unittest.TestCase):
     def test_the_session_is_the_one_claude_code_names_else_the_newest_of_the_folder(self):
         p = Project("build-work")

@@ -84,12 +84,83 @@ class Places(unittest.TestCase):
                          {"steps": [{"outputs": [issue + "/evidence/x-*.md", {"path": issue + "/checkpoint/x.json"}]}], "n": 2, "w": "<W>/stop.md"})
         self.assertEqual(places.pattern("<issues>/*/<eval>/**", self.root), ".garura/project/issues/*/evidence/eval/**")
 
+    def mkdir(self, rel):
+        os.makedirs(os.path.join(self.root, rel), exist_ok=True)
+
+    def test_each_product_has_its_own_folder_in_the_three_product_places(self):
+        # #1137: one repository, several products; the issues stay shared
+        for name in ("argus", "garura"):
+            self.mkdir(".garura/product/product/" + name)
+        found = places.words(self.root, issue=12, product="argus")
+        self.assertEqual(found["product"], ".garura/product/product/argus")
+        self.assertEqual(found["ux"], ".garura/product/ux/argus")
+        self.assertEqual(found["design"], ".garura/product/arch/argus/DESIGN.md")
+        self.assertEqual(found["constraints"], ".garura/product/arch/argus/CONSTRAINTS.md")
+        self.assertEqual(found["adr"], ".garura/product/arch/argus/adr")
+        self.assertEqual(found["specs"], ".garura/project/issues/12/specs")
+        self.assertEqual(places.products(self.root), ["argus", "garura"])
+
+    def test_the_product_is_the_one_named_else_the_issues_else_the_only_one(self):
+        issue = ".garura/project/issues/4"
+        self.assertIsNone(places.product_of(self.root, issue))  # no product yet: the places themselves
+        self.assertEqual(places.path("product", self.root, issue_dir=issue), ".garura/product/product")
+        self.mkdir(".garura/product/product/argus")
+        self.assertEqual(places.product_of(self.root, issue), "argus")  # the only one
+        self.assertEqual(places.path("arch", self.root, issue_dir=issue), ".garura/product/arch/argus")
+        self.mkdir(".garura/product/product/garura")
+        with self.assertRaises(places.NoProduct) as said:
+            places.product_of(self.root, issue, strict=True)
+        self.assertIn("argus, garura", str(said.exception))
+        self.assertEqual(said.exception.names, ["argus", "garura"])
+        self.assertIsNone(places.product_of(self.root, issue))  # not strict: the scripts fall back to the places
+        places.remember("garura", self.root, issue)
+        self.assertEqual(places.product_of(self.root, issue, strict=True), "garura")  # the issue's
+        with open(os.path.join(self.root, issue, "checkpoint", "product.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh), {"product": "garura"})
+        self.assertEqual(places.product_of(self.root, issue, name="argus"), "argus")  # the one named wins
+        self.assertEqual(places.fill("<product>/README.md", self.root, issue), ".garura/product/product/garura/README.md")
+        with self.assertRaises(settings.BadSetting):
+            places.product_of(self.root, issue, name="Not A Name")
+
+    def test_a_model_kept_directly_in_the_product_folder_is_read_where_it_is(self):
+        # the layout before #1137, until the install moves it
+        self.mkdir(".garura/product/product/front-desk")
+        with open(os.path.join(self.root, ".garura/product/product/_index.yaml"), "w", encoding="utf-8") as fh:
+            fh.write("features: []\n")
+        self.assertTrue(places.single(self.root))
+        self.assertEqual(places.products(self.root), [])
+        self.assertIsNone(places.product_of(self.root, ".garura/project/issues/4", strict=True))
+        self.assertEqual(places.path("product", self.root, issue=4), ".garura/product/product")
+
+    def test_what_sorts_files_names_every_products_places(self):
+        self.assertEqual(places.top("arch", self.root), ".garura/product/arch")
+        bar = places.anywhere("constraints", self.root)
+        for path in (".garura/product/arch/CONSTRAINTS.md", ".garura/product/arch/argus/CONSTRAINTS.md"):
+            self.assertTrue(bar.match(path), path)
+        self.assertFalse(bar.match(".garura/product/arch/argus/notes/CONSTRAINTS.md"))
+        self.assertTrue(places.anywhere("adr", self.root).match(".garura/product/arch/argus/adr/001-x.md"))
+        self.assertTrue(places.anywhere("ux", self.root).match(".garura/product/ux/argus/index.html"))
+
+    def test_a_folder_name_comes_from_any_words(self):
+        self.assertEqual(places.name_of("My Shop_2"), "my-shop-2")
+        self.assertTrue(places.is_name("argus"))
+        self.assertFalse(places.is_name("_unfiled"))
+
     def test_the_command_line_prints_every_word(self):
         with contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(places.main(["--root", self.root, "--issue", "8"]), 0)
         said = json.loads(out.getvalue())
         self.assertTrue(said["ok"])
         self.assertEqual(set(said["places"]), set(places.WORDS))
+        for name in ("argus", "garura"):
+            self.mkdir(".garura/product/product/" + name)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(places.main(["--root", self.root, "--issue", "8"]), 1)
+        self.assertIn("argus, garura", json.loads(out.getvalue())["plain"])
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(places.main(["--root", self.root, "--issue", "8", "--product", "garura"]), 0)
+        said = json.loads(out.getvalue())
+        self.assertEqual((said["product"], said["places"]["product"]), ("garura", ".garura/product/product/garura"))
         self.config("places:\n  product: elsewhere\n")
         with contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(places.main(["--root", self.root]), 1)

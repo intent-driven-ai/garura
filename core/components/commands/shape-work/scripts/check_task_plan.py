@@ -552,7 +552,9 @@ def check(args):
     plan_text, todo_text = read(plan_path), read(todo_path)
     head = [l.strip() for l in plan_text.splitlines() if l.strip() and not l.startswith("# ")][:5]
     source = places.path("product")
-    if not any(re.match(r"^Source spec:\s*`?%s/?`?\s*$" % re.escape(source), l) for l in head):
+    # the model of a product: its own folder, or the single model of the layout before #1137
+    named = r"%s(?:/[a-z0-9][a-z0-9-]*)?" % re.escape(places.top("product"))
+    if not any(re.match(r"^Source spec:\s*`?%s/?`?\s*$" % named, l) for l in head):
         errors.append("[plan-head] %s does not start with 'Source spec: %s/'" % (plan_path, source))
     if not any(re.match(r"^Issue:\s*#%d\b" % args.issue, l) for l in head):
         errors.append("[plan-head] %s does not start with 'Issue: #%d'" % (plan_path, args.issue))

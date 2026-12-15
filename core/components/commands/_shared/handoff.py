@@ -1033,7 +1033,7 @@ def page_of(run, form, state, items=None):
                 ", and what is hard to undo becomes a decision record" if any(e["decides"] in RECORDS for e in items) else "", example),
             "", "## What changed since last time", "You settled the earlier questions. These came up after that." if state["settled"] else "First time.",
             "", "## Assumptions that matter most"] + listed(form)
-    readme = places.path("product", run.root) + "/README.md"
+    readme = places.path("product", run.root, issue_dir=run.dir) + "/README.md"
     tail = ["", "## Full files"] + (["- [what the product must do](%s)" % readme] if os.path.exists(os.path.join(run.root, readme)) else []) + ["- [every question in full](%s)" % questions]
     return fitted(run, form, head, items + rest, [], tail)
 

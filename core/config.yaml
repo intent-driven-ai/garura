@@ -32,10 +32,12 @@ github:
 # CLAUDE.md.new; the project's own CLAUDE.md is never changed, and what a command adds goes into .garura/CLAUDE.md.
 # Commands, skills and agents name each place by its word (<product>, <specs> ...); one script reads this block.
 # The layout is fixed: a place may take another name inside its own part of .garura/, never move out of it.
+# The first three hold one folder for each product (product/<name>/ and so on); a command works on the product named
+# first after it (/design-tech argus), else the one its issue keeps, else the only one.
 places:
-  product: .garura/product/product   # the product model
-  ux: .garura/product/ux             # the screens and the design system
-  arch: .garura/product/arch         # the technical design (DESIGN.md), the quality bar (CONSTRAINTS.md), the decision records (adr/)
+  product: .garura/product/product   # the product model of each product
+  ux: .garura/product/ux             # the screens and the design system of each product
+  arch: .garura/product/arch         # each product's technical design (DESIGN.md), quality bar (CONSTRAINTS.md) and decision records (adr/)
   issues: .garura/project/issues     # one folder for each issue, which holds the five below
   specs: specs                       # the plan and the task list (plan.md, todo.md)
   evidence: evidence                 # run records and proofs; eval/ in it is the hidden eval, which no builder reads
@@ -86,7 +88,7 @@ checks:
   # /validate-work says that nobody ran them, and runs the project's own tests when it has nothing else to check.
   hidden-tests: auto
 
-  # When the quality bar (CONSTRAINTS.md in .garura/product/arch/) is checked: auto, basic (tests, types and secrets at each
+  # When the quality bar (CONSTRAINTS.md in .garura/product/arch/<product>/) is checked: auto, basic (tests, types and secrets at each
   # checkpoint), checkpoint (everything at each checkpoint) or every-task (everything after every task).
   # auto: basic at light, checkpoint at standard, every-task at deep.
   quality-bar: auto
@@ -106,8 +108,8 @@ checks:
 # How /design-ux shows you the screens before you say yes: auto, off, wires, wireframes or designed.
 # auto: wires at light, wireframes at standard, designed at deep. An older config that says on gets wireframes.
 #   off         a table that lists every screen, and no drawing
-#   wires       that table, and each screen drawn in text, in .garura/product/ux/SCREENS.md
-#   wireframes  grey pages you click through in a browser, with every state: open .garura/product/ux/index.html
+#   wires       that table, and each screen drawn in text, in .garura/product/ux/<product>/SCREENS.md
+#   wireframes  grey pages you click through in a browser, with every state: open .garura/product/ux/<product>/index.html
 #   designed    the same pages with the colours, type and spacing of your design system
 screen-flows: auto
 

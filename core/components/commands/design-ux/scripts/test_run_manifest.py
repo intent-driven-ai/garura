@@ -16,7 +16,8 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import check_ux_design as cux  # noqa: E402
 import test_build_screens as fixture  # noqa: E402
-from test_manifest_support import COMMANDS, COMPONENTS, RoleCase, RoleProject, call, write  # noqa: E402
+import run_check  # noqa: E402
+from test_manifest_support import COMMANDS, COMPONENTS, RoleCase, RoleProject, call, write, product_choice  # noqa: E402
 
 PRODUCT, UX = ".garura/product/product", ".garura/product/ux"
 PICKS = {"ux-designer": [{"sections": ["interfaces.1"]}], "fresh-eyes-reviewer": [{"sections": ["doubt.1"]}]}
@@ -109,6 +110,11 @@ class DesignUxRun(RoleCase, unittest.TestCase):
     absent = (PRODUCT + "/fn-book.md",)
     picks = PICKS
     not_here = ("no-surface", "wires")  # the first is for a product with no screen, the second for the light depth
+
+    def test_S21_the_screens_are_drawn_for_the_product_named_else_kept_else_the_only_one(self):
+        product_choice(self, "design-ux", "ux")
+        with open(os.path.join(HERE, "..", "SKILL.md"), encoding="utf-8") as fh:
+            self.assertIn("--product", fh.read())
 
     def skill(self):
         with open(os.path.join(HERE, "..", "SKILL.md"), encoding="utf-8") as fh:

@@ -3,7 +3,7 @@ name: shape-work
 description: Turn the product model and the technical design into one issue, one branch and a plan of small, ordered tasks - find the work's issue or create it with a short body, cut feature/<n>-<slug> from the default branch, write the plan and the task list (vertical slices, riskiest first, about one task per feature, a checkpoint every three tasks, every live acceptance criterion and "Must never" line covered), and keep a hidden eval of each planned feature where no builder reads it. Step 4 of doneness, stories ready. Never changes the product model or the design and writes no code. Use when someone types /shape-work, says "plan the work" or "break this into tasks", or the design is ready and building comes next.
 user-invocable: true
 model: sonnet
-argument-hint: "[--depth light|standard|deep] [#issue] [what the work is, in a few words]"
+argument-hint: "[<product>] [--depth light|standard|deep] [#issue] [what the work is, in a few words]"
 ---
 # /shape-work
 
@@ -25,16 +25,19 @@ prints in `places`.
   hold all it needs. Never start a fork. When the agent ends, run the script the step names for what comes next.
 - `stop`: tell the person `plain`, and stop.
 
-## Step 1: The issue, and the start (S1, S11, S12, S18)
+## Step 1: The issue, and the start (S1, S11, S12, S18, S23)
 
-1. `python3 <C>/scripts/resolve_issue.py resolve [--issue <n>] --branch "$(git branch --show-current)" [--title "<the words
-   typed after the command>"]`. With no title, the script drafts the title and the summary from the product's own words. It
+0. **The product.** `python3 <S>/places.py` prints the repository's `products`. When the first word typed is one of them, it
+   is the product the work is on (`/shape-work argus ...`), and the words after it say what the work is (S23).
+1. `python3 <C>/scripts/resolve_issue.py resolve [--issue <n>] [--product <the product>] --branch "$(git branch --show-current)"
+   [--title "<the words typed after the command and the product>"]`. With no title, the script drafts the title and the summary from the product's own words. It
    reads a typed or branch issue, else uses the open issue whose title matches, else creates exactly one issue with a short
    body that points to the plan (S1).
 2. `ambiguous`: ask which issue it is, by `_shared/asking-a-person.md`, showing each candidate's number and title.
    `missing` or `closed`: say why and stop. `read`, `found` or `created`: the issue is `#n`.
-3. `python3 <S>/run_check.py start --command shape-work --issue <n> [--depth <the level typed>]`. It fingerprints the product
-   model, the screens and the design, so the run can prove it changed nothing (S11), prints the settings and in `depth` what
+3. `python3 <S>/run_check.py start --command shape-work --issue <n> [--product <the product>] [--depth <the level typed>]`. It
+   takes the product named, else the issue's, else the only one, keeps it for the issue and prints it as `product`; with
+   several and none known it is not `ok` and names them (S23). It fingerprints the product model, the screens and the design, so the run can prove it changed nothing (S11), prints the settings and in `depth` what
    they come to: say that line, work by the settings and never decide one yourself (S18). It also prints the line that starts
    the delivery lead: keep it for Step 4. Not `ok`: tell the person its `plain` line and stop (S12).
 

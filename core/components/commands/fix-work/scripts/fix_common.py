@@ -15,8 +15,8 @@ import places  # noqa: E402
 
 ISSUES_DIR = places.path("issues") + "/"
 # the product model, the screens and the technical design with the quality bar: a fix never changes them
-PROTECTED = tuple(places.path(w) + "/" for w in ("product", "ux", "arch"))
-PROTECTED_FILES = (places.path("constraints"),)
+PROTECTED = tuple(places.top(w) + "/" for w in ("product", "ux", "arch"))  # every product's
+BAR = places.anywhere("constraints")  # every product's quality bar
 
 # A path that is a test by its name or its folder, in the common ecosystems.
 TEST_PATH = re.compile(
@@ -43,7 +43,7 @@ def is_test(path):
 
 def is_protected(path):
     p = norm(path)
-    return p in PROTECTED_FILES or any(p == d.rstrip("/") or p.startswith(d) for d in PROTECTED)
+    return bool(BAR.match(p)) or any(p == d.rstrip("/") or p.startswith(d) for d in PROTECTED)
 
 
 def git(repo, *args):

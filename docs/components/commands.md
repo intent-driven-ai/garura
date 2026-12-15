@@ -13,6 +13,13 @@ Each command lives in `core/components/commands/<name>/`:
 
 Every command finds its issue the same way (the `#n` typed, else the number in the branch name,
 else the folder `_unfiled`) and keeps what the person approved in `<evidence>/approvals.md`.
+One repository may hold the models of several products (#1137). Each product has its own folder in each of
+the three product places: `<product>` is `.garura/product/product/<name>/`, `<ux>` is `.garura/product/ux/<name>/` and
+`<arch>` is `.garura/product/arch/<name>/`; the issues stay shared, since an issue names its product. Every command
+finds the product the same way: the name typed first (`/design-tech argus`), else the one kept for the issue
+(`<checkpoint>/product.json`, which `start` writes), else the repository's only product. With several and none
+named, `start` stops and names them. With none, `/specify-product` asks for a name, the repository's folder name by
+default, and makes the folder; `/specify-product --product <name>` starts another product.
 What else a run writes down is the setting `evidence`: nothing (`off`), one record of at most 150 words
 (`summary`), or a status after each step and a full record (`full`), in
 `<evidence>/<command>-<time>.md`. Each stop for a person has a key under

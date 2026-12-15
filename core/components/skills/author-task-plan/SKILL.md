@@ -170,7 +170,7 @@ Features: <feature-id>, <feature-id>
 ```
 
 The first lines after the title are `Source spec: <product>/` and `Issue: #<n>`, exactly, with `<product>` written as
-the path the command gave, such as `.garura/product/product/`.
+the path the command gave, such as `.garura/product/product/<name>/`.
 
 `<specs>/todo.md` is the checklist only: one line per task and per checkpoint, in the same order
 as the blocks, with the same titles, and nothing else that starts like a task:

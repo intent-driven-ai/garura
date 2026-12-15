@@ -120,7 +120,8 @@ def part(body, pattern):
 # --- the questions that are open -----------------------------------------------------------------
 
 def default_questions(command, issue_dir):
-    return {"specify-product": places.path("product") + "/QUESTIONS.md", "design-ux": places.path("ux") + "/QUESTIONS.md"}.get(
+    return {"specify-product": places.path("product", issue_dir=issue_dir) + "/QUESTIONS.md",
+            "design-ux": places.path("ux", issue_dir=issue_dir) + "/QUESTIONS.md"}.get(
         command, os.path.join(places.path("context", issue_dir=issue_dir), "grounding-questions.md"))
 
 

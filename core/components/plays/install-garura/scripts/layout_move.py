@@ -9,6 +9,8 @@ issue's folder. The install moves each one into the layout that _shared/places.p
     design/<anything else>         -> <arch>/<the same name>    the technical design, DESIGN.md and its files
     CONSTRAINTS.md                 -> <arch>/CONSTRAINTS.md     the quality bar
     docs/adr/                      -> <arch>/adr/               the decision records, only when they are Garura's
+    (<product>, <ux> and <arch> are the folders of the repository's one product, else of <name>, the repository's
+    folder name: see #1137 below)
     tasks/plan.md, tasks/todo.md   -> <I>/specs/                of the issue in the branch's name, else _unfiled
     <I>/runs/                      -> <I>/evidence/             and runs/accepted.md -> <I>/review/accepted.md
     <I>/status/                    -> <I>/checkpoint/
@@ -16,6 +18,12 @@ issue's folder. The install moves each one into the layout that _shared/places.p
     <I>/eval/                      -> <I>/evidence/eval/        the hidden eval
     <I>/issue.md                   -> <I>/specs/issue.md        the local tracker's issue
     <I>/comments.md, <I>/pr.json   -> <I>/review/               its comments and its pull request
+
+Since #1137 each product has a folder of its own under each of the three product places. A model kept directly
+in the product place (an _index.yaml at its top) moves into <product>/<name>/, with <name> the repository's folder
+name, and what sits loose in <ux> and <arch> moves into <ux>/<name>/ and <arch>/<name>/ of the one product the
+repository holds (or <name> when it holds none). With several products, loose ux and arch files stay, and the answer
+says so. This step runs in Garura's own source repository too: its .garura/ is an installed copy.
 
 Rules:
   - In a git repository a tracked file moves with `git mv`, so its history follows it; a file git does not
@@ -133,21 +141,23 @@ def plan(target):
     def add(src, dst):
         moves.append({"from": src, "to": dst})
 
+    have = places.products(target)
+    owner = have[0] if len(have) == 1 else default_name(target)  # the product the earlier work belongs to (#1137)
     if os.path.isdir(os.path.join(target, "product")):
-        add("product", places.path("product", target))
+        add("product", places.path("product", target, product=owner))
     design = os.path.join(target, "design")
     if os.path.isdir(design):
         for name in sorted(os.listdir(design)):
             if name == "ux":
-                add("design/ux", places.path("ux", target))
+                add("design/ux", places.path("ux", target, product=owner))
             else:
-                add("design/" + name, places.path("arch", target) + "/" + name)
+                add("design/" + name, places.path("arch", target, product=owner) + "/" + name)
     if os.path.isfile(os.path.join(target, "CONSTRAINTS.md")):
-        add("CONSTRAINTS.md", places.path("constraints", target))
+        add("CONSTRAINTS.md", places.path("constraints", target, product=owner))
     if os.path.isdir(os.path.join(target, "docs", "adr")):
         ours, why = adr_folder(target)
         if ours:
-            add("docs/adr", places.path("adr", target))
+            add("docs/adr", places.path("adr", target, product=owner))
         else:
             left.append({"path": "docs/adr", "why": why})
     tasks = os.path.join(target, "tasks")
@@ -205,6 +215,41 @@ def expand(target, move):
     return [(f, dst + f[len(src):]) for f in files_under(target, src)]
 
 
+def default_name(target):
+    """The name of a product nobody named: the repository's folder name, in lower case with hyphens."""
+    return places.name_of(os.path.basename(os.path.realpath(target))) or "product"
+
+
+def product_plan(target):
+    """(moves, left, name): what moves into a product's own folder (#1137), what stays and why, and the product that
+    loose files belong to."""
+    where = places.settings.places_of(target)
+    name = default_name(target)
+    moves, left = [], []
+
+    def loose(word, keep):
+        folder = os.path.join(target, where[word])
+        if not os.path.isdir(folder):
+            return []
+        return [e for e in sorted(os.listdir(folder)) if not e.startswith(".") and e not in keep]
+
+    if places.single(target):
+        moves += [{"from": where["product"] + "/" + e, "to": "%s/%s/%s" % (where["product"], name, e), "place": "product"}
+                  for e in loose("product", ())]
+        owners = [name]
+    else:
+        owners = places.products(target)
+    for word in ("ux", "arch"):
+        found = loose(word, owners)
+        if found and len(owners) > 1:
+            left.append({"path": where[word], "why": "it holds files of no one product (%s) while the repository holds the "
+                         "products %s, so they stay; move each into its product's folder by hand" % (", ".join(found[:3]), ", ".join(owners))})
+            continue
+        owner = owners[0] if owners else name
+        moves += [{"from": where[word] + "/" + e, "to": "%s/%s/%s" % (where[word], owner, e), "place": word} for e in found]
+    return moves, left, name
+
+
 def move(target, dry_run=False):
     target = os.path.abspath(target)
     moves, left = plan(target)
@@ -243,6 +288,36 @@ def move(target, dry_run=False):
             full = os.path.join(target, parent)
             if os.path.isdir(full) and not os.listdir(full):
                 os.rmdir(full)
+    split, kept_back, _ = product_plan(target)
+    left += kept_back
+    per_place = {}
+    for m in split:
+        if os.path.lexists(os.path.join(target, m["to"])):
+            left.append({"path": m["from"], "why": "%s is there already, so %s was not moved; move it by hand" % (m["to"], m["from"])})
+            continue
+        pairs = expand(target, m)
+        how = []
+        for src, dst in ([] if dry_run else pairs):
+            os.makedirs(os.path.dirname(os.path.join(target, dst)), exist_ok=True)
+            if in_git and tracked(target, src) and git(target, "mv", "--", src, dst)[0] == 0:
+                how.append("git mv")
+            else:
+                os.rename(os.path.join(target, src), os.path.join(target, dst))
+                how.append("moved")
+        if not dry_run:
+            remove_empty(target, m["from"])
+        way = "git mv" if how and set(how) == {"git mv"} else "moved" if how else "would move"
+        moved.append({"from": m["from"], "to": m["to"], "files": len(pairs), "how": way})
+        place = per_place.setdefault(m["place"], {"from": os.path.dirname(m["from"]), "to": os.path.dirname(m["to"]), "files": 0, "how": set()})
+        place["files"] += len(pairs)
+        place["how"].add(way)
+    for word in ("product", "ux", "arch"):
+        if word in per_place:
+            p = per_place[word]
+            way = "would move" if p["how"] == {"would move"} else "git mv" if p["how"] == {"git mv"} else "moved"
+            lines.append("  %s %s -> %s (%d file%s): %s" % (way, p["from"], p["to"], p["files"], "" if p["files"] == 1 else "s", {
+                "product": "the product model now has a folder of its own",
+                "ux": "the screens belong to that product", "arch": "the design and the decision records belong to that product"}[word]))
     for entry in left:
         lines.append("  left %s: %s" % (entry["path"], entry["why"]))
     if moved or left:

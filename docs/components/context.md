@@ -8,7 +8,7 @@ own knowledge, and the working notes of the issue at hand.
 | Tier | What it holds | Where it lives |
 |------|---------------|----------------|
 | **Short-term** | The current issue's own folder: its questions and answers, working files, context updates waiting for a person, and decision records | `.garura/project/issues/<n>/` |
-| **Project** | What this project knows: what was promoted into it, and the product model | `.garura/core/context/`, then `<product>` |
+| **Project** | What this project knows: what was promoted into it, and the product model of the product the work is on | `.garura/core/context/`, then `<product>` |
 | **Phoenix** | The global context and the only home of practice pages, shared by every project on the machine | one copy per machine, `~/.phoenix/core/context`, downloaded by the tool the first time a command needs it, and brought up to date by an install and whenever a page a command must have is not in it |
 
 A lookup goes short-term, then project, then Phoenix, and stops at the first tier that answers; the

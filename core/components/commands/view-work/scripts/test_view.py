@@ -416,6 +416,23 @@ class TestAll(Base):
         self.assertIn("| #42 | (title not read) | 1 |", out)
         self.assertIn("The tracker could not be reached", out)
 
+    def test_S10_a_product_named_shows_only_the_issues_of_that_product_and_the_current_view_names_it(self):
+        """S10 — /view-work argus lists the open issues kept for that product; an issue's view says its product."""
+        self.branch_with_plan(42)
+        self.write(".garura/project/issues/42/checkpoint/product.json", '{"product": "argus"}')
+        git(self.root, "checkout", "-q", "main")
+        self.branch_with_plan(43, slug="refunds")
+        self.write(".garura/project/issues/43/checkpoint/product.json", '{"product": "garura"}')
+        fake = Fake({42: ("Book a visit", "open"), 43: ("Refunds", "open")})
+        code, out = self.run_view(fake, "all", "--product", "argus")
+        self.assertEqual(code, 0)
+        self.assertIn("| #42 | Book a visit |", out)
+        self.assertNotIn("#43", out)
+        code, out = self.run_view(fake, "current", "--issue", "43")
+        self.assertIn("Product: garura", out)
+        code, out = self.run_view(Fake({42: ("Book a visit", "open")}), "all", "--product", "shop")
+        self.assertIn("No open issue of the product shop", out)
+
     def test_all_with_nothing_open_says_so(self):
         """S4 — empty state says so plainly."""
         code, out = self.run_view(Fake(), "all")

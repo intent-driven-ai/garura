@@ -137,7 +137,7 @@ The commands fit the tools your team already has, and the pace it works at.
 
 | Step of doneness | Command | What it does | What it writes |
 |---|---|---|---|
-| 1 Requirement scoped | `/specify-product` | Turns a brief, a document or plain words into the product model; interviews the person when the input is thin, and applies a change of mind everywhere it reaches | `product/` |
+| 1 Requirement scoped | `/specify-product` | Turns a brief, a document or plain words into the product model; interviews the person when the input is thin, and applies a change of mind everywhere it reaches | `.garura/product/product/<name>/` |
 | 2 UX designed | `/design-ux` | Designs every flow and screen the features need, with each screen's empty, loading, error and success states and the accessibility floor, and shows them as wires, wireframes or designed pages | `design/ux/` |
 | 3 Technical design | `/design-tech` | Chooses the stack with a source for each choice, maps the data to storage, gives every action an interface and every refusal an error code, sets the quality bar, and records each hard-to-undo choice as an ADR | `design/DESIGN.md`, `CONSTRAINTS.md`, `docs/adr/` |
 | 4 Stories ready | `/shape-work` | Finds or opens the issue, cuts its branch, splits the work into small tasks (riskiest first), and writes the hidden eval | `tasks/plan.md`, `tasks/todo.md`, the hidden eval |
@@ -204,6 +204,7 @@ your-project/
 │   │   ├── context/               # the project's own context, empty at first
 │   │   ├── tools/                 # the context tool and the component linter
 │   │   └── garura-version
+│   ├── product/                   # one folder for each product: product/<name>/ (its model), ux/<name>/, arch/<name>/
 │   └── project/issues/            # each issue's approvals, run records, rollback plan, questions and hidden eval
 ├── src/                           # made empty for your code
 └── CLAUDE.md
