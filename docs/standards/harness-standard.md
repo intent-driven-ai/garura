@@ -159,7 +159,7 @@ works only inside Garura's own repository.
 | Kind | Shape | Examples |
 |------|-------|----------|
 | Command | `<verb>-<object>` | `specify-product`, `build-work`, `view-work` |
-| Skill | `<verb>-<object>` | `author-task-plan`, `check-pr-quality`, `cut-branch` |
+| Skill | `<verb>-<object>` | `author-task-plan`, `commit-files`, `cut-branch` |
 | Agent | `<domain>-<role>` | `code-reviewer`, `test-engineer` |
 
 | Role | Verbs | Commands |

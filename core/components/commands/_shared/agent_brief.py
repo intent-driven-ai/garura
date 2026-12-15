@@ -420,6 +420,8 @@ def write_brief(args, root="."):
         import run_check
         context, command = os.path.split(os.path.normpath(args.run))
         label["collects"] = handoff.words(run_check.Run(command, os.path.dirname(context), root, args.manifest), args.agent, args.job)
+        # its own brief goes into the line it hands in with: two agents of one role at once are told apart by it
+        label["collects"] = label["collects"].replace(" --role %s <<'JSON'" % args.agent, " --role %s --brief %s <<'JSON'" % (args.agent, path))
     label["round"] = round_of(folder, args.run, label)
     text = compose(label, number, limits, words)
     label["hash"] = digest(label, text)

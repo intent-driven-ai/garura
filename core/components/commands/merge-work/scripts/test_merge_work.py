@@ -299,6 +299,14 @@ class ReadyTest(Repo):
         self.assertEqual(self.host.head_sha(), before)
         self.assertEqual(sh(self.repo, "git", "status", "--porcelain"), "")
 
+    def test_S1_S7_a_branch_not_pushed_is_pushed_by_script_and_never_with_force(self):
+        commit(self.repo, "src/book.py", "def book():\n    return 2\n", "feat: two (#12)")
+        self.assertIn("pushed", self.kinds())
+        code, out = quiet(ready_check.main, ["push", "--pr", BRANCH, "--repo", self.repo], client=self.host)
+        self.assertEqual((code, out["pushed"]), (0, True), out)
+        self.assertEqual(self.host.head_sha(), sh(self.repo, "git", "rev-parse", "HEAD"))
+        self.assert_never_forced()
+
     def test_S1_the_command_line_exits_1_when_not_ready_and_2_when_it_cannot_run(self):
         code, out = quiet(ready_check.main, ["check", "--pr", BRANCH, "--repo", self.repo], client=self.host)
         self.assertEqual((code, out["ready"]), (1, False))
@@ -714,6 +722,38 @@ class RollbackPlan(Repo):
         self.assertLessEqual(len(back["page"].split()), 130)
         self.assertTrue(2 <= len(back["signs"]) <= 4)
         self.assertIn("filled in after the merge", self.text(back["file"]))
+
+    def page_text(self):
+        plan = self.run_it("plan")
+        write(self.repo, self.issue + "/context/merge-work/plan.json", json.dumps(plan))
+        self.keep_check(self.issue)
+        code, out = quiet(merge_run.main, ["page", "--issue-dir", self.issue, "--repo", self.repo])
+        self.assertEqual(code, 0, out)
+        return self.text(out["draft"])
+
+    def test_S3_S13_S16_the_page_is_written_by_script_and_passes_the_check(self):
+        sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+        import stop_page
+        text = self.page_text()
+        judged = stop_page.check(text, {}, self.repo)
+        self.assertEqual(judged["errors"], [], text)
+        self.assertLessEqual(judged["words"], 600)
+        self.assertIn("## How to roll it back", text)
+        self.assertLess(text.index("## How to roll it back"), text.index("## Open questions"))
+        self.assertIn("The verdict: the reviewers approve it.", text)
+
+    def test_S14_with_must_fix_findings_the_page_says_so_first_and_what_to_type(self):
+        self.host.comments = []
+        plan = self.run_it("plan")
+        write(self.repo, self.issue + "/context/merge-work/plan.json", json.dumps(plan))
+        write(self.repo, self.issue + "/context/merge-work/ready.json", json.dumps({"go_on": True, "needs_acceptance": True,
+              "verdict": {"value": "changes_requested"}, "must_fix": [{"id": "F1", "severity": "Required", "what": "a full day still gives a slot",
+                                                                       "needs_end_date": False}], "owed": []}))
+        code, out = quiet(merge_run.main, ["page", "--issue-dir", self.issue, "--repo", self.repo])
+        text = self.text(out["draft"])
+        self.assertLess(text.index("The review asked for changes"), text.index("After your yes"))
+        self.assertIn('type "accept F1 because <why>"', text)
+        self.assertIn("`/fix-work --finding F1`", text)
 
     def test_S16_after_the_merge_the_plan_is_kept_with_a_command_that_really_takes_the_change_back(self):
         for style in ("squash", "merge", "rebase"):

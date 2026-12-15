@@ -6,6 +6,7 @@ Usage:
     python3 merge_run.py merge  --pr <number|branch> [--issue N] [--issue-dir <I>] [--style S] [--repo .] [--config C]
     python3 merge_run.py status --issue-dir <I> --step <step> [--set key=value ...]
     python3 merge_run.py record --issue-dir <I> --record <file> --issue N [--repo .]
+    python3 merge_run.py page   --issue-dir <I> [--repo .]
 
 plan    what will land: the pull request, its commits and files against the base, the merge
         style, and the rollback plan (_shared/rollback.py): when to take the change back, the exact command,
@@ -42,6 +43,11 @@ merge   (S4, S5, S6, S9)
         that push went through. `notes` also says when the merge style is not the one asked for: a
         local merge does not rebase.
 status  writes <checkpoint>/merge-work.json: the step, the time and any key=value given (S8).
+page    writes the one page the person approves, <W>/stop-draft.md, from <W>/plan.json and the newest ready check (S3, S13,
+        S14, S16), so the command writes none: that the change lands and on which base, in what style, the verdict and the
+        checks, what nobody checked, what is owed, and the rollback plan before the open questions. When the review asked
+        for changes it says so first, lists each must-fix finding, and says exactly what to type for each way on.
+        stop_page.py checks it before it is shown.
 record  commits the run record on the base and pushes it, never with force (S8, S7).
 
 Each prints one line of JSON. Exit 0 ok, 1 not ok, 2 cannot run. Python 3, standard library only.
@@ -482,6 +488,40 @@ def approve(repo, issue_dir, issue):
     return done.get("plain") if not done["ok"] or done["committed"] and not done["pushed"] and has_origin(repo) else None
 
 
+def page(repo, issue_dir):
+    """The page before the merge, from what the scripts found."""
+    planned = read_json(os.path.join(repo, work_file(issue_dir, "plan.json")))
+    ready = read_json(os.path.join(repo, work_file(issue_dir, "ready-after.json"))) or read_json(os.path.join(repo, work_file(issue_dir, "ready.json")))
+    if not planned or not ready:
+        raise CannotRun("the page needs plan.json and a ready check of this run")
+    must, said = ready.get("must_fix") or [], (ready.get("verdict") or {}).get("value")
+    out = ["# Approve: merge \"%s\" into %s" % (planned["title"], planned["base"]), "", "## What you approve"]
+    if must:
+        ends = any(f.get("needs_end_date") for f in must)
+        out += ["The review asked for changes, so this lands only when each finding below is fixed or accepted by name:", ""]
+        out += ["- %s (%s): %s" % (f["id"], f["severity"], f["what"].rstrip(".") + ". That is what could happen if it lands as it is.") for f in must]
+        out += ["", "Two ways on. Fix them: this run ends, then `/fix-work --finding %s` and `/merge-work` again. Or accept them and merge now: "
+                "type \"accept %s because <why>%s\"; they stay owed." % (",".join(f["id"] for f in must), ", ".join(f["id"] for f in must),
+                                                                       " until <YYYY-MM-DD>" if ends else ""), ""]
+    out += ["After your yes, \"%s\" lands on %s as a %s merge of %d commit(s) (%s), the branch is deleted here and on the host, and the "
+            "issue is closed." % (planned["title"], planned["base"], planned["style"], len(planned.get("commits") or []), planned.get("summary") or "no change"),
+            "", "The verdict: %s. %s" % ({"approve": "the reviewers approve it", "changes_requested": "the reviewers asked for changes"}.get(said, "none on record"),
+                                         "The checks pass." if ready.get("ready") or ready.get("go_on") else "The checks are not all done.")]
+    nobody, owed = planned.get("nobody_checked") or [], ready.get("owed") or []
+    out += ["", "Nobody checked: %s" % " ".join(nobody) if nobody else "", "Nothing the depth asks for was left out." if not nobody else ""]
+    out += ["Owed: %s" % "; ".join(owed) if owed else "Nothing is owed."]
+    import stop_page as pages
+    waiting = pages.open_questions(pages.default_questions("merge-work", issue_dir))
+    out += ["", "## What changed since last time", "First time.", "", "## Assumptions that matter most", "None.", "",
+            planned["rollback"]["page"].rstrip(), "", "## Open questions",
+            "Also open, each with its proposed answer in the file: %s" % ", ".join(sorted(waiting)) if waiting else "None.", "", "## Full files"]
+    out += ["- [the pull request](%s)" % planned["url"]] if planned.get("url") and "://" in planned["url"] else []
+    out += ["- [the whole rollback plan](%s)" % planned["rollback"]["file"]] if planned["rollback"].get("file") else []
+    path = os.path.join(repo, work_file(issue_dir, "stop-draft.md"))
+    write(path, "\n".join(line for n, line in enumerate(out) if line or out[n - 1]) + "\n")
+    return {"ok": True, "draft": work_file(issue_dir, "stop-draft.md")}
+
+
 def main(argv=None, client=None):
     ap = argparse.ArgumentParser(description="The mechanical steps of merge-work.")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -498,6 +538,9 @@ def main(argv=None, client=None):
     s.add_argument("--issue-dir", required=True)
     s.add_argument("--step", required=True)
     s.add_argument("--set", nargs="*")
+    s = sub.add_parser("page")
+    s.add_argument("--issue-dir", required=True)
+    s.add_argument("--repo", default=".")
     s = sub.add_parser("record")
     s.add_argument("--issue-dir", required=True)
     s.add_argument("--record", required=True)
@@ -509,6 +552,8 @@ def main(argv=None, client=None):
             result = status(a.issue_dir, a.step, a.set)
         elif a.cmd == "record":
             result = record(a.repo, a.record, a.issue)
+        elif a.cmd == "page":
+            result = page(a.repo, a.issue_dir.rstrip("/"))
         else:
             config = tracker.read_config(a.config, root=a.repo)
             client = client or tracker.Tracker(config)

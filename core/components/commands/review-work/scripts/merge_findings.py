@@ -34,7 +34,7 @@ merge   Reads every report; each one must be there, readable and, with --inputs,
                             and, in a second review, "earlier": [{"id": "F1", "fixed": true|false, "why"}]
           floor guard       the JSON floor_guard.py printed, with its exit code; exit 2 means
                             it could not run and is never read as clean
-          mechanical scan   check-pr-quality's findings JSON
+          mechanical scan   the findings JSON of scan_taxonomy.py
         Two findings are one problem (S9) when they name the same file (a finding may name
         several places, and the places its words give, like "clinic.py line 97", count too),
         lines at most 10 apart (or one names no line), and their words overlap once common
@@ -806,7 +806,7 @@ def run_merge(ns):
     result = {"ok": True, "verdict": verdict, "reasons": reasons, "head": ns.head, "depth": level, "second": second,
               "quality_guard": "on" if guard else "off", "reviewer_model": ns.reviewer_model, "counts": counts, "uncovered": uncovered, "must_fix": must,
               "round": review["round"], "fixed": [f["id"] for f in fixed], "accepted": [f["id"] for f in accepted],
-              "worth_a_look": hints, "dismissed": dismissed, "findings": findings}
+              "worth_a_look": hints, "dismissed": dismissed, "apart": list(apart or []), "findings": findings}
     with open(ns.out, "w", encoding="utf-8") as fh:
         json.dump(result, fh, indent=2)
     data = block(ns.head, level, findings, accepted, claimed, last_id)

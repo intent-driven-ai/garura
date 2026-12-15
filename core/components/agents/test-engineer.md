@@ -2,7 +2,7 @@
 name: test-engineer
 domain: test
 role: engineer
-description: "Writes the failing tests for one task before any code exists, from the task, the feature pages and the design, and proves each one fails; for a defect, the test that shows it; for a review finding on code that is right, the test that guards it. Collects what its role must know and hands in a short JSON. Used by build-work and fix-work. It never sees the builder's code reasoning, the cause of a defect or the hidden eval."
+description: "Writes the failing tests for one task before any code exists, from the task, the feature pages and the design, and proves each one fails; for a defect, the test that shows it; for a review finding on code that is right, the test that guards it. Collects what its role must know and hands in a short JSON. Used by build-work and fix-work, and by validate-work to name what its checks act on. It never sees the builder's code reasoning, the cause of a defect or the hidden eval."
 model: sonnet
 wake: at 600000
 effort: medium
@@ -71,3 +71,13 @@ in `needs-person` with the question and the answer you propose, after your hando
 The JSON your brief describes, through its `hand-in` command, then one word. `says`: how many tests you wrote against how
 many criteria. `notes`: each criterion you could not test, and why. `decisions`: a choice that rests on what you were given
 to know, with its id. Never list the files: the script sees them.
+
+## The names of a QA run (validate-work, job `names`)
+
+The checks a builder never saw name what they act on in brackets, such as `[the booking command]`. You receive only those
+names and what each stands for, never a step or an expected result. Write `names.yaml` where your brief says: each name
+to the exact value the build gives it (a command, a path, a text), read from `<arch>/DESIGN.md`, the README or the code's
+entry points; a setup name (`[x] is set up`) to the shell command that sets it up. A name the sources do not settle stays
+out, and you say so in `notes`. Never pick a value so that a check passes. Write no test and change no other file. Hand
+in `done` through your brief's `hand-in` command.
+

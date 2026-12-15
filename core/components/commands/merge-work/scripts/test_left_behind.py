@@ -227,6 +227,57 @@ class Aside(Base):
         self.assertEqual(sorted(u["file"] for u in out["unsure"]), ["README.md", "notes/todo.txt", "stranger.txt"])
 
 
+class CommitAndAsk(Base):
+    """S17: the work is committed by script in its groups, and the question about the rest is written by script."""
+
+    def sort_to_file(self):
+        return self.run_it("sort", "--out", os.path.join(self.root, ISSUE, "context", "merge-work", "left.json"))
+
+    def subjects(self):
+        return self.git("log", "--format=%s", "main..HEAD").splitlines()
+
+    def test_S17_each_group_is_one_commit_by_rule_and_only_its_files_are_staged(self):
+        for path in ("src/book.py", "tests/test_book.py", "src/cancel.py", ".garura/product/arch/DESIGN.md", ISSUE + "/specs/todo.md"):
+            self.put(path, "y = 2\n")
+        self.put("notes/todo.txt", "call the bank today\n")
+        self.sort_to_file()
+        code, out = self.run_it("commit")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.subjects()[:4], ["feat: task 2, Cancel a visit (#9)", "feat: task 1, Book a visit (#9)",
+                                               "docs(plan): the plan and the task list (#9)", "docs: the product model, the design and the changelog of the work (#9)"])
+        self.assertIn("notes/todo.txt", self.git("status", "--porcelain"))  # nobody placed it, so it is not committed
+        self.assertNotIn("Co-Authored-By", self.git("log", "-1", "--format=%B"))
+
+    def test_S17_what_the_person_said_to_commit_or_ignore_is_done_and_a_secret_stops_it_all(self):
+        self.put("src/book.py", "y = 2\n")
+        self.put("notes/todo.txt", "call the bank today\n")
+        self.put("debug.log", "x\n")
+        self.sort_to_file()
+        code, out = self.run_it("commit", "--files", "notes/todo.txt", "--ignore", "debug.log")
+        self.assertEqual(code, 0, out)
+        self.assertIn("chore: the files the person put into this work (#9)", self.subjects())
+        self.assertIn("/debug.log", self.text(".gitignore"))
+        self.assertEqual(self.git("status", "--porcelain", "--", ".", ":!%s/context" % ISSUE), "")  # the run's own folder is ignored in a project
+        self.put("src/cancel.py", "T = 'gh" + "p_" + "a" * 36 + "'\n")
+        self.sort_to_file()
+        before = self.subjects()
+        code, out = self.run_it("commit")
+        self.assertEqual((code, out["ok"], self.subjects()), (1, False, before))
+        self.assertNotIn("gh" + "p_", json.dumps(out))
+
+    def test_S17_the_question_is_one_short_paragraph_a_file_that_stop_page_accepts(self):
+        import stop_page
+        self.put("notes/todo.txt", "call the bank today\n")
+        self.put("debug.log", "x\n")
+        self.sort_to_file()
+        code, out = self.run_it("ask")
+        self.assertEqual(code, 0, out)
+        with open(os.path.join(self.root, out["draft"]), encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertEqual(stop_page.check_files(text, out["files"])["errors"], [])
+        self.assertIn("I propose to leave it out", text)
+
+
 class Need(Base):
     """S18: does this head still have to be reviewed?"""
 

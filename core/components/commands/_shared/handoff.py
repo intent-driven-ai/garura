@@ -283,7 +283,10 @@ def words(run, agent, job):
              "- Your commands, and no other of the context tool:", "", "```"]
     for name in ("have", "offers", "ask") + (("answer",) if agent in RESEARCH else ()) + ("rule draft",):
         lines.append("python3 %s %s --role %s%s" % (gather.TOOL, name + ("" if name in ("offers", "rule draft") else flag), agent, " ..." if name in ("ask", "answer", "rule draft") else ""))
-    return "\n".join(lines + ["python3 %s hand-in --command %s --issue-dir %s --role %s <<'JSON'" % (shown_place(run, "handoff.py"), run.command, run.dir, agent), "```"])
+    return "\n".join(lines + [HAND_IN % (shown_place(run, "handoff.py"), run.command, run.dir, agent), "```"])
+
+
+HAND_IN = "python3 %s hand-in --command %s --issue-dir %s --role %s <<'JSON'"  # agent_brief.py adds --brief, so that two agents of one role are told apart
 
 
 def lead_or_none(run):
@@ -477,7 +480,7 @@ def decided_file(run, state, role):
     return path
 
 
-BOOKKEEPING = ("at", "brief", "words", "used", "next", "page", "shown", "said", "why_asked", "n")
+BOOKKEEPING = ("at", "brief", "brief_file", "words", "used", "next", "page", "shown", "said", "why_asked", "n")
 
 
 def written(run):
@@ -669,9 +672,9 @@ def same_question(a, b):
 def check_form(run, role, form, state):
     with open(SCHEMA, encoding="utf-8") as fh:
         shape = json.load(fh)
-    wrong, count = schema_problems(form, shape), every_word(form)
-    if count > shape["words"]:
-        wrong.append("it has %d words, and at most %d: name ids and files, and repeat nothing that stands in them" % (count, shape["words"]))
+    wrong, count, most = schema_problems(form, shape), every_word(form), (shape.get("words_for") or {}).get(role, shape["words"])
+    if count > most:
+        wrong.append("it has %d words, and at most %d: name ids and files, and repeat nothing that stands in them" % (count, most))
     if schema_problems(form, shape):
         return wrong
     if form["status"] == "stopped":
@@ -742,11 +745,16 @@ def changed_since(run, at):
     return sorted(n for n in names if mine(n) and os.path.isfile(full(n)) and os.path.getmtime(full(n)) + 1 >= at)
 
 
-def last_brief(run, role):
-    """(the label of the newest brief of a role, when it was written)."""
+def last_brief(run, role, brief=None):
+    """(the label of the brief, when it was written): the one named (--brief, so that two agents of one role at once are told apart), else
+    the newest brief of the role."""
     import agent_brief
     paths = glob.glob(os.path.join(run.root, agent_brief.folder_of(run.work), role + "-*.json"))
     path = max(paths, key=lambda p: int(re.search(r"-(\d+)\.json$", p)[1])) if paths else None
+    if brief:
+        path = agent_brief.label_of(os.path.join(run.root, brief))
+        if not os.path.isfile(path) or not os.path.basename(path).startswith(role + "-"):
+            raise Wrong("%s is no brief of the %s" % (brief, role))
     if not path:
         raise Wrong("no brief was written for the %s, so it has nothing to hand in" % role)
     with open(path, encoding="utf-8") as fh:
@@ -768,16 +776,36 @@ def handoff_problems(run, role, brief_at):
     return ["%s has %d words, and at most %d" % (handoff_file(run, role), n, HANDOFF_WORDS)] if n > HANDOFF_WORDS else []
 
 
-def hand_in(run, role, text):
+@contextlib.contextmanager
+def held_alone(run):
+    """Agents that work side by side hand in at the same time: one at a time reads and writes the forms."""
+    import fcntl
+    path = file_of(run) + ".lock"
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(fh, fcntl.LOCK_UN)
+
+
+def hand_in(run, role, text, brief=None):
+    with held_alone(run):
+        return handed_in(run, role, text, brief)
+
+
+def handed_in(run, role, text, brief=None):
     state = read(run)
     try:
         form = json.loads(text)
     except ValueError as exc:
         raise Wrong("the form is not one JSON object: %s" % exc) from exc
     form = places.fill_all(form, run.root, run.dir)  # a place written as its word (<arch>/DESIGN.md) is its path
-    label, at = last_brief(run, role)
+    label, at = last_brief(run, role, brief)
     wrong = check_form(run, role, form, state)
-    kept = {**(form if not wrong else {}), "role": role, "job": label["job"], "at": time.time(), "brief": at, "words": 0 if wrong else every_word(form)}
+    kept = {**(form if not wrong else {}), "role": role, "job": label["job"], "at": time.time(), "brief": at, "words": 0 if wrong else every_word(form),
+            **({"brief_file": brief} if brief else {})}
     is_lead = role == (lead_of(run.manifest()) or {}).get("role")
     if not wrong and form["status"] == "needs-person":
         wrong = handoff_problems(run, role, at)
@@ -795,8 +823,8 @@ def hand_in(run, role, text):
         write_json(os.path.join(run.root, kept_at), form)
         return {"ok": False, "errors": wrong, "plain": "It was not taken: %s. What you handed in is kept in %s: change only what is wrong there, and run the same command with --form %s "
                 "and no standard input." % ("; ".join(wrong), kept_at, kept_at)}
-    if state["forms"] and state["forms"][-1]["role"] == role and not state["forms"][-1].get("used"):
-        state["forms"].pop()  # handed in again before anything came of it
+    if state["forms"] and state["forms"][-1]["role"] == role and not state["forms"][-1].get("used") and state["forms"][-1].get("brief_file") == kept.get("brief_file"):
+        state["forms"].pop()  # handed in again, from the same brief, before anything came of it
     kept["changed"] = changed_since(run, at)
     kept["n"] = 1 + sum(f["role"] == role for f in state["forms"])
     state["forms"].append(kept)
@@ -1513,6 +1541,7 @@ def main(argv=None):
     p.add_argument("--issue-dir", required=True)
     p.add_argument("--role")
     p.add_argument("--form", help="a form that was refused and corrected in its file")
+    p.add_argument("--brief", help="the brief the agent was started from, when two of one role work at once")
     p.add_argument("--check")
     p.add_argument("--say")
     p.add_argument("--manifest")
@@ -1523,7 +1552,7 @@ def main(argv=None):
             raise Wrong("/%s still has its list of pages and works the older way" % a.command)
         if a.do == "hand-in" and not a.role:
             raise Wrong("say which role hands it in, with --role")
-        out = hand_in(run, a.role, read_text(a.form) if a.form else sys.stdin.read()) if a.do == "hand-in" else next_step(run, a.role) if a.do == "next" else fix(run, a.check, a.say) if a.do == "fix" else page(run)
+        out = hand_in(run, a.role, read_text(a.form) if a.form else sys.stdin.read(), a.brief) if a.do == "hand-in" else next_step(run, a.role) if a.do == "next" else fix(run, a.check, a.say) if a.do == "fix" else page(run)
     except Wrong as exc:
         out = {"ok": False, "plain": str(exc)}
     except (gather.BadGather, run_check.BadManifest, agent_brief.BadLimits, depth.BadDepth, OSError, KeyError) as exc:

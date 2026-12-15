@@ -7,6 +7,7 @@ Usage:
         [--product <product>] \
         [--config .garura/core/config.yaml] [--repo .]
     python3 reviewer_inputs.py --hints <W>/scan/findings.json --out-dir <W>/inputs
+    python3 reviewer_inputs.py --scan --issue-dir <I> --out-dir <W>/inputs
 
 The three reviewers (code reviewer, security auditor, coverage reviewer) get the same inputs:
   - change.diff   the branch's diff from its merge base to HEAD, with no commit message;
@@ -36,7 +37,9 @@ depth, with a task that touches sign-in, money and the like), the added reviewer
 the same three files, held to those tasks' files and criteria. `risky` in the answer names the folder and
 the tasks; it is null when every reviewer reads the same.
 
-The answer also holds `gather`, the sentence to start the context-gatherer with: what changed is known now.
+--scan is the mechanical scan, a script and no agent (S14): it asks the context tool for the scan's patterns, the PR severity
+taxonomy, as a script may, runs scan_taxonomy.py beside it on change.diff and touched.txt into <W>/scan/findings.json,
+and then does what --hints does. No model judges a match, and a taxonomy no tier holds is an error, never an empty scan.
 
 --hints groups the scan's matches by rule into <out-dir>/scan.json. A P4 match is left out, and so is a
 P2 or P3 match of a path alone: it says only that a file of that kind is in the change.
@@ -70,7 +73,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import depth as depths  # noqa: E402
 import garura_install  # noqa: E402
-import gather  # noqa: E402
+import gather  # noqa: E402  (the context tool, which a command's script may ask)
 import git_plain  # noqa: E402
 import places  # noqa: E402
 import review_record as rr  # noqa: E402
@@ -240,6 +243,31 @@ def write_hints(scan, out_dir):
     return {"ok": True, "hints": path, "matches": len(hints)}
 
 
+TAXONOMY = "standards/rules/pr.md"  # the data the scan reads: its patterns and severities, never a page an agent reads
+SCANNER = os.path.join(HERE, "scan_taxonomy.py")
+
+
+def scan(issue_dir, out_dir, repo="."):
+    """The mechanical scan of the change, then its matches as hints for the reviewers (S14)."""
+    name = os.path.basename(issue_dir.rstrip("/"))
+    asked = {"for_command": "review-work", "pages": [{"page": TAXONOMY, "for": ["review-work"], "why": "the patterns of the mechanical scan", "must": True}]}
+    try:
+        got = gather.ask(repo, "gather", dict(asked, **({"issue": int(name)} if name.isdigit() else {})))
+    except gather.BadGather as exc:
+        raise RuntimeError(str(exc)) from exc
+    if not got.get("complete", True) or got.get("missing"):
+        raise RuntimeError("no tier of the context holds the scan's patterns (%s), so nothing was scanned" % TAXONOMY)
+    work = os.path.dirname(os.path.normpath(out_dir))
+    taxonomy, found = gather.copy_of(work, TAXONOMY), os.path.join(work, "scan")
+    os.makedirs(found, exist_ok=True)
+    p = subprocess.run([sys.executable, SCANNER, "--taxonomy", taxonomy, "--diff", os.path.join(out_dir, "change.diff"), "--paths",
+                        os.path.join(out_dir, "touched.txt"), "--repo", repo, "--out", os.path.join(found, "findings.yaml"),
+                        "--json-out", os.path.join(found, "findings.json")], capture_output=True, text=True, cwd=repo)
+    if p.returncode != 0:
+        raise RuntimeError("the scan could not run: %s" % (p.stderr.strip() or p.stdout.strip())[-300:])
+    return dict(write_hints(os.path.join(found, "findings.json"), out_dir), scan=os.path.join(found, "findings.json"))
+
+
 def in_task(path, named):
     """Is a path one of those a task's "Files likely touched" line names: a file, a folder or a pattern?"""
     named = [n.split()[0].strip("`") for n in named]
@@ -338,11 +366,16 @@ def main(argv=None, client=None):
     ap.add_argument("--depth-file")
     ap.add_argument("--config", default=".garura/core/config.yaml")
     ap.add_argument("--hints")
+    ap.add_argument("--scan", action="store_true")
     ns = ap.parse_args(argv)
     criteria = [c.strip() for c in ns.criteria.split(",") if c.strip()]
     ns.product = ns.product or places.path("product", ns.repo)
     try:
-        if ns.hints:
+        if ns.scan:
+            if not ns.issue_dir:
+                raise RuntimeError("--scan needs --issue-dir")
+            result = scan(ns.issue_dir, ns.out_dir, ns.repo)
+        elif ns.hints:
             result = write_hints(ns.hints, ns.out_dir)
         elif not ns.merge_base:
             raise RuntimeError("--merge-base is needed")
@@ -354,8 +387,6 @@ def main(argv=None, client=None):
             decided = depths.load(ns.depth_file)
             level = depths.reviewed_at(decided) if decided else None
             result = collect(ns.merge_base, ns.out_dir, criteria, ns.product, ns.repo, last, level, depths.risky_parts(decided))
-            if ns.issue_dir:
-                result["gather"] = gather.prompt_for("review-work", ns.issue_dir, ns.repo)
     except (RuntimeError, depths.BadDepth, OSError, ValueError, tracker.Unsupported) as exc:
         print(json.dumps({"ok": False, "error": str(exc)}))
         return 2

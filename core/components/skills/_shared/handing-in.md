@@ -18,6 +18,7 @@ address, or UNVERIFIED.
 - `decisions`: the choices that shape the work, a line each: `{"decision": "<what, and because of what>", "rests_on": ["<a part's id,
   <product>/x.md:12, or an address>"], "record": "<its decision record, when it has one>", "settles": "<the question a person answered, Q2>"}`.
 - `findings`, from a reviewer only, worst first: `{"where": "<file:line>", "what": "<what is wrong>", "breaks": "<the source line or rule>"}`.
+  A reviewer or an auditor whose own file names more fields (a label, a fix, the criteria it checked) adds those, and no others.
 - `ask`: every point a person must still settle that does not block you now (the country, who receives an alert, whether a rule fits
   the law), each a question for the product owner as below, with the answer you propose and work by.
 - `notes`: what only the builder needs, a line each. `learned`: the ids of the rules you drafted (any status but `stopped`).

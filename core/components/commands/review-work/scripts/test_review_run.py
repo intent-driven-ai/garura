@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""S3, S7, S13: each reviewer hands in its own thin form, the verdict is merged from those forms by rule, a reviewer that
+stopped gives no verdict, and the person's page is written by script and passes stop_page.py.
+
+    python3 test_review_run.py
+"""
+import contextlib
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import merge_findings as mf  # noqa: E402
+import review_run  # noqa: E402
+import stop_page  # noqa: E402
+
+ISSUE = ".garura/project/issues/9"
+WORK = ISSUE + "/context/review-work"
+CODE = {"role": "code-reviewer", "job": "review", "status": "done", "says": "Read it all.", "findings": [
+    {"severity": "Required", "kind": "correctness", "where": "src/book.py:42", "what": "a full day still gives a slot",
+     "breaks": "fn-a criterion 1", "fix": "check the slot inside the transaction"}],
+    "scan": [{"id": "S1", "real": False, "why": "a fixture"}]}
+SECURITY = {"role": "security-auditor", "job": "review", "status": "done", "says": "Nothing to exploit.", "findings": []}
+COVERAGE = {"role": "coverage-reviewer", "job": "review", "status": "done", "says": "One gap.",
+            "criteria": [{"id": "fn-a/criterion-1", "covered": True}, {"id": "fn-a/never-1", "covered": False}],
+            "findings": [{"severity": "Required", "kind": "edges", "where": "tests/test_book.py", "what": "no test books a slot twice",
+                          "breaks": "fn-a never 1", "criterion": "fn-a/never-1", "fix": "add a test that books it twice"}]}
+
+
+class ReviewRun(unittest.TestCase):
+    def setUp(self):
+        self.before = os.getcwd()
+        self.root = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        os.chdir(self.root)
+        self.addCleanup(os.chdir, self.before)
+        os.makedirs(WORK)
+
+    def hand(self, *forms, at=None):
+        at = at or time.time()
+        with open(os.path.join(WORK, "handoffs.json"), "w", encoding="utf-8") as fh:
+            json.dump({"forms": [dict(f, at=at) for f in forms], "settled": [], "pages": 0}, fh)
+
+    def merged(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = mf.main(["merge", "--code", WORK + "/code.json", "--security", WORK + "/security.json", "--coverage", WORK + "/coverage.json",
+                            "--floor", self.floor(), "--quality", self.quality(), "--criteria", "fn-a/criterion-1,fn-a/never-1", "--head", "abc",
+                            "--reviewer-model", "sonnet", "--builder-model", "opus", "--issue", "9",
+                            "--out", WORK + "/review.json", "--comment-out", WORK + "/comment.md"])
+        return code, json.loads(out.getvalue())
+
+    def floor(self):
+        with open(WORK + "/floor.json", "w", encoding="utf-8") as fh:
+            json.dump({"ok": True, "findings": []}, fh)
+        return WORK + "/floor.json"
+
+    def quality(self):
+        with open(WORK + "/quality.json", "w", encoding="utf-8") as fh:
+            json.dump({"findings": [], "errors": []}, fh)
+        return WORK + "/quality.json"
+
+    def test_S3_S4_each_reviewers_thin_form_becomes_its_report_and_the_verdict_is_decided_by_rule(self):
+        self.hand(CODE, SECURITY, COVERAGE)
+        out = review_run.reports(ISSUE)
+        self.assertEqual((out["ok"], len(out["written"])), (True, 3), out)
+        with open(WORK + "/code.json", encoding="utf-8") as fh:
+            code = json.load(fh)
+        self.assertEqual((code["findings"][0]["file"], code["findings"][0]["line"], code["findings"][0]["axis"]), ("src/book.py", 42, "correctness"))
+        code_, result = self.merged()
+        self.assertEqual((code_, result["verdict"]), (0, "changes-requested"), result)
+        self.assertEqual(result["uncovered"], ["fn-a/never-1"])
+
+    def test_S12_the_second_code_reviewer_is_told_apart_by_its_job(self):
+        self.hand(CODE, dict(CODE, job="second-review", findings=[]), SECURITY, COVERAGE)
+        review_run.reports(ISSUE)
+        with open(WORK + "/second.json", encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["findings"], [])
+        with open(WORK + "/code.json", encoding="utf-8") as fh:
+            self.assertEqual(len(json.load(fh)["findings"]), 1)
+
+    def test_S7_a_reviewer_that_stopped_or_a_form_of_an_earlier_review_gives_no_verdict(self):
+        self.hand(CODE, dict(SECURITY, status="stopped", says="the context tool could not run"), COVERAGE)
+        out = review_run.reports(ISSUE)
+        self.assertFalse(out["ok"])
+        self.assertIn("security auditor could not review", out["plain"])
+        self.assertFalse(os.path.exists(WORK + "/security.json"))
+        self.hand(CODE, SECURITY, COVERAGE, at=time.time() - 600)
+        review_run.reports(ISSUE)
+        with open(WORK + "/inputs.json", "w", encoding="utf-8") as fh:
+            json.dump({"review": {"round": "first"}}, fh)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = mf.main(["merge", "--code", WORK + "/code.json", "--security", WORK + "/security.json", "--coverage", WORK + "/coverage.json",
+                            "--floor", self.floor(), "--quality", self.quality(), "--head", "abc", "--inputs", WORK + "/inputs.json",
+                            "--out", WORK + "/review.json", "--comment-out", WORK + "/comment.md"])
+        self.assertEqual(code, 2)
+        self.assertIn("earlier review", json.loads(out.getvalue())["error"])
+
+    def test_S13_the_page_is_written_by_script_and_passes_the_check(self):
+        self.hand(CODE, SECURITY, COVERAGE)
+        review_run.reports(ISSUE)
+        self.merged()
+        out = review_run.page(ISSUE, "9")
+        with open(out["draft"], encoding="utf-8") as fh:
+            text = fh.read()
+        judged = stop_page.check(text, {}, self.root)
+        self.assertEqual(judged["errors"], [])
+        self.assertLessEqual(judged["words"], 600)
+        self.assertIn("asks for changes", text)
+        self.assertIn("a full day still gives a slot", text)
+
+    def test_the_records_are_committed_alone_and_nothing_else(self):
+        for args in (["init", "-q", "-b", "main"], ["config", "user.email", "t@example.com"], ["config", "user.name", "t"]):
+            subprocess.run(["git"] + args, check=True, capture_output=True)
+        for path in ("src/a.py", ISSUE + "/evidence/review-work-1.md", ISSUE + "/review/accepted.md"):
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write("x\n")
+        out = review_run.keep(ISSUE, "9")
+        self.assertTrue(out["committed"], out)
+        self.assertEqual(sorted(out["files"]), [ISSUE + "/evidence/review-work-1.md", ISSUE + "/review/accepted.md"])
+        left = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True).stdout
+        self.assertIn("src/", left)
+        self.assertEqual(review_run.keep(ISSUE, "9")["committed"], False)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -426,6 +426,24 @@ class FromTheWorkToTheYes(Case):
         self.assertIn("You start fresh", brief)
         self.assertEqual(p.fixed(out["prompt"])["next"], "go-on")
 
+    def test_two_agents_of_one_role_at_once_are_told_apart_by_their_brief_and_neither_form_is_lost(self):
+        p = self.project()
+        first, _ = p.brief("fresh-eyes-reviewer", "review", "--input", "the work=.garura/product/product/fn-book.md")
+        second, _ = p.brief("fresh-eyes-reviewer", "review", "--input", "the work=.garura/product/product/fn-book.md")
+        self.assertIn("--role fresh-eyes-reviewer --brief %s <<'JSON'" % first, read(first))
+        for path in (second, first):  # the later brief hands in first, as side by side they may
+            out = p.cli("hand-in", "--role", "fresh-eyes-reviewer", "--brief", path, text={"status": "done", "says": "Read it from %s." % path})[1]
+            self.assertTrue(out["ok"], out)
+        forms = [f for f in handoff.read(p.run)["forms"] if f["role"] == "fresh-eyes-reviewer"]
+        self.assertEqual(sorted(f["brief_file"] for f in forms), sorted([first, second]))
+        self.assertIn("is no brief of the tech lead", p.cli("hand-in", "--role", "tech-lead", "--brief", first, text={"status": "done", "says": "x"})[1]["plain"].replace("-", " "))
+
+    def test_a_reviewer_may_hand_in_more_findings_than_a_lead_may_words(self):
+        with open(handoff.SCHEMA, encoding="utf-8") as fh:
+            shape = json.load(fh)
+        self.assertGreater(shape["words_for"]["code-reviewer"], shape["words"])
+        self.assertNotIn("tech-lead", shape["words_for"])
+
     def test_a_failed_check_and_the_persons_words_go_the_same_way(self):
         p = self.project()
         p.write_it((p.collect(p.started), p.choices()[1])[1]["prompt"])

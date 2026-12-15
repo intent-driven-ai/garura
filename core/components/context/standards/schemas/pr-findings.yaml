@@ -1,10 +1,10 @@
 # pr-findings.yaml — Canonical Schema
-# Canonical YAML schema for the findings.yaml artifact produced by check-pr-quality.
+# Canonical YAML schema for the findings.yaml artifact produced by review-work's mechanical scan (scan_taxonomy.py).
 # Every skill that writes a findings.yaml MUST conform to this schema.
 # Every validator that reads a findings.yaml uses this as source of truth.
 #
-# Consumers: check-pr-quality, review-pr, check-quality
-# Source: extracted from skills/check-pr-quality/reference/finding-schema.md
+# Consumers: review-work's scan_taxonomy.py and merge_findings.py
+# Source: extracted from the scan's earlier finding schema
 
 schema:
   name: pr-findings

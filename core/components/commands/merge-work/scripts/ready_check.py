@@ -6,6 +6,7 @@ Usage:
     python3 ready_check.py check  --pr <number|branch> --issue-dir <I> [--todo <specs>/todo.md] [--repo .] [--config C] [--out F]
     python3 ready_check.py update --pr <number|branch> [--repo .] [--config C]
     python3 ready_check.py wait   --pr <number|branch> [--timeout 1800] [--interval 30] [--config C]
+    python3 ready_check.py push   --pr <number|branch> [--repo .] [--config C]
 
 `need` says whether the change must be reviewed before it can land (S18). `review` is false when this exact
 head is approved, or every must-fix finding of its verdict was accepted, or a person approved it on the host, or
@@ -47,6 +48,8 @@ count: nothing is fetched, and `update` merges and skips the push, saying so (S1
 `update` merges the base into the branch (never a rebase) and pushes it, never with force
 (S7). A conflict aborts the merge and is reported; nothing is pushed.
 `wait` polls the checks until none is running, or the time runs out.
+`push` pushes the branch as it is here to its pull request's branch, never with force, for a branch the check found not
+pushed; with no git remote it pushes nothing and says so.
 
 Each prints one line of JSON. Exit 0 ready (or updated, or checks passed), 1 not ready, 2 the
 check cannot run (no git, no pull request, the host cannot be read): never read a 2 as a 0.
@@ -298,6 +301,19 @@ def update(client, ref, repo="."):
     return {"updated": True, "conflict": False, "head_sha": must(repo, "rev-parse", "HEAD")}
 
 
+def push(client, ref, repo="."):
+    """Push the branch as it is here, never with force (S7)."""
+    pr = client.view_pr(ref)
+    if not pr or pr["state"] != "open":
+        raise CannotRun("no open pull request for %s" % ref)
+    if must(repo, "rev-parse", "--abbrev-ref", "HEAD") != pr["head"]:
+        raise CannotRun("the checkout is not on %s" % pr["head"])
+    if not has_origin(repo):
+        return {"pushed": False, "plain": "There is no git remote, so nothing was pushed."}
+    code, _, err = git(repo, "push", "origin", "HEAD:refs/heads/%s" % pr["head"])
+    return {"pushed": code == 0, **({} if code == 0 else {"plain": "The push was refused: %s" % err[:200]})}
+
+
 def wait(client, ref, timeout=1800, interval=30):
     """Poll the checks until none is running (S2)."""
     pr = client.view_pr(ref)
@@ -314,7 +330,7 @@ def wait(client, ref, timeout=1800, interval=30):
 
 def main(argv=None, client=None):
     ap = argparse.ArgumentParser(description="merge-work's ready check.")
-    ap.add_argument("cmd", choices=("need", "check", "update", "wait"))
+    ap.add_argument("cmd", choices=("need", "check", "update", "wait", "push"))
     ap.add_argument("--pr")
     ap.add_argument("--todo")
     ap.add_argument("--issue-dir")
@@ -338,6 +354,9 @@ def main(argv=None, client=None):
         elif a.cmd == "update":
             result = update(client, a.pr, a.repo)
             code = 0 if result["updated"] else 1
+        elif a.cmd == "push":
+            result = push(client, a.pr, a.repo)
+            code = 0 if result["pushed"] or "plain" in result and "no git remote" in result["plain"] else 1
         else:
             result = wait(client, a.pr, a.timeout, a.interval)
             code = 0 if result["state"] in ("pass", "none") else 1

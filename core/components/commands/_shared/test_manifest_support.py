@@ -202,6 +202,7 @@ class Project:
         self.run = run_check.Run(command, self.issue, manifest=text)
         self.work = self.run.work
         self.records, self.n, self.agents = [], 0, 0
+        self.forms = {}  # what each role that collects its own context hands in, when not the plainest form
 
     def close(self):
         os.chdir(self.before)
@@ -351,7 +352,7 @@ class Project:
             self.agent(name, "Read %s and do what it says." % path, [("Read", {"file_path": path})] + (
                 [("Bash", {"command": "python3 %s have --issue 9 --role %s" % (gather.TOOL, name)})] if asks else []), at)
             if asks:
-                self.hand_in(name)
+                self.hand_in(name, self.forms.get(name), brief=path)
         for spec in step.get("outputs") or []:
             spec = spec if isinstance(spec, dict) else {"path": spec}
             if spec.get("page"):
@@ -383,11 +384,11 @@ class Project:
         if step.get("optional") and not step.get("outputs"):
             run_check.record_skip(self.run, step["id"], "not asked for")
 
-    def hand_in(self, role, form=None):
+    def hand_in(self, role, form=None, brief=None):
         """What a role of a command with no lead hands in, and what `next` says to that."""
         argv = ["--command", self.command, "--issue-dir", self.issue, "--manifest", self.run.manifest_file]
         with unittest.mock.patch("sys.stdin", io.StringIO(json.dumps(form or {"status": "done", "says": "Done."}))):
-            code, out = call(handoff.main, ["hand-in", "--role", role] + argv)
+            code, out = call(handoff.main, ["hand-in", "--role", role] + argv + (["--brief", brief] if brief else []))
         assert code == 0, out
         return call(handoff.main, ["next", "--role", role] + argv)[1]
 
@@ -850,7 +851,7 @@ class EveryCommandHasAManifest(unittest.TestCase):
             with open(path, encoding="utf-8") as fh:
                 data = run_check.yaml.safe_load(fh)
             self.assertEqual(run_check.manifest_problems(data, name), [], name)
-            # an empty block says that no step reads a page; a lead, or the roles of the jobs, collect their own
+            # an empty block says that no step reads a page; a lead, or the roles of the jobs, side by side or one after another, collect their own
             self.assertTrue("context" in data or data.get("lead") or data.get("jobs"), name)
             if gather.needs_gatherer(data):
                 steps = [s for s in run_check.all_steps(data) if s.get("agent") == gather.GATHERER]

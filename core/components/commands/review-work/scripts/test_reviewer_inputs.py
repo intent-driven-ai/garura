@@ -247,5 +247,42 @@ class ReviewerInputs(unittest.TestCase):
         self.assertFalse(r["ok"])
 
 
+class TheScanIsAScript(unittest.TestCase):
+    """S14: the mechanical scan is a script that asks the context tool for its patterns; no agent and no gatherer."""
+
+    def setUp(self):
+        sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+        import test_manifest_support as support
+        self.support, self.before = support, os.getcwd()
+        self.repo = os.path.realpath(tempfile.mkdtemp())
+        os.chdir(self.repo)
+        support.lay_tool()
+        self.out = ".garura/project/issues/42/context/review-work/inputs"
+        support.write(self.out + "/change.diff", "diff --git a/src/a.py b/src/a.py\n--- a/src/a.py\n+++ b/src/a.py\n@@ -0,0 +1 @@\n+password = 'hunter2hunter2'\n")
+        support.write(self.out + "/touched.txt", "src/a.py\n")
+        support.write("src/a.py", "password = 'hunter2hunter2'\n")
+
+    def tearDown(self):
+        os.chdir(self.before)
+        shutil.rmtree(self.repo, ignore_errors=True)
+
+    def test_it_asks_the_context_tool_for_its_patterns_and_hands_the_matches_on_as_hints(self):
+        out = ri.scan(".garura/project/issues/42", self.out, self.repo)
+        self.assertTrue(out["ok"], out)
+        self.assertTrue(os.path.isfile(".garura/project/issues/42/context/review-work/scan/findings.json"))
+        with open(self.out + "/scan.json", encoding="utf-8") as fh:
+            self.assertIn("None is a problem until a reviewer says so", json.load(fh)["what"])
+
+    def test_patterns_no_tier_holds_are_an_error_and_never_an_empty_scan(self):
+        half = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, half, ignore_errors=True)
+        shutil.copytree(os.path.join(self.support.COMPONENTS, "context"), os.path.join(half, "context"))
+        os.remove(os.path.join(half, "context", ri.TAXONOMY))
+        self.support.lay_tool(half, self.support.empty_phoenix(os.path.join(half, "phoenix")))
+        with self.assertRaises(RuntimeError):
+            ri.scan(".garura/project/issues/42", self.out, self.repo)
+        self.assertFalse(os.path.exists(self.out + "/scan.json"))
+
+
 if __name__ == "__main__":
     unittest.main()
