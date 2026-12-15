@@ -40,6 +40,22 @@ class SetStage(unittest.TestCase):
         self.assertIn("Stage: confirmed - 2026-12-12", self.page("care/booking/book-visit.md"))
         self.assertEqual(cpm.check(self.base)["errors"], [])
 
+    def test_S5_a_plain_yes_confirms_everything_settles_each_proposed_answer_and_runs_the_check_only(self):
+        """S5: --approve, after the person's yes to the last page: no agent, no review, only the check."""
+        with open(os.path.join(self.base, "QUESTIONS.md"), "a") as fh:
+            fh.write("\n## Q2 — reminders\n- Question: Is a reminder sent before a visit?\n- Proposed answer: yes, a day before\n"
+                     "- Rests on: README.md, not asked for\n- Why it matters: patients forget\n- Example: a salon; a garage; a gym\n- Blocking: no\n")
+        code, out = run(self.base, "--approve", "--date", "2026-12-15")
+        self.assertEqual((code, out["ok"], out["settled"], out["errors"]), (0, True, ["Q2"], []), out)
+        self.assertEqual(sorted(out["changed"]), ["bi-1", "fn-book-visit"])
+        questions = self.page("QUESTIONS.md")
+        self.assertIn("## Q1 — fee", questions)  # no proposed answer: it stays open
+        self.assertNotIn("## Q2", questions)
+        self.assertIn("## Settled\n- Q2 — reminders: yes, a day before. Decided 2026-12-15", questions)
+        self.assertIn("- Q2 — reminders: yes, a day before. Decided 2026-12-15", self.page("README.md").split("## Not asked for")[0])
+        code, out = run(self.base, "--approve")  # nothing proposed is left: no refusal
+        self.assertEqual((code, out["changed"], out["settled"]), (0, [], []), out)
+
     def test_confirm_named_ids_only(self):
         code, out = run(self.base, "--stage", "confirmed", "--date", "2026-12-12", "--ids", "bi-1")
         self.assertEqual(code, 0)

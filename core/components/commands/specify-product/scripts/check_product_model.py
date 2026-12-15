@@ -4,6 +4,8 @@
 Usage:
     python3 check_product_model.py [product-folder] [--issue-dir <I>]      (default: <product>)
 
+With --issue-dir the answer is also kept in the run's folder, <I>/context/specify-product/check.json.
+
 It prints one JSON object and exits 0 when the model has no error, 1 when it has one:
     {"ok": true, "errors": [], "warnings": []}
 With --issue-dir, a clean model is also read for what is risky in it (depth.py), and `settings` says
@@ -485,6 +487,11 @@ def main(argv):
             result["settings"] = {"plain": decided["plain"], "rounds": decided["does"]["rounds"]}
         except depths.BadDepth as exc:
             result = {"ok": False, "errors": ["[settings] %s" % exc], "warnings": result["warnings"]}
+    if a.issue_dir:  # the run's own copy, which the run check reads
+        kept = os.path.join(places.path("context", issue_dir=a.issue_dir.rstrip("/")), "specify-product", "check.json")
+        os.makedirs(os.path.dirname(kept), exist_ok=True)
+        with open(kept, "w", encoding="utf-8") as fh:
+            json.dump(result, fh, indent=1)
     print(json.dumps(result, indent=2))
     return 0 if result["ok"] else 1
 

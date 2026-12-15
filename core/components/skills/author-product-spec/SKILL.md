@@ -1,6 +1,6 @@
 ---
 name: author-product-spec
-description: Write or change the product model for specify-product - the sources kept byte for byte, one page per business intent, domain and capability pages with an Actions table, one page per feature holding its own Intent, Context and Expectation, DATA.md, README.md, ASSUMPTIONS.md, QUESTIONS.md and _index.yaml - with every rule, number and limit traced to a source line or tagged as an assumption, only the features that were asked for, and a stated decision applied by superseding what it replaces. Fix mode fixes what the check script or the fresh-eyes review found. Never asks the person anything; it returns its open questions to the command. Use when specify-product needs the model written, changed or fixed.
+description: Write or change the product model under <product> - the sources kept byte for byte, one page per business intent, domain and capability pages with an Actions table, one page per feature holding its own Intent, Context and Expectation, DATA.md, README.md, ASSUMPTIONS.md, QUESTIONS.md and _index.yaml - with every rule, number and limit traced to a source line or tagged as an assumption, only the features that were asked for, and a stated decision applied by superseding what it replaces. Fix mode fixes what the check script or the fresh-eyes review found. Never asks the person anything; it returns its open questions to whoever called it. Use when the product model is to be written, changed or fixed.
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
@@ -12,20 +12,17 @@ what they asked and a builder can start from it without asking again. You write 
 product must do and for whom, never how to build it: no technology, database, framework, code
 structure or screen layout.
 
-Before you write, read in the folder `pages` gives you: `<pages>/standards/rules/feature-page.md` (what
-a feature page holds), `<pages>/standards/rules/resolution.md` (how a decision keeps its trace) and
-`<pages>/standards/rules/no-unbacked-recommendation.md` (when a proposed answer is left out). They are
-this run's copies, and you read no context anywhere else. When one is not there, stop and name it; never go on from memory.
-A guide under `<pages>/knowledge/domains/`, when one was gathered, says what products of this kind usually
+Before you write, have at hand what the context gave you about what a feature page holds, how a decision keeps
+its trace, and when a proposed answer is left out. When one of these is missing, stop and say which; never go on from
+memory. A guide of the subject the product is about, when you were given one, says what products of this kind usually
 have to settle. Use it to find a question and to back a proposed answer, never to add a feature.
 
 ## Input
 
-The command gives you:
+You are given:
 
 | Field | Meaning |
 |---|---|
-| `pages` | the folder of the practice pages gathered for this run, `<W>/pages/` |
 | `mode` | `new`, `change` or `fix` |
 | `sources` | the files to keep: the person's input, and an interview restatement or one-pager when there was one |
 | `answers` | questions already answered: each answer is a fact |
@@ -228,7 +225,7 @@ silence a citation error is not a fix: find the true line or add a tag).
 
 ## Output
 
-Write `<product>` in place. Return to the command, as JSON in your last message:
+Write `<product>` in place. Return, as JSON in your last message:
 
 ```json
 {"written": ["<path>", "..."], "superseded": [{"id": "fn-x", "by": "fn-y", "old_words": ["..."]}],
@@ -237,4 +234,4 @@ Write `<product>` in place. Return to the command, as JSON in your last message:
 ```
 
 `unproposed` counts the questions with no proposed answer. You never ask the person anything:
-every question goes in `QUESTIONS.md` and in this list, and the command asks.
+every question goes in `QUESTIONS.md` and in this list, and whoever called you has it asked.

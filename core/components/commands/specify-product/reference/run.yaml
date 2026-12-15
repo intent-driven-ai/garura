@@ -1,43 +1,40 @@
-# What a run of /specify-product must leave, step by step. _shared/run_check.py reads it (its keys
-# are explained there) and closes the run as done only when all of it holds.
+# What a run of /specify-product must leave, step by step. _shared/run_check.py reads it (its keys are explained there) and closes
+# the run as done only when all of it holds. It has no `context` list: the roles collect their own context (_shared/handoff.py).
 command: specify-product
 before: ["<W>/input"]
-jobs: {gather: context-gatherer, review: fresh-eyes-reviewer}
-context:
-  work: ["<W>/input", <product>/README.md]
-  must:
-    - {page: standards/rules/feature-page.md, for: [author-product-spec], why: "what a feature page holds and how its lines are numbered"}
-    - {page: standards/rules/resolution.md, for: [author-product-spec], why: how a decision keeps its trace}
-    - {page: standards/rules/no-unbacked-recommendation.md, for: [author-product-spec], why: when a proposed answer is left out}
-    - {page: standards/rules/user-questions.md, for: [specify-product], why: "how a question is kept, and what counts as a yes"}
-    - {page: knowledge/review/doubt-review.md, for: [fresh-eyes-reviewer], why: how to look for what is wrong in work someone else wrote}
-  may:
-    - shelf: knowledge/domains/
-      at_most: 2
-      for: [author-product-spec]
-      when: the guide of the subject the product is about, for example selling goods, taking payments or signing people in
+jobs: {write: product-manager, fix: product-manager, review: fresh-eyes-reviewer}
+lead:
+  role: product-manager
+  job: write
+  work: ["<W>/input", <product>]
+  task: >-
+    Turn what the person gave, in <W>/input, into the product model under <product>, or change the model that is there as they ask:
+    business intents, domains, capabilities with an Actions table, features that each hold their own Intent, Context and Expectation,
+    DATA.md, README.md, ASSUMPTIONS.md and QUESTIONS.md, with every rule, number and limit traced to a source line or tagged as an
+    assumption. Interview the person when the input is too thin, and put options before them when it is an idea and not yet a need.
+  cover:
+    - what a feature page holds, and how its acceptance criteria are written
+    - how a decision keeps its trace, and how a stated decision replaces what it changes
+    - when a proposed answer is left out because nothing backs it
+    - how a person is asked a question, and what counts as a yes
+    - the guide of the subject the product is about, for example selling goods, taking payments or signing people in
+  asks: reference/asking.md
+  questions: <product>/QUESTIONS.md
+  writes:
+    - {path: <product>/README.md, what: what the product must do and for whom}
+    - {path: <product>/DATA.md, what: what the product keeps}
+    - {path: <product>/ASSUMPTIONS.md, what: the assumptions}
+    - {path: <product>/QUESTIONS.md, what: the open questions}
+  check: scripts/check_product_model.py --issue-dir <I>
+  approved: scripts/set_stage.py --approve
 steps:
   - id: input
     says: what the person gave is copied as it is
     outputs: ["<W>/input/*"]
-  - id: pages
-    says: the gatherer chose the practice pages this work needs
-    agent: context-gatherer
-    job: gather
-    outputs: ["<W>/gather.json"]
-    order: free
-  - id: interview
-    says: the interview's questions and answers are written down
-    when: {status: mode, is: interview}
-    outputs: ["<I>/context/grounding-questions.md"]
-    order: free
-  - id: one-pager
-    says: the idea was refined into a one-pager the person confirmed
-    when: {status: mode, is: refine}
-    outputs: ["<product>/sources/*one-pager-*.md"]
-    order: free
   - id: model
-    says: the product model is written
+    says: the product manager wrote the product model
+    agent: product-manager
+    job: write
     outputs: ["<product>/**/*.md"]
     order: free
   - id: review
@@ -46,7 +43,7 @@ steps:
     agent: fresh-eyes-reviewer
     job: review
     text: reference/review-questions.md
-    outputs: ["<W>/review.md"]
+    outputs: ["<W>/handed-in/fresh-eyes-reviewer-1.json"]
   - id: second-review
     says: new fresh eyes read the work again after the fixes
     when: {setting: checks.fresh-review, is: twice}
@@ -55,7 +52,7 @@ steps:
     job: review
     briefs: 2
     text: reference/review-questions.md
-    outputs: ["<W>/review-2.md"]
+    outputs: ["<W>/handed-in/fresh-eyes-reviewer-2.json"]
   - id: check
     says: the model passes the check after the review's fixes
     after: review
