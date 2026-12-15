@@ -1,33 +1,22 @@
 # What a run of /build-work must leave, step by step. _shared/run_check.py reads it (its keys are
 # explained there) and closes the run as done only when all of it holds. The steps under for_each
 # are checked once for each task this run ticked or began.
-# With checks.test-writer on `same` no agent is started: the command writes the tests and the code itself,
-# and what proves the order is that the red result is there, the green result is newer, and the tests did not change between.
+# It has no `context` list: each role asks for what it must know and hands its work in (_shared/handoff.py).
+# With checks.test-writer on `same` one builder writes the tests and the code (job tests-and-code), and what proves the order is
+# that the red result is there, the green result is newer, and the tests did not change between.
+# The builder's job is the whole task: a job marked mid is one step of it, after which the same builder may be woken; the
+# tidy, the set-up and a checkpoint end it, and the task's commit ends whatever is still open (task_step.py finish).
 command: build-work
 first: scripts/task_step.py begin
 jobs:
-  gather: context-gatherer
   tests: {agent: test-engineer, task: true, when: {setting: checks.test-writer, is: separate}}
-  code: {agent: code-builder, task: true, when: {setting: checks.test-writer, is: separate}}
+  code: {agent: code-builder, task: true, mid: true, when: {setting: checks.test-writer, is: separate}}
   tidy: {agent: code-builder, task: true, when: {setting: checks.test-writer, is: separate}}
-  setup: {agent: code-builder, task: true, when: {setting: checks.test-writer, is: separate}}
+  tests-and-code: {agent: code-builder, task: true, mid: true, when: {setting: checks.test-writer, is: same}}
+  setup: {agent: code-builder, task: true}
+  approach: {agent: code-builder, task: true, mid: true}
   doubt: {agent: fresh-eyes-reviewer, task: true, when: {setting: checks.doubt-check, is: [once, twice]}}
-  checkpoint: {agent: code-builder, when: {setting: checks.test-writer, is: separate}}
-context:
-  work: ["<specs>/plan.md", "<arch>/DESIGN.md"]
-  must:
-    - {page: standards/rules/test-first.md, for: [author-failing-tests, test-engineer], why: how a test is written before the code and seen to fail}
-    - {page: standards/rules/builder-isolation.md, for: [author-failing-tests, test-engineer], why: what the test writer and the builder never tell each other, when: {setting: checks.test-writer, is: separate}}
-    - {page: standards/rules/increments.md, for: [author-code, code-builder], why: small pieces that each leave the code working}
-    - {page: standards/rules/quality-floor.md, for: [author-code, code-builder], why: what may never be weakened}
-    - {page: knowledge/review/simplification.md, for: [author-code, code-builder], why: how to tidy without changing what the code does}
-    - {page: knowledge/review/doubt-review.md, for: [fresh-eyes-reviewer], why: how to look for what is wrong with an approach, when: {setting: checks.doubt-check, is: [once, twice]}}
-    - {page: standards/rules/commits.md, for: [commit-files], why: the form of a commit message}
-    - {page: standards/templates/commit-message.md, for: [commit-files], why: the shape of a commit message}
-  may:
-    - page: knowledge/review/observability.md
-      for: [author-code, code-builder]
-      when: an open task adds an endpoint, a background job, a queue, a call to an outside service or an alert
+  checkpoint: {agent: code-builder}
 steps:
   - id: stop
     says: the person approves the tasks of an auto run
@@ -35,21 +24,22 @@ steps:
     stop: human.build-work
     default: "off"
     page: "<W>/stop.md"
-  - id: pages
-    says: the gatherer chose the practice pages this work needs
-    agent: context-gatherer
-    job: gather
-    outputs: ["<W>/gather.json"]
-    order: free
   - id: tasks
     says: at least one item of the task list is finished
     outputs: [{ticked: true}]
   - for_each: task
     steps:
+      - id: approach
+        says: the builder writes the approach to a risky task, or says why its words do not mean risk
+        when: {task: risky}
+        unless: &clear {path: "<W>/task-<task>/risk.json", key: touches, is: false}
+        agent: code-builder
+        job: approach
+        outputs: ["<W>/task-<task>/approach.md"]
       - id: doubt
         says: fresh eyes look for what is wrong with the approach to a risky task, before its code
         when: [{setting: checks.doubt-check, is: [once, twice]}, {task: risky}]
-        unless: &clear {path: "<W>/task-<task>/risk.json", key: touches, is: false}
+        unless: *clear
         agent: fresh-eyes-reviewer
         job: doubt
         outputs: ["<W>/task-<task>/doubt.md"]
@@ -68,9 +58,12 @@ steps:
         unless: *clear
         outputs: [{path: "<W>/task-<task>/answer.json", key: words, typed: true, page: "<W>/task-<task>"}]
       - id: light-red
-        says: the command itself writes the failing tests and sees them fail
+        says: one builder writes the failing tests first and sees them fail
         unless: {task: setup}
         when: {setting: checks.test-writer, is: same}
+        agent: code-builder
+        job: tests-and-code
+        counts: last
         outputs: [{path: "<W>/task-<task>/red.json", key: ok, is: true}]
       - id: light-green
         says: the task's tests pass, unchanged since they were seen to fail
@@ -96,7 +89,7 @@ steps:
         outputs: [{path: "<W>/task-<task>/green.json", key: ok, is: true}]
       - id: setup
         says: the builder does the set-up work
-        when: [{task: setup}, {setting: checks.test-writer, is: separate}]
+        when: {task: setup}
         agent: code-builder
         job: setup
         counts: last

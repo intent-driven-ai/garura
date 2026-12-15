@@ -23,8 +23,8 @@ in `code-review.md`; this file covers the mechanical layer.
 - **Reviewer:** the tool, against industry best practice.
 - **Layers:** Layer 1 only.
 - **Linter:** the language linter (eslint / ruff / etc. per repo) **plus** the best-practice
-  and severity checks `check-pr-quality` runs against the diff using the `pr.md` taxonomy
-  (SEC-*, CODE-*, ARCH-*, BE-*, PERF-*, DATA-* rows). `check-pr-quality` + `pr.md` exist
+  and severity checks review-work's mechanical scan, a script, runs against the diff using the `pr.md` taxonomy
+  (SEC-*, CODE-*, ARCH-*, BE-*, PERF-*, DATA-* rows). The scan and `pr.md` exist
   in-repo; the language linter is whatever the target repo commits.
 - **Design-grounding:** no — the standard is industry best practice, not a garura-internal
   design. But review the data-safety and idempotency paths **hard**: a script that touches

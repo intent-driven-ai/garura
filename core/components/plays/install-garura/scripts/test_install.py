@@ -196,12 +196,15 @@ class LaysTheCommandsSkillsAndAgents(Installed):
         self.assertEqual(record["kinds"][os.path.join(".claude", "agents", "demo-agent.md")], "agent")
         self.assertNotIn(os.path.join(".claude", "skills", "_shared"), record["kinds"])
 
-    def test_the_model_is_dropped_from_a_command_and_kept_on_an_agent(self):
+    def test_a_command_keeps_its_model_an_agent_keeps_its_own_and_a_skill_has_none(self):
+        write(os.path.join(self.source_tree, "core", "components", "skills", "demo-skill", "SKILL.md"), "---\nname: demo-skill\nmodel: opus\n---\n")
         self.install()
         with open(self.path(".claude", "skills", "demo-command", "SKILL.md")) as fh:
-            self.assertNotIn("model:", fh.read())
+            self.assertIn("\nmodel: sonnet\n", fh.read())  # a command holds the workflow on the cheap model it names (ADR 079)
         with open(self.path(".claude", "agents", "demo-agent.md")) as fh:
             self.assertIn("model: opus", fh.read())
+        with open(self.path(".claude", "skills", "demo-skill", "SKILL.md")) as fh:
+            self.assertNotIn("model:", fh.read())
 
     def test_plays_are_never_installed(self):
         record = self.install()
@@ -252,12 +255,14 @@ class LaysTheCommandsSkillsAndAgents(Installed):
         self.assertIn("\n  quality-guard: on\n", text)
         self.assertEqual(config_system.add_missing(text, self.source_config()), (text, []))  # a second upgrade adds nothing
 
-    def test_an_older_config_naming_only_writer_gets_the_tech_lead_on_opus_at_every_step_and_no_other_model(self):
+    def test_an_older_config_naming_only_writer_gets_each_role_on_opus_at_each_step_and_no_other_model(self):
         text, names = config_system.add_missing(self.OLD, self.source_config())
-        self.assertEqual([n for n in names if n.startswith("models.")], ["models.tech-lead-ask", "models.tech-lead-design", "models.tech-lead-fix"])
+        steps = ["tech-lead-ask", "tech-lead-design", "tech-lead-fix", "product-manager-ask", "product-manager-design", "product-manager-fix",
+                 "ux-designer-ask", "ux-designer-fix", "delivery-lead-design", "delivery-lead-fix", "eval-engineer-design",
+                 "lessons-analyst-design", "lessons-analyst-fix", "defect-analyst-design"]
+        self.assertEqual([n for n in names if n.startswith("models.")], ["models." + k for k in steps])
         models = tracker.parse_config(text)["models"]
-        self.assertEqual(models, {"writer": "sonnet", "tech-lead-ask": "opus", "tech-lead-design": "opus", "tech-lead-fix": "opus"})
-        self.assertEqual(config_system.writer_of(text), "sonnet")  # writer still gives the model of the commands that think in the session
+        self.assertEqual(models, {"writer": "sonnet", **{k: "opus" for k in steps}})  # writer stays as the person left it; nothing reads it
         mine = self.OLD.replace("writer: sonnet  # cheaper", "writer: sonnet  # cheaper\n  tech-lead-fix: fable")
         text, names = config_system.add_missing(mine, self.source_config())
         self.assertEqual(tracker.parse_config(text)["models"]["tech-lead-fix"], "fable")  # what a person set stays
@@ -351,29 +356,19 @@ class LaysTheCommandsSkillsAndAgents(Installed):
             self.assertEqual((popen.called, bool(said)), (started, started), (setting, report))
         self.assertEqual(popen.call_args, None)
 
-    def test_models_writer_becomes_the_model_of_the_three_commands_that_work_on_it(self):
-        for name in config_system.WRITERS[:2] + ("build-work",):
+    def test_no_model_of_the_config_is_written_into_a_command(self):
+        for name in ("specify-product", "design-ux", "build-work"):
             write(os.path.join(self.source_tree, "core", "components", "commands", name, "SKILL.md"),
-                  "---\nname: %s\nuser-invocable: true\nmodel: opus\n---\n# x\nmodel: stays\n" % name)
-        write(self.path(".garura", "core", "config.yaml"), self.OLD)
-        self.install()
-        for name, wanted in (("specify-product", "model: sonnet"), ("design-ux", "model: sonnet"), ("build-work", None)):
-            with open(self.path(".claude", "skills", name, "SKILL.md"), encoding="utf-8") as fh:
-                head, _, body = fh.read().partition("\n---\n")
-            self.assertEqual([line for line in head.splitlines() if line.startswith("model:")], [wanted] if wanted else [])
-            self.assertIn("model: stays", body)
-
-    def test_models_think_becomes_that_model_and_wins_over_the_older_writer(self):
-        name = config_system.WRITERS[0]
-        write(os.path.join(self.source_tree, "core", "components", "commands", name, "SKILL.md"), "---\nname: %s\nuser-invocable: true\nmodel: opus\n---\n# x\n" % name)
-        for config, wanted in (("models:\n  think: fable\n  write: haiku\n", "model: fable"), ("models:\n  writer: sonnet\n  think: fable\n", "model: fable"),
-                               ("models:\n  writer: sonnet\n", "model: sonnet")):
+                  "---\nname: %s\nuser-invocable: true\nmodel: sonnet\n---\n# x\nmodel: stays\n" % name)
+        for config in (self.OLD, "name: shop\nmodels:\n  think: fable\n  write: haiku\n", "name: shop\nmodels:\n  writer: opus\n  think: fable\n"):
             with self.subTest(config=config):
-                write(self.path(".garura", "core", "config.yaml"), "name: shop\n" + config)
+                write(self.path(".garura", "core", "config.yaml"), config)
                 self.install()
-                with open(self.path(".claude", "skills", name, "SKILL.md"), encoding="utf-8") as fh:
-                    head = fh.read().partition("\n---\n")[0]
-                self.assertEqual([line for line in head.splitlines() if line.startswith("model:")], [wanted])
+                for name in ("specify-product", "design-ux", "build-work"):
+                    with open(self.path(".claude", "skills", name, "SKILL.md"), encoding="utf-8") as fh:
+                        head, _, body = fh.read().partition("\n---\n")
+                    self.assertEqual([line for line in head.splitlines() if line.startswith("model:")], ["model: sonnet"])
+                    self.assertIn("model: stays", body)
 
     def test_the_config_comes_from_core_config_yaml(self):
         self.install()
@@ -1209,16 +1204,16 @@ class TheRunCheckIsLaid(unittest.TestCase):
                      "collecting-context.md", "handing-in.md"):
             self.assertIn(name, laid)
         self.assertEqual([n for n in laid if n.startswith("test_")], [])
-        for name in ("merge-work", "shape-work", "design-tech"):
+        for name in ("merge-work", "specify-product", "design-tech"):
             shutil.copytree(os.path.join(components, "commands", name), os.path.join(skills, name))
 
         def start(name):
             return subprocess.run([sys.executable, ".claude/skills/_shared/run_check.py", "start", "--command", name,
                                    "--issue-dir", ".garura/project/issues/9"], cwd=target, capture_output=True, text=True)
-        # a command that must have practice pages stops when there is no context tool to copy them with
+        # a command whose roles ask for what they must know stops when there is no context tool to ask (ADR 079)
         os.makedirs(os.path.join(target, ".garura", "product", "product"))
         write(os.path.join(target, ".garura", "product", "product", "README.md"), "# A product\n")
-        for name in ("shape-work", "design-tech"):  # and so does one whose roles ask for what they must know
+        for name in ("specify-product", "design-tech"):  # one with no first script, and one whose first script runs
             p = start(name)
             self.assertEqual(p.returncode, 2)
             self.assertIn("the context tool is not at", p.stdout)
@@ -1230,7 +1225,9 @@ class TheRunCheckIsLaid(unittest.TestCase):
         p = start("merge-work")
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         self.assertTrue(os.path.isfile(os.path.join(target, ".garura/project/issues/9/context/merge-work/run.json")))
-        self.assertTrue(os.path.isfile(os.path.join(target, ".garura/project/issues/9/context/merge-work/pages/standards/rules/commits.md")))
+        # merge-work's list is empty now (scripts commit the work): it starts with the tool there, and copies no page
+        self.assertEqual(json.loads(p.stdout)["pages"], 0)
+        self.assertFalse(os.path.exists(os.path.join(target, ".garura/project/issues/9/context/merge-work/pages/standards")))
 
 
 class AnEmptyProject(unittest.TestCase):

@@ -1,6 +1,6 @@
 ---
 name: author-code
-description: 'Write the code for one piece of work from what the product must do and how it is designed, never from the tests. Build mode (build-work) writes the code of one task from the task, its feature pages, the design and the check result in plain words (which criteria still fail and the message), in small increments that each leave the code compiling, until the command''s check reports everything passing. Tidy mode simplifies the code the task touched without changing what it does. Fix mode (fix-work) makes the smallest change inside the named scope that removes a defect''s cause, from the builder''s part of the analysis and the plain-words check result. Fix_tidy mode tidies only the code the fix changed. Never opens a test file, a test''s path, the test writer''s answer or the issue''s eval folder; never writes or changes a test; never weakens the quality bar. Used by the code-builder agent for build-work and fix-work.'
+description: 'Write the code for one piece of work from what the product must do and how it is designed, never from the tests. Build mode writes the code of one task from the task, its feature pages, the design and the check result in plain words (which criteria still fail and the message), in small increments that each leave the code compiling, until the command''s check reports everything passing. Tidy mode simplifies the code the task touched without changing what it does. Fix mode makes the smallest change inside the named scope that removes a defect''s cause, from the builder''s part of the analysis and the plain-words check result. Fix_tidy mode tidies only the code the fix changed. Never opens a test file, a test''s path, the test writer''s answer or the issue''s eval folder; never writes or changes a test; never weakens the quality bar. Used to build a task and to fix a defect.'
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
@@ -14,14 +14,13 @@ not code that answers a guess at a test.
 
 ## Input
 
-The code-builder agent hands these over; where checks.test-writer is `same` the command follows this skill itself. Read nothing else apart from the project's code.
+Your brief hands these over. Read nothing else apart from the project's code.
 
 | Field | Required | Meaning |
 |-------|----------|---------|
-| `mode` | yes | `build` or `tidy` (build-work); `fix` or `fix_tidy` (fix-work) |
-| `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
+| `mode` | yes | `build` or `tidy` (a task of the plan); `fix` or `fix_tidy` (a defect) |
 | `task` | in `build`, `tidy` | The task's block in `<specs>/plan.md`: what it delivers, the criterion ids it covers |
-| `builder_part` | in `fix`, `fix_tidy` | fix-work's `parts/builder.md`: the feature, the cause, the files in scope and what the fix must change |
+| `builder_part` | in `fix`, `fix_tidy` | `parts/builder.md`: the feature, the cause, the files in scope and what the fix must change |
 | `feature_pages` | yes | The feature pages the work serves, under `<product>`, and the `capability.md` beside each: its Actions table holds the exact message of every refusal a page or a flow names as `<action> > <case>` |
 | `design` | in `build`; when it exists otherwise | `<arch>/DESIGN.md`: the structure, the interfaces, the error codes; for a screen, the source of its flow under `<ux>/screens/` (or its wire in `SCREENS.md`) with every state, and `DESIGN-SYSTEM.md` |
 | `constraints` | when it exists | `<arch>/CONSTRAINTS.md`: the quality bar, never to be weakened |
@@ -31,7 +30,7 @@ The code-builder agent hands these over; where checks.test-writer is `same` the 
 ## Never receives
 
 - The test files, their code, their paths, or the test commands' logs.
-- The test writer's answer or notes, and in fix-work its `parts/tests.md`.
+- The test writer's answer or notes, and for a defect its `parts/tests.md`.
 - `<evidence>/eval/`, the hidden eval.
 
 Do not open, list or search the project's test folders (`tests/`, `test/`, `__tests__/`,
@@ -40,24 +39,18 @@ search would cover them, narrow it to the code folders first. If any of these re
 in one line under `refused_inputs` and do not use it. Never run the test suite yourself; the
 command's check runs it. You may build, type-check, lint and start the app.
 
-**Where checks.test-writer is `same`** there is no builder agent: the command's own session wrote the failing tests just
-before, by `author-failing-tests`, and now writes the code by this skill. It may read and run those
-tests; it never changes one to make it pass, and never opens the eval folder. It reads this skill, its
-practice pages, the design and the capability pages once for the whole run, and for each task only
-that task's feature pages. It returns no JSON: the command's reply says what the fields below would say.
-Everything else here holds.
+**Where checks.test-writer is `same`** the same builder wrote the failing tests just before, by `author-failing-tests`,
+and now writes the code by this skill. It may read and run those tests; it never changes one to make it pass, and never
+opens the eval folder. Everything else here holds.
 
 ## Process
 
-### 1. Read the practice pages
+### 1. Know the practice
 
-Read this run's copies, and no context anywhere else. When one is not there, stop and name it; never go on from memory.
-
-- `<pages>/standards/rules/increments.md`: how to slice, and the rules for each piece.
-- `<pages>/standards/rules/quality-floor.md`: what may never be weakened.
-- `<pages>/knowledge/review/simplification.md`: the tidy.
-- `<pages>/knowledge/review/observability.md`, when it was gathered: the logs and measures that
-  `<arch>/DESIGN.md` names under "Watching it run" are written with the code they belong to.
+Work by what you were given to know: how to slice the work and the rules for each piece, what may never be weakened, how
+to tidy, and, when the work adds an endpoint, a job or a call outside, how the logs and measures that `<arch>/DESIGN.md`
+names under "Watching it run" are written with the code they belong to. Where you were given nothing, follow this page and
+say so.
 
 ### 2. Build mode: one task, in small pieces
 
@@ -133,8 +126,7 @@ Return this JSON to the agent:
  "notes": []}
 ```
 
-`rests_on` holds each choice that rests on a line of a practice page:
-`{"question", "answer", "page": "standards/rules/...", "lines": "12-14"}`.
+`rests_on` holds each choice that rests on a part you were given to know, by its id.
 In `tidy` and `fix_tidy`, `tidy` is `{"needed": true, "what": "..."}` or `{"needed": false,
 "why": "..."}`. In `fix`, `criteria` holds the one criterion the defect broke.
 

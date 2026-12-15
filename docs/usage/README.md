@@ -337,7 +337,7 @@ mistake is expensive.
 | `checks.fresh-review` | who reads the product model, the UX, the design and the plan with fresh eyes | `auto`, `off`, `risky`, `once`, `twice` | `auto` | off / once / twice |
 | `checks.reviewer-thinking` | how hard each reviewer and auditor thinks | `auto`, `low`, `medium`, `high` | `auto` | low / medium / high |
 | `checks.code-reviewers` | how many reviewers read a pull request | `auto`, `1`, `3`, `4` | `auto` | 1 / 3 / 4 |
-| `checks.test-writer` | whether one session writes the tests and the code, or an agent writes tests the builder never sees | `auto`, `same`, `separate` | `auto` | same / separate / separate |
+| `checks.test-writer` | whether one builder writes the tests and the code, or a test writer writes tests the builder never sees | `auto`, `same`, `separate` | `auto` | same / separate / separate |
 | `checks.hidden-tests` | what the hidden eval covers | `auto`, `off`, `must-never`, `all` | `auto` | off / all / all |
 | `checks.quality-bar` | when the checks of `.garura/product/arch/CONSTRAINTS.md` run | `auto`, `basic`, `checkpoint`, `every-task` | `auto` | basic / checkpoint / every-task |
 | `checks.quality-guard` | whether a script stops a change that weakens the quality bar | `on`, `off` | `on` | on at every depth |
@@ -380,13 +380,13 @@ about the whole run are not raised by a risky part: `evidence`, `checks.fresh-re
 With no run records, `/view-work` shows when a command was started and says that nothing more is kept, and
 `/learn-work` says what it has no record of to learn from.
 
-**How a light build goes.** `/build-work` reads the design, the quality bar and the capability pages once, and then, for
-each task, only that task's feature pages. It writes the tests, runs them and sees them fail, and writes the code until
-they pass. One script then wants both results, runs the quality guard, makes the task's own commit and names the next
-task. Your session's own model does the work, so start the session on the model you want to build with.
+**How a light build goes.** For each task `/build-work` starts one builder, on the model `models.builder` names. It
+asks for what its role must know, writes the tests, runs them and sees them fail, and writes the code until they pass.
+One script then wants both results, runs the quality guard, makes the task's own commit and names the next task. The
+next task gets a new builder.
 
 **What you give up with `light`.** A mistake in the product model or the plan is found by you, or by the code that
-follows it, unless the feature is risky. The tests and the code are written in one session, so a misreading of the
+follows it, unless the feature is risky. The tests and the code are written by one builder, so a misreading of the
 feature page can end up in both, and there is no hidden eval to find it, also not for risky work: the verdict rests on the
 project's own tests and says so. Nobody doubts the approach to risky work before you say yes to it. One reviewer reads
 the change, and the comment on the pull request says what nobody looked at. And nothing shows later that each step
@@ -397,14 +397,13 @@ before the code exists, the quality guard unless you turn it off, what each agen
 waits for you. With the quality guard off, the review, the merge page, `/view-work` and the sign-off say that nobody
 looked for a weakened quality bar, and it stays owed.
 
-**The models of the commands that think.** `models.think` (an older config's `models.writer`) is for `/specify-product`,
-`/design-ux` and `/shape-work`. `/design-tech`'s tech lead has a model for each step of its job: `models.tech-lead-ask` when it
-collects and hands back what you must settle, `models.tech-lead-design` when it decides and writes the design, the quality bar
-and the records, and `models.tech-lead-fix` when it puts right what the review or the check found. Each is opus unless you name
-another; the install adds the ones your config lacks. The install writes `models.think` into the three commands, so run the
-install again after you change it. Claude Code uses it for the
-turn in which you type the command; in auto mode, in plan mode and after your reply at a stop it uses the session's own
-model. When the two differ the command says so in one line; to be sure, type `/model opus` first.
+**The models of the roles that think.** A command only holds the workflow, so it runs on sonnet; the roles do the work on
+their own models. Each role that thinks has a model for each step of its job, `models.<role>-<step>`: `ask` when it collects
+and hands back what you must settle, `design` when it decides and writes, and `fix` when it puts right what a review, a check
+or you found. The roles are the tech lead (`/design-tech`), the product manager (`/specify-product`), the UX designer
+(`/design-ux`), the delivery lead and the eval engineer (`/shape-work`), the lessons analyst (`/learn-work`) and the defect
+analyst (`/fix-work`). Each is opus unless you name another; the install adds the ones your config lacks. An older config's
+`models.think` or `models.writer` is left as it is, and nothing reads it.
 
 ## Where things are
 

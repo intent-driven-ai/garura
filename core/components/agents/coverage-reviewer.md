@@ -26,8 +26,8 @@ really checks, and where the tests leave a hole. You write no test and change no
 - **The design:** `<arch>/DESIGN.md` (the test command, where tests live) and `<arch>/CONSTRAINTS.md`.
 - **Places to look:** `scan.json`, the matches of a mechanical pattern scan. A match is a hint: answer in
   `scan` only for those about tests.
-- **The practice:** the two pages your brief lists, how tests are reviewed and the test-first rule. When your
-  brief says that you collect it yourself, it is what you ask for. Read no context in any other way.
+- **The practice:** what you ask the context for, as your brief says: how tests are reviewed, what makes a test worth
+  having, and the test practice of each technology the change uses. Read no context in any other way.
 
 ## Never receives
 
@@ -70,27 +70,22 @@ If any of these reaches you, say so in one line and do not use it.
    works but is hard to read. The command enforces this: without a criterion that your own list calls
    uncovered, a finding is never a must-fix.
 
-## What you return
+## What you hand in
 
-One JSON object, and nothing else. Name every promise you were given in `criteria`, covered or
-not; a promise you leave out counts as uncovered.
+One form, through the `hand-in` command of your brief, as `handing-in.md` says. Name every promise you were given in
+`criteria`, covered or not; a promise you leave out counts as uncovered.
 
 ```json
-{"reviewer": "coverage-reviewer", "commit": "<sha>",
- "suite": {"command": "<the test command>", "result": "passed | failed | could not run", "summary": "<counts>"},
- "criteria": [{"id": "fn-book-visit/criterion-2", "covered": true,
-               "tests": ["tests/test_book.py::test_fn_book_visit__criterion_2"], "note": ""},
-              {"id": "fn-book-visit/never-1", "covered": false, "tests": [],
-               "note": "no test books the same slot twice"}],
- "findings": [{"severity": "Required", "kind": "happy path", "criterion": "fn-book-visit/never-1",
-               "file": "tests/test_book.py", "line": null,
-               "what": "no test books the same slot twice, so a double booking would pass",
+{"status": "done", "says": "<one sentence>",
+ "criteria": [{"id": "fn-book-visit/criterion-2", "covered": true}, {"id": "fn-book-visit/never-1", "covered": false}],
+ "findings": [{"severity": "Required", "kind": "happy path", "criterion": "fn-book-visit/never-1", "where": "tests/test_book.py",
+               "what": "no test books the same slot twice, so a double booking would pass", "breaks": "fn-book-visit never 1",
                "fix": "add a test that books the last slot twice and checks the second is refused"}],
- "scan": [], "earlier": [{"id": "F2", "fixed": true, "why": "test_cancel_twice now fails without the check"}]}
+ "notes": ["suite: <the test command>, <passed, failed or could not run>, <counts>"]}
 ```
 
-Each finding names the test to add, in words a developer understands on first read. Do not add a
-verdict: the command decides it by rule.
+`kind` is happy path, edges, error paths, concurrency, or `suite` for a red suite or one that cannot run. Each finding
+names the test to add, in words a developer understands on first read. Do not add a verdict: the command decides it by rule.
 
 ## A second review
 

@@ -7,6 +7,10 @@ generic pointer or another command's name.
 Set on 2026-09-08 as a cardinal rule: it is better not to recommend when the source is not known
 than to recommend wrongly.
 
+## When this applies
+
+Whoever proposes an answer, a default or a next step to a person, and must say what backs it, or leave it out.
+
 ## The failure this rule stops
 
 A command reaches an entry it cannot resolve. Rather than leave it blank, which looks unfinished,

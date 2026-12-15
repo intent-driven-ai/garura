@@ -1,6 +1,6 @@
 ---
 name: author-failing-tests
-description: 'Write the tests that decide when a piece of work is done, before the code exists, and see each one fail for the right reason. Task mode (build-work) writes one test for each acceptance criterion and each "Must never" line of the feature pages a task delivers, in the project''s own test tool and style, each named with the id of the line it checks (fn-<feature> criterion-<n> or never-<n>) so the command''s check can tell the builder in plain words what still fails. Defect mode (fix-work, the show-the-bug-first pattern) receives only the reproduction steps, the wrong result and the right result (fix-work''s parts/tests.md) and the feature page, and writes a test that reaches the defect through the product''s own interface and fails on today''s code, and corrects an existing test that expects the wrong result. Guard mode (fix-work, for a review finding on code that is right) writes a test that passes today and would fail if the promised behaviour stopped. Sent-back mode fixes only the tests the check named (one that passed, or failed for a reason of its own). Never writes product code, never reads the builder''s code reasoning, the defect analysis, its cause or scope, the fix, or the issue''s eval folder. Used by the test-engineer agent for build-work and fix-work.'
+description: 'Write the tests that decide when a piece of work is done, before the code exists, and see each one fail for the right reason. Task mode writes one test for each acceptance criterion and each "Must never" line of the feature pages a task delivers, in the project''s own test tool and style, each named with the id of the line it checks (fn-<feature> criterion-<n> or never-<n>) so the command''s check can tell the builder in plain words what still fails. Defect mode (the show-the-bug-first pattern) receives only the reproduction steps, the wrong result and the right result (parts/tests.md) and the feature page, and writes a test that reaches the defect through the product''s own interface and fails on today''s code, and corrects an existing test that expects the wrong result. Guard mode (for a review finding on code that is right) writes a test that passes today and would fail if the promised behaviour stopped. Sent-back mode fixes only the tests the check named (one that passed, or failed for a reason of its own). Never writes product code, never reads the builder''s code reasoning, the defect analysis, its cause or scope, the fix, or the issue''s eval folder. Used to build a task and to fix a defect; the code is written apart, by someone who never sees these tests.'
 user-invocable: false
 model: sonnet
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
@@ -14,18 +14,16 @@ never a stub of the code under test.
 
 ## Input
 
-The test-engineer agent hands these over. Read nothing else apart from the project's code and
-its existing tests.
+Your brief hands these over. Read nothing else apart from the project's code and its existing tests.
 
 | Field | Required | Meaning |
 |-------|----------|---------|
-| `mode` | yes | `task` (build-work), `defect` or `guard` (fix-work), or `sent_back` (either) |
-| `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
+| `mode` | yes | `task` (a task of the plan), `defect` or `guard` (a reported defect or a finding), or `sent_back` (either) |
 | `task` | in `task` | The task's block in `<specs>/plan.md`: what it delivers, the criterion ids it covers, its check |
 | `feature_pages` | yes | The paths of the feature pages the task names (in `defect`: the one page the defect breaks), and the `capability.md` beside each: its Actions table holds the exact message of every refusal a page names as `<action> > <case>` |
 | `design` | in `task` | `<arch>/DESIGN.md`: the interfaces, the error codes, the test command, where tests live; for a screen, the source of its flow, whose states say what a person sees |
 | `constraints` | no | `<arch>/CONSTRAINTS.md`, for what the floor forbids in a test (skips, suppressions) |
-| `defect` | in `defect`, `guard` | fix-work's `parts/tests.md`: the steps that reproduce the defect, the wrong result and the right result; in `guard`, what to do and the right result. Nothing more |
+| `defect` | in `defect`, `guard` | `parts/tests.md`: the steps that reproduce the defect, the wrong result and the right result; in `guard`, what to do and the right result. Nothing more |
 | `sent_back` | in `sent_back` | Each test the check named, with its result (`pass`, `error`, `no test`) and message |
 
 ## Never reads
@@ -37,27 +35,23 @@ its existing tests.
   not open it; name it under `refused_inputs`.
 - Another task's tests that are not yet merged.
 
-**Where checks.test-writer is `same`** there is no test-engineer agent: the command's own session writes the tests by
-this skill and then the code by `author-code`. It has seen the code of the earlier tasks, and for a
-defect the cause; the test still checks what the feature page says, through the product's own
-interface, and fails before any of this task's code exists. It reads this skill, its practice pages,
-the design and the capability pages once for the whole run, and returns no JSON. The eval stays closed.
+**Where checks.test-writer is `same`** one builder writes the tests by this skill and then the code by `author-code`.
+It has seen the code of the earlier tasks, and for a defect the cause; the test still checks what the feature page says,
+through the product's own interface, and fails before any of this task's code exists. The eval stays closed.
 
 ## Process
 
-### 1. Read the practice pages
+### 1. Know the practice
 
-Read this run's copies, and no context anywhere else. When one is not there, stop and name it; never go on from memory.
-
-- `<pages>/standards/rules/test-first.md`: the cycle, the test kinds and their share, what makes a good test.
-- `<pages>/standards/rules/builder-isolation.md`: what you and the builder never tell each other. Where
-  checks.test-writer is `same` one session does both, so read it only when it was gathered.
+Work by what you were given to know: the test-first cycle, the test kinds and their share, what makes a good test, and,
+where the tests and the code are written apart, what the test writer and the builder never tell each other. Where you were
+given nothing, follow this page and say so.
 
 ### 2. Find how this project tests
 
 Never assume a default such as `npm test`. Take the test command from the `Test command:` line of
-`<arch>/DESIGN.md`, or, in defect mode, from the project's own files (the test-first rule says where
-to look). Then read two or three of the project's existing tests: where they live, how
+`<arch>/DESIGN.md`, or, in defect mode, from the project's own files (the dependency files, a checked-in wrapper,
+the README and the CI files). Then read two or three of the project's existing tests: where they live, how
 files and tests are named, the helpers and fixtures they use, how one focused test is run. Write
 your tests the same way. When `<arch>/DESIGN.md` names no test command and the project shows none,
 write nothing and return `missing: ["the test command"]`.
@@ -156,8 +150,7 @@ Write the tests in the project's test folders, and return this JSON to the agent
 
 `counts` reports the new tests against the criteria: `{"tests": <n>, "criteria": <m>}`; the command's
 red check warns when `tests` is more than three times `criteria`.
-`rests_on` holds each choice that rests on a line of a practice page:
-`{"question", "answer", "page": "standards/rules/...", "lines": "12-14"}`.
+`rests_on` holds each choice that rests on a part you were given to know, by its id.
 `test_command` is the focused command that runs these tests; `full_suite_command` runs them all.
 `criterion` uses the id the command's check reads (`fn-<feature> criterion-<n>`, `never-<n>` or `defect`).
 

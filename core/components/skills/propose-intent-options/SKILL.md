@@ -1,6 +1,6 @@
 ---
 name: propose-intent-options
-description: Turn a raw product idea into options a person chooses from, for specify-product's refine mode - widen mode restates the idea as a "How might we" problem and writes 5 to 8 variations through named lenses; narrow mode clusters the variations the person liked into 2 or 3 directions and tests each for value, hardest part and the assumptions it bets on; one-pager mode writes the chosen direction as a one-page brief with its problem, direction, assumptions, smallest useful scope and a "not doing" list. Never asks the person; the command shows the options and asks. Use when specify-product has an idea that is not yet a need.
+description: Turn a raw product idea into options a person chooses from, while a product model is refined - widen mode restates the idea as a "How might we" problem and writes 5 to 8 variations through named lenses; narrow mode clusters the variations the person liked into 2 or 3 directions and tests each for value, hardest part and the assumptions it bets on; one-pager mode writes the chosen direction as a one-page brief with its problem, direction, assumptions, smallest useful scope and a "not doing" list. Never asks the person; whoever called it shows the options and asks. Use when an idea is not yet a need.
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Glob, Grep
@@ -11,8 +11,8 @@ A person brings an idea, not yet a need: a solution or a concept whose shape is 
 You help them find the simplest version that solves a real problem for a real person. You are
 a sharp thinking partner, not a yes-machine: say plainly when a variation is weak, and why.
 
-You never ask the person anything. You write the options; the command shows them and brings
-back the person's reaction.
+You never ask the person anything. You write the options; whoever called you has them shown and
+brings back the person's reaction.
 
 ## Input
 
@@ -22,7 +22,7 @@ back the person's reaction.
 | `idea` | the person's words, as given |
 | `answers` | their answers to the sharpening questions: who it is for, what success looks like, the real limits, what was tried, why now |
 | `reaction` | narrow mode: the variations they liked or pushed back on, in their words; one-pager mode: the direction they chose |
-| `folder` | where to write: the command's working folder for this run |
+| `folder` | where to write, as whoever called you names it |
 | `codebase` | optional: when the project already has a product, read what exists and treat it as a limit and a chance |
 
 ## Process
@@ -93,7 +93,7 @@ product does and for whom, never how to build it: no technology, framework or ve
 ## Output
 
 Write one file per mode into `folder`: `refine-widen.md`, `refine-narrow.md` or
-`one-pager.md`. Return to the command, as JSON in your last message:
+`one-pager.md`. Return, as JSON in your last message:
 
 ```json
 {"mode": "widen", "file": "<path>", "how_might_we": "<sentence>",
@@ -101,5 +101,5 @@ Write one file per mode into `folder`: `refine-widen.md`, `refine-narrow.md` or
  "open_questions": ["<question>"]}
 ```
 
-The command shows the options and asks the person to choose. Nothing here is a decision until
+Whoever called you has the options shown and the person asked to choose. Nothing here is a decision until
 the person says yes to the one-pager.

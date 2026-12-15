@@ -1,6 +1,6 @@
 ---
 name: author-lessons
-description: 'Draft the lessons of merged work from the evidence learn-work collected (lessons-input.json) - each a rule a future run would follow, "When <situation>, <do this>, because <reason>", citing the evidence ids it rests on - and sort each one into the project''s context (a shelf entry in the context template, proposed for a person to approve), an ADR (a brief for the author-decision skill, a decision that is hard to undo and has no record yet) or the changelog (one line a user of the product notices). Reconciles each context lesson with what the project''s context already says, by reading the entries gathered for this run, so a lesson repeats nothing and names what it supersedes. Drafts only: never writes context, an ADR or the changelog, and never asks a person. Fix mode changes only what the check named. Used by learn-work.'
+description: 'Draft the lessons of merged work from the evidence a script collected (lessons-input.json) - each a rule a future run would follow, "When <situation>, <do this>, because <reason>", citing the evidence ids it rests on - and sort each one into the project''s context (a shelf entry in the context template, proposed for a person to approve), an ADR (a brief for the author-decision skill, a decision that is hard to undo and has no record yet) or the changelog (one line a user of the product notices). Reconciles each context lesson with what the project''s context already says, by what you were given to know of it, so a lesson repeats nothing and names what it supersedes. Drafts only: never writes context, an ADR or the changelog, and never asks a person. Fix mode changes only what the check named.'
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Bash
@@ -12,7 +12,7 @@ to be set up by hand, a bug whose cause will come back, a choice that will be ar
 months. This skill writes each of those down where the next person or agent will find it, and
 nothing else. Document decisions and their reasons, not what the code already shows.
 
-You draft; the command decides with the person what is kept. You never write a context file, an
+You draft; a person decides what is kept. You never write a context file, an
 ADR or the changelog yourself, and you never ask the person anything: hand your open questions
 back.
 
@@ -21,7 +21,6 @@ back.
 | Field | Required | Meaning |
 |-------|----------|---------|
 | `issue` | yes | The issue the run works on |
-| `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
 | `input` | yes | `lessons-input.json`, from `collect_lessons_input.py`: the issues, the pull requests, the changed files and the numbered `evidence` (each with `id`, `kind`, `issue`, `source`, `text`) |
 | `out` | yes | Where to write `lessons.json` |
 | `fix` | no | The errors `lessons.py check` gave, for fix mode |
@@ -88,8 +87,8 @@ the files, interfaces and checks it affects. An ADR is for a choice, never for a
 
 ### 4. Write a context lesson as a shelf entry
 
-Read the entry template, this run's copy: `<pages>/knowledge/_TEMPLATE.md`. When it is not there, stop
-and say so. The `draft` follows it: front matter with `id` (`<shelf without knowledge/>/<slug>`), `title`,
+The shape of an entry of the context, as you were given to know it, goes first. Where you were given
+nothing on it, use this shape. The `draft` follows it: front matter with `id` (`<shelf without knowledge/>/<slug>`), `title`,
 `conditions` (the situation, as facets), `evolve_when` and `provenance: learned:<issue>`; then
 the sections Topic, Conditions, Recommendation (the action), Rationale (the reason and the
 evidence, in words: "the review of #42 found ..."), Evolve when, and Provenance (`learned from
@@ -102,22 +101,22 @@ global context: a person promotes a lesson there, later, on purpose.
 
 ### 5. Reconcile with what the context already says
 
-The gatherer looked for what the context already says on this evidence, and had those entries copied into
-`<pages>`. Before you keep a context lesson, search that folder for two or three of its key words.
-`<W>/gather.json` gives the tier and the path each entry came from:
+Before you keep a context lesson, look at what you were given to know on its subject: the parts the context
+gave you for two or three of its key words, each with where it came from:
 
 - It already says the same: drop the lesson and name the entry in `left_out`.
 - It says something the evidence now contradicts: keep the lesson, add `supersedes` with the
   entry's tier and path, and say in Rationale what changed.
-- None of the gathered entries speaks of it: keep the lesson, and never claim more than "nothing that was
-  gathered says this".
+- Nothing you were given speaks of it: keep the lesson, and never claim more than "nothing the context
+  gave says this".
 
 ### 6. Questions
 
 When only the person can settle something (whether a choice was deliberate, whether a "Left
 open" line is still wanted), write it in `questions`: `id`, `question` (one thing, plain words),
 `proposed_answer` with the evidence id it rests on, or none when nothing backs one, and
-`blocking`. Never ask what the evidence answers.
+`blocking`. Never ask what the evidence answers. Each question also goes back to whoever asked
+for the lessons, with its proposed answer, so a person sees it.
 
 ### 7. Fix mode
 
@@ -137,5 +136,5 @@ With `fix`, change only the lessons each error names, then reread the whole file
  "questions": [{"id": "Q-lessons-1", "question": "...", "proposed_answer": null, "basis": null, "blocking": false}]}
 ```
 
-And this to the command: how many lessons for each place, the strongest one in one sentence, what
+And this to whoever asked: how many lessons for each place, the strongest one in one sentence, what
 was left out and why, and the questions.

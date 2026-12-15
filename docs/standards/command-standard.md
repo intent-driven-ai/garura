@@ -35,7 +35,7 @@ command does. An agent never calls another agent; only the command composes them
 3. **A sub-agent only where something must stay unseen**, and one that gathers the run's context (rule 4). The fresh-eyes reviewer never sees the
    author's reasoning, only the work and what it must meet. The test writer never sees the code. The
    builder never sees the tests. Where `checks.test-writer` is `same` nothing is kept apart between the tests and the
-   code, so `build-work` and `fix-work` start no test writer and no builder: the command writes both in its own session,
+   code, so `build-work` and `fix-work` start no test writer: one builder writes both,
    the test first (rule 15). The reviewers never see each other's findings until the command collects
    them. Every agent file has a **Never receives** list, and the command passes it nothing on that
    list.

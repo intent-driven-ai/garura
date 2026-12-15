@@ -5,6 +5,10 @@ rule 8). This file says what counts as a source, how a decision is recorded, and
 no source answers. The context tool's guide (`.claude/rules/garura-context.md` in an installed
 project) and its contract hold the exact commands and the record's shape.
 
+## When this applies
+
+Whoever makes a decision a person or a builder will rely on, and must record what it rests on.
+
 ## Where an answer comes from
 
 A lookup goes through the context tiers in a fixed order and stops at the first tier that answers

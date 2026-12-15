@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-scan_taxonomy.py — deterministic PR severity scan for check-pr-quality.
+scan_taxonomy.py — the mechanical scan of review-work: a deterministic PR severity scan, run by reviewer_inputs.py --scan.
 
 Replaces the LLM-run match loop with a real glob/regex engine (#454). Given the PR
 severity taxonomy (standards/rules/pr.md) and a unified diff, it:
@@ -32,8 +32,7 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))                  # installed
-sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "commands", "_shared"))  # source
+sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import garura_install  # noqa: E402
 import places  # noqa: E402
 

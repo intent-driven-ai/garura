@@ -85,8 +85,7 @@ DO = {
     "checks.code-reviewers": {"1": "one code reviewer on the five questions",
                               "3": "the code, security and coverage reviewers at once",
                               "4": "the three reviewers and a second code reviewer on another model"},
-    "checks.test-writer": {"same": "the tests and the code are written in one session, the command's own, and each test "
-                                   "is seen to fail before its code",
+    "checks.test-writer": {"same": "one builder writes the tests and the code, and each test is seen to fail before its code",
                            "separate": "a separate test writer, whose tests the builder never sees"},
     "checks.hidden-tests": {"off": "no hidden tests are written or run",
                             "must-never": "the hidden tests cover each \"Must never\" line only",

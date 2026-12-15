@@ -24,6 +24,7 @@ sys.path.insert(0, HERE)
 import agent_brief  # noqa: E402
 import depth as depths  # noqa: E402
 import gather  # noqa: E402
+import handoff  # noqa: E402
 import run_check  # noqa: E402
 import session_reads  # noqa: E402
 import stop_page  # noqa: E402
@@ -201,6 +202,7 @@ class Project:
         self.run = run_check.Run(command, self.issue, manifest=text)
         self.work = self.run.work
         self.records, self.n, self.agents = [], 0, 0
+        self.forms = {}  # what each role that collects its own context hands in, when not the plainest form
 
     def close(self):
         os.chdir(self.before)
@@ -346,7 +348,11 @@ class Project:
                 continue
             more = ["--text", os.path.join(COMMANDS, self.command, step["text"])] if step.get("text") else []
             path, at = self.brief(name, step["job"], *(more + (["--task", task] if task else [])))
-            self.agent(name, "Read %s and do what it says." % path, [("Read", {"file_path": path})], at)
+            asks = handoff.asks(self.run.manifest())  # a role that collects its own context asks for it, and hands its work in
+            self.agent(name, "Read %s and do what it says." % path, [("Read", {"file_path": path})] + (
+                [("Bash", {"command": "python3 %s have --issue 9 --role %s" % (gather.TOOL, name)})] if asks else []), at)
+            if asks:  # a step in the middle of a role's job hands in mid-job, with its handoff (hand_in)
+                self.hand_in(name, self.forms.get(name), brief=path)
         for spec in step.get("outputs") or []:
             spec = spec if isinstance(spec, dict) else {"path": spec}
             if spec.get("page"):
@@ -377,6 +383,17 @@ class Project:
             self.answer()
         if step.get("optional") and not step.get("outputs"):
             run_check.record_skip(self.run, step["id"], "not asked for")
+
+    def hand_in(self, role, form=None, brief=None):
+        """What a role of a command with no lead hands in, and what `next` says to that."""
+        argv = ["--command", self.command, "--issue-dir", self.issue, "--manifest", self.run.manifest_file]
+        if form is None and handoff.mid_step(self.run, handoff.last_brief(self.run, role, brief)[0]["job"]):
+            write(handoff.handoff_file(self.run, role), "Done: this step. Next: the step after it.\n")  # a step in the middle of the job
+            form = {"status": "mid-job", "says": "This step is done."}
+        with unittest.mock.patch("sys.stdin", io.StringIO(json.dumps(form or {"status": "done", "says": "Done."}))):
+            code, out = call(handoff.main, ["hand-in", "--role", role] + argv + (["--brief", brief] if brief else []))
+        assert code == 0, out
+        return call(handoff.main, ["next", "--role", role] + argv)[1]
 
     def do_all(self, leave_out=None):
         write(self.run.status_file, self.status)
@@ -776,13 +793,20 @@ class RoleProject(Project):
 
 
 class RoleCase:
-    """Mix this into a unittest.TestCase for a command whose roles collect their own context: what ManifestCase proves for the older way."""
+    """Mix this into a unittest.TestCase for a command whose roles collect their own context: what ManifestCase proves for the older way.
+    A command whose lead is not the tech lead names its own project (`project_class`, a RoleProject that does its work), the files the
+    run is the first to write (`absent`) and what the made-up finder picks for each role (`picks`)."""
     command = None
     steps = ()     # the steps of its manifest, and `settle`, with the number of reviews each depth has in `rounds`
     rounds = {"light": 0, "standard": 1, "deep": 2}
+    project_class = RoleProject
+    not_here = ()  # steps a run at the deep depth does not have, such as the one of a product with no screen
+    absent = (".garura/product/arch/CONSTRAINTS.md", ".garura/product/arch/DESIGN.md")
+    picks = None
 
     def project(self, level="standard", config="evidence: full\n", settings=None, picks=None):
-        p = RoleProject(self.command, settings, absent=(".garura/product/arch/CONSTRAINTS.md", ".garura/product/arch/DESIGN.md"), level=level, config=config, picks=picks)
+        p = getattr(self, "project_class", RoleProject)(self.command, settings, absent=getattr(self, "absent", RoleCase.absent), level=level, config=config,
+                                                        picks=picks or getattr(self, "picks", None))
         self.addCleanup(p.close)
         p.started = p.start()
         self.assertTrue(p.started["ok"], p.started)
@@ -796,7 +820,7 @@ class RoleCase:
                 code, out = p.check()
                 self.assertEqual((code, out["ok"]), (0, True), out)
                 self.assertEqual(out["leaks"], {"checked": True, "found": []})
-                self.assertIn("The tech lead was told", out["pages"]["plain"])
+                self.assertIn("The %s was told" % p.lead.replace("-", " "), out["pages"]["plain"])
                 self.assertIn("from Phoenix context at ", out["pages"]["plain"])
                 p.close()
 
@@ -804,14 +828,15 @@ class RoleCase:
         with open(os.path.join(COMMANDS, self.command, "reference", "run.yaml"), encoding="utf-8") as fh:
             data = run_check.yaml.safe_load(fh)
         self.assertEqual(run_check.manifest_problems(data, self.command), [])
-        for step in [s["id"] for s in data["steps"]] + ["settle"]:
+        lead = next(s["id"] for s in data["steps"] if s.get("agent") == data["lead"]["role"] and s.get("job") == data["lead"]["job"])
+        for step in [s["id"] for s in data["steps"] if s["id"] not in self.not_here] + ["settle"]:
             with self.subTest(step=step):
                 p = self.project("deep")
                 p.whole(2, leave_out=step)
                 code, out = p.check()
                 self.assertEqual((code, out["ok"]), (1, False), step)
                 named = [m["step"] for m in out["missing"]] + ["stop" for s in out["stops"] if not s["ok"]]
-                self.assertIn({"settle": "design", "review": "second-review"}.get(step, step), named, out["plain"])  # of two reviews, the one that is missing is the second
+                self.assertIn({"settle": lead, "review": "second-review"}.get(step, step), named, out["plain"])  # of two reviews, the one that is missing is the second
                 self.assertEqual(p.closed_as()["step"], "incomplete")
                 p.close()
 
@@ -829,7 +854,8 @@ class EveryCommandHasAManifest(unittest.TestCase):
             with open(path, encoding="utf-8") as fh:
                 data = run_check.yaml.safe_load(fh)
             self.assertEqual(run_check.manifest_problems(data, name), [], name)
-            self.assertTrue("context" in data or data.get("lead"), name)  # an empty block says that no step reads a page; a lead collects its own
+            # an empty block says that no step reads a page; a lead, or the roles of the jobs, side by side or one after another, collect their own
+            self.assertTrue("context" in data or data.get("lead") or data.get("jobs"), name)
             if gather.needs_gatherer(data):
                 steps = [s for s in run_check.all_steps(data) if s.get("agent") == gather.GATHERER]
                 self.assertEqual(len(steps), 1, name)

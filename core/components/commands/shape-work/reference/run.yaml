@@ -1,55 +1,44 @@
-# What a run of /shape-work must leave, step by step. _shared/run_check.py reads it (its keys are
-# explained there) and closes the run as done only when all of it holds. The run starts in Step 2,
-# when the issue is known, so the snapshot of Step 1 is a little older than the run.
+# What a run of /shape-work must leave, step by step. _shared/run_check.py reads it (its keys are explained there) and closes the
+# run as done only when all of it holds. It has no `context` list: the roles collect their own context (_shared/handoff.py).
+# The delivery lead plans; the eval engineer writes the hidden eval through scripts/hidden_eval.py, and neither sees the other's work.
 command: shape-work
-jobs: {gather: context-gatherer, review: fresh-eyes-reviewer}
-context:
-  work: [<product>/README.md, <arch>/DESIGN.md]
-  must:
-    - {page: standards/rules/git.md, for: [cut-branch], why: how a branch is named}
-    - {page: standards/rules/task-sizing.md, for: [author-task-plan], why: "how big a task is, and when to split it"}
-    - {page: standards/rules/increments.md, for: [author-task-plan], why: how a task leaves the system working}
-    - {page: standards/rules/test-first.md, for: [author-task-plan], why: how to find the project's own test command}
-    - {page: standards/rules/eval-format.md, for: [author-hidden-eval], why: the rule every eval file meets, unless: {setting: checks.hidden-tests, is: "off"}}
-    - {page: standards/templates/eval-feature.feature.md, for: [author-hidden-eval], why: the shape of one eval file, unless: {setting: checks.hidden-tests, is: "off"}}
-    - {page: standards/schemas/eval/steps-command-line.yaml, for: [author-hidden-eval], why: the sentences a command-line eval may use, unless: {setting: checks.hidden-tests, is: "off"}}
-    - {page: knowledge/review/doubt-review.md, for: [fresh-eyes-reviewer], why: how to look for what is wrong in work someone else wrote, when: {setting: checks.fresh-review, is: [risky, once, twice]}}
-  may:
-    - shelf: standards/schemas/eval/
-      at_most: 3
-      for: [author-hidden-eval]
-      unless: {setting: checks.hidden-tests, is: "off"}
-      when: "another step library than the command line's, when the design gives a feature that kind of surface (a browser page, an endpoint, a mobile app)"
-    - page: knowledge/technology/run-environments-canary-migrations.md
-      for: [author-task-plan]
-      when: the work changes data that is already stored, or the design says it is released in steps
+first: scripts/check_task_plan.py begin
+jobs: {plan: delivery-lead, fix: delivery-lead, review: fresh-eyes-reviewer, eval: eval-engineer}
+lead:
+  role: delivery-lead
+  job: plan
+  work: [<product>, <arch>/DESIGN.md, <arch>/CONSTRAINTS.md, <ux>, <specs>]
+  task: >-
+    Cut the work of issue #<issue> into tasks a builder takes one at a time, and write them down: the plan in <specs>/plan.md, starting with
+    "Source spec: <product>/" and "Issue: #<issue>", and the checklist in <specs>/todo.md, one line for each task and checkpoint. Every live
+    acceptance criterion and "Must never" line of the planned features is covered by a task; riskiest first; a checkpoint after every three
+    tasks; the first task installs what <arch>/CONSTRAINTS.md lists under "To set up". When <specs> already holds this issue's plan, plan again
+    in place and keep every ticked line ticked.
+  cover:
+    - how big a task is, and when to split it
+    - how a task leaves the system working
+    - how the project's own tests are found and run
+    - how a change to stored data, or a release in steps, is ordered, when the work has one
+  writes:
+    - {path: <specs>/plan.md, what: the plan}
+    - {path: <specs>/todo.md, what: the task list}
+  check: scripts/check_task_plan.py check --issue-dir <I>
+  approves: ", in tasks a builder takes one at a time"
 steps:
   - id: snapshot
-    says: the product model and the design are fingerprinted
-    outputs: [{path: "<checkpoint>/shape-work-snapshot.json", predates: true}]
+    says: the product model, the screens and the design are fingerprinted
+    outputs: ["<checkpoint>/shape-work-snapshot.json"]
   - id: docs
     says: the product model and the design are committed before the plan
     outputs: [{path: "<W>/docs.json", key: ok, is: true}]
   - id: guard
     says: no open plan is overwritten
     outputs: [{path: "<W>/guard.json", key: state, is: [none, done, same-issue]}]
-  - id: pages
-    says: the gatherer chose the practice pages this work needs
-    agent: context-gatherer
-    job: gather
-    outputs: ["<W>/gather.json"]
-    order: free
-  - id: criteria
-    says: what the plan must cover is listed
-    outputs: ["<W>/criteria.json"]
   - id: plan
-    says: the plan and the task list are written
+    says: the delivery lead wrote the plan and the task list
+    agent: delivery-lead
+    job: plan
     outputs: ["<specs>/plan.md", "<specs>/todo.md"]
-    order: free
-  - id: eval
-    says: the hidden eval is written, as much of it as checks.hidden-tests asks for
-    unless: {setting: checks.hidden-tests, is: "off"}
-    outputs: ["<eval>/*.feature"]
     order: free
   - id: review
     says: fresh eyes compare the plan with the product model and the design
@@ -57,7 +46,7 @@ steps:
     agent: fresh-eyes-reviewer
     job: review
     text: reference/review-questions.md
-    outputs: ["<W>/review.md"]
+    outputs: ["<W>/handed-in/fresh-eyes-reviewer-1.json"]
   - id: second-review
     says: new fresh eyes read the work again after the fixes
     when: {setting: checks.fresh-review, is: twice}
@@ -66,11 +55,17 @@ steps:
     job: review
     briefs: 2
     text: reference/review-questions.md
-    outputs: ["<W>/review-2.md"]
+    outputs: ["<W>/handed-in/fresh-eyes-reviewer-2.json"]
   - id: check
-    says: the plan and the eval pass the check after the review's fixes
+    says: the plan passes the check after the review's fixes
     after: review
     outputs: [{path: "<W>/check.json", key: ok, is: true}]
+  - id: eval
+    says: the eval engineer wrote the hidden eval, as much of it as checks.hidden-tests asks for, and it passes its check
+    unless: {setting: checks.hidden-tests, is: "off"}
+    agent: eval-engineer
+    job: eval
+    outputs: ["<eval>/*.feature", {path: "<W>/eval-check.json", key: ok, is: true}]
   - id: stop
     says: the person approves the plan
     stop: human.shape-work

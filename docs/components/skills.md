@@ -25,15 +25,8 @@ Garura's rules and practice as the copies gathered for the run: the command give
 | `author-hidden-eval` | One hidden eval file per planned feature, each step a sentence of the step library | `shape-work` |
 | `author-failing-tests` | The tests for one task (task mode) or for one defect (defect mode), each seen to fail for the right reason; or the missing test of code that is right (guard mode), which a script proves by breaking the line it guards in a copy | `test-engineer`, for `build-work` and `fix-work` |
 | `author-code` | The code for one task (build mode), a simplification that changes no behaviour (tidy mode), or the smallest fix (fix mode) | `code-builder`, for `build-work` and `fix-work` |
-| `author-defect-analysis` | The root cause of a defect: reproduced, located, reduced and traced, with the feature and criterion it breaks and the files a fix may change, in two parts for two readers | `fix-work` |
+| `author-defect-analysis` | The root cause of a defect: reproduced, located, reduced and traced, with the feature and criterion it breaks and the files a fix may change, in two parts for two readers | `defect-analyst`, for `fix-work` |
 | `author-lessons` | The lessons of merged work, each "When X, do Y, because Z" with its evidence, sorted into context, an ADR or the changelog | `learn-work` |
-
-## Review skills
-
-| Skill | What it does | Used by |
-|-------|--------------|---------|
-| `assess-pr` | The author's self-review checklist for the pull request body; it informs people and never decides the verdict | `review-work` |
-| `check-pr-quality` | A script scan of the diff against the PR severity taxonomy; a keyword in prose is never a code defect | `review-work` |
 
 ## Git and tracker skills
 

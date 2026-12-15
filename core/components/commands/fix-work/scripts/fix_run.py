@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""The mechanical steps of a fix-work run: its issue, branch, settings, status, tick and commit check.
+"""The mechanical steps of a fix-work run: its issue, branch, settings, status, tick, commit and commit check.
 
 Usage:
     python3 fix_run.py issue --typed "<what the person typed>" [--repo .]
     python3 fix_run.py read-issue --issue <n> [--config .garura/core/config.yaml]
     python3 fix_run.py file-issue --title "<a few words>" --body "<the report>" [--config ...]
-    python3 fix_run.py branch --issue <n> --title "<the issue's title>"
+    python3 fix_run.py branch --issue <n> --title "<the issue's title>" [--cut]
+    python3 fix_run.py commit --issue <n> --subject "<fix(scope): what now works>" [--analysis <W>/analysis.json] [--body "<more>"]
+                              --files <file> ...
     python3 fix_run.py settings [--config .garura/core/config.yaml]
     python3 fix_run.py status --issue-dir <I> --step <step> [--set key=value ...]
     python3 fix_run.py tick --issue <n> [--todo <specs>/todo.md]
@@ -16,7 +18,11 @@ issue         the issue number: "#12" or "12" typed, else the number in the bran
               (fix/12-..., feature/12-...), else "_unfiled"
 read-issue    the issue's title, text and state, through the shared tracker client
 file-issue    files one issue of type Bug (a "bug" label where the tracker has no types)
-branch        fix/<n>-<slug>, the slug made of the title's first five words
+branch        fix/<n>-<slug>, the slug made of the title's first five words; with --cut it also cuts that branch from
+              the current commit and switches to it, when no branch of that name is here or on origin. It never pushes
+commit        one commit of exactly the files named, after secret_check.py found none that looks like a secret (it is then
+              never printed): the subject; a body that opens with the cause of the analysis in one sentence, when --analysis
+              names it, then --body; and the line "Issue: #<n>", with no trailer. It says what is still changed in the tree
 settings      fix-work.tries (3 when absent) and human.fix-work (on when absent)
 status        writes <checkpoint>/fix-work.json with the step, the time and any key=value given
 tick          ticks each open task or checkpoint of the branch's task list (<specs>/todo.md) whose title names #<n>
@@ -37,9 +43,10 @@ import datetime
 import json
 import os
 import re
+import subprocess
 import sys
 
-from fix_common import BadInput, bad, emit, git, norm
+from fix_common import BadInput, bad, emit, git, norm, read_json
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
@@ -81,7 +88,36 @@ def file_issue(args, client):
 def branch(args):
     words = re.findall(r"[a-z0-9]+", args.title.lower())[:5]
     slug = "-".join(words) or "defect"
-    return {"ok": True, "branch": "fix/%s-%s" % (args.issue, slug[:40].strip("-"))}
+    name = "fix/%s-%s" % (args.issue, slug[:40].strip("-"))
+    if not getattr(args, "cut", False):
+        return {"ok": True, "branch": name}
+    there = git(args.repo, "branch", "--list", name).strip()
+    if not there and "origin" in git(args.repo, "remote").split():
+        there = subprocess.run(["git", "-C", args.repo, "ls-remote", "--heads", "origin", name], capture_output=True, text=True).stdout.strip()
+    if there:
+        return {"ok": False, "branch": name, "plain": "A branch named %s is there already; it is never reused, reset or deleted." % name}
+    git(args.repo, "switch", "-q", "-c", name)
+    return {"ok": True, "branch": name, "cut": True}
+
+
+def commit(args):
+    files = [norm(f) for f in args.files]
+    found = subprocess.run([sys.executable, os.path.join(HERE, "..", "..", "_shared", "secret_check.py"), "--files"] + files,
+                           capture_output=True, text=True, cwd=args.repo)
+    if found.returncode:
+        said = (found.stdout.strip().splitlines() or ["{}"])[-1]
+        try:
+            plain = json.loads(said).get("plain")
+        except ValueError:
+            plain = None
+        return {"ok": False, "plain": plain or "A file looks like a secret, so nothing was committed."}
+    cause = (read_json(args.analysis, "analysis").get("cause") or {}) if args.analysis else {}
+    said = "%s, and %s." % (cause["what"].rstrip(". "), cause["why"].rstrip(". ")) if cause.get("what") and cause.get("why") else ""
+    body = " ".join(p for p in (said[:1].upper() + said[1:], (args.body or "").strip()) if p)
+    git(args.repo, "add", "--", *files)
+    git(args.repo, "commit", "-q", "-m", args.subject.strip(), *(["-m", body] if body else []), "-m", "Issue: #%s" % args.issue)
+    left = [norm(n[3:]) for n in git_plain.names(git(args.repo, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all"))]
+    return {"ok": True, "commit": git(args.repo, "rev-parse", "--short", "HEAD").strip(), "files": files, "still_changed": left}
 
 
 def _setting(text, block, key):
@@ -185,11 +221,21 @@ def main(argv=None, client=None):
     s.add_argument("--config", default=".garura/core/config.yaml")
     s = sub.add_parser("file-issue")
     s.add_argument("--title", required=True)
-    s.add_argument("--body", required=True)
+    s.add_argument("--body")
+    s.add_argument("--analysis")
     s.add_argument("--config", default=".garura/core/config.yaml")
     s = sub.add_parser("branch")
     s.add_argument("--issue", required=True)
     s.add_argument("--title", required=True)
+    s.add_argument("--cut", action="store_true")
+    s.add_argument("--repo", default=".")
+    s = sub.add_parser("commit")
+    s.add_argument("--issue", required=True)
+    s.add_argument("--subject", required=True)
+    s.add_argument("--body")
+    s.add_argument("--analysis")
+    s.add_argument("--files", nargs="+", required=True)
+    s.add_argument("--repo", default=".")
     s = sub.add_parser("settings")
     s.add_argument("--config", default=".garura/core/config.yaml")
     s = sub.add_parser("status")
@@ -208,7 +254,7 @@ def main(argv=None, client=None):
     s.add_argument("--repo", default=".")
     args = p.parse_args(argv)
     steps = {"issue": issue, "branch": branch, "settings": settings, "status": status,
-             "tick": tick, "check-commit": check_commit}
+             "tick": tick, "commit": commit, "check-commit": check_commit}
     try:
         if args.cmd in ("read-issue", "file-issue"):
             client = client or tracker.Tracker(tracker.read_config(args.config))

@@ -8,6 +8,12 @@ what each one is given and why.
 Consumers: `build-work`, `fix-work`, `review-work`, `validate-work`, and every agent with a "Never
 receives" list.
 
+## When this applies
+
+Read this when tests and code are written by two different agents (a test writer and a builder), when a
+reviewer or an auditor must judge work it did not write, or when a hidden eval must stay unseen. Where one
+builder writes both the tests and the code, only the part about the hidden eval holds.
+
 ## The three parts of an intent
 
 A command's `reference/ice.md` (ADR 074) holds its intent in three parts. A feature page

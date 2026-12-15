@@ -1,6 +1,6 @@
 ---
 name: author-ux-design
-description: Write the UX design of a product from its product model, for /design-ux - one short source per flow (the features it covers, who, where they start, what stands on each screen, and its empty, loading, error and success states, each refusal by its row of the Actions table), from which a script draws the pages a person opens; or, where there is no flow, one page of screens drawn as wires in text; a design-system page that follows what the repository already has (layout grid, type scale, colour roles, spacing, components used, named and never built), the accessibility floor for each flow (WCAG 2.2 AA - keyboard path, focus order, labels, contrast, motion), and the questions the model does not settle, each with a proposed answer. Surface mode decides whether the product has a human-facing surface at all and, when it has none, writes only NO-SURFACE.md. Fix mode changes only what a check, a reviewer or the person's correction names. Reads the product model and never changes it; never asks a person anything; never writes code or HTML.
+description: Write the UX design of a product from its product model - one short source per flow (the features it covers, who, where they start, what stands on each screen, and its empty, loading, error and success states, each refusal by its row of the Actions table), from which a script draws the pages a person opens; or, where there is no flow, one page of screens drawn as wires in text; a design-system page that follows what the repository already has (layout grid, type scale, colour roles, spacing, components used, named and never built), the accessibility floor for each flow (WCAG 2.2 AA - keyboard path, focus order, labels, contrast, motion), and the questions the model does not settle, each with a proposed answer. Surface mode decides whether the product has a human-facing surface at all and, when it has none, writes only NO-SURFACE.md. Fix mode changes only what a check, a reviewer or the person's correction names. Reads the product model and never changes it; never asks a person anything; never writes code or HTML.
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
@@ -13,7 +13,7 @@ change the product model, and you never write code or HTML: you say what is on e
 
 ## Input
 
-The command hands you:
+You are given:
 
 | Field | Meaning |
 |---|---|
@@ -21,7 +21,6 @@ The command hands you:
 | `product` | the product model folder, `<product>` |
 | `ux` | the folder to write, `<ux>` |
 | `repo` | the repository's root, to find what it already has |
-| `pages` | the folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
 | `depth` | `depth.json` of the run: under `settings`, `screen-flows`, `parts` it says what each feature gets: a flow on `wireframes` and `designed`, a row and a wire on `wires`, a row on `off` |
 | `fixes` | in `fix` mode only: the check's errors, the reviewer's findings, or the person's correction, each as given |
 
@@ -33,15 +32,11 @@ Read `<product>/README.md` (who uses it and how they get in, the rules for the w
 `<product>/DATA.md`, the Actions table of every live capability, and every live feature page. Live means a stage other
 than `superseded` or `dropped`; skip the rest. Note each refusal with its row of the Actions table.
 
-In `write` mode, read the seven UX pages gathered for this run, in `<pages>/knowledge/technology/`:
-`ux-accessibility-floor.md`, `ux-state-and-feedback.md`, `ux-forms-and-validation.md`,
-`ux-navigation-by-shape.md`, `ux-responsive-default-adaptive-on-evidence.md` and
-`ux-design-system-tokens.md`; and `<pages>/knowledge/review/accessibility.md`. A guide under
-`<pages>/knowledge/domains/`, when one was gathered, says how people expect screens of this subject to
-work. Read no context anywhere else. When one is not there, stop and name it; never go on from memory.
-When the run's `evidence` is `full` and a decision rests on a line of one of them, add it to `<W>/rests-on/author-ux-design.json`, a JSON list of
-`{"question": "<what was decided>", "answer": "<the decision>", "page": "<the page's path below pages/>", "lines": "12-14"}`.
-The run check records them.
+In `write` mode, have at hand what the context gave you about the accessibility floor, what each state of a screen
+shows, how a form checks and reports, which navigation fits the product, one layout for every size, how roles and scales
+are named, and what a reviewer checks on each screen. A guide of the subject the screens are about, when you were given
+one, says how people expect such screens to work. When one of these is missing, stop and say which; never go on from
+memory.
 
 ### 2. Surface mode: is there a screen at all?
 
@@ -52,7 +47,7 @@ program or a developer calling it (a library, an API, a job that runs alone).
 When there is none, write only `<ux>/NO-SURFACE.md`: one heading, what the product is,
 the lines of `<product>` that say so (`(<product>/README.md:12)`), and what would change the
 answer (for example "a person who reads the results on a page"). Write nothing else and return.
-When there is a surface, say so in one line and return; the command then calls `write` mode.
+When there is a surface, say so in one line and go on in `write` or `screens` mode.
 
 ### 2b. Screens mode: one page for the features with no flow
 
@@ -239,12 +234,12 @@ the product model is wrong, write a question; do not work around it.
 
 ## Output
 
-Write the files under `<ux>` and return a short list to the command:
+Write the files under `<ux>` and return a short list:
 
 - the flows written, each with the features it covers;
 - what the design follows in the repository, or that it found nothing;
 - each message marked `(proposed)`, and the questions, by number;
-- each decision and what it rests on (product lines, repository files, practice pages);
+- each decision and what it rests on (product lines, repository files, the parts of the context you were given);
 - in `fix` mode, each item of `fixes` and what became of it.
 
-Never ask the person anything: the command asks. Never edit the command's scripts.
+Never ask the person anything: whoever called you has it asked. Never edit a script.

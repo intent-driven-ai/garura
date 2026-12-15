@@ -2,14 +2,10 @@
 # explained there) and closes the run as done only when all of it holds. A pull request that was
 # already merged needs no review, no plan and no yes: the run only finishes the tidy-up.
 # The review is a run of /review-work of its own, with its own manifest, record and run check; here only
-# its result is asked for.
+# its result is asked for. It reads no page of the context and starts no agent of its own: scripts commit the work,
+# write the question about the files nobody can place and the page, so its list is empty and no gatherer starts.
 command: merge-work
-context:
-  work: [<plan>]
-  must:
-    - {page: standards/rules/commits.md, for: [commit-files], why: the form of a commit message}
-    - {page: standards/templates/commit-message.md, for: [commit-files], why: the shape of a commit message}
-  may: []  # nothing to choose, so no gatherer starts
+context: {must: [], may: []}
 steps:
   - id: files
     says: every uncommitted file is placed, and none looks like a secret

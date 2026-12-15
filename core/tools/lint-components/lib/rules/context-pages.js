@@ -11,7 +11,8 @@
 //   context-pages/outside-the-run    a command, a skill or an agent names a context page by a path
 //                                    that is not in the run's pages folder (<pages>/ or <W>/pages/)
 //   context-pages/missing-block      a command's run.yaml has neither a context block with must and may, nor a
-//                                    lead, the role that does its work and collects its own context (ADR 079)
+//                                    lead, the role that does its work and collects its own context (ADR 079), nor the jobs
+//                                    of the roles that work side by side, each collecting its own
 //   context-pages/no-such-page       a list names a page or a shelf that context/ does not hold
 //   context-pages/no-such-reader     a list gives a page to a part that does not exist
 //   context-pages/not-given          a skill or a command reads a page that no list gives it
@@ -47,6 +48,9 @@ const NOT_FOR_A_RUN = {
   'standards/rules/rename-map.yaml': 'the install',
   'standards/rules/user-facing-voice.md': 'every session, from the project instructions the install lays',
   'standards/schemas/pr-findings.yaml': 'the people who change the scan script that writes that file',
+  'standards/rules/pr.md': 'the mechanical scan of review-work, a script that asks the context tool for it',
+  'standards/rules/self-review.md': 'the people who change the self-review script of review-work, which carries its checks',
+  'standards/rules/concurrent-fanout.md': 'the people who write a command that starts agents side by side; review-work and validate-work carry it in their steps',
 };
 
 const TOOL = /context\.py\b|\bcontext tool\b/i;
@@ -97,10 +101,10 @@ function blockOf(command) {
   let data;
   try { data = yaml.load(read(file)); } catch (_) { return { file, must: [], may: [], out: [] }; }
   const block = data && data.context;
-  if (data && !('context' in data) && data.lead) return { file, must: [], may: [], out: [], collects: true, data };
+  if (data && !('context' in data) && (data.lead || data.jobs)) return { file, must: [], may: [], out: [], collects: true, data };
   if (!block || !('must' in block) || !('may' in block)) {
     return { file, must: [], may: [], out: [v(file, 'missing-block', `The command ${command.name} does not say which practice pages it reads: ` +
-      'give its run.yaml a context block with must and may ("context: {must: [], may: []}" when it reads none), or a lead, ' +
+      'give its run.yaml a context block with must and may ("context: {must: [], may: []}" when it reads none), or a lead or the jobs of its roles, ' +
       'the role that does its work and collects its own context.')] };
   }
   return { file, must: list(block.must), may: list(block.may), out: [] };

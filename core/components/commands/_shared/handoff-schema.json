@@ -1,11 +1,12 @@
 {
   "title": "What every sub-agent of every command hands in",
   "words": 500,
+  "words_for": {"code-reviewer": 1500, "security-auditor": 1500, "coverage-reviewer": 1500, "performance-auditor": 1500, "accessibility-auditor": 1500},
   "type": "object",
   "required": ["status", "says"],
   "additionalProperties": false,
   "properties": {
-    "status": {"enum": ["done", "needs-person", "stopped"]},
+    "status": {"enum": ["done", "mid-job", "needs-person", "stopped"]},
     "says": {"type": "string"},
     "product": {"type": "string"},
     "approve": {"type": "string"},
@@ -35,7 +36,23 @@
     "decisions": {"type": "array", "items": {"type": "object", "required": ["decision", "rests_on"], "additionalProperties": false,
       "properties": {"decision": {"type": "string"}, "rests_on": {"type": "array", "items": {"type": "string"}}, "record": {"type": "string"}, "settles": {"type": "string"}}}},
     "findings": {"type": "array", "items": {"type": "object", "required": ["where", "what", "breaks"], "additionalProperties": false,
-      "properties": {"where": {"type": "string"}, "what": {"type": "string"}, "breaks": {"type": "string"}}}},
+      "properties": {"where": {"type": "string"}, "what": {"type": "string"}, "breaks": {"type": "string"},
+        "severity": {"type": "string"}, "fix": {"type": "string"}, "kind": {"type": "string"}, "criterion": {"type": "string"},
+        "scan": {"type": "string"}, "exploit": {"type": "string"}, "evidence": {"type": "string"}}}},
+    "criteria": {"type": "array", "items": {"type": "object", "required": ["id", "covered"], "additionalProperties": false,
+      "properties": {"id": {"type": "string"}, "covered": {"enum": [true, false]}}}},
+    "scan": {"type": "array", "items": {"type": "object", "required": ["id", "real", "why"], "additionalProperties": false,
+      "properties": {"id": {"type": "string"}, "real": {"enum": [true, false]}, "why": {"type": "string"}}}},
+    "earlier": {"type": "array", "items": {"type": "object", "required": ["id", "fixed", "why"], "additionalProperties": false,
+      "properties": {"id": {"type": "string"}, "fixed": {"enum": [true, false]}, "why": {"type": "string"}}}},
+    "mode": {"type": "string"},
+    "tools_run": {"type": "array", "items": {"type": "string"}},
+    "skipped": {"type": "string"},
+    "checks": {"type": "array", "items": {"type": "object", "required": ["what", "budget", "value", "status"], "additionalProperties": false,
+      "properties": {"what": {"type": "string"}, "kind": {"type": "string"}, "budget": {"type": "string"}, "value": {"type": "string"},
+        "source": {"type": "string"}, "status": {"enum": ["pass", "fail", "not measured"]}}}},
+    "not_checked": {"type": "array", "items": {"type": "object", "required": ["what", "why"], "additionalProperties": false,
+      "properties": {"what": {"type": "string"}, "why": {"type": "string"}}}},
     "notes": {"type": "array", "items": {"type": "string"}}
   }
 }

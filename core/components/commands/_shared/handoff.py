@@ -14,12 +14,22 @@ by the role its `lead` block names, which collects its own context and uses its 
       writes: [{path, what}]           the files it leaves, named for the person
       check: scripts/x.py check ...    (may be left out) the command's own check of the work; next runs it each time
       approved: scripts/x.py approve   (may be left out) the command's own script that marks the files after the last yes
+      asks: reference/asking.md        (may be left out) how the lead asks a person, a file beside the manifest, in place of the
+                                       tech lead's way of asking an architect; `never`: it asks nobody before the last page
+      questions: <product>/QUESTIONS.md  (may be left out) the file the work keeps its open questions in. The lead puts every
+                                       point a person must settle there, not in `ask`, and the last page shows them in full
+      writes entries may add `how`, words after the link on the last page, and `always: true`, listed when it is there,
+      also when this run did not change it
+      page: scripts/x.py page ...      (may be left out) the command's own script that writes the last page, <W>/stop-draft.md, in
+                                       place of the one made from what the lead handed in; the lead then hands in no `product` or `approve`
+      approves: and its tasks          (may be left out) what the title of the last page says after the product; ", and how it is built"
 
 Usage (from the project's root; <I> is the issue's folder, <W> is <I>/context/<command>):
     python3 handoff.py hand-in --command <name> --issue-dir <I> --role <role>    an agent's JSON, on standard input
     python3 handoff.py next    --command <name> --issue-dir <I> [--role <role>]  what comes after an agent ended
     python3 handoff.py fix     --command <name> --issue-dir <I> (--check <file> | --say "<the person's words>")
     python3 handoff.py page    --command <name> --issue-dir <I>                  the last page a person approves
+    python3 handoff.py end     --command <name> --issue-dir <I> --role <role>    the role's job is finished, by the command's word
 
 hand-in   the agent runs it. The JSON has one schema for every role (handoff-schema.json; how to fill it is in
           _shared/handing-in.md) and a word limit. A form that leaves out a choice, a conflict, a new decision or an answer
@@ -33,6 +43,13 @@ next      the command runs it when an agent ended, and does what `next` says:
                     may_wake). Nor is one woken for a step that runs on another model.
             go-on   the next step of the command
             stop    the agent could not work, or the work still fails its check after its one round of fixes; `plain` says why
+          A command with no lead (build-work, fix-work) runs its own checks: `next` says what the role handed in (`ask`,
+          `decisions`, `findings`, `changed`) and `wake`, whether that agent may be woken when its job needs it again. A
+          role's `needs-person` is `ask` with its questions, and the command asks them as its own stop does. A job of the
+          manifest marked `mid: true` is one step of a longer job (a builder's task): the agent writes its handoff and hands
+          in `mid-job`, never `done`, and is woken for the next step as its `wake:` allows. Only the step that ends the job
+          hands in `done`, and an agent that did is never woken. When the end of the job is the command's to know (the
+          person's yes, the task's commit), `end` finishes it.
           When an agent's work is done, the lead's check runs first. It names every problem at once, and all of them go to one new
           lead, once in a run (TRIES); when the check still fails after that, the command stops and shows what fails.
           The lead's model is a setting for each step of its job, models.<role>-<step> (STEPS); a step with none runs on opus.
@@ -75,6 +92,8 @@ import places  # noqa: E402
 import stop_page  # noqa: E402
 
 RESEARCH = ("tech-lead", "code-builder", "test-engineer")  # who decides or writes may look outside; who reviews may not
+ASKS_FIRST = ("tech-lead",)  # a lead that may hand back what an architect settles before it writes anything; another lead does the whole work at once
+UNSEEN = ("eval-engineer",)  # roles whose points for a person reach the person, and never another role: what they wrote stays hidden
 SCHEMA = os.path.join(HERE, "handoff-schema.json")
 PAGES = "choices"  # the pages a person settles things on: <W>/choices, <W>/choices-2, ...
 MOST_RECORDS = 4
@@ -117,10 +136,30 @@ def lead_problems(manifest):
         return []
     if "context" in manifest:
         return ["it has a context list and a lead: a command works one way or the other"]
-    need, known = {"role", "job", "work", "task", "cover", "writes"}, {"approved", "check"}
+    need, known = {"role", "job", "work", "task", "cover", "writes"}, {"approved", "check", "asks", "questions", "page", "approves"}
     if not isinstance(said, dict) or set(said) - need - known or not all(said.get(k) for k in need):
-        return ["its lead needs %s, with approved and check beside them, and nothing else" % ", ".join(sorted(need))]
+        return ["its lead needs %s, with approved, check, asks, questions, page and approves beside them, and nothing else" % ", ".join(sorted(need))]
     return []
+
+
+def asking(run):
+    """How the lead asks a person: None for the tech lead's way (ARCHITECT), "never" when it asks nobody before the last page,
+    else the text of the command's own file that says how."""
+    said = (lead_of(run.manifest()) or {}).get("asks")
+    if not said or said == "never":
+        return said or None
+    return read_text(os.path.join(os.path.dirname(os.path.abspath(run.manifest_file)), "..", said)).strip()
+
+
+def asks_a_person(run, role):
+    """May the role hand in needs-person? Who decides or writes may, and the lead of a command whose lead block says how it asks."""
+    try:
+        lead = lead_of(run.manifest()) or {}
+    except Exception:  # noqa: BLE001 - a brief of a command with no manifest of this kind has no lead of its own
+        lead = {}
+    if role == lead.get("role") and lead.get("asks"):
+        return lead["asks"] != "never"
+    return role in RESEARCH
 
 
 # --- the state ----------------------------------------------------------------------------------
@@ -203,6 +242,52 @@ def last_form(state, role=None, unused=False):
     return None
 
 
+def finished(form):
+    """Did the form end its role's job? `done` does, and so does the command's `end`; `mid-job` and `needs-person` do not."""
+    return form["status"] == "done" or bool(form.get("ended"))
+
+
+def jobs_of(run):
+    try:
+        return run.manifest().get("jobs") or {}
+    except Exception:  # noqa: BLE001 - a brief of a command with no manifest of this kind has no jobs
+        return {}
+
+
+def mid_step(run, job):
+    """Is this job of the manifest one step of the role's longer job, after which the same agent goes on (`mid: true`)?"""
+    said = jobs_of(run).get(job)
+    return isinstance(said, dict) and said.get("mid") is True
+
+
+def end_all(run):
+    """The end of a task: every role's job of it is finished, so the next task starts new agents. Returns the roles it ended."""
+    state, ended = read(run), []
+    for form in reversed(state["forms"]):
+        if form["role"] not in ended and form is last_form(state, form["role"]):
+            if not finished(form):
+                form["ended"] = time.time()
+                if isinstance(form.get("next"), dict):
+                    form["next"]["wake"] = False
+            ended.append(form["role"])
+    if state["forms"]:
+        save(run, state)
+    return ended
+
+
+def end(run, role):
+    """The command says the role's job is finished: its agent is never woken again, and the next one starts new, from files."""
+    state = read(run)
+    last = last_form(state, role)
+    if last is None:
+        return {"ok": True, "ended": None, "plain": "The %s handed nothing in, so it has no job to end." % role.replace("-", " ")}
+    last["ended"] = time.time()
+    if isinstance(last.get("next"), dict):
+        last["next"]["wake"] = False
+    save(run, state)
+    return {"ok": True, "ended": role, "plain": "The %s's job is finished: a new one starts next time." % role.replace("-", " ")}
+
+
 # --- what an agent is told -------------------------------------------------------------------------
 
 def shown_place(run, name):
@@ -231,6 +316,8 @@ def words(run, agent, job):
     """The part of every brief that says how the agent learns what it must know, and how it hands its work in."""
     issue = gather.issue_of(run)
     flag = " --issue %d" % issue if issue is not None else ""
+    step_job = job  # the job's name in the manifest
+    job = job if job != FIX or lead_or_none(run) else "fix the code"  # only a lead's fix starts from what is wrong; a builder's `fix` is its own job
     first = ("Collect what you must know yourself. Read `%s` and `%s` before you start." % (shown_place(run, "collecting-context.md"), shown_place(run, "handing-in.md")) if job != FIX else
              "You start fresh: no conversation reaches you, only files. Read `%s`, the file that names what is wrong, and `to-%s-decided.json`, which holds what the person decided "
              "and what was handed in before. Read only the lines of the work each point needs. What the context gave your role for this work, `have` shows; "
@@ -241,14 +328,27 @@ def words(run, agent, job):
              "- You %s research what nothing answers." % ("may" if agent in RESEARCH else "may not"),
              *(["- Before each `needs-person`, write your handoff to `%s` for a new %s to go on from: what you did, what you know that no file holds, "
                 "what you were about to do, which files matter; at most %d words." % (handoff_file(run, agent), agent.replace("-", " "), HANDOFF_WORDS)]
-               if agent in RESEARCH and job != FIX else []),
+               if asks_a_person(run, agent) and job != FIX else []),
+             *(["- This step is one part of your job, which goes on after it: write your handoff to `%s`, then hand in `mid-job`, never `done`. "
+                "You may be woken for the next step." % handoff_file(run, agent)] if mid_step(run, step_job) else
+               ["- This step ends your job: hand in `done`. Nobody wakes you after it."] if not lead_or_none(run) and step_job in jobs_of(run) else []),
              *(["- Before you hand in `done`, run `%s`: it names every problem at once. Put all of them right in one pass, keeping every heading and table "
                 "row it reads, and run it again. What still fails after you hand in goes to one new %s, once, then to a person."
                 % (check_line(run, agent), agent.replace("-", " "))] if check_line(run, agent) else []),
              "- Your commands, and no other of the context tool:", "", "```"]
     for name in ("have", "offers", "ask") + (("answer",) if agent in RESEARCH else ()) + ("rule draft",):
         lines.append("python3 %s %s --role %s%s" % (gather.TOOL, name + ("" if name in ("offers", "rule draft") else flag), agent, " ..." if name in ("ask", "answer", "rule draft") else ""))
-    return "\n".join(lines + ["python3 %s hand-in --command %s --issue-dir %s --role %s <<'JSON'" % (shown_place(run, "handoff.py"), run.command, run.dir, agent), "```"])
+    return "\n".join(lines + [HAND_IN % (shown_place(run, "handoff.py"), run.command, run.dir, agent), "```"])
+
+
+HAND_IN = "python3 %s hand-in --command %s --issue-dir %s --role %s <<'JSON'"  # agent_brief.py adds --brief, so that two agents of one role are told apart
+
+
+def lead_or_none(run):
+    try:
+        return lead_of(run.manifest())
+    except Exception:  # noqa: BLE001 - a brief of a command with no manifest of this kind has no lead
+        return None
 
 
 def check_line(run, agent):
@@ -285,6 +385,26 @@ LAST_PAGE = ("Hand in `done` with `decisions`, every point a person must still s
              "and `product`, `approve` and `assumptions` for the last page.")
 
 
+def last_words(run):
+    """What the lead hands in at the end. A lead whose work keeps its own questions puts them there, and leaves `ask` out."""
+    kept = (lead_of(run.manifest()) or {}).get("questions")
+    if not kept:
+        return LAST_PAGE
+    return ("Hand in `done` with `decisions`, `notes` for whoever works on it next, and `product`, `approve` and `assumptions` for the last page. "
+            "Every point a person must still settle stands in `%s`, each with the answer you propose, and the last page shows them from there: "
+            "leave `ask` out." % kept)
+
+
+def way_asked(run):
+    """The way of working the person asked for when they started the command (run_check.py start --mode), in a line; '' when none."""
+    try:
+        with open(os.path.join(run.root, run.status_file), encoding="utf-8") as fh:
+            mode = json.load(fh).get("mode")
+    except (OSError, ValueError, AttributeError):
+        mode = None
+    return "The person asked for this way of working: %s." % mode if mode else ""
+
+
 # How the lead asks an architect: only the step that asks needs it, so it stands in that step's brief and in no page every step reads
 ARCHITECT = (
     "**How to ask an architect,** with `needs-person`: one entry for each open area that is hard to undo, as one engineer to another, in the exact "
@@ -305,11 +425,23 @@ ARCHITECT = (
 
 
 def first_start(run):
-    lead = lead_of(run.manifest())
-    return start_line(run, lead["job"], "\n".join(
-        [run.fill(lead["task"]), "", "What you need to know covers at least:", ""] + ["- " + c for c in lead["cover"]] + [
-            "", "When a person must settle something first, hand in `needs-person` and write nothing. When nothing needs a person, do the whole work now. " + LAST_PAGE,
-            "", ARCHITECT]), step="ask")
+    lead, how = lead_of(run.manifest()), asking(run)
+    mode = way_asked(run)
+    head = [run.fill(lead["task"])] + (["", mode] if mode else []) + ["", "What you need to know covers at least:", ""] + ["- " + c for c in lead["cover"]]
+    if not lead.get("asks") and lead["role"] not in ASKS_FIRST:
+        return start_line(run, lead["job"], "\n".join(head + ["", "Do the whole work now. " + last_page_words(run)]), step="design")
+    end = (["", "Ask no person before the end: do the whole work now. " + last_words(run)] if how == "never" else [
+        "", "When a person must settle something first, hand in `needs-person` and write nothing. When nothing needs a person, do the whole work now. " + last_words(run),
+        "", how or ARCHITECT])
+    return start_line(run, lead["job"], "\n".join(head + end), step="ask")
+
+
+def last_page_words(run):
+    """What the lead hands in at the end: for the page made from it, or, when the command's own script makes the page, the rest."""
+    if not lead_of(run.manifest()).get("page"):
+        return last_words(run)
+    return ("Hand in `done` with `decisions`, every point a person must still settle in `ask` (each with the "
+            "answer you propose), and `notes` for whoever comes next.")
 
 
 def hand_over(run, state, what, who):
@@ -321,8 +453,8 @@ def hand_over(run, state, what, who):
 
 
 HANDOFF_WORDS = 500
-# the steps of the lead's job, each with a model of its own: models.<role>-<step> in the config, else DEFAULT_MODEL. An older config that names
-# only models.writer gets these defaults: writer is the model of the commands that think in the session, never of a step of the lead.
+# the steps of a thinking role's job, each with a model of its own: models.<role>-<step> in the config, else DEFAULT_MODEL. An older
+# config's models.writer or models.think names no step of any role.
 STEPS = ("ask", "design", "fix")  # ask: collect, and hand back what a person must settle; design: decide and write it all; fix: put right what was found
 DEFAULT_MODEL = "opus"
 
@@ -375,13 +507,9 @@ def may_wake(run, state, role, model=None):
     files. Nor is one woken for a step that runs on another model than the one it runs on. One in the middle of its job is woken as
     its front matter says: always, never, or while it holds fewer tokens than `at`."""
     last = last_form(state, role)
-    if not last or last["status"] == "done" or model and model_of(run, role, step_of(state, role)) != model:
+    if not last or finished(last) or model and model_of(run, role, step_of(state, role)) != model:
         return False
-    kind, most = wake_rule(run, role)
-    if kind != "at":
-        return kind == "always"
-    size = held(run, role)
-    return size is not None and size < most
+    return wake_now(run, role)
 
 
 def step_of(state, role):
@@ -397,16 +525,17 @@ def decided_file(run, state, role):
     Never the words that went back and forth with the person."""
     form = whole(run, state) or {}
     path = os.path.join(run.work, "to-%s-decided.json" % role)
+    hidden = [f for f in state["forms"] if f["role"] in UNSEEN and f["role"] != role]
     write_json(os.path.join(run.root, path), {
         "answers": [{"q": s["q"], "question": s["question"], "answer": s["chosen"] or "Refused, and nothing in its place.", "by": s["by"],
                      **{k: s[k] for k in ("decided", "rejected", "besides") if s.get(k)}} for s in state["settled"]],
-        "decisions": form.get("decisions") or [], "asked": [{"q": e.get("q"), "question": asked(e), "propose": proposed(e)} for e in open_asks(state)],
+        "decisions": form.get("decisions") or [], "asked": [{"q": e.get("q"), "question": asked(e), "propose": proposed(e)} for e in open_asks(dict(state, forms=[f for f in state["forms"] if f not in hidden]))],
         "notes": form.get("notes") or [], "assumptions": form.get("assumptions") or [],
         "handed_in": [{k: v for k, v in f.items() if k not in BOOKKEEPING} for f in state["forms"] if f["role"] == role]})
     return path
 
 
-BOOKKEEPING = ("at", "brief", "words", "used", "next", "page", "shown", "said", "why_asked", "n")
+BOOKKEEPING = ("at", "brief", "brief_file", "words", "used", "next", "page", "shown", "said", "why_asked", "n")
 
 
 def written(run):
@@ -425,7 +554,7 @@ def start(run, job, say, more, state, step=None):
         say += "\n\nWhat you read or were told earlier in this same conversation still stands: do not read it again. When this is the first you hear, look first at the work, and at what you hold with `have`."
     elif state["forms"]:
         more = list(more) + [("what is written", w) for w in written(run)] + [("what was decided and handed in", decided_file(run, state, role))]
-        if last and last["status"] != "done" and os.path.isfile(os.path.join(run.root, handoff_file(run, role))):
+        if last and not finished(last) and os.path.isfile(os.path.join(run.root, handoff_file(run, role))):
             more.append(("where the last one stopped", handoff_file(run, role)))
             say = ("Another %s did this job up to a point and stopped for a person. Read `%s` first: it says what was done, what it knew that no file "
                    "holds, and what it was about to do. Go on from there.\n\n" % (role.replace("-", " "), handoff_file(run, role))) + say
@@ -440,6 +569,12 @@ def start_after_answers(run, state):
     path = hand_over(run, state, {"answers": [{"q": s["q"], "question": s["question"], "answer": s["chosen"] or "Refused, and nothing in its place.", "by": s["by"],
                                                **{k: s[k] for k in ("decided", "rejected", "besides", "correction") if s.get(k)}} for s in settled],
                                   "record": records}, "the person")
+    how = asking(run)
+    if how:  # a lead with a way of its own may ask again, one point at a time, before it writes
+        say = [run.fill(lead["task"]), "", "`%s` holds what the person said, every answer so far. It goes before everything else you know." % path, "",
+               "1. Go on with your job by the way of asking below: when it says to ask the person more, hand in `needs-person` again with that, and "
+               "write nothing of the work.", "2. Otherwise collect what follows from the answers, and only that, and do the whole work. " + last_words(run), "", how]
+        return start(run, lead["job"], "\n".join(say), [("what was settled", path)], state)
     say = [run.fill(lead["task"]), "", "`%s` holds what was settled. It goes before everything else you know." % path, "",
            "1. Collect what follows from the answers, and only that. Say the project again with what was settled in the place of what was open, "
            "and ask in one request for the practice of each technology, cloud and structure that was chosen. Ask for no choice that is settled.",
@@ -481,6 +616,10 @@ def begin(run, resumed):
         return {k: v for k, v in asked_for(run, last_form(read(run))).items() if k != "ok"}
     if read(run)["forms"]:
         return {"next": "look", "look": "An agent handed its work in already; run handoff.py next."}
+    import run_check
+    work = next((s for s in run.manifest()["steps"] if s.get("agent") == lead["role"] and s.get("job") == lead["job"]), None)
+    if work and not run_check.Check(run, look=False).applies(work):  # nothing to do for the lead in this run: no brief, nobody started
+        return {"next": "go-on", "plain": "The %s has nothing to do in this run: %s does not apply." % (lead["role"].replace("-", " "), work["id"])}
     out = first_start(run)
     if not out:
         return {"next": "stop"}
@@ -588,9 +727,9 @@ def same_question(a, b):
 def check_form(run, role, form, state):
     with open(SCHEMA, encoding="utf-8") as fh:
         shape = json.load(fh)
-    wrong, count = schema_problems(form, shape), every_word(form)
-    if count > shape["words"]:
-        wrong.append("it has %d words, and at most %d: name ids and files, and repeat nothing that stands in them" % (count, shape["words"]))
+    wrong, count, most = schema_problems(form, shape), every_word(form), (shape.get("words_for") or {}).get(role, shape["words"])
+    if count > most:
+        wrong.append("it has %d words, and at most %d: name ids and files, and repeat nothing that stands in them" % (count, most))
     if schema_problems(form, shape):
         return wrong
     if form["status"] == "stopped":
@@ -608,7 +747,7 @@ def check_form(run, role, form, state):
                                                                                   ("rejected", "name each real alternative and why it lost")) if not e[k]]
         elif not (ids_of(e) or e.get("answers") or e.get("rests_on")):
             wrong.append("%s rests on nothing: give the ids of its options, the answer from outside, or `rests_on`" % what)
-        if form["status"] == "done" and (ids_of(e) or e.get("answers")):
+        if form["status"] in ("done", "mid-job") and (ids_of(e) or e.get("answers")):
             wrong.append("%s must be settled before the work, so the status is needs-person" % what)
     for n, e in enumerate(form.get("ask") or [], 1):
         if not is_area(e) and ASKS_BACK.search(e["propose"]):
@@ -639,8 +778,11 @@ def check_form(run, role, form, state):
     wrong += unsettled(form, state, parts, waiting)
     if form["status"] == "needs-person" and not form.get("ask"):
         wrong.append("the status is needs-person, and `ask` holds nothing")
-    if form["status"] == "needs-person" and role not in RESEARCH:
-        wrong.append("your role asks a person nothing: hand in `done`; a point a person must settle goes in `ask`, with the answer you propose")
+    kept = (lead_of(run.manifest()) or {}).get("questions") if role == (lead_of(run.manifest()) or {}).get("role") else None
+    if form["status"] == "needs-person" and not asks_a_person(run, role):
+        wrong.append("your role asks a person nothing: hand in `done`; a point a person must settle goes in %s, with the answer you propose" % ("`%s`" % kept if kept else "`ask`"))
+    if form["status"] == "done" and kept and form.get("ask"):
+        wrong.append("leave `ask` out: every point a person must settle stands in `%s`, with the answer you propose, and the last page shows it from there" % kept)
     for d in form.get("decisions") or []:
         if d.get("record") and not os.path.isfile(os.path.join(run.root, d["record"])):
             wrong.append("the record %s is not there" % d["record"])
@@ -658,11 +800,16 @@ def changed_since(run, at):
     return sorted(n for n in names if mine(n) and os.path.isfile(full(n)) and os.path.getmtime(full(n)) + 1 >= at)
 
 
-def last_brief(run, role):
-    """(the label of the newest brief of a role, when it was written)."""
+def last_brief(run, role, brief=None):
+    """(the label of the brief, when it was written): the one named (--brief, so that two agents of one role at once are told apart), else
+    the newest brief of the role."""
     import agent_brief
     paths = glob.glob(os.path.join(run.root, agent_brief.folder_of(run.work), role + "-*.json"))
     path = max(paths, key=lambda p: int(re.search(r"-(\d+)\.json$", p)[1])) if paths else None
+    if brief:
+        path = agent_brief.label_of(os.path.join(run.root, brief))
+        if not os.path.isfile(path) or not os.path.basename(path).startswith(role + "-"):
+            raise Wrong("%s is no brief of the %s" % (brief, role))
     if not path:
         raise Wrong("no brief was written for the %s, so it has nothing to hand in" % role)
     with open(path, encoding="utf-8") as fh:
@@ -684,18 +831,43 @@ def handoff_problems(run, role, brief_at):
     return ["%s has %d words, and at most %d" % (handoff_file(run, role), n, HANDOFF_WORDS)] if n > HANDOFF_WORDS else []
 
 
-def hand_in(run, role, text):
+@contextlib.contextmanager
+def held_alone(run):
+    """Agents that work side by side hand in at the same time: one at a time reads and writes the forms."""
+    import fcntl
+    path = file_of(run) + ".lock"
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(fh, fcntl.LOCK_UN)
+
+
+def hand_in(run, role, text, brief=None):
+    with held_alone(run):
+        return handed_in(run, role, text, brief)
+
+
+def handed_in(run, role, text, brief=None):
     state = read(run)
     try:
         form = json.loads(text)
     except ValueError as exc:
         raise Wrong("the form is not one JSON object: %s" % exc) from exc
     form = places.fill_all(form, run.root, run.dir)  # a place written as its word (<arch>/DESIGN.md) is its path
-    label, at = last_brief(run, role)
+    label, at = last_brief(run, role, brief)
     wrong = check_form(run, role, form, state)
-    kept = {**(form if not wrong else {}), "role": role, "job": label["job"], "at": time.time(), "brief": at, "words": 0 if wrong else every_word(form)}
+    kept = {**(form if not wrong else {}), "role": role, "job": label["job"], "at": time.time(), "brief": at, "words": 0 if wrong else every_word(form),
+            **({"brief_file": brief} if brief else {})}
     is_lead = role == (lead_of(run.manifest()) or {}).get("role")
-    if not wrong and form["status"] == "needs-person":
+    mid = mid_step(run, label["job"])
+    if not wrong and form["status"] == "done" and mid:
+        wrong = ["this step is one part of your job, which goes on after it: write your handoff to %s, then hand in `mid-job`, never `done`" % handoff_file(run, role)]
+    if not wrong and form["status"] == "mid-job" and not mid:
+        wrong = ["this step is no part of a longer job: hand in `done` when the work is there, or `needs-person` when a person must settle something first"]
+    if not wrong and form["status"] in ("needs-person", "mid-job"):
         wrong = handoff_problems(run, role, at)
     if not wrong and is_lead and form["status"] == "needs-person":
         page, waiting = page_of(run, number(run, kept), state)
@@ -703,7 +875,7 @@ def hand_in(run, role, text):
         wrong = judged["errors"]
         if judged["words"] > 600:
             wrong.append("ask at most four areas, those that are hardest to undo, and drop no sub-question and no real alternative of them. Words in each entry of `ask`: " + ", ".join("%s %d" % (e["decides"], every_word({k: v for k, v in e.items() if k not in ("ids", "answers")})) for e in form["ask"]))
-    if not wrong and is_lead and form["status"] == "done" and label["job"] != FIX:
+    if not wrong and is_lead and form["status"] == "done" and label["job"] != FIX and not lead_of(run.manifest()).get("page"):
         wrong = ["`%s` is missing, for the last page" % k for k in ("product", "approve") if not form.get(k)] or ["the last page: " + e for e in stop_page.check(
             *last_page(run, dict(state, forms=state["forms"] + [number(run, kept)])), run.root)["errors"]]
     if wrong:
@@ -711,8 +883,8 @@ def hand_in(run, role, text):
         write_json(os.path.join(run.root, kept_at), form)
         return {"ok": False, "errors": wrong, "plain": "It was not taken: %s. What you handed in is kept in %s: change only what is wrong there, and run the same command with --form %s "
                 "and no standard input." % ("; ".join(wrong), kept_at, kept_at)}
-    if state["forms"] and state["forms"][-1]["role"] == role and not state["forms"][-1].get("used"):
-        state["forms"].pop()  # handed in again before anything came of it
+    if state["forms"] and state["forms"][-1]["role"] == role and not state["forms"][-1].get("used") and state["forms"][-1].get("brief_file") == kept.get("brief_file"):
+        state["forms"].pop()  # handed in again, from the same brief, before anything came of it
     kept["changed"] = changed_since(run, at)
     kept["n"] = 1 + sum(f["role"] == role for f in state["forms"])
     state["forms"].append(kept)
@@ -772,8 +944,9 @@ def ready_file(run):
     return os.path.relpath(questions_file(run), run.root)
 
 
-def questions_part(run, form, full, also_open):
-    """The part of a page with its questions: those in `full`, and the others named with the file that holds them."""
+def questions_part(run, form, full, also_open, written=()):
+    """The part of a page with its questions: those in `full`, the blocks of `written` as they are, and the others named with the file
+    that holds them."""
     parts, answers = parts_of(given(run, form["role"])), outside(run, form["role"])
     blocks = []
     for e in full:
@@ -786,22 +959,57 @@ def questions_part(run, form, full, also_open):
         if len(e.get("options") or []) > 1:
             lines.append("- Options, and when each fits: " + "; ".join("**%s**: %s" % (o["name"], o["fits"].rstrip(".")) for o in e["options"]) + ".")
         blocks.append("\n".join(lines + ["- Rests on: " + came_from(e, parts, answers), "- Why it matters: " + e["matters"], "- Example: " + e["example"]]))
+    blocks += list(written)
     if also_open:
         said = {e["q"]: asked(e).rstrip("?") for e in form.get("ask") or []}
         blocks.append("Also open, each with its proposed answer in the file: " + "; ".join("%s (%s)" % (q, said[q]) if q in said else q for q in also_open))
     return "\n\n".join(blocks) or "None."
 
 
-def fitted(run, form, head, must, rest, tail):
-    """A page of at most 600 words: what `must` be in full, and as many of the `rest` as fit."""
-    waiting = {**stop_page.open_questions(questions_file(run)), **{e["q"]: True for e in must + rest}}
-    shown = list(rest)
+def fitted(run, form, head, must, rest, tail, files=None, written=()):
+    """A page of at most 600 words: what `must` be in full, and as many of the `rest` and of the questions the work keeps in its own
+    file (`written`: (id, its block)) as fit. The others are named, and stand in full in their file."""
+    waiting = {}
+    for path in files or [os.path.relpath(questions_file(run), run.root)]:
+        waiting.update(stop_page.open_questions(os.path.join(run.root, path)))
+    waiting.update({e["q"]: True for e in must + rest})
+    shown, more = list(rest), list(written)
     while True:
-        full = must + shown
-        text = "\n".join(head + ["", "## Open questions", questions_part(run, form, full, [q for q in waiting if q not in {e["q"] for e in full}])] + tail) + "\n"
-        if not shown or len(stop_page.LINK.sub(r"\1", text).split()) <= 600:
+        full, in_full = must + shown, {q for q, _ in more}
+        also = [q for q in waiting if q not in {e["q"] for e in full} and q not in in_full]
+        text = "\n".join(head + ["", "## Open questions", questions_part(run, form, full, also, [b for _, b in more])] + tail) + "\n"
+        if not (shown or more) or len(stop_page.LINK.sub(r"\1", text).split()) <= 600:
             return text, waiting
-        shown.pop()
+        (more or shown).pop()
+
+
+def question_files(run):
+    """The files whose open questions the last page holds: this work's notes, and the file the work keeps its own questions in."""
+    kept = (lead_of(run.manifest()) or {}).get("questions")
+    return list(dict.fromkeys([ready_file(run)] + ([kept] if kept else [])))
+
+
+def written_questions(run):
+    """(id, its block on the page) of each open question the work keeps in its own file, in the shape of the page: the question,
+    the proposed answer or why none is, what it rests on, why it matters and an example."""
+    kept = (lead_of(run.manifest()) or {}).get("questions")
+    path = os.path.join(run.root, kept or "")
+    if not kept or not os.path.isfile(path):
+        return []
+    waiting, out = stop_page.open_questions(path), []
+    for block in re.split(r"(?m)^(?=#{2,4}\s+Q\d+\b)", read_text(path).split("\n## Settled", 1)[0]):
+        head = re.match(r"#{2,4}\s+(Q\d+)\b\s*[:\u2014\u2013-]?\s*(.*)", block)
+        if not head or head[1] not in waiting:
+            continue
+        line = lambda name: (stop_page.part(block, name) or "").strip()  # noqa: E731
+        answer = line("proposed answer")
+        lines = ["### %s: %s" % (head[1], line("question") or head[2].strip())]
+        if not answer or answer.lower().startswith("none"):
+            lines.append("- Answer: none proposed, because %s" % (re.sub(r"(?i)^none\W*(?:proposed\W*)?(?:because\s+)?", "", answer) or "nothing backs one"))
+        else:
+            lines += ["- Answer (proposed): %s" % answer, "- Rests on: %s" % line("rests on")]
+        out.append((head[1], "\n".join(lines + ["- Why it matters: %s" % line("why it matters"), "- Example: %s" % line("examples?")])))
+    return out
 
 
 def listed(form):
@@ -859,7 +1067,7 @@ def open_asks(state):
     """Every point for a person that a finished piece of work handed in, from any role and any round, and that nobody settled."""
     settled, seen, out = {s["q"] for s in state["settled"]}, set(), []
     for form in state["forms"]:
-        if form["status"] != "done":
+        if form["status"] not in ("done", "mid-job"):
             continue
         for e in form.get("ask") or []:
             key = e.get("q") or asked(e)
@@ -879,7 +1087,8 @@ def last_page(run, state):
     """The page a person approves at the end, from what the lead handed in and the files that are there."""
     form, lead, questions = whole(run, state), lead_of(run.manifest()), ready_file(run)
     settled = {s["q"]: s for s in state["settled"]}
-    head = ["# Approve: %s, and how it is built" % form.get("product", "the product").rstrip("."), "", "## What you approve", form.get("approve", ""), ""]
+    head = ["# Approve: %s%s" % (form.get("product", "the product").rstrip("."), lead.get("approves", ", and how it is built" if lead["role"] == "tech-lead" else "")), "",
+            "## What you approve", form.get("approve", ""), ""]
     for d in form.get("decisions") or []:
         yes = d.get("settles") in settled and settled[d["settles"]]["by"] == "person"
         if yes:
@@ -892,9 +1101,11 @@ def last_page(run, state):
         head.pop()
     head += ["", "## What changed since last time", "You settled what it rests on: %s." % ", ".join(settled) if any(s["by"] == "person" for s in state["settled"]) else "First time.",
              "", "## Assumptions that matter most"] + listed(form)
-    files = [(w["what"], f) for w in lead["writes"] for f in sorted(glob.glob(os.path.join(run.root, w["path"]))) if os.path.getmtime(f) + 1 >= (run.data.get("started") or 0)]
-    tail = ["", "## Full files"] + ["- [%s](%s)" % (what, os.path.relpath(f, run.root)) for what, f in files] + ["- [every question in full](%s)" % questions]
-    return fitted(run, form, head, [], [e for e in open_asks(state) if e.get("q")], tail)
+    files = [(w, f) for w in lead["writes"] for f in sorted(glob.glob(os.path.join(run.root, w["path"])))
+             if w.get("always") or os.path.getmtime(f) + 1 >= (run.data.get("started") or 0)]
+    tail = ["", "## Full files"] + ["- [%s](%s)%s" % (w["what"], os.path.relpath(f, run.root), ": " + w["how"] if w.get("how") else "") for w, f in files] + [
+        "- [every question in full](%s)" % questions]
+    return fitted(run, form, head, [], [e for e in open_asks(state) if e.get("q")], tail, question_files(run), written_questions(run))
 
 
 def entry_of(e, command, role, rests_on):
@@ -981,6 +1192,9 @@ def next_step(run, role=None):
         return form["next"]  # asked twice, answered the same
     if form["status"] == "stopped":
         return {"ok": True, "next": "stop", "plain": "The %s could not work: %s" % (role.replace("-", " "), form["says"])}
+    if form["status"] == "needs-person" and not lead:
+        return mid_job(run, state, form, {"next": "ask", "ask": form["ask"], "handoff": handoff_file(run, role),
+                                          "plain": "The %s needs a person's answer before it goes on." % role.replace("-", " ")})
     if form["status"] == "needs-person":
         return form_to_settle(run, state, form)
     if form.get("ask") and "q" not in form["ask"][0]:
@@ -990,9 +1204,31 @@ def next_step(run, role=None):
         out = start_to_fix(run, state, form["findings"], "a reviewer who saw only the work and what it must meet")
     else:
         out = checked(run, state) or {"ok": True, "next": "go-on", "says": form["says"], "changed": form["changed"], **({"notes": form["notes"]} if form.get("notes") else {})}
+    if not lead:
+        return mid_job(run, state, form, dict(out, handoff=handoff_file(run, role)) if form["status"] == "mid-job" else out)
     form["used"], form["next"] = time.time(), out
     save(run, state)
     return out
+
+
+def mid_job(run, state, form, out):
+    """For a command with no lead, whose roles each do one step of a longer job (a builder and its task): what the role
+    handed in, with `wake`, whether the agent may be woken when the same job needs it again. An agent that handed in `done`
+    finished its job and is never woken; one in the middle of it is woken as its own `wake:` allows now."""
+    out = {"ok": True, **{k: form.get(k) for k in ("ask", "decisions", "findings", "notes") if form.get(k)}, "changed": form.get("changed") or [],
+           **out, "wake": not finished(form) and wake_now(run, form["role"])}
+    form["used"], form["next"] = time.time(), out
+    save(run, state)
+    return out
+
+
+def wake_now(run, role):
+    """May the role's last agent be woken now, by its own `wake:` and the tokens it holds? The job's state is not asked."""
+    kind, most = wake_rule(run, role)
+    if kind != "at":
+        return kind == "always"
+    size = held(run, role)
+    return size is not None and size < most
 
 
 def script_of(run, name):
@@ -1029,7 +1265,9 @@ def form_to_settle(run, state, form):
     if form.get("page"):
         return asked_for(run, form)
     form = state["forms"][-1] = number(run, form)
-    stops = stops_for_a_person(run)
+    lead = lead_of(run.manifest()) or {}
+    # a lead with a way of asking of its own (an interview) asks the person whatever the stop at the end says
+    stops = stops_for_a_person(run) or lead.get("asks") not in (None, "never") and form["role"] == lead.get("role")
     owner = [e for e in form["ask"] if e["decides"] == "product"]
     items = [e for e in form["ask"] if e not in owner and (stops or e.get("answers"))]
     keep_questions(run, form)
@@ -1047,7 +1285,7 @@ def form_to_settle(run, state, form):
     os.makedirs(os.path.dirname(os.path.join(run.root, draft)), exist_ok=True)
     with open(os.path.join(run.root, draft), "w", encoding="utf-8") as fh:
         fh.write(page_of(run, form if stops else dict(form, ask=items), state, items)[0])
-    kept = stop_page.keep(run.command, run.dir, draft, root=run.root, beside=form["page"])
+    kept = stop_page.keep(run.command, run.dir, draft, questions=[ready_file(run)], root=run.root, beside=form["page"])
     if not kept["ok"]:
         raise Wrong("the page is not right: %s" % "; ".join(kept["errors"]))
     if not stops:
@@ -1121,7 +1359,7 @@ def ask_again(run, say):
     text = ["`%s` holds your questions and what the person said about them. Nothing on that page is settled yet, and what they said goes before everything else you know." % path, "",
             "1. Look at every question again in the light of their words, not only the one they named. What their words answer is what you recommend now.",
             "2. Ask the context for what you lack to ask it well. Write nothing of the work.",
-            "3. Hand in `needs-person` again, whole.", "", ARCHITECT]
+            "3. Hand in `needs-person` again, whole.", "", asking(run) or ARCHITECT]
     form["used"], form["said"] = at, say
     form["next"] = out = start(run, lead_of(run.manifest())["job"], "\n".join(text), [("what the person said", path)], state, step="ask")
     save(run, state)
@@ -1207,9 +1445,15 @@ def page(run):
     if not stops_for_a_person(run):
         return {"ok": True, "next": "go-on", "accepted": accepted, "plain": "human.%s is off, so nobody is asked. What no person approved stays proposed." % run.command}
     draft = os.path.join(run.work, "stop-draft.md")
-    with open(os.path.join(run.root, draft), "w", encoding="utf-8") as fh:
-        fh.write(last_page(run, state)[0])
-    kept = stop_page.keep(run.command, run.dir, draft, root=run.root)
+    own = script_of(run, "page")
+    if own is not None and own.returncode != 0:
+        raise Wrong("the command's own script could not make the last page: %s" % (own.stdout.strip() or own.stderr.strip())[-300:])
+    if own is None:
+        with open(os.path.join(run.root, draft), "w", encoding="utf-8") as fh:
+            fh.write(last_page(run, state)[0])
+    kept = stop_page.keep(run.command, run.dir, draft, questions=question_files(run), root=run.root)
+    if not kept["ok"] and own is not None:
+        raise Wrong("the last page the command's own script made is not right: %s" % "; ".join(kept["errors"]))
     if not kept["ok"]:
         return dict(start_to_fix(run, state, ["The last page is not right: %s" % e for e in kept["errors"]], "a script"), accepted=accepted)
     return {"ok": True, "next": "ask", "page": kept["page"], "show": read_text(os.path.join(run.root, kept["page"])), "accepted": accepted}
@@ -1255,15 +1499,15 @@ def proof(check):
                 leak(mine["agent"], "it handed its own words to the context as those of a person", command)
             elif roles:
                 leak(mine["agent"], "it asked in the role %s" % ", ".join(sorted(roles)), command)
-        if not main and mine["job"] != FIX and not {"ask", "have"} & {verb for _, verb in calls}:
+        if not main and (mine["job"] != FIX or not lead_of(run.manifest())) and not {"ask", "have"} & {verb for _, verb in calls}:
             lack("the %s never asked what it must know" % mine["agent"])
     handed = {(f["role"], f["job"]) for f in state["forms"]}
     for b in check.briefs:
         if b["agent"] and (b["agent"], b["job"]) not in handed:
             lack("what the %s hands in (%s)" % (b["agent"], b["job"]))
     lead, last = lead_of(run.manifest()), last_form(state, (lead_of(run.manifest()) or {}).get("role"))
-    if lead and (not last or last["status"] != "done"):
-        work = next((s for s in run.manifest()["steps"] if s.get("agent") == lead["role"] and s.get("job") == lead["job"]), step)
+    work = next((s for s in run.manifest()["steps"] if s.get("agent") == lead["role"] and s.get("job") == lead["job"]), step) if lead else step
+    if lead and (not last or last["status"] != "done") and check.applies(work):
         check.lack(work, "the finished work of the %s%s" % (lead["role"], "; it stopped for a person, and was not started again" if last else ""))
     settled_right(check, state, lack)
     told = [line for role in dict.fromkeys(f["role"] for f in state["forms"]) if (line := told_to(run, state, role))]
@@ -1352,11 +1596,12 @@ def main(argv=None):
     import depth
     import run_check
     p = argparse.ArgumentParser(description="What goes from one step of a command to the next.")
-    p.add_argument("do", choices=("hand-in", "next", "fix", "page"))
+    p.add_argument("do", choices=("hand-in", "next", "fix", "page", "end"))
     p.add_argument("--command", required=True)
     p.add_argument("--issue-dir", required=True)
     p.add_argument("--role")
     p.add_argument("--form", help="a form that was refused and corrected in its file")
+    p.add_argument("--brief", help="the brief the agent was started from, when two of one role work at once")
     p.add_argument("--check")
     p.add_argument("--say")
     p.add_argument("--manifest")
@@ -1365,9 +1610,9 @@ def main(argv=None):
     try:
         if not asks(run.manifest()):
             raise Wrong("/%s still has its list of pages and works the older way" % a.command)
-        if a.do == "hand-in" and not a.role:
-            raise Wrong("say which role hands it in, with --role")
-        out = hand_in(run, a.role, read_text(a.form) if a.form else sys.stdin.read()) if a.do == "hand-in" else next_step(run, a.role) if a.do == "next" else fix(run, a.check, a.say) if a.do == "fix" else page(run)
+        if a.do in ("hand-in", "end") and not a.role:
+            raise Wrong("say which role, with --role")
+        out = hand_in(run, a.role, read_text(a.form) if a.form else sys.stdin.read(), a.brief) if a.do == "hand-in" else next_step(run, a.role) if a.do == "next" else fix(run, a.check, a.say) if a.do == "fix" else end(run, a.role) if a.do == "end" else page(run)
     except Wrong as exc:
         out = {"ok": False, "plain": str(exc)}
     except (gather.BadGather, run_check.BadManifest, agent_brief.BadLimits, depth.BadDepth, OSError, KeyError) as exc:

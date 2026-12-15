@@ -8,34 +8,115 @@ _shared/test_manifest_support.py, run on this command's reference/run.yaml.
 import os
 import sys
 import unittest
+import unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import run_check  # noqa: E402
-from test_manifest_support import ManifestCase  # noqa: E402
+from test_manifest_support import ManifestCase, call, write  # noqa: E402
 
-TEST_STEPS = ("guard-analysis", "light-guard", "guard")
-RISKY_STEPS = ("doubt", "second-doubt", "risky-yes")  # only a fix that touches something risky has them: RiskyFixRun
+TEST_STEPS = ("guard-analysis", "guard")
+RISKY_STEPS = ("approach", "doubt", "second-doubt", "risky-yes")  # only a fix that touches something risky has them: RiskyFixRun
 CODE_STEPS = ("analysis", "light-red", "red", "light-green", "fix")
 
 
 class FixWorkRun(ManifestCase, unittest.TestCase):
     command = "fix-work"
-    pages_scenario = "S20"  # S20: the practice pages gathered for the run
+    pages_scenario = "S20"  # S20: each role asks for what it must know; no page is gathered for the run
     page_scenario = "S16"
     depth_scenario = "S15"
     not_here = ("finding", "restore") + TEST_STEPS + RISKY_STEPS
+    light_agents = {"defect-analyst", "code-builder"}  # the analyst, then one builder for the test and the fix
 
-    def test_a_light_fix_starts_no_agent(self):
-        """S15"""
+    def test_a_light_fix_has_one_builder_for_the_test_and_the_fix_and_no_test_writer(self):
+        """S15: the command writes nothing itself; at same one builder writes the test first and then the fix."""
         p = self.project("light")
         p.do_all()
-        # only the one that gathers the pages; a lowered bar needs no page chosen, so not even that one
-        self.assertEqual({a["agentType"] for a in p.started()}, set() if "pages" in self.not_here else {"context-gatherer"})
+        self.assertEqual({a["agentType"] for a in p.started()}, self.light_agents)
         code, out = p.check()
         self.assertEqual(code, 0, out)
-        self.assertIn("written in one session, the command's own", out["depth"])
-        self.assertIn("is written by this session, with no agent and no brief", self.skill())
+        self.assertIn("one builder writes the tests and the code", out["depth"])
+        self.assertIn("no test writer starts", self.skill())
+
+    def test_the_command_names_no_skill_and_no_page_and_starts_no_gatherer(self):
+        """S20, S8: the analysis is the defect analyst's; the command holds the workflow."""
+        skill = self.skill()
+        for words in ("No gatherer starts", "`defect-analyst`, job `analysis`", "fix_run.py branch", "fix_run.py commit"):
+            self.assertIn(words, skill)
+        for words in ("author-defect-analysis", "author-failing-tests", "author-code", "commit-files", "cut-branch", "<pages>"):
+            self.assertNotIn(words, skill)
+        for name in os.listdir(os.path.join(HERE, "..", "reference")):
+            with open(os.path.join(HERE, "..", "reference", name), encoding="utf-8") as fh:
+                self.assertNotRegex(fh.read(), r"author-|commit-files|cut-branch|context-gatherer", name)
+
+    def test_an_agent_that_never_asked_what_its_role_must_know_leaves_the_run_incomplete(self):
+        """S20"""
+        if self.kind_of() == "bar":
+            return
+        p = self.project()
+        p.do_all()
+        path, at = p.brief("defect-analyst", "analysis")
+        p.agent("defect-analyst", "Read %s and do what it says." % path, [("Read", {"file_path": path})], at)
+        p.hand_in("defect-analyst")
+        _, out = p.check()
+        self.assertIn("the defect-analyst never asked what it must know", " ".join(m["what"] for m in out["missing"]))
+
+    def test_the_builders_fix_job_collects_its_own_context_as_every_role_does(self):
+        """S20: `fix` is the builder's own job here, never a lead's round of fixes that starts from what is wrong."""
+        if self.kind_of() != "defect":
+            return
+        p = self.project()
+        path, _ = p.brief("code-builder", "fix")
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        self.assertIn("Collect what you must know yourself", text)
+        self.assertIn("handoff.md", text)
+
+    def kind_of(self):
+        return getattr(self, "kind", "defect")
+
+    def test_S22_an_analyst_mid_job_hands_in_mid_job_and_is_woken_while_its_wake_setting_allows_and_a_question_comes_back_to_ask(self):
+        import handoff
+        if self.kind_of() == "bar":
+            return
+        p = self.project()
+        p.brief("defect-analyst", "analysis")
+        argv = ["hand-in", "--command", "fix-work", "--issue-dir", p.issue, "--role", "defect-analyst", "--manifest", p.run.manifest_file]
+        with unittest.mock.patch("sys.stdin", __import__("io").StringIO('{"status": "done", "says": "fix, fn-book, one file."}')):
+            code, out = call(handoff.main, argv)
+        self.assertEqual(code, 1)  # the analysis is one step of the job that lasts until the person's yes
+        self.assertIn("mid-job", out["plain"])
+        write(p.work + "/defect-analyst/handoff.md", "Done: the cause. Next: the page, once the check passes.\n")
+        for size, woken in ((1000, True), (900000, False)):
+            with unittest.mock.patch.object(handoff, "held", return_value=size):
+                out = p.hand_in("defect-analyst", {"status": "mid-job", "says": "fix, fn-book, one file."})
+                self.assertEqual((out["wake"], out["handoff"].endswith("defect-analyst/handoff.md")), (woken, True))
+        question = {"decides": "product", "question": "Is a visit at midnight on the day it starts or the day before?",
+                    "propose": "The day it starts", "matters": "the wrong day is shown otherwise", "example": "a ward, a hotel",
+                    "rests_on": "the feature page"}
+        p.brief("defect-analyst", "analysis")
+        write(p.work + "/defect-analyst/handoff.md", "Done: the cause. Next: the page.\n")
+        out = p.hand_in("defect-analyst", {"status": "mid-job", "says": "needs_decision, fn-book.", "ask": [question]})
+        self.assertEqual(out["ask"][0]["propose"], "The day it starts")
+        with unittest.mock.patch.object(handoff, "wake_rule", return_value=("always", None)):
+            self.assertTrue(handoff.may_wake(p.run, handoff.read(p.run), "defect-analyst"))
+            code, out = call(handoff.main, ["end", "--command", "fix-work", "--issue-dir", p.issue, "--role", "defect-analyst", "--manifest", p.run.manifest_file])
+            self.assertEqual((code, out["ended"]), (0, "defect-analyst"))
+            self.assertFalse(handoff.may_wake(p.run, handoff.read(p.run), "defect-analyst"))  # after the yes, a new analyst starts
+        skill = self.skill()
+        for words in ("SendMessage", "`wake` was true", "handoff.md", "never the chat", "handoff.py end --command fix-work", "`mid-job`"):
+            self.assertIn(words, skill)
+
+    def test_S22_the_builders_fix_rounds_are_mid_job_and_its_tidy_ends_the_job(self):
+        import handoff
+        if self.kind_of() != "defect":
+            return
+        p = self.project()
+        for job, mid in (("fix", True), ("tests-and-code", True), ("tidy", False), ("test", False), ("guard", False)):
+            self.assertEqual(handoff.mid_step(p.run, job), mid, job)
+        p.brief("code-builder", "tidy")
+        with unittest.mock.patch.object(handoff, "wake_rule", return_value=("always", None)):
+            self.assertFalse(p.hand_in("code-builder", {"status": "done", "says": "Tidied."})["wake"])
 
 
 class FindingRun(FixWorkRun):
@@ -55,6 +136,7 @@ class MissingTestRun(FindingRun):
     """S18: a missing test needs its proof on the broken copy, and no red and no fix."""
 
     kind = "test"
+    light_agents = {"defect-analyst", "test-engineer"}  # no code is written, so the guard's test is the test writer's at every value
     not_here = ("finding", "restore") + CODE_STEPS + RISKY_STEPS
 
 
@@ -63,7 +145,8 @@ class LoweredBarRun(FindingRun):
 
     kind = "bar"
     depth_scenario = None
-    not_here = ("finding", "freeze", "floor", "pages") + TEST_STEPS + CODE_STEPS + RISKY_STEPS
+    light_agents = set()
+    not_here = ("finding", "freeze", "floor") + TEST_STEPS + CODE_STEPS + RISKY_STEPS
 
 
 class RiskyFixRun(FixWorkRun):

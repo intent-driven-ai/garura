@@ -11,6 +11,10 @@ standard, "What a command is").
 
 
 
+## When this applies
+
+Whoever drafts a question for a person, judges the answer, or keeps the question and its answer as a record.
+
 ## When to ask
 
 - **Ask once.** A command gathers every question that neither the sources nor the context answer,

@@ -13,10 +13,10 @@ stripped every `model:` line, so deployed agents lost their tier):
   - agents:       RESOLVE the model and KEEP it, so the agent runs on the
                   intended tier. `best` -> `opus`; the `opus`/`sonnet`/`haiku`
                   shorthands Claude Code accepts are passed through unchanged.
-  - skills/commands: DROP the model line. Claude Code uses it only for a command a person
-                  types, so a skill a command uses runs on the session's model. The four
-                  commands that work on models.think get their line from the project's
-                  config after this (config_system.py).
+  - commands:     RESOLVE and KEEP the model line. Claude Code uses it for the turn in
+                  which a person types the command; a command only holds the workflow, so
+                  it names a cheap model, and its roles carry their own (ADR 079).
+  - skills:       DROP the model line: a skill runs on the model of whoever uses it.
 Everything else in the frontmatter (tools, allowed-tools, user-invocable, …) is
 left byte-for-byte; this is a faithful copy with one resolved field.
 """
@@ -91,7 +91,7 @@ def lay_components(components, target, info):
             counts["agents"] += 1
         info(f"  agents: {counts['agents']}")
 
-    # commands and skills — folders under .claude/skills; drop model
+    # commands and skills — folders under .claude/skills; a command keeps its model, a skill drops it
     for kind in common.SKILL_KINDS:
         src = os.path.join(components, kind)
         if not os.path.isdir(src):
@@ -110,7 +110,7 @@ def lay_components(components, target, info):
             dest = os.path.join(skills_dest, name)
             keeper.aside(os.path.join(".claude", "skills", name))
             common.copy_tree_fresh(sp, dest)
-            _rewrite_md(os.path.join(dest, "SKILL.md"), drop_model=True)
+            _rewrite_md(os.path.join(dest, "SKILL.md"), drop_model=kind != "commands")
             paths.append(os.path.join(".claude", "skills", name))
             counts[kind] += 1
         info(f"  {kind}: {counts[kind]}")

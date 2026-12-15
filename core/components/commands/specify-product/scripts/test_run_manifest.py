@@ -1,25 +1,211 @@
 #!/usr/bin/env python3
-"""S14: a run of /specify-product that skipped a step, or leaked an input, never closes as done. The tests
-are the shared ones of _shared/test_manifest_support.py, run on this command's reference/run.yaml.
+"""S2, S5, S7, S9, S10, S14, S18 to S21: a run of /specify-product, in which the product manager does the work and the command
+holds the workflow. The shared tests of _shared/test_manifest_support.py for a command whose roles collect their own context run
+on this command's reference/run.yaml, with a project in which the product manager interviews the person and writes a model.
 
     python3 test_run_manifest.py
 """
 import os
+import re
 import sys
 import unittest
 
+import yaml
+
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
-from test_manifest_support import ManifestCase  # noqa: E402
+import agent_brief  # noqa: E402
+import test_check_product_model as model  # noqa: E402
+from test_manifest_support import COMMANDS, COMPONENTS, RoleCase, RoleProject, call, write  # noqa: E402
+
+PRODUCT = ".garura/product/product"
+INPUT = "statement-2026-12-15.md"
+# the made-up finder gives each role a part of the small Phoenix context, and no choice to settle
+PICKS = {"product-manager": [{"sections": ["interfaces.1"]}], "fresh-eyes-reviewer": [{"sections": ["doubt.1"]}]}
 
 
-class SpecifyProductRun(ManifestCase, unittest.TestCase):
+def question(n=1, **more):
+    """An interview question, with the product manager's guess."""
+    return {"decides": "product", "question": ("How will you know the booking works?", "Who books for a patient who cannot?")[n - 1],
+            "propose": ("The front desk spends under an hour a day on the phone", "The front desk books for them")[n - 1],
+            "why": "the brief says the desk is swamped", "matters": "nobody can tell whether it worked", "example": "a salon, a garage, a gym",
+            "rests_on": "the brief, line 3", **more}
+
+
+class ProductProject(RoleProject):
+    """A run of /specify-product: what the person gave is kept, the product manager asks one question, then writes the model."""
+
+    def start(self, **more):
+        write(os.path.join(self.run.work, "input", INPUT), model.BRIEF)
+        return super().start(**more)
+
+    def collect(self, said, ask=None):
+        call_ = self.ask(self.lead, "How is a feature page written?", work="write down what the clinic wants", project="a clinic's booking service")
+        return self.work_of(said["prompt"], self.lead, [call_], {"status": "needs-person", "says": "Interview: the input names no measure of success.",
+                                                                 "product": "a clinic's bookings", "ask": [ask or question()]})
+
+    def write_files(self):
+        base = model.valid_model()
+        for folder, _, names in os.walk(base):
+            for name in names:
+                with open(os.path.join(folder, name), encoding="utf-8") as fh:
+                    text = fh.read()
+                write(os.path.join(PRODUCT, os.path.relpath(os.path.join(folder, name), base)), text if self.passes or name != "README.md" else "# Clinic\n")
+
+    def done(self, settles=None, **more):
+        return {"status": "done", "says": "Write mode: the model is written.", "product": "a clinic's bookings",
+                "approve": "Patients book their own visits online, and the front desk stops taking calls for it.",
+                "decisions": [{"decision": "A first visit is 45 minutes, as the brief says", "rests_on": [PRODUCT + "/sources/brief.md:5"]}], **more}
+
+    def write_it(self, prompt, wake=False, **more):
+        call_ = self.ask(self.lead, work="write down what the clinic wants", project="a clinic's booking service")
+        self.write_files()
+        return self.work_of(prompt, self.lead, [call_], self.done(**more), wake)
+
+    def review(self, *findings, n=1):
+        text = os.path.join(COMMANDS, self.command, "reference", "review-questions.md")
+        path, _ = self.brief("fresh-eyes-reviewer", "review", "--input", "the model and its sources=" + PRODUCT, "--text", text)
+        call_ = self.ask("fresh-eyes-reviewer", work="find what is wrong in the product model, round %d" % n)
+        return self.work_of("Read %s and do what it says." % path, "fresh-eyes-reviewer", [call_], {
+            "status": "done", "says": "I read it all.", **({"findings": list(findings)} if findings else {})})
+
+    def whole(self, rounds=1, leave_out=None):
+        """Every step of a run, less the one named."""
+        if leave_out == "input":
+            os.remove(os.path.join(self.run.work, "input", INPUT))
+        first = self.collect(self.started)
+        if leave_out in ("settle", "model"):
+            self.write_files()
+            return
+        self.write_it(self.choices()[1]["prompt"])
+        for n in range(1, rounds + 1):
+            if leave_out != ("review" if n == 1 else "second-review"):
+                self.review(n=n)
+        if leave_out == "check":
+            os.remove(self.run.work + "/check.json")
+        if leave_out != "stop":
+            self.last_page()
+        if leave_out != "record":
+            write(self.issue + "/evidence/%s-20261215-1200.md" % self.command, "# The run\n")
+        return first
+
+
+class SpecifyProductRun(RoleCase, unittest.TestCase):
     command = "specify-product"
-    pages_scenario = "S19"  # S19: the practice pages gathered for the run
-    page_scenario = "S18"
-    depth_scenario = "S17"
-    status = {"mode": "write"}
-    not_here = ("interview", "one-pager")
+    project_class = ProductProject
+    absent = (PRODUCT + "/fn-book.md", PRODUCT + "/README.md", PRODUCT + "/_index.yaml")
+    picks = PICKS
+
+    def skill(self):
+        with open(os.path.join(HERE, "..", "SKILL.md"), encoding="utf-8") as fh:
+            return " ".join(fh.read().split())
+
+    def test_S2_an_interview_asks_one_question_at_a_time_and_goes_on_with_the_answer(self):
+        p = self.project("standard")
+        page = p.collect(p.started)
+        self.assertEqual(page["next"], "ask")
+        self.assertEqual(len(re.findall(r"(?m)^### Q\d+", page["show"])), 1)
+        self.assertIn("The front desk spends under an hour a day on the phone", page["show"])
+        code, out = p.choices("No: patients stop phoning in", "--change", "Q1=Patients stop phoning in to book")
+        self.assertEqual((code, out["next"], out["agent"]), (0, "start", "product-manager"))
+        with open(out["prompt"].split()[1], encoding="utf-8") as fh:
+            brief = fh.read()
+        self.assertIn("hand in `needs-person` again", brief)
+        self.assertIn("An interview question", brief)  # the way of asking of reference/asking.md
+        with open(re.search(r"`([^`]*to-product-manager-\d+\.json)` holds", brief)[1], encoding="utf-8") as fh:
+            self.assertIn("Patients stop phoning in to book", fh.read())
+        second = p.collect(out, question(2))
+        self.assertEqual((second["next"], second["page"].split("/")[-2]), ("ask", "choices-2"))
+        self.assertIn("Who books for a patient who cannot?", second["show"])
+        self.assertIn("interview mode", self.ice("S2") + self.skill())
+
+    def test_S20_each_start_says_its_model_and_effort(self):
+        p = self.project("standard")
+        self.assertEqual((p.started["agent"], p.started["model"], p.started["effort"]), ("product-manager", "opus", "medium"))
+        out = (p.collect(p.started), p.choices()[1])[1]
+        self.assertEqual((out["model"], out["effort"]), ("opus", "medium"))
+        self.assertIn("on the `model` and at the `effort` it prints", self.skill())
+
+    def test_S21_every_error_of_the_check_goes_to_one_new_product_manager_once_then_the_run_stops(self):
+        p = self.project("standard")
+        p.passes = False
+        p.collect(p.started)
+        out = p.write_it(p.choices()[1]["prompt"])
+        self.assertEqual((out["next"], out["agent"], out["wake"]), ("start", "product-manager", False))
+        stopped = p.fixed(out["prompt"])
+        self.assertEqual(stopped["next"], "stop")
+        self.assertTrue(stopped["errors"])
+        self.assertIn("once in a run", self.skill())
+
+    def test_S7_S18_the_last_page_holds_every_open_question_of_the_model_and_a_yes_confirms_it_by_script(self):
+        p = self.project("standard")
+        p.collect(p.started)
+        p.write_it(p.choices()[1]["prompt"])
+        out = p.cli("page")[1]
+        self.assertEqual(out["next"], "ask")
+        self.assertLessEqual(len(out["show"].split()), 600)
+        self.assertIn("### Q1: How large is the late cancellation fee?", out["show"])
+        self.assertIn("- Answer: none proposed, because no source backs a number", out["show"])
+        self.assertNotIn("how it is built", out["show"])
+        self.assertTrue(p.last_page()["ok"])
+        with open(PRODUCT + "/_index.yaml", encoding="utf-8") as fh:
+            self.assertEqual({f["stage"] for f in yaml.safe_load(fh)["features"]}, {"confirmed"})  # S5: by a script, with no agent
+
+    def test_S10_with_the_stop_off_the_interview_still_asks_and_nothing_is_confirmed(self):
+        p = self.project("standard", settings={"specify-product": "off"})
+        self.assertEqual(p.collect(p.started)["next"], "ask")  # S2: an interview is no stop a setting skips
+        p.write_it(p.choices()[1]["prompt"])
+        out = p.cli("page")[1]
+        self.assertEqual(out["next"], "go-on")
+        with open(PRODUCT + "/_index.yaml", encoding="utf-8") as fh:
+            self.assertEqual({f["stage"] for f in yaml.safe_load(fh)["features"]}, {"proposed"})
+
+    def test_S9_the_reviewer_never_gets_what_the_product_manager_handed_in(self):
+        p = self.project("standard")
+        p.collect(p.started)
+        p.write_it(p.choices()[1]["prompt"])
+        code, out = call(agent_brief.main, ["--agent", "fresh-eyes-reviewer", "--job", "review", "--run", p.work, "--manifest", p.run.manifest_file,
+                                            "--input", "the work=" + PRODUCT, "--input", "what was handed in=" + p.work + "/handed-in"])
+        self.assertEqual(code, 1, out)
+        self.assertIn("never receives", out["plain"])
+        self.assertIn("Never pass it what the product manager handed in", self.skill())
+
+    def test_S19_the_command_holds_the_workflow_and_names_no_skill_and_no_page(self):
+        skill = self.skill()
+        for name in os.listdir(os.path.join(COMPONENTS, "skills")):
+            if not name.startswith("_"):
+                self.assertNotRegex(skill, r"(?<![\w/-])%s(?![\w-])" % re.escape(name))
+        self.assertNotRegex(skill, r"(?:knowledge|standards)/[\w/-]+\.md")
+        with open(os.path.join(HERE, "..", "reference", "run.yaml"), encoding="utf-8") as fh:
+            manifest = fh.read()
+        self.assertNotIn("context:", manifest)
+        self.assertNotIn("context-gatherer", manifest)
+        for part in ("run_check.py start --command specify-product", "handoff.py next --command specify-product", "--choices",
+                     "handoff.py page --command specify-product", "stop_page.py --command specify-product",
+                     "run_check.py stop --command specify-product --issue-dir <I> --answer", "run_check.py check --command specify-product --issue-dir <I> --summary",
+                     "agent_brief.py --agent fresh-eyes-reviewer", "reference/review-questions.md", "no other word", "exactly as it is", "**incomplete**",
+                     "`_shared/keeping-records.md`", "`off`", "`summary`", "`full`", "--mode interview"):
+            self.assertIn(part, skill)
+        self.assertRegex(skill, r"run_check\.py start --command specify-product [^`]*\[--depth")
+        self.assertNotIn("depth.py", skill)
+        self.assertIn("ask the context for what their role must know", self.ice("S19"))
+
+    def test_S17_the_script_says_the_depth_and_no_review_runs_at_light(self):
+        for level, review in (("light", "off"), ("standard", "once"), ("deep", "twice")):
+            p = self.project(level)
+            self.assertIn("Depth: %s" % level, p.started["depth"])
+            said = p.started["settings"]["checks.fresh-review"]
+            self.assertEqual(said if isinstance(said, str) else said["now"], review)
+            p.close()
+        self.assertIn("one script decides the settings", self.ice("S17"))
+
+    def test_S14_a_run_that_skipped_a_step_is_named_in_the_ice(self):
+        self.assertIn("cannot close as done", self.ice("S14"))
+
+    def ice(self, scenario):
+        with open(os.path.join(HERE, "..", "reference", "ice.md"), encoding="utf-8") as fh:
+            return next(ln for ln in fh if ln.startswith("- Scenario: %s " % scenario))
 
 
 if __name__ == "__main__":

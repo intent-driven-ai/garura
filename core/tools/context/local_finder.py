@@ -64,6 +64,7 @@ ROLES = {
     "code-reviewer": "reads the finished change and says what is wrong with it",
     "security-auditor": "looks for the ways this work can be attacked or can leak",
     "test-engineer": "writes the tests of this work",
+    "defect-analyst": "finds why a reported defect happens: reproduces it, locates it and traces it to the logic that is wrong",
     "coverage-reviewer": "says which promised behaviour the tests of a finished change really check, and which they do not",
     "performance-auditor": "measures how fast and how heavy the built product is",
     "accessibility-auditor": "checks whether everyone can use the built screens, with a keyboard, a screen reader or large text",
@@ -72,7 +73,7 @@ ROLES = {
     "planner": "cuts the work into small tasks, orders them and says how each one is checked",
     "product-owner": "says what the product must do and for whom",
 }
-ALIASES = {"code-builder": "builder", "architect": "tech-lead", "reviewer": "code-reviewer"}
+ALIASES = {"code-builder": "builder", "architect": "tech-lead", "reviewer": "code-reviewer", "product-manager": "product-owner", "ux-designer": "designer"}
 
 PICK = """You pick what a worker must know for a piece of work. You are given an outline of everything that is held, and then the worker's role, the work,
 what the project is and the worker's questions. Each page of the outline has a name, its title, when it applies, sometimes when it does not, and its

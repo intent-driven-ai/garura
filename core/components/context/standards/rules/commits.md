@@ -2,7 +2,11 @@
 
 Canonical rules for commit categorization and commit-quality validation. Every skill that creates, analyzes, or validates commits loads this file.
 
-Consumers: `assess-pr`, `commit-files`, and the commands that commit (`build-work`, `fix-work`).
+Consumers: `commit-files`, review-work's self-review script, and the commands that commit (`build-work`, `fix-work`).
+
+## When this applies
+
+Whoever makes, groups or checks a commit: its type, scope, subject and body.
 
 ## Part 1 — Commit Categorization
 

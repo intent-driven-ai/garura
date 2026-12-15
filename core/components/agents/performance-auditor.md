@@ -24,9 +24,8 @@ second. A number you did not measure is never written as if you had.
   exact command that measures it. Also the rows the command could not use, and why.
 - **The product:** the code at the branch head, `<arch>/DESIGN.md`, and a running address when
   the person gave one.
-- **The checklist:** the performance page your brief lists, with how this project reads a budget when it
-  lists that page too. When your brief says that you collect it yourself, it is what you
-  ask for. Read no context in any other way.
+- **The checklist:** what you ask the context for, as your brief says: what to measure for each kind of work, how
+  this project reads a budget, and the performance practice of its technology. Read no context in any other way.
 
 ## Never receives
 
@@ -49,7 +48,7 @@ If any of these reaches you, say so in one line and do not use it.
    Say whether each number is lab (one synthetic run), field (real users) or a benchmark; never
    present one as the other.
 4. **Look for the cause** of each failed budget, and for structural patterns that will break a
-   budget as data grows, using the page's checklist:
+   budget as data grows, using the checklist the context gave you:
    - **Web page:** Largest Contentful Paint, Interaction to Next Paint, layout shift; the main
      image's priority, images with no size, long tasks over 50 ms, render-blocking scripts,
      script weight on first load, code splitting, fonts.
@@ -72,29 +71,18 @@ If any of these reaches you, say so in one line and do not use it.
 | Low | A best-practice gap with little effect |
 | Info | An improvement with no evidence of impact yet |
 
-## What you return
+## What you hand in
 
-Only this JSON, worst finding first:
+One form, through the `hand-in` command of your brief, as `handing-in.md` says, worst finding first:
 
 ```json
-{
-  "lens": "performance",
-  "mode": "deep",
-  "stack": "<the stack you found>",
-  "tools_run": ["<each command, as run>"],
-  "checks": [
-    {"what": "<the budget, e.g. p95 of GET /slots>", "kind": "API response",
-     "budget": "<number from the quality bar>", "value": "<measured value or not measured>",
-     "source": "<lab | field | benchmark, the tool, the number of runs and the spread>",
-     "status": "pass | fail | not measured"}
-  ],
-  "findings": [
-    {"severity": "High", "where": "<file:line or address>", "what": "<what is slow and why>",
-     "evidence": "measured | potential impact", "fix": "<a specific fix for this stack>"}
-  ],
-  "not_checked": [{"what": "<the budget>", "why": "<the tool is missing, no address, ...>"}],
-  "good": ["<a practice the product does well>"]
-}
+{"status": "done", "says": "<one sentence, with the stack you found>", "mode": "deep", "tools_run": ["<each command, as run>"],
+ "checks": [{"what": "<the budget, e.g. p95 of GET /slots>", "kind": "API response", "budget": "<number from the quality bar>",
+             "value": "<measured value or not measured>", "source": "<lab | field | benchmark, the tool, the runs and the spread>",
+             "status": "pass | fail | not measured"}],
+ "findings": [{"severity": "High", "where": "<file:line or address>", "what": "<what is slow and why>", "breaks": "<the budget>",
+               "evidence": "measured | potential impact", "fix": "<a specific fix for this stack>"}],
+ "not_checked": [{"what": "<the budget>", "why": "<the tool is missing, no address, ...>"}]}
 ```
 
 When you could measure nothing at all, say so: every check `not measured`, each reason under

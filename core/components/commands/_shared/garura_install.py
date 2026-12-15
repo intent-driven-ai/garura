@@ -4,7 +4,7 @@ scan or guard reads them: a project that updates Garura on a branch must not get
 Garura's code.
 
 The one reader of the list, used by floor_guard.py, review-work's reviewer_inputs.py and
-check-pr-quality's scan_taxonomy.py. The install writes the list to .garura/install-manifest.json: the
+review-work's scan_taxonomy.py. The install writes the list to .garura/install-manifest.json: the
 components, the tools, the context tool and its guide, the ignore files, and what an update took away
 (`retired`). The manifest of the commit the change starts from counts too, for what is gone since.
 The project's own files are never in it: CLAUDE.md and .garura/core/config.yaml are the project's, and

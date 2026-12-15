@@ -8,6 +8,10 @@ It applies to any change that touches more than one file, and any time you are a
 than about 100 lines before running a test. A one-function change in one file is already an
 increment.
 
+## When this applies
+
+Whoever builds or fixes code that touches more than one file, or would write more than about 100 lines before a test runs.
+
 ## The cycle, for each increment
 
 1. **Make** the smallest complete piece of the task.

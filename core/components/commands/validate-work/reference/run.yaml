@@ -1,33 +1,20 @@
 # What a run of /validate-work must leave, step by step. _shared/run_check.py reads it (its keys are
 # explained there) and closes the run as done only when all of it holds. A lens the plan skips
-# needs nothing; a lens it runs needs its result.
+# needs nothing; a lens it runs needs its result. It has no `context` list: each auditor, and the test engineer who
+# maps the eval's names, asks the context for what its role must know and hands its work in (_shared/handoff.py);
+# scripts/lens_run.py reports turns each auditor's form into its answer.
 command: validate-work
-jobs: {gather: context-gatherer, audit: [performance-auditor, accessibility-auditor, security-auditor]}
-context:
-  work: ["<W>/lens-plan.json", <arch>/CONSTRAINTS.md]
-  must:
-    - {page: knowledge/review/performance.md, for: [performance-auditor], why: what to measure for each kind of work}
-    - {page: knowledge/review/accessibility.md, for: [accessibility-auditor], why: the accessibility checklist, unless: {file: <ux>/NO-SURFACE.md}}
-    - {page: knowledge/technology/ux-accessibility-floor.md, for: [accessibility-auditor], why: the floor every screen clears, unless: {file: <ux>/NO-SURFACE.md}}
-    - {page: knowledge/review/security.md, for: [security-auditor], why: the security checklist}
-    - {page: standards/schemas/eval/steps-command-line.yaml, for: [validate-work], why: the sentences the eval may use, unless: {file: "<eval>/steps-*.yaml"}}
-    - {page: standards/rules/concurrent-fanout.md, for: [validate-work], why: how agents that only read are started at once}
-    - {page: standards/rules/commits.md, for: [commit-files], why: the form of a commit message}
-    - {page: standards/templates/commit-message.md, for: [commit-files], why: the shape of a commit message}
-  may:
-    - page: knowledge/technology/validation-floor-profile-benchmarks.md
-      for: [performance-auditor]
-      when: the plan runs the performance lens
+jobs: {audit: [performance-auditor, accessibility-auditor, security-auditor], names: test-engineer}
 steps:
   - id: plan
     says: the lenses are planned from the quality bar
     outputs: [{path: "<W>/lens-plan.json", key: ok, is: true}]
-  - id: pages
-    says: the gatherer chose the practice pages this work needs
-    agent: context-gatherer
-    job: gather
-    outputs: ["<W>/gather.json"]
-    order: free
+  - id: names
+    says: the test engineer maps each name the hidden eval uses to the value the build gives it, from the names alone
+    when: {path: "<W>/lens-plan.json", key: "lenses[lens=functional].run", is: true}
+    agent: test-engineer
+    job: names
+    outputs: ["<W>/names-asked.json", "<W>/names.yaml"]
   - id: functional
     says: the hidden eval is run by script
     when: {path: "<W>/lens-plan.json", key: "lenses[lens=functional].run", is: true}

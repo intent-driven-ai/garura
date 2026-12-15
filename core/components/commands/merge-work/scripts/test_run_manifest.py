@@ -5,18 +5,19 @@ are the shared ones of _shared/test_manifest_support.py, run on this command's r
     python3 test_run_manifest.py
 """
 import os
+import re
 import sys
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import run_check  # noqa: E402
-from test_manifest_support import ManifestCase  # noqa: E402
+from test_manifest_support import COMPONENTS, ManifestCase  # noqa: E402
 
 
 class MergeWorkRun(ManifestCase, unittest.TestCase):
     command = "merge-work"
-    pages_scenario = "S15"  # S15: its pages are copied by script, and there is none to choose
+    pages_scenario = "S15"  # S15: it reads no page and starts no agent of its own, so no gatherer starts
     page_scenario = "S13"
     files = {"need.json": {"review": True}, "review-work.json": {"posted": {"abc": {}}}}
     not_here = ("accept", "files-yes")  # only a run with such findings, or such files, has them; checked below
@@ -57,6 +58,16 @@ class MergeWorkRun(ManifestCase, unittest.TestCase):
             _, out = p.check()
             self.assertEqual([m["step"] for m in out["missing"]][:1], missing, out)
             p.close()
+
+
+    def test_S15_the_command_holds_the_workflow_and_its_scripts_commit_ask_and_write_the_page(self):
+        skill = self.skill() + " " + " ".join(open(os.path.join(os.path.dirname(HERE), "reference", "left-behind.md"), encoding="utf-8").read().split())
+        for name in os.listdir(os.path.join(COMPONENTS, "skills")):
+            if not name.startswith("_"):
+                self.assertNotRegex(skill, r"(?<![\w/-])%s(?![\w-])" % re.escape(name))
+        self.assertNotRegex(skill, r"(knowledge|standards)/[\w/-]+\.(md|yaml)|<W>/pages")
+        for part in ("left_behind.py commit", "left_behind.py ask", "merge_run.py page", "ready_check.py push"):
+            self.assertIn(part, skill)
 
 
 if __name__ == "__main__":

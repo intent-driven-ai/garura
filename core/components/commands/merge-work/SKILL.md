@@ -8,9 +8,10 @@ argument-hint: "[--depth light|standard|deep] [#issue] [pull request number]"
 # /merge-work
 
 Finished code goes from the branch to its base here: nothing left uncommitted, a review when it has none, one page, one
-yes, and the merge. Every check and every git or tracker call is a script, so the same change gets the same answer each
-time. The practice pages it needs are copied by script and there is none to choose, so no gatherer starts (S15). What
-the command must do and never do is in `reference/ice.md`.
+yes, and the merge. This command holds the workflow, its one stop and the rollback plan. Every commit, every check, the
+page and every git or tracker call is a script, so the same change gets the same answer each time; it reads no page of
+the context and starts no agent of its own, and no gatherer starts (S15). What the command must do and never do is in
+`reference/ice.md`.
 
 `<C>` is this command's folder (`.claude/skills/merge-work/`), `<S>` is `.claude/skills/_shared/`, `<I>` the issue's
 folder, `.garura/project/issues/<n>/`, and `<W>` is `<I>/context/merge-work/`. `<specs>`, `<evidence>`, `<review>` and
@@ -27,10 +28,10 @@ project turned `human.merge-work` off) and `evidence`. Not `ok`: tell the person
 1. `python3 <C>/scripts/left_behind.py sort --issue-dir <I> --out <W>/left.json`
    - Not `ok`: a file looks like a secret, or the checkout is on the base. Tell the person its `plain` line and stop;
      nothing was committed. Never print what is in such a file, and never commit it.
-   - `unsure` is not empty: do what `reference/left-behind.md` says, one short question a file, and only then go on.
-2. Commit `work` through the `commit-files` skill with `pages: <W>/pages/`, a commit for each of `groups`: a task's code
-   and tests together (`feat` or `fix`, named after the task), the documents, the plan, the records (`docs(runs)`).
-   With nothing uncommitted, say nothing about it.
+   - `unsure` is not empty: do what `reference/left-behind.md` says, one short question a file; it commits the work too.
+2. Else, with `work` not empty: `python3 <C>/scripts/left_behind.py commit --issue-dir <I>` commits each of `groups`, by
+   rule: a task's code and tests together, named after the task, the documents, the plan, the records. Not `ok`: say its
+   `plain` line and stop. With nothing uncommitted, say nothing about it.
 3. `python3 <C>/scripts/left_behind.py check --issue-dir <I> --out <W>/clean.json`. Not `ok`: stop and name the files.
 
 ## Step 3: Review it, when it has no verdict (S18)
@@ -58,30 +59,27 @@ names a verdict, an acceptance or an approval that does not count, and why)
   base, and that the person resolves it. Then `python3 <C>/scripts/ready_check.py wait --pr <pr>`, and `check` again.
 - Any other blocker (S1): stop and merge nothing. Say each in plain words, worst first, with what to do: failing checks,
   `/fix-work`; an open task or checkpoint in `<specs>/todo.md` (read by `_shared/tasks.py`), `/build-work`; a conflict,
-  merge the base and resolve it; a branch not pushed, the `open-pr` skill's `push`, then `check` again.
+  merge the base and resolve it; a branch not pushed, `python3 <C>/scripts/ready_check.py push --pr <pr>`, then `check` again.
 - Exit 2: stop; the check could not run. Never read it as ready.
 
 ## Step 5: One page, one yes (S3, S13, S16)
 
 `python3 <C>/scripts/merge_run.py plan --pr <pr> --issue-dir <I> > <W>/plan.json`. Show any line in its `notes`.
 
-- **`stop` is `on`** (the default): write the page by `_shared/asking-a-person.md` ("The page at a stop") to
-  `<W>/stop-draft.md`: that this change lands on the base and what it delivers, in the product's words; the pull request,
-  the commits and files in brief, the style; the verdict and the checks; each line of `nobody_checked`, or that nothing
-  was left out; each line of `owed` (a finding already accepted, a quality guard that was off); and `rollback.page` as it
-  is, before "## Open questions", with a link to `rollback.file` under "## Full files". Run `python3 <S>/stop_page.py
-  --command merge-work --issue-dir <I> --draft <W>/stop-draft.md`, show `<W>/stop.md` exactly as it is, and
-  wait for their explicit yes. "Sounds good" or "whatever you think" is not a yes; ask again.
+- **`stop` is `on`** (the default): `python3 <C>/scripts/merge_run.py page --issue-dir <I>` writes the page, in the shape
+  of `_shared/asking-a-person.md`, to `<W>/stop-draft.md`: what lands and on which base, the style, the verdict and the
+  checks, what nobody checked, what is owed, and the rollback plan before the open questions. Run `python3
+  <S>/stop_page.py --command merge-work --issue-dir <I> --draft <W>/stop-draft.md`, show `<W>/stop.md` exactly as it
+  is, and wait for their explicit yes. "Sounds good" or "whatever you think" is not a yes; ask again.
 - **`off`**: the stop is skipped, with no page; go on.
 
 Record the yes: `python3 <S>/run_check.py stop --command merge-work --issue-dir <I> --answer "<their words, as typed>"`.
 Step 6 writes it into `<evidence>/approvals.md` on the base.
 
-**When the review asked for changes (S14, S19)**, the page says so in its first part and lists, for each finding in
-`must_fix`, its id, what is wrong and what could happen if it lands as it is. Then the two ways on:
-- fix them: this run ends here. `/fix-work --finding <ids>`, then `/merge-work` again, which reviews the fixes;
-- accept them and merge now. Say exactly what to type: "accept F1, F2 because <why>", with "until <YYYY-MM-DD>" at the
-  end when `needs_end_date` is true for one. They stay owed, in `/view-work` and at the UAT sign-off.
+**When the review asked for changes (S14, S19)**, the page says so first, lists each finding in `must_fix`, and gives
+the two ways on with what to type: fix them (this run ends; `/fix-work --finding <ids>`, then `/merge-work` again), or
+accept them and merge now ("accept F1, F2 because <why>", with "until <YYYY-MM-DD>" when one needs an end date). They
+stay owed, in `/view-work` and at the UAT sign-off.
 
 "Approved" or "yes" alone accepts nothing: say again what to type. Never fill in an id or a reason for them. Then:
 1. `python3 <S>/accept_findings.py --pr <pr> --issue <n> --issue-dir <I> --from-stop <W>/run.json --out <W>/accept.json`

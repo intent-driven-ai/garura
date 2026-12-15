@@ -2,19 +2,19 @@
 
 ## Intent
 
-**Goal.** Step 2 of doneness, "UX designed". From the product model under `<product>`, write the
-screens and flows a builder follows for every live feature, a short design-system page and the
-accessibility floor for each flow, and show them to the person as wires in text, as wireframes or as
-designed pages, so a person sees a screen before they say yes and a builder builds it without asking.
+**Goal.** Step 2 of doneness, "UX designed". From the product model under `<product>`, write the screens and flows a
+builder follows for every live feature, a short design-system page and the accessibility floor for each flow, and show
+them to the person as wires in text, as wireframes or as designed pages, so a person sees a screen before they say yes
+and a builder builds it without asking.
 
 **Limits.**
-- It reads `<product>` and never changes it. When the model is silent or wrong, it writes a
-  question in `<ux>/QUESTIONS.md`, never an edit.
+- The command holds the workflow: the steps, the stops and the checks. The UX designer does the work.
+- It reads `<product>` and never changes it. When the model is silent or wrong, it writes a question in
+  `<ux>/QUESTIONS.md`, never an edit.
 - It designs only what the live features ask for. A screen no feature needs is not drawn.
-- It names components and design tokens; it never writes the product's code, picks a framework or
-  builds a component. The pages a person looks at are drawn by a script from what it wrote.
-- It follows what the repository already has (its tokens, its components, its type scale)
-  before it proposes anything new.
+- It names components and design tokens; it never writes the product's code, picks a framework or builds a component.
+  The pages a person looks at are drawn by a script from what it wrote.
+- It follows what the repository already has (its tokens, its components, its type scale) before it proposes anything new.
 - The floor is WCAG 2.2 AA: keyboard path, focus order, labels, contrast and motion.
 
 **Fails if.**
@@ -28,15 +28,12 @@ designed pages, so a person sees a screen before they say yes and a builder buil
 
 ## Context
 
-- **Who runs it:** a product owner or a designer, after `specify-product` has confirmed the
-  model, and before `design-tech`.
-- **What it reads:** `<product>/README.md`, `<product>/_index.yaml`, `<product>/DATA.md`, every live
-  capability's Actions table and every live feature page; the repository's own styles,
-  tokens and components when it has any; the UX pages gathered for the run.
-- **What it writes:** `<ux>/screens/<flow>.md` and the page beside it, `<ux>/index.html`,
-  `<ux>/DESIGN-SYSTEM.md`, `<ux>/QUESTIONS.md`; `<ux>/SCREENS.md` for the features with no
-  flow; or only `<ux>/NO-SURFACE.md`; the run's status and run record.
-- **Its stop:** `human.design-ux` in `.garura/core/config.yaml`.
+- **Who runs it:** a product owner or a designer, after `specify-product` has confirmed the model, and before `design-tech`.
+- **What it reads:** nothing of the work itself. The UX designer reads `<product>`, the repository's own styles, tokens and
+  components, and what the context holds for its role; the fresh-eyes reviewer reads `<product>` and the sources of the screens.
+- **What it writes:** by the UX designer, `<ux>/screens/<flow>.md`, `<ux>/DESIGN-SYSTEM.md`, `<ux>/QUESTIONS.md`,
+  `<ux>/SCREENS.md` for the features with no flow, or only `<ux>/NO-SURFACE.md`; by a script, the pages beside each source
+  and `<ux>/index.html`; the run's status and run record. **Its stop:** `human.design-ux` in `.garura/core/config.yaml`.
 
 ## Expectation
 
@@ -53,8 +50,10 @@ designed pages, so a person sees a screen before they say yes and a builder buil
 - Scenario: S11 — the source of a flow is about 400 words and the design-system page about 450: the check warns over the limit and fails over 1.25 times it, and what every screen shares is written once
 - Scenario: S12 — one script decides the settings, never prose: screen-flows is wires at light, wireframes at standard and designed at deep; with wires or off no flow is designed, and one page, SCREENS.md, has a row for each screen of those features (who uses it, what it shows, what the person can do); with off nothing is drawn and the command names the page and ends, with any other value the person's stop applies; a risky feature gets its flow as wireframes; the fresh-eyes review runs once at standard, twice at deep and not at light, unless checks.fresh-review says otherwise; a value the person set wins
 - Scenario: S13 — the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is, with every open question, the assumptions that matter most and links to the full files; it links the screens and says how to open them, and the script refuses a page that does not
-- Scenario: S14 — the practice pages the run must have are copied into its own folder when it starts, the context-gatherer adds the ones this work needs, every skill and agent reads only those copies, and a must page that no tier of the context holds stops the run and is named
+- Scenario: S14 — the UX designer and the reviewer each ask the context for what their role must know, no part of the command names a page of the context, and at summary and full the run proves who asked and what came back from which tier and version
 - Scenario: S15 — with wireframes or designed, `<ux>/index.html` lists every flow and screen by person with the features each serves, and each flow is one page in which a person steps through the screens by their own buttons and links and sees every state; a script draws them from the sources, fills in each refusal's message from the Actions table and escapes every word, and the check fails a page that is out of date, reaches out of its folder, runs a script, has a link to nowhere or an input with no label
 - Scenario: S16 — with designed, the pages carry the colour roles, type scale and spacing of DESIGN-SYSTEM.md, dark only when it has dark values, and the check computes the contrast of each pair of roles and fails one below WCAG 2.2 AA
 - Scenario: S17 — with wires, each screen of SCREENS.md is drawn in text, at most 60 characters wide and 20 lines, with its main action marked and a line that says what is there when it is empty and where each refusal shows; the drawing does not count as words
 - Scenario: S18 — a design of before, with its flows as pages of words, still passes: such a page counts for its features until a run touches that flow and writes its source instead; the two never stand side by side
+- Scenario: S19 — a script, never the command, says on which model and at which effort each agent starts: the UX designer on a model for each step of its job (models.ux-designer-ask, -design and -fix, opus unless the config names another), the reviewer on models.reviewer, and every agent at the effort its own file names
+- Scenario: S20 — the check draws the screens and names every problem at once, and all of them go to one new UX designer, once in a run; when the check still fails after that round, or a file under `<product>` changed, the run stops and shows the person what fails

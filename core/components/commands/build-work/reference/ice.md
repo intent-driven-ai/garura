@@ -7,9 +7,10 @@ time, so that each task ends with its tests passing, the build clean and one com
 can revert on its own. This is step 5 of doneness: developed and unit-tested.
 
 Limits:
+- The command holds the workflow: the steps, the stops and the checks. The test writer, the builder and the reviewer do the work.
 - A task's tests are written, and seen to fail, before any of its code exists, at every depth.
 - Whoever writes the code works from what the product must do and how it is designed, never from the hidden eval, and
-  never from the tests unless checks.test-writer is `same` for the task.
+  never from the tests unless checks.test-writer is `same` for the task, where one builder writes both, the tests first.
 - The quality bar in `<arch>/CONSTRAINTS.md` is never lowered to make a task pass.
 - Each task's commit holds only that task's files and its tick in `<specs>/todo.md`.
 - When a task cannot be finished safely, the work stops and a person decides; it never pushes
@@ -28,15 +29,13 @@ Fails if:
 
 - Who runs it: a developer or a tech lead, after `shape-work` wrote `<specs>/plan.md` and
   `<specs>/todo.md` on the issue's branch and the person approved them.
-- What it reads: `<specs>/plan.md`, `<specs>/todo.md`, the feature pages under `<product>` that a
-  task names, `<arch>/DESIGN.md` (the test command and the build command), `<arch>/CONSTRAINTS.md`,
-  and the repository's code. The practice pages gathered for
-  the run, as copies in its own folder.
-- What it never reads: `<evidence>/eval/`.
+- What it reads: what its scripts print and what its agents hand in. The agents read the task, the feature pages it
+  names, `<arch>/DESIGN.md`, `<arch>/CONSTRAINTS.md`, the repository's code, and what the context gives their role.
+- What nobody reads: `<evidence>/eval/`.
 - What it writes: the code and tests of each task, one commit per task, the ticks in
   `<specs>/todo.md`, the run's status (local) and its run record (committed).
 - Who works apart: the test writer (never sees the code reasoning), the code builder (never sees the tests) and, for
-  risky work, the fresh-eyes reviewer (never told why the approach is right); the command alone composes them. Where checks.test-writer is `same` the command builds the task itself.
+  risky work, the fresh-eyes reviewer (never told why the approach is right); the command alone composes them. Where checks.test-writer is `same` one builder builds the task.
 
 ## Expectation
 
@@ -53,7 +52,8 @@ Fails if:
 - Scenario: S11 — the test writer writes one test for each criterion and each Must-never line, an edge case only where the design names a boundary, and reports its count against the criteria; the red check warns when a task's new tests are more than three times its criteria
 - Scenario: S12 — a task whose Covers is `setup` is built without asking: its check is the task's own Check line, there is no red test step, and it is done when that check passes and the floor guard is clean
 - Scenario: S13 — at summary and full, a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing; it asks for no step a setting turned off, and names each check the person turned off. The run writes down about itself what `evidence` says: at off no run record, no status after each step and nothing checked at the end; at summary one record of at most 150 words and one check; at full a status, a full record and every step proved; the approval (who, when, their words) is kept in <evidence>/approvals.md at each
-- Scenario: S14 — one script decides the settings for each task, never prose: where checks.test-writer is same (light) the command starts no agent and writes the failing tests, sees them fail and then writes the code in its own session, reading the design and the capability pages once for the run and each feature page once for its task; where it is separate the writer and the builder are apart; checks.quality-bar says whether checkpoints run tests, types and secrets or the full bar, or the full bar runs after every task; at light a risky task gets the standard values; a value the person set wins
+- Scenario: S14 — one script decides the settings for each task, never prose: where checks.test-writer is same (light) one builder agent, on the builder's model, writes the failing tests, sees them fail and then writes the code, and no test writer starts; where it is separate the writer and the builder are apart; checks.quality-bar says whether checkpoints run tests, types and secrets or the full bar, or the full bar runs after every task; at light a risky task gets the standard values; a value the person set wins
 - Scenario: S15 — with human.build-work on, the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is
-- Scenario: S16 — the practice pages the run must have are copied into its own folder when it starts, the context-gatherer adds the ones this work needs, every skill and agent reads only those copies, and a must page that no tier of the context holds stops the run and is named
-- Scenario: S17 — with checks.doubt-check on once (standard) or twice (deep) a risky task has its approach written in three to five sentences with the contract it must meet, and a fresh-eyes reviewer that gets those and never a claim that it is right; on twice a second, new one reads the approach after what the first found was handled, also when nothing changed, and is never told what that was; then one stop, in auto mode too, whose page shows the approach, what each look found and what changed; no code comes before the yes, the task does not end without it, and words that do not mean risk are cleared with a reason; with it off (light) the stop stays and says that nobody doubted the approach
+- Scenario: S16 — the test writer, the builder and the reviewer each ask the context for what their role must know and hand in one short JSON, no part of the command names a page of the context, no gatherer starts, and at summary and full the run proves who asked and that each one handed in
+- Scenario: S18 — a task is one job of its builder: after each step in the middle of it the builder writes its handoff and hands in mid-job, and is woken for the next step while its own wake setting allows, else a new one starts from the files; only the end of the task is done, an agent that handed in done is never woken, and a new task gets a new builder; one that needs a person's answer writes its handoff first, the command asks, and the answer reaches the agent as data, never the chat
+- Scenario: S17 — with checks.doubt-check on once (standard) or twice (deep) a risky task has its approach written by its builder in three to five sentences with the contract it must meet, and a fresh-eyes reviewer that gets those and never a claim that it is right; on twice a second, new one reads the approach after what the first found was handled, also when nothing changed, and is never told what that was; then one stop, in auto mode too, whose page shows the approach, what each look found and what changed; no code comes before the yes, the task does not end without it, and words that do not mean risk are cleared with a reason; with it off (light) the stop stays and says that nobody doubted the approach

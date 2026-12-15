@@ -3,6 +3,9 @@
 record the run (S2, S3, S4, S8, S9).
 
 Usage:
+    python3 lessons.py check   --issue-dir <I>          the check below on the run's own files; kept as <W>/lessons-check.json
+    python3 lessons.py page    --issue-dir <I>          the one page a person approves, <W>/stop-draft.md (handoff.py page runs it)
+    python3 lessons.py decisions --issue-dir <I>          after the yes: who drafts the decision records, then the list of them
     python3 lessons.py check   --input lessons-input.json --lessons lessons.json
     python3 lessons.py gate    --stop on|off [--reply "<the person's words>"]
     python3 lessons.py propose --input lessons-input.json --lessons lessons.json
@@ -31,6 +34,12 @@ propose  with --run, the run's file: nothing is proposed unless the answer run_c
          the run-record lines it rests on, each read through the tool for its fingerprint. The
          update waits for a person; this script never decides or applies one, and never writes a
          context file itself (S3, S4). A lesson already proposed (in --out) is not proposed again.
+page     what the yes writes where: the lessons by place, each as its rule, the changelog lines as they will read, each decision
+         record's decision, the sign-off as it would be posted, what is still owed and what QA did not check (<W>/uat-try.json, the
+         sign-off tried without posting), the lessons analyst's points for the person with their proposed answers, and links to the
+         lessons and the evidence. At most 600 words: what does not fit is named, and stands in the files (S7, S13, S14).
+decisions with no lesson for a decision record, `go-on`. Else, until a lessons analyst handed in the records, `start` with the line to
+         start a new one (job `records`), which drafts each record as proposed; once it did, <W>/adrs.json lists them and `go-on` (S6).
 status   writes <checkpoint>/learn-work.json {"step", "updated"}, keeping what else it holds (S9).
 record   writes <evidence>/learn-work-<time>.md and sets the status to recorded (S9).
 
@@ -49,6 +58,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import places  # noqa: E402
 import tracker  # noqa: E402
+
+ROLE = "lessons-analyst"
+PLACE_NAMES = {"context": "To the project's context, each waiting for your approval as a context update",
+               "adr": "As a decision record, drafted after your yes and staying proposed", "changelog": "To the changelog, as one line each"}
 
 DESTINATIONS = ("context", "adr", "changelog")
 SECTIONS = ("Added", "Changed", "Deprecated", "Removed", "Fixed", "Security")
@@ -307,12 +320,148 @@ def record(a):
     return {"ok": True, "run_record": path}
 
 
+# --- the run's own files: the check, the page, the records ------------------------------------------
+
+def run_of(issue_dir):
+    import run_check
+    return run_check.Run("learn-work", issue_dir)
+
+
+def work_of(issue_dir):
+    return os.path.join(places.path("context", issue_dir=issue_dir), "learn-work")
+
+
+def check_run(issue_dir):
+    """The check on <W>/lessons-input.json and <W>/lessons.json, kept as <W>/lessons-check.json."""
+    work = work_of(issue_dir)
+    inp, data = read_json(os.path.join(work, "lessons-input.json")), read_json(os.path.join(work, "lessons.json"))
+    if inp is None or data is None:
+        result = {"ok": False, "error": "%s cannot be read: write the lessons there" % os.path.join(work, "lessons.json" if inp else "lessons-input.json")}
+    else:
+        errors = check(inp, data)
+        result = {"ok": not errors, "errors": errors, "lessons": len(data.get("lessons") or [])}
+    write(os.path.join(work, "lessons-check.json"), json.dumps(result, indent=1) + "\n")
+    return result
+
+
+def one_line(text, most=30):
+    said = " ".join(str(text or "").split())
+    cut = said.split()
+    return said if len(cut) <= most else " ".join(cut[:most]) + " ..."
+
+
+def said_of(lesson):
+    if lesson.get("goes_to") == "changelog":
+        c = lesson.get("changelog") or {}
+        return "%s: %s" % (c.get("section", "?"), c.get("text", ""))
+    if lesson.get("goes_to") == "adr":
+        return "%s The record decides: %s." % (str(lesson.get("rule") or "").rstrip(), str((lesson.get("adr") or {}).get("decision") or "").rstrip("."))
+    return lesson.get("rule")
+
+
+def page_text(issue_dir, most=None):
+    """The page, and the lessons it shows in full; `most` caps how many."""
+    import handoff
+    run, work = run_of(issue_dir), work_of(issue_dir)
+    state = handoff.read(run)
+    lessons = (read_json(os.path.join(work, "lessons.json"), {}) or {}).get("lessons") or []
+    inp = read_json(os.path.join(work, "lessons-input.json"), {}) or {}
+    tried = read_json(os.path.join(work, "uat-try.json"))
+    form = handoff.whole(run, state) or {"role": ROLE}
+    by = {k: [l for l in lessons if l.get("goes_to") == k] for k in ("context", "adr", "changelog")}
+    count = lambda n, what: "%d %s%s" % (n, what, "" if n == 1 else "s")  # noqa: E731
+    shown = lessons[:most] if most is not None else lessons
+    head = ["# Approve: what the merged work taught, and where each lesson goes", "", "## What you approve",
+            "Your yes proposes %s to the project's context, adds %s to the changelog and has %s drafted, each staying proposed. "
+            "Nothing goes to Garura's own or the global context." % (count(len(by["context"]), "lesson"), count(len(by["changelog"]), "line"),
+                                                                     count(len(by["adr"]), "decision record")), ""]
+    if tried and tried.get("ok"):
+        head.append("The sign-off is posted on the issue as it stands in the full sign-off below.")
+    elif tried:
+        head.append("Your sign-off is not recorded yet: %s" % one_line(tried.get("plain") or "it was not a plain yes; say \"signed off\" and what you checked."))
+    else:
+        head.append("No sign-off was given, so none is recorded.")
+    head += ["", "## The lessons, by place"]
+    for kind in ("context", "adr", "changelog"):
+        mine = [l for l in shown if l.get("goes_to") == kind]
+        if mine:
+            head += ["%s:" % PLACE_NAMES[kind]] + ["- %s (%s)" % (one_line(said_of(l), 45), l.get("id")) for l in mine]
+    if len(shown) < len(lessons):
+        head.append("And %d more, each with its evidence, in the lessons file below." % (len(lessons) - len(shown)))
+    owed = list(inp.get("owed") or []) + [o for o in (tried or {}).get("owed") or [] if o not in (inp.get("owed") or [])]
+    head += ["", "## Still owed", *(["- %s" % one_line(o, 40) for o in owed] or ["Nothing is owed."])]
+    if tried and tried.get("not_checked"):
+        head.append("QA did not check: %s" % one_line(tried["not_checked"], 40))
+    head += ["", "## What changed since last time",
+             "The lessons were drafted again after what you said." if sum(f["role"] == ROLE for f in state["forms"]) > 1 else "First time.",
+             "", "## Assumptions that matter most"] + handoff.listed(dict(form, role=ROLE))
+    files = [("the lessons, each with the evidence it rests on", os.path.join(work, "lessons.json")),
+             ("what happened, as a script collected it", os.path.join(work, "lessons-input.json"))]
+    if tried and tried.get("body"):
+        sign = os.path.join(work, "uat-comment.md")
+        write(sign, tried["body"].rstrip() + "\n")
+        files.append(("the full sign-off, as it would be posted", sign))
+    tail = ["", "## Full files"] + ["- [%s](%s)" % f for f in files if os.path.isfile(f[1])] + ["- [every question in full](%s)" % handoff.ready_file(run)]
+    return handoff.fitted(run, form, head, [], [e for e in handoff.open_asks(state) if e.get("q")], tail)[0]
+
+
+def page(issue_dir):
+    """<W>/stop-draft.md, at most 600 words: fewer lessons in full when they do not fit."""
+    import stop_page
+    lessons = (read_json(os.path.join(work_of(issue_dir), "lessons.json"), {}) or {}).get("lessons") or []
+    for most in range(len(lessons), -1, -1):
+        text = page_text(issue_dir, most)
+        if len(stop_page.LINK.sub(r"\1", text).split()) <= 600:
+            break
+    write(os.path.join(work_of(issue_dir), "stop-draft.md"), text)
+    return {"ok": True, "page": os.path.join(work_of(issue_dir), "stop-draft.md")}
+
+
+RECORDS_TASK = ("After the person's yes: for each lesson of `%s` that goes to a decision record (%s), draft one record with the decision-record "
+                "skill, from the lesson's `adr` brief, as proposed, in the project's folder of decision records. Collect the template of a "
+                "decision record first. Write no other file and change no lesson. Hand in `done` with one line in `decisions` for each record, "
+                "naming it in `record`.")
+
+
+def decisions(issue_dir, manifest=None):
+    """Who drafts the decision records, after the yes; then the list of them (S6)."""
+    import argparse as ap
+    import agent_brief
+    import handoff
+    run, work = run_of(issue_dir), work_of(issue_dir)
+    lessons = [l for l in (read_json(os.path.join(work, "lessons.json"), {}) or {}).get("lessons") or [] if l.get("goes_to") == "adr"]
+    if not lessons:
+        return {"ok": True, "next": "go-on", "plain": "No lesson goes to a decision record."}
+    done = [f for f in handoff.read(run)["forms"] if f["role"] == ROLE and f.get("job") == "records" and f["status"] == "done"]
+    if done:
+        adr_dir = places.path("adr") + "/"
+        made = [d["record"] for f in done for d in f.get("decisions") or [] if d.get("record")]
+        made += [c for f in done for c in f.get("changed") or [] if c.startswith(adr_dir) and re.match(r"\d+-", os.path.basename(c))]
+        made = sorted(set(made))
+        write(os.path.join(work, "adrs.json"), json.dumps({"records": made}, indent=1) + "\n")
+        return {"ok": True, "next": "go-on", "records": made}
+    lessons_file = os.path.join(work, "lessons.json")
+    args = ap.Namespace(agent=ROLE, job="records", run=work, input=["the lessons=" + lessons_file, "what happened=" + os.path.join(work, "lessons-input.json")],
+                        text=None, say=[RECORDS_TASK % (lessons_file, ", ".join(l.get("id", "?") for l in lessons))], plain=None, task=None, plan=None,
+                        base=None, limits=agent_brief.LIMITS, manifest=manifest or run.manifest_file)
+    out = agent_brief.write_brief(args, ".")
+    if not out["ok"]:
+        return {"ok": False, "plain": out["plain"]}
+    return {"ok": True, "next": "start", "agent": ROLE, "prompt": out["prompt"], "model": handoff.model_of(run, ROLE, "design"),
+            **({"effort": out["effort"]} if out.get("effort") else {})}
+
+
 def main(argv, run=default_run):
     p = argparse.ArgumentParser(description="The lessons of learn-work.")
     sub = p.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("check")
-    c.add_argument("--input", required=True)
-    c.add_argument("--lessons", required=True)
+    c.add_argument("--input")
+    c.add_argument("--lessons")
+    c.add_argument("--issue-dir")
+    for name in ("page", "decisions"):
+        x = sub.add_parser(name)
+        x.add_argument("--issue-dir", required=True)
+        x.add_argument("--manifest")
     g = sub.add_parser("gate")
     g.add_argument("--stop", choices=("on", "off"), required=True)
     g.add_argument("--reply")
@@ -335,6 +484,16 @@ def main(argv, run=default_run):
     r.add_argument("--stop", choices=("on", "off"), required=True)
     r.add_argument("--reply")
     a = p.parse_args(argv)
+    if a.cmd == "check" and a.issue_dir:
+        result = check_run(a.issue_dir)
+        print(json.dumps(result))
+        return 0 if result["ok"] else (2 if "error" in result else 1)
+    if a.cmd in ("page", "decisions"):
+        result = page(a.issue_dir) if a.cmd == "page" else decisions(a.issue_dir, a.manifest)
+        print(json.dumps(result))
+        return 0 if result["ok"] else 1
+    if a.cmd == "check" and not (a.input and a.lessons):
+        p.error("check needs --issue-dir, or --input and --lessons")
     if a.cmd == "check":
         inp, data = read_json(a.input), read_json(a.lessons)
         if inp is None or data is None:

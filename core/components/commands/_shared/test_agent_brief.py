@@ -73,7 +73,11 @@ class Briefs(unittest.TestCase):
 
     def test_the_hidden_eval_is_refused_for_every_agent(self):
         write(self.i + "/evidence/eval/fn-book.feature", "Scenario: x\n")
+        write(self.i + "/specs/plan.md", "# Plan\n")
         for agent in agent_brief.read_limits()["agents"]:
+            if agent == "eval-engineer":  # the eval is its own work (shape-work); it is refused the plan instead
+                self.assertIn("test files", self.refused(agent, self.i + "/specs/plan.md"))
+                continue
             self.assertIn("the hidden eval", self.refused(agent, self.i + "/evidence/eval/fn-book.feature"))
             self.assertIn("the hidden eval", self.refused(agent, self.i + "/evidence/eval"))
 
@@ -88,12 +92,15 @@ class Briefs(unittest.TestCase):
         def decide(level):
             write(self.w + "/depth.json", {"command": "build-work", "depth": "light", "highest": level, "parts": {"2": level}})
         decide("light")
-        for agent, job in (("test-engineer", "tests"), ("code-builder", "code"), ("code-builder", "tidy"), ("code-builder", "setup")):
+        # at same no test writer and no separate builder start: one builder writes both, in its job tests-and-code (ADR 079)
+        for agent, job in (("test-engineer", "tests"), ("code-builder", "code"), ("code-builder", "tidy")):
             code, out = self.brief(agent, "--job", job, "--task", "2")
             self.assertEqual(code, 1, job)
-            self.assertIn("task 2 is written in this session, its tests and its code, with no agent (checks.test-writer is same for it)", out["plain"])
-        self.assertEqual(self.brief("code-builder", "--job", "checkpoint")[0], 1)
+            self.assertIn("task 2 is built by one builder, its tests and its code, in the job tests-and-code (checks.test-writer is same for it)", out["plain"])
+        code, out = self.brief("code-builder", "--job", "tests-and-code", "--task", "2", "--input", "x=tests")
+        self.assertEqual(code, 0, out)  # the job tests-and-code has limits of its own: it writes the tests
         decide("standard")
+        self.assertEqual(self.brief("code-builder", "--job", "tests-and-code", "--task", "2")[0], 1)
         self.assertIn("test files", self.brief("code-builder", "--job", "code", "--task", "2", "--input", "x=tests")[1]["refused"][0]["why"])
         self.assertEqual(self.brief("code-builder", "--job", "code", "--task", "2")[0], 0)
 
@@ -110,7 +117,7 @@ class Briefs(unittest.TestCase):
         self.assertEqual(self.label(self.brief("code-builder", "--job", "tidy", "--task", "2")[1])["round"], 1)
 
     def test_only_a_job_of_the_commands_list_is_taken(self):
-        for agent, more, says in (("code-builder", ("--job", "the tests and the code of task 2"), "--job is one of: gather, tests, code"),
+        for agent, more, says in (("code-builder", ("--job", "the tests and the code of task 2"), "--job is one of: tests, code, tidy, tests-and-code"),
                                   ("code-builder", ("--job", "tests", "--task", "2"), "is done by test-engineer"),
                                   ("code-builder", ("--job", "code"), "name it with --task")):
             code, out = self.brief(agent, *more)

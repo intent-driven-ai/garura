@@ -197,10 +197,9 @@ sys.stdout.write(install.transform_config(sys.stdin.read(), sys.argv[2], "claude
     | sed -E '/^$/N;/^\n$/d'
 }
 
-# --- The settings of an existing config, and the writer's model ---
+# --- The settings of an existing config ---
 # An upgrade never changes what a person set: it adds each setting the config lacks, with its comment
-# and its default, and makes models.think the model of the three commands that work on it, by the same
-# script the install-garura tool uses. A release without the script installs as before.
+# and its default, by the same script the install-garura tool uses. A release without the script installs as before.
 
 update_config() {
   local script="$COMPONENTS_DIR/plays/install-garura/scripts/config_system.py"

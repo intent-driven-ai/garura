@@ -643,34 +643,99 @@ class TestCommandSteps(unittest.TestCase):
         with open(os.path.join(COMMAND, "SKILL.md"), encoding="utf-8") as fh:
             cls.skill = fh.read()
 
+    def step(self, n):
+        return " ".join(self.skill.split("## Step %d" % n)[1].split("## Step %d" % (n + 1))[0].split())
+
     def test_S9_the_reviewer_never_gets_the_eval_or_the_reasoning(self):
-        step = " ".join(self.skill.split("## Step 7")[1].split("## Step 8")[0].split())
+        step = self.step(5)
         self.assertIn("fresh-eyes-reviewer", step)
         self.assertIn("Never pass it", step)
-        self.assertIn("<evidence>/eval/", step.split("Never pass it")[1])
+        self.assertIn("the eval", step.split("Never pass it")[1])
         self.assertIn("two at `twice`", step)
-        self.assertIn("`checks.hidden-tests` on `off`, as at light, write none, read no page about them", " ".join(self.skill.split()))
+        self.assertIn("With `checks.hidden-tests` off, as at light, it says `go-on` and no eval is written, also for what is risky", self.step(6))
 
     def test_S10_asks_once_at_one_stop_that_follows_the_config(self):
-        step = " ".join(self.skill.split("## Step 8")[1].split("## Step 9")[0].split())
-        self.assertIn("**`stop` is `on`:**", step)
-        self.assertIn("every question at once", step)
+        step = self.step(7)
+        self.assertIn("**`on`:**", step)
+        self.assertIn("every open question", step)
         self.assertIn("is not a yes", step)
-        land = self.skill.split("## Step 9")[1]
-        self.assertIn("Commit `<specs>`", land)
+        land = self.step(8)
+        self.assertIn("git add <specs>", land)
         self.assertIn("mark-plan", land)
 
     def test_S12_every_run_writes_status_and_a_run_record(self):
         self.assertIn("`off`: write nothing", self.skill)
         self.assertIn("the status after each step and the run record, by `_shared/keeping-records.md`", " ".join(self.skill.split()))
-        self.assertIn("_unfiled", self.skill)
 
-    def test_S2_the_branch_is_cut_from_the_default_branch_unless_already_on_it(self):
-        step = self.skill.split("## Step 3")[1].split("## Step 4")[0]
-        self.assertIn("on_branch: true", step)
+    def test_S2_the_branch_is_cut_from_the_default_branch_by_a_script_unless_already_on_it(self):
+        step = self.step(2)
+        self.assertIn("resolve_issue.py switch", step)
+        self.assertIn("on_branch", step)
         self.assertIn("default branch", step)
-        self.assertIn("cut-branch", step)
+        self.assertNotIn("cut-branch", step)
 
+
+class TestTheRunsOwnPlaces(unittest.TestCase):
+    """begin, check and check-eval with --issue-dir: what the delivery lead and the eval engineer run, on the issue's places."""
+
+    def setUp(self):
+        self.base, self.cwd = tempfile.mkdtemp(prefix="shape-work-"), os.getcwd()
+        self.addCleanup(shutil.rmtree, self.base)
+        os.chdir(self.base)
+        self.addCleanup(os.chdir, self.cwd)
+        write(".", ".garura/product/product/_index.yaml", json.dumps(INDEX))
+        write(".", ".garura/product/product/README.md", "# Bookings\n")
+        write(".", ".garura/product/product/booking/book.md", BOOK)
+        write(".", ".garura/product/product/booking/cancel.md", CANCEL)
+        write(".", ".garura/product/arch/DESIGN.md", "# Design\n")
+        write(".", ".garura/product/arch/CONSTRAINTS.md", CONSTRAINTS)
+        self.issue = ".garura/project/issues/42"
+
+    def cli(self, *argv):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = ctp.main(["x"] + list(argv))
+        return code, json.loads(out.getvalue())
+
+    def test_S11_begin_needs_the_model_and_the_design_and_fingerprints_them(self):
+        os.remove(".garura/product/arch/DESIGN.md")
+        code, out = self.cli("begin", "--issue-dir", self.issue)
+        self.assertEqual(code, 1)
+        self.assertIn("/design-tech comes first", out["plain"])
+        write(".", ".garura/product/arch/DESIGN.md", "# Design\n")
+        self.assertEqual(self.cli("begin", "--issue-dir", self.issue), (0, {"ok": True}))
+        self.assertTrue(os.path.isfile(self.issue + "/checkpoint/shape-work-snapshot.json"))
+
+    def test_S4_S11_the_plans_check_finds_its_places_keeps_its_answer_and_never_reads_the_eval(self):
+        self.cli("begin", "--issue-dir", self.issue)
+        write(self.issue, "specs/plan.md", PLAN)
+        write(self.issue, "specs/todo.md", GOOD_TODO)
+        code, out = self.cli("check", "--issue-dir", self.issue)
+        self.assertEqual((code, out["errors"]), (0, []))
+        with open(self.issue + "/context/shape-work/check.json", encoding="utf-8") as fh:
+            self.assertTrue(json.load(fh)["ok"])
+        write(".", ".garura/product/arch/DESIGN.md", "# Design, changed\n")
+        code, out = self.cli("check", "--issue-dir", self.issue)
+        self.assertTrue(any(e.startswith("[unchanged]") for e in out["errors"]))
+        self.assertFalse(any(e.startswith("[eval]") for e in out["errors"]))
+
+    def test_S8_the_evals_check_uses_the_library_copied_beside_it_and_the_features_the_plan_names(self):
+        write(self.issue, "specs/plan.md", PLAN)
+        write(self.issue, "evidence/eval/fn-book.feature", BOOK_EVAL)
+        write(self.issue, "evidence/eval/libraries/steps-command-line.yaml", STEPS)
+        code, out = self.cli("check-eval", "--issue-dir", self.issue)
+        self.assertEqual(code, 1)
+        self.assertIn("[eval] fn-cancel has no hidden eval: fn-cancel.feature is missing", out["errors"])
+        self.assertFalse(any("not one sentence of the step library" in e for e in out["errors"]))  # no library beside the eval: none is checked
+        write(self.issue, "evidence/eval/fn-cancel.feature", CANCEL_EVAL.replace("* Then the exit code is 0", "* Then it works"))
+        write(self.issue, "evidence/eval/steps-command-line.yaml", STEPS)
+        code, out = self.cli("check-eval", "--issue-dir", self.issue)
+        self.assertEqual(code, 1)
+        self.assertTrue(any("not one sentence of the step library" in e for e in out["errors"]), out)
+        write(self.issue, "evidence/eval/fn-cancel.feature", CANCEL_EVAL)
+        self.assertEqual(self.cli("check-eval", "--issue-dir", self.issue)[0], 0)
+        with open(self.issue + "/context/shape-work/eval-check.json", encoding="utf-8") as fh:
+            self.assertTrue(json.load(fh)["ok"])
 
 if __name__ == "__main__":
     unittest.main()

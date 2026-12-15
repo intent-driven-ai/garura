@@ -1,47 +1,35 @@
-# What a run of /learn-work must leave, step by step. _shared/run_check.py reads it (its keys are
-# explained there) and closes the run as done only when all of it holds. A run that found nothing
-# to learn from needs only its input and its record.
+# What a run of /learn-work must leave, step by step. _shared/run_check.py reads it (its keys are explained there) and closes the
+# run as done only when all of it holds. It has no `context` list: the lessons analyst collects its own context (_shared/handoff.py).
+# A run that found nothing to learn from needs only its input and its record.
 command: learn-work
-jobs: {gather: context-gatherer}
-context:
+before: ["<W>/lessons-input.json"]
+jobs: {lessons: lessons-analyst, fix: lessons-analyst, records: lessons-analyst}
+lead:
+  role: lessons-analyst
+  job: lessons
   work: ["<W>/lessons-input.json"]
-  must:
-    - {page: knowledge/_TEMPLATE.md, for: [author-lessons], why: the shape of an entry of the context}
-    - {page: standards/templates/adr.md, for: [author-decision], why: the one shape of a decision record}
-    - {page: standards/rules/user-questions.md, for: [learn-work], why: "how a question is kept, and what counts as a yes"}
-    - {page: standards/rules/commits.md, for: [commit-files], why: the form of a commit message}
-    - {page: standards/templates/commit-message.md, for: [commit-files], why: the shape of a commit message}
-  may:
-    - shelf: knowledge/technology/
-      at_most: 2
-      for: [author-lessons]
-      when: a page that already says something about the technology an item of the evidence is about
-    - shelf: knowledge/architecture/
-      at_most: 1
-      for: [author-lessons]
-      when: a page that already says something about a structural choice in the evidence
-    - shelf: knowledge/review/
-      at_most: 2
-      for: [author-lessons]
-      when: a page that already says something about a review finding that came up more than once
-    - shelf: standards/rules/
-      at_most: 2
-      for: [author-lessons]
-      when: a rule that already covers what the evidence shows going wrong
+  task: >-
+    Draw the lessons of the merged work from the evidence a script collected, and write them to <W>/lessons.json: each a rule "When
+    <situation>, <do this>, because <reason>." that cites the evidence ids it rests on, sorted into the project's context, a decision
+    record or the changelog, and reconciled with what the project's context already says. Draft; write no context, no decision record
+    and no changelog line.
+  cover:
+    - the shape of an entry of the project's context
+    - what the project's context already says on each subject the evidence touches
+    - when a lesson is a decision that is hard to undo, and when it is a line a user of the product notices
+  writes:
+    - {path: "<W>/lessons.json", what: the lessons}
+  check: scripts/lessons.py check --issue-dir <I>
+  page: scripts/lessons.py page --issue-dir <I>
 steps:
   - id: collect
     says: what happened is collected by script
     outputs: ["<W>/lessons-input.json"]
-  - id: pages
-    says: the gatherer chose the practice pages this work needs
-    unless: {path: "<W>/lessons-input.json", key: empty, is: true}
-    agent: context-gatherer
-    job: gather
-    outputs: ["<W>/gather.json"]
-    order: free
   - id: lessons
-    says: the lessons are drafted
+    says: the lessons analyst drafted the lessons
     unless: {path: "<W>/lessons-input.json", key: empty, is: true}
+    agent: lessons-analyst
+    job: lessons
     outputs: ["<W>/lessons.json"]
     order: free
   - id: check
@@ -64,8 +52,10 @@ steps:
     unless: {path: "<W>/lessons-input.json", key: empty, is: true}
     outputs: ["<W>/changelog.json", {path: "<W>/changelog-check.json", key: ok, is: true}]
   - id: decisions
-    says: each ADR lesson has its drafted record
+    says: a new lessons analyst drafted each decision record after the yes, as proposed
     when: {path: "<W>/lessons.json", key: "lessons[goes_to=adr].id"}
+    agent: lessons-analyst
+    job: records
     outputs: ["<W>/adrs.json"]
   - id: uat
     says: the person's sign-off is recorded

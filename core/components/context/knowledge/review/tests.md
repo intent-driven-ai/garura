@@ -23,7 +23,7 @@ tools in garura, and any `tests/` tree in a target repo. How a good test is writ
 - **Layers:** Layer 1 — and **run the suite**.
 - **Linter:** a coding-best-practice linter on the test code (clear assertions, no skipped/
   disabled tests sneaking in, no test that asserts nothing), plus the `pr.md` TEST-* rows via
-  `check-pr-quality`.
+  review-work's mechanical scan.
 - **Run, don't just read:** execute the test suite and confirm it passes. A red suite is a
   **blocker** finding. Where a runnable suite exists for the touched code, running it is part
   of the review — not optional. If no runnable suite exists for this change, say so explicitly

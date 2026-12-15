@@ -5,6 +5,11 @@ from the feature's page and kept where no builder reads it (`builder-isolation.m
 by someone other than the doer. Whether a hidden eval stays in Garura is on trial in the build
 bake-off (ADR 077 §5); these rules hold while it is used.
 
+## When this applies
+
+When the hidden eval of a feature is written or checked: what it covers, how a step is worded, and what
+cannot be tested yet.
+
 The shape of one eval file is `templates/eval-feature.feature.md`. Each step is a sentence from the
 step library of the feature's surface kind (`schemas/eval/steps-<kind>.yaml`).
 

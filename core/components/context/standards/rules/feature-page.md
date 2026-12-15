@@ -7,6 +7,10 @@ tests the shape; a person, a reviewer or `design-tech` reads a page against this
 
 This rule replaces the old ICE rubric, which described ICE as a page of its own.
 
+## When this applies
+
+Whoever writes or changes a feature page of the product model, and whoever reads one against this rule.
+
 ## The parts, in order
 
 | Part | What it holds | Rule |

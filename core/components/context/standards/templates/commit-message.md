@@ -4,6 +4,10 @@ Canonical shape for a commit message. Every skill that creates or validates a co
 
 Consumers: `commit-files`, and the commands that commit (`build-work`, `fix-work`).
 
+## When this applies
+
+Whoever writes or checks a commit message.
+
 ## Shape
 
 ```

@@ -15,8 +15,8 @@ Limits:
   quality bar or any promised criterion with no test, that no person accepted, means changes are
   requested. A pattern match is a hint, never a finding by itself.
 - A review settles: the next one checks the last findings and what changed, unless it goes deeper.
-- The command offers choices and never blocks a person: they may accept a finding, and it stays owed.
 - The verdict is said once, on the pull request, in plain words, worst problem first. Merging is a person's act.
+- The command holds the workflow, reviewers review, scripts do the rest; a person may accept a finding, and it stays owed.
 
 Fails if:
 - a branch was pushed or a pull request opened while the tree was dirty or a task was open
@@ -32,8 +32,8 @@ Fails if:
 ## Context
 
 - Who runs it: a developer or a tech lead, on the issue's branch, once every task is committed.
-- What it reads: the issue's `<specs>`, the branch's diff, the last verdict, the feature pages the tasks cover,
-  `<arch>/DESIGN.md`, `<arch>/CONSTRAINTS.md`; the practice pages gathered for the run.
+- What its reviewers read: the branch's diff, the feature pages the tasks cover, `<arch>/DESIGN.md`, `<arch>/CONSTRAINTS.md`,
+  and what the context gives each role; its scripts read the issue's `<specs>` and the last verdict.
 - What it never reads or passes on: `<evidence>/eval/`.
 - What it writes: the pushed branch, one pull request, its review and acceptance comments, `<evidence>` and `<review>`.
 - Who works apart: the three reviewers, on `models.reviewer`, never the builder's model.
@@ -57,4 +57,4 @@ Fails if:
 - Scenario: S15 — a missing or weak test is Required only when it names a promised criterion that no test would catch breaking; any other is Optional
 - Scenario: S16 — a second review of the pull request checks each must-fix finding of the last verdict and the lines changed since, says what is fixed, not fixed and new, and a new finding on unchanged lines is Optional, marked missed last time, unless it is Critical; a review deeper than the last verdict reads the whole change again and says so, and every finding keeps its id
 - Scenario: S17 — each must-fix finding offers two ways on, fix or accept with a reason; an acceptance is recorded on the pull request and in the issue's record with who, when and why (a weakened bar with an end date), blocks no longer, is not raised again and stays owed
-- Scenario: S18 — the practice pages the run must have are copied into its own folder when it starts, the context-gatherer adds the ones this work needs, every skill and agent reads only those copies, and a must page that no tier of the context holds stops the run and is named
+- Scenario: S18 — no part of the command names a page of the context, no page is copied for it and no gatherer starts: each reviewer asks the context for what its role must know and hands its findings in as one thin form, the self-review and the mechanical scan are scripts, and at summary and full the run proves that each reviewer asked and handed in

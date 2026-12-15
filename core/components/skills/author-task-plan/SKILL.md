@@ -1,6 +1,6 @@
 ---
 name: author-task-plan
-description: 'Write the plan (plan.md) and the task list (todo.md) of one issue, in its specs folder, from the product model, the technical design (with the screens when they exist) and the quality bar (CONSTRAINTS.md) - the dependency graph, vertical slices, and small tasks, each a block in the plan (what it delivers, the acceptance criteria and "Must never" ids it covers, the files it likely touches, its check, what it depends on, its size XS to L and its risk), riskiest first, about one task per feature (S and M tasks, XS tasks on the same files joined), a checkpoint block after every three tasks, a first task that installs what the quality bar lists under "To set up", and the task list as the checklist only, one line per task and checkpoint in the same order. Plans in read-only mode and writes no code. Fix mode changes only what a check or a review named. Never asks a person and never changes the product model or the design. Used by shape-work.'
+description: 'Write the plan (plan.md) and the task list (todo.md) of one issue, in its specs folder, from the product model, the technical design (with the screens when they exist) and the quality bar (CONSTRAINTS.md) - the dependency graph, vertical slices, and small tasks, each a block in the plan (what it delivers, the acceptance criteria and "Must never" ids it covers, the files it likely touches, its check, what it depends on, its size XS to L and its risk), riskiest first, about one task per feature (S and M tasks, XS tasks on the same files joined), a checkpoint block after every three tasks, a first task that installs what the quality bar lists under "To set up", and the task list as the checklist only, one line per task and checkpoint in the same order. Plans in read-only mode and writes no code. Fix mode changes only what a check or a review named. Never asks a person and never changes the product model or the design.'
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
@@ -17,32 +17,23 @@ When they are wrong or silent, write a question for the command, not an edit.
 | Field | Required | Meaning |
 |-------|----------|---------|
 | `issue` | yes | The issue number, for the plan's `Issue:` line |
-| `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
 | `product` | yes | The product model's folder, `<product>` |
 | `design` | yes | `<arch>/DESIGN.md`, and the sources of the screens under `<ux>` when they exist, never the HTML |
 | `constraints` | yes | `<arch>/CONSTRAINTS.md`, with its "To set up" section |
 | `specs` | yes | The issue's folder of the plan and the task list, `<specs>`, where both files go |
 | `repo` | yes | The repository's root |
-| `criteria` | yes | The `criteria` answer of shape-work's check script: each live feature with its ids (`<feature-id>/criterion-<n>`, `<feature-id>/never-<n>`) and their text |
-| `guard` | yes | The guard's answer: `none`, `done` or `same-issue` (re-plan in place, keep ticked boxes ticked) |
+| `criteria` | no | Each live feature with its ids (`<feature-id>/criterion-<n>`, `<feature-id>/never-<n>`) and their text; the check's `criteria` command lists them |
+| `guard` | no | `same-issue` when `<specs>` already holds this issue's plan: re-plan in place, keep ticked boxes ticked |
 | `answers` | no | Questions a person already answered for this issue; each answer is a fact |
 | `fix` | no | Problems the check or the fresh-eyes review found, each with its file and line. When given, fix only these |
 
 ## Process
 
-### 1. Read the practice pages
+### 1. Start from what you know
 
-Read this run's copies, and no context anywhere else. When one is not there, stop and name it; never go on from memory.
-
-- `<pages>/standards/rules/task-sizing.md`: the sizes, when to split, the order and the task template.
-- `<pages>/standards/rules/increments.md`: how a task leaves the system working.
-- `<pages>/standards/rules/test-first.md`: how to find the project's own test command.
-- `<pages>/knowledge/technology/run-environments-canary-migrations.md`, when it was gathered: how a change
-  to stored data, or a release in steps, is ordered.
-
-When the run's `evidence` is `full` and a decision rests on a line of one of them, add it to `<W>/rests-on/author-task-plan.json`, a JSON list of
-`{"question": "<what was decided>", "answer": "<the decision>", "page": "<the page's path below pages/>", "lines": "12-14"}`.
-The run check records them.
+What you were given to know for this work goes before this page: how big a task is and when to split it, how a task
+leaves the system working, how the project's own test command is found, and, when stored data changes or the release
+goes in steps, how that is ordered. Where you were given nothing on one of them, follow this page and say so.
 
 ### 2. Read in plan mode
 
@@ -141,7 +132,7 @@ The rules each task must meet:
 ## Checkpoint: after tasks <a>-<b>
 - [ ] The tests pass and the build is clean
 - [ ] The main flow works end to end
-- [ ] A person looks at it, when human.shape-work is on
+- [ ] A person looks at it, when the project asks for a person at a checkpoint
 ```
 
 ### 7. Write <specs>/plan.md, then <specs>/todo.md
@@ -219,7 +210,7 @@ assumptions:
 questions:
   - question: "<one thing a person decides>"
     proposed_answer: "<text>"            # only with a basis
-    rests_on: "<file and line, or a practice page and its line>"
+    rests_on: "<file and line, or what you were given to know>"
     blocking: false
 ```
 

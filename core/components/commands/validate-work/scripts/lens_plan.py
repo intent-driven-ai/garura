@@ -33,8 +33,8 @@ Each lens also gets `gives`, what the command passes its worker, and `never`, wh
 pass. No auditor is given the eval folder, the issue's run records, status files, review records and notes, or
 another lens's findings (S7).
 
-Prints one JSON object, with `gather`, the sentence to start the context-gatherer with; exit 0, or 2 for
-a lens name it does not know. Python 3 with PyYAML.
+Prints one JSON object; exit 0, or 2 for a lens name it does not know. Each auditor asks the context for what its
+role must know itself, so the plan names no page. Python 3 with PyYAML.
 """
 import argparse
 import json
@@ -45,7 +45,6 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import depth as depths  # noqa: E402
-import gather  # noqa: E402
 import places  # noqa: E402
 from constraints import COMMAND, enforced_rows  # noqa: E402
 from local_tracker import TEST_COMMAND  # noqa: E402
@@ -196,8 +195,6 @@ def main(argv):
         os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
         with open(args.out, "w", encoding="utf-8") as fh:
             fh.write(text + "\n")
-        # the plan says what the work is, so the gatherer can choose its pages now
-        result["gather"] = gather.prompt_for("validate-work", args.issue_dir)
     print(json.dumps(result, indent=1))
     return 0
 

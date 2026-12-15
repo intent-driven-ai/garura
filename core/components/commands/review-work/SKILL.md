@@ -1,17 +1,21 @@
 ---
 name: review-work
-description: Put an issue's finished, committed work up for review and give it a verdict - check the tree is clean, every task in its task list is ticked (or the person named the part to review) and the branch is ahead of its base; push the branch and open its one pull request (or update it) with a body built from the plan that closes the issue; then start one to four reviewers at once (three at standard) in fresh contexts - a code reviewer on five questions, a security auditor and a coverage reviewer for the promised criteria - plus the floor guard and the mechanical scan, whose matches are only hints; merge their findings, decide by rule (any Critical or Required, a floor-guard hit or an uncovered criterion that no person accepted means changes requested) and post one plain-words comment, worst first. A second review checks only the last findings and what changed since, or the whole change when it goes deeper. With --accept, records that a person accepts findings as they are, with the reason, and keeps them as owed. Never merges. GitHub or GitLab. Step 6 of doneness, reviewed. Use when someone types /review-work, says "review it" or "raise the PR", or build-work has finished the tasks.
+description: Put an issue's finished, committed work up for review and give it a verdict - check the tree is clean, every task in its task list is ticked (or the person named the part to review) and the branch is ahead of its base; push the branch and open its one pull request (or update it) with a body built from the plan that closes the issue; then start one to four reviewers at once (three at standard) in fresh contexts - a code reviewer on five questions, a security auditor and a coverage reviewer for the promised criteria - each asking the context for what its role must know, plus the floor guard and the mechanical scan, whose matches are only hints; merge their findings, decide by rule (any Critical or Required, a floor-guard hit or an uncovered criterion that no person accepted means changes requested) and post one plain-words comment, worst first. A second review checks only the last findings and what changed since, or the whole change when it goes deeper. With --accept, records that a person accepts findings as they are, with the reason, and keeps them as owed. Never merges. GitHub or GitLab. Step 6 of doneness, reviewed. Use when someone types /review-work, says "review it" or "raise the PR", or build-work has finished the tasks.
 user-invocable: true
+model: sonnet
 argument-hint: "[--depth light|standard|deep] [#issue] [only <task ids>] | --accept <F1,F2|all> --reason \"<why>\" [--until <date>]"
 ---
 # /review-work
 
 The work is built and committed. This command puts it up as one pull request and asks reviewers who did not write it
-whether it may merge. What it must do and never do is in `reference/ice.md`. With `--accept`, go to "Accept a finding"
-at the end: nothing is reviewed. `<C>` is this command's folder (`.claude/skills/review-work/`), `<S>` is
-`.claude/skills/_shared/`, `<I>` the issue's folder (`.garura/project/issues/<issue>/`), `<W>` the run's folder
-`<I>/context/review-work/`; `<specs>`, `<evidence>`, `<review>` and the other places are the paths `start` prints in
-`places`. Nothing here ever comes from `<evidence>/eval/`.
+whether it may merge. It holds the workflow: which script runs, which reviewer starts, where it stops for the person.
+The reviewers review, each asking the context for what its role must know; scripts do the rest, and the verdict is
+decided by rule in a script. Read no page of the change, the product or the context yourself, and judge nothing. What
+it must do and never do is in `reference/ice.md`. With `--accept`, go to "Accept a finding" at the end.
+
+`<C>` is this command's folder (`.claude/skills/review-work/`), `<S>` is `.claude/skills/_shared/`, `<I>` the issue's
+folder, `<W>` the run's folder `<I>/context/review-work/`; `<specs>`, `<evidence>`, `<review>` and the other places are
+the paths `start` prints in `places`. Nothing here ever comes from `<evidence>/eval/`.
 
 ## Step 0: Start
 
@@ -19,9 +23,8 @@ at the end: nothing is reviewed. `<C>` is this command's folder (`.claude/skills
    must close an issue, so `/shape-work` comes first.
 2. **Part.** `only 1,2`, or the person saying which tasks to review, gives the part (`--only`); else the whole list.
 3. **Start**, in one call (S11): `python3 <S>/run_check.py start --command review-work [--issue <n typed>] [--depth <the
-   level typed>]`. It prints the issue's folder as `issue_dir`, copies the practice pages to `<W>/pages/`, and prints
-   `stop`, `models` and the settings, and in `depth` what they come to: work by these and never decide one yourself
-   (S12). Not `ok`: say its `plain` line and stop.
+   level typed>]`. It prints the issue's folder as `issue_dir`, `stop`, `models` and the settings, and in `depth` what
+   they come to: work by these and never decide one yourself (S12). Not `ok`: say its `plain` line and stop.
 4. **Models (S8).** `python3 <C>/scripts/merge_findings.py models --reviewer <models.reviewer> --builder
    <models.builder> --second <models.second-reviewer>`. Exit 1: stop and ask for another model.
 
@@ -35,54 +38,51 @@ finish the open tasks with `/build-work` (or name the part to review). Exit 2: s
 
 ## Step 2: The self-review and the body (S2)
 
-1. Use the `assess-pr` skill with `pages`, `merge_base`, `<specs>/todo.md` and `out: <W>/self-review.md`. Its checklist
+1. `python3 <C>/scripts/self_review.py --merge-base <merge_base> --issue <n> --out <W>/self-review.md`. Its checklist
    informs the people who read the pull request; it never decides the verdict and no reviewer sees it.
 2. `python3 <C>/scripts/pr_body.py --plan <specs>/plan.md --todo <specs>/todo.md --issue <n> [--only <ids>] --self-review
    <W>/self-review.md --out <W>/pr-body.md` Exit 1 (no title, a plan of another issue): stop and say so. Keep `title`
    and `criteria`.
 
-## Step 3: Push and open the pull request (S2, S6)
+## Step 3: Push and open the pull request (S2, S6, S10)
 
-Use the `open-pr` skill with `title`, `body_file: <W>/pr-body.md`, `base` and `out: <W>/pr.json`. It pushes the branch
-and opens the one pull request, or updates the open one, on GitHub or GitLab as `tracker.platform` says. A failure: stop and
-show the host's message. `on_target: false`: tell the person the open pull request points at another base, and go on.
-`pushed: false` with a `note` (no git remote; with `tracker.platform: local` the pull request is a file in the project), or `notice`
-(the config still says `none`): tell the person that line and go on (S10). Tell the person its address now.
+`python3 <C>/scripts/review_run.py open --issue-dir <I> --title "<title>" --base <base> --body-file <W>/pr-body.md`
+pushes the branch and opens the one pull request, or updates the open one, as `tracker.platform` says, into
+`<W>/pr.json`. Not `ok`: stop and show the host's message. `on_target: false`: tell the person the open pull request
+points at another base, and go on. `pushed: false` with a `note`, or a `notice`: tell the person that line and go on.
+Tell the person its address now.
 
 ## Step 4: What the reviewers receive (S3, S14, S16)
 
 1. `python3 <C>/scripts/reviewer_inputs.py --merge-base <merge_base> --criteria <criteria, comma-separated> --pr
    <pr.json number> --issue-dir <I> --depth-file <W>/depth.json --out-dir <W>/inputs` writes the diff with no commit
    message, the touched files, the feature pages, the design and the constraints, and leaves out the rest of
-   `.garura/`: the issue's folder and Garura's own files. Tell the person any `missing_pages`, never a guess. `not_reviewed` counts the files Garura's own
-   install laid, which no reviewer, scan or guard reads (S14); tell the person. `round: again` is a second review of
-   this pull request (S16): the reviewers get its must-fix findings to check and what changed since. With `deeper` (the
-   last verdict was shallower) they get the whole change again; say so. `nothing_new: true`: stop and say its `error`.
-   `risky` names a folder, `<W>/inputs/risky`, when only the risky tasks get more than one reviewer (S12).
-2. **The gatherer (S18).** Start the `context-gatherer` agent with the `gather` line that script prints, at `gather_effort`, and no other
-   word, and wait for it: it adds the pages this work needs. Give `<W>/pages/` to each skill as `pages`, and read no
-   other context.
-3. **The mechanical scan:** the `check-pr-quality` skill with `pages`, `diff_path: <W>/inputs/change.diff`,
-   `changed_paths: <W>/inputs/touched.txt`, `out_dir: <W>/scan`. Then `python3 <C>/scripts/reviewer_inputs.py --hints
-   <W>/scan/findings.json --out-dir <W>/inputs` gives the reviewers its matches, as places to confirm or dismiss (S14).
-4. **The floor guard**, on the whole change. With `checks.quality-guard` on `off`, skip it and leave `--floor` out of
-   Step 6: the comment says nobody looked, and it stays owed (S4). Else: `python3 .claude/skills/_shared/floor_guard.py
-   --base <merge_base> --out <W>/floor.json`. Keep its exit code (2 means it could not run).
+   `.garura/`. Tell the person any `missing_pages`, never a guess, and `not_reviewed`, the files Garura's own install
+   laid (S14). `round: again` is a second review (S16): the reviewers get the last must-fix findings and what changed
+   since; with `deeper` they get the whole change again, and you say so. `nothing_new: true`: stop and say its `error`.
+   `risky` names `<W>/inputs/risky` when only the risky tasks get more than one reviewer (S12).
+2. **The mechanical scan**, a script: `python3 <C>/scripts/reviewer_inputs.py --scan --issue-dir <I> --out-dir
+   <W>/inputs`. Its matches go to the reviewers as places to confirm or dismiss (S14). Not `ok`: stop and say its `error`;
+   a scan that could not run is never a clean one.
+3. **The floor guard**, on the whole change. With `checks.quality-guard` on `off`, skip it and leave `--floor` out of
+   Step 6: the comment says nobody looked, and it stays owed (S4). Else: `python3 <S>/floor_guard.py --base
+   <merge_base> --out <W>/floor.json`. Keep its exit code (2 means it could not run).
 
-## Step 5: Review, all at once (S3, S8)
+## Step 5: Review, all at once (S3, S8, S12, S18)
 
-Start every reviewer in one message (`<W>/pages/standards/rules/concurrent-fanout.md`), each in a fresh context, on
-`models.reviewer`, and wait for all before Step 6. None reads another's answer.
-- **Who (S12).** `checks.code-reviewers` says it. `1`: the `code-reviewer` alone. `3`: all three. `4`: all three, and a
-  second `code-reviewer` with its own brief on `models.second-reviewer`, saved to `<W>/second.json`. With `risky`, the
-  `code-reviewer` reads the whole change, and the security auditor and the coverage reviewer read `<W>/inputs/risky` in
-  place of `<W>/inputs`. Write each one's brief, with the commit `head`:
-  `python3 <S>/agent_brief.py --agent <name> --job review --run <W> --input "the change and what it must meet"=<W>/inputs --say "The commit: <head>. Start from inputs.json; scan.json holds the scan's matches."`
+Start every reviewer in one message, each a new agent in a fresh context, on `models.reviewer`, and wait for all
+before Step 6. None reads another's answer, and none is ever woken again: a later review starts new ones.
+- **Who.** `checks.code-reviewers` says it. `1`: the `code-reviewer` alone. `3`: all three. `4`: all three, and a
+  second `code-reviewer` with job `second-review`, on `models.second-reviewer`. With `risky`, the `code-reviewer`
+  reads the whole change, and the security auditor and the coverage reviewer read `<W>/inputs/risky` in place of
+  `<W>/inputs`. Write each one's brief, with the commit `head`:
+  `python3 <S>/agent_brief.py --agent <name> --job <review or second-review> --run <W> --input "the change and what it must meet"=<W>/inputs --say "The commit: <head>. Start from inputs.json; scan.json holds the scan's matches."`
   Start each with the `prompt` line it prints and no other word, at the `effort` it prints (the Agent tool's `effort`):
   never the self-review, the pull request's text, a commit message, a run record, another reviewer's answer or anything
-  from `<evidence>/eval/`.
-- **Answers.** Save each as it came to `<W>/code.json`, `<W>/security.json`, `<W>/coverage.json`. An agent that returns
-  no JSON gets one retry; then its file stays missing.
+  from `<evidence>/eval/`. Each asks the context for what its role must know and hands its findings in, itself.
+- **What they handed in.** `python3 <C>/scripts/review_run.py reports --issue-dir <I>` writes each reviewer's report.
+  Exit 2 with `stopped`: there is no verdict; say its `plain` line and stop (S7). A reviewer that handed in nothing is
+  started once more, new, with the same line; then its report stays missing.
 
 ## Step 6: Merge and decide (S4, S7, S9, S14, S15, S16)
 
@@ -95,19 +95,18 @@ python3 <C>/scripts/merge_findings.py merge --code <W>/code.json --security <W>/
 ```
 
 It merges the same problem found by several reviewers into one finding with the worst label and every finder named (S9),
-and gives each an id that later reviews keep. A scan match no reviewer reported goes under "Worth a look" (S14). A
-missing or weak test is Required only for a criterion that no test guards (S15). In a second review a new finding on
-lines unchanged since is Optional, unless Critical or this review is deeper (S16). Then it decides: any Critical or
-Required, a floor-guard hit or an uncovered criterion that no person accepted is changes requested; else approve (S4).
-Exit 2 (a report missing or unreadable, a floor guard that could not run): there is no verdict; post nothing, and stop
-and tell the person which reviewer or check failed (S7). Never write or change a verdict by hand.
+lists a scan match no reviewer reported under "Worth a look" (S14), makes a missing test Required only for a criterion
+no test guards (S15), and in a second review lowers a new finding on unchanged lines to Optional unless it is Critical or
+the review is deeper (S16). Then it decides by rule (S4). Exit 2 (a report missing or unreadable, a floor guard that could
+not run): there is no verdict; post nothing, and say which reviewer or check failed (S7). Never write or change a
+verdict by hand.
 
-## Step 7: The person's stop
+## Step 7: The person's stop (S13)
 
-With `stop` on, write the page by `_shared/asking-a-person.md` to `<W>/stop-draft.md`: the verdict and why, the worst
-problems, what nobody checked, and a link to the comment. Show it exactly as it is and wait for an explicit yes (S13). Before they see it, run `python3 <S>/stop_page.py
---command review-work --issue-dir <I> --draft <W>/stop-draft.md` and show `<W>/stop.md`. Record the yes: `python3 <S>/run_check.py stop --command review-work --issue-dir <I> --answer "<their words, as
-typed>"`. The verdict is posted either way.
+With `stop` on: `python3 <C>/scripts/review_run.py page --issue-dir <I> --issue <n>` writes the page, in the shape of
+`_shared/asking-a-person.md`, to `<W>/stop-draft.md`; `python3 <S>/stop_page.py --command review-work --issue-dir <I> --draft <W>/stop-draft.md` checks
+it. Show `<W>/stop.md` exactly as it is and wait for an explicit yes. Record it: `python3 <S>/run_check.py stop --command
+review-work --issue-dir <I> --answer "<their words, as typed>"`. The verdict is posted either way.
 
 ## Step 8: Post it once, never merge (S5, S6)
 
@@ -125,8 +124,8 @@ What `evidence` says decides what is written:
   `_shared/keeping-records.md`: the part reviewed and the tasks left out, the pull request, each reviewer's model and
   count of findings, the floor guard's result, the verdict and its reasons, the stop, and what is left open.
 
-When `<evidence>` or `<review>` changed, commit them alone through the `commit-files` skill (`docs(runs): review-work run for #<n>`),
-then push it with `open-pr`'s `push`.
+Then `python3 <C>/scripts/review_run.py keep --issue-dir <I> --issue <n>` commits `<evidence>` and `<review>` alone and
+pushes the branch. Not `ok`: say its `plain` line.
 
 Reply in plain words: the verdict and why, worst problem first, then the pull request's address. After an approval,
 `/merge-work` comes next. After changes requested, give the two ways on for each must-fix finding, by its id (S17): fix
@@ -147,3 +146,4 @@ This is the person's own decision. Never make it for them: with no reason, ask f
 
 - Never push or open anything before Step 1 passes; never force-push.
 - Never merge, approve or close the pull request, or commit the status file.
+- Never do a reviewer's work when it fails: start it again, or say what failed.

@@ -1,6 +1,6 @@
 ---
 name: author-hidden-eval
-description: 'Write the hidden eval of each feature a plan covers - one <feature-id>.feature file in the issue''s eval folder, with one scenario for each acceptance criterion and one for each "Must never" line of the feature page, each step a sentence of the step library of the feature''s surface kind and each Then an exact result, or an Untestable line with its reason when the interface is not yet concrete enough for exact steps. Written from the feature pages and the design''s interfaces only, never from the task list or the code. Never changes a scenario that is there; a later run only adds. Never asks a person. Used by shape-work.'
+description: 'Write the hidden eval of each feature a plan covers - one <feature-id>.feature file in the issue''s eval folder, with one scenario for each acceptance criterion and one for each "Must never" line of the feature page, each step a sentence of the step library of the feature''s surface kind and each Then an exact result, or an Untestable line with its reason when the interface is not yet concrete enough for exact steps. Written from the feature pages and the design''s interfaces only, never from the task list or the code. Never changes a scenario that is there; a later run only adds. Never asks a person.'
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
@@ -16,12 +16,10 @@ can test, and nothing about how to pass them. No builder ever reads what you wri
 
 | Field | Required | Meaning |
 |-------|----------|---------|
-| `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
-| `criteria` | yes | For each planned feature: its page, its title and its ids (`<feature-id>/criterion-<n>`, `<feature-id>/never-<n>`) with the text of each line |
+| `criteria` | yes | For each planned feature: its page, its title and its ids (`<feature-id>/criterion-<n>`, `<feature-id>/never-<n>`) with the text of each line, and the features that get a scenario for each "Must never" line only |
 | `product` | yes | The product model's folder, to read each feature page in full |
-| `depth` | yes | `depth.json` of the run: a feature that is `must-never` under `settings`, `checks.hidden-tests`, `parts` gets a scenario for each "Must never" line only |
 | `design` | yes | `<arch>/DESIGN.md` (its interfaces, errors and commands), and, when they exist, the sources of the screens: `<ux>/screens/*.md` (older: `<ux>/flows/*.md`) or `<ux>/SCREENS.md`, never the HTML |
-| `eval_dir` | yes | The issue's eval folder, `<evidence>/eval/` |
+| `eval_dir` | yes | The issue's eval folder, `<evidence>/eval/`, with the step libraries you may use in `libraries/` |
 | `fix` | no | Problems the command's check found, each with its file. When given, fix only these |
 
 You never receive `<specs>`, the code, a builder's notes or a review. If one reaches you, say so
@@ -29,24 +27,21 @@ in one line and do not use it.
 
 ## Process
 
-### 1. Read the rules
+### 1. Start from what you know
 
-Read this run's copies, and no context anywhere else. When one is not there, stop and name it; never go on from memory.
-
-- `<pages>/standards/rules/eval-format.md`: the rule every file meets.
-- `<pages>/standards/templates/eval-feature.feature.md`: the shape of one file.
-- `<pages>/standards/schemas/eval/`: the step libraries gathered for this work, one for each surface kind.
-  `<pages>/standards/schemas/eval/steps-command-line.yaml` is always there.
+What you were given to know for this work goes first: the rule every eval file meets and the shape of one file. Where
+you were given nothing on one of them, follow this page and say so. The step libraries are in `<eval_dir>/libraries/`,
+one for each surface kind; read them as they are.
 
 ### 2. Choose the surface kind of each feature
 
 Read the feature page and the design's interface for it. The surface kind is where a tester
 meets the feature: a command line, a browser page, a mobile app, a backend endpoint. Pick the
-library whose `matches` words fit the design's interface. Copy that library,
+library whose `matches` words fit the design's interface. Copy that library from `libraries/`,
 as it is, to `<eval_dir>/steps-<kind>.yaml`, so the command's check uses the
 same sentences you used.
 
-When no library was gathered for the surface kind, write every scenario of that feature under
+When `libraries/` holds no library for the surface kind, write every scenario of that feature under
 Untestable with the reason "no step library for <kind> yet", and return a question that asks
 for one. Never invent a step sentence.
 

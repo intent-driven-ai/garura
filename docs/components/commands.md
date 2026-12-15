@@ -130,15 +130,16 @@ hidden eval apart from the builders.
 Builds the open tasks one at a time: failing tests first, then code, a check by script, the floor
 guard, a tidy, and one commit per task.
 
-- **Reads:** `<specs>/plan.md`, `<specs>/todo.md`, the feature pages a task names, `<arch>/DESIGN.md`
-  (its test and build commands), `<arch>/CONSTRAINTS.md` and the code. Never the hidden eval.
+- **Reads:** what its scripts print and its agents hand in; the agents read `<specs>/plan.md`, the feature pages a task
+  names, `<arch>/DESIGN.md`, `<arch>/CONSTRAINTS.md`, the code, and what the context gives their role. Never the hidden eval.
 - **Writes:** the code and tests of each task, one commit per task with its tick, the run record.
 - **Modes:** `/build-work` does the next open task and stops; `/build-work auto` checks the tree is
   clean, asks once, then does every open task in dependency order.
-- **Skills:** `author-failing-tests`, `author-code` (build and tidy modes), `commit-files`.
-- **Agents:** `test-engineer` on `models.test-writer`; `code-builder` on `models.builder`, which
-  never receives a test file, its path or its code. At `light`, none: the command writes both itself.
-  `fresh-eyes-reviewer`, which doubts the approach to a risky task before its code and is never told why it is right.
+- **Agents** (the command holds the workflow and does no work; ADR 079): `test-engineer` on `models.test-writer`;
+  `code-builder` on `models.builder`, which never receives a test file, its path or its code, and writes the approach of a
+  risky task. At `light` one `code-builder` writes the tests first and then the code (job `tests-and-code`). `fresh-eyes-reviewer`,
+  which doubts a risky approach before its code and is never told why it is right. Each asks for what its role must know,
+  hands in a short JSON, and is woken for the next step of its task while its `wake` allows; a new task gets new agents.
 - **Doubt check:** at `standard` and `deep` (`checks.doubt-check`), a risky task first has its approach written in three
   to five sentences with the contract it must meet, then doubted: once at `standard`, and at `deep` once more by a new
   agent after what the first found was handled. The one stop for it shows the approach, what each look found and what
@@ -163,11 +164,11 @@ after a review, it fixes findings of the open review.
 - **Findings:** wrong behaviour is fixed as any defect. A missing or weak test on code that is right is
   proved the other way round: green on the code as it is, red in a throwaway copy where the guarded line is
   broken. A lowered quality bar is put back from git, and the floor guard must find nothing of it.
-- **Skills:** `author-defect-analysis`, `author-failing-tests` (defect and guard modes), `author-code` (fix
-  mode), `cut-branch`, `commit-files`.
-- **Agents:** `test-engineer`, which never receives the cause or the scope; `code-builder`, which
-  never receives the test. At `light`, none: the command writes both itself. `fresh-eyes-reviewer` for a risky fix,
-  as in `build-work`.
+- **Agents** (the command holds the workflow and does no work; ADR 079): `defect-analyst`, which finds the cause and
+  writes the two parts, and for a risky fix the approach and the page; `test-engineer`, which never receives the cause or
+  the scope; `code-builder`, which never receives the test. At `light` one `code-builder` writes the test first and then
+  the fix (job `tests-and-code`). `fresh-eyes-reviewer` for a risky fix, as in `build-work`. The branch and the commit are scripts
+  (`fix_run.py branch --cut`, `fix_run.py commit`).
 - **Scripts:** `fix_run.py`, `check_analysis.py`, `run_tests.py`, `check_scope.py`, `findings.py` (which
   finding, and whether it may be fixed), `guard_check.py` (breaks the guarded line in a copy),
   `restore_bar.py`, and the shared `floor_guard.py` and `run_check.py`.
@@ -182,17 +183,16 @@ write it. It never merges:
 `merge-work` does what this command does and then lands the change.
 
 - **Reads:** `<specs>`, the branch's diff against its base, the feature pages the tasks cover,
-  `<arch>/DESIGN.md`, `<arch>/CONSTRAINTS.md`; the self-review rules, the PR severity taxonomy, and the
-  review pages for each reviewer. Never the hidden eval.
+  `<arch>/DESIGN.md`, `<arch>/CONSTRAINTS.md`; each reviewer asks the context for what its role must know, and
+  the scan's script asks it for the PR severity taxonomy. Never the hidden eval.
 - **Writes:** the pushed branch, one pull request (body built from `<specs>/plan.md`, with
   `Closes #<n>`), one verdict comment for each commit, the run record; with `--accept`, one comment for
   the acceptance and the issue's `<review>/accepted.md`.
-- **Skills:** `assess-pr` (the author's self-review, for people only), `open-pr`,
-  `check-pr-quality`, `commit-files`.
+- **Skills:** none. The self-review and the mechanical scan are scripts.
 - **Agents** (one at `light`, three at `standard`, four at `deep`): `code-reviewer`, `security-auditor` and `coverage-reviewer`, at once, on
   `models.reviewer`, none seeing another's findings.
-- **Scripts:** `precheck.py`, `pr_body.py`, `reviewer_inputs.py`, `merge_findings.py` (`models`,
-  `merge`, `post`), and the shared `floor_guard.py`, `review_record.py` and `accept_findings.py`.
+- **Scripts:** `precheck.py`, `self_review.py`, `pr_body.py`, `reviewer_inputs.py` (with `--scan`, which runs
+  `scan_taxonomy.py`), `review_run.py` (`open`, `reports`, `page`, `keep`), `merge_findings.py` (`models`, `merge`, `post`), and the shared `floor_guard.py`, `review_record.py` and `accept_findings.py`.
 - **Verdict:** any Critical or Required finding, a floor-guard hit or an uncovered criterion that no
   person accepted means changes requested; otherwise approve. A scan match alone is listed under "Worth
   a look". A missing or weak test is Required only for a criterion that no test guards.
@@ -223,10 +223,11 @@ Takes finished work from the branch to its base with one command and one yes. It
 - **Writes:** commits of the work; the merge; the base pulled here; the branch deleted here and on the remote; the
   issue closed when `Closes #n` did not; the rollback plan with the real merge commit, in
   `<evidence>/rollback.md` and on the pull request; the run record, committed on the base.
-- **Skills:** `commit-files`, and the ones of `review-work` when it reviews.
+- **Skills:** none. It holds the workflow, its one stop and the rollback plan; scripts commit the work and write the page.
 - **Agents:** none of its own; the review starts the ones of `review-work`.
-- **Scripts:** `left_behind.py` (`sort`, `aside`, `back`, `check`), `ready_check.py` (`need`, `check`, `update`, `wait`),
-  `merge_run.py` (`plan`, `merge`, `record`, `status`), and the shared `rollback.py` and `accept_findings.py`.
+- **Scripts:** `left_behind.py` (`sort`, `ask`, `commit`, `aside`, `back`, `check`), `ready_check.py` (`need`, `check`,
+  `update`, `wait`, `push`), `merge_run.py` (`plan`, `page`, `merge`, `record`, `status`), and the shared `rollback.py`
+  and `accept_findings.py`.
 - **Stop:** `human.merge-work`, on by default. When the review asked for changes, the page lists each must-fix finding, and an answer
   that names them with a reason accepts them; "approved" alone does not. It never force-pushes and
   never merges with failing checks, a conflict, an open task or a must-fix finding no one accepted.
@@ -237,7 +238,7 @@ Tells the team, from checks the builder never saw, whether the work does what it
 meets the project's numbers for speed, accessibility and security. It changes no code.
 
 - **Reads:** the hidden eval and its step library, `<arch>` (the design and `CONSTRAINTS.md`), `<product>`, the
-  code, a running address when the person gives one; the review pages.
+  code, a running address when the person gives one; each auditor asks the context for what its role must know.
 - **Writes:** one verdict comment (each lens and overall: pass, fail, incomplete or skipped, with
   reasons) on the pull request or the issue; the run record.
 - **Lenses:** functional (the hidden eval, run by script on a fresh copy of the project, no agent,
@@ -245,9 +246,10 @@ meets the project's numbers for speed, accessibility and security. It changes no
   number or no tool is skipped with its reason. With the hidden tests off and nothing else to run, the project's own
   test suite runs once, and the verdict calls it that. The verdict says what was checked and what was not.
 - **Agents:** `performance-auditor`, `accessibility-auditor` (skipped when the product has no
-  screen) and `security-auditor`, at once, on `models.reviewer`.
-- **Scripts:** `lens_plan.py`, `run_eval.py` (`names`, `run`), `own_tests.py`, `verdict.py` (`collect`, `post`,
-  `record`).
+  screen) and `security-auditor`, at once, on `models.reviewer`; a `test-engineer` that maps the eval's names from the
+  names alone, never the eval.
+- **Scripts:** `lens_plan.py`, `run_eval.py` (`names`, `run`; it finds the step library itself), `own_tests.py`,
+  `lens_run.py` (`reports`, `page`, `keep`), `verdict.py` (`collect`, `post`, `record`).
 - **Stop:** `human.validate-work`, off by default. With it on, nothing is posted before a plain yes.
 
 ## learn-work — knowledge updated, UAT recorded

@@ -5,6 +5,11 @@ must be small enough to make, test and check in one focused session. `shape-work
 `<specs>/plan.md` and the task list to `<specs>/todo.md` on the issue's branch (command standard,
 rule 5); `build-work` and `fix-work` tick tasks as they finish them.
 
+## When this applies
+
+When the work of one issue is cut into tasks for a builder: how big a task may be, when to split or join
+tasks, and in which order they come.
+
 Plan before any code: read the feature pages, the technical design and the code; find the patterns
 the code already uses; map what depends on what; note the risks and the unknowns. Planning writes
 no code.
