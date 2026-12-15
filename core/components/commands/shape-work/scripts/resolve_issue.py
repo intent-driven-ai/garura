@@ -4,8 +4,17 @@
 Usage:
     resolve_issue.py resolve   [--issue N] [--branch NAME] [--title T] [--summary S] [--config C]
     resolve_issue.py branch    --number N --title T
-    resolve_issue.py mark-plan --issue N --branch NAME [--config C]
-    resolve_issue.py commit-docs --issue N [--root .]
+    resolve_issue.py switch    --branch NAME [--on-branch] [--default-branch B] [--no-pull]
+    resolve_issue.py mark-plan --issue N [--branch NAME] [--config C] [--out <W>/mark.json]
+    resolve_issue.py commit-docs --issue N [--root .] [--out <W>/docs.json]
+
+With no --title, `resolve` drafts the title and the summary from <product>/README.md: its first heading, and its first
+paragraph, so the command reads no page of the product itself.
+
+`switch` puts the work on its branch (S2): it stays with --on-branch; else it switches to the branch when it exists here
+or on the remote; else it switches to the default branch, pulls it (skipped with --no-pull, in a repository with no
+remote, S14), and cuts the branch there. The name must be feature/<n>-<slug> or fix/<n>-<slug>, lower case with hyphens.
+It never force-pushes, never deletes or moves a branch and never stashes; an uncommitted change that stops git stops it.
 
 `resolve` decides, in this order (S1):
   1. an issue number typed by the person (`--issue`), else the number in a branch named
@@ -93,6 +102,39 @@ def short_body(summary):
     specs = "%s/<this issue's number>/%s" % (places.path("issues"), places.in_issue("specs"))
     return ("%s\n\nThe plan and the task list of this work are kept in `%s/plan.md` and "
             "`%s/todo.md` on this issue's branch." % (paragraph, specs, specs))
+
+
+def from_product(root="."):
+    """(title, summary) drafted from <product>/README.md: its first heading and its first paragraph."""
+    try:
+        with open(os.path.join(root, places.path("product", root), "README.md"), encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError:
+        return None, None
+    head = re.search(r"^#\s+(.+)$", text, re.M)
+    paragraphs = [" ".join(p.split()) for p in re.split(r"\n\s*\n", text) if p.strip() and not p.lstrip().startswith(("#", "|", "-", "*", ">", "```"))]
+    return (head.group(1).strip() if head else None), (paragraphs[0] if paragraphs else None)
+
+
+BRANCH_NAME = re.compile(r"^(feature|fix)/\d+-[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+def switch(root, branch, on_branch=False, default_branch=None, pull=True):
+    """The work's branch (S2): stay, switch to it, or cut it from the default branch."""
+    if not BRANCH_NAME.match(branch or ""):
+        return {"ok": False, "action": "stop", "reason": "%r is no branch name of the rules: feature/<n>-<slug> or fix/<n>-<slug>, lower case" % branch}
+    if on_branch:
+        return {"ok": True, "action": "stayed", "branch": branch}
+    here = git(root, "branch", "--list", branch)[1].strip()
+    there = git(root, "ls-remote", "--heads", "origin", branch)[1].strip() if pull else ""
+    steps = [("switch", branch)] if here or there else [("switch", default_branch)] + ([("pull", "--ff-only")] if pull else []) + [("switch", "-c", branch)]
+    for step in steps:
+        if None in step:
+            return {"ok": False, "action": "stop", "reason": "the default branch is not known"}
+        code, _, err = git(root, *step)
+        if code != 0:
+            return {"ok": False, "action": "stop", "reason": "git %s failed: %s" % (" ".join(step), err.strip()[-300:])}
+    return {"ok": True, "action": "switched" if here or there else "cut", "branch": branch, "pulled": pull and not (here or there)}
 
 
 def resolve(client, issue=None, branch=None, title=None, summary=None):
@@ -217,6 +259,14 @@ def commit_docs(root, number):
     return {"ok": True, "action": "committed", "files": mine, "commit": head.strip()}
 
 
+def kept(path, result):
+    """The answer, kept where the run check looks for it."""
+    if path:
+        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(result, fh)
+
+
 def main(argv, client=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -231,15 +281,28 @@ def main(argv, client=None):
     b.add_argument("--title", required=True)
     m = sub.add_parser("mark-plan")
     m.add_argument("--issue", type=int, required=True)
-    m.add_argument("--branch", required=True)
+    m.add_argument("--branch")
     m.add_argument("--config", default=".garura/core/config.yaml")
+    m.add_argument("--out")
     c = sub.add_parser("commit-docs")
     c.add_argument("--issue", type=int, required=True)
     c.add_argument("--root", default=".")
+    c.add_argument("--out")
+    w = sub.add_parser("switch")
+    w.add_argument("--branch", required=True)
+    w.add_argument("--on-branch", action="store_true")
+    w.add_argument("--default-branch")
+    w.add_argument("--no-pull", action="store_true")
+    w.add_argument("--root", default=".")
     args = ap.parse_args(argv[1:])
 
+    if args.cmd == "switch":
+        result = switch(args.root, args.branch, args.on_branch, args.default_branch, not args.no_pull)
+        print(json.dumps(result))
+        return 0 if result["ok"] else 1
     if args.cmd == "commit-docs":
         result = commit_docs(args.root, args.issue)
+        kept(args.out, result)
         print(json.dumps(result))
         return 0 if result["ok"] else 1
     if args.cmd == "branch":
@@ -248,11 +311,14 @@ def main(argv, client=None):
     config = tracker.read_config(args.config)
     client = client or tracker.Tracker(config)
     if args.cmd == "resolve":
-        result = resolve(client, args.issue, args.branch, args.title, args.summary)
+        title, summary = (args.title, args.summary) if args.title else from_product(config.get("root") or ".")
+        result = resolve(client, args.issue, args.branch, title, args.summary or summary)
         result.update(remote=tracker.has_remote(config["root"], "origin"),
                       default_branch=tracker.default_branch(config["root"]))
     else:
-        result = mark_plan(client, args.issue, plan_link(config, args.branch))
+        branch = args.branch or git(config.get("root") or ".", "branch", "--show-current")[1].strip()
+        result = mark_plan(client, args.issue, plan_link(config, branch))
+        kept(args.out, result)
     print(json.dumps(result))
     return 0 if result["ok"] else 1
 

@@ -73,7 +73,11 @@ class Briefs(unittest.TestCase):
 
     def test_the_hidden_eval_is_refused_for_every_agent(self):
         write(self.i + "/evidence/eval/fn-book.feature", "Scenario: x\n")
+        write(self.i + "/specs/plan.md", "# Plan\n")
         for agent in agent_brief.read_limits()["agents"]:
+            if agent == "eval-engineer":  # the eval is its own work (shape-work); it is refused the plan instead
+                self.assertIn("test files", self.refused(agent, self.i + "/specs/plan.md"))
+                continue
             self.assertIn("the hidden eval", self.refused(agent, self.i + "/evidence/eval/fn-book.feature"))
             self.assertIn("the hidden eval", self.refused(agent, self.i + "/evidence/eval"))
 

@@ -69,6 +69,16 @@ agents:
       - "<issues>/*/<context>/learn-work/lessons-input.json"
   tech-lead:
     never: [eval, run-records, working-files, conversation, author-words]
+  delivery-lead:  # shape-work's planner: it never sees the hidden eval that is written for the same work
+    never: [eval, run-records, working-files, conversation, author-words]
+  eval-engineer:  # shape-work's writer of the hidden eval: the eval is its own work, and it never sees the plan, the tests or the code reasoning
+    never: [tests, run-records, working-files, conversation, author-words]
+    may_open: ["<issues>/*/<eval>/**"]
+  lessons-analyst:  # learn-work's role: what happened reaches it as the evidence a script collected, never as run records
+    never: [eval, run-records, working-files, conversation]
+    may_open:
+      - "<issues>/*/<context>/learn-work/lessons-input.json"
+      - "<issues>/*/<context>/learn-work/lessons.json"
   code-builder:
     never: [tests, eval, run-records, working-files, conversation]
     may_open:  # the plan and the task list name no test; only a project's own specs/ folder is tests
