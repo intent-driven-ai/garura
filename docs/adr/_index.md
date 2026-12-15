@@ -12,7 +12,6 @@ keeps it. Written by `adr.py index`: do not edit by hand.
 | [002](002-l1-checkpoint-model.md) | L1 Checkpoint Model | (not recorded) |
 | [004](004-agent-naming.md) | Agent Naming Convention | (not recorded) |
 | [005](005-skills-as-capabilities.md) | Skills as Learned Capabilities | (not recorded); amended in part by 065 |
-| [006](006-naming-conventions.md) | Naming Conventions | Accepted; superseded in part by 046 |
 | [008](008-issue-centric-stm-and-nwwi.md) | Issue-Centric STM Structure and NWWI Principle | (not recorded) |
 | [009](009-skill-ltm-organizational-knowledge.md) | Skill LTM Reads for Organizational Knowledge | (not recorded); amended in part by 035, 039 |
 | [010](010-stm-archival.md) | STM Archival with Year-Month Bucketing | (not recorded) |
@@ -22,7 +21,6 @@ keeps it. Written by `adr.py index`: do not edit by hand.
 | [015](015-ltm-resolution-protocol.md) | LTM Resolution Protocol and Learning Play | Accepted; superseded in part by 035 |
 | [016](016-agent-json-contract.md) | Agent JSON Contract | Accepted; amended in part by 035, 074 |
 | [017](017-folder-whitelist.md) | `.garura/` Folder Whitelist and Play Terminology Cleanup | Accepted; amended in part by 035, 038, 039, 040, 049, 050, 069 |
-| [018](018-pipeline-play-rename.md) | Core Pipeline Play Rename to Short Invocation Names | Accepted; superseded in part by 046 |
 | [019](019-epic-persistence-keep-delivered.md) | Epics Are Kept When Delivered, Not Deleted | Accepted; superseded in part by 048 |
 | [020](020-advisory-play-self-clean.md) | Advisory, Position-None Plays Self-Clean Their Working Files | Accepted; amended in part by 051 |
 | [021](021-status-resume-vs-evidence.md) | Status/Resume and Evidence Are Separate Mechanics | Accepted |
@@ -63,8 +61,10 @@ keeps it. Written by `adr.py index`: do not edit by hand.
 | ADR | Title | Status |
 |-----|-------|--------|
 | 003 | Guardian Approval Model | Retired, replaced by ADR 029; deleted in the commit of #1119 |
+| 006 | Naming Conventions | Retired, replaced by ADR 046; deleted in the commit of #1119 |
 | 007 | Skill-Local References with Deployment Sync | Retired, replaced by ADR 009; deleted in the commit of #1119 |
 | 013 | Play Maturity Model — From Compiled Intents to Dark Factories | Retired, replaced by ADR 074; deleted in the commit of #1119 |
+| 018 | Core Pipeline Play Rename to Short Invocation Names | Retired, replaced by ADR 046; deleted in the commit of #1119 |
 | 023 | Execution Is Three Trinities: Epics, Defects, Amendments | Retired, replaced by ADR 072; deleted in the commit of #1119 |
 | 024 | The Amendment: An Append-Only Change Record Below the Epic | Retired, replaced by ADR 072; deleted in the commit of #1119 |
 | 028 | The Agentic Lifecycle Is Five Loops | Retired, replaced by ADR 072; deleted in the commit of #1119 |
