@@ -41,10 +41,10 @@ this follow?"**
 
 | Path | Description | Consumers |
 |------|-------------|-----------|
-| `commits.md` | Commit types, the conventional format, subject and body rules, scope, large files, secrets | `assess-pr`, `commit-files`, `build-work`, `fix-work` |
+| `commits.md` | Commit types, the conventional format, subject and body rules, scope, large files, secrets | `commit-files`, `build-work`, `fix-work`, review-work's self-review script |
 | `git.md` | Branch names (`feature/<issue>-<slug>` off `main`, one per issue) and how a branch pattern changes check priorities | `cut-branch`, `shape-work`, `merge-work` |
-| `pr.md` | The PR severity taxonomy: each standard ID (SEC, ARCH, BE, CODE, FE, TEST, DOC, OPS, PERF, DATA, DEBT) mapped to P1–P4 with exact path and grep rules, no model judgment | `check-pr-quality`, `assess-pr`, `review-work` |
-| `self-review.md` | The base scope-and-quality checklist a change runs before it is raised; a project may override it | `review-work`, `assess-pr` |
+| `pr.md` | The PR severity taxonomy: each standard ID (SEC, ARCH, BE, CODE, FE, TEST, DOC, OPS, PERF, DATA, DEBT) mapped to P1–P4 with exact path and grep rules, no model judgment | review-work's mechanical scan, a script |
+| `self-review.md` | The base scope-and-quality checklist a change runs before it is raised; a project may override it | review-work's self-review script, which carries these checks |
 
 ## When to add here
 

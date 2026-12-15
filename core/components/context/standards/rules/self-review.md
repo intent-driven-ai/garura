@@ -1,22 +1,13 @@
 # Self-Review Rules (base)
 
-The default scope-and-quality self-review a change runs before it is raised for
-review. Every run of the `review-work` command gathers this file from the most specific place
-that holds it (the project's own before Garura's), and hands the copy to
-the skill that runs the self-review. The review is driven by these rules, never by
-logic written into the command.
+The scope-and-quality self-review a change runs before it is raised for review. The `review-work` command runs these
+checks by script, `self_review.py`, so the same change gives the same list; they are written here so that a person can
+read them, and so that whoever changes the script changes this page with it. A project's own copy of this page is not
+read by the script.
 
-**Overrideable per project.** This is the generic base. A project that wants its own
-checks drops a `self-review.md` at a more-specific standards level; the resolver
-returns that project copy before this base. Keep project overrides as the same shape
-(Scope + Quality check lists) so the self-review skill consumes them uniformly. The
-base stays generic on purpose — project-specific and stack-specific judgment is added
-at runtime by the analyzing skill on top of these rules.
-
-The output is an informational checklist that travels in the PR. It is **not** the
-approve or reject verdict: that comes from the fresh-eyes reviewers `review-work`
-starts (`knowledge/review/code-review.md`). The self-review shows problems early; it
-does not block the raise on its own.
+The output is an informational checklist that travels in the PR. It is **not** the approve or reject verdict: that comes
+from the reviewers `review-work` starts, who never see it. The self-review shows problems early; it does not block the
+raise on its own. A check only a person can decide is marked for a person.
 
 ## Scope checks
 
@@ -37,11 +28,3 @@ does not block the raise on its own.
 - **Docs in step.** User-facing or interface changes update the docs/README they affect.
 - **Nothing obviously broken.** No leftover TODOs blocking the change's own goal, no
   known-failing paths introduced.
-
-## How `review-work` picks the file
-
-1. When the run starts, its script gathers `standards/rules/self-review.md`.
-2. The copy comes from the most specific tier that holds it: the issue's short-term
-   context, then the project's Garura context, then Phoenix context.
-3. `gather.json` in the run's folder names the tier and the version, and the checklist in the pull request
-   names the tier, so a reader can see which rules the review used.

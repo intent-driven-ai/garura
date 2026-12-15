@@ -79,6 +79,8 @@ agents:
     may_open:
       - "<issues>/*/<context>/fix-work/parts/tests.md"
       - "<issues>/*/<context>/fix-work/report.md"
+      - "<issues>/*/<context>/validate-work/names-asked.json"  # the names a QA run's checks use, and what each stands for
+      - "<issues>/*/<context>/validate-work/names.yaml"        # the values it writes for them
   fresh-eyes-reviewer:  # in build-work and fix-work its brief holds the approach and the contract themselves
     never: [eval, run-records, working-files, conversation, author-words]
   code-reviewer:

@@ -32,11 +32,11 @@ Fails if:
   `review-work`, or on the merged work.
 - What it reads: the hidden eval in `<evidence>/eval/` and the step library
   shape-work saved beside it; `<arch>/CONSTRAINTS.md`; `<arch>/DESIGN.md`; `<ux>`; `<product>`;
-  the code; a running address when the person gives one; the practice pages gathered for the run.
+  the code; a running address when the person gives one; what the context gives each role.
 - What it writes: the verdict comment on the pull request or the issue, the run's status and run
   record. Nothing else.
-- Who checks it: the eval runner (a script), and the performance, accessibility and security
-  auditors, each in a fresh context.
+- Who checks it: the eval runner (a script), the test engineer who maps the eval's names from the
+  names alone, and the performance, accessibility and security auditors, each in a fresh context.
 
 ## Expectation
 
@@ -56,5 +56,5 @@ Fails if:
 - Scenario: S14 — at summary and full, a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing; it asks for no step a setting turned off, and names each check the person turned off
 - Scenario: S15 — with human.validate-work on, the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is
 - Scenario: S16 — one script decides the settings: with checks.hidden-tests off, as at light, also for what is risky, the functional lens is "not run: hidden tests are off at light"; where a person set must-never only the "Must never" scenarios run; the verdict says in plain words what was checked and what was not, and never reads pass for more than was checked
-- Scenario: S17 — the practice pages the run must have are copied into its own folder when it starts, the context-gatherer adds the ones this work needs, every skill and agent reads only those copies, and a must page that no tier of the context holds stops the run and is named
+- Scenario: S17 — no part of the command names a page of the context, no page is copied for it and no gatherer starts: each auditor, and the test engineer who maps the eval's names, asks the context for what its role must know and hands its work in as one thin form, the step library is found by the eval runner's script, and at summary and full the run proves that each asked and handed in
 - Scenario: S18 — with the hidden tests off, whatever other lens runs, the project's own test suite runs once on a fresh copy of the branch or the merged code; a failing suite fails the verdict, and a green one reads "the project's own tests, n passed", never the hidden check

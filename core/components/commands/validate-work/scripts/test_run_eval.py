@@ -234,6 +234,43 @@ class TestFunctionalLens(Base):
             "the greet command": "the command that greets Ada"})
 
 
+class TheStepLibraryIsFoundByScript(Base):
+    """S2: no part of the command names the step library: the copy kept beside the eval, else the one the context holds."""
+
+    def run_bare(self, *extra):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = re_.main(["run", "--eval", self.eval, "--project", self.project, "--names", self.names, "--timeout", "20"] + list(extra))
+        return code, json.loads(buf.getvalue())
+
+    def test_the_copy_kept_beside_the_eval_is_used(self):
+        self.add("fn-greet.feature", PASSING)
+        shutil.copy(LIBRARY, os.path.join(self.eval, "steps-command-line.yaml"))
+        code, result = self.run_bare()
+        self.assertEqual((code, result["verdict"]), (0, "pass"), result)
+
+    def test_with_none_beside_it_the_script_asks_the_context_tool(self):
+        sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+        import test_manifest_support as support
+        self.add("fn-greet.feature", PASSING)
+        before = os.getcwd()
+        os.chdir(self.project)
+        self.addCleanup(os.chdir, before)
+        support.lay_tool()
+        code, result = self.run_bare("--issue-dir", ".garura/project/issues/42")
+        self.assertEqual((code, result["verdict"]), (0, "pass"), result)
+
+    def test_names_can_be_written_for_the_test_engineer_and_hold_no_step(self):
+        self.add("fn-greet.feature", PASSING)
+        out = os.path.join(self.tmp, "names-asked.json")
+        with redirect_stdout(io.StringIO()):
+            re_.main(["names", "--eval", self.eval, "--out", out])
+        with open(out) as fh:
+            text = fh.read()
+        self.assertIn("the greet command", text)
+        self.assertNotIn("Scenario", text)
+
+
 class TestParts(unittest.TestCase):
     def test_S2_a_sentence_matches_exactly_one_library_step(self):
         lib = re_.load_libraries([LIBRARY])["command-line"]

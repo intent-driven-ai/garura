@@ -2,14 +2,19 @@
 """Run the hidden eval of an issue with no agent and no score (validate-work, the functional lens).
 
 Usage:
-    run_eval.py names --eval <evidence>/eval
-    run_eval.py run   --eval <evidence>/eval --steps steps-command-line.yaml [--steps ...]
+    run_eval.py names --eval <evidence>/eval [--out <W>/names-asked.json]
+    run_eval.py run   --eval <evidence>/eval [--steps steps-command-line.yaml ...] [--issue-dir <I>]
                       --project . [--names names.yaml] [--timeout 120] [--in-place] [--out result.json]
                       [--depth-file <W>/depth.json]
 
 `names` lists every [name] the eval files use, with the line under `## Names` that says what it
-stands for, so the command can write the names map (a name -> a literal value, or, for a
-`{name} is set up` step, the shell command that sets it up).
+stands for, so the test engineer can write the names map (a name -> a literal value, or, for a
+`{name} is set up` step, the shell command that sets it up). With --out it writes them to that file too: the
+names and what each stands for, never a step or an expected value.
+
+The step library: each --steps named; with none, the copies shape-work kept beside the eval
+(<eval>/steps-<kind>.yaml); with none there either, the script asks the context tool for the command-line library
+(--issue-dir), as a script may. No part of the command names it.
 
 `run` parses each `<feature-id>.feature` file of the eval folder (the shape is the eval feature
 template: a tag line in backticks above each `## Scenario:`, steps that start with `* `, and the
@@ -50,6 +55,7 @@ except ImportError:  # pragma: no cover - reported, not a crash
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import depth as depths  # noqa: E402
+import gather  # noqa: E402  (the context tool, which a command's script may ask)
 
 TAG_LINE = re.compile(r"^`(@[\w-]+(?:\s+@[\w-]+)*)`\s*$")
 SCENARIO_HEAD = re.compile(r"^##\s+Scenario\s*:\s*(.*)$", re.I)
@@ -307,13 +313,32 @@ def fresh_copy(project):
     return target
 
 
+LIBRARY = "standards/schemas/eval/steps-command-line.yaml"  # the data the runner matches steps against
+
+
+def libraries(args):
+    """The step libraries of this run: those named, else those kept beside the eval, else the one the context holds."""
+    if args.steps:
+        return args.steps
+    kept = sorted(os.path.join(args.eval, n) for n in os.listdir(args.eval) if re.match(r"steps-[\w-]+\.ya?ml$", n)) if os.path.isdir(args.eval) else []
+    if kept or not getattr(args, "issue_dir", None):
+        return kept
+    name = os.path.basename(os.path.normpath(args.issue_dir))
+    got = gather.ask(args.project, "gather", dict({"for_command": "validate-work", "pages": [
+        {"page": LIBRARY, "for": ["validate-work"], "why": "the sentences an eval step may use", "must": True}]},
+        **({"issue": int(name)} if name.isdigit() else {})))
+    if got.get("missing"):
+        return []
+    return [os.path.join(args.project, gather.copy_of(os.path.join(args.issue_dir, "context", "validate-work"), LIBRARY))]
+
+
 def run(args):
     eval_dir = args.eval
     files = sorted(f for f in os.listdir(eval_dir) if f.endswith(".feature")) if os.path.isdir(eval_dir) else []
     if not files:
         return {"ok": False, "verdict": "skipped", "reason": "this issue has no hidden eval; /shape-work writes it",
                 "scenarios": [], "untestable": [], "counts": {}}, 1
-    libs = load_libraries(args.steps)
+    libs = load_libraries(libraries(args))
     names = {}
     if args.names and os.path.isfile(args.names):
         names = yaml.safe_load(read(args.names)) or {}
@@ -403,6 +428,7 @@ def main(argv):
     sub = p.add_subparsers(dest="cmd", required=True)
     n = sub.add_parser("names")
     n.add_argument("--eval", required=True)
+    n.add_argument("--out")
     r = sub.add_parser("run")
     r.add_argument("--eval", required=True)
     r.add_argument("--steps", action="append", default=[])
@@ -412,13 +438,19 @@ def main(argv):
     r.add_argument("--in-place", action="store_true")
     r.add_argument("--out")
     r.add_argument("--depth-file")
+    r.add_argument("--issue-dir")
     args = p.parse_args(argv)
     if args.cmd == "names":
-        print(json.dumps({"ok": True, "names": names_used(args.eval)}))
+        said = {"ok": True, "names": names_used(args.eval)}
+        if args.out:
+            os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+            with open(args.out, "w", encoding="utf-8") as fh:
+                json.dump(said, fh, indent=1)
+        print(json.dumps(said))
         return 0
     try:
         result, code = run(args)
-    except (OSError, yaml.YAMLError, KeyError, depths.BadDepth) as exc:
+    except (OSError, yaml.YAMLError, KeyError, depths.BadDepth, gather.BadGather) as exc:
         result, code = {"ok": False, "verdict": "skipped", "reason": "the eval could not be read: %s" % exc}, 2
     text = json.dumps(result, indent=1)
     if args.out:

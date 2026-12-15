@@ -6,6 +6,8 @@ Usage (from the project's root; <I> is the issue's folder):
     python3 left_behind.py aside --issue-dir <I> (--files <path> ... | --unsure)
     python3 left_behind.py back  --issue-dir <I>
     python3 left_behind.py check --issue-dir <I> [--out <W>/clean.json]
+    python3 left_behind.py ask   --issue-dir <I>
+    python3 left_behind.py commit --issue-dir <I> [--files <path> ...] [--ignore <path> ...]
 
 sort   lists every uncommitted and untracked file, ignored ones left out, and puts each in one place:
          secret  it looks like a secret or an environment file, by its name or by what is in it
@@ -25,9 +27,17 @@ back   puts them back as they were, at the end of the run, whatever its end. A f
        the merge or by the person, is not written over: it stays, its copy stays in <W>/aside/, and the answer
        names both places.
 check  is the tree clean? `kept` lists what a person left out, which is theirs and is no problem.
+ask    writes the question about the files `sort` was not sure about to <W>/files/stop-draft.md, one short paragraph a
+       file: what it is, as git sees it, what is proposed and why, and what to type. A script writes it, so the command
+       writes nothing; stop_page.py --files checks it.
+commit commits the work: one commit for each of the groups `sort` wrote to <W>/left.json, with a message by rule (the documents, the plan,
+       a task's code and tests together, named after the task, `fix` on a fix/ branch and `feat` on any other, the
+       records), the files the person said to commit (--files) as a group of their own, and a line in .gitignore for each
+       file the person said to ignore (--ignore). It stages exactly those files, never all, adds no attribution, pushes
+       nothing, and commits nothing when one of them looks like a secret.
 
 It prints one line of JSON. Exit 0 done (check: clean), 1 something needs a person (check: not clean), 2 git
-or a file cannot be read. It commits nothing and deletes nothing.
+or a file cannot be read. Only `commit` commits, and nothing here deletes.
 
 Running sort again is harmless. After the person answered about the files (<W>/files/answer.json), a sort that
 finds nothing they were not asked about says "answered": true and leaves --out as it was.
@@ -293,12 +303,95 @@ def asked_already(root, issue_dir, kept, now):
         return False
 
 
+def issue_number(issue_dir):
+    name = os.path.basename(issue_dir.rstrip("/"))
+    return name if name.isdigit() else None
+
+
+def titles(root, issue_dir):
+    try:
+        return {b["id"]: b["title"] for b in tasklist.parse_plan(rollback.read(root, tasklist.plan_of(root, issue_dir=issue_dir)) or "")["blocks"]}
+    except (OSError, KeyError):
+        return {}
+
+
+def message(group, issue, kind_of_work, named):
+    tail = " (#%s)" % issue if issue else ""
+    if group["kind"] == "documents":
+        return "docs: the product model, the design and the changelog of the work%s" % tail
+    if group["kind"] == "plan":
+        return "docs(plan): the plan and the task list%s" % tail
+    if group["kind"] == "records":
+        return "docs(runs): the run records%s" % tail
+    if group["kind"] == "person":
+        return "chore: the files the person put into this work%s" % tail
+    if group.get("task"):
+        return "%s: task %s, %s%s" % (kind_of_work, group["task"], named.get(group["task"], "the task").rstrip("."), tail)
+    return "%s: the rest of the work's code%s" % (kind_of_work, tail)
+
+
+def commit_work(root, issue_dir, files=(), ignore=()):
+    """Commit every group of the work, the files a person put in, and the ignore lines; push nothing."""
+    with open(os.path.join(root, issue_dir, "context", "merge-work", "left.json"), encoding="utf-8") as fh:
+        found = json.load(fh)  # what sort said, read again: sorting once more would put back what a person set aside
+    if not found["ok"]:
+        return dict(found, commits=[])
+    issue, here = issue_number(issue_dir), found["branch"]
+    groups = list(found["groups"]) + ([{"kind": "person", "task": None, "files": list(files)}] if files else [])
+    everything = [f for g in groups for f in g["files"]]
+    secret = secret_check.refusal(root, everything)
+    if secret:
+        return {"ok": False, "commits": [], "plain": "Nothing was committed. %s" % secret}
+    kind, named, made = "fix" if here.startswith("fix/") else "feat", titles(root, issue_dir), []
+    for group in groups:
+        said = message(group, issue, kind, named)
+        git(root, "add", "--all", "--", *group["files"])
+        git(root, "commit", "-q", "-m", said, "--", *group["files"])
+        made.append({"message": said, "files": group["files"]})
+    if ignore:
+        path = os.path.join(root, ".gitignore")
+        before = open(path, encoding="utf-8").read() if os.path.isfile(path) else ""
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write(("" if not before or before.endswith("\n") else "\n") + "".join("/%s\n" % f for f in ignore))
+        said = "chore: ignore %s%s" % (", ".join(ignore), " (#%s)" % issue if issue else "")
+        git(root, "add", "--", ".gitignore")
+        git(root, "commit", "-q", "-m", said, "--", ".gitignore")
+        made.append({"message": said, "files": [".gitignore"]})
+    return {"ok": True, "commits": made}
+
+
+WORDS = {"new": "a new file", "changed": "a changed file", "deleted": "a deleted file"}
+SAY = {"commit": "commit it", "leave out": "leave it out", "ignore": "ignore it"}
+
+
+def ask(root, issue_dir):
+    """The question about each file nobody can place, one short paragraph a file, as the person reads it."""
+    with open(os.path.join(root, issue_dir, "context", "merge-work", "left.json"), encoding="utf-8") as fh:
+        left = json.load(fh)
+    parts = []
+    for u in left.get("unsure") or []:
+        full = os.path.join(root, u["file"])
+        size = ""
+        if os.path.isfile(full):
+            with open(full, encoding="utf-8", errors="replace") as fh:
+                n = sum(1 for _ in fh)
+            size = " of %d line%s" % (n, "" if n == 1 else "s")
+        parts.append("`%s` is %s%s that no task of this work names. I propose to %s, because %s. Type: commit it, leave it out, or "
+                     "ignore it." % (u["file"], WORDS.get(u["state"], "a file"), size, SAY.get(u["answer"], u["answer"]), u["rests_on"]))
+    path = os.path.join(root, issue_dir, "context", "merge-work", "files", "stop-draft.md")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("\n\n".join(parts) + "\n")
+    return {"ok": True, "draft": os.path.relpath(path, root), "files": [u["file"] for u in left.get("unsure") or []]}
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="Which uncommitted files belong to the work that lands.")
-    p.add_argument("do", choices=("sort", "aside", "back", "check"))
+    p.add_argument("do", choices=("sort", "aside", "back", "check", "ask", "commit"))
     p.add_argument("--issue-dir", required=True)
     p.add_argument("--base")
     p.add_argument("--files", nargs="*")
+    p.add_argument("--ignore", nargs="*")
     p.add_argument("--unsure", action="store_true")
     p.add_argument("--repo", default=".")
     p.add_argument("--out")
@@ -317,6 +410,10 @@ def main(argv=None):
                 json.dump(files, fh)
         elif a.do == "back":
             result = back(a.repo, folder)
+        elif a.do == "ask":
+            result = ask(a.repo, folder)
+        elif a.do == "commit":
+            result = commit_work(a.repo, folder, a.files or [], a.ignore or [])
         else:
             result = check(a.repo, folder)
     except (CannotRead, OSError, KeyError) as exc:

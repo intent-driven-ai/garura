@@ -28,13 +28,6 @@ Garura's rules and practice as the copies gathered for the run: the command give
 | `author-defect-analysis` | The root cause of a defect: reproduced, located, reduced and traced, with the feature and criterion it breaks and the files a fix may change, in two parts for two readers | `fix-work` |
 | `author-lessons` | The lessons of merged work, each "When X, do Y, because Z" with its evidence, sorted into context, an ADR or the changelog | `learn-work` |
 
-## Review skills
-
-| Skill | What it does | Used by |
-|-------|--------------|---------|
-| `assess-pr` | The author's self-review checklist for the pull request body; it informs people and never decides the verdict | `review-work` |
-| `check-pr-quality` | A script scan of the diff against the PR severity taxonomy; a keyword in prose is never a code defect | `review-work` |
-
 ## Git and tracker skills
 
 | Skill | What it does | Used by |

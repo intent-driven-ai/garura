@@ -1,6 +1,6 @@
 # PR Severity Taxonomy
 
-**Purpose:** Deterministic mapping from KB quality standard IDs to PR severity buckets P1–P4. Used by `check-pr-quality` to classify findings on PR diffs.
+**Purpose:** Deterministic mapping from KB quality standard IDs to PR severity buckets P1–P4. Used by review-work's mechanical scan, a script (scan_taxonomy.py) that asks the context tool for this page, to classify findings on PR diffs.
 
 **Mechanical rule:** Every row has `Standard ID`, `Severity`, `Match Rule` (grep regex or path glob), and `Evidence Required`. **No LLM judgment.** If no Match Rule fires against the diff, no finding is emitted for that standard. If a finding cannot be tied to a row in this table by `Standard ID`, the skill MUST reject it (F3 enforcement).
 

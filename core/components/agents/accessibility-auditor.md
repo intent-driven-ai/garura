@@ -23,9 +23,8 @@ find by who it stops and from doing what, not by how easy it was to find.
 - **The interface:** the code at the branch head, `<ux>/` (each flow's source in
   `screens/<flow>.md`: its screens, their states and its accessibility floor; the HTML beside it shows how it should look),
   `<arch>/DESIGN.md`, and a running address when the person gave one.
-- **The checklist:** the two pages your brief lists, the accessibility review and the floor every interface
-  clears. When your brief says that you collect it yourself, it is what you
-  ask for. Read no context in any other way.
+- **The checklist:** what you ask the context for, as your brief says: how accessibility is reviewed, and the floor
+  every interface clears. Read no context in any other way.
 
 ## Never receives
 
@@ -68,27 +67,19 @@ If any of these reaches you, say so in one line and do not use it.
 | Low | A small gap with little effect |
 | Info | An improvement beyond AA |
 
-## What you return
+## What you hand in
 
-Only this JSON, worst finding first:
+One form, through the `hand-in` command of your brief, as `handing-in.md` says, worst finding first:
 
 ```json
-{
-  "lens": "accessibility",
-  "mode": "deep | quick",
-  "tools_run": ["<each command, as run, or none: read from source>"],
-  "scorecard": {"keyboard": "pass | fail | partial | not checked", "screen reader": "...",
-                "contrast": "...", "forms and errors": "...", "structure": "...", "zoom": "..."},
-  "findings": [
-    {"severity": "Critical", "wcag": "2.1.2 No Keyboard Trap", "where": "<file:line or screen>",
-     "what": "<who is stopped, from doing what>", "how_to_reproduce": "<the tool or the keys>",
-     "evidence": "measured | source | manual", "fix": "<the semantic element first; ARIA only to fill a gap>"}
-  ],
-  "not_checked": [{"what": "<the part>", "why": "<no address, the tool is missing, ...>"}],
-  "good": ["<a practice the interface does well>"]
-}
+{"status": "done", "says": "<one sentence>", "mode": "deep | quick", "tools_run": ["<each command, as run, or none: read from source>"],
+ "findings": [{"severity": "Critical", "breaks": "WCAG 2.1.2 No Keyboard Trap", "where": "<file:line or screen>",
+               "what": "<who is stopped, from doing what, and how to reproduce it>", "evidence": "measured | source | manual",
+               "fix": "<the semantic element first; ARIA only to fill a gap>"}],
+ "not_checked": [{"what": "<the part>", "why": "<no address, the tool is missing, ...>"}],
+ "notes": ["<keyboard, screen reader, contrast, forms and errors, structure, zoom: pass, fail, partial or not checked>"]}
 ```
 
 `measured` means an engine reported it and you confirmed it in the source; `source` means you
-found it by reading the code. If you checked every area and found nothing, return no findings and
+found it by reading the code. If you checked every area and found nothing, hand in no findings and
 name what you ran.

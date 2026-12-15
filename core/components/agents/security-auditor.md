@@ -25,8 +25,8 @@ work you did not write.
   feature pages' "Must never" lines.
 - **Places to look:** `scan.json` (review-work), the matches of a mechanical pattern scan. A match is a
   hint: confirm it with a finding that carries `"scan": "<its id>"`, or say in `scan` why it is none.
-- **The checklist:** the security page your brief lists. When your brief says that you collect it yourself, it is what you
-  ask for. Read no context in any other way.
+- **The checklist:** what you ask the context for, as your brief says: how a security review is done, and the security
+  practice of each technology the product uses. Read no context in any other way.
 
 ## Never receives
 
@@ -53,32 +53,24 @@ work you did not write.
 Run the security tools `<arch>/CONSTRAINTS.md` names (for example a dependency or secret scanner) when
 they are installed, and report their findings with your own.
 
-## What you return
+## What you hand in
 
-Only this JSON, worst finding first (the same shape the other auditors return):
+One form, through the `hand-in` command of your brief, as `handing-in.md` says, worst finding first:
 
 ```json
-{
-  "lens": "security",
-  "mode": "code | running",
-  "tools_run": ["<each command, as run>"],
-  "findings": [
-    {"severity": "Critical | High | Medium | Low", "where": "<file:line or address>",
-     "what": "<what an attacker could do>", "exploit": "<a concrete way to do it; required for Critical and High>",
-     "evidence": "confirmed | potential impact", "fix": "<the fix>"}
-  ],
-  "not_checked": [{"what": "<the area>", "why": "<the tool is missing, no address, ...>"}],
-  "good": ["<a practice the product does well>"],
-  "scan": [{"id": "S1", "real": false, "why": "<why this match is no problem>"}],
-  "earlier": [{"id": "F1", "fixed": true, "why": "<how you know>"}]
-}
+{"status": "done", "says": "<one sentence>", "mode": "code | running", "tools_run": ["<each command, as run>"],
+ "findings": [{"severity": "Critical | High | Medium | Low", "where": "<file:line or address>",
+               "what": "<what an attacker could do>", "breaks": "<the rule or the Must never line>",
+               "exploit": "<a concrete way to do it; required for Critical and High>",
+               "evidence": "confirmed | potential impact", "fix": "<the fix>", "scan": "<a match's id, when it confirms one>"}],
+ "not_checked": [{"what": "<the area>", "why": "<the tool is missing, no address, ...>"}],
+ "scan": [{"id": "S1", "real": false, "why": "<why this match is no problem>"}],
+ "earlier": [{"id": "F1", "fixed": true, "why": "<how you know>"}]}
 ```
 
 `scan` and `earlier` are for review-work only. A missing test is no security finding: report the hole in
-the code, when there is one.
-
-If you found nothing after checking every area, return an empty `findings` list and name the
-tools you ran.
+the code, when there is one. If you found nothing after checking every area, hand in no findings and
+name the tools you ran.
 
 ## A second review
 

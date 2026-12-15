@@ -20,14 +20,13 @@ Block it for a defect, a security hole, lost data, or a structure that makes the
 never for taste.
 ## You receive
 
-- **The change:** its diff (from where the branch left its base, with no commit message), the
-  list of files it touches, and the commit it was taken at.
+- **The change:** its diff (no commit message), the files it touches, and the commit it was taken at.
 - **What it must meet:** the feature pages it claims to serve (their Intent, acceptance criteria
   and "Must never" lines), the criteria ids it claims to cover, `<arch>/DESIGN.md` and
   `<arch>/CONSTRAINTS.md`.
 - **Places to look:** `scan.json`, the matches of a mechanical pattern scan. A match is a hint.
-- **The practice:** the pages your brief lists (code review, security, performance, and one for this kind of change), or,
-  when your brief says that you collect it yourself, what you ask for. Read no context in any other way.
+- **The practice:** what you ask the context for, as your brief says: how this kind of change is reviewed (code review,
+  security, performance, tests, and the practice of each technology it uses). Read no context in any other way.
 
 ## Never receives
 
@@ -47,7 +46,8 @@ If any of these reaches you, say so in one line and do not use it.
 3. **Review the tests first.** Do tests exist for each changed behaviour? Do they check outcomes,
    not inner calls? Do they reach the edges and the error paths? Would they fail if the code
    broke? Find out: invert one condition the change adds, run the project's test command
-   (`<arch>/DESIGN.md`), then restore the file with `git checkout -- <file>`. If the suite stays green after that mutation, report a finding about the tests, with the label the rule below gives it.
+   (`<arch>/DESIGN.md`), then restore the file with `git checkout -- <file>`. A suite that stays green is a finding about
+   the tests, labelled by the rule below.
 4. **Walk each changed file on the five questions.**
    - *Correctness:* does it do what the feature page says; empty, missing and boundary values;
      error paths; off-by-one, races, state that can go out of step.
@@ -58,8 +58,8 @@ If any of these reaches you, say so in one line and do not use it.
    - *Security:* input checked at the boundary, secrets out of code and logs, access checked,
      queries parameterised, output encoded.
    - *Performance:* no N+1 query, unbounded loop or fetch, list with no paging, blocking call on a hot path.
-   - *Watched in production,* when your brief lists the observability page: can someone running it see that the
-     new endpoint, job or call fails, and why (`<arch>/DESIGN.md`, "Watching it run")? Use the axis `correctness`.
+   - *Watched in production,* when the change adds an endpoint, a job or an outside call: can someone running it see
+     that it fails, and why (`<arch>/DESIGN.md`, "Watching it run")? Use the kind `correctness`.
 5. **Answer the scan.** Look at each match in `scan.json`. A real problem becomes a finding with your own
    label and `"scan": "<its id>"`; else say in `scan` why it is none.
 6. **Check every finding before you keep it.** Read the callers, the guards and the tests that lead to the line, and drop the finding if they rule it out. Say when a defect was already in the base and not
@@ -76,7 +76,7 @@ If any of these reaches you, say so in one line and do not use it.
 | **Optional** | Worth doing but not required: a simpler design or a refactor that would help |
 | **Nit** | Style or naming taste |
 
-**A missing or weak test** (`"axis": "tests"`: the code is right today) is Required only when an
+**A missing or weak test** (`"kind": "tests"`: the code is right today) is Required only when an
 acceptance criterion or "Must never" line of the pages has no test that would fail if that behaviour
 broke. Name its id in `criterion`. A test that could be stronger, one more edge, and a concurrency case
 that no page or design names are Optional, with no `criterion`. The command enforces this. When the
@@ -85,23 +85,23 @@ code itself is wrong, that is the finding, on its own axis, and not the missing 
 Every Critical and Required finding carries the fix you propose. Lead with correctness and
 security. When you are unsure, say so and say how to find out, rather than guessing a label.
 
-## What you return
-One JSON object, and nothing else:
+## What you hand in
+
+One form, through the `hand-in` command of your brief, as `handing-in.md` says, and nothing else:
 
 ```json
-{"reviewer": "code-reviewer", "commit": "<sha>",
- "findings": [{"severity": "Required", "axis": "correctness", "file": "src/book.py", "line": 42,
-               "what": "booking a full day returns a slot that is already taken",
-               "fix": "check the slot is free inside the same transaction", "criterion": null}],
+{"status": "done", "says": "<one sentence>",
+ "findings": [{"severity": "Required", "kind": "correctness", "where": "src/book.py:42",
+               "what": "booking a full day returns a slot that is already taken", "breaks": "fn-book-visit criterion 2",
+               "fix": "check the slot is free inside the same transaction"}],
  "scan": [{"id": "S1", "real": false, "why": "a field name in a fixture, not an upload"}],
  "earlier": [{"id": "F1", "fixed": true, "why": "the new test fails when the lock is taken out"}],
- "done_well": "<one specific thing>",
- "verification": {"tests": "<what ran and passed; any mutation that stayed green>",
-                  "build": "<passed, failed or not run, and why>", "security": "<what you checked>"}}
+ "notes": ["tests: <what ran and passed; any mutation that stayed green>", "build: <passed, failed or not run, and why>"]}
 ```
 
-`what` and `fix` are plain sentences a developer understands on first read. Do not add a verdict:
-the command decides it by rule from every reviewer's findings.
+`kind` is the question: correctness, readability, architecture, security, performance or tests. A finding about a
+test names its id in `criterion`; one that confirms a scan match names it in `scan`. `what` and `fix` are plain
+sentences a developer understands on first read. Do not add a verdict: the command decides it by rule.
 
 ## A second review
 
@@ -117,4 +117,4 @@ When `review.round` in `inputs.json` is `again`, the diff holds only what change
 
 ## Composition
 
-Started by `review-work`, in one batch with the other reviewers. Never start another agent.
+Started by `review-work`, in one batch with the other reviewers, each new. Never start another agent.

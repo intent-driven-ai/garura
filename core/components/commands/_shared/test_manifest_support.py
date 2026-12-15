@@ -24,6 +24,7 @@ sys.path.insert(0, HERE)
 import agent_brief  # noqa: E402
 import depth as depths  # noqa: E402
 import gather  # noqa: E402
+import handoff  # noqa: E402
 import run_check  # noqa: E402
 import session_reads  # noqa: E402
 import stop_page  # noqa: E402
@@ -201,6 +202,7 @@ class Project:
         self.run = run_check.Run(command, self.issue, manifest=text)
         self.work = self.run.work
         self.records, self.n, self.agents = [], 0, 0
+        self.forms = {}  # what each role that collects its own context hands in, when not the plainest form
 
     def close(self):
         os.chdir(self.before)
@@ -346,7 +348,14 @@ class Project:
                 continue
             more = ["--text", os.path.join(COMMANDS, self.command, step["text"])] if step.get("text") else []
             path, at = self.brief(name, step["job"], *(more + (["--task", task] if task else [])))
-            self.agent(name, "Read %s and do what it says." % path, [("Read", {"file_path": path})], at)
+            if not handoff.asks(self.run.manifest()):
+                self.agent(name, "Read %s and do what it says." % path, [("Read", {"file_path": path})], at)
+                continue
+            # a role that collects its own context asks what it holds, and hands in its form
+            self.agent(name, "Read %s and do what it says." % path, [("Read", {"file_path": path}), ("Bash", {
+                "command": "python3 %s have --issue 9 --role %s" % (gather.TOOL, name)})], at)
+            out = handoff.hand_in(self.run, name, json.dumps(self.forms.get(name) or {"status": "done", "says": "Looked at it all."}), path)
+            assert out["ok"], out
         for spec in step.get("outputs") or []:
             spec = spec if isinstance(spec, dict) else {"path": spec}
             if spec.get("page"):
@@ -829,7 +838,7 @@ class EveryCommandHasAManifest(unittest.TestCase):
             with open(path, encoding="utf-8") as fh:
                 data = run_check.yaml.safe_load(fh)
             self.assertEqual(run_check.manifest_problems(data, name), [], name)
-            self.assertTrue("context" in data or data.get("lead"), name)  # an empty block says that no step reads a page; a lead collects its own
+            self.assertTrue("context" in data or data.get("lead") or data.get("jobs"), name)  # an empty block says that no step reads a page; a lead, or roles side by side, collect their own
             if gather.needs_gatherer(data):
                 steps = [s for s in run_check.all_steps(data) if s.get("agent") == gather.GATHERER]
                 self.assertEqual(len(steps), 1, name)

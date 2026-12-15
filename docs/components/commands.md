@@ -182,17 +182,16 @@ write it. It never merges:
 `merge-work` does what this command does and then lands the change.
 
 - **Reads:** `<specs>`, the branch's diff against its base, the feature pages the tasks cover,
-  `<arch>/DESIGN.md`, `<arch>/CONSTRAINTS.md`; the self-review rules, the PR severity taxonomy, and the
-  review pages for each reviewer. Never the hidden eval.
+  `<arch>/DESIGN.md`, `<arch>/CONSTRAINTS.md`; each reviewer asks the context for what its role must know, and
+  the scan's script asks it for the PR severity taxonomy. Never the hidden eval.
 - **Writes:** the pushed branch, one pull request (body built from `<specs>/plan.md`, with
   `Closes #<n>`), one verdict comment for each commit, the run record; with `--accept`, one comment for
   the acceptance and the issue's `<review>/accepted.md`.
-- **Skills:** `assess-pr` (the author's self-review, for people only), `open-pr`,
-  `check-pr-quality`, `commit-files`.
+- **Skills:** none. The self-review and the mechanical scan are scripts.
 - **Agents** (one at `light`, three at `standard`, four at `deep`): `code-reviewer`, `security-auditor` and `coverage-reviewer`, at once, on
   `models.reviewer`, none seeing another's findings.
-- **Scripts:** `precheck.py`, `pr_body.py`, `reviewer_inputs.py`, `merge_findings.py` (`models`,
-  `merge`, `post`), and the shared `floor_guard.py`, `review_record.py` and `accept_findings.py`.
+- **Scripts:** `precheck.py`, `self_review.py`, `pr_body.py`, `reviewer_inputs.py` (with `--scan`, which runs
+  `scan_taxonomy.py`), `review_run.py` (`open`, `reports`, `page`, `keep`), `merge_findings.py` (`models`, `merge`, `post`), and the shared `floor_guard.py`, `review_record.py` and `accept_findings.py`.
 - **Verdict:** any Critical or Required finding, a floor-guard hit or an uncovered criterion that no
   person accepted means changes requested; otherwise approve. A scan match alone is listed under "Worth
   a look". A missing or weak test is Required only for a criterion that no test guards.
@@ -223,10 +222,11 @@ Takes finished work from the branch to its base with one command and one yes. It
 - **Writes:** commits of the work; the merge; the base pulled here; the branch deleted here and on the remote; the
   issue closed when `Closes #n` did not; the rollback plan with the real merge commit, in
   `<evidence>/rollback.md` and on the pull request; the run record, committed on the base.
-- **Skills:** `commit-files`, and the ones of `review-work` when it reviews.
+- **Skills:** none. It holds the workflow, its one stop and the rollback plan; scripts commit the work and write the page.
 - **Agents:** none of its own; the review starts the ones of `review-work`.
-- **Scripts:** `left_behind.py` (`sort`, `aside`, `back`, `check`), `ready_check.py` (`need`, `check`, `update`, `wait`),
-  `merge_run.py` (`plan`, `merge`, `record`, `status`), and the shared `rollback.py` and `accept_findings.py`.
+- **Scripts:** `left_behind.py` (`sort`, `ask`, `commit`, `aside`, `back`, `check`), `ready_check.py` (`need`, `check`,
+  `update`, `wait`, `push`), `merge_run.py` (`plan`, `page`, `merge`, `record`, `status`), and the shared `rollback.py`
+  and `accept_findings.py`.
 - **Stop:** `human.merge-work`, on by default. When the review asked for changes, the page lists each must-fix finding, and an answer
   that names them with a reason accepts them; "approved" alone does not. It never force-pushes and
   never merges with failing checks, a conflict, an open task or a must-fix finding no one accepted.
@@ -237,7 +237,7 @@ Tells the team, from checks the builder never saw, whether the work does what it
 meets the project's numbers for speed, accessibility and security. It changes no code.
 
 - **Reads:** the hidden eval and its step library, `<arch>` (the design and `CONSTRAINTS.md`), `<product>`, the
-  code, a running address when the person gives one; the review pages.
+  code, a running address when the person gives one; each auditor asks the context for what its role must know.
 - **Writes:** one verdict comment (each lens and overall: pass, fail, incomplete or skipped, with
   reasons) on the pull request or the issue; the run record.
 - **Lenses:** functional (the hidden eval, run by script on a fresh copy of the project, no agent,
@@ -245,9 +245,10 @@ meets the project's numbers for speed, accessibility and security. It changes no
   number or no tool is skipped with its reason. With the hidden tests off and nothing else to run, the project's own
   test suite runs once, and the verdict calls it that. The verdict says what was checked and what was not.
 - **Agents:** `performance-auditor`, `accessibility-auditor` (skipped when the product has no
-  screen) and `security-auditor`, at once, on `models.reviewer`.
-- **Scripts:** `lens_plan.py`, `run_eval.py` (`names`, `run`), `own_tests.py`, `verdict.py` (`collect`, `post`,
-  `record`).
+  screen) and `security-auditor`, at once, on `models.reviewer`; a `test-engineer` that maps the eval's names from the
+  names alone, never the eval.
+- **Scripts:** `lens_plan.py`, `run_eval.py` (`names`, `run`; it finds the step library itself), `own_tests.py`,
+  `lens_run.py` (`reports`, `page`, `keep`), `verdict.py` (`collect`, `post`, `record`).
 - **Stop:** `human.validate-work`, off by default. With it on, nothing is posted before a plain yes.
 
 ## learn-work — knowledge updated, UAT recorded

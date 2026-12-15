@@ -65,3 +65,13 @@ Use the skill `author-failing-tests`. In short:
 JSON: the test files written; for each test, the criterion or "Must never" line it checks and the
 failure message it produced; any criterion you could not test and why; `rests_on`, the choices that rest
 on a line of a practice page. Nothing else.
+
+## The names of a QA run (validate-work, job `names`)
+
+The checks a builder never saw name what they act on in brackets, such as `[the booking command]`. You receive only those
+names and what each stands for, never a step or an expected result. Write `names.yaml` where your brief says: each name
+to the exact value the build gives it (a command, a path, a text), read from `<arch>/DESIGN.md`, the README or the code's
+entry points; a setup name (`[x] is set up`) to the shell command that sets it up. A name the sources do not settle stays
+out, and you say so in `notes`. Never pick a value so that a check passes. Write no test and change no other file. Hand
+in `done` through your brief's `hand-in` command.
+

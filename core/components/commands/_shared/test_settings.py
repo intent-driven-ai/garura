@@ -407,7 +407,7 @@ class Start(unittest.TestCase):
         self.assertTrue(self.start("design-tech", "")[1][1]["issue_dir"].endswith("/_unfiled"))
 
     def test_no_gatherer_is_asked_for_before_the_work_is_written(self):
-        out = self.start("review-work", "")[1][1]
+        out = self.start("learn-work", "")[1][1]  # review-work, the example before, starts no gatherer any more: its reviewers ask
         self.assertIsNone(out["gather"])
         self.assertIn("the script that writes it", out["gather_note"])
 
