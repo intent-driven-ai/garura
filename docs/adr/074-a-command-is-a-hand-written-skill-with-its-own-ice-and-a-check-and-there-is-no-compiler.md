@@ -1,6 +1,6 @@
 # ADR 074 — A Command Is a Hand-Written Skill With Its Own ICE and a Check, and There Is No Compiler
 
-**Status:** Accepted — amended in part by [ADR 078](078-how-much-a-run-checks-and-writes-down-is-a-setting.md): §4, whether the test writer and the builder are apart is the setting `checks.test-writer`
+**Status:** Accepted — amended in part by [ADR 078](078-how-much-a-run-checks-and-writes-down-is-a-setting.md): §4, whether the test writer and the builder are apart is the setting `checks.test-writer`; and amended in part by [ADR 079](079-a-command-holds-the-workflow-and-a-sub-agent-does-the-work-of-its-role.md): §4, a command holds the workflow and a sub-agent does the work of its role
 **Date:** 2026-12-14
 **Level:** framework
 **Decided by:** the product owner, who accepted the proposal · **Decided in:** #1084 (rewrite of Garura into 11 commands)

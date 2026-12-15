@@ -50,11 +50,12 @@ keeps it. Written by `adr.py index`: do not edit by hand.
 | [071](071-the-refactor-work-play-is-dropped-refactoring-is-the-tidy-step-of-build-work-and-fix-work.md) | The /refactor-work Play Is Dropped; Refactoring Is the Tidy Step of /build-work and /fix-work | Accepted |
 | [072](072-garura-is-one-edition-of-eleven-commands-and-the-product-management-version-is-removed.md) | Garura Is One Edition of Eleven Commands, and the Heavier Product-Management Version Is Removed | Accepted |
 | [073](073-the-eleven-commands-are-named-verb-object-one-for-each-step-of-doneness.md) | The Eleven Commands Are Named Verb-Object, One for Each Step of Doneness | Accepted |
-| [074](074-a-command-is-a-hand-written-skill-with-its-own-ice-and-a-check-and-there-is-no-compiler.md) | A Command Is a Hand-Written Skill With Its Own ICE and a Check, and There Is No Compiler | Accepted; amended in part by 078 |
+| [074](074-a-command-is-a-hand-written-skill-with-its-own-ice-and-a-check-and-there-is-no-compiler.md) | A Command Is a Hand-Written Skill With Its Own ICE and a Check, and There Is No Compiler | Accepted; amended in part by 078, 079 |
 | [075](075-the-product-model-takes-the-idsd-v4-shape-with-ice-inside-each-feature-page.md) | The Product Model Takes the IDSD v4 Shape, With the ICE Inside Each Feature Page | Accepted |
 | [076](076-memory-is-renamed-context-and-is-still-read-only-through-its-tool.md) | Memory Is Renamed Context, and Is Still Read Only Through Its Tool | Accepted |
 | [077](077-engineering-practice-is-kept-as-context-pages-in-garuras-own-words.md) | Engineering Practice Is Kept as Context Pages in Garura's Own Words | Accepted |
 | [078](078-how-much-a-run-checks-and-writes-down-is-a-setting.md) | How Much a Run Checks and Writes Down Is a Setting | Accepted |
+| [079](079-a-command-holds-the-workflow-and-a-sub-agent-does-the-work-of-its-role.md) | A Command Holds the Workflow, and a Sub-Agent Does the Work of Its Role | Accepted |
 
 ## Retired
 
