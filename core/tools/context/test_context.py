@@ -706,12 +706,15 @@ class Updates(Tiers):
                                  "draft_source": "person", "sources": [], "requested_by": "test agent"})
         self.assertEqual(a["error"]["code"], "bad_request")
 
-    def test_an_update_never_targets_garura_or_phoenix(self):
-        for tier in ("project", "phoenix"):
-            a = self.ask("propose", {"issue": 7, "missing": "x", "target_tier": tier, "target_path": "7/x.md",
+    def test_an_update_never_targets_phoenix_or_a_place_outside_project_context(self):
+        for tier, path in (("phoenix", "knowledge/x.md"), ("project", "7/x.md"), ("project", "product/product/x.md"),
+                           ("project", "core/context/learning/rules/x.md"), ("project", "core/context/../x.md"),
+                           ("project", "core/context/knowledge/x.json")):
+            a = self.ask("propose", {"issue": 7, "missing": "x", "target_tier": tier, "target_path": path,
                                      "draft": "x", "draft_source": "person", "sources": [],
                                      "requested_by": "test agent"})
-            self.assertEqual(a["error"]["code"], "bad_request", tier)
+            self.assertEqual(a["error"]["code"], "bad_request", (tier, path))
+
 
     def test_listing_and_blocking(self):
         first = self.raise_update(blocking=True)
@@ -724,6 +727,53 @@ class Updates(Tiers):
 
     def test_an_unknown_update(self):
         self.assertEqual(self.ask("apply", {"id": "mu-20000101-001"})["error"]["code"], "not_found")
+
+
+class ProjectUpdates(Tiers):
+    """A lesson a person approved is written to project context, where a later issue's lookup finds it; nothing else is."""
+
+    PAGE = "core/context/knowledge/technology/compare-dates.md"
+
+    def raise_update(self, **extra):
+        request = {"issue": 7, "missing": "A lesson of merged work: compare dates as dates.", "target_tier": "project",
+                   "target_path": self.PAGE, "draft": "# Compare dates as dates\nParse a date before comparing it.\n",
+                   "draft_source": "context", "sources": [], "requested_by": "learn-work"} | extra
+        return self.ask("propose", request)
+
+    def decide(self, uid, verdict="approve"):
+        return self.ask("decide", {"id": uid, "verdict": verdict, "by": "the tech lead", "reply": "yes", "decided_in": "session"})
+
+    def test_an_approved_lesson_lands_in_project_context_and_a_later_issue_finds_it(self):
+        update = self.raise_update()["update"]
+        self.assertEqual((update["status"], update["target_tier"]), ("waiting", "project"))
+        self.assertEqual(self.ask("search", {"issue": 8, "pattern": "Parse a date"})["answered_by"], None)
+        self.decide(update["id"])
+        applied = self.ask("apply", {"id": update["id"]})
+        self.assertEqual((applied["written"]["tier"], applied["written"]["path"]), ("project", self.PAGE))
+        self.assertTrue(os.path.isfile(os.path.join(self.garura, self.PAGE)))
+        found = self.ask("search", {"issue": 8, "pattern": "Parse a date"})
+        self.assertEqual((found["answered_by"], found["hits"][0]["path"]), ("project", self.PAGE))
+        self.assertEqual(self.ask("find", {"glob": "core/context/knowledge/**", "tier": "project"})["matches"][0]["path"], self.PAGE)
+        # the update itself is kept in the issue's short-term context, never in project context
+        self.assertTrue(os.listdir(os.path.join(self.short, "7", "review", "context-updates")))
+
+    def test_nothing_reaches_project_context_without_a_persons_yes(self):
+        update = self.raise_update()["update"]
+        self.assertEqual(self.ask("apply", {"id": update["id"]})["error"]["code"], "not_approved")
+        self.decide(update["id"], "reject")
+        self.assertEqual(self.ask("apply", {"id": update["id"]})["error"]["code"], "not_approved")
+        self.assertFalse(os.path.exists(os.path.join(self.garura, "core")))
+
+    def test_research_a_person_has_not_seen_never_goes_to_project_context(self):
+        for source in ("web", "model"):
+            self.assertEqual(self.raise_update(draft_source=source)["error"]["code"], "bad_request", source)
+
+    def test_a_page_that_changed_since_the_lesson_was_proposed_is_not_written_over(self):
+        write(self.garura, self.PAGE, "# Compare dates\nThe old advice.\n")
+        update = self.raise_update()["update"]
+        self.decide(update["id"])
+        write(self.garura, self.PAGE, "# Compare dates\nSomeone changed it.\n")
+        self.assertEqual(self.ask("apply", {"id": update["id"]})["error"]["code"], "changed")
 
 
 class Citations(Tiers):

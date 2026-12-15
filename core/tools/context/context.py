@@ -8,7 +8,7 @@ context.py — the context tool: the one way context is found (contract version 
                              [--tier T | --every-tier] [--max M]
     python3 context.py read   --issue N --tier T --path PATH [--start S] [--end E]
     python3 context.py gather --issue N --for-command NAME --page P... --for READER... --why W [--must] [--fresh]
-    python3 context.py propose --request '{"issue": 658, "missing": ..., "target_path": "658/...", ...}'
+    python3 context.py propose --request '{"issue": 658, "missing": ..., "target_tier": "short-term" | "project", "target_path": "658/..." | "core/context/...", ...}'
     python3 context.py updates [--status waiting]
     python3 context.py decide  --request '{"id": "mu-...", "verdict": "approve", "by": ..., "reply": ..., "decided_in": "review-tool" | "session"}'
     python3 context.py apply   --id mu-...
@@ -41,9 +41,11 @@ no short-term context and starts at Project context. Project context is read onl
 in order: core/context, then the product model (product) — nothing else in project context's
 root is project context. Phoenix context is read only at its approved version (phoenix_ref).
 
-The tool never copies a Phoenix file into project context (ADR 039). Every write it makes goes to
-the issue's short-term context: the pages gathered for one run, context updates and decision records. Moving context up to
-Garura or Phoenix context is a promotion a person makes, outside this tool.
+The tool never copies a Phoenix file into project context (ADR 039). Its writes go to the issue's
+short-term context (the pages gathered for one run, context updates and decision records), with one way
+up: a context update whose target tier is `project`, which /learn-work raises for a lesson of merged work
+and which is written only after a person approved it, to a page inside core/context. Nothing is ever
+written to Phoenix context: a rule reaches it only as a submission (rule draft, rule submit) its reviewer merges.
 
 Settings — where each tier lives — come from one source: the JSON file CONTEXT_SETTINGS
 names, else the environment, else settings.json beside this file (an install writes it).
@@ -403,7 +405,8 @@ class FolderEngine:
         return None if data is None else data.decode("utf-8", errors="replace")
 
     def updates(self):
-        return UpdateStore(self.root("short-term"), self.s["updates_dir"])
+        return UpdateStore(self.root("short-term"), self.s["updates_dir"], project=lambda: self.root("project"),
+                           home=self.s["project_folders"][0], hidden=lambda path: self.hidden("project", path))
 
     def citations(self):
         return CitationStore(self.root("short-term"), self.s["citations_file"])

@@ -3,9 +3,13 @@
 updates.py — context updates, kept in the issue's short-term context (contract version 5).
 
 A context update is raised when no tier answers. It waits for a person. A person approves or
-rejects it, one at a time, in the review tool. An approved update is written to the issue's
-own short-term context. Every update lands in short-term context; moving context up is the
-learn-work command and a person's promotion, not this file.
+rejects it, one at a time, in the review tool or in a session. An approved update is written to the
+issue's own short-term context, or, for a lesson of merged work, to project context: /learn-work raises
+such an update with the target tier `project`, and only a person's yes at its stop lets it be written.
+A project update goes to a page (.md) inside project context's first folder (core/context), never into
+a folder no lookup reads, and never as research the person has not seen: its draft comes from the
+context or from a person. No update ever targets Phoenix context; a rule reaches it only as a
+submission its reviewer merges (learning.py).
 
 Each update is one JSON file: <short-term root>/<issue>/<updates_dir>/<id>.json, holding the
 update as the contract shapes it, plus the fingerprint its target had when it was proposed
@@ -19,9 +23,10 @@ import os
 import re
 
 from gathered import UNFILED, folder_of
-from pull import Refusal
+from pull import SAFE_PATH, Refusal
 
 ID = re.compile(r"^mu-(\d{8})-(\d{3,})$")
+TIERS = ("short-term", "project")  # where an update may be written; never Phoenix context
 
 
 def now():
@@ -33,8 +38,11 @@ def fingerprint(data):
 
 
 class UpdateStore:
-    def __init__(self, short_term_root, updates_dir):
+    def __init__(self, short_term_root, updates_dir, project=None, home=None, hidden=None):
+        """`project` gives project context's root when it is needed, `home` is its first folder (core/context),
+        and `hidden(path)` says whether a lookup never reads a path of project context."""
         self.root, self.dir = short_term_root, updates_dir.strip("/")
+        self.project, self.home, self.hidden = project, (home or "").strip("/"), hidden
 
     # where things are
     def folder(self, issue):
@@ -69,7 +77,23 @@ class UpdateStore:
         os.replace(tmp, path)
 
     def target(self, update):
+        if update["target_tier"] == "project":
+            return os.path.join(self.project(), update["target_path"])
         return os.path.join(self.root, update["target_path"])
+
+    def project_target(self, request):
+        """Refuse a project update that is not a page a lookup of project context reads, inside its first folder."""
+        target = request["target_path"]
+        if not (self.project and self.home):
+            raise Refusal("tier_missing", "Project context has no setting, so nothing can be written to it.", "project")
+        parts = target.split("/")
+        if (not SAFE_PATH.match(target) or not target.startswith(self.home + "/") or not target.endswith(".md")
+                or any(p in ("", ".", "..") for p in parts) or (self.hidden and self.hidden(target))):
+            raise Refusal("bad_request", f"An update to project context is a page (.md) inside {self.home}/ that a lookup reads: "
+                          f"{target} is not.", "project")
+        if request["draft_source"] not in ("context", "person"):
+            raise Refusal("bad_request", "Research a person has not seen goes to short-term context first: an update to project "
+                          "context is drawn from the context or said by a person.", "project")
 
     def target_fingerprint(self, update):
         path = self.target(update)
@@ -87,17 +111,21 @@ class UpdateStore:
     # the four commands
     def propose(self, request, about=None):
         """`about` is what the one who raised it wants kept beside the update (learning.py)."""
-        issue, target = request["issue"], request["target_path"]
+        issue, target, tier = request["issue"], request["target_path"], request.get("target_tier", "short-term")
         inside = folder_of(issue)
-        if not target.startswith(f"{inside}/"):
+        if tier not in TIERS:
+            raise Refusal("bad_request", f"An update is written to short-term or project context, never to {tier} context.", tier)
+        if tier == "project":
+            self.project_target(request)
+        elif not target.startswith(f"{inside}/"):
             raise Refusal("bad_request", f"An update to short-term context goes in its own issue: {target} "
                           f"is outside issue {issue}.", "short-term")
-        if target.startswith(f"{inside}/{self.dir}/") or target == f"{inside}/{self.dir}":
+        if tier == "short-term" and (target.startswith(f"{inside}/{self.dir}/") or target == f"{inside}/{self.dir}"):
             raise Refusal("bad_request", f"{target} is where context updates are kept, not where an answer "
                           "is written.", "short-term")
         update = {
             "id": self.next_id(), "status": "waiting", "issue": issue, "missing": request["missing"],
-            "target_tier": "short-term", "target_path": target, "draft": request["draft"],
+            "target_tier": tier, "target_path": target, "draft": request["draft"],
             "draft_source": request["draft_source"], "sources": request["sources"],
             "requested_by": request["requested_by"], "requested_at": now(),
             "decided_by": None, "reply": None, "decided_at": None, "applied_version": None,
@@ -140,6 +168,6 @@ class UpdateStore:
             fh.write(data)
         update["status"] = "applied"
         self.save(path, record)
-        written = {"tier": "short-term", "path": update["target_path"], "version": None,
+        written = {"tier": update["target_tier"], "path": update["target_path"], "version": None,
                    "fingerprint": fingerprint(data)}
         return update, written

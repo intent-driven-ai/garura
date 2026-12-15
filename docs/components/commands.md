@@ -258,12 +258,15 @@ Turns what merged work taught into rules for next time, and records the product 
 
 - **Reads:** the merged commits and their tasks, the review and QA verdicts, the run records and
   status files, `<arch>/CONSTRAINTS.md`, the docs, `CHANGELOG.md`, and what the context already says on the evidence. Works on one issue or a range of merged pull requests (`--prs`).
-- **Writes:** waiting context updates in the issue's short-term context (never a context file),
+- **Writes:** on the person's yes, each context lesson to project context
+  (`.garura/core/context/<shelf>/<slug>.md`) through the context tool; without it, a waiting context update. Also
   proposed ADRs, new `CHANGELOG.md` entries (never a changed line), one UAT comment on the issue
   when `--uat` carries an explicit yes, and the run record.
 - **Skills:** `author-lessons`, `author-decision`, `commit-files`.
 - **Agents:** none but the `context-gatherer`, after the evidence is collected.
-- **Scripts:** `collect_lessons_input.py`, `lessons.py` (`check`, `gate`, `propose`, `record`),
+- **Phoenix context:** `--promote-to-phx` submits lessons of project context to Phoenix context's reviewer as
+  drafts (`lessons.py to-phoenix`), after one plain yes; a lesson that names the project, a client or a person is refused.
+- **Scripts:** `collect_lessons_input.py`, `lessons.py` (`check`, `gate`, `propose`, `to-phoenix`, `record`),
   `changelog.py`, `record_uat.py`.
 - **Stop:** `human.learn-work`, on by default. A sign-off always needs the person's own words.
 

@@ -1,6 +1,6 @@
 ---
 name: author-lessons
-description: 'Draft the lessons of merged work from the evidence a script collected (lessons-input.json) - each a rule a future run would follow, "When <situation>, <do this>, because <reason>", citing the evidence ids it rests on - and sort each one into the project''s context (a shelf entry in the context template, proposed for a person to approve), an ADR (a brief for the author-decision skill, a decision that is hard to undo and has no record yet) or the changelog (one line a user of the product notices). Reconciles each context lesson with what the project''s context already says, by what you were given to know of it, so a lesson repeats nothing and names what it supersedes. Drafts only: never writes context, an ADR or the changelog, and never asks a person. Fix mode changes only what the check named.'
+description: 'Draft the lessons of merged work from the evidence a script collected (lessons-input.json) - each a rule a future run would follow, "When <situation>, <do this>, because <reason>", citing the evidence ids it rests on - and sort each one into the project''s context (a shelf entry in the context template, written there on a person''s yes), an ADR (a brief for the author-decision skill, a decision that is hard to undo and has no record yet) or the changelog (one line a user of the product notices). Reconciles each context lesson with what the project''s context already says, by what you were given to know of it, so a lesson repeats nothing and names what it supersedes. Drafts only: never writes context, an ADR or the changelog, and never asks a person. Fix mode changes only what the check named.'
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Bash
@@ -96,8 +96,9 @@ evidence, in words: "the review of #42 found ..."), Evolve when, and Provenance 
 `knowledge/review`, or `standards/rules` for a rule every command must follow). `slug` is lower
 case words joined by `-`.
 
-The shelf is the project's own context. Never write a path in Garura's own components or in the
-global context: a person promotes a lesson there, later, on purpose.
+The shelf is the project's own context, `core/context/<shelf>/<slug>.md`, written there on the person's yes. Never write
+a path in Garura's own components or in the global context: a lesson reaches Phoenix context only when a person submits
+it there later, on purpose.
 
 ### 5. Reconcile with what the context already says
 
@@ -106,7 +107,8 @@ gave you for two or three of its key words, each with where it came from:
 
 - It already says the same: drop the lesson and name the entry in `left_out`.
 - It says something the evidence now contradicts: keep the lesson, add `supersedes` with the
-  entry's tier and path, and say in Rationale what changed.
+  entry's tier and path, and say in Rationale what changed. A page of the project's context
+  (`core/context/...`) is then changed in place, so the lesson holds that page's whole new text.
 - Nothing you were given speaks of it: keep the lesson, and never claim more than "nothing the context
   gave says this".
 
