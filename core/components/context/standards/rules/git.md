@@ -3,6 +3,10 @@
 Standard patterns for branch names and their implications. Work is one issue, one
 branch and one pull request off `main` (command standard, rule 5).
 
+## When this applies
+
+Whoever names, cuts or checks a branch for an issue or a defect.
+
 ## Branch Patterns
 
 | Pattern | Purpose | Example |

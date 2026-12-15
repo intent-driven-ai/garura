@@ -7,6 +7,10 @@ this rule; `review-work` checks that they did.
 It applies to any new logic, any bug fix, any change to what code does, and any new edge case. It
 does not apply to pure configuration, documentation or static content with no behaviour.
 
+## When this applies
+
+Whoever writes new logic, fixes a bug or changes what code does, and whoever checks that the test came first.
+
 ## Find the project's own test command first
 
 Never assume a default such as `npm test`. Before the first test, find:

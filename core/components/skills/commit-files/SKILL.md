@@ -16,7 +16,6 @@ directly, one group after another, in this one call, after one check for secrets
 | Field | Required | Meaning |
 |-------|----------|---------|
 | `issue` | yes | The issue number, for the `Issue:` line |
-| `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
 | `groups` | yes | One or more groups, in order, inline or as a path to a file that holds them |
 
 Each group holds `files` (the exact paths), `type` (`feat`, `fix`, `refactor`, `docs`, `chore`,
@@ -26,8 +25,8 @@ Each group holds `files` (the exact paths), `type` (`feat`, `fix`, `refactor`, `
 
 ### 1. Read the commit rules
 
-Read this run's copies: `<pages>/standards/rules/commits.md` and
-`<pages>/standards/templates/commit-message.md`. When one is not there, stop and name it.
+Work by what you were given to know about commits: the conventional format and the message template.
+When you were given neither, stop and say which is missing.
 
 A subject that breaks the conventional format stops the group: say which rule it breaks.
 

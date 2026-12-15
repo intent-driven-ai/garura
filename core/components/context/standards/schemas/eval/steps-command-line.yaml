@@ -1,5 +1,7 @@
 # The step library of the command-line surface kind (eval format, #798; rules: standards/rules/eval-format.md).
 #
+# When this applies: whoever writes or runs an eval scenario for a product whose surface is the command line.
+#
 # Every step of an eval scenario on a command-line surface is one of these sentences. Each
 # sentence stands for one exact action or one exact check, so a runner does it with no agent
 # and no judgment. A Claude Code command is a command-line surface: the runner starts it in the

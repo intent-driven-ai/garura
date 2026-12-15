@@ -15,7 +15,6 @@ push; you check the name, make the branch and confirm it exists.
 
 | Field | Required | Meaning |
 |-------|----------|---------|
-| `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
 | `branch_name` | yes | The full name, for example `feature/42-book-visits` or `fix/12-double-discount` |
 | `base` | no | The commit or branch to cut from; the current commit when absent |
 | `push_to_origin` | no | `true` pushes with tracking; default `true` |
@@ -25,9 +24,9 @@ push; you check the name, make the branch and confirm it exists.
 
 ### 1. Read the branch rules
 
-Read `<pages>/standards/rules/git.md`, this run's copy. When it is not there, stop and say so.
+Work by what you were given to know about the project's branch names. When you were given nothing on them, stop and say so.
 
-The name must match a pattern there (`feature/<issue>-<slug>` for work on an issue, `fix/...`
+The name must match a pattern of those rules (`feature/<issue>-<slug>` for work on an issue, `fix/...`
 for a defect): lower case, hyphens, no spaces. A name that does not match stops the skill; say
 which rule it breaks.
 
