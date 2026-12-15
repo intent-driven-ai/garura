@@ -776,13 +776,20 @@ class RoleProject(Project):
 
 
 class RoleCase:
-    """Mix this into a unittest.TestCase for a command whose roles collect their own context: what ManifestCase proves for the older way."""
+    """Mix this into a unittest.TestCase for a command whose roles collect their own context: what ManifestCase proves for the older way.
+    A command whose lead is not the tech lead names its own project (`project_class`, a RoleProject that does its work), the files the
+    run is the first to write (`absent`) and what the made-up finder picks for each role (`picks`)."""
     command = None
     steps = ()     # the steps of its manifest, and `settle`, with the number of reviews each depth has in `rounds`
     rounds = {"light": 0, "standard": 1, "deep": 2}
+    project_class = RoleProject
+    not_here = ()  # steps a run at the deep depth does not have, such as the one of a product with no screen
+    absent = (".garura/product/arch/CONSTRAINTS.md", ".garura/product/arch/DESIGN.md")
+    picks = None
 
     def project(self, level="standard", config="evidence: full\n", settings=None, picks=None):
-        p = RoleProject(self.command, settings, absent=(".garura/product/arch/CONSTRAINTS.md", ".garura/product/arch/DESIGN.md"), level=level, config=config, picks=picks)
+        p = getattr(self, "project_class", RoleProject)(self.command, settings, absent=getattr(self, "absent", RoleCase.absent), level=level, config=config,
+                                                        picks=picks or getattr(self, "picks", None))
         self.addCleanup(p.close)
         p.started = p.start()
         self.assertTrue(p.started["ok"], p.started)
@@ -796,7 +803,7 @@ class RoleCase:
                 code, out = p.check()
                 self.assertEqual((code, out["ok"]), (0, True), out)
                 self.assertEqual(out["leaks"], {"checked": True, "found": []})
-                self.assertIn("The tech lead was told", out["pages"]["plain"])
+                self.assertIn("The %s was told" % p.lead.replace("-", " "), out["pages"]["plain"])
                 self.assertIn("from Phoenix context at ", out["pages"]["plain"])
                 p.close()
 
@@ -804,14 +811,15 @@ class RoleCase:
         with open(os.path.join(COMMANDS, self.command, "reference", "run.yaml"), encoding="utf-8") as fh:
             data = run_check.yaml.safe_load(fh)
         self.assertEqual(run_check.manifest_problems(data, self.command), [])
-        for step in [s["id"] for s in data["steps"]] + ["settle"]:
+        lead = next(s["id"] for s in data["steps"] if s.get("agent") == data["lead"]["role"] and s.get("job") == data["lead"]["job"])
+        for step in [s["id"] for s in data["steps"] if s["id"] not in self.not_here] + ["settle"]:
             with self.subTest(step=step):
                 p = self.project("deep")
                 p.whole(2, leave_out=step)
                 code, out = p.check()
                 self.assertEqual((code, out["ok"]), (1, False), step)
                 named = [m["step"] for m in out["missing"]] + ["stop" for s in out["stops"] if not s["ok"]]
-                self.assertIn({"settle": "design", "review": "second-review"}.get(step, step), named, out["plain"])  # of two reviews, the one that is missing is the second
+                self.assertIn({"settle": lead, "review": "second-review"}.get(step, step), named, out["plain"])  # of two reviews, the one that is missing is the second
                 self.assertEqual(p.closed_as()["step"], "incomplete")
                 p.close()
 

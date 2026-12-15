@@ -559,12 +559,15 @@ class Sizes(Base):
 
 
 class CommandText(unittest.TestCase):
-    """The command states the steps the script cannot see; these tests hold its text to them."""
+    """The command states the steps the script cannot see, and the product manager, who does the work, how it does it; these tests
+    hold their texts to them."""
 
     @classmethod
     def setUpClass(cls):
         with open(os.path.join(HERE, "..", "SKILL.md"), encoding="utf-8") as fh:
             cls.skill = fh.read()
+        with open(os.path.join(HERE, "..", "..", "..", "agents", "product-manager.md"), encoding="utf-8") as fh:
+            cls.agent = fh.read()
         with open(os.path.join(HERE, "..", "reference", "ice.md"), encoding="utf-8") as fh:
             cls.ice = fh.read()
 
@@ -574,13 +577,14 @@ class CommandText(unittest.TestCase):
         self.assertRegex(self.skill, r"(?i)explicit yes")
 
     def test_S3_an_idea_starts_refine_mode(self):
-        self.assertIn("propose-intent-options", self.skill)
+        self.assertIn("propose-intent-options", self.agent)  # the product manager uses the skill; the command names none
         self.assertRegex(self.skill, r"(?i)one-pager")
+        self.assertRegex(self.agent, r"(?i)no model\s+page is written before the person's yes")
 
     def test_S9_reviewer_gets_no_reasoning_and_one_round(self):
         self.assertIn("fresh-eyes-reviewer", self.skill)
         self.assertRegex(self.skill, r"(?i)never .*reasoning")
-        self.assertIn("`settings.rounds` in `<W>/check.json` says how many rounds", self.skill)
+        self.assertIn("`checks.fresh-review` says how many rounds", self.skill)
         self.assertIn("a second round only at the deep depth, or when checks.fresh-review is twice", self.ice)
 
     def test_S10_stop_off_confirms_nothing(self):
@@ -594,8 +598,8 @@ class CommandText(unittest.TestCase):
         self.assertIn("_unfiled", self.skill)
 
     def test_S12_a_stated_rule_is_never_changed_by_an_assumption(self):
-        self.assertRegex(self.skill, r"(?i)never narrow")
-        self.assertRegex(self.skill, r"(?i)rule as written")
+        self.assertRegex(self.agent, r"(?i)never narrowed")
+        self.assertRegex(self.agent, r"(?i)rule as written")
 
     def test_every_scenario_is_named_in_the_command(self):
         for n in range(1, 13):
