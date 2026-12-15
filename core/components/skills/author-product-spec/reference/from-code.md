@@ -1,0 +1,69 @@
+# From-code mode: the model of a product that exists
+
+The code says what the product does today. Documents, decision records and tickets say what someone wanted, and may be
+out of date. You write what the product does, say which source says what, and send every disagreement to the person.
+Pages still name no technology: the file and the line stand in the page's Sources, and the words say what the product does.
+
+## The map (its own job, before any page)
+
+Find what a user or another system can reach, by the kind of project, as the context gave you for this stack: screens,
+routes, public interfaces, events, queues or topics consumed, timed jobs, commands and their flags, public functions of a
+library, the inputs and outputs of a pipeline. From each, follow the calls and events behind it, across every service
+and every repository named, until the product answers or keeps something. Write `map.json` where your brief says:
+
+```json
+{"repositories": [{"name": "shop", "path": ".", "commit": "<git rev-parse HEAD of it>"}],
+ "documents": ["document: shop:docs/ordering.md:1-5"],
+ "capabilities": [{"id": "C1", "name": "Place an order", "for": "a shopper",
+   "reached_by": [{"kind": "route", "what": "the checkout sends the basket", "source": "code: shop:orders/app.py:7-15"}],
+   "through": [{"what": "payments hears of the order", "source": "code: shop:orders/app.py:14"}],
+   "tests": ["test: shop:orders/test_orders.py:4-5"], "documents": ["document: shop:docs/ordering.md:3"]}],
+ "left_out": [{"what": "the message bus", "why": "how the services talk; nobody reaches it"}]}
+```
+
+- `kind` is one of screen, route, interface, event, job, command, function, pipeline.
+- One capability that runs through several services is one entry that cites each of them.
+- A call from one service to another is evidence, under `through`; it is never a capability.
+- `tests` lists every test that reaches the capability: the map counts them.
+- Write down what you leave out, and why.
+
+## A source, by its kind
+
+`code: <repository>:<path>:<line>[-<line>]`, `test:` the same, `document: [<repository>:]<path>:<line>` (else a path from
+the project's root, or a file of `sources/`), and `person: Q<n>` for an answer the person gave. Name the repositories once,
+in `_index.yaml`: `repositories: [{name: shop, path: .}]`. Give each capability's entry in the index `map: C<n>`.
+
+On every page, the words carry a number for each source, `[1]`, and the Sources part says what each number is, with the
+commit of each repository the page cites:
+
+```markdown
+## Sources
+- Checked against: shop 3f2a1b9c
+- [1] code: shop:orders/app.py:9-12
+- [2] test: shop:orders/test_orders.py:4-5
+- [3] document: shop:docs/ordering.md:4
+```
+
+Every rule and every acceptance criterion cites at least one number or carries a tag (A3, Q2). A claim from code with no
+file and line is not written.
+
+## Reconcile: each case lands in one place
+
+- **The code and a document agree:** the line cites both, `[1, 3]`.
+- **Only the code says it:** write it as it behaves, citing the code. When the person named documents, ask once for the
+  capability: "These behaviours stand only in the code: features to keep, or accidents?", proposed "Features: keep them as
+  they behave", resting on the code lines. Several behaviours go in that one question.
+- **Only a document says it:** it is asked for and not built. Never write it on a page as if it were built. Write one line
+  under `## Asked for, not built` in README: what the document asks, its `document:` source, "open work". README always
+  has that section; it says `None.` when there is nothing.
+- **They disagree:** the page states what the code does today, citing both and the question; the question's proposed
+  answer is today's code, resting on its line.
+- **The code looks wrong:** write it as it behaves, never as it should be, and mark the line "suspected defect D<n>" with
+  its code or test source. List each under `## Suspected defects` in README (`- D1 — <what it does>; looks wrong because
+  <why> [n]` or with an inline `code:` source); `None.` when there is none. Never fix it in the model.
+- **Unclear:** leave it out and ask, with no proposed answer and why. Never guess.
+
+## The tests
+
+Each acceptance criterion ends with a note: `(proven by [2])`, where [2] is a `test:` source that checks it, or `(not
+proven by a test)`. It is a note: nothing fails and nothing is owed for a missing test.

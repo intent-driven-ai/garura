@@ -96,6 +96,7 @@ class SpecifyProductRun(RoleCase, unittest.TestCase):
     project_class = ProductProject
     absent = (PRODUCT + "/fn-book.md", PRODUCT + "/README.md", PRODUCT + "/_index.yaml")
     picks = PICKS
+    not_here = ("map", "map-stop", "capabilities")  # the steps of a run from code, proved in test_from_code.py
 
     def skill(self):
         with open(os.path.join(HERE, "..", "SKILL.md"), encoding="utf-8") as fh:

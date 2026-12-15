@@ -2,7 +2,7 @@
 # the run as done only when all of it holds. It has no `context` list: the roles collect their own context (_shared/handoff.py).
 command: specify-product
 before: ["<W>/input"]
-jobs: {write: product-manager, fix: product-manager, review: fresh-eyes-reviewer}
+jobs: {write: product-manager, fix: product-manager, review: fresh-eyes-reviewer, map: product-manager, capability: product-manager}
 lead:
   role: product-manager
   job: write
@@ -33,9 +33,28 @@ steps:
     outputs: ["<W>/input/*"]
   - id: model
     says: the product manager wrote the product model
+    unless: {status: mode, is: from-code}
     agent: product-manager
     job: write
     outputs: ["<product>/**/*.md"]
+    order: free
+  - id: map
+    says: from code, the product manager mapped what a user or another system can reach (S22)
+    when: {status: mode, is: from-code}
+    agent: product-manager
+    job: map
+    outputs: ["<W>/map/map.json", "<W>/map/map.md"]
+    order: free
+  - id: map-stop
+    says: the person approved the map before any page was written
+    when: {status: mode, is: from-code}
+    outputs: [{path: "<W>/map/answer.json", key: words, typed: true, page: "<W>/map"}]
+  - id: capabilities
+    says: each capability of the map was its own pass of a new product manager (S23)
+    when: {status: mode, is: from-code}
+    agent: product-manager
+    job: capability
+    outputs: ["<product>/**/*.md", "<W>/cap-*/answer.json"]
     order: free
   - id: review
     says: fresh eyes compare the model with its sources
