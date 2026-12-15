@@ -243,7 +243,7 @@ class LaysTheCommandsSkillsAndAgents(Installed):
     def test_an_older_config_gets_every_missing_setting_with_its_comment_and_keeps_every_line(self):
         text, names = config_system.add_missing(self.OLD, self.source_config())
         self.assertTrue(text.startswith(self.OLD))
-        self.assertEqual([n for n in names if "." not in n], ["depth", "evidence", "screen-flows"])
+        self.assertEqual([n for n in names if "." not in n], ["places", "depth", "evidence", "screen-flows"])
         self.assertEqual(len([n for n in names if n.startswith("checks.")]), 8)
         self.assertIn("\n  doubt-check: auto\n", text)
         self.assertIn("  # How many reviewers /review-work starts", text)
