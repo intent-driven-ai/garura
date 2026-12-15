@@ -88,7 +88,8 @@ legitimately review documentation still fire.
   still fire on prose; `**/schema*`, `**/migrations/**`, and `**/canary*` do
   not. `path:` rules whose target is inherently code/config (`.env`, `package.json`,
   `.github/workflows/**`) are unaffected — those files are never a prose artifact type.
-- **Two kinds of path get no finding (#851).** A path under `docs/adr/` gets no finding: an
+- **Two kinds of path get no finding (#851).** A path under `docs/adr/` gets no finding, and a project's
+  own decision records in `<arch>/adr/` sit under `.garura/product/` (a `productos-model` path): an
   ADR is a decision record that a person accepts, and its own process checks it (lint, the
   business-intent check, the person's approval). A finding on a changed ADR only says that an
   ADR changed. A path whose artifact type is `stm-evidence` (`.garura/project/**`,

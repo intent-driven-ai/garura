@@ -8,7 +8,7 @@ own knowledge, and the working notes of the issue at hand.
 | Tier | What it holds | Where it lives |
 |------|---------------|----------------|
 | **Short-term** | The current issue's own folder: its questions and answers, working files, context updates waiting for a person, and decision records | `.garura/project/issues/<n>/` |
-| **Project** | What this project knows: what was promoted into it, and the product model | `.garura/core/context/`, then `product/` |
+| **Project** | What this project knows: what was promoted into it, and the product model | `.garura/core/context/`, then `<product>` |
 | **Phoenix** | The global context: everything Garura ships, shared by every project on the machine | one copy per machine, downloaded by the tool the first time a command needs it, and brought up to date by an install and whenever a page a command must have is not in it |
 
 A lookup goes short-term, then project, then Phoenix, and stops at the first tier that answers; the
@@ -41,7 +41,7 @@ Three rules hold everywhere:
 - **Every decision keeps its trace:** the question, the answer, and the context lines it rests on. A skill
   names the lines; at `evidence: full` the run check records them, and lists them in the run record.
 
-A command reads the files of its own run directly (its product pages, its `tasks/` files); that is
+A command reads the files of its own run directly (its product pages, its `<specs>` files); that is
 not a context lookup.
 
 ## How a run gets its pages

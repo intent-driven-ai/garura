@@ -2,7 +2,7 @@
 
 How `shape-work` cuts the work of one issue into tasks, and how big each task may be. Every task
 must be small enough to make, test and check in one focused session. `shape-work` writes the plan to
-`tasks/plan.md` and the task list to `tasks/todo.md` on the issue's branch (command standard,
+`<specs>/plan.md` and the task list to `<specs>/todo.md` on the issue's branch (command standard,
 rule 5); `build-work` and `fix-work` tick tasks as they finish them.
 
 Plan before any code: read the feature pages, the technical design and the code; find the patterns
@@ -56,7 +56,7 @@ interface to be committed first.
 
 ## Never overwrite an open plan
 
-Look first at `tasks/plan.md` and `tasks/todo.md`: do they exist, and do they still hold unticked tasks? Do this before you write either file.
+Look first at `<specs>/plan.md` and `<specs>/todo.md`: do they exist, and do they still hold unticked tasks? Do this before you write either file.
 
 - **The same work is being re-planned** (the person asked to revise or extend it): edit the existing files where they are.
 - **Different work:** do not go on; ask. The unticked tasks may be in progress in another session. Never
@@ -65,7 +65,7 @@ Look first at `tasks/plan.md` and `tasks/todo.md`: do they exist, and do they st
 
 ## The task template
 
-Each task is one block in `tasks/plan.md`:
+Each task is one block in `<specs>/plan.md`:
 
 ```markdown
 ## Task <n>: <short title, no "and">
@@ -87,12 +87,12 @@ project's own, found as `test-first.md` says, never assumed.
 
 ## The plan file and the task list
 
-`tasks/plan.md` starts with `Source spec: product/` and `Issue: #<n>`, then holds the feature
+`<specs>/plan.md` starts with `Source spec: <product>` and `Issue: #<n>`, then holds the feature
 pages it serves, a one-paragraph overview, the technical decisions it rests on (each pointing to
 its ADR or design), the task blocks and the checkpoint blocks (`## Checkpoint: <name>`) in build
 order, the risks with their impact and what reduces them, and the open questions for a person.
 
-`tasks/todo.md` is the checklist only: one line per task and per checkpoint, in the same order,
+`<specs>/todo.md` is the checklist only: one line per task and per checkpoint, in the same order,
 `- [ ] Task <n>: <title>` and `- [ ] Checkpoint: <name>`, ticked `- [x]` as the work finishes. A
 line with no task number is a note; nothing builds it.
 

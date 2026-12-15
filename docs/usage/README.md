@@ -44,7 +44,7 @@ The product owner pastes the brief:
 
 The brief names the users, the need and a measure ("no-shows fall below one in twelve within three
 months"), so the command writes the model straight away. It keeps the brief byte for byte under
-`product/sources/`, and writes:
+`.garura/product/product/sources/`, and writes:
 
 - business intents, for example "Patients book and manage their own visits" with its proof (fewer
   than one no-show in twelve within three months);
@@ -85,26 +85,26 @@ screens before you say yes. How you see them follows the depth, or `screen-flows
 
 | `screen-flows` | What you look at |
 |---|---|
-| `wires` (light) | `design/ux/SCREENS.md`: a table of every screen, and each one drawn in text |
+| `wires` (light) | `.garura/product/ux/SCREENS.md`: a table of every screen, and each one drawn in text |
 | `wireframes` (standard) | grey pages in your browser, with the real labels and messages |
-| `designed` (deep) | the same pages with the colours, type and spacing of `design/ux/DESIGN-SYSTEM.md`, right on a phone and at a desk |
+| `designed` (deep) | the same pages with the colours, type and spacing of `.garura/product/ux/DESIGN-SYSTEM.md`, right on a phone and at a desk |
 | `off` | the table alone, with nothing drawn and no stop |
 
-**Open the pages** with a double-click on `design/ux/index.html`, or type `open design/ux/index.html`. They need no
+**Open the pages** with a double-click on `.garura/product/ux/index.html`, or type `open .garura/product/ux/index.html`. They need no
 server and no network. The index lists every flow and screen by person, with the features each one serves. In a flow you
 go from screen to screen by its own buttons and links; the line above the screen shows it filled, empty, loading, with
 each refusal and done, and a switch shows it at the width of a phone.
 
-Each page is drawn by a script from a short text beside it, `design/ux/screens/<flow>.md`. Builders, test writers and
+Each page is drawn by a script from a short text beside it, `.garura/product/ux/screens/<flow>.md`. Builders, test writers and
 reviewers read that text. To change a screen, say what should change, or change the text and run the command again; never
 change the HTML. Every refusal of the feature pages is named there by its row of the Actions table, `Cancel a visit >
 less than a day is left`, and the script fills in the words from that one row. Each flow states its accessibility floor
 (keyboard path, focus order, labels, contrast, motion), and on `designed` a script computes the contrast of the colours.
 
-A project whose flows are pages of words, `design/ux/flows/<flow>.md`, keeps them. A flow gets its drawn page when a
+A project whose flows are pages of words, `.garura/product/ux/flows/<flow>.md`, keeps them. A flow gets its drawn page when a
 change touches it.
 
-The command never changes `product/`; where the model is silent it writes a question instead.
+The command never changes `.garura/product/product/`; where the model is silent it writes a question instead.
 
 ## 3. Decide how to build it: `/design-tech`
 
@@ -112,10 +112,10 @@ The command never changes `product/`; where the model is silent it writes a ques
 /design-tech
 ```
 
-It reads what the repository already uses and follows it. It writes `design/DESIGN.md` (the stack
+It reads what the repository already uses and follows it. It writes `.garura/product/arch/DESIGN.md` (the stack
 with a documentation link for each choice, storage for every thing in `DATA.md`, one interface for
 each action, one error code for each refusal, and how a repeated booking request is recognised),
-the quality bar in `CONSTRAINTS.md` (for example, the test command, coverage and the page-speed
+the quality bar in `.garura/product/arch/CONSTRAINTS.md` (for example, the test command, coverage and the page-speed
 budget, each with the tool that checks it), and a proposed ADR for each choice that is hard to undo,
 such as how a patient signs in. The person approves, and the ADRs they accept are marked accepted.
 
@@ -126,7 +126,7 @@ such as how a patient signs in. The person approves, and the ADRs they accept ar
 ```
 
 It finds the issue for the work or opens one, say `#42`, cuts `feature/42-patient-self-booking`,
-and writes `tasks/plan.md` and `tasks/todo.md`:
+and writes `.garura/project/issues/<n>/specs/plan.md` and `.garura/project/issues/<n>/specs/todo.md`:
 
 ```
 - [ ] Task 1: Set up the test runner and the linter from CONSTRAINTS.md
@@ -151,7 +151,7 @@ For each task, a test writer writes the tests from the feature pages and proves 
 A builder, who never sees those tests, writes the code; a script runs the project's tests and tells
 the builder in plain words which criteria still fail. A floor guard stops the task if anything
 skips a test, adds a suppression comment, leaves a stub, lowers a threshold or adds an exception.
-Each task ends in its own commit with its tick in `tasks/todo.md`. A task that still fails after
+Each task ends in its own commit with its tick in `.garura/project/issues/<n>/specs/todo.md`. A task that still fails after
 three rounds, or that touches something risky, stops and asks.
 
 Something risky is sign-in, permissions, secrets, payments, a deletion, a data migration, a deploy or anything
@@ -205,11 +205,11 @@ The revert does not undo:
 How long it takes: not measured. This covers the code and what is named here, not a release.
 ```
 
-The signs come from "Watching it run" in `design/DESIGN.md`, else from the change's "Must never" lines. A script reads the
+The signs come from "Watching it run" in `.garura/product/arch/DESIGN.md`, else from the change's "Must never" lines. A script reads the
 change for what a revert leaves behind: data migrations, deleted or rewritten data, published interfaces, packages,
 settings and deployment files. Where nothing in the project says what to do, the plan says "not known: decide before
 you merge". After the merge the whole plan, with the real merge commit in it, is in
-`.garura/project/issues/42/runs/rollback.md` and on the pull request, whatever `evidence` is, and `/view-work` says where.
+`.garura/project/issues/42/evidence/rollback.md` and on the pull request, whatever `evidence` is, and `/view-work` says where.
 Garura does not deploy, so the plan covers the code, not a release.
 
 ## Review without merging: `/review-work`
@@ -265,7 +265,7 @@ For each finding that must be fixed, you choose:
 A script runs the hidden eval, step by step, with no agent and no score; it passes only when every
 scenario passes. At `light` there is no hidden eval. The verdict then says "not run: hidden tests are off at light" and
 names what was checked and what was not; while the hidden tests are off, the project's own tests run once beside any other
-check, and a failing suite fails the verdict. Auditors check performance, accessibility and security against `CONSTRAINTS.md`.
+check, and a failing suite fails the verdict. Auditors check performance, accessibility and security against `.garura/product/arch/CONSTRAINTS.md`.
 The verdict is posted on the pull request or the issue. A failing scenario names its criterion, for
 example `fn-cancel-visit/never-1`, and points to `/fix-work`.
 
@@ -328,7 +328,7 @@ mistake is expensive.
 | `checks.code-reviewers` | how many reviewers read a pull request | `auto`, `1`, `3`, `4` | `auto` | 1 / 3 / 4 |
 | `checks.test-writer` | whether one session writes the tests and the code, or an agent writes tests the builder never sees | `auto`, `same`, `separate` | `auto` | same / separate / separate |
 | `checks.hidden-tests` | what the hidden eval covers | `auto`, `off`, `must-never`, `all` | `auto` | off / all / all |
-| `checks.quality-bar` | when the checks of `CONSTRAINTS.md` run | `auto`, `basic`, `checkpoint`, `every-task` | `auto` | basic / checkpoint / every-task |
+| `checks.quality-bar` | when the checks of `.garura/product/arch/CONSTRAINTS.md` run | `auto`, `basic`, `checkpoint`, `every-task` | `auto` | basic / checkpoint / every-task |
 | `checks.quality-guard` | whether a script stops a change that weakens the quality bar | `on`, `off` | `on` | on at every depth |
 | `checks.doubt-check` | how often fresh eyes doubt the approach to risky work before its code is written, so that you say yes knowing what they found | `auto`, `off`, `once`, `twice` | `auto` | off / once / twice |
 | `screen-flows` | how `/design-ux` shows you the screens: listed, drawn in text, as wireframes in your browser, or as designed pages there | `auto`, `off`, `wires`, `wireframes`, `designed` | `auto` | wires / wireframes / designed |
@@ -362,9 +362,9 @@ about the whole run are not raised by a risky part: `evidence`, `checks.fresh-re
 |---|---|---|---|
 | A record of the run | none | at most 150 words | everything it read, did, decided and left open |
 | A check at the end that every step was done and no agent opened what it may not see | none | one | one, and each decision with the line it rests on |
-| What you approved, when and in which words (`runs/approvals.md`) | kept | kept | kept |
+| What you approved, when and in which words (`evidence/approvals.md`) | kept | kept | kept |
 | The product pages, the design, the ADRs, the verdicts, what you accepted | kept | kept | kept |
-| The rollback plan of each merge (`runs/rollback.md`, and on the pull request) | kept | kept | kept |
+| The rollback plan of each merge (`evidence/rollback.md`, and on the pull request) | kept | kept | kept |
 
 With no run records, `/view-work` shows when a command was started and says that nothing more is kept, and
 `/learn-work` says what it has no record of to learn from.
@@ -397,10 +397,10 @@ model. When the two differ the command says so in one line; to be sure, type `/m
 
 | What | Where |
 |------|-------|
-| The product model | `product/` |
-| The UX and the technical design | `design/ux/`, `design/DESIGN.md` |
-| The quality bar | `CONSTRAINTS.md` |
-| Decision records | `docs/adr/` |
-| The plan of the change | `tasks/plan.md`, `tasks/todo.md` |
+| The product model | `.garura/product/product/` |
+| The UX and the technical design | `.garura/product/ux/`, `.garura/product/arch/DESIGN.md` |
+| The quality bar | `.garura/product/arch/CONSTRAINTS.md` |
+| Decision records | `.garura/product/arch/adr/` |
+| The plan of the change | `.garura/project/issues/<n>/specs/plan.md`, `.garura/project/issues/<n>/specs/todo.md` |
 | What you approved, each run's record, the rollback plan, the questions, the hidden eval | `.garura/project/issues/<n>/` |
 | Your settings | `.garura/core/config.yaml` |

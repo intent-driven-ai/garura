@@ -46,7 +46,7 @@ the question, the answer, the date and the assumption it became.
 
 Acceptance criteria and "Must never" lines are numbered by their order on the page, from 1, each
 kind on its own count. Their ids are `<feature-id>/criterion-<n>` and `<feature-id>/never-<n>`,
-with the feature id as in `product/_index.yaml`, for example `fn-book-for-caller/criterion-2`.
+with the feature id as in `<product>/_index.yaml`, for example `fn-book-for-caller/criterion-2`.
 Every command reads a page this way: an eval scenario carries `@criterion-<n>` or `@never-<n>`
 under the feature's file (`eval-format.md`); a test carries `<feature-id> criterion-<n>` in its
 docstring, or `test_<feature_id_with_underscores>__criterion_<n>` (`__never_<n>`) in its name; a

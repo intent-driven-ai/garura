@@ -21,7 +21,7 @@ does not block the raise on its own.
 ## Scope checks
 
 - **Matches the issue.** The change implements the tracked issue and the tasks in
-  `tasks/todo.md`, and nothing beyond them: no unrelated edits riding along.
+  `<specs>/todo.md`, and nothing beyond them: no unrelated edits riding along.
 - **No scope creep.** Files touched map to the issue's intent; flag any that don't.
 - **Reasonable size.** The change is small enough to review in one sitting, or its size
   is justified in the PR description.

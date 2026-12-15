@@ -79,7 +79,7 @@ could not game.
 
 ### 6. The quality bar is written down and never lowered to pass
 
-`CONSTRAINTS.md` holds the project's quality bar with numbers and the tool that checks each one. A
+`<arch>/CONSTRAINTS.md` holds the project's quality bar with numbers and the tool that checks each one. A
 floor guard stops any change that skips or deletes a test, adds a suppression comment, leaves a
 stub, lowers a threshold or adds an exception (ADR 077). A team can turn the guard off; every later view of the change
 then says that nobody looked, so it stays owed (ADR 078).
@@ -100,7 +100,7 @@ start from without asking.
 ### 8. One issue, one branch, one pull request
 
 Every change has one issue, one branch and one pull request. The plan of the change lives in
-`tasks/plan.md` and `tasks/todo.md` on the branch, and every command keeps them current (ADR 072,
+`<specs>/plan.md` and `<specs>/todo.md` on the branch, and every command keeps them current (ADR 072,
 ADR 073).
 
 *Why:* one thread per change is what a reviewer can review and what a person can follow.

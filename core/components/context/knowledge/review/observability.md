@@ -5,7 +5,7 @@
 Use this shelf when a change will run where people depend on it and adds a new endpoint, service,
 background job, queue, retry, external call or alert. A person on call must be able to tell what the
 system is doing, and why, from the outside, without reading the source. `design-tech` writes the
-questions and the signal that answers each into `design/DESIGN.md`, under "Watching it run";
+questions and the signal that answers each into `<arch>/DESIGN.md`, under "Watching it run";
 `build-work` writes the signals with the code they belong to; and the code reviewer of `review-work`
 checks them when a change of this kind is in the diff. `merge-work` takes the signs of its rollback plan from the
 same rows. The reviewer works in a fresh context and

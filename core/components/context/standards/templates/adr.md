@@ -1,7 +1,8 @@
 # ADR — Decision Record Template
 
 > The one template every decision record is written from (#632). An ADR records a decision about
-> how the product or Garura is built: `docs/adr/NNN-<slug>.md`, read by people. `design-tech`
+> how the product or Garura is built: `<arch>/adr/NNN-<slug>.md` in a project (Garura's own are in its
+> `docs/adr/`), read by people. `design-tech`
 > writes the ADRs of a technical design from it, through the `author-decision` skill;
 > `adr.py lint` (in that skill) checks a record against it. It checks the shape, never the merit:
 > whether a decision is *right* is a person's call (`knowledge/review/adrs.md`). ADRs written
@@ -43,7 +44,7 @@
   only its forward pointer (`superseded_by` / `amended_by`) and, when superseded in full, the
   status `superseded`.
 - Every ADR it supersedes or amends names it back through that pointer — both directions.
-- Every ADR is listed in `docs/adr/_index.md`; the index is rebuilt after each acceptance
+- Every ADR is listed in `<arch>/adr/_index.md`; the index is rebuilt after each acceptance
   (`adr.py index`).
 - An ADR never changes a person's business intent. `business_intent_check: instance` stops the
   ADR from being applied and goes to the person (ADR 031: only a person confirms or drops a
@@ -58,7 +59,7 @@
 
 ## The shape
 
-File: `docs/adr/NNN-<slug>.md`. Headings in this order; header lines are bold field lines.
+File: `<arch>/adr/NNN-<slug>.md`. Headings in this order; header lines are bold field lines.
 
 ```markdown
 # ADR NNN — <Title as a statement>
@@ -121,7 +122,7 @@ A forward pointer on an older ADR is written into its `**Status:**` line only:
 
 ## Gold example
 
-ADR 076 (`docs/adr/076-memory-is-renamed-context-and-is-still-read-only-through-its-tool.md`) is
+ADR 076 (Garura's own `docs/adr/076-memory-is-renamed-context-and-is-still-read-only-through-its-tool.md`) is
 written from this template. Its header reads:
 
 ```markdown

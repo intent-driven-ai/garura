@@ -58,7 +58,7 @@ command does. An agent never calls another agent; only the command composes them
    A command with no `may` page starts no gatherer: there is nothing to choose. A page costs its reader money, so a list holds only what a step uses. A command reads the files of
    its own run directly. A command that reads no page has `context: {must: [], may: []}`.
 5. **One issue, one branch, one pull request.** `shape-work` finds the issue or creates one
-   with a short body; the detail of the work lives in `tasks/plan.md` and `tasks/todo.md` on
+   with a short body; the detail of the work lives in `<specs>/plan.md` and `<specs>/todo.md` on
    the issue's branch, and every command that finishes a task ticks it there.
 6. **Ask once.** A command gathers every question it cannot answer from the sources and the
    context, and asks them together, each with a proposed answer and what it rests on. The
@@ -68,7 +68,7 @@ command does. An agent never calls another agent; only the command composes them
 7. **A person's stop is a setting.** Each stop for a person has a key under `human:` in
    `.garura/core/config.yaml` (`on` or `off`), and one page to approve (rule 14). With it `off`, the command says that the stop
    was skipped and goes on. Every yes, with who gave it, when and in which words, is kept in the issue's
-   `runs/approvals.md` (`_shared/approvals.py`), at every value of `evidence`. Two stops are beside it: the yes before risky work
+   `<evidence>/approvals.md` (`_shared/approvals.py`), at every value of `evidence`. Two stops are beside it: the yes before risky work
    (`_shared/doubt-check.md`), one yes however often it was doubted, which no setting skips, and the one for uncommitted files nobody can place, which `merge-work`
    asks for only when there are any, in one short question a file (at most 60 words) and no page. Merging to `main` is `on` unless the project turns it off.
 8. **Every decision names what it rests on.** A rule cites the line of the source it came from;
@@ -79,8 +79,8 @@ command does. An agent never calls another agent; only the command composes them
    pull request counts only from someone who may write to the repository (`_shared/review_record.py`).
 9. **What a run writes down is a setting.** `evidence` is `off` (no run record, no status after a step, no check at the
    end), `summary` (one run record of at most 150 words and one check, in one call at the end) or `full` (the status in
-   `.garura/project/issues/<issue>/status/<command>.json`, local and never committed, after each step; the run record in
-   `.garura/project/issues/<issue>/runs/<command>-<time>.md`, committed; every step proved). How `full` is done is in
+   `<checkpoint>/<command>.json`, local and never committed, after each step; the run record in
+   `<evidence>/<command>-<time>.md`, committed; every step proved). How `full` is done is in
    `_shared/keeping-records.md`, which no run at another value opens. At every value these stay: the product pages, the
    design, the ADRs, the approvals, the verdicts, the accepted findings and the rollback plan of a merge; a command that reads run records works without
    them and says what is not kept. The issue is the `#n` the person typed, else the number in the branch name
@@ -105,7 +105,7 @@ command does. An agent never calls another agent; only the command composes them
     the input of its last call is under that, by the session record; `agents.wake-at` in the config replaces the number
     for all). Such an agent first writes `<W>/<role>/handoff.md`, so that a new one can go on. An agent that handed in
     `done` is never woken: a new one starts. Only JSON and files pass on, never the chat with the person (`handoff.py`).
-    The linter checks every agent's `wake:`. Briefs are kept in `<I>/briefs/<command>/`,
+    The linter checks every agent's `wake:`. Briefs are kept in `<I>/context/briefs/<command>/`,
     apart from the working files an agent may not open. At `summary` and `full` the last step runs
     `_shared/run_check.py check`: the run closes as done only when every step left its output in order, every stop was answered by
     the person or skipped by its setting, and no agent read a forbidden file in the session record. It asks for no step a
@@ -137,6 +137,37 @@ command does. An agent never calls another agent; only the command composes them
     value or name stops the run and names what is allowed. A reviewer or an auditor is started at the `effort`
     `agent_brief.py` prints (the Agent tool's `effort`); the `effort:` line of its file is used when none is passed.
     What each value does is in the [usage guide](../usage/README.md#how-deep-to-work).
+
+## Where the work is kept
+
+Everything Garura writes in a project sits under `.garura/`, in a layout the product owner set and no command
+changes. At the project's root Garura adds only `.claude/`, `.garura/` and, beside a `CLAUDE.md` the project
+already has, `CLAUDE.md.new`. The project's own `CLAUDE.md` is never changed: what a command adds to the
+project's instructions goes into `.garura/CLAUDE.md`.
+
+```
+.garura/
+├── core/                    config, tools, context
+├── product/
+│   ├── product/             the product model                                      <product>
+│   ├── ux/                  screens and the design system                          <ux>
+│   └── arch/                the design, the quality bar, the decision records      <arch>
+└── project/issues/<n>/
+    ├── specs/               the plan and the task list                             <specs>
+    ├── evidence/            run records and proofs; eval/ holds the hidden eval    <evidence>
+    ├── checkpoint/          the status of each command and stop                   <checkpoint>
+    ├── context/             briefs, hand-ins, what was gathered                    <context>
+    └── review/              review comments and verdicts                           <review>
+```
+
+No other folder sits inside `.garura/` or inside an issue's folder; a command that needs a new place uses one
+of these. Every place is read from the `places` block of `.garura/core/config.yaml` through
+`_shared/places.py`, and no command, skill, agent or script spells a folder out. Texts name the places by
+their words: `<product>`, `<ux>`, `<arch>`, `<specs>`, `<evidence>`, `<checkpoint>`, `<context>`, `<review>`,
+and inside them `<arch>/DESIGN.md`, `<arch>/CONSTRAINTS.md`, `<arch>/adr`, `<specs>/plan.md`,
+`<specs>/todo.md` and `<evidence>/eval`. `run_check.py start` prints each word with its path, and the
+scripts fill the words in a manifest. The hidden eval sits in `<evidence>/eval/`: every agent's limits
+(`_shared/agent_limits.yaml`) forbid it, so no builder, test writer or reviewer reads it.
 
 ## Engineering practice
 

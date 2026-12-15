@@ -20,7 +20,7 @@ Never assume a default such as `npm test`. Before the first test, find:
 
 Use the focused command inside the cycle and after each task; run the full-suite command at each
 checkpoint and before the run ends (`quality-floor.md`). Record
-both commands in the run record and in `tasks/plan.md`, so every later command uses the same ones.
+both commands in the run record and in `<specs>/plan.md`, so every later command uses the same ones.
 
 ## The cycle: red, green, tidy
 

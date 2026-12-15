@@ -15,13 +15,13 @@ Garura's rules and practice as the copies gathered for the run: the command give
 
 | Skill | What it writes | Used by |
 |-------|----------------|---------|
-| `author-product-spec` | The product model under `product/`: sources, business intents, domains, capabilities with Actions tables, feature pages with Intent, Context and Expectation, `DATA.md`, assumptions, questions and `_index.yaml`, every rule traced or labelled | `specify-product` |
+| `author-product-spec` | The product model under `<product>`: sources, business intents, domains, capabilities with Actions tables, feature pages with Intent, Context and Expectation, `DATA.md`, assumptions, questions and `_index.yaml`, every rule traced or labelled | `specify-product` |
 | `propose-intent-options` | For a raw idea: a "How might we" statement and 5 to 8 variations, then 2 or 3 directions, then a one-pager | `specify-product` (refine mode) |
 | `author-ux-design` | The source of each flow, with each screen's four states and the accessibility floor, from which a script draws the pages; the page of screens drawn in text; the design-system page; or the one page that says there is no screen | `design-ux` |
-| `author-tech-design` | `design/DESIGN.md`: stack with sources, structure, storage, one interface per action, error codes, retries, tests, what someone running it will ask and what answers it, and risks | `design-tech` |
-| `author-quality-floor` | `CONSTRAINTS.md`, after detecting what the repository already has | `design-tech` |
+| `author-tech-design` | `<arch>/DESIGN.md`: stack with sources, structure, storage, one interface per action, error codes, retries, tests, what someone running it will ask and what answers it, and risks | `design-tech` |
+| `author-quality-floor` | `<arch>/CONSTRAINTS.md`, after detecting what the repository already has | `design-tech` |
 | `author-decision` | One ADR from the ADR template, always as proposed; its `scripts/adr.py` numbers, lints, accepts, adds forward pointers and rebuilds the index | `design-tech`, `learn-work` |
-| `author-task-plan` | `tasks/plan.md` and `tasks/todo.md`: small vertical tasks, riskiest first, checkpoints, every criterion covered | `shape-work` |
+| `author-task-plan` | `<specs>/plan.md` and `<specs>/todo.md`: small vertical tasks, riskiest first, checkpoints, every criterion covered | `shape-work` |
 | `author-hidden-eval` | One hidden eval file per planned feature, each step a sentence of the step library | `shape-work` |
 | `author-failing-tests` | The tests for one task (task mode) or for one defect (defect mode), each seen to fail for the right reason; or the missing test of code that is right (guard mode), which a script proves by breaking the line it guards in a copy | `test-engineer`, for `build-work` and `fix-work` |
 | `author-code` | The code for one task (build mode), a simplification that changes no behaviour (tidy mode), or the smallest fix (fix mode) | `code-builder`, for `build-work` and `fix-work` |

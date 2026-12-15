@@ -6,7 +6,7 @@
 # test project and gives it the scripted answers.
 #
 # In a sentence:
-#   {value}  a literal in double quotes ("tasks/todo.md"), or a name in square brackets for what
+#   {value}  a literal in double quotes ("<specs>/todo.md"), or a name in square brackets for what
 #            only the build will make ([the booking command]); the eval file's Names list maps each
 #   {name}   a name in square brackets only
 #   {n}      a whole number
