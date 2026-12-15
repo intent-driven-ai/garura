@@ -17,8 +17,8 @@ names something Garura no longer has; Garura's own decision records in `docs/adr
 | **Script** | Mechanical work a machine does the same way every time: a check, an index, a count, a git or tracker call. Each script has a test. | `scripts/` beside a command or skill |
 | **Admin tool** | `install-garura` and `uninstall-garura`, which put Garura into a project and take it out. They are not commands and are never installed. | `core/components/plays/` |
 | **Shared files** | Code and text several commands use: the tracker client, the task-file reader, the floor guard, the command check and the rule for asking a person. Installed beside the skills. | `core/components/commands/_shared/`, `core/components/skills/_shared/` |
-| **Tracker client** | The one script every command uses to read and write issues and pull requests, where `tracker.platform` says: files in the project (`local`, the default), GitHub, GitLab, or nowhere (`none`). | `commands/_shared/tracker.py` |
-| **tracker.platform** | The one setting that says where issues and pull requests are kept: `none`, `local`, `github`, `gitlab`, `jira`, `ado` or `linear`; `local` when nothing is set. `jira`, `ado` and `linear` are not built yet. | `.garura/core/config.yaml` |
+| **Tracker client** | The one script every command uses to read and write issues and pull requests, where `tracker.platform` says: files in the project (`local`, the default), GitHub or GitLab. | `commands/_shared/tracker.py` |
+| **tracker.platform** | The one setting that says where issues and pull requests are kept: `local`, `github`, `gitlab`, `jira`, `ado` or `linear`; `local` when nothing is set. `jira`, `ado` and `linear` are not built yet. | `.garura/core/config.yaml` |
 
 ## Steps of doneness
 

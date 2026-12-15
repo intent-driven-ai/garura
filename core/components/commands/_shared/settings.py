@@ -11,8 +11,8 @@ file to decide each setting for each part of a run, and every command and script
 
 An unknown value or an unknown key is an error that names what is allowed, never a default.
 
-`tracker.platform` says where issues and pull requests are kept: none, local, github, gitlab, jira, ado or
-linear, and local when nothing is set. tracker_platform(data) reads it; nothing guesses it from the git
+`tracker.platform` says where issues and pull requests are kept: local, github, gitlab, jira, ado or
+linear, and local when nothing is set. An older config's `none` is read as local. tracker_platform(data) reads it; nothing guesses it from the git
 remote. An older config's `platform:` and `trackers.work.platform` still count until the install turns them
 into tracker.platform.
 
@@ -73,18 +73,29 @@ class BadSetting(Exception):
 
 
 # Where issues and pull requests are kept. One setting; when nothing is set it is local.
-PLATFORMS = ("none", "local", "github", "gitlab", "jira", "ado", "linear")
+PLATFORMS = ("local", "github", "gitlab", "jira", "ado", "linear")
 NOT_BUILT = ("jira", "ado", "linear")
-TRACKING_OFF = "Tracking is off (tracker.platform is none): no issue or pull request is written."
+NONE_GONE = "tracker.platform none is gone and is read as local: run the Garura install to change it in the config."
 
 
 def not_built(platform):
-    return "The %s tracker is not built yet: set tracker.platform to local, github, gitlab or none." % platform
+    return "The %s tracker is not built yet: set tracker.platform to local, github or gitlab." % platform
+
+
+def says_none(data):
+    """True when the config still says tracker.platform `none`, a value that is gone."""
+    return _raw_platform(data)[0] == "none"
 
 
 def tracker_platform(data):
     """(the platform, the older keys it was read from or None). An older config named the code host in a
-    top-level `platform:` and the issues in `trackers.work.platform`; where issues lived wins."""
+    top-level `platform:` and the issues in `trackers.work.platform`; where issues lived wins. A `none`
+    left in a config is read as local."""
+    word, older = _raw_platform(data)
+    return ("local" if word == "none" else word), older
+
+
+def _raw_platform(data):
     block = data.get("tracker") if isinstance(data.get("tracker"), dict) else {}
     value, older = block.get("platform"), None
     if value in (None, "", {}):
@@ -96,7 +107,7 @@ def tracker_platform(data):
             return "local", None
         value, older = found[0][1], [k for k, _ in found]
     word = str(value).strip().lower()
-    if word not in PLATFORMS:
+    if word not in PLATFORMS and word != "none":
         raise BadSetting("%s says tracker.platform is %s, and it can be %s." % (
             CONFIG, value, ", ".join(PLATFORMS[:-1]) + " or " + PLATFORMS[-1]))
     return word, older

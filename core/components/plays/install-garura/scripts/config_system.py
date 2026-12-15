@@ -85,11 +85,15 @@ def to_tracker(existing, source):
     top-level `platform:` line and its `trackers:` block go, with the comments Garura wrote about them; the
     value they gave becomes tracker.platform. A config with a `tracker:` block is left as it is."""
     if "tracker" in {key for key, _, _ in blocks(existing)}:
+        if settings.says_none(tracker.parse_config(existing)):
+            fixed = re.sub(r"(?m)^(\s+platform:\s*)(?:\"none\"|'none'|none)\b", r"\1local", existing, count=1)
+            return fixed, "config: tracker.platform none is gone, it is now local"
         return existing, None
     try:
         value, older = settings.tracker_platform(tracker.parse_config(existing))
+        gone = settings.says_none(tracker.parse_config(existing))
     except settings.BadSetting:
-        value, older = "local", None
+        value, older, gone = "local", None, False
     comment, lines = next(((c, l) for key, c, l in blocks(source) if key == "tracker"), ([], ["tracker:", "  platform: local"]))
     new = comment + [re.sub(r"^(\s+platform:\s*)\S+", lambda m: m.group(1) + value, line) for line in lines]
     out, para, at, skip = [], [], None, False
@@ -119,7 +123,7 @@ def to_tracker(existing, source):
         out[at:at] = new
     text = re.sub(r"\n{3,}", "\n\n", "\n".join(out).strip("\n") + "\n")
     if older:
-        return text, "config: %s became tracker.platform: %s" % (" and ".join(older), value)
+        return text, "config: %s became tracker.platform: %s%s" % (" and ".join(older), value, " (none is gone)" if gone else "")
     return text, "config: added tracker.platform: local, where issues and pull requests are kept"
 
 

@@ -17,7 +17,7 @@ Install Garura into the project (see the [README](../../README.md#install), whic
 the UX, the technical design, the task list, the merge and the lessons, and every other step runs
 without stopping. Turn a stop `on` or `off` under `human:`.
 
-**Where issues live.** One setting says it: `tracker.platform`, which is `none`, `local`, `github`,
+**Where issues live.** One setting says it: `tracker.platform`, which is `local`, `github`,
 `gitlab`, `jira`, `ado` or `linear`. When nothing is set it is `local`. The install fills it in from
 the project's git remote, and nothing guesses it after that. The host's details (owner, name, host)
 sit in its own block, `github:` or `gitlab:`. The code itself (branches and pushes) goes to the git
@@ -30,8 +30,6 @@ remote.
   elsewhere. `/merge-work` merges with git into your base branch, and each command says in one line
   which remote step it skipped.
 - `github` and `gitlab` keep issues and pull requests on that host.
-- `none` tracks nothing: a command that would write an issue or a pull request says in one line that
-  tracking is off and goes on.
 - `jira`, `ado` and `linear` are accepted and not built yet: a command that needs the tracker stops and
   says so.
 
@@ -349,7 +347,7 @@ mistake is expensive.
 | `models.*` | which model does which job | a model's name | see the config | |
 | `build-work.tries`, `fix-work.tries` | rounds before a task that still fails comes back to you | a number | `3` | |
 | `merge-work.style` | how a pull request lands | `squash`, `merge`, `rebase` | `squash` | |
-| `tracker.platform` | where issues and pull requests are kept | `none`, `local`, `github`, `gitlab`, `jira`, `ado`, `linear` | `local` | |
+| `tracker.platform` | where issues and pull requests are kept | `local`, `github`, `gitlab`, `jira`, `ado`, `linear` | `local` | |
 
 **Change one thing.** Keep the preset and set what you want different:
 

@@ -91,14 +91,14 @@ class TrackerSetting(unittest.TestCase):
         self.assertEqual(self.config("tracker:\n  platform: \"\"\n")["platform"], "local")
 
     def test_each_value_is_read_as_written(self):
-        for value in ("none", "local", "github", "gitlab", "jira", "ado", "linear"):
+        for value in ("local", "github", "gitlab", "jira", "ado", "linear"):
             c = self.config("tracker:\n  platform: %s   # where issues live\n" % value)
             self.assertEqual((c["platform"], c["work"]["platform"]), (value, value))
 
     def test_an_unknown_value_names_the_ones_allowed(self):
         with self.assertRaises(ValueError) as said:
             self.config("tracker:\n  platform: trello\n")
-        self.assertIn("none, local, github, gitlab, jira, ado or linear", str(said.exception))
+        self.assertIn("local, github, gitlab, jira, ado or linear", str(said.exception))
 
     def test_the_hosts_details_stay_under_its_block(self):
         c = self.config("tracker:\n  platform: gitlab\n\ngitlab:\n  host: git.example.com\n  owner: team/web\n  name: app\n")
@@ -108,26 +108,19 @@ class TrackerSetting(unittest.TestCase):
         self.assertEqual(self.config("platform: github\n")["platform"], "github")
         self.assertEqual(self.config("platform: github\ntrackers:\n  work:\n    platform: local\n")["platform"], "local")
         self.assertEqual(self.config("trackers:\n  work:\n    platform: gitlab\n")["platform"], "gitlab")
-        self.assertEqual(self.config("tracker:\n  platform: none\nplatform: github\n")["platform"], "none")
+        self.assertEqual(self.config("tracker:\n  platform: gitlab\nplatform: github\n")["platform"], "gitlab")
 
     def test_nothing_reads_the_git_remote_to_choose(self):
         self.assertFalse(hasattr(tracker, "has_remote") and "has_remote" in tracker.read_config.__code__.co_names)
 
-    def test_none_tracks_nothing_and_says_so_in_one_line(self):
-        t = tracker.Tracker({"platform": "none", "root": self.root}, run=lambda argv: self.fail("no call: %s" % argv))
-        self.assertIsNone(t.view_issue(3))
-        self.assertEqual((t.list_issues(), t.find_issues("book"), t.find_prs(issue=3)), ([], [], []))
-        self.assertIsNone(t.view_pr("feature/3-x"))
-        self.assertIsNone(t.create_issue("Book", "b"))
-        self.assertIsNone(t.comment_issue(3, "x"))
-        self.assertIsNone(t.open_pr("feature/3-x", "main", "t", "b"))
-        self.assertEqual(t.off, ["Tracking is off (tracker.platform is none): no issue or pull request is written."])
+    def test_a_none_left_in_a_config_is_read_as_local_with_one_line_to_run_the_install(self):
+        c = self.config("tracker:\n  platform: none\n")
+        self.assertEqual((c["platform"], c["work"]["platform"]), ("local", "local"))
+        self.assertIn("run the Garura install", c["notice"])
+        self.assertIsNone(self.config("tracker:\n  platform: local\n")["notice"])
         with contextlib.redirect_stdout(io.StringIO()) as out:
-            code = tracker.main(["--config", self.write_config("tracker:\n  platform: none\n"), "create-issue",
-                                 "--title", "Book", "--body", "b"], run=lambda argv: self.fail("no call"))
-        said = json.loads(out.getvalue())
-        self.assertEqual((code, said["ok"], said["issue"]), (0, True, None))
-        self.assertTrue(said["off"].startswith("Tracking is off"))
+            tracker.main(["--config", self.write_config("tracker:\n  platform: none\n"), "list-issues"])
+        self.assertIn("run the Garura install", json.loads(out.getvalue())["notice"])
 
     def write_config(self, text):
         self.config(text)
@@ -138,8 +131,8 @@ class TrackerSetting(unittest.TestCase):
             t = tracker.Tracker({"platform": value, "root": self.root}, run=lambda argv: self.fail("no call"))
             with self.assertRaises(tracker.HostError) as said:
                 t.view_issue(3)
-            self.assertEqual(str(said.exception), "The %s tracker is not built yet: set tracker.platform to local, github, "
-                                                  "gitlab or none." % value)
+            self.assertEqual(str(said.exception), "The %s tracker is not built yet: set tracker.platform to local, github or "
+                                                  "gitlab." % value)
 
 
 class Issues(unittest.TestCase):

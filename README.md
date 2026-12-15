@@ -246,7 +246,7 @@ Everything a team changes is in `.garura/core/config.yaml`:
 - **`build-work.tries`** and **`fix-work.tries`:** how many rounds the builder gets before a
   failing task goes back to the person (3 by default).
 - **`merge-work.style`:** `squash`, `merge` or `rebase`.
-- **`tracker.platform`** says where issues and pull requests are kept: `local` (files here, the default), `github`, `gitlab` or `none`.
+- **`tracker.platform`** says where issues and pull requests are kept: `local` (files here, the default), `github`, or `gitlab`.
 
 ## Documentation
 

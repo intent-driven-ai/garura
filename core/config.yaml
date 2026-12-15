@@ -5,12 +5,11 @@ project:
   name: Garura
   type: Agentic Framework
 
-# Where issues and pull requests are kept, the one setting for it: none, local, github, gitlab, jira, ado or
+# Where issues and pull requests are kept, the one setting for it: local, github, gitlab, jira, ado or
 # linear. When nothing is set it is local. Tools read it; commands, skills and agents never name a tracker.
 #   local    issues and pull requests are files in each issue's specs/ and review/, which git ignores, and
 #            /merge-work merges with git on this machine.
 #   github, gitlab   on that host; its details (owner, name, host) are in its block below.
-#   none     nothing is tracked: a command that would write an issue or a pull request says so and goes on.
 #   jira, ado, linear   accepted, not built yet: a command that needs the tracker stops and says so.
 # The code itself (branches, pushes, pull or merge requests on a git host) goes to the git remote.
 tracker:

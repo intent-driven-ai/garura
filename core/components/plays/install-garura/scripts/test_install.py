@@ -274,6 +274,16 @@ class LaysTheCommandsSkillsAndAgents(Installed):
             self.assertIn("github:\n  owner: acme\n  name: shop\n", text) if value == "github" else None
             self.assertEqual(config_system.add_missing(text, self.source_config()), (text, []))  # once only
 
+    def test_an_older_configs_none_becomes_local_and_the_install_says_so(self):
+        for old in ("tracker:\n  platform: none\n\nhuman:\n  build-work: on\n", "platform: none\n\nhuman:\n  build-work: on\n"):
+            said = []
+            text, names = config_system.add_missing(old, self.source_config(), said.append)
+            self.assertIn("tracker:\n  platform: local\n", text)
+            self.assertNotRegex(text, r"(?m)^\s*platform:\s*none")
+            self.assertIn("tracker.platform", names)
+            self.assertEqual(len(said), 1)
+            self.assertIn("none is", said[0])
+
     def test_a_config_that_names_no_tracker_gets_local(self):
         text, names = config_system.add_missing("human:\n  build-work: on\n", self.source_config())
         self.assertIn("tracker:\n  platform: local\n", text)

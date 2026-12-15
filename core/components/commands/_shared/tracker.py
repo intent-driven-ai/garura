@@ -9,8 +9,6 @@ name, host) sit under that platform's block, `github:` or `gitlab:`:
   local     issues and pull requests are files in each issue's specs/ and review/, and a merge is
             a git merge on this machine (local_tracker.py). It is the value when nothing is set.
   github, gitlab   on the host, through `gh` or `glab`.
-  none      nothing is tracked: a read finds nothing, a write is skipped, and `off` holds the one
-            line that says so, for the command to show before it goes on.
   jira, ado, linear   accepted, not built: every verb stops with one plain line.
 Nothing guesses the platform from the git remote. The code itself (the branch, the push) goes
 to the git remote, as it always did.
@@ -160,7 +158,7 @@ def read_config(path=".garura/core/config.yaml", root=None):
         repo = "https://%s/%s/%s" % (host or ("gitlab.com" if platform == "gitlab" else "github.com"), owner, name)
     style = (data.get("merge-work") or {}).get("style") if isinstance(data.get("merge-work"), dict) else None
     return {
-        "platform": platform, "owner": owner, "name": name, "host": host, "repo": repo,
+        "platform": platform, "notice": settings.NONE_GONE if settings.says_none(data) else None, "owner": owner, "name": name, "host": host, "repo": repo,
         "root": root,
         "work": {"platform": platform, "owner": owner, "name": name, "host": host},
         "merge_style": style if style in STYLES else "squash",
@@ -193,19 +191,13 @@ def moment(text):
 
 
 def gated(empty):
-    """A verb of the client, for the platforms that have no client: `none` gives `empty` (a read finds
-    nothing; a write is skipped and `off` gets its one line), and a tracker not built yet stops."""
+    """A verb of the client: a tracker not built yet stops with one plain line. `empty` is what a read
+    would give where there is nothing to read, and stays for the verbs' sake."""
     def wrap(verb):
         def inner(self, *args, **kwargs):
             import settings  # settings imports this file, so it is read here
             if self.code in settings.NOT_BUILT:
                 raise HostError(settings.not_built(self.code))
-            if self.code == "none":
-                if empty is WRITE:
-                    if settings.TRACKING_OFF not in self.off:
-                        self.off.append(settings.TRACKING_OFF)
-                    return None
-                return empty() if callable(empty) else empty
             return verb(self, *args, **kwargs)
         inner.__name__, inner.__doc__ = verb.__name__, verb.__doc__
         return inner
@@ -221,7 +213,6 @@ class Tracker:
     def __init__(self, config, run=default_run):
         self.config = config
         self.run = run
-        self.off = []  # with tracker.platform none: the one line a command shows, once
         self.code = config.get("platform", "github")
         self.local = local_tracker.LocalTracker(config.get("root"), run, HostError)
         work = config.get("work") or {}
@@ -803,8 +794,8 @@ def main(argv=None, run=default_run):
     except ValueError as exc:
         print(json.dumps({"ok": False, "error": str(exc)}))
         return 2
-    if t.off:
-        result = dict(result, ok=True, off=t.off[0])
+    if config.get("notice"):
+        result = dict(result, notice=config["notice"])
     print(json.dumps(result))
     return 0 if result["ok"] else 1
 
