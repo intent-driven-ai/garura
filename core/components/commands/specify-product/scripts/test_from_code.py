@@ -427,6 +427,28 @@ class OneCapabilityAtATime(unittest.TestCase):
         self.assertIn("- Q1", read(PRODUCT + "/QUESTIONS.md").split("## Settled")[1])
         self.assertTrue(os.path.isfile(os.path.join(self.p.work, "cap-C1", "answer.json")))
 
+    def test_S21_S22_a_map_whose_page_the_check_refuses_goes_back_to_the_product_manager_once(self):
+        self.assertEqual(self.p.started["next"], "go-on")
+        out = self.next()
+        bad = the_map(self.sha)
+        bad["left_out"] = [{"what": "git_plain.py and prices.yaml", "why": "helpers"}]
+        write(from_code.map_file(self.p.issue), json.dumps(bad))
+        call_ = self.p.ask("product-manager", "How do I find the entry points of a service?", work="map the shop")
+        went = self.p.work_of(out["prompt"], "product-manager", [call_], {"status": "done", "says": "The map is written.", "product": "the shop", "approve": "The map of what the shop does today."})
+        self.assertEqual(went["next"], "go-on", went)
+        again = self.next()
+        self.assertEqual((again["next"], again["agent"], again["wake"]), ("start", "product-manager", False))
+        brief = self.brief_of(again)
+        self.assertIn("could not be shown to the person", brief)
+        self.assertNotIn("did not approve the map", brief)  # the check speaks, never in the person's name
+        bad["left_out"] = [{"what": "the helpers that format text and prices", "why": "no one reaches them"}]
+        write(from_code.map_file(self.p.issue), json.dumps(bad))
+        call_ = self.p.ask("product-manager", work="map the shop again")
+        self.p.work_of(again["prompt"], "product-manager", [call_], {"status": "done", "says": "The map is corrected.", "product": "the shop", "approve": "The map of what the shop does today."})
+        page = self.next()
+        self.assertEqual((page["next"], page["page"].split("/")[-2]), ("ask", "map"))
+        self.assertNotIn("git_plain", page["show"])
+
     def test_S14_a_whole_run_from_code_closes_as_done_and_one_that_skipped_the_map_stop_does_not(self):
         for leave_out in (None, "map-stop"):
             with self.subTest(leave_out=leave_out):
