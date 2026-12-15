@@ -21,7 +21,7 @@ their explicit yes `adr.py accept` is run.
 | Field | Required | Meaning |
 |-------|----------|---------|
 | `issue` | yes | The issue the run works on, for the record's **Decided in** |
-| `template` | yes | The shape of a decision record: what you were given to know about it, or, where a folder of `pages` was handed over, `<pages>/standards/templates/adr.md` |
+| `template` | no | The shape of a decision record, as you were given to know it |
 | `decision` | yes | What is decided, in one sentence, and where it was decided (the run and the issue) |
 | `reasons` | yes | The forces: the product rules, sources and constraints that push the choice, each with its citation (a product page and line, an official documentation URL, or `UNVERIFIED`) |
 | `alternatives` | yes | Each option weighed, with what it would have given and why it lost |

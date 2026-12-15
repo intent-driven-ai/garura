@@ -495,6 +495,10 @@ def begin(run, resumed):
         return {k: v for k, v in asked_for(run, last_form(read(run))).items() if k != "ok"}
     if read(run)["forms"]:
         return {"next": "look", "look": "An agent handed its work in already; run handoff.py next."}
+    import run_check
+    work = next((s for s in run.manifest()["steps"] if s.get("agent") == lead["role"] and s.get("job") == lead["job"]), None)
+    if work and not run_check.Check(run, look=False).applies(work):  # nothing to do for the lead in this run: no brief, nobody started
+        return {"next": "go-on", "plain": "The %s has nothing to do in this run: %s does not apply." % (lead["role"].replace("-", " "), work["id"])}
     out = first_start(run)
     if not out:
         return {"next": "stop"}
