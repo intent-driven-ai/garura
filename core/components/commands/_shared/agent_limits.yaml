@@ -6,7 +6,8 @@
 #         commands that show it. In a path, * stays inside one folder, ** crosses folders, and a
 #         path that starts with ~/ is outside the project.
 # agents  the kinds each agent never gets, and the few paths it may open although a kind covers
-#         them. An agent may always open its own brief.
+#         them. An agent may always open its own brief. `jobs` gives one job of an agent its own `never`
+#         and more `may_open`, in place of the agent's own (the builder that writes the tests too).
 #
 # The practice pages of a run are working files too: an agent opens only the ones its own brief lists.
 # Every agent may open the files this run wrote for it alone, <context>/<command>/to-<agent>-*.json, and the handoff its own role
@@ -16,8 +17,8 @@
 # <issues>/*/ is its folder inside the issue (<eval> is evidence/eval). agent_brief.py fills them in from the config.
 #
 # A listing (ls, find, wc) shows names and no text, so run_check.py names it as a warning, not a leak.
-# Where checks.test-writer is `same` the command writes its tests and its code itself, with no agent, so
-# nothing here applies to them. No other setting changes what an agent may not see.
+# Where checks.test-writer is `same` one builder writes the tests and the code, in its job `tests-and-code`, so the
+# tests are no limit of that job. No other setting changes what an agent may not see.
 
 kinds:
   eval:
@@ -90,6 +91,29 @@ agents:
     may_open:  # the plan and the task list name no test; only a project's own specs/ folder is tests
       - "<issues>/*/<specs>/**"
       - "<issues>/*/<context>/fix-work/parts/builder.md"
+      - "<issues>/*/<context>/build-work/task-*/approach.md"  # the approach to a risky task, which it writes
+      - "<issues>/*/<context>/build-work/task-*/doubt.md"
+      - "<issues>/*/<context>/build-work/task-*/doubt-2.md"
+      - "<issues>/*/<context>/build-work/task-*/stop-draft.md"
+    jobs:
+      tests-and-code:  # checks.test-writer on `same`: one builder writes the failing tests first, then the code
+        never: [eval, run-records, working-files, conversation]
+        may_open:
+          - "<issues>/*/<context>/fix-work/parts/tests.md"
+          - "<issues>/*/<context>/fix-work/report.md"
+  defect-analyst:  # it may read the history: a cause is often a change
+    never: [eval, run-records, working-files, conversation]
+    may_open:  # the run's own analysis, which it writes
+      - "<issues>/*/<context>/fix-work/report.md"
+      - "<issues>/*/<context>/fix-work/finding.json"
+      - "<issues>/*/<context>/fix-work/analysis.json"
+      - "<issues>/*/<context>/fix-work/parts/**"
+      - "<issues>/*/<context>/fix-work/repro/**"
+      - "<issues>/*/<context>/fix-work/checks/analysis.json"
+      - "<issues>/*/<context>/fix-work/approach.md"
+      - "<issues>/*/<context>/fix-work/doubt.md"
+      - "<issues>/*/<context>/fix-work/doubt-2.md"
+      - "<issues>/*/<context>/fix-work/stop-draft.md"
   test-engineer:
     never: [eval, run-records, working-files, conversation]
     may_open:

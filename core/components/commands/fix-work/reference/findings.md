@@ -37,12 +37,11 @@ again with `--kind test` and go on there.
 The code is right, so no test can fail on it today. The proof goes the other way round: the test passes on
 the code as it is, and fails when the line it guards is broken.
 
-1. **Analyse.** Gather the pages first, as step 2 of `SKILL.md` says. Then `author-defect-analysis` with
-   `<W>/report.md`, `<W>/finding.json`, `<product>` and the repository. Its outcome is `test`: the criterion, and in
-   `guarded` the one line that gives the behaviour and what it reads broken. Check it with `check_analysis.py`, which
-   says the settings, and take the stop, as in step 2 of `SKILL.md`.
-2. **Write the test.** With `checks.test-writer` on `same` this session writes it (`author-failing-tests`, `guard` mode). Otherwise the
-   `test-engineer` does, from its brief:
+1. **Analyse.** The `defect-analyst` works as step 2 of `SKILL.md` says, with `<W>/finding.json` among its inputs. Its
+   outcome is `test`: the criterion, and in `guarded` the one line that gives the behaviour and what it reads broken.
+   Check it with `check_analysis.py`, which says the settings, and take the stop, as in step 2 of `SKILL.md`.
+2. **Write the test.** The `test-engineer` writes it at every value of `checks.test-writer`: no code is written here, so
+   nothing is kept apart from it. From its brief:
    `python3 <S>/agent_brief.py --agent test-engineer --job guard --run <W> --input "what to check"=<W>/parts/tests.md --input "the feature page"=<page> --text <C>/reference/guard-request.md`
    Never tell it the guarded line or the break.
 3. **Show the bug first**: `python3 <C>/scripts/guard_check.py --analysis <W>/analysis.json --cmd "<focused command>"
@@ -55,13 +54,14 @@ the code as it is, and fails when the line it guards is broken.
 
 ## A lowered quality bar (`kind: bar`, S19)
 
-1. No gatherer starts here: nothing is analysed or written. With `human.fix-work` on, the page says what was lowered
-   and what comes back. Take the stop first.
+1. No agent starts here: nothing is analysed or written. With `human.fix-work` on, write the page by
+   `_shared/asking-a-person.md` from what `finding.json` says was lowered and what comes back, check it with `stop_page.py`,
+   and take the stop first.
 2. `python3 <C>/scripts/restore_bar.py --finding <W>/finding.json --out <W>/checks/restore.json` puts the
    threshold, the test or the rule back from git, as it was before the change, and runs the floor guard again,
    also when `checks.quality-guard` is off: this one finding of it is what the person asked to have fixed.
-   `by_hand` names a place git holds no earlier line for: take the skip or the suppression off by hand, there
-   and nowhere else, and run it again with `--check`. When the new code itself is unfinished (a stub, an error
+   `by_hand` names a place git holds no earlier line for: take the skip or the suppression off by hand, that line
+   and nowhere else (the one edit this command makes itself, since a script names it exactly), and run it again with `--check`. When the new code itself is unfinished (a stub, an error
    that is swallowed), there is nothing to put back: take it again with `--kind behaviour`.
 3. The scope: `check_scope.py check --restored <W>/checks/restore.json --start-head <start_head> --issue <n>
    --out <W>/checks/scope.json`. Then the full suite. A suite that fails now shows what the lowered bar was

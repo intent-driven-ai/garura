@@ -9,6 +9,12 @@ a person's head and into checks that run near the work. `design-tech` writes or 
 If `<arch>/CONSTRAINTS.md` is already in the project and nobody is changing it, read it and obey it.
 Throwaway prototypes and spikes need only the floor.
 
+## When this applies
+
+Read this when code is written or changed and must not weaken the quality bar (a threshold, a skipped
+test, a suppression, a stub, a new exception), when the bar is written or reviewed, or when a check of
+the bar fails.
+
 ## The shape of CONSTRAINTS.md
 
 ```markdown

@@ -11,7 +11,7 @@
 //   context-pages/outside-the-run    a command, a skill or an agent names a context page by a path
 //                                    that is not in the run's pages folder (<pages>/ or <W>/pages/)
 //   context-pages/missing-block      a command's run.yaml has neither a context block with must and may, nor a
-//                                    lead, the role that does its work and collects its own context (ADR 079)
+//                                    lead or jobs, the roles that do its work and collect their own context (ADR 079)
 //   context-pages/no-such-page       a list names a page or a shelf that context/ does not hold
 //   context-pages/no-such-reader     a list gives a page to a part that does not exist
 //   context-pages/not-given          a skill or a command reads a page that no list gives it
@@ -97,7 +97,7 @@ function blockOf(command) {
   let data;
   try { data = yaml.load(read(file)); } catch (_) { return { file, must: [], may: [], out: [] }; }
   const block = data && data.context;
-  if (data && !('context' in data) && data.lead) return { file, must: [], may: [], out: [], collects: true, data };
+  if (data && !('context' in data) && (data.lead || data.jobs)) return { file, must: [], may: [], out: [], collects: true, data };
   if (!block || !('must' in block) || !('may' in block)) {
     return { file, must: [], may: [], out: [v(file, 'missing-block', `The command ${command.name} does not say which practice pages it reads: ` +
       'give its run.yaml a context block with must and may ("context: {must: [], may: []}" when it reads none), or a lead, ' +

@@ -4,13 +4,14 @@
 Usage (from the project's root; <I> is the issue's folder):
     python3 doubt.py brief --command build-work --issue-dir <I> --task <id> [--plan <specs>/plan.md]
     python3 doubt.py brief --command fix-work   --issue-dir <I>
+    python3 doubt.py keep  --command build-work --issue-dir <I> --task <id>     (or fix-work, with no task)
 
 Risky is a task, or the fix of a defect, that touches sign-in, permissions, secrets, payments, a deletion, a data
 migration, a deploy, or anything git revert cannot undo. depth.py's words find it, and the command judges whether
 the work really touches it. `checks.doubt-check` says how many times it is doubted: off (light), once (standard) or
 twice (deep), each time by a new agent. How a command does it is in doubt-check.md beside this file.
 
-brief   reads <T>/approach.md, which the command wrote, and writes the brief of the fresh-eyes-reviewer
+brief   reads <T>/approach.md, which the role that does the work wrote (the builder of a task, the analyst of a defect), and writes the brief of the fresh-eyes-reviewer
         (agent_brief.py, job `doubt`): the approach, the contract, the pages of the features it covers and the
         request of doubt-request.md. <T> is <W>/task-<id> for a task and <W> for a defect. It refuses
           - an approach that is not three to five sentences, or a file that holds more than the two parts;
@@ -19,6 +20,8 @@ brief   reads <T>/approach.md, which the command wrote, and writes the brief of 
           - words that tell of an earlier look: the second reviewer must not know what the first one found;
           - a second look before the answer of the first one is in <T>/doubt.md, and a look more than the setting gives.
         It prints the one sentence to start the agent with, and the effort.
+keep    writes what the reviewer handed in (handoff.py) to <T>/doubt.md, or <T>/doubt-2.md after the second look: each
+        finding in a line, worst first, or "I found no fault." The author reads it there, and nobody copies it by hand.
 
 Other scripts ask `unanswered`: is this work risky, with no yes on record and no reason why its words do not mean it?
 task_step.py (build-work) and check_scope.py (fix-work) stop there, at every value of `evidence`.
@@ -28,6 +31,7 @@ It prints one line of JSON. Exit 0 written, 1 refused, 2 when something cannot b
 Python 3 with PyYAML.
 """
 import argparse
+import glob
 import json
 import os
 import re
@@ -181,9 +185,26 @@ def unanswered(work, words, decided, task=None, why=None):
                 "task %s" % task if task else "the fix", ", ".join("\"%s\"" % w for w in words)))
 
 
+def keep(command, issue_dir, task=None, root="."):
+    """Write the last look's answer, as the reviewer handed it in, where the author and the scripts read it."""
+    work = os.path.join(places.path("context", root, issue_dir=issue_dir.rstrip("/")), command)
+    looked = rounds(work, task)
+    handed = [read_json(p) for p in glob.glob(os.path.join(work, "handed-in", AGENT + "-*.json"))]
+    handed = sorted([h for h in handed if h and h.get("job") == JOB], key=lambda h: h.get("at") or 0)
+    if not looked or not handed:
+        return {"ok": False, "plain": "No look was handed in yet: start the reviewer with its brief, and run this when it ended."}
+    name = "doubt.md" if len(looked) == 1 else "doubt-2.md"
+    lines = ["- %s: %s (%s)" % (f["where"], f["what"], f["breaks"]) for f in handed[-1].get("findings") or []]
+    path = os.path.join(folder(work, task), name)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines or ["I found no fault."]) + "\n")
+    return {"ok": True, "kept": path, "findings": len(lines)}
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="Ask fresh eyes to doubt the approach to risky work.")
-    p.add_argument("do", choices=("brief",))
+    p.add_argument("do", choices=("brief", "keep"))
     p.add_argument("--command", required=True, choices=("build-work", "fix-work"))
     p.add_argument("--issue-dir", required=True)
     p.add_argument("--task")
@@ -192,7 +213,7 @@ def main(argv=None):
     try:
         if a.command == "build-work" and not a.task:
             raise agent_brief.BadLimits("name the task with --task <id>")
-        result = brief(a.command, a.issue_dir, a.task, a.plan)
+        result = keep(a.command, a.issue_dir, a.task) if a.do == "keep" else brief(a.command, a.issue_dir, a.task, a.plan)
     except (agent_brief.BadLimits, depths.BadDepth, OSError, ValueError, KeyError) as exc:
         print(json.dumps({"ok": False, "cannot_run": str(exc)}))
         return 2

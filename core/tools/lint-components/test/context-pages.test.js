@@ -91,6 +91,8 @@ const newer = {
   'skills/author-design/SKILL.md': '---\nname: author-design\n---\nFollow the rules for interfaces you were given.\n',
 };
 t('a command with a lead needs no list, and its parts name no page', found(newer), []);
+t('so does one with no lead whose jobs name the roles that collect their own', found({ ...newer,
+  'commands/design-tech/reference/run.yaml': NEW_RUN.replace('lead: {role: tech-lead, job: design}\n', '') }), []);
 t('it names no page, and neither does its manifest', found({ ...newer,
   'commands/design-tech/SKILL.md': `${newer['commands/design-tech/SKILL.md']}Hand over <pages>/standards/rules/test-first.md.\n`,
   'commands/design-tech/reference/run.yaml': `${NEW_RUN}# knowledge/review/watching.md\n` }).filter((x) => /names-a-page/.test(x)),

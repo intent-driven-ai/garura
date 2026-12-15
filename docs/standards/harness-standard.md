@@ -67,7 +67,7 @@ was agreed, and the check makes that drift visible.
 ### 5. The check comes from someone other than the builder
 
 Tests are written, and seen to fail, before the code exists, by an agent that never sees the code
-(where a team sets `checks.test-writer` to `same`, or works at light, one session writes both, the test first).
+(where a team sets `checks.test-writer` to `same`, or works at light, one builder writes both, the test first).
 The hidden eval of each feature is written from the feature page and run by a script with no
 agent and no score (off at light, and the verdict then says that nobody ran one). From standard up, fresh eyes read the product
 model, the screens, the design and the plan against their sources. The approach to risky work is

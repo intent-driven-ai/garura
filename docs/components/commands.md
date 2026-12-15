@@ -130,15 +130,16 @@ hidden eval apart from the builders.
 Builds the open tasks one at a time: failing tests first, then code, a check by script, the floor
 guard, a tidy, and one commit per task.
 
-- **Reads:** `<specs>/plan.md`, `<specs>/todo.md`, the feature pages a task names, `<arch>/DESIGN.md`
-  (its test and build commands), `<arch>/CONSTRAINTS.md` and the code. Never the hidden eval.
+- **Reads:** what its scripts print and its agents hand in; the agents read `<specs>/plan.md`, the feature pages a task
+  names, `<arch>/DESIGN.md`, `<arch>/CONSTRAINTS.md`, the code, and what the context gives their role. Never the hidden eval.
 - **Writes:** the code and tests of each task, one commit per task with its tick, the run record.
 - **Modes:** `/build-work` does the next open task and stops; `/build-work auto` checks the tree is
   clean, asks once, then does every open task in dependency order.
-- **Skills:** `author-failing-tests`, `author-code` (build and tidy modes), `commit-files`.
-- **Agents:** `test-engineer` on `models.test-writer`; `code-builder` on `models.builder`, which
-  never receives a test file, its path or its code. At `light`, none: the command writes both itself.
-  `fresh-eyes-reviewer`, which doubts the approach to a risky task before its code and is never told why it is right.
+- **Agents** (the command holds the workflow and does no work; ADR 079): `test-engineer` on `models.test-writer`;
+  `code-builder` on `models.builder`, which never receives a test file, its path or its code, and writes the approach of a
+  risky task. At `light` one `code-builder` writes the tests first and then the code (job `tests-and-code`). `fresh-eyes-reviewer`,
+  which doubts a risky approach before its code and is never told why it is right. Each asks for what its role must know,
+  hands in a short JSON, and is woken for the next step of its task while its `wake` allows; a new task gets new agents.
 - **Doubt check:** at `standard` and `deep` (`checks.doubt-check`), a risky task first has its approach written in three
   to five sentences with the contract it must meet, then doubted: once at `standard`, and at `deep` once more by a new
   agent after what the first found was handled. The one stop for it shows the approach, what each look found and what
@@ -163,11 +164,11 @@ after a review, it fixes findings of the open review.
 - **Findings:** wrong behaviour is fixed as any defect. A missing or weak test on code that is right is
   proved the other way round: green on the code as it is, red in a throwaway copy where the guarded line is
   broken. A lowered quality bar is put back from git, and the floor guard must find nothing of it.
-- **Skills:** `author-defect-analysis`, `author-failing-tests` (defect and guard modes), `author-code` (fix
-  mode), `cut-branch`, `commit-files`.
-- **Agents:** `test-engineer`, which never receives the cause or the scope; `code-builder`, which
-  never receives the test. At `light`, none: the command writes both itself. `fresh-eyes-reviewer` for a risky fix,
-  as in `build-work`.
+- **Agents** (the command holds the workflow and does no work; ADR 079): `defect-analyst`, which finds the cause and
+  writes the two parts, and for a risky fix the approach and the page; `test-engineer`, which never receives the cause or
+  the scope; `code-builder`, which never receives the test. At `light` one `code-builder` writes the test first and then
+  the fix (job `tests-and-code`). `fresh-eyes-reviewer` for a risky fix, as in `build-work`. The branch and the commit are scripts
+  (`fix_run.py branch --cut`, `fix_run.py commit`).
 - **Scripts:** `fix_run.py`, `check_analysis.py`, `run_tests.py`, `check_scope.py`, `findings.py` (which
   finding, and whether it may be fixed), `guard_check.py` (breaks the guarded line in a copy),
   `restore_bar.py`, and the shared `floor_guard.py` and `run_check.py`.
