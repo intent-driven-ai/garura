@@ -5,8 +5,8 @@
 
 Two steps, shared by the install-garura tool and the public installer:
 1. An install over an existing config changes nothing a person wrote. It adds each setting of SETTINGS
-   the config lacks, with its comment and its default. A setting a person wrote on one line
-   (`checks: {...}`) is left as it is. --keep-config skips this step: the config is new.
+   the config lacks, with its comment and its default; `places`, where Garura keeps its work (#1119), is one.
+   A setting a person wrote on one line (`checks: {...}`) is left as it is. --keep-config skips this step: the config is new.
 2. models.think of the config (an older config's models.writer) becomes the `model:` line of the three
    commands that work on it: a higher model thinks, a lower one (models.write) writes. Claude
    Code gives a command that a person types the model its SKILL.md names, for that turn; in auto mode
@@ -23,7 +23,7 @@ import sys
 
 from adapters import common
 
-SETTINGS = ("depth", "evidence", "checks", "screen-flows")
+SETTINGS = ("places", "depth", "evidence", "checks", "screen-flows")
 WRITERS = ("specify-product", "design-ux", "shape-work")  # /design-tech starts its tech lead on that model instead
 KEY = re.compile(r"^([\w.-]+):(.*)$")
 SUBKEY = re.compile(r"^(\s+)([\w.-]+):(.*)$")

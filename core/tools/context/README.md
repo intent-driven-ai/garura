@@ -42,14 +42,14 @@ a settings file are relative to that file.
 |---|---|---|
 | `short-term` | `CONTEXT_SHORT_TERM_ROOT` | The folder that holds one folder per issue |
 | `project` | `CONTEXT_PROJECT_ROOT` | Project context's root: the project's Garura folder. Only its `project_folders` are Project context. If the short-term folder or the tool itself sits inside one of them, that part is still not Project context |
-| `project_folders` | `CONTEXT_PROJECT_FOLDERS` | The folders inside that root that are project context, in lookup order: a list in a settings file, a comma list in the environment (default `core/context`, then `product` — the product model). Nothing else in the root is project context |
+| `project_folders` | `CONTEXT_PROJECT_FOLDERS` | The folders inside that root that are project context, in lookup order: a list in a settings file, a comma list in the environment (default `core/context`, then `product/product`, the product model). Nothing else in the root is project context |
 | `phoenix` | `CONTEXT_PHOENIX_ROOT` | Phoenix context's git repository: one place on the machine, shared by every project (an install names `~/.phoenix/core/context`). When nothing is there, a copy in the folder's old name, `~/.phoenix/core/memory`, is used where it is |
 | `phoenix_source` | `CONTEXT_PHOENIX_SOURCE` | Where Phoenix context is downloaded from. When its place is empty, the first command that needs Phoenix context downloads it there. When the address does not answer, the repository's other name is asked (`phoenix-context`, which was `phoenix-memory`) |
 | `phoenix_ref` | `CONTEXT_PHOENIX_REF` | Phoenix context's approved version (default `origin/main`) |
 | `shipped` | `CONTEXT_SHIPPED_ROOT` | The pages an install laid on this machine (the install writes the place). They stand in for Phoenix context when it cannot be reached, and for a page it lacks once it is up to date |
 | `updates_dir` | `CONTEXT_UPDATES_DIR` | Where an issue's context updates are kept, inside its short-term folder (default `review/context-updates`). A lookup never reads them: a draft is used only once a person approved it and it was applied |
 | `citations_file` | `CONTEXT_CITATIONS_FILE` | Where an issue's decision records are kept, inside its short-term folder (default `context/citations.jsonl`). A lookup never reads them: an agent never decides from its own earlier decision |
-| `decisions` | `CONTEXT_DECISIONS_ROOT` | The folder of the project's decision records. Only the accepted ones are read. When it is not set, `ask` and `offers` say that no decision was read |
+| `decisions` | `CONTEXT_DECISIONS_ROOT` | The folder of the project's decision records, `<arch>/adr` (`product/arch/adr` in the project's Garura folder). Only the accepted ones are read. When it is not set, `ask` and `offers` say that no decision was read |
 | `finder` | `CONTEXT_FINDER` | Where the logic behind `ask` runs: `local` (default), or the address of an API, which is not built yet and says so |
 | `finder_model` | `CONTEXT_FINDER_MODEL` | The model that picks, once for each request (default `sonnet`; `haiku` is twice as fast and a tenth of the price, and picked the wrong page much more often) |
 | `finder_prepare_model` | `CONTEXT_FINDER_PREPARE_MODEL` | The model that `prepare` uses (default `haiku`) |
@@ -100,7 +100,7 @@ and their text. It has no command line of its own.
 | Tier | What it holds |
 |---|---|
 | `short-term` | One issue's own context: its plans, specs and context, the questions asked of a person and the answers, context updates and decision records. A lookup reads only the issue the work is on. Every write lands here. |
-| `project` | **project context** — the project's own context, in two folders read in this order: `core/context`, then the product model (`product`), which is part of project context, not all of it. It holds what was built for this project from the part of Phoenix context it needs, and what people promoted. |
+| `project` | **project context** — the project's own context, in two folders read in this order: `core/context`, then the product model (`product/product`), which is part of project context, not all of it. It holds what was built for this project from the part of Phoenix context it needs, and what people promoted. |
 | `phoenix` | **Phoenix context** — the global context, holding everything. Its own git repository until Griffin serves it. |
 
 The tool learns where each tier lives from its settings, never from a fixed path. A tier with

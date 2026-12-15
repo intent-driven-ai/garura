@@ -31,7 +31,7 @@ The rest of this guide is for the gatherer, for the commands' scripts, and for a
 - **Short-term context** is the current issue's own folder: its notes, the questions asked of a person and
   the answers, and the pages gathered for its runs. A lookup reads only the issue you work on, never
   another issue. Every context write goes here.
-- **Project context** is this project's own: `core/context`, then the product folder (`product`). It holds
+- **Project context** is this project's own: `core/context`, then the product model (`product/product`). It holds
   what people promoted into it. A new project starts with none, so lookups go up.
 - **Phoenix context** is the global context, one copy on each machine (`~/.phoenix/core/context`, or its old
   name `~/.phoenix/core/memory` on a machine that has only that one). The tool downloads it when it is first needed. When

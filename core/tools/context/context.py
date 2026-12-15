@@ -58,7 +58,7 @@ Relative places in a file are relative to the file.
     project_folders   CONTEXT_PROJECT_FOLDERS     the folders inside that root that are Garura
                                                context, in lookup order (a comma list in the
                                                environment, a list in a file; default
-                                               core/context, product)
+                                               core/context, product/product: the product model)
     phoenix          CONTEXT_PHOENIX_ROOT       Phoenix context's git repository: a place on
                                                this machine, shared by every project. A copy in
                                                the folder's earlier name is used where it is
@@ -81,8 +81,8 @@ Relative places in a file are relative to the file.
                                                inside its short-term folder
                                                (default: context/citations.jsonl)
 
-    decisions        CONTEXT_DECISIONS_ROOT     the folder of the project's decision records. Only the
-                                               accepted ones are read
+    decisions        CONTEXT_DECISIONS_ROOT     the folder of the project's decision records, <arch>/adr
+                                               (product/arch/adr in the project's Garura folder). Only the accepted ones are read
     finder           CONTEXT_FINDER             where the logic of ask runs: local (default), or the
                                                address of an API, which is not built yet
     finder_model     CONTEXT_FINDER_MODEL       the model that picks, once for each request (default sonnet)
@@ -149,7 +149,7 @@ TOOL_FOLDER = HERE  # the tool's own files are never context, wherever it is ins
 SHIPPED_LIST = ".garura-shipped.json"  # what the install keeps beside the pages it laid: their version and their names
 NOT_REACHED = "Phoenix context cannot be reached; the pages that came with this install are used"
 ASK_AGAIN = 900  # seconds before a source that gave no answer is asked again, while the shipped pages stand in
-PROJECT_FOLDERS = ["core/context", "product"]  # project context inside its root, in lookup order
+PROJECT_FOLDERS = ["core/context", "product/product"]  # project context inside its root, in lookup order
 
 
 def fingerprint(text):

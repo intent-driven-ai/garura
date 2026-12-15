@@ -1123,14 +1123,14 @@ class WorkingFoldersAreIgnored(unittest.TestCase):
             write(os.path.join(repo, ".garura", "project", "issues", "9", "context", name, "x", "a.json"), "{}")
             self.assertTrue(self.ignored(repo, ".garura/project/issues/9/context/%s/x/a.json" % name), name)
         for name in ("code-builder-1.md", "code-builder-1.json"):
-            write(os.path.join(repo, ".garura", "project", "issues", "9", "briefs", "build-work", name), "x")
-            self.assertTrue(self.ignored(repo, ".garura/project/issues/9/briefs/build-work/" + name), name)
+            write(os.path.join(repo, ".garura", "project", "issues", "9", "context", "briefs", "build-work", name), "x")
+            self.assertTrue(self.ignored(repo, ".garura/project/issues/9/context/briefs/build-work/" + name), name)
         self.assertTrue(self.ignored(repo, ".garura/project/issues/9/context/citations.jsonl"))
         kept = (".garura/project/issues/9/context/grounding-questions.md",
                 ".garura/project/issues/9/context/lessons/a-lesson.md",
-                ".garura/project/issues/9/runs/build-work-1.md",
-                ".garura/project/issues/9/tasks/todo.md",
-                ".garura/project/issues/9/eval/eval.md")
+                ".garura/project/issues/9/evidence/build-work-1.md",
+                ".garura/project/issues/9/specs/todo.md",
+                ".garura/project/issues/9/evidence/eval/eval.md")
         for rel in kept:
             write(os.path.join(repo, rel), "kept")
             self.assertFalse(self.ignored(repo, rel), rel)
@@ -1176,8 +1176,8 @@ class TheRunCheckIsLaid(unittest.TestCase):
             return subprocess.run([sys.executable, ".claude/skills/_shared/run_check.py", "start", "--command", name,
                                    "--issue-dir", ".garura/project/issues/9"], cwd=target, capture_output=True, text=True)
         # a command that must have practice pages stops when there is no context tool to copy them with
-        os.makedirs(os.path.join(target, "product"))
-        write(os.path.join(target, "product", "README.md"), "# A product\n")
+        os.makedirs(os.path.join(target, ".garura", "product", "product"))
+        write(os.path.join(target, ".garura", "product", "product", "README.md"), "# A product\n")
         for name in ("shape-work", "design-tech"):  # and so does one whose roles ask for what they must know
             p = start(name)
             self.assertEqual(p.returncode, 2)
@@ -1542,7 +1542,7 @@ class PublicInstaller(unittest.TestCase):
         self.assertEqual(text, install.STATUS_GITIGNORE)
         for name in install.WORKING_FOLDERS:
             self.assertIn("project/issues/*/context/%s/" % name, text)
-        self.assertIn("project/issues/*/briefs/\n", text)
+        self.assertIn("project/issues/*/context/briefs/\n", text)
         rules = [l for l in text.splitlines() if l and not l.startswith("#")]
         self.assertFalse([l for l in rules if "grounding-questions" in l or "lessons" in l])
         # an upgrade lays it again, so an older install gains the new folders

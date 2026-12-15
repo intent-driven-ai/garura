@@ -58,8 +58,14 @@ The install also lays:
 - `.garura/core/config.yaml`: garura's config, changed for the target (name, type `Project`,
   the code host read from the git remote). On a re-run it is kept, and only the settings it lacks are added,
   each with its comment and default, unless `--force-config`.
-- `.garura/.gitignore`: keeps status and resume markers (`**/status/`, `**/_status/`), each command's
-  working folder and the agents' briefs (`project/issues/*/briefs/`) out of git.
+- `.garura/.gitignore`: keeps each issue's status (`project/issues/*/checkpoint/`), each command's
+  working folder and the agents' briefs (`project/issues/*/context/briefs/`) out of git.
+- **The layout** (#1119), by `scripts/layout_move.py` (the public installer runs it too): everything Garura
+  writes sits under `.garura/`, in the places of `places:` in the config. Work an earlier release wrote at
+  the root (`product/`, `design/`, `CONSTRAINTS.md`, `docs/adr/`, `tasks/`) or in an issue's `runs/`,
+  `status/`, `briefs/` or `eval/` is moved there, with `git mv` in a git repository and a plain move
+  otherwise. Nothing is deleted; a place whose new place is there already stays, and so does a `docs/adr/`
+  that holds records Garura did not write. The install prints what it moved and what it left.
 - `.garura/install-manifest.json`: the exact list of what was placed, so `uninstall-garura`
   can reverse precisely that. Its `tools` record lists each laid tool's folder; its `kinds`
   record names the kind of each component (command, skill or agent), because commands and
@@ -82,7 +88,8 @@ The install also lays:
   - `.garura/core/tools/context/`: the context tool (from `core/tools/context/`, without its
     tests and samples) with `settings.json` beside it. The settings name short-term context
     (`.garura/project/issues/`), project context (read inside `.garura/`: `core/context/`, then
-    the product folder `product/`), Phoenix context's place on the machine
+    the product model `product/product/`), the decision records (`.garura/product/arch/adr/`), Phoenix
+    context's place on the machine
     (`~/.phoenix/core/context`) and
     where it is downloaded from, and the shared context below (`shipped`). A re-install replaces the tool and keeps
     settings a person edited; older settings get the `shipped` line they lack.

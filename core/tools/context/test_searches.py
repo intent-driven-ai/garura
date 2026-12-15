@@ -186,7 +186,7 @@ class Quick(Searching):
 
     def test_the_projects_own_pages_take_no_more_places_than_others(self):
         for n in range(30):
-            write(self.garura, f"product/fn-{n}.md", f"# Sign in, part {n}\n" + "".join(f"\n## Part {m}\n- People sign in with a code, case {m}.\n" for m in range(5)))
+            write(self.garura, f"product/product/fn-{n}.md", f"# Sign in, part {n}\n" + "".join(f"\n## Part {m}\n- People sign in with a code, case {m}.\n" for m in range(5)))
         a = self.quick(want=[*KINDS, "domain-knowledge"], work="let people sign in with tokens that expire", topics=["token expiry", "revoked token"])
         self.assertLessEqual(len(a["sections"]), local_finder.MOST_QUICK)
         self.assertIn("Identity and claims", self.subjects(a))
@@ -263,7 +263,7 @@ class WhatStaysApart(Searching):
 
     def test_only_what_stands_for_this_issue_and_this_project_is_read(self):
         for n, how in self.each():
-            for path in (f"{n}/eval/fn-a.feature.md", "8/issue.md", f"{n}/review/findings.md", f"{n}/context/asked/tech-lead.md", f"{n}/notes.md"):
+            for path in (f"{n}/evidence/eval/fn-a.feature.md", "8/issue.md", f"{n}/review/findings.md", f"{n}/context/asked/tech-lead.md", f"{n}/notes.md"):
                 write(self.short, path, SECRET)
             write(self.short, f"{n}/issue.md", "# The ticket\nPeople sign in with a code.\n")
             write(self.records, "001-secret.md", "# ADR 001: SECRET\n\n**Status:** Proposed\n\n## Decision\nSECRET.\n")
