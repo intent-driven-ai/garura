@@ -72,7 +72,7 @@ ROLES = {
     "planner": "cuts the work into small tasks, orders them and says how each one is checked",
     "product-owner": "says what the product must do and for whom",
 }
-ALIASES = {"code-builder": "builder", "architect": "tech-lead", "reviewer": "code-reviewer"}
+ALIASES = {"code-builder": "builder", "architect": "tech-lead", "reviewer": "code-reviewer", "product-manager": "product-owner", "ux-designer": "designer"}
 
 PICK = """You pick what a worker must know for a piece of work. You are given an outline of everything that is held, and then the worker's role, the work,
 what the project is and the worker's questions. Each page of the outline has a name, its title, when it applies, sometimes when it does not, and its

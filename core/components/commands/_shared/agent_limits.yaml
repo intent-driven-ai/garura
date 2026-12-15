@@ -69,6 +69,12 @@ agents:
       - "<issues>/*/<context>/learn-work/lessons-input.json"
   tech-lead:
     never: [eval, run-records, working-files, conversation, author-words]
+  product-manager:
+    never: [eval, run-records, working-files, conversation, author-words]
+    may_open: ["<issues>/*/<context>/specify-product/input/**"]  # what the person gave, as they gave it
+  ux-designer:
+    never: [eval, run-records, working-files, conversation, author-words]
+    may_open: ["<issues>/*/<context>/design-ux/depth.json"]  # what screen-flows says for each feature
   code-builder:
     never: [tests, eval, run-records, working-files, conversation]
     may_open:  # the plan and the task list name no test; only a project's own specs/ folder is tests

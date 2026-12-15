@@ -417,7 +417,7 @@ class Start(unittest.TestCase):
         self.assertIn("it can be auto, off, summary or full", out["plain"])
 
     def test_a_session_on_another_model_than_the_writer_is_named_in_one_line(self):
-        p = Project("design-ux", config="models:\n  writer: opus\n")
+        p = Project("shape-work", config="models:\n  writer: opus\n")
         self.addCleanup(p.close)
         for model, said in (("claude-sonnet-5", True), ("claude-opus-5", False)):
             write(p.session, json.dumps({"type": "assistant", "message": {"model": model, "content": []}}) + "\n")
@@ -428,7 +428,7 @@ class Start(unittest.TestCase):
         self.assertEqual(out["models"], {"writer": "opus"})
 
     def test_the_model_that_thinks_is_named_think_and_wins_over_the_older_writer(self):
-        p = Project("design-ux", config="models:\n  writer: sonnet\n  think: opus\n  write: sonnet\n")
+        p = Project("shape-work", config="models:\n  writer: sonnet\n  think: opus\n  write: sonnet\n")
         self.addCleanup(p.close)
         write(p.session, json.dumps({"type": "assistant", "message": {"model": "claude-sonnet-5", "content": []}}) + "\n")
         out = run_check.start(p.run, p.projects, new=True)
