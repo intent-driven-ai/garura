@@ -406,33 +406,48 @@ class Start(unittest.TestCase):
         self.assertTrue(self.start("design-tech", "", "feature/9-book", "--issue", "12")[1][1]["issue_dir"].endswith("/12"))
         self.assertTrue(self.start("design-tech", "")[1][1]["issue_dir"].endswith("/_unfiled"))
 
-    def test_no_gatherer_is_asked_for_before_the_work_is_written(self):
-        out = self.start("learn-work", "")[1][1]  # review-work, the example before, starts no gatherer any more: its reviewers ask
+    def test_no_command_starts_a_gatherer_and_none_waits_for_one(self):
+        # every command's roles ask for what they must know (ADR 079): no manifest has a gatherer, and none chooses pages
+        import gather
+        names = sorted(n for n in os.listdir(os.path.dirname(HERE)) if os.path.isfile(os.path.join(os.path.dirname(HERE), n, "reference", "run.yaml")))
+        self.assertEqual(len(names), 10, names)  # view-work only reads, and has no manifest
+        for name in names:
+            manifest = run_check.Run(name, ".garura/project/issues/9").manifest()
+            self.assertEqual([s["id"] for s in run_check.all_steps(manifest) if s.get("agent") == gather.GATHERER], [], name)
+            self.assertFalse(gather.needs_gatherer(manifest), name)
+        out = self.start("merge-work", "")[1][1]  # the one command that still has a list, an empty one
         self.assertIsNone(out["gather"])
-        self.assertIn("the script that writes it", out["gather_note"])
+        self.assertNotIn("gather_note", out)
 
     def test_a_setting_it_does_not_know_stops_the_run_in_plain_words(self):
         code, out = self.start("design-tech", "evidence: sometimes\n")[1]
         self.assertEqual(code, 2)
         self.assertIn("it can be auto, off, summary or full", out["plain"])
 
-    def test_a_session_on_another_model_than_the_writer_is_named_in_one_line(self):
-        p = Project("shape-work", config="models:\n  writer: opus\n")
-        self.addCleanup(p.close)
-        for model, said in (("claude-sonnet-5", True), ("claude-opus-5", False)):
-            write(p.session, json.dumps({"type": "assistant", "message": {"model": model, "content": []}}) + "\n")
+    def test_no_command_is_told_its_session_runs_on_another_model_than_one_the_config_names(self):
+        # a command holds the workflow on the cheap model its own file names; models.think and an older writer name no command now
+        for name in ("specify-product", "design-ux", "shape-work", "build-work"):
+            p = Project(name, config="models:\n  writer: opus\n  think: opus\n")
+            self.addCleanup(p.close)
+            write(p.session, json.dumps({"type": "assistant", "message": {"model": "claude-sonnet-5", "content": []}}) + "\n")
             out = run_check.start(p.run, p.projects, new=True)
-            self.assertEqual("writer" in out, said)
-            if said:
-                self.assertIn("runs on claude-sonnet-5, and models.writer is opus", out["writer"])
-        self.assertEqual(out["models"], {"writer": "opus"})
+            self.assertNotIn("writer", out, name)
+            self.assertEqual(out["models"], {"writer": "opus", "think": "opus"}, name)
 
-    def test_the_model_that_thinks_is_named_think_and_wins_over_the_older_writer(self):
-        p = Project("shape-work", config="models:\n  writer: sonnet\n  think: opus\n  write: sonnet\n")
+    def test_every_command_runs_on_sonnet_and_each_role_that_thinks_on_its_own_model_for_each_step(self):
+        import handoff
+        commands = os.path.dirname(HERE)
+        for name in sorted(os.listdir(commands)):
+            path = os.path.join(commands, name, "SKILL.md")
+            if os.path.isfile(path):
+                with open(path, encoding="utf-8") as fh:
+                    head = fh.read().split("\n---\n", 1)[0]
+                self.assertIn("\nmodel: sonnet\n", head + "\n", name)
+        p = Project("shape-work", config="models:\n  delivery-lead-design: fable\n")
         self.addCleanup(p.close)
-        write(p.session, json.dumps({"type": "assistant", "message": {"model": "claude-sonnet-5", "content": []}}) + "\n")
-        out = run_check.start(p.run, p.projects, new=True)
-        self.assertIn("runs on claude-sonnet-5, and models.think is opus", out["writer"])
+        for role, step, wanted in (("delivery-lead", "design", "fable"), ("delivery-lead", "fix", "opus"), ("product-manager", "ask", "opus"),
+                                   ("defect-analyst", "design", "opus")):
+            self.assertEqual(handoff.model_of(p.run, role, step), wanted, (role, step))
 
 
 if __name__ == "__main__":

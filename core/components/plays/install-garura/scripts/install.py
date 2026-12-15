@@ -334,8 +334,6 @@ def install(source, target, tool, force, quiet, context_dest,
             common.write_text(cfg_dest, transformed)
             _info("  config: wrote .garura/core/config.yaml")
         record["config"] = ".garura/core/config.yaml"
-        if tool == "claude":
-            config_system.set_writer_model(target, common.read_text(cfg_dest), _info)
 
     # 5. the target's short-term folders: the context system lays short-term context, .garura/project/issues/
     #    (context_system.py). Earlier work at the root or in an issue's old folders moves into the layout (#1119),

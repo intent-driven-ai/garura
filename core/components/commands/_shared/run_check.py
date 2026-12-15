@@ -18,7 +18,7 @@ start   the one call a run begins with, at every value of `evidence`. Without --
         decide the settings, copies every practice page the command must have into
         <I>/context/<command>/pages/ (gather.py) and writes the gatherer's brief. It prints the issue's
         folder, its places (`places`: each word of places.py and its path), the settings and what they come to in plain words, the stop, the models, the sentence to
-        start the gatherer with (`gather`), what the run begins with (`first`, build-work's next task), and a line when the session does not run on models.think. A
+        start the gatherer with (`gather`), and what the run begins with (`first`, build-work's next task). A
         run that never closed goes on from where it was; --new begins another one. --depth is the depth
         the person typed, --mode a word the manifest asks for. When no tier of the context holds a page,
         start is not ok and "plain" names the page: the command stops there.
@@ -82,7 +82,7 @@ The manifest, reference/run.yaml
 the newer way: its roles collect their own context, and `lead` names the role that does the work (handoff.py).
 `jobs` is the fixed list of what a brief of this command may be for: a name, and the agent (or a list)
 that does it, or {agent, task: true (it is for one task), when: {setting, is} (only then is it for an
-agent)}. `before` lists the files the command makes just before it starts: they count for this run when
+agent), mid: true (one step of the role's longer job: the agent hands in mid-job and may be woken, handoff.py)}. `before` lists the files the command makes just before it starts: they count for this run when
 they are newer than the end of the run before. `first` names a script of the command, with its verb, that
 start runs last: its answer is printed as `first`, the thing the run begins with.
 
@@ -144,8 +144,6 @@ import tracker  # noqa: E402
 import usage  # noqa: E402
 
 WORDS, WORDS_OF_MINE = 150, 100  # of a short run record: the whole, and what the command writes of it
-WRITERS = ("specify-product", "design-ux", "shape-work")  # they work on models.think in the session itself
-MODELS = ("opus", "sonnet", "haiku", "fable")
 SLACK = 1.0  # seconds: two files this close together have no order
 DECIDES_NOTHING = {"sounds good", "whatever you think", "looks reasonable", "looks good", "i guess", "maybe",
                    "sure", "fine", "up to you", "your call", "you decide", "if you think so"}
@@ -418,7 +416,8 @@ def settings_line(decided):
 
 
 def said_by_config(run, projects, session):
-    """The stop, the models and the tries of this command, and whether the session runs on models.think."""
+    """The stop, the models and the tries of this command. No command works in the session on a model of its own: each holds
+    the workflow, and its roles run on theirs (ADR 079)."""
     data = depths.settings.config_of(run.root)
     block = lambda name: data.get(name) if isinstance(data.get(name), dict) else {}  # noqa: E731
     steps = stop_steps(run)
@@ -427,14 +426,6 @@ def said_by_config(run, projects, session):
     if run.command in ("build-work", "fix-work"):
         tries = str(block(run.command).get("tries", ""))
         out["tries"] = int(tries) if tries.isdigit() and int(tries) else 3
-    if handoff.asks(run.manifest()):
-        return out  # its agents run on the model it names; the command itself only holds the workflow
-    key = "think" if block("models").get("think") else "writer"  # an older config names the model that thinks `writer`
-    wanted = str(block("models").get(key) or "").lower()
-    runs_on = session_reads.model_now(session, projects) if run.command in WRITERS and wanted in MODELS else None
-    if runs_on and wanted not in runs_on:
-        out["writer"] = ("This session runs on %s, and models.%s is %s. The work goes on here; to use %s, type /model %s and "
-                         "run the command again." % (runs_on, key, wanted, wanted, wanted))
     return out
 
 

@@ -397,14 +397,13 @@ before the code exists, the quality guard unless you turn it off, what each agen
 waits for you. With the quality guard off, the review, the merge page, `/view-work` and the sign-off say that nobody
 looked for a weakened quality bar, and it stays owed.
 
-**The models of the commands that think.** `models.think` (an older config's `models.writer`) is for `/specify-product`,
-`/design-ux` and `/shape-work`. `/design-tech`'s tech lead has a model for each step of its job: `models.tech-lead-ask` when it
-collects and hands back what you must settle, `models.tech-lead-design` when it decides and writes the design, the quality bar
-and the records, and `models.tech-lead-fix` when it puts right what the review or the check found. Each is opus unless you name
-another; the install adds the ones your config lacks. The install writes `models.think` into the three commands, so run the
-install again after you change it. Claude Code uses it for the
-turn in which you type the command; in auto mode, in plan mode and after your reply at a stop it uses the session's own
-model. When the two differ the command says so in one line; to be sure, type `/model opus` first.
+**The models of the roles that think.** A command only holds the workflow, so it runs on sonnet; the roles do the work on
+their own models. Each role that thinks has a model for each step of its job, `models.<role>-<step>`: `ask` when it collects
+and hands back what you must settle, `design` when it decides and writes, and `fix` when it puts right what a review, a check
+or you found. The roles are the tech lead (`/design-tech`), the product manager (`/specify-product`), the UX designer
+(`/design-ux`), the delivery lead and the eval engineer (`/shape-work`), the lessons analyst (`/learn-work`) and the defect
+analyst (`/fix-work`). Each is opus unless you name another; the install adds the ones your config lacks. An older config's
+`models.think` or `models.writer` is left as it is, and nothing reads it.
 
 ## Where things are
 

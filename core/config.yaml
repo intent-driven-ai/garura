@@ -128,14 +128,24 @@ human:
 
 # Models by job. A test writer and a builder never run on the same model (rule 3).
 models:
-  # design-tech's tech lead, one model for each step of its job. A step with none runs on opus
-  tech-lead-ask: opus      # collecting what it must know, and handing back what a person must settle first
-  tech-lead-design: opus   # deciding, and writing the design, the quality bar and the decision records
-  tech-lead-fix: opus      # putting right what the review, the check or the person found
-  think: opus              # who decides in the session: specify-product, design-ux and shape-work. The install writes it
-                           # into the three, so run the install again after you change it. Claude Code uses it when you
-                           # type the command, and keeps the session's model in auto mode and plan mode; the command then
-                           # says that the two differ. An older config's `writer` counts as think
+  # The model of each step of each role that thinks. A command itself only holds the workflow and runs on the model its own
+  # file names (sonnet); the roles do the work on these. Steps: ask, collecting what it must know and handing back what a
+  # person must settle first; design, deciding and writing; fix, putting right what a review, a check or a person found.
+  # A step with none runs on opus
+  tech-lead-ask: opus             # design-tech
+  tech-lead-design: opus
+  tech-lead-fix: opus
+  product-manager-ask: opus       # specify-product
+  product-manager-design: opus
+  product-manager-fix: opus
+  ux-designer-ask: opus           # design-ux
+  ux-designer-fix: opus
+  delivery-lead-design: opus      # shape-work: the plan
+  delivery-lead-fix: opus
+  eval-engineer-design: opus      # shape-work: the hidden eval
+  lessons-analyst-design: opus    # learn-work
+  lessons-analyst-fix: opus
+  defect-analyst-design: opus     # fix-work: the cause, the scope, and the approach to a risky fix
   test-writer: sonnet      # build-work and fix-work: the agent that writes the failing tests
   builder: opus            # build-work and fix-work: the agent that writes the code
   reviewer: sonnet         # fresh-eyes reviews, review-work's reviewers, validate-work's auditors

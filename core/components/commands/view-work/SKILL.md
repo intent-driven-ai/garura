@@ -2,6 +2,7 @@
 name: view-work
 description: Show where an issue's work stands and which command comes next, at any time, on any branch, without changing anything. /view-work shows the current issue (the #n typed, else the branch's issue, else the plan's) - its tasks done and open from its task list, the checkpoints, the last run of each command from the run records and status files, the open questions, the pull request's state and what is still owed. /view-work all lists every open issue with a branch or a plan - number, title, open tasks, last command run and next command. The next command comes from a fixed table (no plan, shape-work; open tasks, build-work; all ticked and not landed yet, merge-work, which reviews the change when it has no verdict and lands it; changes requested, fix-work; the findings fixed, or every finding accepted, merge-work; merged with no QA verdict, validate-work; merged and validated, learn-work). A script prints the view; no model builds it. Writes nothing. Use when someone types /view-work, asks "where are we", "what is left" or "what do I run next".
 user-invocable: true
+model: sonnet
 argument-hint: "[#issue | all]"
 ---
 

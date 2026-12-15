@@ -107,7 +107,7 @@ product must do and for whom, never how to build it.
 | **Quality guard** | The setting `checks.quality-guard`: whether the floor guard runs. With it off, what nobody looked at stays owed. |
 | **Explicit yes** | A reply that says yes. "Sounds good", "whatever you think" and silence are not one. |
 | **Ask once** | A command gathers every question it cannot answer and asks them together, each with a proposed answer and what it rests on. `specify-product`'s interview mode, for thin input, is the one exception. |
-| **Models** | Which model does which job, under `models:` in the config: think (the specify, design and shape commands; an older config's `writer` counts as it), one for each step of the tech lead's job (`tech-lead-ask`, `tech-lead-design`, `tech-lead-fix`, opus by default), test writer, builder and reviewer. The test writer and the builder never run on the same model. |
+| **Models** | Which model does which job, under `models:` in the config: one for each step of each role that thinks (`<role>-<step>`, such as `tech-lead-ask`, `product-manager-design` or `defect-analyst-design`, opus by default), test writer, builder and reviewer. A command itself runs on the model its own file names. The test writer and the builder never run on the same model. |
 
 ## A run
 

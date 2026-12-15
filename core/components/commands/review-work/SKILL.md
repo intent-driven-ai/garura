@@ -2,6 +2,7 @@
 name: review-work
 description: Put an issue's finished, committed work up for review and give it a verdict - check the tree is clean, every task in its task list is ticked (or the person named the part to review) and the branch is ahead of its base; push the branch and open its one pull request (or update it) with a body built from the plan that closes the issue; then start one to four reviewers at once (three at standard) in fresh contexts - a code reviewer on five questions, a security auditor and a coverage reviewer for the promised criteria - each asking the context for what its role must know, plus the floor guard and the mechanical scan, whose matches are only hints; merge their findings, decide by rule (any Critical or Required, a floor-guard hit or an uncovered criterion that no person accepted means changes requested) and post one plain-words comment, worst first. A second review checks only the last findings and what changed since, or the whole change when it goes deeper. With --accept, records that a person accepts findings as they are, with the reason, and keeps them as owed. Never merges. GitHub or GitLab. Step 6 of doneness, reviewed. Use when someone types /review-work, says "review it" or "raise the PR", or build-work has finished the tasks.
 user-invocable: true
+model: sonnet
 argument-hint: "[--depth light|standard|deep] [#issue] [only <task ids>] | --accept <F1,F2|all> --reason \"<why>\" [--until <date>]"
 ---
 # /review-work

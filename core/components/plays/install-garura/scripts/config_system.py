@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
-"""config_system.py — bring a project's own config up to date, and give three commands their model.
+"""config_system.py — bring a project's own config up to date.
 
     python3 config_system.py --target <path> --source <garura's core/config.yaml> [--keep-config]
 
-Two steps, shared by the install-garura tool and the public installer:
-1. An install over an existing config changes nothing a person wrote. It adds each setting of SETTINGS
+Shared by the install-garura tool and the public installer.
+An install over an existing config changes nothing a person wrote. It adds each setting of SETTINGS
    the config lacks, with its comment and its default; `places`, where Garura keeps its work (#1119), is one.
    One setting says where issues and pull requests live, `tracker.platform`: an older config's top-level
    `platform:` and its `trackers:` block become it, with the value they gave (where issues lived wins),
    and the install says so. A config that names none gets `local`. The host's block (github:, gitlab:) stays.
-   A setting a person wrote on one line (`checks: {...}`) is left as it is. It adds the model of each step of design-tech's
-   tech lead (models.tech-lead-ask, -design and -fix) the config lacks, with the default, opus, and no other model.
-   --keep-config skips this step: the config is new.
-2. models.think of the config (an older config's models.writer) becomes the `model:` line of the three
-   commands that think in the session. Claude Code gives a command that a person types the model its SKILL.md names, for that turn; in auto mode
-   and in plan mode the session keeps its own, and the command then says that the two differ.
+   A setting a person wrote on one line (`checks: {...}`) is left as it is. It adds the model of each step of each role
+   that thinks (ROLES: models.<role>-<step>, such as models.tech-lead-ask) the config lacks, with its default, opus, and
+   no other model. --keep-config skips it all: the config is new.
+No model is written into a command: each command holds only the workflow and keeps the model its own SKILL.md names
+(ADR 079). An older config's models.think or models.writer stays as the person left it, and nothing reads it.
 
 Prints what it did, one line each. Exit 0, or 2 when a file cannot be read.
 
@@ -33,10 +32,11 @@ import settings  # noqa: E402
 import tracker  # noqa: E402
 
 SETTINGS = ("places", "depth", "evidence", "checks", "screen-flows")
-WRITERS = ("specify-product", "design-ux", "shape-work")  # /design-tech starts its tech lead on that model instead
-# blocks whose missing keys are added one by one: every check, and the model of each step of design-tech's tech lead. The other
-# models stay as a person left them: an older config's `writer` still gives the think model, and a step with no model runs on opus
-NESTED = {"checks": lambda k: True, "models": lambda k: k.startswith("tech-lead-")}
+# the roles that think, each with a model for each step of its job (models.<role>-<step>), read by _shared/handoff.py
+ROLES = ("tech-lead", "product-manager", "ux-designer", "delivery-lead", "eval-engineer", "lessons-analyst", "defect-analyst")
+# blocks whose missing keys are added one by one: every check, and the model of each step of each role. The other models
+# stay as a person left them, and a step with no model runs on opus
+NESTED = {"checks": lambda k: True, "models": lambda k: k.startswith(tuple(r + "-" for r in ROLES))}
 KEY = re.compile(r"^([\w.-]+):(.*)$")
 SUBKEY = re.compile(r"^(\s+)([\w.-]+):(.*)$")
 
@@ -185,33 +185,8 @@ def update(path, source_text, info=print):
     return names
 
 
-def writer_of(config_text):
-    """models.think of a config, or the older models.writer when it has no think, or None."""
-    found = {}
-    for key, _, lines in blocks(config_text):
-        for name, text in nested(lines[1:]) if key == "models" else []:
-            found[name] = value_of(SUBKEY.match(text[-1]).group(3))
-    return found.get("think") or found.get("writer") or None
-
-
-def set_writer_model(target, config_text, info=print):
-    """Write models.think as the model of the three commands that work on it."""
-    writer, done = writer_of(config_text), []
-    for name in WRITERS:
-        path = os.path.join(target, ".claude", "skills", name, "SKILL.md")
-        if not os.path.isfile(path):
-            continue
-        head, sep, body = common.read_text(path).partition("\n---\n")
-        lines = [line for line in head.split("\n") if not line.startswith("model:")]
-        common.write_text(path, "\n".join(lines + (["model: %s" % writer] if writer else [])) + sep + body)
-        done.append(name)
-    if done and writer:
-        info("  models.think: %s, for %s" % (writer, ", ".join(done)))
-    return done
-
-
 def main(argv=None):
-    p = argparse.ArgumentParser(description="Bring a project's config up to date and set the writer's model.")
+    p = argparse.ArgumentParser(description="Bring a project's config up to date.")
     p.add_argument("--target", required=True)
     p.add_argument("--source", required=True)
     p.add_argument("--keep-config", action="store_true")
@@ -220,7 +195,6 @@ def main(argv=None):
     try:
         if not a.keep_config:
             update(path, common.read_text(a.source))
-        set_writer_model(a.target, common.read_text(path))
     except OSError as exc:
         sys.stderr.write("config_system.py: %s\n" % exc)
         return 2
