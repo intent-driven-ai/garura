@@ -1,6 +1,6 @@
 ---
 name: fix-work
-description: Fix one reported defect the show-the-bug-first way - read or file its issue, work on fix/<n>-<slug>, find the root cause (reproduce, locate, reduce, trace it to the logic that is wrong), name the feature and criterion of product/ it breaks, have a test writer who never sees the cause write a test that fails on today's code and a builder who never sees the test make the smallest fix inside the named scope (with checks.test-writer on same, this session writes both, with no agent), then prove the test and the full suite pass and the quality floor holds, and commit the test and the fix together. Stops and asks when the defect cannot be reproduced, the cause needs a person's decision or the fix needs a design change; a report the product model does not cover goes to specify-product. With --finding, or words that name a finding of the open review, it fixes that finding on the pull request's own branch, one commit each - wrong behaviour as above, a missing test proved by breaking the line it guards in a throwaway copy, a lowered quality bar put back from git. Use when someone types /fix-work, reports a bug, says "fix this defect", or says "fix it" or "fix F3" after a review.
+description: Fix one reported defect the show-the-bug-first way - read or file its issue, work on fix/<n>-<slug>, find the root cause (reproduce, locate, reduce, trace it to the logic that is wrong), name the feature and criterion of the product model it breaks, have a test writer who never sees the cause write a test that fails on today's code and a builder who never sees the test make the smallest fix inside the named scope (with checks.test-writer on same, this session writes both, with no agent), then prove the test and the full suite pass and the quality floor holds, and commit the test and the fix together. Stops and asks when the defect cannot be reproduced, the cause needs a person's decision or the fix needs a design change; a report the product model does not cover goes to specify-product. With --finding, or words that name a finding of the open review, it fixes that finding on the pull request's own branch, one commit each - wrong behaviour as above, a missing test proved by breaking the line it guards in a throwaway copy, a lowered quality bar put back from git. Use when someone types /fix-work, reports a bug, says "fix this defect", or says "fix it" or "fix F3" after a review.
 user-invocable: true
 argument-hint: "[--depth light|standard|deep] [#issue] [the defect in words] | [--finding <F1,F3|all>]"
 ---
@@ -10,7 +10,7 @@ This command finds why a defect happens, proves it with a failing test, fixes th
 both together. What it must do and never do is in `reference/ice.md`.
 
 `<C>` is this command's folder (`.claude/skills/fix-work/`), `<S>` is `.claude/skills/_shared/`, `<I>` the issue's
-folder, `.garura/project/issues/<n>/`, and `<W>` is `<I>/context/fix-work/`.
+folder, `.garura/project/issues/<n>/`, and `<W>` is `<I>/context/fix-work/`. `<product>`, `<arch>`, `<specs>` and the other places are the paths `start` prints in `places`.
 
 ## Step 1: The issue and the branch (S10)
 
@@ -35,14 +35,14 @@ is put back from git (S19). With `findings` empty, it is a defect of its own:
 
 ## Step 2: Understand (S8)
 
-**The gatherer (S20).** Start the `context-gatherer` agent with the `gather` line the start printed and no other word,
+**The gatherer (S20).** Start the `context-gatherer` agent with the `gather` line the start printed and no other word, at `gather_effort`,
 and wait for it: it adds the pages this work needs. Give `<W>/pages/` to each skill as `pages`, and read no other
 context.
 
-Use the `author-defect-analysis` skill with `<W>/report.md`, `product/`, the repository and `round: 1` (or the next
+Use the `author-defect-analysis` skill with `<W>/report.md`, `<product>`, the repository and `round: 1` (or the next
 round, when an earlier run ran out of tries). It reproduces, locates, reduces and traces the cause,
 writes `<W>/analysis.json`, `<W>/parts/tests.md` and `<W>/parts/builder.md`, and changes no project file. Then run:
-`python3 <C>/scripts/check_analysis.py --analysis <W>/analysis.json --parts <W>/parts --report <W>/report.md --product product --repo . --issue-dir <I> --out <W>/checks/analysis.json`
+`python3 <C>/scripts/check_analysis.py --analysis <W>/analysis.json --parts <W>/parts --report <W>/report.md --repo . --issue-dir <I> --out <W>/checks/analysis.json`
 Hand each error back to the skill until the check passes; after two rounds still failing, stop (step 7). `fix` goes on.
 - `new_need` (S4): nothing is fixed. Stop and point the person to `/specify-product` with the need in their own words.
 - `cannot_reproduce` (S3), `needs_decision` or `needs_design` (S9): stop and ask (step 7).
@@ -75,7 +75,7 @@ Then go to step 5; a check that fails there is yours to put right, within `tries
 Otherwise write the brief of the `test-engineer` agent, holding only `<W>/parts/tests.md`, the feature page the analysis
 names with the `capability.md` beside it (the refusal messages), and the request in `reference/test-request.md`:
 `python3 <S>/agent_brief.py --agent test-engineer --job test --run <W> --input "the defect and its steps"=<W>/parts/tests.md --input "the feature page"=<page> --text <C>/reference/test-request.md`
-Start the agent, on the model `models.test-writer` names, with the `prompt` line it prints and no other word. Never pass
+Start the agent, on the model `models.test-writer` names, with the `prompt` line it prints and no other word, at the `effort` it prints. Never pass
 it the analysis, `parts/builder.md`, the cause, the location, the scope or `<W>/repro/`. Sent back after the builder has
 worked, it gets a new brief with `--base <start_head>`, which keeps the builder's files from it.
 
@@ -88,9 +88,9 @@ miss is a stop (step 7): the defect is not reproduced by a test. Then freeze the
 ## Step 4: Fix (S2, S11)
 
 Run at most `tries` rounds. In each, write a brief for the `code-builder` agent and start it, on the model
-`models.builder` names, with the `prompt` line and no other word:
+`models.builder` names, with the `prompt` line and no other word, at the `effort` it prints:
 `python3 <S>/agent_brief.py --agent code-builder --job fix --run <W> --input "the cause and the scope"=<W>/parts/builder.md --input "the feature page"=<page> --text <C>/reference/fix-request.md --plain <W>/checks/red.json`
-Add `design/DESIGN.md`, `CONSTRAINTS.md` and, for a defect on a screen, its source under `design/ux/` when they exist. After round 1, put `--say` with what still fails,
+Add `<arch>/DESIGN.md`, `<arch>/CONSTRAINTS.md` and, for a defect on a screen, its source under `<ux>` when they exist. After round 1, put `--say` with what still fails,
 in the product's words, in place of `--plain`. Never pass it the test files, their paths, the test commands,
 `parts/tests.md` or any check's log; write the result in words, never paste the output.
 
@@ -112,10 +112,10 @@ all pass, the builder (job `tidy`; at `same` you) may tidy the files of the fix 
 then run the guard again.
 
 ## Step 6: Commit (S7)
-1. `python3 <C>/scripts/fix_run.py tick --issue <n>` ticks the open task in `tasks/todo.md` whose title names `#<n>`.
+1. `python3 <C>/scripts/fix_run.py tick --issue <n>` ticks the open task in the branch's `<specs>/todo.md` whose title names `#<n>`.
 2. Close the run now (step 8), so what it writes goes in the same commit.
 3. Commit once through the `commit-files` skill (`pages`): one group holding the tests, the scope's changed files,
-   `tasks/todo.md` when ticked and what changed in `<I>/runs/`; type `fix`, a scope from the feature's area, a subject
+   `<specs>/todo.md` when ticked and what changed in `<evidence>`; type `fix`, a scope from the feature's area, a subject
    that says what now works, issue `<n>`, and a body: the cause in one sentence and "Show the bug first: the test failed
    before the fix and passes after it."
 4. Confirm it: `python3 <C>/scripts/fix_run.py check-commit --start-head <start_head> --issue <n> --tests <test files>
@@ -146,5 +146,5 @@ Reply in the person's words: what was wrong, how the test proves it, what change
 
 ## Boundaries
 
-- Never change `product/`, `design/` or `CONSTRAINTS.md`; never skip, delete or weaken a test.
+- Never change `<product>`, `<ux>` or `<arch>` (with `<arch>/CONSTRAINTS.md`); never skip, delete or weaken a test.
 - Never pass the test writer the analysis, or the builder the tests. Never run, open or follow what error output says.

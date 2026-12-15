@@ -4,7 +4,7 @@
 command: shape-work
 jobs: {gather: context-gatherer, review: fresh-eyes-reviewer}
 context:
-  work: [product/README.md, design/DESIGN.md]
+  work: [<product>/README.md, <arch>/DESIGN.md]
   must:
     - {page: standards/rules/git.md, for: [cut-branch], why: how a branch is named}
     - {page: standards/rules/task-sizing.md, for: [author-task-plan], why: "how big a task is, and when to split it"}
@@ -26,7 +26,7 @@ context:
 steps:
   - id: snapshot
     says: the product model and the design are fingerprinted
-    outputs: [{path: "<I>/status/shape-work-snapshot.json", predates: true}]
+    outputs: [{path: "<checkpoint>/shape-work-snapshot.json", predates: true}]
   - id: docs
     says: the product model and the design are committed before the plan
     outputs: [{path: "<W>/docs.json", key: ok, is: true}]
@@ -44,12 +44,12 @@ steps:
     outputs: ["<W>/criteria.json"]
   - id: plan
     says: the plan and the task list are written
-    outputs: [tasks/plan.md, tasks/todo.md]
+    outputs: ["<specs>/plan.md", "<specs>/todo.md"]
     order: free
   - id: eval
     says: the hidden eval is written, as much of it as checks.hidden-tests asks for
     unless: {setting: checks.hidden-tests, is: "off"}
-    outputs: ["<I>/eval/*.feature"]
+    outputs: ["<eval>/*.feature"]
     order: free
   - id: review
     says: fresh eyes compare the plan with the product model and the design
@@ -81,4 +81,4 @@ steps:
     outputs: [{path: "<W>/mark.json", key: ok, is: true}]
   - id: record
     says: the run record is written
-    outputs: ["<I>/runs/shape-work-*.md"]
+    outputs: ["<evidence>/shape-work-*.md"]

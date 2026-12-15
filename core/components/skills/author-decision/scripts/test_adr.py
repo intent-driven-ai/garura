@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""test_adr.py — fixture tests for adr.py: number, lint, index, overlaps, forward pointers (with
-and without a Status line), and accept. Markdown ADRs only.
+"""test_adr.py — fixture tests for adr.py: number, lint, the register (index), overlaps, forward
+pointers (with and without a Status line), retiring a record superseded in full, and accept.
+Markdown ADRs only.
 
     python3 test_adr.py
 """
@@ -119,8 +120,9 @@ def test_number_and_index():
         code, _ = run(["index", "--dir", d, "--out", idx])
         text = open(idx).read()
         check("the index lists every ADR with its status",
-              code == 0 and "| [001](001-cache-on-disk.md) | Store the cache on disk | Accepted |" in text
+              code == 0 and "| [001](001-cache-on-disk.md) | Store the cache on disk | Accepted |\n" in text
               and "(not recorded)" in text and "| Superseded |" in text)
+        check("the register holds no date, summary or reason", "| Date |" not in text and "2026-10-15" not in text)
     status = ("Accepted — amended in part by [ADR 007](007-a.md): §2; and by [ADR 009](009-b.md): §3; "
               "and superseded by [ADR 012](012-c.md): in part — §4")
     check("the index names the newer ADRs that supersede or amend an accepted one",
@@ -129,6 +131,8 @@ def test_number_and_index():
           adr.index_status("Accepted", "005-x.md") == "Accepted")
     check("a full supersede names the newer ADR",
           adr.index_status("Superseded by [ADR 012](012-c.md)", "005-x.md") == "Superseded by 012")
+    check("a pointer to a retired record still counts",
+          adr.index_status("Accepted — amended in part by ADR 012 (retired): §2", "005-x.md") == "Accepted; amended in part by 012")
 
 
 def test_lint():
@@ -192,12 +196,70 @@ def test_pointer():
         check("a Status line ending in a full stop is joined cleanly",
               "amended by ADR 004; and amended in part by [ADR 003]" in open(dotted).read())
         legacy = os.path.join(d, "002-legacy.md")
-        run(["pointer", "--older", legacy, "--newer", new, "--kind", "superseded"])
+        run(["pointer", "--older", legacy, "--newer", new, "--kind", "superseded", "--what", "the context"])
         text = open(legacy).read()
         check("an ADR with no Status line gains one under its title, nothing else",
               text.startswith("# ADR 002: A record with no status line\n\n**Status:** (not recorded) — "
-                              "superseded by [ADR 003](003-cache-in-memory.md)"))
+                              "superseded by [ADR 003](003-cache-in-memory.md): the context"))
         check("the rest of that ADR is unchanged", text.endswith(LEGACY_MD.split("\n", 1)[1]))
+
+
+RETIRED_001 = ("| 001 | Store the cache on disk | Retired, replaced by ADR 003; "
+               "deleted in the commit that accepted ADR 003 |")
+
+
+def test_retire():
+    with tempfile.TemporaryDirectory() as tmp:
+        d = folder(tmp)
+        new = os.path.join(d, "003-cache-in-memory.md")
+        old = os.path.join(d, "001-cache-on-disk.md")
+        code, out = run(["pointer", "--older", old, "--newer", new, "--kind", "superseded", "--what", "full"])
+        register = open(os.path.join(d, "_index.md")).read()
+        check("a record superseded in full is deleted", code == 0 and not os.path.exists(old) and out["retired"] == "001")
+        check("the register gains its one retired line", RETIRED_001 in register)
+        check("the register no longer links the deleted file", "001-cache-on-disk.md" not in register)
+        run(["index", "--dir", d, "--out", os.path.join(d, "_index.md")])
+        register = open(os.path.join(d, "_index.md")).read()
+        check("a rebuilt register keeps the retired line", RETIRED_001 in register
+              and "| [003](003-cache-in-memory.md) | Keep the cache in memory for now | Accepted |" in register)
+        code, out = run(["pointer", "--older", old, "--newer", new, "--kind", "superseded"])
+        check("retiring it again with the same record changes nothing", code == 0 and out.get("unchanged"))
+        other = write(os.path.join(d, "006-other.md"), GOOD_MD.replace("ADR 003", "ADR 006"))
+        check("a retired record cannot be superseded by another",
+              run(["pointer", "--older", old, "--newer", other, "--kind", "superseded"])[0] == 2)
+        os.remove(os.path.join(d, "006-other.md"))
+        os.remove(os.path.join(d, "SUPERSEDED-004-gone.md"))
+        run(["retire", "--adr", new, "--by", "009"])
+        code, out = run(["number", "--dir", d])
+        check("a retired number is never given out again", code == 0 and out["next"] == "004")
+    with tempfile.TemporaryDirectory() as tmp:
+        d = folder(tmp)
+        new = os.path.join(d, "003-cache-in-memory.md")
+        old = os.path.join(d, "001-cache-on-disk.md")
+        run(["pointer", "--older", old, "--newer", new, "--kind", "superseded", "--what", "in full — the whole store"])
+        check("\"in full\" with a note is a full supersede", not os.path.exists(old))
+        legacy = os.path.join(d, "002-legacy.md")
+        run(["pointer", "--older", legacy, "--newer", new, "--kind", "superseded", "--what", "the context"])
+        check("a record superseded only in part stays", os.path.exists(legacy))
+        code, out = run(["retire", "--adr", legacy, "--by", "003", "--deleted-in", "commit 1a2b3c4"])
+        check("retire names the commit it is given",
+              code == 0 and "| 002 | A record with no status line | Retired, replaced by ADR 003; deleted in commit 1a2b3c4 |"
+              in open(os.path.join(d, "_index.md")).read())
+
+
+def test_accept_retires():
+    with tempfile.TemporaryDirectory() as tmp:
+        d = folder(tmp)
+        prop = (GOOD_MD.replace("**Status:** Accepted", "**Status:** Proposed")
+                .replace("**Decided by:** the tech lead · ", "")
+                .replace("**Amends:** ADR 001 — the storage section",
+                         "**Supersedes:** ADR 001 (in full) · ADR 002 (in part — the context)"))
+        new = write(os.path.join(d, "003-cache-in-memory.md"), prop)
+        code, out = run(["accept", "--adr", new, "--by", "the tech lead", "--date", "2026-10-16"])
+        check("accepting a record retires each record it supersedes in full",
+              code == 0 and out["retired"] == ["001"] and not os.path.exists(os.path.join(d, "001-cache-on-disk.md"))
+              and RETIRED_001 in open(os.path.join(d, "_index.md")).read())
+        check("a record it supersedes in part stays", os.path.exists(os.path.join(d, "002-legacy.md")))
 
 
 def test_accept():
@@ -234,7 +296,7 @@ def test_edges():
 
 
 def main():
-    for test in (test_number_and_index, test_lint, test_overlaps, test_pointer, test_accept, test_edges):
+    for test in (test_number_and_index, test_lint, test_overlaps, test_pointer, test_retire, test_accept_retires, test_accept, test_edges):
         print(test.__name__)
         test()
     print(f"\n{PASSED} passed, {FAILED} failed")

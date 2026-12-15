@@ -2,7 +2,7 @@
   "command": "find",
   "request": {
     "issue": 613,
-    "glob": "product/product-os/**/capability.md"
+    "glob": "product/product/**/capability.md"
   },
   "response": {
     "ok": true,
@@ -16,7 +16,7 @@
     "matches": [
       {
         "tier": "project",
-        "path": "product/product-os/checkout/checkout/capability.md",
+        "path": "product/product/checkout/checkout/capability.md",
         "version": null
       }
     ]

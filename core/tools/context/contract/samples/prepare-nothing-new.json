@@ -1,0 +1,26 @@
+{
+  "command": "prepare",
+  "request": {
+    "if_new": true
+  },
+  "response": {
+    "ok": true,
+    "contract_version": "5",
+    "command": "prepare",
+    "version": "4f1c2e9a7b3d",
+    "pages": 98,
+    "sections": 403,
+    "rules": 2072,
+    "ways": 3,
+    "clashes": 4,
+    "cost": {
+      "model": "haiku",
+      "model_calls": 0,
+      "usd": 0,
+      "seconds": 0,
+      "tokens_in": 0,
+      "tokens_out": 0
+    },
+    "state": "there"
+  }
+}

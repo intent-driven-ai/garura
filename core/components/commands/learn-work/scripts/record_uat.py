@@ -13,18 +13,18 @@ Usage:
 2. What was checked comes from --checked, else from the words after the sign-off ("signed off:
    I booked a visit on the test site"). With neither, it is refused: a sign-off says what it rests on.
 3. The sign-off rests on validate-work's last verdict: the "Overall verdict" of the newest
-   runs/validate-work-*.md, else the `overall` of status/validate-work.json, else the newest verdict
+   <evidence>/validate-work-*.md, else the `overall` of <checkpoint>/validate-work.json, else the newest verdict
    comment on the issue or its pull request (no run record is kept with `evidence` off). With no verdict, or a
    verdict that is not a pass, it is refused unless --despite names that verdict ("none" for no
    verdict); the comment then says plainly what it was signed off despite.
    What that verdict did not check (its "Not checked" line, for example "hidden tests are off at light")
    goes into the comment, and into `not_checked`, so the person signs knowing it.
-4. Every review finding a person accepted instead of fixing (<I>/runs/accepted.md) is listed in the
+4. Every review finding a person accepted instead of fixing (<review>/accepted.md) is listed in the
    comment as still owed, and in `owed`, so the person signs knowing it. So is a quality guard that was
    off when the change was reviewed: --input is the lessons-input.json that says so.
 5. One comment goes on the issue through the shared tracker client (comment-issue): who, when,
    what was checked, their words, and the verdict it rests on. The status file
-   status/learn-work.json keeps a fingerprint of what was posted, so a rerun with the same words
+   <checkpoint>/learn-work.json keeps a fingerprint of what was posted, so a rerun with the same words
    posts nothing again.
 
 Prints one line of JSON. Exit 0 posted (or already posted, or --dry-run), 1 refused or the
@@ -41,6 +41,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import places  # noqa: E402
 import review_record as rr  # noqa: E402
 import tracker  # noqa: E402
 
@@ -83,10 +84,10 @@ def checked_from(words, checked):
 
 def last_verdict(issue_dir):
     """{"overall", "source", "not_checked"} from the newest validate-work run record, else its status; or None."""
-    kept = os.path.join(issue_dir, "status", "validate-work.json")
+    kept = os.path.join(places.path("checkpoint", issue_dir=issue_dir), "validate-work.json")
     status = read_json(kept)
     of_status = {"overall": status.get("overall"), "source": "the validate-work status file", "not_checked": status.get("not_checked")}
-    for path in sorted(glob.glob(os.path.join(issue_dir, "runs", "validate-work-*.md")), reverse=True):
+    for path in sorted(glob.glob(os.path.join(places.path("evidence", issue_dir=issue_dir), "validate-work-*.md")), reverse=True):
         with open(path, encoding="utf-8") as fh:
             text = fh.read()
         m, left = VERDICT.search(text), NOT_CHECKED.search(text)
@@ -138,7 +139,7 @@ def verdict_in(comments):
 
 
 def status_path(issue_dir):
-    return os.path.join(issue_dir, "status", "learn-work.json")
+    return os.path.join(places.path("checkpoint", issue_dir=issue_dir), "learn-work.json")
 
 
 def read_json(path):

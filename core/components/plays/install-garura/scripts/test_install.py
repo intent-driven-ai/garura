@@ -26,6 +26,9 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", ".."))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "core", "components", "plays", "uninstall-garura", "scripts"))
 import config_system  # noqa: E402
+from config_system import tracker  # noqa: E402
+
+os.environ["CONTEXT_FINDER_PREPARE"] = "off"  # no test starts a model in the background
 import install  # noqa: E402
 import context_system  # noqa: E402
 import tools_system  # noqa: E402
@@ -231,7 +234,7 @@ class LaysTheCommandsSkillsAndAgents(Installed):
         for gone in ("components:", "claude:", "base-path", "core/components"):
             self.assertNotIn(gone, text)
 
-    OLD = ("# my own words\nplatform: local\n\nhuman:\n  build-work: on   # I want to see it\n\nclaude:\n  skills: ./.claude/skills/\n"
+    OLD = ("# my own words\ntracker:\n  platform: local\n\nhuman:\n  build-work: on   # I want to see it\n\nclaude:\n  skills: ./.claude/skills/\n"
            "models:\n  writer: sonnet  # cheaper\n")
 
     def source_config(self):
@@ -241,13 +244,24 @@ class LaysTheCommandsSkillsAndAgents(Installed):
     def test_an_older_config_gets_every_missing_setting_with_its_comment_and_keeps_every_line(self):
         text, names = config_system.add_missing(self.OLD, self.source_config())
         self.assertTrue(text.startswith(self.OLD))
-        self.assertEqual([n for n in names if "." not in n], ["depth", "evidence", "screen-flows"])
+        self.assertEqual([n for n in names if "." not in n], ["places", "depth", "evidence", "screen-flows"])
         self.assertEqual(len([n for n in names if n.startswith("checks.")]), 8)
         self.assertIn("\n  doubt-check: auto\n", text)
         self.assertIn("  # How many reviewers /review-work starts", text)
         self.assertIn("\n  code-reviewers: auto\n", text)
         self.assertIn("\n  quality-guard: on\n", text)
         self.assertEqual(config_system.add_missing(text, self.source_config()), (text, []))  # a second upgrade adds nothing
+
+    def test_an_older_config_naming_only_writer_gets_the_tech_lead_on_opus_at_every_step_and_no_other_model(self):
+        text, names = config_system.add_missing(self.OLD, self.source_config())
+        self.assertEqual([n for n in names if n.startswith("models.")], ["models.tech-lead-ask", "models.tech-lead-design", "models.tech-lead-fix"])
+        models = tracker.parse_config(text)["models"]
+        self.assertEqual(models, {"writer": "sonnet", "tech-lead-ask": "opus", "tech-lead-design": "opus", "tech-lead-fix": "opus"})
+        self.assertEqual(config_system.writer_of(text), "sonnet")  # writer still gives the model of the commands that think in the session
+        mine = self.OLD.replace("writer: sonnet  # cheaper", "writer: sonnet  # cheaper\n  tech-lead-fix: fable")
+        text, names = config_system.add_missing(mine, self.source_config())
+        self.assertEqual(tracker.parse_config(text)["models"]["tech-lead-fix"], "fable")  # what a person set stays
+        self.assertNotIn("models.tech-lead-fix", names)
 
     def test_the_evidence_block_of_v3_becomes_a_comment_and_the_setting_of_today_is_added(self):
         for block in ("evidence:\n  record: false\n", "evidence:\n  record: false\n  plays:\n    loop-product-spec: true   # a loop\n"):
@@ -259,9 +273,37 @@ class LaysTheCommandsSkillsAndAgents(Installed):
             self.assertIn("review-pr:\n  bypass: true\n", text)
             self.assertEqual(config_system.add_missing(text, self.source_config()), (text, []))
 
+    def test_an_older_configs_platform_and_trackers_become_tracker_platform(self):
+        for old, value in (("platform: github\n\ngithub:\n  owner: acme\n  name: shop\n\n# Where work is tracked.\n"
+                            "trackers:\n  work:\n    platform: github\n    owner: acme\n    name: shop\n\nhuman:\n  build-work: on\n", "github"),
+                           ("platform: local   # files\n\nhuman:\n  build-work: on\n", "local"),
+                           ("platform: github\ntrackers:\n  work:\n    platform: gitlab\n", "gitlab")):
+            said = []
+            text, names = config_system.add_missing(old, self.source_config(), said.append)
+            self.assertIn("tracker:\n  platform: %s\n" % value, text)
+            self.assertNotRegex(text, r"(?m)^platform:|^trackers:")
+            self.assertIn("tracker.platform", names)
+            self.assertIn("github:\n  owner: acme\n  name: shop\n", text) if value == "github" else None
+            self.assertEqual(config_system.add_missing(text, self.source_config()), (text, []))  # once only
+
+    def test_an_older_configs_none_becomes_local_and_the_install_says_so(self):
+        for old in ("tracker:\n  platform: none\n\nhuman:\n  build-work: on\n", "platform: none\n\nhuman:\n  build-work: on\n"):
+            said = []
+            text, names = config_system.add_missing(old, self.source_config(), said.append)
+            self.assertIn("tracker:\n  platform: local\n", text)
+            self.assertNotRegex(text, r"(?m)^\s*platform:\s*none")
+            self.assertIn("tracker.platform", names)
+            self.assertEqual(len(said), 1)
+            self.assertIn("none is", said[0])
+
+    def test_a_config_that_names_no_tracker_gets_local(self):
+        text, names = config_system.add_missing("human:\n  build-work: on\n", self.source_config())
+        self.assertIn("tracker:\n  platform: local\n", text)
+        self.assertIn("tracker.platform", names)
+
     def test_a_config_keeps_its_own_line_endings(self):
         path = os.path.join(self.work, "config.yaml")
-        mine = b"# mine\r\nplatform: local\r\n\r\nhuman:\r\n  build-work: on\r\n"
+        mine = b"# mine\r\ntracker:\r\n  platform: local\r\n\r\nhuman:\r\n  build-work: on\r\n"
         with open(path, "wb") as fh:
             fh.write(mine)
         config_system.update(path, self.source_config(), lambda m: None)
@@ -300,7 +342,16 @@ class LaysTheCommandsSkillsAndAgents(Installed):
         with open(self.path(".garura", "core", "config.yaml"), encoding="utf-8") as fh:
             self.assertTrue(fh.read().startswith(self.OLD))
 
-    def test_models_writer_becomes_the_model_of_the_four_commands_that_work_on_it(self):
+    def test_the_context_is_prepared_in_the_background_only_when_it_is_there_and_nobody_turned_it_off(self):
+        there, gone = {"ok": True, "tiers": {"phoenix": True}}, {"ok": True, "tiers": {"phoenix": False}}
+        for setting, report, started in (("", there, True), ("off", there, False), ("", gone, False), ("", dict(there, ok=False), False)):
+            with mock.patch.dict(os.environ, {"CONTEXT_FINDER_PREPARE": setting}), mock.patch.object(context_system.subprocess, "Popen") as popen:
+                said = []
+                context_system.prepare_later(self.work, report, said.append)
+            self.assertEqual((popen.called, bool(said)), (started, started), (setting, report))
+        self.assertEqual(popen.call_args, None)
+
+    def test_models_writer_becomes_the_model_of_the_three_commands_that_work_on_it(self):
         for name in config_system.WRITERS[:2] + ("build-work",):
             write(os.path.join(self.source_tree, "core", "components", "commands", name, "SKILL.md"),
                   "---\nname: %s\nuser-invocable: true\nmodel: opus\n---\n# x\nmodel: stays\n" % name)
@@ -311,6 +362,18 @@ class LaysTheCommandsSkillsAndAgents(Installed):
                 head, _, body = fh.read().partition("\n---\n")
             self.assertEqual([line for line in head.splitlines() if line.startswith("model:")], [wanted] if wanted else [])
             self.assertIn("model: stays", body)
+
+    def test_models_think_becomes_that_model_and_wins_over_the_older_writer(self):
+        name = config_system.WRITERS[0]
+        write(os.path.join(self.source_tree, "core", "components", "commands", name, "SKILL.md"), "---\nname: %s\nuser-invocable: true\nmodel: opus\n---\n# x\n" % name)
+        for config, wanted in (("models:\n  think: fable\n  write: haiku\n", "model: fable"), ("models:\n  writer: sonnet\n  think: fable\n", "model: fable"),
+                               ("models:\n  writer: sonnet\n", "model: sonnet")):
+            with self.subTest(config=config):
+                write(self.path(".garura", "core", "config.yaml"), "name: shop\n" + config)
+                self.install()
+                with open(self.path(".claude", "skills", name, "SKILL.md"), encoding="utf-8") as fh:
+                    head = fh.read().partition("\n---\n")[0]
+                self.assertEqual([line for line in head.splitlines() if line.startswith("model:")], [wanted])
 
     def test_the_config_comes_from_core_config_yaml(self):
         self.install()
@@ -1100,14 +1163,14 @@ class WorkingFoldersAreIgnored(unittest.TestCase):
             write(os.path.join(repo, ".garura", "project", "issues", "9", "context", name, "x", "a.json"), "{}")
             self.assertTrue(self.ignored(repo, ".garura/project/issues/9/context/%s/x/a.json" % name), name)
         for name in ("code-builder-1.md", "code-builder-1.json"):
-            write(os.path.join(repo, ".garura", "project", "issues", "9", "briefs", "build-work", name), "x")
-            self.assertTrue(self.ignored(repo, ".garura/project/issues/9/briefs/build-work/" + name), name)
+            write(os.path.join(repo, ".garura", "project", "issues", "9", "context", "briefs", "build-work", name), "x")
+            self.assertTrue(self.ignored(repo, ".garura/project/issues/9/context/briefs/build-work/" + name), name)
         self.assertTrue(self.ignored(repo, ".garura/project/issues/9/context/citations.jsonl"))
         kept = (".garura/project/issues/9/context/grounding-questions.md",
                 ".garura/project/issues/9/context/lessons/a-lesson.md",
-                ".garura/project/issues/9/runs/build-work-1.md",
-                ".garura/project/issues/9/tasks/todo.md",
-                ".garura/project/issues/9/eval/eval.md")
+                ".garura/project/issues/9/evidence/build-work-1.md",
+                ".garura/project/issues/9/specs/todo.md",
+                ".garura/project/issues/9/evidence/eval/eval.md")
         for rel in kept:
             write(os.path.join(repo, rel), "kept")
             self.assertFalse(self.ignored(repo, rel), rel)
@@ -1142,19 +1205,23 @@ class TheRunCheckIsLaid(unittest.TestCase):
         skills = os.path.join(target, ".claude", "skills")
         common.lay_shared(components, skills, os.path.join(".claude", "skills"), [], lambda line: None)
         laid = os.listdir(os.path.join(skills, "_shared"))
-        for name in ("run_check.py", "agent_brief.py", "gather.py", "session_reads.py", "agent_limits.yaml"):
+        for name in ("run_check.py", "agent_brief.py", "gather.py", "session_reads.py", "agent_limits.yaml", "handoff.py", "handoff-schema.json", "usage.py", "prices.yaml",
+                     "collecting-context.md", "handing-in.md"):
             self.assertIn(name, laid)
         self.assertEqual([n for n in laid if n.startswith("test_")], [])
-        for name in ("merge-work", "design-tech"):
+        for name in ("merge-work", "shape-work", "design-tech"):
             shutil.copytree(os.path.join(components, "commands", name), os.path.join(skills, name))
 
         def start(name):
             return subprocess.run([sys.executable, ".claude/skills/_shared/run_check.py", "start", "--command", name,
                                    "--issue-dir", ".garura/project/issues/9"], cwd=target, capture_output=True, text=True)
         # a command that must have practice pages stops when there is no context tool to copy them with
-        p = start("design-tech")
-        self.assertEqual(p.returncode, 2)
-        self.assertIn("the context tool is not at", p.stdout)
+        os.makedirs(os.path.join(target, ".garura", "product", "product"))
+        write(os.path.join(target, ".garura", "product", "product", "README.md"), "# A product\n")
+        for name in ("shape-work", "design-tech"):  # and so does one whose roles ask for what they must know
+            p = start(name)
+            self.assertEqual(p.returncode, 2)
+            self.assertIn("the context tool is not at", p.stdout)
         sys.path.insert(0, os.path.join(components, "commands", "_shared"))
         from test_manifest_support import lay_tool
         self.addCleanup(os.chdir, os.getcwd())
@@ -1470,7 +1537,7 @@ class PublicInstaller(unittest.TestCase):
                          f'\tinsteadOf = {context_system.OLD_PHOENIX_SOURCE}\n')
         env = dict(os.environ, PATH=self.bin + os.pathsep + os.environ["PATH"], GARURA_TEST_ARCHIVE=archive,
                    HOME=home, GIT_CONFIG_NOSYSTEM="1")
-        env = {k: v for k, v in env.items() if not k.startswith(("MEMORY_", "CONTEXT_"))}
+        env = {k: v for k, v in env.items() if not k.startswith(("MEMORY_", "CONTEXT_")) or k == "CONTEXT_FINDER_PREPARE"}
         return subprocess.run(["bash", os.path.join(ROOT, "installer", "install.sh"), "--version", "main"],
                               cwd=self.target, env=env, capture_output=True, text=True)
 
@@ -1497,7 +1564,7 @@ class PublicInstaller(unittest.TestCase):
         run = self.run_installer(self.archive())
         self.assertEqual(run.returncode, 0, run.stderr)
         config = self.path(".garura", "core", "config.yaml")
-        mine = "# mine\nplatform: local\n\nhuman:\n  build-work: on   # I look\n\nchecks:\n  fresh-review: off\n"
+        mine = "# mine\ntracker:\n  platform: local\n\nhuman:\n  build-work: on   # I look\n\nchecks:\n  fresh-review: off\n"
         write(config, mine)
         for _ in range(2):
             run = self.run_installer(self.archive())
@@ -1515,7 +1582,7 @@ class PublicInstaller(unittest.TestCase):
         self.assertEqual(text, install.STATUS_GITIGNORE)
         for name in install.WORKING_FOLDERS:
             self.assertIn("project/issues/*/context/%s/" % name, text)
-        self.assertIn("project/issues/*/briefs/\n", text)
+        self.assertIn("project/issues/*/context/briefs/\n", text)
         rules = [l for l in text.splitlines() if l and not l.startswith("#")]
         self.assertFalse([l for l in rules if "grounding-questions" in l or "lessons" in l])
         # an upgrade lays it again, so an older install gains the new folders
@@ -1648,8 +1715,8 @@ class PublicInstaller(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stderr)
         with open(self.path(".garura", "core", "config.yaml"), encoding="utf-8") as fh:
             config = fh.read()
-        self.assertRegex(config, r"(?m)^platform: local ")   # the target has no git remote
-        self.assertIn("  work:\n    platform: local\n", config)
+        self.assertRegex(config, r"(?m)^tracker:\n  platform: local ")   # the target has no git remote
+        self.assertNotIn("trackers:", config)
         self.assertNotIn("intent-driven-ai", config)
         self.assertFalse(os.path.exists(self.path(".garura", "project", "specs")))
 
@@ -1681,33 +1748,30 @@ class PublicInstaller(unittest.TestCase):
 
 class TheConfigKeepsTheCodeHost(unittest.TestCase):
     """Only the project block takes the folder's name; the code host comes from the git remote."""
-    SRC = ("project:\n  name: Garura\n  type: Agentic Framework\n\nplatform: github\n\ngithub:\n"
+    SRC = ("project:\n  name: Garura\n  type: Agentic Framework\n\ntracker:\n  platform: github\n\ngithub:\n"
            "  repo: https://github.com/intent-driven-ai/garura.git\n  owner: intent-driven-ai\n  name: garura\n\n"
-           "trackers:\n  work:\n    platform: github\n    owner: intent-driven-ai\n    name: garura\n\n"
            "components:\n  commands: ./core/components/commands/\n")
 
     def test_a_github_remote_fills_the_tracker(self):
         out = install.transform_config(self.SRC, "my-folder", "claude", ("github", "github.com", "acme", "shop"))
         self.assertIn("  name: my-folder\n  type: Project", out)
-        self.assertEqual(out.count("platform: github\n"), 2)  # top level and trackers.work, once each
+        self.assertEqual(out.count("platform: github\n"), 1)  # tracker.platform, the one setting
         self.assertIn("  owner: acme\n  name: shop", out)
-        self.assertIn("    platform: github\n    owner: acme\n    name: shop", out)
         self.assertIn("repo: https://github.com/acme/shop.git", out)
         self.assertNotIn("name: garura", out)
 
     def test_a_gitlab_remote_names_gitlab_and_its_group(self):
         out = install.transform_config(self.SRC, "f", "claude", ("gitlab", "gitlab.example.com", "team/sub", "app"))
-        self.assertIn("platform: gitlab", out)
+        self.assertIn("tracker:\n  platform: gitlab\n", out)
         self.assertIn("gitlab:", out)
-        self.assertIn("    platform: gitlab\n    owner: team/sub\n    name: app", out)
+        self.assertIn("  owner: team/sub\n  name: app", out)
         self.assertIn("host: gitlab.example.com", out)
 
     def test_no_remote_writes_the_local_platform_and_says_how_to_switch(self):
         out = install.transform_config(self.SRC, "f", "claude", None)
-        top = [l for l in out.splitlines() if l.startswith("platform:")]
+        top = [l for l in out.splitlines() if l.lstrip().startswith("platform:")]
         self.assertEqual(len(top), 1)
-        self.assertRegex(top[0], r"^platform: local +# .*github or gitlab")
-        self.assertIn("  work:\n    platform: local\n", out)
+        self.assertRegex(top[0], r"^  platform: local +# .*github or gitlab")
         self.assertIn('owner: ""', out)
         self.assertNotIn("intent-driven-ai", out)
         self.assertIn("  name: f\n  type: Project", out)

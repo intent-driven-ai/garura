@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Run the checks of CONSTRAINTS.md that do not rest on the project's own tests, as many of them as
+"""Run the checks of the quality bar, <arch>/CONSTRAINTS.md, that do not rest on the project's own tests, as many of them as
 the setting checks.quality-bar asks for.
 
 Usage (from the project's root; <W> is the command's working folder):
     python3 outside_checks.py --depth-file <W>/depth.json --base <base branch>
-                              [--task <id>] [--constraints CONSTRAINTS.md] [--design design/DESIGN.md]
+                              [--task <id>] [--constraints <arch>/CONSTRAINTS.md] [--design <arch>/DESIGN.md]
                               [--set name=value ...] --out <file.json> --log <file.txt>
 
 Each row of the "## Enforced" table is one check: the command in its "Checked by" cell. The test and
-build commands of design/DESIGN.md are left out, because run_checks.py runs them at the same checkpoint.
+build commands of <arch>/DESIGN.md are left out, because run_checks.py runs them at the same checkpoint.
 
 Which rows run (S14), by what depth.py decided for checks.quality-bar:
   basic                    the rows about types and secrets, at a checkpoint
@@ -38,6 +38,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import depth as depths  # noqa: E402
+import places  # noqa: E402
 import run_checks  # noqa: E402
 import tasks as tasklist  # noqa: E402
 from constraints import command_of, enforced_rows  # noqa: E402
@@ -46,8 +47,9 @@ BASIC = re.compile(r"\btypes?\b|type[- ]?check|\btsc\b|\bmypy\b|\bpyright\b|secr
 BLANK = re.compile(r"<([\w -]+)>")
 
 
-def since_checkpoint(todo_path=tasklist.TODO):
-    """The tasks finished after the last ticked checkpoint; every finished one when there is none."""
+def since_checkpoint(todo_path=None):
+    """The tasks finished after the last ticked checkpoint of the branch's issue; every finished one when there is none."""
+    todo_path = todo_path or tasklist.todo_of()
     try:
         items = tasklist.parse_todo(tasklist.read(todo_path))["items"]
     except OSError:
@@ -131,13 +133,14 @@ def main(argv=None):
     p.add_argument("--depth-file", required=True)
     p.add_argument("--base", required=True)
     p.add_argument("--task")
-    p.add_argument("--constraints", default="CONSTRAINTS.md")
-    p.add_argument("--design", default="design/DESIGN.md")
+    p.add_argument("--constraints")
+    p.add_argument("--design")
     p.add_argument("--set", action="append")
     p.add_argument("--timeout", type=int, default=1800)
     p.add_argument("--out", required=True)
     p.add_argument("--log", required=True)
     a = p.parse_args(argv)
+    a.constraints, a.design = a.constraints or places.path("constraints"), a.design or places.path("design")
     try:
         result, code = check(a), None
     except (depths.BadDepth, OSError, ValueError) as exc:

@@ -111,7 +111,7 @@ class NextTask(unittest.TestCase):
         self.assertEqual(out["open_in_order"], ["1", "3", "2"])
 
     def test_S5_tick_changes_only_the_task_line(self):
-        """S5: the tick goes with its task: only that line of tasks/todo.md changes."""
+        """S5: the tick goes with its task: only that line of <specs>/todo.md changes."""
         code, out = run("tick", "--todo", self.todo, "--task", "2")
         self.assertEqual(code, 0, out)
         with open(self.todo) as fh:
@@ -212,7 +212,7 @@ class NextTask(unittest.TestCase):
         self.write(TODO + "- [ ] Task 5: Send a receipt\n", PLAN)
         code, out = run("next", "--todo", self.todo, "--plan", self.plan)
         self.assertEqual(code, 1)
-        self.assertIn("Task 5 is in tasks/todo.md but has no block in tasks/plan.md", out["error"])
+        self.assertIn("Task 5 is in todo.md but has no block in plan.md", out["error"])
 
     def test_a_line_with_no_number_is_a_note_not_a_task(self):
         self.write(TODO + "- [ ] owed: one shared tracker client\n", PLAN)

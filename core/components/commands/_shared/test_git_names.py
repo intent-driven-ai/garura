@@ -24,7 +24,7 @@ import review_record as rr  # noqa: E402
 import reviewer_inputs  # noqa: E402
 import rollback  # noqa: E402
 
-CODE, TEST, RECORD = "src/café au lait.py", "tests/test_日本.py", ".garura/project/issues/9/runs/über.md"
+CODE, TEST, RECORD = "src/café au lait.py", "tests/test_日本.py", ".garura/project/issues/9/evidence/über.md"
 
 
 class AnyName(unittest.TestCase):

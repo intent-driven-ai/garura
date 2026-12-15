@@ -38,7 +38,9 @@ and every skill and other agent reads only those copies (ADR 039 §3). Every oth
 because it must not see something the command has seen: the fresh-eyes reviewer never sees the
 author's reasoning, the test writer never sees the code, the builder never sees the tests, and the
 reviewers and auditors never see each other's findings. Every agent has a **Never receives** list,
-and an agent never starts another agent (ADR 074).
+and an agent never starts another agent (ADR 074). Sub-agents keep the context clean and let work run side by side: one
+that stops in the middle of its job is woken or replaced as its `wake:` setting says, a finished job always gets a new
+agent, and only JSON and files pass between steps, never the chat with the person.
 
 *Why:* each hand-off to an agent re-reads context and costs tokens. An agent earns its cost only
 when its fresh eyes are the point.
@@ -77,7 +79,7 @@ could not game.
 
 ### 6. The quality bar is written down and never lowered to pass
 
-`CONSTRAINTS.md` holds the project's quality bar with numbers and the tool that checks each one. A
+`<arch>/CONSTRAINTS.md` holds the project's quality bar with numbers and the tool that checks each one. A
 floor guard stops any change that skips or deletes a test, adds a suppression comment, leaves a
 stub, lowers a threshold or adds an exception (ADR 077). A team can turn the guard off; every later view of the change
 then says that nobody looked, so it stays owed (ADR 078).
@@ -98,7 +100,7 @@ start from without asking.
 ### 8. One issue, one branch, one pull request
 
 Every change has one issue, one branch and one pull request. The plan of the change lives in
-`tasks/plan.md` and `tasks/todo.md` on the branch, and every command keeps them current (ADR 072,
+`<specs>/plan.md` and `<specs>/todo.md` on the branch, and every command keeps them current (ADR 072,
 ADR 073).
 
 *Why:* one thread per change is what a reviewer can review and what a person can follow.

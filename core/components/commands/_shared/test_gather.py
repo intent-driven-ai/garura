@@ -24,15 +24,15 @@ from test_manifest_support import COMPONENTS, Project, call, empty_phoenix, lay_
 TESTS, NAMES = "standards/rules/test-first.md", "standards/rules/git.md"
 WATCH = "knowledge/review/observability.md"
 MANIFEST = """command: demo
-before: [design/DESIGN.md, "<W>/report.md"]
+before: [.garura/product/arch/DESIGN.md, "<W>/report.md"]
 jobs: {gather: context-gatherer, build: code-builder}
 context:
-  work: [design/DESIGN.md, "<W>/report.md"]
+  work: [.garura/product/arch/DESIGN.md, "<W>/report.md"]
   must:
     - {page: %s, for: [code-builder, author-code], why: how a test is written first}
     - {page: %s, for: [cut-branch], why: how a branch is named}
     - {page: standards/rules/increments.md, for: [code-builder], why: small pieces, when: {setting: checks.quality-bar, is: every-task}}
-    - {page: standards/rules/commits.md, for: [commit-files], why: the form of a message, unless: {file: design/DESIGN.md}}
+    - {page: standards/rules/commits.md, for: [commit-files], why: the form of a message, unless: {file: .garura/product/arch/DESIGN.md}}
   may:
     - {page: %s, for: [code-builder], when: the work adds an endpoint}
     - {shelf: knowledge/technology/, at_most: 1, for: [code-builder], when: it fits the stack}
@@ -95,7 +95,7 @@ class Pages(unittest.TestCase):
         self.assertEqual(code, 0, out)
         with open(out["brief"], encoding="utf-8") as fh:
             text = fh.read()
-        for part in ("what the work is: `design/DESIGN.md`", "the page `%s`, for code-builder: the work adds an endpoint" % WATCH,
+        for part in ("what the work is: `.garura/product/arch/DESIGN.md`", "the page `%s`, for code-builder: the work adds an endpoint" % WATCH,
                      "the shelf `knowledge/technology/`, at most 1 of its pages", "context.py search --issue 9",
                      "gather.py add --command demo --issue-dir %s" % self.p.issue, "the hidden eval of the work"):
             self.assertIn(part, text)
@@ -306,7 +306,7 @@ class Pages(unittest.TestCase):
 
     def test_a_wrong_context_block_is_a_wrong_manifest(self):
         for old, new in (("why: how a branch is named", "wy: x"), ("when: the work adds an endpoint", "when: {depth: deep}"),
-                         ("  work: [design/DESIGN.md, \"<W>/report.md\"]\n", "")):
+                         ("  work: [.garura/product/arch/DESIGN.md, \"<W>/report.md\"]\n", "")):
             write("run.yaml", MANIFEST.replace(old, new))
             self.assertEqual(self.p.check()[0], 2, new)
 

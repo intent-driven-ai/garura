@@ -1,6 +1,6 @@
 ---
 name: author-quality-floor
-description: 'Write the project''s quality bar as CONSTRAINTS.md at the repo root, with numbers a machine checks: it detects what the repository already has (stack, test runner and command, linters, coverage today, CI, agent harness) before it proposes anything; writes the Floor, the Enforced table (each row with its rule, a real tool, the exact command that gives the verdict and where it runs), the Measured-not-yet-enforced table (today''s value and its direction) and the Exceptions table (owner and expiry), with a reason beside every number and at least one outside check; lists the five weakening moves that review guards against; and hands back at most four questions, each with its guess and a default, so the command asks once. Reads an existing CONSTRAINTS.md and leaves it alone unless asked to change it. Never asks a person and never installs a tool. Used by design-tech.'
+description: 'Write the project''s quality bar as CONSTRAINTS.md in the architecture folder, with numbers a machine checks: it detects what the repository already has (stack, test runner and command, linters, coverage today, CI, agent harness) before it proposes anything; writes the Floor, the Enforced table (each row with its rule, a real tool, the exact command that gives the verdict and where it runs), the Measured-not-yet-enforced table (today''s value and its direction) and the Exceptions table (owner and expiry), with a reason beside every number and at least one outside check; lists the five weakening moves that review guards against; and hands back at most four questions, each with its guess and a default, so they are asked once. Reads an existing CONSTRAINTS.md and leaves it alone unless asked to change it. Never asks a person and never installs a tool.'
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
@@ -9,34 +9,31 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 
 Agents write more code than a person reads, so "good enough to ship" has to live in checks
 that run near the work, with numbers someone chose. This skill writes that bar down once, in
-`CONSTRAINTS.md` at the repo root, where `build-work`, `fix-work`, `review-work` and
-`validate-work` read it. It never asks the person: it hands its questions back to the command.
+`<arch>/CONSTRAINTS.md`, where `build-work`, `fix-work`, `review-work` and
+`validate-work` read it. It never asks a person: it hands its questions back.
 
 ## Input
 
 | Field | Required | Meaning |
 |-------|----------|---------|
-| `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
-| `detected` | yes | The `detect` answer of design-tech's check script |
-| `stack` | yes | The design's stack and test command (from `author-tech-design`) |
+| `detected` | yes | What a script found in the repository: dependency files, test command, linters, CI |
+| `stack` | yes | The design's stack and test command |
 | `has_url` | yes | Whether the product will have a running address to test (a web app does; a library or command-line tool does not) |
 | `answers` | no | The person's answers to the questions of an earlier pass, by question number |
-| `change` | no | True when the person asked to change an existing `CONSTRAINTS.md` |
+| `change` | no | True when the person asked to change an existing `<arch>/CONSTRAINTS.md` |
 
 ## Process
 
-### 1. Read the practice page
+### 1. Start from what you know
 
-Read this run's copy of `<pages>/standards/rules/quality-floor.md`, and no context anywhere else. It holds
-the file's shape, the defaults with their reasons, where each check runs, the five weakening moves,
-ratchets and exceptions. When one is not there, stop and name it; never go on from memory.
-When the run's `evidence` is `full` and a decision rests on a line of one of them, add it to `<W>/rests-on/author-quality-floor.json`, a JSON list of
-`{"question": "<what was decided>", "answer": "<the decision>", "page": "<the page's path below pages/>", "lines": "12-14"}`.
-The run check records them.
+This skill says how the bar is written. What you were given to know about a quality bar holds the defaults with their reasons,
+where each check runs, the moves that weaken a bar, and how a ratchet and an exception work: use its numbers and its
+reasons, and where it differs from this skill it goes first. When you were given nothing on it, go on with what this skill
+says, and name it under `notes`.
 
 ### 2. An existing bar wins
 
-When `CONSTRAINTS.md` exists and `change` is not true, read it, follow it, and return with no
+When `<arch>/CONSTRAINTS.md` exists and `change` is not true, read it, follow it, and return with no
 questions. Never rewrite a bar nobody asked to change.
 
 ### 3. Detect before asking
@@ -44,8 +41,8 @@ questions. Never rewrite a bar nobody asked to change.
 Never ask what can be read. From `detected` and the repository, find the language and stack, the
 test runner and its command, the linters and their config files, today's coverage (from an
 existing report, or one run of the test command when the project has code and the run is
-quick), the CI files and the agent harness. Write what you found in two lines for the command
-to show, for example:
+quick), the CI files and the agent harness. Write what you found in two lines, for
+example:
 
 ```
 Found: TypeScript 5.6 and Node 22 (package.json), Vitest with `npm test`, ESLint config, GitHub Actions CI.
@@ -99,11 +96,11 @@ circular.
 
 Scope every outside check to the change since the base branch, never to the whole history. Write
 each command so it reads only the branch's work: for a secret scanner, the branch's commits
-(`gitleaks git --log-opts="<base>..HEAD" --redact`), never `gitleaks git .`. `design-tech`'s
-check flags a row that scans the whole history. A slow check in the edit loop gets switched off,
+(`gitleaks git --log-opts="<base>..HEAD" --redact`), never `gitleaks git .`. A check
+flags a row that scans the whole history. A slow check in the edit loop gets switched off,
 and a switched-off gate is worse than none.
 
-### 7. Write CONSTRAINTS.md
+### 7. Write <arch>/CONSTRAINTS.md
 
 ```markdown
 # Constraints
@@ -148,7 +145,7 @@ Rules for the content:
   after each task and by /review-work on the whole change". Never give it a file path or a script
   name, and never say it "is already here": it is part of Garura, and a person who reads the
   project's files cannot find it there.
-- Every number carries its reason (from the defaults of the quality-floor page, or the person's answer). A
+- Every number carries its reason (from the defaults you were given, or the person's answer). A
   threshold with no reason is deleted by the next person it blocks.
 - A target the code fails today becomes a ratchet: today's value in Measured, with its
   direction ("must not fall").
@@ -160,10 +157,10 @@ Rules for the content:
 
 ## Output
 
-`CONSTRAINTS.md` at the repo root, and this to the command:
+`<arch>/CONSTRAINTS.md`, and these to go on with:
 
 ```yaml
-constraints: CONSTRAINTS.md
+constraints: <arch>/CONSTRAINTS.md
 found: [<the two lines of step 3>]
 enforced: [{dimension: <name>, command: <command>, runs_at: <stage>, outside: true | false}]
 to_set_up: [{tool: <name>, install: <command>}]
@@ -177,5 +174,5 @@ questions:                        # at most four
 ## Constraints
 
 - Never more than four questions, each with a guess and a default.
-- Never weaken an existing `CONSTRAINTS.md`, and never change it unless asked.
+- Never weaken an existing `<arch>/CONSTRAINTS.md`, and never change it unless asked.
 - Never ask a person anything; never install a tool; never write a secret's value anywhere.

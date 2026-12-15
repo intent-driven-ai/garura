@@ -319,7 +319,7 @@ class GaruraFolders(Tiers):
     def setUp(self):
         super().setUp()
         write(self.garura, "core/context/decisions/auth.md", "Reset link: 30 minutes, the project's rule.\n")
-        write(self.garura, "product/product-os/intents/reset.md", "Reset link: the intent says one hour.\n")
+        write(self.garura, "product/product/intents/reset.md", "Reset link: the intent says one hour.\n")
         write(self.garura, "user-provided/notes.md", "Reset link: what a person typed in as evidence.\n")
         write(self.garura, "defect-report/body.md", "Reset link: a defect report.\n")
         write(self.garura, "core/config.yaml", "reset link: a setting, not context\n")
@@ -327,10 +327,10 @@ class GaruraFolders(Tiers):
     def test_core_context_answers_before_the_product_model(self):
         a = self.ask("search", {"issue": 7, "pattern": "reset link", "ignore_case": True, "tier": "project"})
         self.assertEqual([h["path"] for h in a["hits"]],
-                         ["core/context/decisions/auth.md", "product/product-os/intents/reset.md"])
+                         ["core/context/decisions/auth.md", "product/product/intents/reset.md"])
         found = self.ask("find", {"glob": "**/*.md", "tier": "project"})["matches"]
         self.assertEqual([m["path"] for m in found],
-                         ["core/context/decisions/auth.md", "product/product-os/intents/reset.md"])
+                         ["core/context/decisions/auth.md", "product/product/intents/reset.md"])
 
     def test_nothing_else_in_the_root_is_garura_context(self):
         a = self.ask("search", {"issue": 7, "pattern": "reset link", "ignore_case": True, "tier": "project"})
@@ -338,14 +338,14 @@ class GaruraFolders(Tiers):
                              for h in a["hits"]))
         for path in ("user-provided/notes.md", "defect-report/body.md", "core/config.yaml"):
             self.assertEqual(self.ask("read", {"tier": "project", "path": path})["error"]["code"], "not_found", path)
-        self.assertEqual(self.ask("read", {"tier": "project", "path": "product/product-os/intents/reset.md"})["text"],
+        self.assertEqual(self.ask("read", {"tier": "project", "path": "product/product/intents/reset.md"})["text"],
                          "Reset link: the intent says one hour.")
 
     def test_the_folders_are_a_setting(self):
         env = dict(self.env, CONTEXT_PROJECT_FOLDERS="product, user-provided")
         a = self.ask("search", {"issue": 7, "pattern": "reset link", "ignore_case": True, "tier": "project"}, env)
         self.assertEqual([h["path"] for h in a["hits"]],
-                         ["product/product-os/intents/reset.md", "user-provided/notes.md"])
+                         ["product/product/intents/reset.md", "user-provided/notes.md"])
 
     def test_the_folders_in_a_settings_file(self):
         write(self.project, "context-settings.json",
@@ -353,7 +353,7 @@ class GaruraFolders(Tiers):
               '"phoenix_ref": "main"}' % self.phoenix)
         env = {"CONTEXT_SETTINGS": os.path.join(self.project, "context-settings.json")}
         a = self.ask("find", {"glob": "**/*.md", "tier": "project"}, env)
-        self.assertEqual([m["path"] for m in a["matches"]], ["product/product-os/intents/reset.md"])
+        self.assertEqual([m["path"] for m in a["matches"]], ["product/product/intents/reset.md"])
 
     def test_a_folder_outside_the_root_is_refused(self):
         for folders in ("../elsewhere", "core/./context", "/abs"):
@@ -361,8 +361,8 @@ class GaruraFolders(Tiers):
             self.assertEqual(self.ask("health", {}, env)["error"]["code"], "settings_missing", folders)
 
     def test_a_link_out_of_a_folder_reaches_nothing(self):
-        os.symlink(os.path.join(self.garura, "user-provided"), os.path.join(self.garura, "product", "evidence"))
-        self.assertFalse(self.ask("read", {"tier": "project", "path": "product/evidence/notes.md"}).get("ok"))
+        os.symlink(os.path.join(self.garura, "user-provided"), os.path.join(self.garura, "product", "product", "evidence"))
+        self.assertFalse(self.ask("read", {"tier": "project", "path": "product/product/evidence/notes.md"}).get("ok"))
 
 
 class ApprovedPhoenixOnly(Tiers):

@@ -52,11 +52,17 @@ import shutil
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "commands", "_shared"))
+import places  # noqa: E402
+
 TOOL_DEST = os.path.join(".garura", "core", "tools", "context")
 OLD_TOOL_DEST = os.path.join(".garura", "tools", "memory")  # where installs before ADR 039 laid it
 PREVIOUS_TOOL_DEST = os.path.join(".garura", "core", "tools", "memory")  # laid before ADR 076
 TOOL_CALL = ".garura/core/tools/context/context.py"  # how the guide tells an agent to run the tool
-SHORT_TERM = os.path.join(".garura", "project", "issues")
+SHORT_TERM = places.settings.PLACES["issues"]
+# what an install before #1119 wrote, and what the layout says now
+OLD_DECISIONS = "../../../../docs/adr"
+OLD_PROJECT_FOLDERS = ["core/context", "product"]
 PROJECT_CONTEXT = os.path.join(".garura", "core", "context")
 GUIDE_CLAUDE = os.path.join(".claude", "rules", "garura-context.md")
 PREVIOUS_GUIDE_CLAUDE = os.path.join(".claude", "rules", "garura-memory.md")  # laid before ADR 076
@@ -130,9 +136,10 @@ def list_shipped(pages, dest, version):
         fh.write("\n")
 
 
-def up_to_date(kept, shipped):
+def up_to_date(kept, shipped, target="."):
     """A person's own settings with the place of the shipped pages added, when they name none, and with the folder and
-    the address an install before #1103 wrote replaced by today's. Any other value stays as the person set it."""
+    the address an install before #1103 wrote replaced by today's, and the folder of the decision records and of the
+    product model an install before #1119 wrote replaced by the layout's. Any other value stays as the person set it."""
     try:
         data = json.loads(kept)
     except ValueError:
@@ -141,18 +148,28 @@ def up_to_date(kept, shipped):
         return kept
     now = dict(data)
     now.setdefault("shipped", shipped)
-    for key, old, new in (("phoenix", OLD_PHOENIX_PLACE, PHOENIX_PLACE), ("phoenix_source", OLD_PHOENIX_SOURCE, PHOENIX_SOURCE)):
+    layout = places_for(target)
+    for key, old, new in (("phoenix", OLD_PHOENIX_PLACE, PHOENIX_PLACE), ("phoenix_source", OLD_PHOENIX_SOURCE, PHOENIX_SOURCE),
+                          ("decisions", OLD_DECISIONS, layout["decisions"]), ("project_folders", OLD_PROJECT_FOLDERS, layout["project_folders"])):
         if now.get(key) == old:
             now[key] = new
     return kept if now == data else json.dumps(now, indent=2) + "\n"
 
 
-def settings_for(phoenix_place, phoenix_source, shipped=SHIPPED):
-    """The tool's settings, relative to the settings file in .garura/core/tools/context/. Project
-    context is read inside .garura/ — .garura/core/context/, then the product folder — by the
-    tool's own default (ADR 039, ADR 076)."""
-    return {"short-term": "../../../project/issues", "project": "../../..", "phoenix": phoenix_place,
-            "phoenix_source": phoenix_source, "shipped": shipped}
+def places_for(target="."):
+    """The settings that name Garura's places, from the layout (places.py), relative to the settings file in
+    .garura/core/tools/context/: short-term context is the issues' folder; project context is .garura/, where
+    it reads .garura/core/context/ and then the product model (#1119); `decisions` is the folder of the decision
+    records, which `ask` reads the accepted ones of (#1108)."""
+    rel = lambda word: os.path.relpath(places.path(word, target), TOOL_DEST)  # noqa: E731
+    return {"short-term": rel("issues"), "project": os.path.relpath(".garura", TOOL_DEST),
+            "project_folders": ["core/context", os.path.relpath(places.path("product", target), ".garura")],
+            "decisions": rel("adr")}
+
+
+def settings_for(phoenix_place, phoenix_source, shipped=SHIPPED, target="."):
+    """The tool's settings, relative to the settings file in .garura/core/tools/context/ (ADR 039, ADR 076)."""
+    return dict(places_for(target), phoenix=phoenix_place, phoenix_source=phoenix_source, shipped=shipped)
 
 
 def put_block(path, text):
@@ -225,8 +242,8 @@ def lay(source, target, tool, phoenix_place=PHOENIX_PLACE, phoenix_source=PHOENI
     try:
         shutil.copytree(src, new, ignore=_skip)
         with open(os.path.join(new, "settings.json"), "w", encoding="utf-8") as fh:
-            fh.write(up_to_date(kept, shipped) if kept is not None else
-                     json.dumps(settings_for(phoenix_place, phoenix_source, shipped), indent=2) + "\n")
+            fh.write(up_to_date(kept, shipped, target) if kept is not None else
+                     json.dumps(settings_for(phoenix_place, phoenix_source, shipped, target), indent=2) + "\n")
     except BaseException:
         shutil.rmtree(new, ignore_errors=True)  # never leave a half copy behind
         raise
@@ -303,6 +320,23 @@ def check(target, info=print):
         report["missing_pages"], lines = _page_lines(target, env)
         report["messages"] += lines
     return _say(report, info)
+
+
+def prepare_later(target, report, info=print):
+    """Once for each version of Phoenix context, the tool works out some facts a role's request needs, with a small model and in a few
+    minutes. An install is a moment when nobody works yet, so it starts that and does not wait. Nothing needs it: a run works without.
+    It is left out when Phoenix context is not on this machine yet, and when a person turned it off (finder_prepare, or the
+    environment variable CONTEXT_FINDER_PREPARE)."""
+    if os.environ.get("CONTEXT_FINDER_PREPARE") == "off" or not report["ok"] or not report["tiers"].get("phoenix"):
+        return
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("MEMORY_", "CONTEXT_"))}
+    try:
+        subprocess.Popen(["python3", TOOL_CALL, "prepare", "--if-new"], cwd=target, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError:
+        return
+    info("  Phoenix context is being prepared in the background, once for each version of it: a few minutes of a small model, about five cents. "
+         "To turn it off, put \"finder_prepare\": \"off\" into the context tool's settings.json.")
 
 
 def must_pages(target):
@@ -459,6 +493,8 @@ def main(argv=None):
             list_shipped(os.path.join(os.path.abspath(args.source), "core", "components", "context"), os.path.expanduser(args.shipped), args.shipped_version)
         lay(os.path.abspath(args.source), target, args.tool, args.phoenix_place, args.phoenix_source, shipped=args.shipped)
     report = check(target)
+    if not args.check_only:
+        prepare_later(target, report)
     if not report["ok"]:
         print("context_system.py: the context check failed (see above).", file=sys.stderr)
     return 0 if report["ok"] else 1

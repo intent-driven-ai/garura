@@ -60,7 +60,7 @@ skill:
     remove: Take a part out of the model, and repoint what named it.
   exceptions: []
 agent:
-  roles: [keeper, reviewer, builder, operator, crafter, engineer, steward, resolver, checker, analyst, orchestrator, reader, gatherer, auditor, scriber, architect, designer, manager, runner]
+  roles: [keeper, reviewer, builder, operator, crafter, engineer, steward, resolver, checker, analyst, orchestrator, reader, gatherer, auditor, scriber, architect, designer, manager, runner, lead]
 # Built-in commands of Claude Code and Codex (read 2026-10-22 from https://code.claude.com/docs/en/commands.md
 # and https://github.com/openai/codex/blob/main/codex-rs/tui/src/slash_command.rs). No name may be exactly
 # one of these; a name may start with one (ADR 066). `ship` was added on 2026-12-12 (ADR 073 §3).

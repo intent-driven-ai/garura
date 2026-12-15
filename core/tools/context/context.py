@@ -14,6 +14,21 @@ context.py — the context tool: the one way context is found (contract version 
     python3 context.py apply   --id mu-...
     python3 context.py cite    --request '{"issue": 659, "question": ..., "answer": ..., "trace": [{"asked", "found", "source"}...], ...}'
     python3 context.py citations --issue 659 [--play /specify-domains] [--check]
+    python3 context.py offers  [--role R]
+    python3 context.py ask     --issue N --role R --work "..." --project "..." --want KIND,KIND [--question "..."]...
+                             [--topic "..."]... [--facts technology=..., industry=..., region=..., size=...] [--search full|shortlist|quick]
+    python3 context.py have    --issue N --role R
+    python3 context.py gaps    --issue N --role R --work "..." --project "..."
+    python3 context.py prepare
+    python3 context.py trace   --id c1108-...
+    python3 context.py used    --issue N --role R --for-command NAME --id c1108-...    (by a command's script, when the work is finished)
+    python3 context.py answer  --issue N --role R --question "..." --answer "..." --source web|model|person [--link URL]... [--by WHO] [--instead-of "..."]
+    python3 context.py approve --id mu-... --by "<the person>"        (or refuse, with --reason "...")
+    python3 context.py keep    --id mu-...
+    python3 context.py rule draft  --id mu-... [--title T --when KEY=VALUE... --do D --because B] [--decides AREA]... [--points-to SUBJECT]...
+                                          (or, with no approved answer: --role R --source finding|web|model --rests-on "..." [--link URL]... in place of --id)
+    python3 context.py rule submit --id <rule> [--by "<the person>"]
+    python3 context.py rule status
     python3 context.py <command> --request '{"issue": 657, ...}'
 
 Each request field is a flag, or the whole request is one JSON object (--request). Every
@@ -43,7 +58,7 @@ Relative places in a file are relative to the file.
     project_folders   CONTEXT_PROJECT_FOLDERS     the folders inside that root that are Garura
                                                context, in lookup order (a comma list in the
                                                environment, a list in a file; default
-                                               core/context, product)
+                                               core/context, product/product: the product model)
     phoenix          CONTEXT_PHOENIX_ROOT       Phoenix context's git repository: a place on
                                                this machine, shared by every project. A copy in
                                                the folder's earlier name is used where it is
@@ -66,6 +81,25 @@ Relative places in a file are relative to the file.
                                                inside its short-term folder
                                                (default: context/citations.jsonl)
 
+    decisions        CONTEXT_DECISIONS_ROOT     the folder of the project's decision records, <arch>/adr
+                                               (product/arch/adr in the project's Garura folder). Only the accepted ones are read
+    finder           CONTEXT_FINDER             where the logic of ask runs: local (default), or the
+                                               address of an API, which is not built yet
+    finder_model     CONTEXT_FINDER_MODEL       the model that picks, once for each request (default sonnet)
+    finder_prepare_model CONTEXT_FINDER_PREPARE_MODEL  the model that prepare uses (default haiku)
+    finder_prepare   CONTEXT_FINDER_PREPARE     auto (default), or off: `prepare --if-new` then does nothing. The
+                                               environment wins over a settings file here
+    finder_search    CONTEXT_FINDER_SEARCH      the search ask uses when the caller names none: full (default), shortlist or quick;
+                                               `offers` says what each does
+    finder_seconds   CONTEXT_FINDER_SECONDS     how long one request may take (default 60)
+    finder_budget    CONTEXT_FINDER_BUDGET      the most one run of it may cost, in US dollars (default 0.25)
+    finder_cache     CONTEXT_FINDER_CACHE       where the list of what Phoenix context holds is kept on
+                                               this machine (default: beside Phoenix context)
+    rules_to         CONTEXT_RULES_TO           the repository a rule is submitted to (default: phoenix_source,
+                                               else the copy at phoenix)
+    project_names    CONTEXT_PROJECT_NAMES      names of the project and its clients that a rule may never hold, beside
+                                               the ones the tool finds itself
+
 Exit 0 when every answer is ok, 1 when any is an error or gather found no source for a page the
 run must have. Standard library only, Python 3.10
 or newer.
@@ -76,6 +110,7 @@ import contextlib
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -86,8 +121,12 @@ sys.path.insert(0, os.path.join(HERE, "contract"))
 import check_contract  # noqa: E402
 import pull as phoenix_git  # noqa: E402
 from pull import CONTRACT_VERSION, SAFE_PATH, Refusal, error, glob_regex  # noqa: E402
+import asking  # noqa: E402
+import learning  # noqa: E402
+import library  # noqa: E402
 from citations import CitationStore  # noqa: E402
 from gathered import Gathered, is_copy  # noqa: E402
+from local_finder import settings_problem  # noqa: E402
 from updates import UpdateStore  # noqa: E402
 
 CONTRACT = check_contract.load(os.path.join(HERE, "contract", "v5.json"))
@@ -96,7 +135,11 @@ KEYS = {"engine": "CONTEXT_ENGINE", "short-term": "CONTEXT_SHORT_TERM_ROOT",
         "project": "CONTEXT_PROJECT_ROOT", "phoenix": "CONTEXT_PHOENIX_ROOT",
         "phoenix_source": "CONTEXT_PHOENIX_SOURCE",
         "phoenix_ref": "CONTEXT_PHOENIX_REF", "shipped": "CONTEXT_SHIPPED_ROOT", "project_folders": "CONTEXT_PROJECT_FOLDERS",
-        "updates_dir": "CONTEXT_UPDATES_DIR", "citations_file": "CONTEXT_CITATIONS_FILE"}
+        "updates_dir": "CONTEXT_UPDATES_DIR", "citations_file": "CONTEXT_CITATIONS_FILE", "decisions": "CONTEXT_DECISIONS_ROOT",
+        "finder": "CONTEXT_FINDER", "finder_model": "CONTEXT_FINDER_MODEL", "finder_prepare_model": "CONTEXT_FINDER_PREPARE_MODEL", "finder_prepare": "CONTEXT_FINDER_PREPARE", "finder_search": "CONTEXT_FINDER_SEARCH", "finder_seconds": "CONTEXT_FINDER_SECONDS",
+        "finder_budget": "CONTEXT_FINDER_BUDGET", "finder_cache": "CONTEXT_FINDER_CACHE", "rules_to": "CONTEXT_RULES_TO", "project_names": "CONTEXT_PROJECT_NAMES"}
+FINDER = {"finder": "local", "finder_model": "sonnet", "finder_prepare_model": "haiku", "finder_prepare": "auto", "finder_search": "full", "finder_seconds": 60, "finder_budget": 0.25}
+PLACES = ("shipped", "decisions", "finder_cache")  # the settings beside the tiers that name a place
 # The old names: an earlier install called context memory. They are still read when the new name is not set.
 OLD_KEYS = {"CONTEXT_PROJECT_ROOT": "MEMORY_GARURA_ROOT", "CONTEXT_PROJECT_FOLDERS": "MEMORY_GARURA_FOLDERS"}
 OLD_SETTINGS_KEYS = {"project": "garura", "project_folders": "garura_folders"}
@@ -106,7 +149,7 @@ TOOL_FOLDER = HERE  # the tool's own files are never context, wherever it is ins
 SHIPPED_LIST = ".garura-shipped.json"  # what the install keeps beside the pages it laid: their version and their names
 NOT_REACHED = "Phoenix context cannot be reached; the pages that came with this install are used"
 ASK_AGAIN = 900  # seconds before a source that gave no answer is asked again, while the shipped pages stand in
-PROJECT_FOLDERS = ["core/context", "product"]  # project context inside its root, in lookup order
+PROJECT_FOLDERS = ["core/context", "product/product"]  # project context inside its root, in lookup order
 
 
 def fingerprint(text):
@@ -139,15 +182,16 @@ def load_settings(env=None):
             raise Refusal("settings_missing", f"The settings file cannot be read: {exc}.")
         base = os.path.dirname(os.path.abspath(os.path.expanduser(path)))
         settings = {k: raw.get(k) or raw.get(OLD_SETTINGS_KEYS.get(k, k)) for k in KEYS}
-        for tier in [*ORDER, "shipped"]:
+        for tier in [*ORDER, *PLACES]:
             if settings[tier]:
                 settings[tier] = os.path.join(base, os.path.expanduser(settings[tier]))
     else:
         settings = {k: env_value(env, v) for k, v in KEYS.items()}
-        for tier in [*ORDER, "shipped"]:
+        for tier in [*ORDER, *PLACES]:
             if settings[tier]:
                 settings[tier] = os.path.abspath(os.path.expanduser(settings[tier]))
     settings["phoenix"] = phoenix_git.here(settings["phoenix"])
+    settings["finder_prepare"] = env.get(KEYS["finder_prepare"]) or settings["finder_prepare"]  # so a test or a build machine can turn it off
     if not any(settings[t] for t in ORDER):
         raise Refusal("settings_missing", "The context tool has no settings: set CONTEXT_SETTINGS, "
                       "or CONTEXT_SHORT_TERM_ROOT, CONTEXT_PROJECT_ROOT and CONTEXT_PHOENIX_ROOT.")
@@ -156,6 +200,10 @@ def load_settings(env=None):
     settings["project_folders"] = project_folders(settings["project_folders"])
     settings["updates_dir"] = settings["updates_dir"] or "review/context-updates"
     settings["citations_file"] = settings["citations_file"] or "context/citations.jsonl"
+    for key, value in FINDER.items():
+        settings[key] = settings[key] or value
+    settings["finder_cache"] = settings["finder_cache"] or os.path.join(
+        os.path.dirname(settings["phoenix"] or settings["shipped"] or settings["short-term"] or HERE), ".context-finder")
     if settings["engine"] != "folder":
         raise Refusal("settings_missing", f"Engine {settings['engine']!r} is not built; "
                       "the only engine is 'folder'.")
@@ -294,17 +342,19 @@ class FolderEngine:
         """What a lookup in this tier never reads, as prefixes of the folder it scans.
 
         Inside project context, the short-term folder is short-term context, not project context,
-        and the tool's own folder (an install puts it there) is not context at all.
+        and the tool's own folder (an install puts it there) is not context at all. Nor are the rules the
+        project only wants to pass on, which nobody may use before they are approved (learning.py).
         A page gathered for one run is a copy, so a lookup leaves it out too (is_copy): the page is
         always found at its source. Inside an issue's short-term context, the context updates are drafts waiting for a
         person (nothing in them is used until one is approved and applied), and the decision
-        records are not context (an agent never decides from its own earlier decision)."""
+        records are not context (an agent never decides from its own earlier decision), nor is what
+        another agent was given (asking.py)."""
         if tier == "short-term":
-            return (self.s["updates_dir"].strip("/") + "/", self.s["citations_file"].strip("/"))
+            return (self.s["updates_dir"].strip("/") + "/", self.s["citations_file"].strip("/"), asking.ASKED + "/")
         if tier != "project" or not self.s.get("project"):
             return ()
         # on the folders the settings reach, so a link or another spelling of a root changes nothing
-        project_root, inside = os.path.realpath(self.s["project"]), []
+        project_root, inside = os.path.realpath(self.s["project"]), [f"{self.s['project_folders'][0]}/{library.LEARNING}/"]
         for folder in (self.s.get("short-term"), TOOL_FOLDER):
             rel = os.path.relpath(os.path.realpath(folder), project_root) if folder else ".."
             if rel != "." and not rel.startswith(".."):
@@ -600,10 +650,20 @@ def cmd_gather(engine, request):
               pages=pages, missing=missing)
 
 
+def asked(name, answer):
+    """A command of asking.py or learning.py as a command of the tool."""
+    def command(engine, request):
+        settings_problem(engine.s)
+        return ok(name, **answer(engine, request))
+    return command
+
+
 COMMANDS = {"health": cmd_health, "find": cmd_find, "search": cmd_search, "read": cmd_read,
             "gather": cmd_gather,
             "propose": cmd_propose, "updates": cmd_updates,
-            "decide": cmd_decide, "apply": cmd_apply, "cite": cmd_cite, "citations": cmd_citations}
+            "decide": cmd_decide, "apply": cmd_apply, "cite": cmd_cite, "citations": cmd_citations,
+            **{n: asked(n, getattr(asking, n)) for n in ("offers", "ask", "have", "gaps", "prepare", "trace", "used")},
+            **{n: asked(n, getattr(learning, n.replace("-", "_"))) for n in ("answer", "approve", "refuse", "keep", "rule-draft", "rule-submit", "rule-status")}}
 
 
 def check_request(command, request):
@@ -630,10 +690,12 @@ def run(command, request, env=None):
     except Refusal as r:
         answers = error(command, r)
     except OSError as exc:
-        # every write the tool makes is to short-term context: copies, decisions and context updates
-        if command in ("gather", "cite", "citations", "propose", "updates", "decide", "apply"):
+        # most writes are to short-term context: copies, decisions and context updates
+        if command in ("gather", "cite", "citations", "propose", "updates", "decide", "apply", "ask", "answer", "approve", "refuse"):
             verb = "read" if command in ("citations", "updates") else "written"
             refusal = Refusal("tier_missing", f"Short-term context cannot be {verb}: {exc}.", "short-term")
+        elif command in ("keep", "used", "rule-draft", "rule-submit", "rule-status"):
+            refusal = Refusal("tier_missing", f"Project context cannot be written: {exc}.", "project")
         else:
             refusal = Refusal("tier_missing", f"Context cannot be read: {exc}.", request.get("tier"))
         answers = error(command, refusal)
@@ -651,7 +713,25 @@ class Parser(argparse.ArgumentParser):
         raise BadFlags(message)
 
 
+def condition(text):
+    """One `--when key=value` of a rule."""
+    key, _, value = text.partition("=")
+    if not key.strip() or not value.strip():
+        raise argparse.ArgumentTypeError(f"{text!r} is not a condition: write it as industry=banking")
+    return key.strip(), value.strip()
+
+
+def facts(text):
+    """`technology=Java 21, industry=health` as {name: value}. A value may hold a comma: a new fact starts only at a name and its =."""
+    found = {m[1]: m[2].strip() for m in re.finditer(r"([\w-]+)=(.*?)(?=[\s,;]+[\w-]+=|[\s,;]*$)", text)}
+    if not found or not all(found.values()) or not re.match(r"\s*[\w-]+=", text):
+        raise BadFlags(f"{text!r} names no fact: write it as technology=..., industry=..., region=..., size=...")
+    return found
+
+
 def parse(argv):
+    if argv[:1] == ["rule"]:  # `rule draft` is the command rule-draft
+        argv = ["-".join(argv[:2]), *argv[2:]]
     ap = Parser(description=__doc__.splitlines()[1])
     sub = ap.add_subparsers(dest="command", required=True)
     for name in COMMANDS:
@@ -682,7 +762,50 @@ def parse(argv):
             p.add_argument("--fresh", action="store_true", default=None)
         if name == "updates":
             p.add_argument("--status")
-        if name == "apply":
+        if name in ("ask", "have", "gaps", "answer"):
+            p.add_argument("--issue", type=int)
+        if name in ("ask", "have", "gaps", "offers", "answer"):
+            p.add_argument("--role")
+        if name in ("ask", "gaps"):
+            p.add_argument("--work")
+        if name in ("ask", "gaps"):
+            p.add_argument("--project")
+        if name == "answer":
+            p.add_argument("--question")
+            p.add_argument("--answer")
+            p.add_argument("--source")
+            p.add_argument("--link", dest="links", action="append")
+        if name == "prepare":
+            p.add_argument("--if-new", dest="if_new", action="store_true", default=None)
+        if name in ("approve", "refuse", "answer", "rule-submit"):
+            p.add_argument("--by")
+        if name == "answer":
+            p.add_argument("--instead-of", dest="instead_of")
+        if name in ("approve", "refuse"):
+            p.add_argument("--reason")
+        if name == "rule-draft":
+            p.add_argument("--title")
+            p.add_argument("--when", type=condition, action="append")
+            p.add_argument("--do")
+            p.add_argument("--because")
+            p.add_argument("--points-to", dest="points_to", action="append")
+            p.add_argument("--decides", action="append")
+            p.add_argument("--role")
+            p.add_argument("--source")
+            p.add_argument("--rests-on", dest="rests_on")
+            p.add_argument("--link", dest="links", action="append")
+        if name == "ask":
+            p.add_argument("--want", type=lambda kinds: [k.strip() for k in kinds.split(",") if k.strip()])
+            p.add_argument("--question", dest="questions", action="append")
+            p.add_argument("--topic", dest="topics", action="append")
+            p.add_argument("--facts", nargs="+", action="extend")
+            p.add_argument("--search")
+        if name == "used":
+            p.add_argument("--issue", type=int)
+            p.add_argument("--role")
+            p.add_argument("--for-command", dest="for_command")
+            p.add_argument("--id", dest="ids", action="append")
+        if name in ("apply", "trace", "approve", "refuse", "keep", "rule-draft", "rule-submit"):
             p.add_argument("--id")
         if name == "citations":
             p.add_argument("--issue", type=int)
@@ -700,6 +823,10 @@ def parse(argv):
             raise BadFlags("--request is not one JSON object.")
     else:
         request = {k: v for k, v in vars(ns).items() if k not in ("command", "request") and v not in (None, [])}
+        if "when" in request:
+            request["when"] = dict(request["when"])
+        if "facts" in request:
+            request["facts"] = facts(" ".join(request["facts"]))
         if ns.command == "gather":  # one reader list and one reason for every page named
             about = {"for": request.pop("readers", None), "why": request.pop("why", None), "must": request.pop("must", None)}
             about = {k: v for k, v in about.items() if v is not None}
@@ -712,7 +839,8 @@ def main(argv=None):
     try:
         command, request = parse(argv)
     except BadFlags as exc:
-        command = argv[0] if argv and argv[0] in COMMANDS else None
+        command = "-".join(argv[:2]) if argv[:1] == ["rule"] else argv[0] if argv else None
+        command = command if command in COMMANDS else None
         if command is None:
             print(f"context.py: {exc}. Commands: {', '.join(COMMANDS)}.", file=sys.stderr)
             return 2

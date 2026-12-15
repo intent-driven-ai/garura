@@ -40,7 +40,7 @@ class Base(unittest.TestCase):
         self.put("notes/todo.txt", "call the bank\n")
         self.save("start")
         self.git("switch", "-q", "-c", BRANCH)
-        self.put("tasks/plan.md", PLAN)
+        self.put(ISSUE + "/specs/plan.md", PLAN)
         self.put("src/util.py", "x = 1\n")
         self.save("feat: book")
 
@@ -73,17 +73,17 @@ class Sort(Base):
         self.assertEqual((code, out["work"], out["unsure"], out["ask"]), (0, [], [], False))
 
     def test_S17_what_belongs_to_the_work_is_grouped_by_task_documents_plan_and_records(self):
-        for path in ("src/book.py", "tests/test_book.py", "web/pages/day.tsx", "src/cancel.py", "src/util.py", "product/fn-book.md",
-                     "design/DESIGN.md", "CONSTRAINTS.md", "docs/adr/001-x.md", "tasks/todo.md", ISSUE + "/runs/build-work-1.md",
-                     ISSUE + "/context/merge-work/plan.json", ISSUE + "/status/build-work.json"):
+        for path in ("src/book.py", "tests/test_book.py", "web/pages/day.tsx", "src/cancel.py", "src/util.py", ".garura/product/product/fn-book.md",
+                     ".garura/product/arch/DESIGN.md", ".garura/product/arch/CONSTRAINTS.md", ".garura/product/arch/adr/001-x.md", ISSUE + "/specs/todo.md", ISSUE + "/evidence/build-work-1.md",
+                     ISSUE + "/context/merge-work/plan.json", ISSUE + "/checkpoint/build-work.json"):
             self.put(path, "y = 2\n")
         code, out = self.run_it("sort")
         self.assertEqual((code, out["unsure"], out["secret"]), (0, [], []), out)
         groups = {(g["kind"], g["task"]): g["files"] for g in out["groups"]}
         self.assertEqual(groups, {
-            ("documents", None): ["CONSTRAINTS.md", "design/DESIGN.md", "docs/adr/001-x.md", "product/fn-book.md"],
-            ("plan", None): ["tasks/todo.md"], ("code", "1"): ["src/book.py", "tests/test_book.py", "web/pages/day.tsx"],
-            ("code", "2"): ["src/cancel.py"], ("code", None): ["src/util.py"], ("records", None): [ISSUE + "/runs/build-work-1.md"]})
+            ("documents", None): [".garura/product/arch/CONSTRAINTS.md", ".garura/product/arch/DESIGN.md", ".garura/product/arch/adr/001-x.md", ".garura/product/product/fn-book.md"],
+            ("plan", None): [ISSUE + "/specs/todo.md"], ("code", "1"): ["src/book.py", "tests/test_book.py", "web/pages/day.tsx"],
+            ("code", "2"): ["src/cancel.py"], ("code", None): ["src/util.py"], ("records", None): [ISSUE + "/evidence/build-work-1.md"]})
 
     def test_S17_a_file_nobody_can_place_gets_a_proposed_answer_and_what_it_rests_on(self):
         self.put("notes/todo.txt", "call the bank today\n")
@@ -260,7 +260,7 @@ class Need(Base):
         out = self.ask()
         self.assertEqual((out["review"], out["changes"]), (False, False))
         self.assertIn("already approved this exact commit", out["why"])
-        self.put(ISSUE + "/runs/review-work-1.md", "run\n")
+        self.put(ISSUE + "/evidence/review-work-1.md", "run\n")
         self.save("docs(runs): review")
         self.assertFalse(self.ask()["review"])  # run records leave the verdict standing
         self.put("src/util.py", "x = 2\n")

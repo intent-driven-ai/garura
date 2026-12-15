@@ -51,7 +51,10 @@ It also lays every other tool (`tools_system.py`, shared with the public install
 that is lint-components. It gets each tool's packages, runs each tool's smoke check, and
 writes `.garura/core/tools/.gitignore`.
 
-The install never changes a product model the project already has (#813).
+The install never changes a product model the project already has (#813). Everything Garura writes sits under
+.garura/ (#1119): a project whose earlier commands wrote product/, design/, CONSTRAINTS.md, docs/adr/, tasks/ or
+an issue's runs/, status/, briefs/ or eval/ has them moved into the layout (layout_move.py), with git mv in a git
+repository, and the install prints what it moved and what it left.
 
 Exit: 0 = installed, 1 = installed but the context check failed or a tool does not load
 (the message names the tool), 2 = bad input / prerequisite missing.
@@ -69,6 +72,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import config_system  # noqa: E402
 import context_system  # noqa: E402
+import layout_move  # noqa: E402
+import places  # noqa: E402  (commands/_shared, put on the path by layout_move)
 import persons_files  # noqa: E402
 import tools_system  # noqa: E402
 from adapters import common, get_adapter, known  # noqa: E402
@@ -158,42 +163,34 @@ def detect_remote(target):
     return platform, host, "/".join(parts[:-1]), parts[-1]
 
 
-# What the config says beside `platform: local`, written when the target has no git remote.
+# What the config says beside `tracker.platform: local`, written when the target has no git remote.
 LOCAL_COMMENT = ("   # no git remote: issues and pull requests are files here. To switch later, set github "
-                 "or gitlab here and under trackers.work, and fill in that block")
+                 "or gitlab here and fill in that block")
 
 
 def transform_config(content, project_name, tool, remote=None):
     """Transform garura's own config for a target project + host tool.
 
-    Only the project block takes the project's name; the code host (platform, its github:/gitlab: block, trackers.work) comes
-    from the target's git remote when it has one. With none, the platform is `local`: issues and
-    pull requests are files in the project, and the github: block is left empty to fill later.
+    Only the project block takes the project's name; tracker.platform and its github:/gitlab: block are filled
+    at install from the target's git remote when it has one, and written down, so nothing guesses later. With
+    none, tracker.platform is `local`: issues and pull requests are files in the project, and the github:
+    block is left empty to fill later.
     """
     platform, host, owner, name = remote if remote else ("local", "", "", "")
     out_lines = []
     block = None          # the top-level key whose block we are in
-    sub = None            # the second-level key inside trackers:
     for line in content.splitlines():
         top = re.match(r"^([A-Za-z_-]+):", line)
         if top:
-            block, sub = top.group(1), None
-        elif block == "trackers":
-            m2 = re.match(r"^  ([A-Za-z_-]+):", line)
-            if m2:
-                sub = m2.group(1)
-        if block == "platform" and top:
-            line = "platform: " + platform + ("" if remote else LOCAL_COMMENT)
+            block = top.group(1)
+        if block == "tracker" and re.match(r"^\s+platform:", line):
+            line = "  platform: " + platform + ("" if remote else LOCAL_COMMENT)
         elif block in ("github", "gitlab") and not top:
             line = re.sub(r"^(\s*repo:\s*).+$", r"\1" + (("https://%s/%s/%s.git" % (host, owner, name)) if owner else '""   # set this to your repository URL'), line)
             line = re.sub(r"^(\s*owner:\s*).+$", r"\1" + (owner or '""   # set this to your account or group'), line)
             line = re.sub(r"^(\s*name:\s*).+$", r"\1" + (name or '""   # set this to your repository name'), line)
         elif block == "github" and top and platform == "gitlab":
             line = "gitlab:"
-        elif block == "trackers" and sub == "work" and not re.match(r"^  [A-Za-z]", line):
-            line = re.sub(r"^(\s*platform:\s*).+$", r"\1" + platform, line)
-            line = re.sub(r"^(\s*owner:\s*).+$", r"\1" + (owner or '""   # set this to where issues live'), line)
-            line = re.sub(r"^(\s*name:\s*).+$", r"\1" + (name or '""'), line)
         elif block == "project":
             line = re.sub(r"^(\s*name:\s*).+$", r"\1" + project_name, line)
             line = re.sub(r"^(\s*type:\s*).+$", r"\1Project", line)
@@ -209,18 +206,18 @@ def transform_config(content, project_name, tool, remote=None):
 
 # Each command's working folder under an issue's context/ holds only what the run itself needs:
 # its inputs, the reviewers' raw answers, drafts, check results. The record that outlives a run is
-# kept elsewhere (the issue's runs/, tasks/, eval/ and product/ folders, the posted comment) or
-# is a kept file of the issue's context/ itself: grounding-questions.md (the questions and the
+# kept elsewhere (the issue's specs/, evidence/ and review/ folders, the product model, the posted comment)
+# or is a kept file of the issue's context/ itself: grounding-questions.md (the questions and the
 # answers) and lessons/ (the lessons learn-work files). Those are never ignored. An untracked
 # working folder would stop the next command that wants a clean tree, so the install ignores
 # every one of them (#1084). A command that gains a working folder is added here. What each agent
-# was given to start from sits apart, in the issue's briefs/<command>/, and is ignored as a whole.
+# was given to start from sits apart, in the issue's context/briefs/<command>/, and is ignored as a whole.
 WORKING_FOLDERS = (
     "design-ux",        # the run check's run.json, the reviewer's findings, the check's answer
     "design-tech",      # the same, and the list of ADRs the run wrote
     "build-work",       # run.json, each task's checks, the full bar's answer
     "shape-work",       # criteria.json, the step library copy the validator reads
-    "specify-product",  # input/, a copy of what the person gave (the kept copy is product/sources/)
+    "specify-product",  # input/, a copy of what the person gave (the kept copy is the product model's sources/)
     "fix-work",         # report.md, analysis.json, parts/, repro/, checks/, the tests snapshot
     "review-work",      # inputs/, the reviewers' raw findings, scan/, the merge input, the comment
     "validate-work",    # lens plan, eval result, each lens's audit, the verdict and its comment
@@ -231,21 +228,21 @@ WORKING_FOLDERS = (
 # Status / resume markers are machine-local and never committed (ADR 021). This
 # ignore file ships inside the .garura tree so the rule travels with every install,
 # covering every status location under it (issue, realize, shaping, product _status).
+ISSUES = places.settings.PLACES["issues"][len(".garura/"):]  # the ignore file sits in .garura/
+IN_ISSUE = places.settings.PLACES
 STATUS_GITIGNORE = (
-    "# Status / resume markers — machine-local, never committed (ADR 021).\n"
-    "# Commands write these to resume; they sit locally and are never shared via git.\n"
-    "# The durable record is the evidence system (_evidence/), never these.\n"
-    "**/status/\n"
-    "**/_status/\n"
-    "# Python's caches beside the installed tools' scripts — never part of a change (#613).\n"
+    "# The status of each command and each stop: machine-local, never committed (ADR 021).\n"
+    "# Commands write these to resume; the run records in each issue's evidence/ are what is kept.\n"
+    "%s/*/%s/\n" % (ISSUES, IN_ISSUE["checkpoint"])
+    + "# Python's caches beside the installed tools' scripts, never part of a change (#613).\n"
     "**/__pycache__/\n"
-    "# Each command's working folder under an issue's context/ — what one run needs while it runs,\n"
+    "# Each command's working folder under an issue's context/: what one run needs while it runs,\n"
     "# never part of a change. context/grounding-questions.md and context/lessons/ are kept.\n"
-    + "".join("project/issues/*/context/%s/\n" % name for name in WORKING_FOLDERS)
+    + "".join("%s/*/%s/%s/\n" % (ISSUES, IN_ISSUE["context"], name) for name in WORKING_FOLDERS)
     + "# What each agent of a run was given to start from (_shared/agent_brief.py).\n"
-    "project/issues/*/briefs/\n"
-    "# The decisions of a run and the lines they rest on; the run record, which is committed, lists them.\n"
-    "project/issues/*/context/citations.jsonl\n"
+    "%s/*/%s/%s/\n" % (ISSUES, IN_ISSUE["context"], places.INSIDE["briefs"][1])
+    + "# The decisions of a run and the lines they rest on; the run record, which is committed, lists them.\n"
+    "%s/*/%s/citations.jsonl\n" % (ISSUES, IN_ISSUE["context"])
 )
 
 
@@ -341,7 +338,12 @@ def install(source, target, tool, force, quiet, context_dest,
             config_system.set_writer_model(target, common.read_text(cfg_dest), _info)
 
     # 5. the target's short-term folders: the context system lays short-term context, .garura/project/issues/
-    #    (context_system.py); .garura/project/specs/ is not part of the layout (ADR 039 §5)
+    #    (context_system.py). Earlier work at the root or in an issue's old folders moves into the layout (#1119),
+    #    after the config, which names the places, and before anything reads them
+    moved = layout_move.move(target)
+    record["layout"] = {"moved": moved["moved"], "left": moved["left"]}
+    for line in moved["lines"]:
+        _info(line)
 
     # 5b. status-marker ignore rule — keeps machine-local resume files out of git
     #     (ADR 021). Idempotent; overwritten on re-run to stay current with source.
@@ -364,6 +366,7 @@ def install(source, target, tool, force, quiet, context_dest,
     record["context_system"] = context_system.lay(source, target, tool, phoenix_place, phoenix_source, _info,
                                                   shipped=portable(os.path.abspath(os.path.expanduser(context_dest))))
     record["context_system"]["check"] = context_system.check(target, _info)
+    context_system.prepare_later(target, record["context_system"]["check"], _info)
 
     # 8. the tools (decision 6 of #860): every tool but the context tool (laid above), in
     #    .garura/core/tools/<name>/, each with its packages and a smoke check, and the tools'

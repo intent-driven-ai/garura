@@ -1,0 +1,27 @@
+{
+  "command": "approve",
+  "request": {
+    "id": "mu-20261214-001",
+    "by": "A person"
+  },
+  "response": {
+    "ok": true,
+    "contract_version": "5",
+    "command": "approve",
+    "answer": {
+      "id": "mu-20261214-001",
+      "issue": 12,
+      "role": "tech-lead",
+      "question": "Where may the data of customers be kept?",
+      "answer": "Keep the data of customers on machines inside the country. The regulator asks for it.",
+      "source": "web",
+      "links": [
+        "https://rules.example.org/article-6"
+      ],
+      "state": "approved",
+      "by": "A person",
+      "decided_at": "2026-12-14T10:00:00Z",
+      "reason": null
+    }
+  }
+}

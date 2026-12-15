@@ -20,7 +20,7 @@ push  pushes the branch only, for a commit made after the pull request was opene
 
 Every host call goes through the shared tracker client (`_shared/tracker.py`, beside the
 installed skills), for GitHub (gh), GitLab (glab) and `local`, where the pull request is a file in
-the project; the platform is `platform:` in .garura/core/config.yaml. `run` is injected, so tests never reach git or a host.
+the project; the platform is `tracker.platform` in .garura/core/config.yaml. A `none` left in an older config is read as local, and `notice` holds the line that says so. `run` is injected, so tests never reach git or a host.
 
 One line of JSON on stdout. Exit 0 done, 1 the push or the host refused, 2 bad input.
 
@@ -46,8 +46,11 @@ class Host:
     """What this script needs from the tracker client, as (exit code, stdout, stderr)."""
 
     def __init__(self, config, run=default_run):
+        import settings
+        if config.get("platform") in settings.NOT_BUILT:
+            raise ValueError(settings.not_built(config["platform"]))
         if config.get("platform") not in ("github", "gitlab", "local"):
-            raise ValueError("platform %s is not supported; use github, gitlab or local" % config.get("platform"))
+            raise ValueError("tracker.platform %s is not supported; use github, gitlab or local" % config.get("platform"))
         self.platform = config["platform"]
         self.tracker = tracker.Tracker(config, run=run)
 
@@ -138,6 +141,8 @@ def main(argv=None, run=default_run):
         print(json.dumps({"ok": False, "error": str(exc)}))
         return 2
     rec = open_pr(host, ns.title, body, ns.base, ns.draft, run)
+    if rec.get("ok") and host.tracker.config.get("notice"):
+        rec["notice"] = host.tracker.config["notice"]
     if rec.get("ok"):
         with open(ns.out, "w", encoding="utf-8") as fh:
             json.dump(rec, fh, indent=2)

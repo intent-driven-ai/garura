@@ -2,7 +2,7 @@
 """Write the brief an agent starts from, and refuse anything that agent must never receive.
 
 Usage:
-    python3 agent_brief.py --agent <name> --job <name> --run <W> [--task <id> --plan tasks/plan.md]
+    python3 agent_brief.py --agent <name> --job <name> --run <W> [--task <id> --plan <specs>/plan.md]
                            [--input <label>=<path> ...] [--text <file> ...] [--say "<words>" ...]
                            [--plain <a check's JSON answer>] [--base <commit>]
                            [--limits agent_limits.yaml] [--manifest reference/run.yaml]
@@ -14,10 +14,10 @@ receives" list as paths), and the command then gives the agent one sentence and 
     Read <brief> and do what it says.
 
 --run     the command's working folder, <I>/context/<command>. The brief goes beside it, to
-          <I>/briefs/<command>/<agent>-<n>.md, the next free number: an agent may open its own
-          brief, and nothing under <I>/context/
+          <I>/context/briefs/<command>/<agent>-<n>.md, the next free number: an agent may open its own
+          brief, and nothing else under <I>/context/
 --job     what the brief is for: one of the names under `jobs` in the command's reference/run.yaml
---task    the task's number; its block of the plan is copied into the brief. For an agent that must
+--task    the task's number; its block of the plan (--plan, else the issue's <specs>/plan.md) is copied into the brief. For an agent that must
           not know the tests, each test path in the block is replaced by "[a test file]"
 --input   a file or folder the agent works from, with what it is. It must exist. Refused when a
           limit names it, or when it is a folder that holds something a limit names
@@ -25,11 +25,14 @@ receives" list as paths), and the command then gives the agent one sentence and 
 --say     a short request or fact given on the command line
 --plain   the "plain" line of a check's saved JSON answer: what still fails, in the product's words
 --base    for an agent that must not see the code written since <commit> (the test writer): every
-          file changed since then, tests, product/, design/ and tasks/ left out, is named in the
+          file changed since then, tests and Garura's own places left out, is named in the
           brief as never to open, and refused as an input
 Words from --text, --say and --plain are refused too when they name a path the agent must never open.
 
-The brief also lists the practice pages gathered for that agent in this run (gather.py): the copies
+In a command whose roles collect their own context (no `context` list in its manifest) the brief says how the
+agent learns what it must know and how it hands its work in (handoff.py), the same words for every role.
+
+Else the brief also lists the practice pages gathered for that agent in this run (gather.py): the copies
 whose `for` in gather.json names it, and no other. It may open those and nothing else of the working
 folder. When the command's manifest has a page for the agent and none was gathered, no brief is written.
 
@@ -45,8 +48,8 @@ that is off. When the fresh-eyes review reads only what is risky, this script na
 files of those features and what they touch, and adds the words that say so. The fresh-eyes reviewer gets the sources
 of the screens, never the HTML a script drew from them.
 
-For a reviewer or an auditor it also prints `effort`, how hard the agent thinks
-(checks.reviewer-thinking): the command passes it as the Agent tool's `effort`. The environment variable
+It also prints `effort`, how hard the agent thinks, and the command passes it as the Agent tool's `effort`: for a
+reviewer or an auditor it follows checks.reviewer-thinking, for every other agent it is the `effort:` of its own file. The environment variable
 CLAUDE_CODE_EFFORT_LEVEL wins over it in Claude Code, and `note` says so when it is set.
 
 It prints one line of JSON. Exit 0 written: {"ok": true, "brief": ..., "prompt": "Read ...", "effort": "low"};
@@ -70,14 +73,13 @@ sys.path.insert(0, HERE)
 import depth as depths  # noqa: E402
 import gather  # noqa: E402
 import git_plain  # noqa: E402
+import handoff  # noqa: E402
+import places  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
 LIMITS = os.path.join(HERE, "agent_limits.yaml")
-NOT_CODE = (".garura/", ".claude/", "product/", "design/", "tasks/", "docs/")
+NOT_CODE = (".garura/", ".claude/", "docs/")
 PATH_IN_WORDS = re.compile(r"(?:~|\.{1,2})?/?[\w.@<>*-]+(?:/[\w.@<>*-]+)+/?|[\w-]+\.[A-Za-z][\w.]{0,9}\b")
-
-
-PAGE = re.compile(r"^\.garura/project/issues/[^/]+/context/[^/]+/pages/.+")
 
 
 class BadLimits(Exception):
@@ -120,11 +122,16 @@ class Limits:
             if not k:
                 raise BadLimits("%s names the kind %s, which agent_limits.yaml does not hold" % (agent, kind))
             self.says[kind] = k["says"]
-            self.paths += [(to_regex(p), p.startswith("~/"), kind) for p in k.get("paths") or []]
+            self.paths += [(to_regex(places.pattern(p, root)), p.startswith("~/"), kind) for p in k.get("paths") or []]
             self.commands += [(re.compile(c), kind) for c in k.get("commands") or []]
-        self.may_open = [to_regex(p) for p in entry.get("may_open") or []]
+        self.may_open = [to_regex(places.pattern(p, root)) for p in entry.get("may_open") or []]
+        # what this run wrote for this agent alone: the answers, the findings or the result of a check it starts from
+        self.may_open.append(to_regex(places.pattern("<issues>/*/<context>/*/to-%s-*.json" % agent, root)))
+        # and the handoff an agent of its own role wrote when it stopped in the middle of its job (handoff.py)
+        self.may_open.append(to_regex(places.pattern("<issues>/*/<context>/*/%s/handoff.md" % agent, root)))
         self.denied = [self.relative(d) for d in denied]
-        self.pages = [p for p in (self.relative(p) for p in pages) if PAGE.match(p)]
+        page = to_regex(places.pattern("<issues>/*/<context>/*/pages/**", root))
+        self.pages = [p for p in (self.relative(p) for p in pages) if page.match(p)]
 
     def relative(self, path, cwd=None):
         """The path from the project's root; "~/..." or an absolute path when it is outside."""
@@ -229,7 +236,7 @@ def folder_of(run):
     issue, name = os.path.split(context)
     if name != "context" or not command:
         raise BadLimits("--run is the command's working folder, <I>/context/<command>; got %s" % run)
-    return os.path.join(issue, "briefs", command)
+    return os.path.join(context, places.INSIDE["briefs"][1], command)
 
 
 def label_of(brief):
@@ -254,13 +261,13 @@ def read_job(args):
     path = args.manifest or os.path.join(HERE, "..", os.path.basename(os.path.normpath(args.run)), "reference", "run.yaml")
     try:
         with open(path, encoding="utf-8") as fh:
-            manifest = yaml.safe_load(fh)
+            manifest = places.fill_all(yaml.safe_load(fh), ".", issue_of(args.run))
         jobs, block = jobs_in(manifest), gather.block_of(manifest)
     except (OSError, yaml.YAMLError) as exc:
         raise BadLimits("the command's manifest cannot be read: %s" % exc) from exc
     if args.job not in jobs:
         raise BadLimits("%s is not a job of this command; --job is one of: %s" % (args.job or "nothing", ", ".join(jobs)))
-    job = dict(jobs[args.job], reads=any(args.agent in gather.as_list(e.get("for")) for e in block["must"] + block["may"]))
+    job = dict(jobs[args.job], collects=handoff.asks(manifest), reads=any(args.agent in gather.as_list(e.get("for")) for e in block["must"] + block["may"]))
     if args.agent not in job["agents"]:
         raise BadLimits("the job %s is done by %s, not by %s" % (args.job, " or ".join(job["agents"]), args.agent))
     if job["task"] and not args.task:
@@ -315,6 +322,8 @@ def compose(label, number, limits, words):
                                "" if label["job"] == "doubt" else ", round %d" % label["round"])]  # a doubter is not told it is the second
     lines += ["", "## What you receive", ""]
     lines += ["- %s: `%s`" % (i["is"], i["path"]) for i in label["inputs"]] or ["Only what this brief says."]
+    if label.get("collects"):
+        lines += ["", "## What you must know, and how you hand in", "", label["collects"]]
     if label["pages"]:
         lines += ["", "## The practice you follow", "",
                   "Read each of these before you start. They are copies made for this run, and they are all the",
@@ -352,6 +361,11 @@ def refusals(limits, inputs, words):
     return out
 
 
+def issue_of(run):
+    """The issue's folder of a command's working folder <I>/context/<command>."""
+    return os.path.dirname(os.path.dirname(os.path.normpath(run)))
+
+
 def write_brief(args, root="."):
     data = read_limits(args.limits)
     job, decided = read_job(args), decision_of(args.run)
@@ -372,6 +386,7 @@ def write_brief(args, root="."):
     inputs = []
     for pair in args.input or []:
         label, eq, path = pair.partition("=")
+        path = places.fill(path, root, issue_of(args.run))
         if not eq or not path.strip():
             raise BadLimits("--input is <label>=<path>; got %r" % pair)
         paths = depths.narrow(decided, path.strip(), root) if only_risky else [path.strip()]
@@ -384,7 +399,8 @@ def write_brief(args, root="."):
         with open(args.plain, encoding="utf-8") as fh:
             words.append("What the check says now:\n\n" + str(json.load(fh)["plain"]))
     if args.task:
-        words.insert(0, "The task:\n\n" + task_block(args.plan, args.task, limits))
+        plan = args.plan or tasklist.plan_of(root, issue_dir=issue_of(args.run))
+        words.insert(0, "The task:\n\n" + task_block(os.path.join(root, plan), args.task, limits))
     refused = refusals(limits, inputs, words)
     if refused:
         return {"ok": False, "refused": refused,
@@ -398,6 +414,10 @@ def write_brief(args, root="."):
              "depth": level_of(decided, args.task), "inputs": [{"is": what, "path": p} for what, p in inputs],
              "texts": [{"path": t, "hash": text_hash(text)} for t, text in texts], "pages": [{"path": p, "why": why} for p, why in pages],
              "kept_back": limits.denied}
+    if job["collects"]:
+        import run_check
+        context, command = os.path.split(os.path.normpath(args.run))
+        label["collects"] = handoff.words(run_check.Run(command, os.path.dirname(context), root, args.manifest), args.agent, args.job)
     label["round"] = round_of(folder, args.run, label)
     text = compose(label, number, limits, words)
     label["hash"] = digest(label, text)
@@ -407,13 +427,24 @@ def write_brief(args, root="."):
         json.dump(label, fh, indent=1)
         fh.write("\n")
     out = {"ok": True, "brief": path, "prompt": "Read %s and do what it says." % path}
-    think = depths.effort(decided, args.agent, only_risky or args.job == "doubt" or any("/inputs/risky" in p for _, p in inputs))
+    think = depths.effort(decided, args.agent, only_risky or args.job == "doubt" or any("/inputs/risky" in p for _, p in inputs)) or own_effort(args.agent)
     if think:
         out["effort"] = think
         forced = os.environ.get("CLAUDE_CODE_EFFORT_LEVEL", "")
         if forced and forced not in (think, "auto", "unset"):
             out["note"] = "CLAUDE_CODE_EFFORT_LEVEL is %s in this session, and Claude Code uses it instead of %s." % (forced, think)
     return out
+
+
+def own_effort(agent):
+    """The `effort:` of an agent's own front matter, for an agent that reviews nothing; None when it says none."""
+    try:
+        with open(os.path.join(HERE, "..", "..", "agents", agent + ".md"), encoding="utf-8") as fh:
+            head = fh.read().split("\n---", 1)[0]
+    except OSError:
+        return None
+    found = re.search(r"(?m)^effort:\s*(low|medium|high|xhigh|max)\s*$", head)
+    return found[1] if found else None
 
 
 def read_brief(path, limits_path=LIMITS, root="."):
@@ -450,7 +481,7 @@ def main(argv=None):
     p.add_argument("--say", action="append")
     p.add_argument("--plain")
     p.add_argument("--task")
-    p.add_argument("--plan", default=tasklist.PLAN)
+    p.add_argument("--plan")
     p.add_argument("--base")
     p.add_argument("--check")
     p.add_argument("--limits", default=LIMITS)

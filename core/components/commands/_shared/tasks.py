@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """The task plan and the task list, read the same way by every command.
 
-shape-work writes two files on the issue's branch, and every other command reads them through
-this file, so there is one format and one parser.
+shape-work writes two files on the issue's branch, in the issue's <specs> folder, and every other
+command reads them through this file, so there is one format and one parser. plan_of() and todo_of()
+give their paths, from places.py.
 
-tasks/plan.md is the plan document. Its first lines after the title are `Source spec: product/`
+<specs>/plan.md is the plan document. Its first lines after the title are `Source spec: <product>`
 and `Issue: #<n>`. It holds one block per task and one per checkpoint, in build order:
 
     ## Task 3: Book a visit
 
-    **Delivers:** a patient books a free slot (product/care/booking/book-visit.md).
+    **Delivers:** a patient books a free slot (<product>/care/booking/book-visit.md).
     **Covers:** fn-book-visit/criterion-1, fn-book-visit/never-1      (or "setup")
     **Files likely touched:** src/booking.py, tests/test_booking.py
     **Check:**
@@ -24,7 +25,7 @@ and `Issue: #<n>`. It holds one block per task and one per checkpoint, in build 
 A block ends at the next heading of level 1 or 2. The boxes inside a block say what to check;
 they are never ticked.
 
-tasks/todo.md is the checklist only: one line per task and per checkpoint, in the same order,
+<specs>/todo.md is the checklist only: one line per task and per checkpoint, in the same order,
 ticked `- [x]` when the work is finished:
 
     - [x] Task 1: Store the clinic's opening hours
@@ -47,10 +48,27 @@ A command script imports it from the installed `_shared` folder, the way it impo
 
 Python 3, standard library only.
 """
+import os
 import re
+import sys
 
-PLAN = "tasks/plan.md"
-TODO = "tasks/todo.md"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import places  # noqa: E402
+
+
+PLAN = "plan.md"  # their names, in a message to a person; their paths come from plan_of() and todo_of()
+TODO = "todo.md"
+
+
+def plan_of(root=".", issue=None, issue_dir=None):
+    """The path of the issue's plan, relative to the root (the branch's issue when none is given)."""
+    return places.path("plan", root, issue, issue_dir)
+
+
+def todo_of(root=".", issue=None, issue_dir=None):
+    """The path of the issue's task list, relative to the root."""
+    return places.path("todo", root, issue, issue_dir)
+
 
 ITEM = re.compile(r"^(\s*[-*]\s+\[)([ xX])(\]\s+)(.*?)\s*$")
 TODO_TASK = re.compile(r"^Task\s+(\d+)\s*:\s*(.+)$")
@@ -91,7 +109,7 @@ def order_key(item_id):
     return (int(m.group(1)), "") if m else (10 ** 9, item_id)
 
 
-# --- tasks/todo.md -----------------------------------------------------------------------------
+# --- todo.md -------------------------------------------------------------------------------------
 
 def parse_todo(text):
     """{"items": [{id, kind, n, title, done, line}], "notes": [{line, text}], "mismatches": [...]}."""
@@ -122,7 +140,7 @@ def parse_todo(text):
     return {"items": items, "notes": notes, "mismatches": mismatches}
 
 
-# --- tasks/plan.md -----------------------------------------------------------------------------
+# --- plan.md -------------------------------------------------------------------------------------
 
 def _field_list(field):
     if not field:
@@ -287,7 +305,7 @@ def next_open(items):
 
 
 def label(item):
-    """How an item is written in tasks/todo.md: 'Task 3: Book a visit' or 'Checkpoint: <name>'."""
+    """How an item is written in todo.md: 'Task 3: Book a visit' or 'Checkpoint: <name>'."""
     if item["kind"] == "task":
         return "Task %s: %s" % (item["id"], item["title"])
     return "Checkpoint: %s" % item["title"]

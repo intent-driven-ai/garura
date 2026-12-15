@@ -18,10 +18,10 @@ What it checks, by outcome:
   fix             reproduction steps, the command or action that showed it, what was seen and
                   what was expected (and they differ); the location (a file that exists); the
                   cause (what and why) in its own words, sharing no run of 8 words with the
-                  report or with what was seen; the feature (an id in product/_index.yaml that
+                  report or with what was seen; the feature (an id in <product>/_index.yaml that
                   is not superseded or dropped) and the criterion (a line that its page holds);
                   the scope (files that exist or are marked new, none a test, none under
-                  product/ or design/, not CONSTRAINTS.md); at least one source; and the two parts:
+                  <product>, <ux> or <arch>, not <arch>/CONSTRAINTS.md); at least one source; and the two parts:
                   parts/tests.md (steps, wrong result, right result; names no scope file and no
                   cause) and parts/builder.md (cause and scope; names no test file)
   test            for a finding whose code is right and no test guards it (S18): the feature and the
@@ -33,7 +33,7 @@ What it checks, by outcome:
                   model must exist to call anything a new need
   cannot_reproduce  what was tried, a question for the person, an empty scope
   needs_decision, needs_design  the reason, a question for the person, an empty scope
-When the project has no product/ folder, a fix may name no feature: it sets "model": "absent".
+When the project has no product model (<product>), a fix may name no feature: it sets "model": "absent".
 
 Python 3 and PyYAML (the same as the rest of Garura's scripts).
 """
@@ -49,6 +49,7 @@ from guard_check import problems_of
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "_shared"))
 import depth as depths  # noqa: E402
+import places  # noqa: E402
 import rollback  # noqa: E402
 
 OUTCOMES = ("fix", "test", "new_need", "cannot_reproduce", "needs_decision", "needs_design")
@@ -122,7 +123,7 @@ def check_feature(a, product, errors):
         errors.append("No feature of the product model is named; a defect breaks a feature, or it is a new need.")
         return
     if fid not in features:
-        errors.append("The feature %s is not a live feature in product/_index.yaml." % fid)
+        errors.append("The feature %s is not a live feature in %s." % (fid, os.path.join(product, "_index.yaml")))
         return
     page = read_text(os.path.join(product, features[fid] or ""))
     criterion = feature.get("criterion")
@@ -275,11 +276,12 @@ def main(argv=None):
     p.add_argument("--analysis", required=True)
     p.add_argument("--parts", required=True)
     p.add_argument("--report", required=True)
-    p.add_argument("--product", default="product")
+    p.add_argument("--product")
     p.add_argument("--repo", default=".")
     p.add_argument("--out", default=None)
     p.add_argument("--issue-dir")
     args = p.parse_args(argv)
+    args.product = args.product or os.path.join(args.repo, places.path("product", args.repo))
     try:
         result = check(args)
         if args.issue_dir and result["ok"]:  # the cause is known now, so what is risky in it is too

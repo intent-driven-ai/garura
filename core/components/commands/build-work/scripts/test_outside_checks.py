@@ -32,11 +32,11 @@ class Outside(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.root)
         self.addCleanup(os.chdir, os.getcwd())
         os.chdir(self.root)
-        os.makedirs("design")
-        os.makedirs("tasks")
-        self.put("CONSTRAINTS.md", CONSTRAINTS)
-        self.put("design/DESIGN.md", "Test command: `true tests`\n")
-        self.put("tasks/todo.md", TODO)
+        os.makedirs(".garura/product/arch")
+        os.makedirs(".garura/project/issues/_unfiled/specs")
+        self.put(".garura/product/arch/CONSTRAINTS.md", CONSTRAINTS)
+        self.put(".garura/product/arch/DESIGN.md", "Test command: `true tests`\n")
+        self.put(".garura/project/issues/_unfiled/specs/todo.md", TODO)
 
     def put(self, path, text):
         with open(path, "w", encoding="utf-8") as fh:
@@ -67,13 +67,13 @@ class Outside(unittest.TestCase):
     def test_S14_a_check_that_fails_or_cannot_run_is_never_a_pass(self):
         for command, result in (("echo broken; false", "fail"), ("no-such-tool-here", "not run"),
                                 ("curl <address>", "not run")):
-            self.put("CONSTRAINTS.md", CONSTRAINTS.replace("echo types-ran", command))
+            self.put(".garura/product/arch/CONSTRAINTS.md", CONSTRAINTS.replace("echo types-ran", command))
             code, out = self.run_it({"2": "light"})
             self.assertEqual((code, out["rows"][0]["result"]), (1, result), out)
         self.assertEqual(self.run_it({"2": "light"}, "--set", "address=x")[1]["rows"][0]["command"], "curl x")
 
     def test_S14_no_quality_bar_is_not_a_pass(self):
-        os.remove("CONSTRAINTS.md")
+        os.remove(".garura/product/arch/CONSTRAINTS.md")
         self.assertEqual(self.run_it({})[0], 2)
 
 

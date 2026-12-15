@@ -10,14 +10,23 @@
 //                                    than context-gatherer does
 //   context-pages/outside-the-run    a command, a skill or an agent names a context page by a path
 //                                    that is not in the run's pages folder (<pages>/ or <W>/pages/)
-//   context-pages/missing-block      a command's run.yaml has no context block with must and may
+//   context-pages/missing-block      a command's run.yaml has neither a context block with must and may, nor a
+//                                    lead, the role that does its work and collects its own context (ADR 079)
 //   context-pages/no-such-page       a list names a page or a shelf that context/ does not hold
 //   context-pages/no-such-reader     a list gives a page to a part that does not exist
 //   context-pages/not-given          a skill or a command reads a page that no list gives it
 //   context-pages/never-read         a list gives a skill a must page that the skill never names
 //   context-pages/unused-page        a practice page that no list names
 //
-// The last four need the pages themselves or every part, so they run on the source layout only.
+// A command with no context block works the newer way: its roles ask for what they must know, and no part of it knows
+// a page. Its own parts are the command, the agents it starts, and the skills only those agents use.
+//   context-pages/names-a-page       one of those parts names a page of the context, also a copy of one
+//   context-pages/names-its-caller   one of those skills names the command or an agent: a skill knows neither
+//   command/names-a-skill            the command names a skill: it holds the workflow, and its agents use the skills
+// Once one command works that way, a page no list names is still read, when it says at its top when it applies. One
+// that does not say it cannot be found, and is unused as before.
+//
+// The last four of the first list need the pages themselves or every part, so they run on the source layout only.
 const fs = require('fs');
 const path = require('path');
 const yaml = require('js-yaml');
@@ -88,12 +97,59 @@ function blockOf(command) {
   let data;
   try { data = yaml.load(read(file)); } catch (_) { return { file, must: [], may: [], out: [] }; }
   const block = data && data.context;
+  if (data && !('context' in data) && data.lead) return { file, must: [], may: [], out: [], collects: true, data };
   if (!block || !('must' in block) || !('may' in block)) {
     return { file, must: [], may: [], out: [v(file, 'missing-block', `The command ${command.name} does not say which practice pages it reads: ` +
-      'give its run.yaml a context block with must and may ("context: {must: [], may: []}" when it reads none).')] };
+      'give its run.yaml a context block with must and may ("context: {must: [], may: []}" when it reads none), or a lead, ' +
+      'the role that does its work and collects its own context.')] };
   }
   return { file, must: list(block.must), may: list(block.may), out: [] };
 }
+
+/** The skills a text names. */
+function skillsIn(text, skills) {
+  return skills.filter((s) => new RegExp(`(?<![\\w/-])${s.name}(?![\\w-])`).test(text));
+}
+
+/** The violations of the parts of the commands whose roles collect their own context. */
+function checkNewer(newer, commands, skills, agents) {
+  const out = [];
+  const older = commands.filter((c) => !newer.some((b) => b.command === c.name));
+  const listed = new Set(older.flatMap((c) => blockOf(c)).flatMap((b) => b.must.concat(b.may)).flatMap((e) => list(e.for)));
+  for (const b of newer) {
+    const command = commands.find((c) => c.name === b.command);
+    const started = new Set(Object.values(b.data.jobs || {}).flatMap((j) => list(j && j.agent ? j.agent : j)));
+    const mine = agents.filter((a) => started.has(a.name));
+    const own = skillsIn(mine.map((a) => read(a.file)).join('\n'), skills)
+      .filter((s) => !listed.has(s.name) && !older.some((c) => skillsIn(read(c.file), [s]).length));
+    for (const file of textsOf(command)) {
+      for (const s of skillsIn(read(file), skills)) {
+        out.push({ ...v(file, 'x', `The command ${command.name} names the skill ${s.name}. It holds the workflow only: the agent that ` +
+          'does the work uses the skill.', lineOf(file, s.name)), rule: 'command/names-a-skill' });
+      }
+    }
+    for (const part of [command, ...mine, ...own]) {
+      const files = part === command ? textsOf(part).concat(b.file) : textsOf(part);
+      for (const file of files) {
+        for (const m of read(file).matchAll(PAGE)) {
+          out.push(v(file, 'names-a-page', `The ${part.type} ${part.name} names the context page ${m[2]}. Its roles ask for what they ` +
+            'must know: say which kind of knowledge it is, never the page.', lineOf(file, m[2])));
+        }
+      }
+    }
+    for (const s of own) {
+      for (const who of [command, ...agents]) {
+        if (new RegExp(`(?<![\\w-])${who.name}(?![\\w-])`).test(read(s.file))) {
+          out.push(v(s.file, 'names-its-caller', `The skill ${s.name} names the ${who.type} ${who.name}. A skill says how one piece of work ` +
+            'is done, and knows neither who asked for it nor what comes next.', lineOf(s.file, who.name)));
+        }
+      }
+    }
+  }
+  return out;
+}
+
+const SAYS_WHEN = /^#+ .*\b(when this applies|when to choose|conditions|when to use|topic)\b|^conditions:|^\*\*Applies\*\*/im;
 
 function lineOf(file, name) {
   const i = read(file).split('\n').findIndex((l) => l.includes(name));
@@ -135,6 +191,8 @@ function check(components, targetDir, layout = 'source') {
   }
   const blocks = commands.map((c) => ({ command: c.name, ...blockOf(c) }));
   blocks.forEach((b) => { out = out.concat(b.out); });
+  const newer = blocks.filter((b) => b.collects);
+  out = out.concat(checkNewer(newer, commands, skills, agents));
 
   const contextDir = path.join(targetDir, 'context');
   if (layout === 'installed' || !fs.existsSync(contextDir)) return out;
@@ -180,6 +238,7 @@ function check(components, targetDir, layout = 'source') {
   for (const page of practicePages(contextDir)) {
     if (named.has(page) || page in NOT_FOR_A_RUN) continue;
     const chosen = CHOSEN_SHELVES.some((s) => page.startsWith(s)) && [...shelves].some((s) => page.startsWith(s));
+    if (!chosen && newer.length && SAYS_WHEN.test(read(path.join(contextDir, page)).slice(0, 4000))) continue;
     if (!chosen) {
       out.push(v(path.join(contextDir, page), 'unused-page', `No command's list names ${page}, so nobody ever reads it: name it in the ` +
         'context block of the command that needs it, or delete it.'));

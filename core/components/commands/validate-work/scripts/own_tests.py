@@ -6,7 +6,7 @@ Usage:
 
 With the hidden tests off (what they are at light) nothing else would look at what the features do, whatever
 other lens runs. lens_plan.py then plans the lens `own-tests`, with the "Test command:" line of
-design/DESIGN.md. This script runs that command once, in a fresh copy of the code as it stands on the
+<arch>/DESIGN.md. This script runs that command once, in a fresh copy of the code as it stands on the
 branch or after the merge, so nothing in the project changes (S13).
 
 These are the tests that were written with the code, by the builder or beside it. They are not the hidden

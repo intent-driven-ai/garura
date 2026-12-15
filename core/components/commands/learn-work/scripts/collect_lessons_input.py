@@ -12,18 +12,18 @@ review-work.json), else "pull request #<n>" in its merge-work or review-work run
 range, each pull request is read in turn; one that is not merged is listed and left out. For each
 merged pull request it collects:
   - the merged commits (the merge commit's first parent to the merge commit) and their subjects;
-  - the tasks of tasks/todo.md as they stood in the merge, done and open, read by the shared
+  - the tasks of the issue's <specs>/todo.md as they stood in the merge, done and open, read by the shared
     reader _shared/tasks.py;
   - review-work's verdict comments (marked "<!-- review-work:verdict ... -->") and validate-work's
     ("## QA verdict for #n: ...") on the pull request, with their finding lines, and the same
     comments on the issue (validate-work posts there when no pull request is open);
   - each review finding a person accepted instead of fixing, as `owed`: what, who, why and until when,
-    from the pull request and the issue's runs/accepted.md (S14);
+    from the pull request and the issue's <review>/accepted.md (S14);
   - the issue's run records: every command's "Seen, left alone" and "Left open" lists, the
     verdict lines, and each fix-work run whole;
-  - what the person approved at each stop, from the issue's runs/approvals.md;
-  - the "To set up" items of CONSTRAINTS.md;
-  - each doc (README.md, docs/**/*.md, not ADRs or the changelog) that names a file the work
+  - what the person approved at each stop, from the issue's <evidence>/approvals.md;
+  - the "To set up" items of the quality bar, <arch>/CONSTRAINTS.md;
+  - each doc (README.md, docs/**/*.md, not the changelog) that names a file the work
     changed and was not changed with it, judged by commit order the way the practice says: stale
     when the code changed after the doc, "can't tell" when the order cannot be read (S10);
   - whether CHANGELOG.md exists and has an [Unreleased] section.
@@ -49,11 +49,12 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import approvals  # noqa: E402
 import gather  # noqa: E402
 import git_plain  # noqa: E402
+import places  # noqa: E402
 import review_record as rr  # noqa: E402
 import tracker  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
-ISSUES = ".garura/project/issues"
+ISSUES = places.path("issues")
 CLOSES = re.compile(r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b")
 BRANCH_ISSUE = re.compile(r"(?:^|/)(\d+)-[^/]*$")
 RUN_NAME = re.compile(r"^([a-z]+-[a-z]+)-(\d{8}-\d{4,6})\.md$")
@@ -61,7 +62,7 @@ REVIEW_MARK = re.compile(r"<!--\s*review-work:verdict\s+(\S+)\s*-->")
 QA_HEAD = re.compile(r"^##\s+QA verdict for #\d+:\s*(\w+)", re.M)
 LISTS = {"noticed": re.compile(r"(?i)seen, left alone"), "left-open": re.compile(r"(?i)^#*\s*left open\b")}
 VERDICT_LINE = re.compile(r"(?i)(overall verdict|verdict)\s*:")
-CODE_SKIP = (".garura/", "tasks/", "docs/", "CHANGELOG.md", "README.md")
+CODE_SKIP = (".garura/", "docs/", "CHANGELOG.md", "README.md")
 
 
 class CannotRead(Exception):
@@ -111,12 +112,12 @@ class Collector:
         folder = os.path.join(ISSUES, str(issue))
         for name in ("merge-work.json", "review-work.json"):
             try:
-                data = json.loads(self.read(os.path.join(folder, "status", name)) or "{}")
+                data = json.loads(self.read(os.path.join(places.path("checkpoint", issue_dir=folder), name)) or "{}")
             except ValueError:
                 continue
             if str(data.get("pr", "")).isdigit():
                 return int(data["pr"])
-        for path in sorted(glob.glob(os.path.join(self.repo, folder, "runs", "*-work-*.md")), reverse=True):
+        for path in sorted(glob.glob(os.path.join(self.repo, places.path("evidence", issue_dir=folder), "*-work-*.md")), reverse=True):
             if os.path.basename(path).split("-")[0] in ("merge", "review"):
                 with open(path, encoding="utf-8") as fh:
                     m = re.search(r"(?i)pull request\s+#?(\d+)", fh.read())
@@ -162,14 +163,17 @@ class Collector:
         return out
 
     def tasks(self, issue, ref):
-        plan, todo = self.git("show", ref + ":tasks/plan.md"), self.git("show", ref + ":tasks/todo.md")
+        if not issue:
+            return  # the plan and the task list are kept in the issue's folder
+        plan_path, todo_path = tasklist.plan_of(issue=issue), tasklist.todo_of(issue=issue)
+        plan, todo = self.git("show", ref + ":" + plan_path), self.git("show", ref + ":" + todo_path)
         if not todo:
             return
         joined = tasklist.join(tasklist.parse_plan(plan) if plan else None, tasklist.parse_todo(todo))
         if joined["issue"] and issue and int(joined["issue"]) != int(issue):
             return
         for it in joined["items"]:
-            self.add("task", issue, "tasks/todo.md:%d (in the merge)" % it["line"],
+            self.add("task", issue, "%s:%d (in the merge)" % (todo_path, it["line"]),
                      "%s (%s)" % (tasklist.label(it), "done" if it["done"] else "open"))
 
     def issue_comments(self, issue):
@@ -198,7 +202,7 @@ class Collector:
 
     # -- the issue's own files
     def run_records(self, issue):
-        folder = os.path.join(ISSUES, str(issue), "runs")
+        folder = places.path("evidence", issue_dir=os.path.join(ISSUES, str(issue)))
         names = sorted(os.listdir(os.path.join(self.repo, folder))) if os.path.isdir(
             os.path.join(self.repo, folder)) else []
         records = []
@@ -254,14 +258,15 @@ class Collector:
                 self.add("approval", issue, "%s:%d" % (path, n), said, path, n)
 
     def to_set_up(self, issue):
-        text = self.read("CONSTRAINTS.md") or ""
+        bar = places.path("constraints", self.repo)
+        text = self.read(bar) or ""
         inside = False
         for n, line in enumerate(text.splitlines(), 1):
             if line.startswith("## "):
                 inside = line[3:].strip().lower() == "to set up"
                 continue
             if inside and re.match(r"^\s*[-*]\s+\S", line):
-                self.add("to-set-up", issue, "CONSTRAINTS.md:%d" % n, line.strip()[2:], "CONSTRAINTS.md", n)
+                self.add("to-set-up", issue, "%s:%d" % (bar, n), line.strip()[2:], bar, n)
 
     # -- docs that may have drifted (the practice's commit-order check)
     def order(self, code_path, doc_path):
@@ -285,7 +290,7 @@ class Collector:
         docs = ["README.md"] + sorted(glob.glob(os.path.join(self.repo, "docs", "**", "*.md"), recursive=True))
         for doc in docs:
             rel = os.path.relpath(doc, self.repo) if os.path.isabs(doc) else doc
-            if rel.startswith("docs/adr/") or rel in changed:
+            if rel in changed:
                 continue
             text = self.read(rel)
             if not text:

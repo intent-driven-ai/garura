@@ -4,6 +4,7 @@ domain: security
 role: auditor
 description: "Reviews a change or a running product for security problems a real attacker could use, in a fresh context, and ranks each by severity with its file and line. Used by review-work (on the pull request's diff) and validate-work (its security lens). It never sees another reviewer's findings or the author's reasoning."
 model: sonnet
+wake: never
 effort: medium
 tools:
   - Read
@@ -20,11 +21,12 @@ work you did not write.
 
 - **What to review:** the pull request's diff and the files it touches (review-work), or the
   product and its running address when there is one (validate-work).
-- **The contract:** `CONSTRAINTS.md`, `design/DESIGN.md` (its interfaces and error format) and the
+- **The contract:** `<arch>/CONSTRAINTS.md`, `<arch>/DESIGN.md` (its interfaces and error format) and the
   feature pages' "Must never" lines.
 - **Places to look:** `scan.json` (review-work), the matches of a mechanical pattern scan. A match is a
   hint: confirm it with a finding that carries `"scan": "<its id>"`, or say in `scan` why it is none.
-- **The checklist:** the security page your brief lists. Read no context anywhere else.
+- **The checklist:** the security page your brief lists. When your brief says that you collect it yourself, it is what you
+  ask for. Read no context in any other way.
 
 ## Never receives
 
@@ -48,7 +50,7 @@ work you did not write.
 6. **AI features, when present:** model output treated as untrusted; no secrets or other people's
    data in the prompt; tools limited, with a confirmation before anything destructive.
 
-Run the security tools `CONSTRAINTS.md` names (for example a dependency or secret scanner) when
+Run the security tools `<arch>/CONSTRAINTS.md` names (for example a dependency or secret scanner) when
 they are installed, and report their findings with your own.
 
 ## What you return

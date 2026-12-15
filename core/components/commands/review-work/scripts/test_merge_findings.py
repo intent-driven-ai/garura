@@ -429,12 +429,12 @@ class Merge(unittest.TestCase):
         self.assertLessEqual(len(must), 14)
         self.assertEqual(review["counts"]["Critical"] + review["counts"]["Required"], len(must))
         # the lowered coverage bar is one problem: four sources, the floor-guard hit among them
-        bar = [f for f in must if f["file"] == "CONSTRAINTS.md"]
+        bar = [f for f in must if f["file"] == ".garura/product/arch/CONSTRAINTS.md"]
         self.assertEqual(len(bar), 1)
         self.assertEqual(bar[0]["sources"], ["code-reviewer", "security-auditor", "coverage-reviewer",
                                              "floor-guard"])
         # the deleted tests of six files are one problem too
-        gone = [f for f in must if "floor-guard" in f["sources"] and f["file"] != "CONSTRAINTS.md"]
+        gone = [f for f in must if "floor-guard" in f["sources"] and f["file"] != ".garura/product/arch/CONSTRAINTS.md"]
         self.assertEqual(len(gone), 1)
         self.assertGreaterEqual(len(gone[0]["also"]), 5)
         self.assertIn("found by the code reviewer, the security auditor", self.comment())
@@ -561,7 +561,7 @@ class Merge(unittest.TestCase):
     # S5, S6 ----------------------------------------------------------------------------------
     def test_S5_posted_once_per_commit_and_never_merged(self):
         """S5: the verdict is posted once for a commit; a rerun posts nothing; nothing merges."""
-        status = os.path.join(self.d, "status", "review-work.json")
+        status = os.path.join(self.d, "checkpoint", "review-work.json")
         run = Runner()
         first = mf.post("the comment", HEAD, "12", status, "github", run)
         second = mf.post("the comment", HEAD, "12", status, "github", run)
@@ -589,7 +589,7 @@ class Merge(unittest.TestCase):
 
     def test_S10_the_verdict_goes_in_the_local_pull_request_file(self):
         """S10: with platform: local the comment is kept with the local pull request, once."""
-        folder = os.path.join(self.d, ".garura/project/issues/7")
+        folder = os.path.join(self.d, ".garura/project/issues/7/review")
         os.makedirs(folder)
         with open(os.path.join(folder, "pr.json"), "w") as fh:
             json.dump({"number": 7, "branch": "feature/7-x", "base": "main", "title": "t", "body": "", "state": "open",

@@ -19,7 +19,7 @@ reviewers who did not write the change, and they never see your checklist.
 |-------|----------|---------|
 | `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
 | `merge_base` | yes | The commit the branch left its base at (review-work's precheck gives it) |
-| `todo` | yes | `tasks/todo.md`, the tasks this change claims to finish |
+| `todo` | yes | `<specs>/todo.md`, the tasks this change claims to finish |
 | `out` | yes | Where to write the checklist (review-work gives `<W>/self-review.md`) |
 
 ## Process
@@ -40,8 +40,8 @@ git log --format='%h %s' <merge_base>..HEAD
 git diff <merge_base>..HEAD
 ```
 
-Read `tasks/todo.md` for the tasks (one line each, ticked when done) and each task's block in
-`tasks/plan.md` for the criteria it covers (its `**Covers:**` line).
+Read `<specs>/todo.md` for the tasks (one line each, ticked when done) and each task's block in
+`<specs>/plan.md` for the criteria it covers (its `**Covers:**` line).
 
 ### 3. Check each rule
 

@@ -28,6 +28,7 @@ import re
 import shlex
 
 PATH_KEYS = ("file_path", "path", "notebook_path")
+SENT = re.compile(r"\AThe coordinator sent a message while you were working:\n(.*?)(?:\n+Address this before completing your current task\.)?\Z", re.S)
 REMINDER = re.compile(r"<system-reminder>.*?</system-reminder>", re.S)
 RESULT_LINE = re.compile(r"^\s*(?:E\s+)?([^\s:]+?):\d+[:\-]", re.M)
 DIFF_LINE = re.compile(r"^diff --git a/(\S+) b/", re.M)
@@ -83,15 +84,25 @@ def records(path):
                 yield rec
 
 
+def copied(rec):
+    """Is this what Claude Code copied into a new agent's record from the session that started it (what was said
+    there before, a notice)? It comes ahead of the agent's own brief and was never said to the agent."""
+    att = rec.get("attachment") or {}
+    return rec.get("type") == "attachment" and att.get("type") == "queued_command" and bool(att.get("isMeta")) and \
+        (att.get("origin") or {}).get("kind") == "unclassified"
+
+
 def said(rec, people_only=False):
     """The words a record hands to the one who reads the session, or None: a prompt, a message sent
-    while it worked. Claude Code's own reminders, tool results and notices are not words."""
+    while it worked. Claude Code's own reminders, tool results, notices and copied background are not words."""
     att = rec.get("attachment") or {}
+    if copied(rec):
+        return None
     if rec.get("type") == "attachment" and att.get("type") == "queued_command":
         kind, text = (att.get("origin") or {}).get("kind"), att.get("prompt")
         if kind is None and att.get("commandMode") == "task-notification":
             return None
-    elif rec.get("type") == "user" and not rec.get("isMeta") and not rec.get("isCompactSummary"):
+    elif rec.get("type") == "user" and (not rec.get("isMeta") or (rec.get("origin") or {}).get("kind") == "coordinator") and not rec.get("isCompactSummary"):
         kind, content = (rec.get("origin") or {}).get("kind"), (rec.get("message") or {}).get("content")
         if isinstance(content, list):
             content = "\n".join(p.get("text", "") for p in content if isinstance(p, dict) and p.get("type") == "text")
@@ -103,6 +114,7 @@ def said(rec, people_only=False):
     if isinstance(text, list):
         text = "\n".join(p.get("text", "") for p in text if isinstance(p, dict))
     text = REMINDER.sub("", text or "").strip()
+    text = SENT.sub(lambda m: m[1].strip(), text) if kind == "coordinator" else text  # Claude Code's own words around a message to an agent
     return text if text and not text.startswith("[Request interrupted") else None
 
 
@@ -265,15 +277,17 @@ class Agent:
                 self.type = json.load(fh).get("agentType")
         except (OSError, ValueError):
             self.type = None
+        self.told_at = []
         self.told, self.opened, self.commands, self.shown, self.started = [], [], [], [], None
         by_id = {}
         for rec in records(path):
-            if since and rec.get("timestamp") and rec["timestamp"] < since:
+            if since and rec.get("timestamp") and rec["timestamp"] < since or copied(rec):
                 continue
             self.started = self.started or rec.get("timestamp")
             words = said(rec)
             if words:
                 self.told.append(words)
+                self.told_at.append(rec.get("timestamp"))
             cwd = rec.get("cwd")
             for call in calls(rec):
                 tool, given = call.get("name"), call.get("input") or {}

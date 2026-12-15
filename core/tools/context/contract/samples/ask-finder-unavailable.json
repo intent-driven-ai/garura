@@ -1,0 +1,26 @@
+{
+  "command": "ask",
+  "request": {
+    "issue": 12,
+    "role": "tech-lead",
+    "work": "put the booking service on Google Cloud",
+    "project": "a booking service in Java 21, to run on Google Cloud",
+    "want": [
+      "technical-standards",
+      "project-decisions"
+    ],
+    "questions": [
+      "How is a version taken back?"
+    ]
+  },
+  "response": {
+    "ok": false,
+    "contract_version": "5",
+    "command": "ask",
+    "error": {
+      "code": "finder_unavailable",
+      "message": "The finder could not be run, so nobody looked: there is no claude command on this machine. This does not mean that nothing was found.",
+      "tier": null
+    }
+  }
+}

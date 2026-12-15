@@ -2,21 +2,23 @@
 """Keep each task's commit to the task's own files (S5), and check the tree before auto mode (S2).
 
 Usage:
-    python3 stage_task.py tree  [--repo .] [--allow tasks/]
-    python3 stage_task.py start [--repo .] --out <issue>/status/build-work-task.json
-    python3 stage_task.py related [--repo .] --start <issue>/status/build-work-task.json
-    python3 stage_task.py files [--repo .] --start <issue>/status/build-work-task.json
-                                [--plan tasks/plan.md --task 3]
+    python3 stage_task.py tree  [--repo .] [--allow <specs>]
+    python3 stage_task.py start [--repo .] --out <checkpoint>/build-work-task.json
+    python3 stage_task.py related [--repo .] --start <checkpoint>/build-work-task.json
+    python3 stage_task.py files [--repo .] --start <checkpoint>/build-work-task.json
+                                [--plan <specs>/plan.md --task 3]
 
-tree   the uncommitted changes outside the allowed folders (tasks/ by default, where shape-work
+<specs> and <checkpoint> are the issue's places (_shared/places.py); `files` takes the issue from --start.
+
+tree   the uncommitted changes outside the allowed folders (the <specs> of each issue by default, where shape-work
        leaves the plan). /build-work auto starts only on a clean tree, so its one commit per task
        never takes in someone else's work. Exit 0 clean, 1 changes found.
 start  records, before a task begins, the commit it starts from and every file already changed
        with its fingerprint. The floor guard reads the same commit as its --base.
 files  the files to stage for the task: every file changed since the start that was not already
-       changed then, plus tasks/todo.md for the task's tick. It leaves out, each with why:
+       changed then, plus <specs>/todo.md for the task's tick. It leaves out, each with why:
        .garura/ (the run's own records; the run record is committed on its own), other files
-       under tasks/, and a file that was already changed before the task and changed again (it
+       under <specs>, and a file that was already changed before the task and changed again (it
        mixes the task's work with work that was there; the command asks the person). With --plan
        and --task it also names the staged files the task's "Files likely touched" line does not
        name, and in `unplanned` the new ones among them that are no test of a file it names: nothing
@@ -34,6 +36,7 @@ Python 3, standard library only.
 """
 
 import argparse
+import fnmatch
 import hashlib
 import json
 import os
@@ -43,9 +46,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import places  # noqa: E402
 import tasks as tasklist  # noqa: E402
-
-TODO = tasklist.TODO
 
 
 class CannotRead(Exception):
@@ -85,8 +87,9 @@ def fingerprint(repo, path):
 
 
 def cmd_tree(a):
-    allow = tuple(x if x.endswith("/") else x + "/" for x in (a.allow or ["tasks/"]))
-    outside = [p for p in changed(a.repo) if not p.startswith(allow)]
+    # by default the plan and the task list of any issue, <issues>/*/<specs>/
+    allow = tuple(x if x.endswith("/") else x + "/" for x in (a.allow or [places.pattern("<issues>/*/<specs>/", a.repo)]))
+    outside = [p for p in changed(a.repo) if not any(fnmatch.fnmatch(p, x + "*") for x in allow)]
     return (0 if not outside else 1), {"ok": not outside, "outside_allowed": outside,
                                         "allowed": list(allow)}
 
@@ -124,13 +127,15 @@ def cmd_files(a):
     state = states(a.repo)
     now = sorted(set(state) | set(committed))
     stage, left_out = [], []
+    issue = os.path.relpath(os.path.dirname(os.path.dirname(os.path.abspath(a.start))), os.path.abspath(a.repo))
+    todo, specs = tasklist.todo_of(a.repo, issue_dir=issue), places.path("specs", a.repo, issue_dir=issue) + "/"
     for p in now:
-        if p == TODO:
+        if p == todo:
             stage.append(p)
+        elif p.startswith(specs):
+            left_out.append({"path": p, "why": "build-work changes only its tick in %s" % todo})
         elif p.startswith(".garura/"):
             left_out.append({"path": p, "why": "the run's own records; never part of a task's commit"})
-        elif p.startswith("tasks/"):
-            left_out.append({"path": p, "why": "build-work changes only its tick in tasks/todo.md"})
         elif p in before and before[p] == fingerprint(a.repo, p):
             left_out.append({"path": p, "why": "already changed before the task began, and untouched by it"})
         elif p in before:
@@ -141,7 +146,7 @@ def cmd_files(a):
     result = {"ok": bool(stage), "stage": stage, "left_out": left_out}
     if a.plan and a.task:
         named = files_named_in_plan(a.plan, a.task)
-        outside = [p for p in stage if p != TODO and not any(
+        outside = [p for p in stage if p != todo and not any(
             p == n or p.startswith(n.rstrip("/") + "/") or n.endswith("*") and p.startswith(n.rstrip("*"))
             for n in named or [])]
         if named is not None:
@@ -173,7 +178,7 @@ def cmd_related(a):
     before = start.get("dirty_at_start", {})
     committed = names_of(a.repo, "diff", "--name-only", "--no-renames", "-z", start["head"], "HEAD")
     touched = [p for p in sorted(set(changed(a.repo)) | set(committed))
-               if not p.startswith((".garura/", "tasks/")) and not (p in before and before[p] == fingerprint(a.repo, p))]
+               if not p.startswith(".garura/") and not (p in before and before[p] == fingerprint(a.repo, p))]
     tracked = names_of(a.repo, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
     all_tests = [p for p in tracked if p and is_test_file(p)]
     focus = {p for p in touched if is_test_file(p) and os.path.isfile(os.path.join(a.repo, p))}

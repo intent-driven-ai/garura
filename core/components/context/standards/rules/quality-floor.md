@@ -1,12 +1,12 @@
 # Quality Floor
 
-A project's quality bar is written down once, with numbers, in `CONSTRAINTS.md` at the repo root.
+A project's quality bar is written down once, with numbers, in `<arch>/CONSTRAINTS.md` (`.garura/product/arch/CONSTRAINTS.md`).
 Agents write more code than a person reads, so the judgement of "good enough to ship" moves out of
 a person's head and into checks that run near the work. `design-tech` writes or updates the file;
 `build-work` and `fix-work` run its fast checks; `review-work` guards it against being weakened;
 `validate-work` runs its slow checks.
 
-If `CONSTRAINTS.md` is already in the project and nobody is changing it, read it and obey it.
+If `<arch>/CONSTRAINTS.md` is already in the project and nobody is changing it, read it and obey it.
 Throwaway prototypes and spikes need only the floor.
 
 ## The shape of CONSTRAINTS.md
@@ -45,7 +45,7 @@ looks for the five weakening moves.
 
 Every Enforced row names the command that gives the verdict. A number with no command is a wish, not
 a constraint. Every number carries its reason, in the row or beside it: a threshold with no reason
-is deleted by the next person it blocks. The project's `CLAUDE.md` or `AGENTS.md` gets one line that tells every agent to read `CONSTRAINTS.md` first and never to loosen it just to get a change through.
+is deleted by the next person it blocks. Garura's notes for the project, `.garura/CLAUDE.md`, get one line that tells every agent to read `<arch>/CONSTRAINTS.md` first; the project's own `CLAUDE.md` or `AGENTS.md` is never changed and never to loosen it just to get a change through.
 
 ## Detect before asking
 
@@ -113,7 +113,7 @@ results every time. Run a whole-history scan once, on purpose, when the bar is f
 **Cheap checks run on every task; slow ones run at a checkpoint.** `build-work` runs, for each
 task, the task's own new tests, the tests of the files the task touched, and the floor guard (a
 script that reads the diff). It runs the full test suite, the build and every outside check in
-`CONSTRAINTS.md` at each checkpoint and once more before the run ends. Place each check by what it
+`<arch>/CONSTRAINTS.md` at each checkpoint and once more before the run ends. Place each check by what it
 costs, as the table says; a check that costs minutes does not run after every small task.
 
 Before a row counts as enforced, run its command twice: once on a change known to break the rule, once on a clean change as a control. The first run must fail and the second must pass. A scanner that errors out must fail too.
@@ -133,7 +133,7 @@ the branch point and look for:
 
 Tightening the bar is silent; loosening it is loud. Garura's floor guard reads the diff against the
 merge base plus untracked files, and exits 0 when clean, 1 on a violation (block), 2 when it cannot run
-(there is no merge base, or it is not a git repo). A 2 must never be read as a clean 0. If one commit both fixes a failing feature and edits `CONSTRAINTS.md`, that is a Critical finding.
+(there is no merge base, or it is not a git repo). A 2 must never be read as a clean 0. If one commit both fixes a failing feature and edits `<arch>/CONSTRAINTS.md`, that is a Critical finding.
 
 ## At least one outside check
 

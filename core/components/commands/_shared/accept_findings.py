@@ -17,7 +17,7 @@ reason that says nothing, and an end date that is not a date, is past or is more
 finding of the floor guard (the quality bar was weakened) needs an end date.
 
 It writes one comment on the pull request (who, when, why, until when and each finding), the same
-text in the issue's record, <I>/runs/accepted.md, commits that file alone and pushes it, never with
+text in the issue's record, <review>/accepted.md, commits that file alone and pushes it, never with
 force. It never changes the verdict, and a finding already accepted is not recorded twice.
 
 Prints one line of JSON, also kept in --out: {"ok", "accepted": [...], "left": [ids that must still

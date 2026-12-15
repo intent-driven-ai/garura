@@ -51,8 +51,8 @@ learned from #42
 RUN_LINE = "- The clinic list sorts by id, not by name."
 INPUT = {"issues": [42], "pull_requests": [{"number": 17}],
          "evidence": [{"id": "E1", "kind": "fix-run", "issue": 42, "text": "the form compared dates as text",
-                       "source": ".garura/project/issues/42/runs/fix-work-20261210-1200.md:3",
-                       "path": ".garura/project/issues/42/runs/fix-work-20261210-1200.md", "line": 3},
+                       "source": ".garura/project/issues/42/evidence/fix-work-20261210-1200.md:3",
+                       "path": ".garura/project/issues/42/evidence/fix-work-20261210-1200.md", "line": 3},
                       {"id": "E2", "kind": "commit", "issue": 42, "text": "feat: book a visit", "source": "commit abc"}]}
 LESSONS = {"lessons": [
     {"id": "L1", "issue": 42, "goes_to": "context", "evidence": ["E1"],
@@ -124,8 +124,8 @@ class TestPropose(unittest.TestCase):
         self.root = tempfile.mkdtemp()
         self.garura = os.path.join(self.root, ".garura")
         self.short = os.path.join(self.garura, "project", "issues")
-        os.makedirs(os.path.join(self.short, "42", "runs"))
-        with open(os.path.join(self.short, "42", "runs", "fix-work-20261210-1200.md"), "w") as fh:
+        os.makedirs(os.path.join(self.short, "42", "evidence"))
+        with open(os.path.join(self.short, "42", "evidence", "fix-work-20261210-1200.md"), "w") as fh:
             fh.write("# fix-work run\n\nWhat was wrong: the form compared dates as text.\n")
         self.phoenix = os.path.join(self.root, "phoenix")
         os.makedirs(self.phoenix)
@@ -169,7 +169,7 @@ class TestPropose(unittest.TestCase):
         with open(os.path.join(self.root, update_file)) as fh:
             record = json.load(fh)
         self.assertEqual(record["update"]["target_tier"], "short-term")
-        self.assertEqual(record["update"]["sources"][0]["path"], "42/runs/fix-work-20261210-1200.md")
+        self.assertEqual(record["update"]["sources"][0]["path"], "42/evidence/fix-work-20261210-1200.md")
 
     def test_S8_nothing_is_proposed_without_the_plain_yes_the_run_recorded(self):
         path = os.path.join(self.root, "run.json")
@@ -210,7 +210,7 @@ class TestRecord(unittest.TestCase):
                     json.dump(data, fh)
             a = argparse.Namespace(issue_dir=issue_dir, time="20261212-1030", input=files["in"],
                                    lessons=files["lessons"], proposed=files["proposed"],
-                                   changelog=files["changelog"], adr=["docs/adr/012-store-dates-in-utc.md"],
+                                   changelog=files["changelog"], adr=[".garura/product/arch/adr/012-store-dates-in-utc.md"],
                                    uat=files["uat"], stop="on", reply="yes")
             r = ls.record(a)
             with open(r["run_record"]) as fh:
@@ -218,7 +218,7 @@ class TestRecord(unittest.TestCase):
             for part in ("mu-20261212-001", "A patient can book a visit", "012-store-dates-in-utc",
                          "Signed off and recorded on #42", "the person replied: \"yes\"", "E1,"):
                 self.assertIn(part, text)
-            with open(os.path.join(issue_dir, "status", "learn-work.json")) as fh:
+            with open(os.path.join(issue_dir, "checkpoint", "learn-work.json")) as fh:
                 self.assertEqual(json.load(fh)["step"], "recorded")
         finally:
             shutil.rmtree(root)

@@ -5,30 +5,43 @@ project:
   name: Garura
   type: Agentic Framework
 
-platform: github
+# Where issues and pull requests are kept, the one setting for it: local, github, gitlab, jira, ado or
+# linear. When nothing is set it is local. Tools read it; commands, skills and agents never name a tracker.
+#   local    issues and pull requests are files in each issue's specs/ and review/, which git ignores, and
+#            /merge-work merges with git on this machine.
+#   github, gitlab   on that host; its details (owner, name, host) are in its block below.
+#   jira, ado, linear   accepted, not built yet: a command that needs the tracker stops and says so.
+# The code itself (branches, pushes, pull or merge requests on a git host) goes to the git remote.
+tracker:
+  platform: github
 
 github:
   repo: https://github.com/intent-driven-ai/garura.git
   owner: intent-driven-ai   # the account or organisation in the repo URL
   name: garura              # repo name (lowercase, as in the URL)
 
-# Where work is tracked. Tools read this; commands, skills and agents never name a tracker.
-trackers:
-  work:
-    platform: github
-    owner: intent-driven-ai
-    name: garura
-
-# To use GitLab instead: set platform: gitlab and fill this block.
+# For GitLab: set tracker.platform to gitlab and fill this block.
 # A GitLab owner is a group path (may be nested); the adapter URL-encodes it.
 #gitlab:
 #  host: gitlab.com
 #  owner: your-group/subgroup
 #  name: your-project
 
-# To work without a tracker: set platform: local here and under trackers.work. The install does this
-# for a project with no git remote. Issues and pull requests are then files under
-# .garura/project/issues/<n>/, which git ignores, and /merge-work merges with git on this machine.
+# --- Where Garura keeps its work ---------------------------------------------------------------
+# Everything Garura writes sits under .garura/. At the project's root it adds only .claude/, .garura/ and
+# CLAUDE.md.new; the project's own CLAUDE.md is never changed, and what a command adds goes into .garura/CLAUDE.md.
+# Commands, skills and agents name each place by its word (<product>, <specs> ...); one script reads this block.
+# The layout is fixed: a place may take another name inside its own part of .garura/, never move out of it.
+places:
+  product: .garura/product/product   # the product model
+  ux: .garura/product/ux             # the screens and the design system
+  arch: .garura/product/arch         # the technical design (DESIGN.md), the quality bar (CONSTRAINTS.md), the decision records (adr/)
+  issues: .garura/project/issues     # one folder for each issue, which holds the five below
+  specs: specs                       # the plan and the task list (plan.md, todo.md)
+  evidence: evidence                 # run records and proofs; eval/ in it is the hidden eval, which no builder reads
+  checkpoint: checkpoint             # the status of each command and each stop
+  context: context                   # briefs, hand-ins and what was gathered
+  review: review                     # review comments and verdicts
 
 # --- How much work a run does -------------------------------------------------------------------
 # `depth` is a preset for every setting below it. A setting on `auto` follows the depth. A value you set
@@ -73,7 +86,7 @@ checks:
   # /validate-work says that nobody ran them, and runs the project's own tests when it has nothing else to check.
   hidden-tests: auto
 
-  # When the quality bar of CONSTRAINTS.md is checked: auto, basic (tests, types and secrets at each
+  # When the quality bar (CONSTRAINTS.md in .garura/product/arch/) is checked: auto, basic (tests, types and secrets at each
   # checkpoint), checkpoint (everything at each checkpoint) or every-task (everything after every task).
   # auto: basic at light, checkpoint at standard, every-task at deep.
   quality-bar: auto
@@ -93,8 +106,8 @@ checks:
 # How /design-ux shows you the screens before you say yes: auto, off, wires, wireframes or designed.
 # auto: wires at light, wireframes at standard, designed at deep. An older config that says on gets wireframes.
 #   off         a table that lists every screen, and no drawing
-#   wires       that table, and each screen drawn in text, in design/ux/SCREENS.md
-#   wireframes  grey pages you click through in a browser, with every state: open design/ux/index.html
+#   wires       that table, and each screen drawn in text, in .garura/product/ux/SCREENS.md
+#   wireframes  grey pages you click through in a browser, with every state: open .garura/product/ux/index.html
 #   designed    the same pages with the colours, type and spacing of your design system
 screen-flows: auto
 
@@ -115,14 +128,24 @@ human:
 
 # Models by job. A test writer and a builder never run on the same model (rule 3).
 models:
-  writer: opus             # specify-product, design-ux, design-tech, shape-work. The install writes it into
-                           # these four commands, so run the install again after you change it. Claude Code
-                           # uses it when you type the command, and keeps the session's model in auto mode
-                           # and plan mode; the command then says that the two differ
+  # design-tech's tech lead, one model for each step of its job. A step with none runs on opus
+  tech-lead-ask: opus      # collecting what it must know, and handing back what a person must settle first
+  tech-lead-design: opus   # deciding, and writing the design, the quality bar and the decision records
+  tech-lead-fix: opus      # putting right what the review, the check or the person found
+  think: opus              # who decides in the session: specify-product, design-ux and shape-work. The install writes it
+                           # into the three, so run the install again after you change it. Claude Code uses it when you
+                           # type the command, and keeps the session's model in auto mode and plan mode; the command then
+                           # says that the two differ. An older config's `writer` counts as think
   test-writer: sonnet      # build-work and fix-work: the agent that writes the failing tests
   builder: opus            # build-work and fix-work: the agent that writes the code
   reviewer: sonnet         # fresh-eyes reviews, review-work's reviewers, validate-work's auditors
   second-reviewer: fable   # the second code reviewer of a deep review; never the reviewer's or the builder's model
+
+# Agents. Each agent's own file says when a command calls it again after it stopped in the middle of its job to get an
+# answer: wake: always, never, or at <tokens> (woken while it holds fewer tokens than that, else a new one starts from its
+# handoff). A number here replaces that number for every agent that says `at`. default keeps each agent's own.
+agents:
+  wake-at: default
 
 build-work:
   tries: 3                 # builder rounds before a task that still fails goes back to the person

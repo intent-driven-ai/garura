@@ -57,13 +57,13 @@ class Base(unittest.TestCase):
         self.addCleanup(os.chdir, before)
         os.chdir(self.root)
         self.issue = ".garura/project/issues/9"
-        self.put("product/_index.yaml", "features:\n"
+        self.put(".garura/product/product/_index.yaml", "features:\n"
                  "  - {id: fn-days, stage: confirmed, page: days.md}\n"
                  "  - {id: fn-number, stage: confirmed - 2026-12-13, page: number.md}\n"
                  "  - {id: fn-old, stage: superseded, page: old.md}\n")
-        self.put("product/days.md", PAGE % ("See the open days", "A person sees which days are open.", "the day"))
-        self.put("product/number.md", PAGE % ("Leave a number", "A person leaves a way to reach them.", "their date of birth"))
-        self.put("tasks/plan.md", PLAN)
+        self.put(".garura/product/product/days.md", PAGE % ("See the open days", "A person sees which days are open.", "the day"))
+        self.put(".garura/product/product/number.md", PAGE % ("Leave a number", "A person leaves a way to reach them.", "their date of birth"))
+        self.put(".garura/project/issues/9/specs/plan.md", PLAN)
         self.config("depth: light\n")
 
     def put(self, path, text):
@@ -101,7 +101,7 @@ class Level(Base):
 class Raised(Base):
     def test_ordinary_contact_details_do_not_raise_the_depth(self):
         """Nearly every product with customers holds a phone number; light must still save something there."""
-        self.put("product/number.md", PAGE % ("Leave a number", "A person leaves a way to reach them.", "their phone number and email address"))
+        self.put(".garura/product/product/number.md", PAGE % ("Leave a number", "A person leaves a way to reach them.", "their phone number and email address"))
         self.assertEqual(self.ask("design-tech")[1]["parts"], {"fn-days": "light", "fn-number": "light"})
 
     def test_a_feature_that_keeps_personal_data_is_raised_and_its_word_is_named(self):
@@ -115,7 +115,7 @@ class Raised(Base):
         self.assertNotIn("fn-days", depth.say_only(out))
 
     def test_with_nothing_risky_light_stays_light(self):
-        self.put("product/number.md", PAGE % ("Leave a wish", "A person leaves a wish.", "the wish"))
+        self.put(".garura/product/product/number.md", PAGE % ("Leave a wish", "A person leaves a wish.", "the wish"))
         out = self.ask("shape-work")[1]
         self.assertEqual((out["highest"], out["does"]["rounds"], depth.reads_only_risky(out), out["raised"]), ("light", 0, False, []))
 
@@ -132,7 +132,7 @@ class Raised(Base):
                          "the code, security and coverage reviewers at once")
         self.assertEqual((depth.risky_parts(out), depth.reviewed_at(out), depth.now(out, "checks.code-reviewers")), (["3", "4"], "light", "3"))
         self.assertEqual([depth.effort(out, "code-reviewer"), depth.effort(out, "security-auditor", True)], ["low", "medium"])
-        os.remove("tasks/plan.md")  # nothing says what the change touches, so the whole of it is risky
+        os.remove(".garura/project/issues/9/specs/plan.md")  # nothing says what the change touches, so the whole of it is risky
         out = self.ask("review-work")[1]
         self.assertEqual((depth.risky_parts(out), depth.reviewed_at(out), depth.effort(out, "code-reviewer")), ([], "standard", "medium"))
 

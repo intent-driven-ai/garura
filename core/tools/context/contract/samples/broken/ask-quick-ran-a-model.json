@@ -1,0 +1,169 @@
+{
+  "command": "ask",
+  "request": {
+    "issue": 12,
+    "role": "tech-lead",
+    "work": "put the booking service on Google Cloud",
+    "project": "a booking service in Java 21, to run on Google Cloud",
+    "want": [
+      "technical-standards",
+      "project-decisions"
+    ],
+    "questions": [
+      "How is a version taken back?"
+    ],
+    "search": "quick",
+    "topics": [
+      "release",
+      "rollback",
+      "virtual machine"
+    ],
+    "facts": {
+      "technology": "Java 21",
+      "industry": "health"
+    }
+  },
+  "response": {
+    "ok": true,
+    "contract_version": "5",
+    "command": "ask",
+    "issue": 12,
+    "role": "tech-lead",
+    "sections": [
+      {
+        "id": "c12-3f0a9c1d2e4b",
+        "subject": "Releasing a service",
+        "heading": "Releasing a service: the deploy",
+        "text": "Refuse to deploy when the working tree is not clean.",
+        "kind": "technical-standards",
+        "from": "phoenix",
+        "version": "4f1c2e9a7b3d",
+        "new_decision": false,
+        "follows": null,
+        "only_if": null,
+        "disputed": [],
+        "led_by": []
+      },
+      {
+        "id": "c12-77aa01b2c3d4",
+        "subject": "Releasing a service",
+        "heading": "The back end in Java",
+        "text": "Use Spring Boot for the service.",
+        "kind": "technical-standards",
+        "from": "phoenix",
+        "version": "4f1c2e9a7b3d",
+        "new_decision": false,
+        "follows": "ADR 001: The booking service is written in Java 21",
+        "only_if": null,
+        "disputed": [],
+        "led_by": []
+      },
+      {
+        "id": "c12-5566778899aa",
+        "subject": "Releasing a service",
+        "heading": "Where data is kept",
+        "text": "Keep visits in PostgreSQL.",
+        "kind": "technical-standards",
+        "from": "phoenix",
+        "version": "4f1c2e9a7b3d",
+        "new_decision": true,
+        "follows": null,
+        "only_if": null,
+        "disputed": [],
+        "led_by": [
+          "c12-0011223344ff"
+        ]
+      }
+    ],
+    "choices": [
+      {
+        "about": "Where should it run?",
+        "decides": "where it runs",
+        "new_decision": true,
+        "follows": null,
+        "options": [
+          {
+            "id": "c12-aabbccddeeff",
+            "option": "Cloud Run",
+            "fits": "When nobody wants to look after a database.",
+            "does_not_fit": "When the data must stay on the machine.",
+            "kind": "technical-standards",
+            "from": "phoenix",
+            "version": "4f1c2e9a7b3d",
+            "led_by": []
+          },
+          {
+            "id": "c12-ffeeddccbbaa",
+            "option": "One virtual machine",
+            "fits": "When nobody wants to look after a database.",
+            "does_not_fit": "When the data must stay on the machine.",
+            "kind": "technical-standards",
+            "from": "phoenix",
+            "version": "4f1c2e9a7b3d",
+            "led_by": []
+          }
+        ]
+      }
+    ],
+    "conflicts": [
+      {
+        "about": "where the service runs",
+        "separates": "One is run for you; the other is a machine you look after.",
+        "sides": [
+          {
+            "id": "c12-0d1e2f3a4b5c",
+            "says": "Run the service as a container on Cloud Run.",
+            "subject": "Where a service runs",
+            "kind": "technical-standards",
+            "from": "phoenix",
+            "version": "4f1c2e9a7b3d"
+          },
+          {
+            "id": "c12-9b8c7d6e5f40",
+            "says": "Run the service on one virtual machine for each environment.",
+            "subject": "Where a service runs",
+            "kind": "technical-standards",
+            "from": "phoenix",
+            "version": "4f1c2e9a7b3d"
+          }
+        ]
+      }
+    ],
+    "unanswered": [
+      "How is a version taken back?"
+    ],
+    "missing_facts": [
+      "How many people look after the service."
+    ],
+    "notes": [
+      "No model looked at this."
+    ],
+    "cost": {
+      "model": "haiku",
+      "model_calls": 1,
+      "usd": 0.01,
+      "seconds": 0.034,
+      "tokens_in": 0,
+      "tokens_out": 0
+    },
+    "rules": [
+      {
+        "id": "c12-0011223344ff",
+        "rule": "Customer data stays in the country",
+        "when": {
+          "industry": "banking",
+          "region": "United Arab Emirates"
+        },
+        "do": "Keep the data of customers on machines inside the country.",
+        "because": "The regulator of the banks asks for it.",
+        "points_to": [],
+        "decides": [],
+        "how": "A project that met these conditions asked this. The answer was found on the web, and a person approved it on 2026-12-14.\nSource: https://rules.example.org/article-6",
+        "from": "phoenix",
+        "version": "4f1c2e9a7b3d"
+      }
+    ],
+    "search": "quick",
+    "judged": false
+  }
+}

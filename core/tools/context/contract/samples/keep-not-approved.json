@@ -1,0 +1,16 @@
+{
+  "command": "keep",
+  "request": {
+    "id": "mu-20261214-001"
+  },
+  "response": {
+    "ok": false,
+    "contract_version": "5",
+    "command": "keep",
+    "error": {
+      "code": "not_approved",
+      "message": "mu-20261214-001 is waiting: only an answer a person approved goes further.",
+      "tier": "short-term"
+    }
+  }
+}

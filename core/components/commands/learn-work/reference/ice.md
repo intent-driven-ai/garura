@@ -8,7 +8,7 @@ updated and UAT signed off.
 
 Limits:
 - What happened is collected by a script, from the merged commits, the tasks, the review and QA
-  verdicts, the run records and `CONSTRAINTS.md`; a lesson cites the evidence it rests on.
+  verdicts, the run records and `<arch>/CONSTRAINTS.md`; a lesson cites the evidence it rests on.
 - Each lesson is a rule: "When X, do Y, because Z". It goes to one place: the project's context,
   an ADR, or the changelog.
 - A context lesson is only proposed, as a context update; a person approves it. The command
@@ -34,8 +34,8 @@ Fails if:
 
 - Who runs it: the product owner, a tech lead or the developer, after `merge-work` (and
   `validate-work`), for one issue or a range of merged pull requests.
-- What it reads: the merged commits and `tasks/` in the merge; the pull request's comments through
-  the shared tracker client; the issue's run records and status files; `CONSTRAINTS.md`; the docs;
+- What it reads: the merged commits and the issue's `<specs>` in the merge; the pull request's comments through
+  the shared tracker client; the issue's run records and status files; `<arch>/CONSTRAINTS.md`; the docs;
   `CHANGELOG.md`; the entries of the context gathered for the run.
 - What it writes: waiting context updates in the issue's short-term context, proposed ADRs,
   `CHANGELOG.md` entries, one UAT comment on the issue, its status and run record.

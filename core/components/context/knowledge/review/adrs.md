@@ -3,7 +3,7 @@ id: review/adrs
 title: "Reviewing decision records (ADRs)"
 conditions:
   recognises: "the PR adds or changes an architecture decision record"
-  signals: ["docs/**/adr/*.md", "docs/adr/**", "**/decisions/*.md", "files titled 'ADR-' or with Status/Context/Decision/Consequences sections"]
+  signals: ["<arch>/adr/**", "docs/**/adr/*.md", "docs/adr/**", "**/decisions/*.md", "files titled 'ADR-' or with Status/Context/Decision/Consequences sections"]
 provenance: "seeded:#443"
 ---
 

@@ -1,0 +1,46 @@
+{
+  "command": "rule-status",
+  "request": {},
+  "response": {
+    "ok": true,
+    "contract_version": "5",
+    "command": "rule-status",
+    "rules": [
+      {
+        "id": "customer-data-stays-in-the-country",
+        "rule": "Customer data stays in the country",
+        "when": {
+          "industry": "banking",
+          "region": "United Arab Emirates"
+        },
+        "do": "Keep the data of customers on machines inside the country.",
+        "because": "The regulator of the banks asks for it.",
+        "points_to": [],
+        "decides": [],
+        "how": "A project that met these conditions asked this. The answer was found on the web, and a person approved it on 2026-12-14.\nSource: https://rules.example.org/article-6",
+        "answer": "mu-20261214-001",
+        "state": "refused",
+        "link": "https://code.example.com/some-group/shared-context/pull/4",
+        "reason": "Too narrow: this holds for insurers as well."
+      },
+      {
+        "id": "payments-need-a-second-proof",
+        "rule": "Payments need a second proof",
+        "when": {
+          "industry": "banking",
+          "region": "United Arab Emirates"
+        },
+        "do": "Keep the data of customers on machines inside the country.",
+        "because": "The regulator of the banks asks for it.",
+        "points_to": [],
+        "decides": [],
+        "how": "A project that met these conditions asked this. The answer was found on the web, and a person approved it on 2026-12-14.\nSource: https://rules.example.org/article-6",
+        "answer": "mu-20261214-001",
+        "state": "approved",
+        "link": "https://code.example.com/some-group/shared-context/pull/4",
+        "reason": null
+      }
+    ],
+    "notes": []
+  }
+}

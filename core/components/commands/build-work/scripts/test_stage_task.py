@@ -29,11 +29,11 @@ class StageTask(unittest.TestCase):
         self.git("config", "user.email", "builder@example.com")
         self.git("config", "user.name", "builder")
         self.write("src/clinic.py", "hours = 9\n")
-        self.write("tasks/todo.md", "- [x] 1 Hours\n- [ ] 2 Book a visit\n")
-        self.write("tasks/plan.md", PLAN)
+        self.write(".garura/project/issues/42/specs/todo.md", "- [x] 1 Hours\n- [ ] 2 Book a visit\n")
+        self.write(".garura/project/issues/42/specs/plan.md", PLAN)
         self.git("add", ".")
         self.git("commit", "-qm", "start")
-        self.start = os.path.join(self.repo, ".garura/project/issues/42/status/build-work-task.json")
+        self.start = os.path.join(self.repo, ".garura/project/issues/42/checkpoint/build-work-task.json")
 
     def tearDown(self):
         shutil.rmtree(self.repo, ignore_errors=True)
@@ -53,8 +53,8 @@ class StageTask(unittest.TestCase):
         return p.returncode, json.loads(p.stdout)
 
     def test_S2_auto_mode_needs_a_clean_tree(self):
-        """S2: auto mode needs a clean tree: a change outside tasks/ is found and stops it."""
-        self.write("tasks/todo.md", "- [x] 1 Hours\n- [ ] 2 Book a visit\n- [ ] 3 Cancel\n")
+        """S2: auto mode needs a clean tree: a change outside <specs> is found and stops it."""
+        self.write(".garura/project/issues/42/specs/todo.md", "- [x] 1 Hours\n- [ ] 2 Book a visit\n- [ ] 3 Cancel\n")
         code, out = self.run_script("tree")
         self.assertEqual(code, 0, out)
         self.write("src/clinic.py", "hours = 10\n")
@@ -63,19 +63,19 @@ class StageTask(unittest.TestCase):
         self.assertEqual(out["outside_allowed"], ["src/clinic.py"])
 
     def test_S5_one_commit_per_task_stages_only_its_files_and_tick(self):
-        """S5: one commit per task with its tick: the task's new files and tasks/todo.md, and
+        """S5: one commit per task with its tick: the task's new files and <specs>/todo.md, and
         nothing that was already changed before the task began."""
         self.write("notes.txt", "a person's own work in progress\n")
         code, out = self.run_script("start", "--out", self.start)
         self.assertEqual(code, 0, out)
         self.write("src/booking.py", "def book(slot):\n    return slot\n")
         self.write("tests/test_booking.py", "def test_book():\n    assert book(1) == 1\n")
-        self.write("tasks/todo.md", "- [x] 1 Hours\n- [x] 2 Book a visit\n")
-        self.write(".garura/project/issues/42/runs/build-work-1.md", "record\n")
+        self.write(".garura/project/issues/42/specs/todo.md", "- [x] 1 Hours\n- [x] 2 Book a visit\n")
+        self.write(".garura/project/issues/42/evidence/build-work-1.md", "record\n")
         code, out = self.run_script("files", "--start", self.start, "--plan",
-                                    os.path.join(self.repo, "tasks/plan.md"), "--task", "2")
+                                    os.path.join(self.repo, ".garura/project/issues/42/specs/plan.md"), "--task", "2")
         self.assertEqual(code, 0, out)
-        self.assertEqual(out["stage"], ["src/booking.py", "tasks/todo.md", "tests/test_booking.py"])
+        self.assertEqual(out["stage"], [".garura/project/issues/42/specs/todo.md", "src/booking.py", "tests/test_booking.py"])
         left = {x["path"]: x["why"] for x in out["left_out"]}
         self.assertIn("notes.txt", left)
         self.assertIn("untouched", left["notes.txt"])
@@ -96,7 +96,7 @@ class StageTask(unittest.TestCase):
         self.write("src/booking.py", "x = 1\n")
         self.write("src/payments.py", "y = 2\n")
         code, out = self.run_script("files", "--start", self.start, "--plan",
-                                    os.path.join(self.repo, "tasks/plan.md"), "--task", "2")
+                                    os.path.join(self.repo, ".garura/project/issues/42/specs/plan.md"), "--task", "2")
         self.assertEqual(out["outside_plan"], ["src/payments.py"])
 
     def test_S5_a_rename_names_both_places_and_any_letter_can_be_in_a_name(self):
@@ -113,10 +113,10 @@ class StageTask(unittest.TestCase):
 
     def test_other_task_files_are_not_staged(self):
         self.run_script("start", "--out", self.start)
-        self.write("tasks/plan.md", PLAN + "\nedited\n")
+        self.write(".garura/project/issues/42/specs/plan.md", PLAN + "\nedited\n")
         self.write("src/booking.py", "x = 1\n")
         code, out = self.run_script("files", "--start", self.start)
-        self.assertNotIn("tasks/plan.md", out["stage"])
+        self.assertNotIn(".garura/project/issues/42/specs/plan.md", out["stage"])
 
     def test_S10_related_names_the_task_tests_and_the_tests_of_touched_files(self):
         """S10: per task, run the task's own tests and the tests of the files it touched."""

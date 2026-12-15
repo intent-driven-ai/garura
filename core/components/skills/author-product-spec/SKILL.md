@@ -1,6 +1,6 @@
 ---
 name: author-product-spec
-description: Write or change the product model under product/ for specify-product - the sources kept byte for byte, one page per business intent, domain and capability pages with an Actions table, one page per feature holding its own Intent, Context and Expectation, DATA.md, README.md, ASSUMPTIONS.md, QUESTIONS.md and _index.yaml - with every rule, number and limit traced to a source line or tagged as an assumption, only the features that were asked for, and a stated decision applied by superseding what it replaces. Fix mode fixes what the check script or the fresh-eyes review found. Never asks the person anything; it returns its open questions to the command. Use when specify-product needs the model written, changed or fixed.
+description: Write or change the product model for specify-product - the sources kept byte for byte, one page per business intent, domain and capability pages with an Actions table, one page per feature holding its own Intent, Context and Expectation, DATA.md, README.md, ASSUMPTIONS.md, QUESTIONS.md and _index.yaml - with every rule, number and limit traced to a source line or tagged as an assumption, only the features that were asked for, and a stated decision applied by superseding what it replaces. Fix mode fixes what the check script or the fresh-eyes review found. Never asks the person anything; it returns its open questions to the command. Use when specify-product needs the model written, changed or fixed.
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
@@ -61,7 +61,7 @@ The command gives you:
 
 ### Step 1: Keep the source
 
-Copy each source into `product/sources/` exactly as given, one file each, and never edit it.
+Copy each source into `<product>/sources/` exactly as given, one file each, and never edit it.
 Number nothing: a citation is the file name and its line numbers.
 
 ### Step 2: Find the needs and the people
@@ -78,7 +78,7 @@ Surface what you assume before you write it down: each assumption gets an `A<n>`
 
 ### Step 3: The business intents
 
-`product/intents/bi-<n>.md`:
+`<product>/intents/bi-<n>.md`:
 
 ```markdown
 # <the need in the owner's words, 3 to 8 words>
@@ -228,7 +228,7 @@ silence a citation error is not a fix: find the true line or add a tag).
 
 ## Output
 
-Write `product/` in place. Return to the command, as JSON in your last message:
+Write `<product>` in place. Return to the command, as JSON in your last message:
 
 ```json
 {"written": ["<path>", "..."], "superseded": [{"id": "fn-x", "by": "fn-y", "old_words": ["..."]}],

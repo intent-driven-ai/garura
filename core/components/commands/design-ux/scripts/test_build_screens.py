@@ -35,7 +35,7 @@ FEATURE = "# Feature: %s\n\n## Expectation\n- What the person sees and enters: a
 BOOK = """# Flow: Book a visit
 
 Features: fn-book
-Who: a patient, with a code (product/README.md:3)
+Who: a patient, with a code (.garura/product/product/README.md:3)
 Entry: the web address
 Sources: booking/book.md
 
@@ -168,7 +168,7 @@ class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.tmp)
-        self.product, self.ux = os.path.join(self.tmp, "product"), os.path.join(self.tmp, "design", "ux")
+        self.product, self.ux = os.path.join(self.tmp, ".garura", "product", "product"), os.path.join(self.tmp, ".garura", "product", "ux")
         write(self.product, "README.md", "# The clinic: the product model\n")
         write(self.product, "_index.yaml", INDEX)
         write(self.product, "booking/capability.md", CAPABILITY)

@@ -4,7 +4,7 @@ command: specify-product
 before: ["<W>/input"]
 jobs: {gather: context-gatherer, review: fresh-eyes-reviewer}
 context:
-  work: ["<W>/input", product/README.md]
+  work: ["<W>/input", <product>/README.md]
   must:
     - {page: standards/rules/feature-page.md, for: [author-product-spec], why: "what a feature page holds and how its lines are numbered"}
     - {page: standards/rules/resolution.md, for: [author-product-spec], why: how a decision keeps its trace}
@@ -34,11 +34,11 @@ steps:
   - id: one-pager
     says: the idea was refined into a one-pager the person confirmed
     when: {status: mode, is: refine}
-    outputs: ["product/sources/*one-pager-*.md"]
+    outputs: ["<product>/sources/*one-pager-*.md"]
     order: free
   - id: model
     says: the product model is written
-    outputs: ["product/**/*.md"]
+    outputs: ["<product>/**/*.md"]
     order: free
   - id: review
     says: fresh eyes compare the model with its sources
@@ -67,4 +67,4 @@ steps:
     page: "<W>/stop.md"
   - id: record
     says: the run record is written
-    outputs: ["<I>/runs/specify-product-*.md"]
+    outputs: ["<evidence>/specify-product-*.md"]

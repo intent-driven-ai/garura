@@ -3,7 +3,7 @@
 command: design-ux
 jobs: {gather: context-gatherer, review: fresh-eyes-reviewer}
 context:
-  work: [product/README.md, product/_index.yaml]
+  work: [<product>/README.md, <product>/_index.yaml]
   must:
     - {page: knowledge/technology/ux-accessibility-floor.md, for: [author-ux-design], why: the floor every screen clears, when: {setting: screen-flows, is: [wireframes, designed]}}
     - {page: knowledge/technology/ux-state-and-feedback.md, for: [author-ux-design], why: what each state of a screen shows, when: {setting: screen-flows, is: [wireframes, designed]}}
@@ -22,10 +22,10 @@ context:
 steps:
   - id: fingerprint
     says: the product model is fingerprinted before any design
-    outputs: ["<I>/status/design-ux.product-hashes.json"]
+    outputs: ["<checkpoint>/design-ux.product-hashes.json"]
   - id: pages
     says: the gatherer chose the practice pages this work needs
-    unless: {file: design/ux/NO-SURFACE.md}
+    unless: {file: <ux>/NO-SURFACE.md}
     when: {setting: screen-flows, is: [wireframes, designed]}
     agent: context-gatherer
     job: gather
@@ -33,24 +33,24 @@ steps:
     order: free
   - id: no-surface
     says: the product has no screen, and the page says so
-    when: {file: design/ux/NO-SURFACE.md}
-    outputs: [design/ux/NO-SURFACE.md]
+    when: {file: <ux>/NO-SURFACE.md}
+    outputs: [<ux>/NO-SURFACE.md]
     order: free
   - id: design
     says: the source of each flow and the design-system page are written
-    unless: {file: design/ux/NO-SURFACE.md}
+    unless: {file: <ux>/NO-SURFACE.md}
     when: {setting: screen-flows, is: [wireframes, designed]}
-    outputs: ["design/ux/screens/*.md", {path: design/ux/DESIGN-SYSTEM.md, predates: true}]
+    outputs: ["<ux>/screens/*.md", {path: <ux>/DESIGN-SYSTEM.md, predates: true}]
     order: free
   - id: wires
     says: each screen is drawn in text on the page of screens
-    unless: [{file: design/ux/NO-SURFACE.md}, {file: design/ux/index.html}, {file: "design/ux/flows/*.md"}]
+    unless: [{file: <ux>/NO-SURFACE.md}, {file: <ux>/index.html}, {file: "<ux>/flows/*.md"}]
     when: {setting: screen-flows, is: wires}
-    outputs: [design/ux/SCREENS.md]
+    outputs: [<ux>/SCREENS.md]
     order: free
   - id: review
     says: fresh eyes compare the design with the product model
-    unless: {file: design/ux/NO-SURFACE.md}
+    unless: {file: <ux>/NO-SURFACE.md}
     when: [{setting: screen-flows, is: [wireframes, designed]}, {setting: checks.fresh-review, is: [risky, once, twice]}]
     agent: fresh-eyes-reviewer
     job: review
@@ -58,7 +58,7 @@ steps:
     outputs: ["<W>/review.md"]
   - id: second-review
     says: new fresh eyes read the work again after the fixes
-    unless: {file: design/ux/NO-SURFACE.md}
+    unless: {file: <ux>/NO-SURFACE.md}
     when: [{setting: screen-flows, is: [wireframes, designed]}, {setting: checks.fresh-review, is: twice}]
     after: review
     agent: fresh-eyes-reviewer
@@ -68,20 +68,20 @@ steps:
     outputs: ["<W>/review-2.md"]
   - id: pages-to-open
     says: a script drew the pages the person opens before they say yes
-    unless: {file: design/ux/NO-SURFACE.md}
+    unless: {file: <ux>/NO-SURFACE.md}
     when: {setting: screen-flows, is: [wireframes, designed]}
-    outputs: [{path: design/ux/index.html, predates: true}]
+    outputs: [{path: <ux>/index.html, predates: true}]
     order: free
   - id: stop
     says: the person approves the screens they looked at
-    unless: {file: design/ux/NO-SURFACE.md}
+    unless: {file: <ux>/NO-SURFACE.md}
     when: {setting: screen-flows, is: [wires, wireframes, designed]}
     stop: human.design-ux
     default: "on"
     page: "<W>/stop.md"
   - id: record
     says: the run record is written
-    outputs: ["<I>/runs/design-ux-*.md"]
+    outputs: ["<evidence>/design-ux-*.md"]
   - id: check
     says: the design and the run record pass the check
     after: record

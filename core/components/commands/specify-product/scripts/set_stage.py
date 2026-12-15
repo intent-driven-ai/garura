@@ -2,7 +2,8 @@
 """Set the stage of intents and features after the person's answer, on the page and in the index.
 
 Usage:
-    python3 set_stage.py <product-folder> --stage confirmed --date 2026-12-12 --ids bi-1 fn-book
+    python3 set_stage.py [<product-folder>] --stage confirmed --date 2026-12-12 --ids bi-1 fn-book
+                     (the folder is <product> when none is given)
     python3 set_stage.py <product-folder> --stage confirmed --date 2026-12-12 --all-proposed
     python3 set_stage.py <product-folder> --stage dropped --date 2026-12-12 --ids fn-x --why "not needed"
 
@@ -22,6 +23,9 @@ import sys
 
 import yaml
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "_shared"))
+import places  # noqa: E402
+
 KINDS = ("intents", "features")
 STAGE_LINE = re.compile(r"(\**Stage:\**\s*)[a-z]+(?:\s+-\s+\d{4}-\d{2}-\d{2})?", re.I)
 
@@ -33,13 +37,14 @@ def refuse(message):
 
 def main(argv):
     p = argparse.ArgumentParser(description="Set the stage of intents and features.")
-    p.add_argument("product")
+    p.add_argument("product", nargs="?")
     p.add_argument("--stage", required=True, choices=["confirmed", "dropped"])
     p.add_argument("--date", required=True)
     p.add_argument("--ids", nargs="*", default=[])
     p.add_argument("--all-proposed", action="store_true")
     p.add_argument("--why", default="")
     a = p.parse_args(argv)
+    a.product = a.product or places.path("product")
 
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", a.date):
         return refuse("--date must be YYYY-MM-DD")

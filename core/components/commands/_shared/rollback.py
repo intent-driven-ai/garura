@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The rollback plan of a change: when to take it back, how, and what `git revert` does not undo.
 
-merge-work shows it on the page the person approves, keeps it after the merge as <I>/runs/rollback.md with
+merge-work shows it on the page the person approves, keeps it after the merge as <evidence>/rollback.md with
 the real merge commit in it, and puts it on the pull request. build-work and fix-work use `flags_in` alone,
 to say before any code what a revert of the task would leave behind.
 
@@ -12,9 +12,9 @@ to say before any code what a revert of the task would leave behind.
     flags_in(paths)                          what a revert would not undo, judged by file names alone
 
 Where each part comes from; it invents none of it:
-  when   two to four signs. The rows of "## Watching it run" in design/DESIGN.md (the question, and the log,
+  when   two to four signs. The rows of "## Watching it run" in <arch>/DESIGN.md (the question, and the log,
          measure or alert that answers it), the ones the change names first; with none, the "Must never"
-         lines of the features this change covers (tasks/plan.md); then a failing test or build on the base.
+         lines of the features this change covers (<specs>/plan.md); then a failing test or build on the base.
   flags  the files of the change, and the lines it adds: a data migration, data that is deleted or rewritten,
          a published interface or schema, the packages the product uses, its settings, and the files that
          hold infrastructure or deployment. For each, what else has to be done, or plainly "not known:
@@ -32,14 +32,15 @@ import re
 import yaml
 
 import git_plain
+import places
 import tasks as tasklist
 
-FILE = os.path.join("runs", "rollback.md")
+FILE = os.path.join(places.in_issue("evidence"), "rollback.md")
 MARK = "<!-- merge-work:rollback %s -->"
 WORDS = 130          # the part on the page
 ASK = "not known: decide before you merge"
 ASKED = "not known at the merge (what you said at your yes is in approvals.md): decide"  # the same, once it has landed
-SKIP = (".garura/", ".claude/", "product/", "design/", "tasks/", "docs/", ".git/")
+SKIP = (".garura/", ".claude/", "docs/", ".git/")
 TEST = re.compile(r"(^|/)(tests?|__tests__|specs?|fixtures)/|(^|/)test_[^/]*$|_test\.\w+$|\.(test|spec)\.\w+$|Tests?\.(java|cs)$")
 WORDS_ONLY = re.compile(r"\.(md|mdx|rst|png|jpe?g|gif|svg)$", re.I)
 
@@ -221,23 +222,23 @@ def never_of(page):
 
 def never_lines(root):
     """[(id, text)] of the "Must never" lines this change covers: first the ones its tasks name."""
-    plan = tasklist.parse_plan(read(root, tasklist.PLAN) or "")
+    plan = tasklist.parse_plan(read(root, tasklist.plan_of(root)) or "")
     covers = list(dict.fromkeys(i for b in plan["blocks"] for i in b["covers"]))
     try:
-        index = yaml.safe_load(read(root, "product/_index.yaml") or "")
+        index = yaml.safe_load(read(root, places.path("product", root) + "/_index.yaml") or "")
     except yaml.YAMLError:
         index = None
     features = (index.get("features") if isinstance(index, dict) else None) or []
     pages = {f.get("id"): f.get("page") for f in features if isinstance(f, dict)}
     out = []
     for fid in dict.fromkeys(i.split("/")[0] for i in covers):
-        lines = never_of(read(root, os.path.join("product", pages[fid]))) if pages.get(fid) else []
+        lines = never_of(read(root, os.path.join(places.path("product", root), pages[fid]))) if pages.get(fid) else []
         out += [("%s/never-%d" % (fid, n), text) for n, text in enumerate(lines, 1) if text]
     return sorted(out, key=lambda x: x[0] not in covers)
 
 
 def signs(root, base, added):
-    found = watched(read(root, "design/DESIGN.md"), added)[:4]
+    found = watched(read(root, places.path("design", root)), added)[:4]
     if not found:
         # quoted with its own first words, so it reads right whether the line says "leaves" or "leave"
         found = ['Someone sees what this line of the product rules out: "Must never: %s" (%s).' % (text.rstrip(". "), fid)
@@ -251,7 +252,7 @@ def signs(root, base, added):
 
 def how_long(root):
     """A line of the repository that says how long a rollback takes, with its place, or None."""
-    files = ["design/DESIGN.md", "README.md", "RUNBOOK.md"]
+    files = [places.path("design", root), "README.md", "RUNBOOK.md"]
     files += sorted(os.path.relpath(f, root) for f in glob.glob(os.path.join(root, "docs", "**", "*.md"), recursive=True))
     for path in files:
         for n, line in enumerate((read(root, path) or "").splitlines(), 1):
@@ -265,7 +266,7 @@ def how_long(root):
 def facts(git, span, base, root="."):
     files = changed(git, span)
     added = "\n".join(x for path, c in (files or {}).items() if counts(path) for x in c["added"])
-    test = re.search(r"(?i)test command\W*:?\W*`([^`]+)`", read(root, "design/DESIGN.md") or "")
+    test = re.search(r"(?i)test command\W*:?\W*`([^`]+)`", read(root, places.path("design", root)) or "")
     return {"base": base, "signs": signs(root, base, added), "flags": flags(git, span, files) if files is not None else None,
             "time": how_long(root), "test": test.group(1).strip() if test else None}
 

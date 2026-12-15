@@ -148,7 +148,7 @@ class Repo(unittest.TestCase):
         sh(self.repo, "git", "push", "-q", "-u", "origin", "main")
         sh(self.repo, "git", "checkout", "-q", "-b", BRANCH)
         commit(self.repo, "src/book.py", "def book():\n    return 1\n", "feat: book (#12)")
-        commit(self.repo, "tasks/todo.md", "# Tasks\n\n- [x] Task 1: Book a visit\n", "chore: tick")
+        commit(self.repo, ".garura/project/issues/12/specs/todo.md", "# Tasks\n\n- [x] Task 1: Book a visit\n", "chore: tick")
         sh(self.repo, "git", "push", "-q", "-u", "origin", BRANCH)
         sh(self.root, "git", "clone", "-q", self.origin, scratch)
         self.host = FakeHost(self.origin, scratch)
@@ -241,7 +241,7 @@ class ReadyTest(Repo):
         self.host.mergeable = "no"
         self.assertEqual(self.kinds(), ["conflicts"])
         self.host.mergeable = "yes"
-        commit(self.repo, "tasks/todo.md", "# Tasks\n\n- [x] Task 1: Book a visit\n- [ ] Task 2: Cancel a visit\n", "chore: plan")
+        commit(self.repo, ".garura/project/issues/12/specs/todo.md", "# Tasks\n\n- [x] Task 1: Book a visit\n- [ ] Task 2: Cancel a visit\n", "chore: plan")
         self.assertEqual(self.kinds(), ["pushed", "tasks"])  # the host head, and so the verdict, did not move
 
     def test_S1_a_verdict_on_an_older_commit_is_out_of_date(self):
@@ -256,12 +256,12 @@ class ReadyTest(Repo):
     def test_S11_run_records_after_the_verdict_keep_the_approval(self):
         """S11: review-work commits its run record after the verdict; only run records came after it."""
         self.host.approve(self.host.head_sha())
-        commit(self.repo, ".garura/project/issues/7/runs/review-work-20261213-0900.md", "run\n", "docs(runs): review-work")
+        commit(self.repo, ".garura/project/issues/7/evidence/review-work-20261213-0900.md", "run\n", "docs(runs): review-work")
         sh(self.repo, "git", "push", "-q", "origin", BRANCH)
         result = self.check()
         self.assertTrue(result["ready"], result)
         # a commit that changes a run record and the code too is not a run record
-        with open(os.path.join(self.repo, ".garura/project/issues/7/runs/review-work-20261213-0900.md"), "a") as fh:
+        with open(os.path.join(self.repo, ".garura/project/issues/7/evidence/review-work-20261213-0900.md"), "a") as fh:
             fh.write("more\n")
         commit(self.repo, "src/book.py", "def book():\n    return 3\n", "fix: book")
         sh(self.repo, "git", "push", "-q", "origin", BRANCH)
@@ -418,7 +418,7 @@ class WhoCountsTest(AcceptedTest):
         self.stands()
         body = self.host.comments.pop()["body"]
         issue = os.path.join(self.repo, ".garura/project/issues/12")
-        write(issue, "runs/accepted.md", body)  # a file comes with the branch, whoever wrote the branch
+        write(issue, "review/accepted.md", body)  # a file comes with the branch, whoever wrote the branch
         result = ready_check.check(self.host, BRANCH, self.repo, issue_dir=issue)
         self.assertEqual([f["id"] for f in result["must_fix"]], ["F1", "F2"])
         self.assertTrue(ready_check.need(self.host, BRANCH, self.repo, issue)["changes"])
@@ -604,11 +604,11 @@ class MergeTest(Repo):
                 code, r = quiet(merge_run.main, ["merge", "--pr", BRANCH, "--issue", "12", "--issue-dir", issue, "--repo", self.repo,
                                                  "--config", os.path.join(self.repo, ".garura/core/config.yaml")], client=self.host)
                 self.assertEqual((code, r["problems"]), (0, []), r)
-                with open(os.path.join(self.repo, issue, "runs", "approvals.md")) as fh:
+                with open(os.path.join(self.repo, issue, "evidence", "approvals.md")) as fh:
                     self.assertIn('/merge-work, the owner: "yes, merge it"', fh.read())
                 if evidence == "summary":  # the run record is committed next, and takes the approval with it
-                    write(self.repo, issue + "/runs/merge-work-1.md", "# Run\n")
-                    quiet(merge_run.main, ["record", "--issue-dir", issue, "--record", issue + "/runs/merge-work-1.md", "--issue", "12",
+                    write(self.repo, issue + "/evidence/merge-work-1.md", "# Run\n")
+                    quiet(merge_run.main, ["record", "--issue-dir", issue, "--record", issue + "/evidence/merge-work-1.md", "--issue", "12",
                                            "--repo", self.repo])
                 self.assertEqual(sh(self.repo, "git", "status", "--porcelain"), "")
                 self.assertIn("approvals.md", sh(self.repo, "git", "show", "--name-only", "--format=", "origin/main"))
@@ -729,7 +729,7 @@ class RollbackPlan(Repo):
                 self.assertIn("db/migrations/0002_rooms.sql", kept)
                 # it is committed on the base and pushed, with no run record and no yes to take it along
                 self.assertEqual(sh(self.repo, "git", "status", "--porcelain"), "")
-                self.assertIn("runs/rollback.md", sh(self.repo, "git", "show", "--name-only", "--format=", "origin/main"))
+                self.assertIn("evidence/rollback.md", sh(self.repo, "git", "show", "--name-only", "--format=", "origin/main"))
                 said = [c["body"] for c in self.host.comments if "merge-work:rollback" in c["body"]]
                 self.assertEqual(len(said), 1)
                 self.assertIn(kept.strip(), said[0])
@@ -779,7 +779,7 @@ class LocalTest(unittest.TestCase):
             self.client.create_issue("Book visits" if n == 11 else "Other work %d" % n, "Patients book visits.")
         sh(self.repo, "git", "checkout", "-q", "-b", BRANCH)
         commit(self.repo, "src/book.py", "def book():\n    return 1\n", "feat: book (#12)")
-        commit(self.repo, "tasks/todo.md", "# Tasks\n\n- [x] Task 1: Book a visit\n", "chore: tick")
+        commit(self.repo, ".garura/project/issues/12/specs/todo.md", "# Tasks\n\n- [x] Task 1: Book a visit\n", "chore: tick")
         self.client.open_pr(BRANCH, "main", "Book visits (#12)", "Patients book visits.\n\nCloses #12")
         self.approve()
 
@@ -813,7 +813,7 @@ class LocalTest(unittest.TestCase):
         self.assertEqual(sh(self.repo, "git", "branch", "--show-current"), "main")
         self.assertEqual(sh(self.repo, "git", "branch", "--list", BRANCH), "")
         self.assertEqual((out["issue"], self.client.view_issue(12)["state"]), (12, "closed"))
-        rec = ".garura/project/issues/12/runs/merge-work-20261212-1030.md"
+        rec = ".garura/project/issues/12/evidence/merge-work-20261212-1030.md"
         write(self.repo, rec, "# merge-work run\n")
         saved = merge_run.record(self.repo, rec, "12")
         self.assertEqual((saved["ok"], saved["committed"], saved["pushed"]), (True, True, False))
@@ -832,7 +832,7 @@ class LocalTest(unittest.TestCase):
         code, out = quiet(merge_run.main, ["merge", "--pr", BRANCH, "--issue-dir", issue, "--repo", self.repo, "--config",
                                            os.path.join(self.repo, "none.yaml")], client=self.client)
         self.assertEqual((code, out["problems"]), (0, []), out)
-        with open(os.path.join(self.repo, issue, "runs", "rollback.md"), encoding="utf-8") as fh:
+        with open(os.path.join(self.repo, issue, "evidence", "rollback.md"), encoding="utf-8") as fh:
             text = fh.read()
         self.assertIn("`git revert %s`" % out["merge_id"], text)
         self.assertIn("Nothing was found.", text)
@@ -885,22 +885,22 @@ class RecordTest(Repo):
         issue_dir = os.path.join(self.repo, ".garura/project/issues/12")
         merge_run.status(issue_dir, "ready", ["pr=7"])
         merge_run.status(issue_dir, "merged", ["merge_id=abc"])
-        with open(os.path.join(issue_dir, "status/merge-work.json")) as fh:
+        with open(os.path.join(issue_dir, "checkpoint/merge-work.json")) as fh:
             data = json.load(fh)
         self.assertEqual((data["step"], data["pr"], data["merge_id"]), ("merged", "7", "abc"))
         self.merge()
-        rec = ".garura/project/issues/12/runs/merge-work-20261212-1030.md"
+        rec = ".garura/project/issues/12/evidence/merge-work-20261212-1030.md"
         write(self.repo, rec, "# merge-work run\n")
         out = merge_run.record(self.repo, rec, "12")
         self.assertTrue(out["committed"] and out["pushed"], out)
         self.assertEqual(sh(self.repo, "git", "log", "-1", "--format=%s"), "docs(runs): merge-work run for #12")
         self.assertEqual(sh(self.repo, "git", "rev-parse", "HEAD"), sh(self.origin, "git", "rev-parse", "main"))
-        self.assertNotIn("status/merge-work.json", sh(self.repo, "git", "show", "--name-only", "--format=", "HEAD"))
+        self.assertNotIn("checkpoint/merge-work.json", sh(self.repo, "git", "show", "--name-only", "--format=", "HEAD"))
         self.assert_never_forced()
 
     def test_S17_a_record_that_holds_a_secret_is_not_committed(self):
         self.merge()
-        rec = ".garura/project/issues/12/runs/merge-work-20261212-1030.md"
+        rec = ".garura/project/issues/12/evidence/merge-work-20261212-1030.md"
         write(self.repo, rec, 'They typed: DB_PASSWORD = "%s"\n' % ("a1B2c3D4" * 4))
         before = sh(self.repo, "git", "rev-parse", "HEAD")
         out = merge_run.record(self.repo, rec, "12")

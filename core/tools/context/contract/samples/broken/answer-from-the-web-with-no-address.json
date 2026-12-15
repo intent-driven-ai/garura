@@ -1,0 +1,29 @@
+{
+  "command": "answer",
+  "request": {
+    "issue": 12,
+    "role": "tech-lead",
+    "question": "Where may the data of customers be kept?",
+    "answer": "Keep the data of customers on machines inside the country. The regulator asks for it.",
+    "source": "web",
+    "links": []
+  },
+  "response": {
+    "ok": true,
+    "contract_version": "5",
+    "command": "answer",
+    "answer": {
+      "id": "mu-20261214-001",
+      "issue": 12,
+      "role": "tech-lead",
+      "question": "Where may the data of customers be kept?",
+      "answer": "Keep the data of customers on machines inside the country. The regulator asks for it.",
+      "source": "web",
+      "links": [],
+      "state": "waiting",
+      "by": null,
+      "decided_at": null,
+      "reason": null
+    }
+  }
+}

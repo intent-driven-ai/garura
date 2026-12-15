@@ -10,7 +10,7 @@ Usage:
         [--inputs <W>/inputs/inputs.json] [--issue 12] \
         [--depth-file <W>/depth.json] [--second second.json --second-model fable]
     python3 merge_findings.py post --comment comment.md --head <sha> --pr 12 \
-        --status <issue>/status/review-work.json [--config .garura/core/config.yaml]
+        --status <checkpoint>/review-work.json [--config .garura/core/config.yaml]
 
 models  The reviewers run on models.reviewer, never on the builder's model (S8). Exit 1 when
         the two are the same. With --second (the deep review), that model must be a third one.
@@ -98,7 +98,7 @@ WHO = {"code-reviewer": "code reviewer", "second-reviewer": "second code reviewe
 SOURCE_ORDER = list(WHO)
 FLOOR_MOVES = {1: "a threshold of the quality bar was lowered", 2: "a test was made easier",
                3: "a checker was silenced", 4: "unfinished work was left in",
-               5: "an exception was added to CONSTRAINTS.md"}
+               5: "an exception was added to the quality bar, CONSTRAINTS.md"}
 STOP = {"this", "that", "with", "from", "when", "have", "does", "into", "there", "which", "should",
         "would", "could", "their", "line", "file", "code", "make", "must", "never", "only", "also",
         "because", "every", "change", "changed", "changes", "were", "than", "then", "them", "these",

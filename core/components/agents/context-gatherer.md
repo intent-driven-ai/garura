@@ -4,6 +4,8 @@ domain: context
 role: gatherer
 description: "Chooses the practice pages one run of a command needs, beside the ones it must have, and has them copied into the run's folder, so every skill and agent of the run reads copies and nobody else looks in the context. Started once by each command that reads practice pages, after its run starts. It is the only agent that calls the context tool. It never writes a page, never summarises one and never sees the hidden eval or the author's reasoning."
 model: haiku
+wake: never
+effort: low
 tools:
   - Read
   - Grep
@@ -28,7 +30,7 @@ where it is.
 
 ## Never receives
 
-- The hidden eval of the work (`.garura/project/issues/<issue>/eval/`).
+- The hidden eval of the work (`<evidence>/eval/`).
 - The author's reasoning: the conversation, run records, commit messages, drafts and notes.
 - Another agent's brief or answer.
 

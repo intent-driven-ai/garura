@@ -31,10 +31,10 @@
 - **Who runs it:** a product owner, or someone acting for one, at the start of a release or
   when they change their mind. It is the first of the 11 commands; `design-ux` and `design-tech`
   read what it writes.
-- **What it reads:** the person's input; `product/` when it exists; the questions already
+- **What it reads:** the person's input; `<product>` when it exists; the questions already
   answered for the issue; the practice pages gathered for the run (the feature
     page, asking a person, decision traces); `human.specify-product` in `.garura/core/config.yaml`.
-- **What it writes:** `product/`; the issue's run record and status.
+- **What it writes:** `<product>`; the issue's run record and status.
 
 ## Expectation
 
@@ -46,9 +46,9 @@
 - Scenario: S6 — no page names a technology, a framework, a vendor, a database or an endpoint
 - Scenario: S7 — the person is asked once: every open question in one brief, each with a proposed answer and what it rests on, or with no proposal when nothing backs one, and the count of those shown
 - Scenario: S8 — a feature no source asks for and no stated need requires goes under "Not asked for, may be needed" in the README, never on a page of its own
-- Scenario: S9 — the fresh-eyes review gets only product/ and the questions, never the author's reasoning, at the effort checks.reviewer-thinking gives, and runs a second round only at the deep depth, or when checks.fresh-review is twice
+- Scenario: S9 — the fresh-eyes review gets only `<product>` and the questions, never the author's reasoning, at the effort checks.reviewer-thinking gives, and runs a second round only at the deep depth, or when checks.fresh-review is twice
 - Scenario: S10 — with human.specify-product off, nothing is confirmed: stages stay proposed, and the reply says the stop was skipped
-- Scenario: S11 — the run writes down about itself what `evidence` says: at off no run record, no status after each step and nothing checked at the end; at summary one record of at most 150 words and one check; at full a status, a full record and every step proved; the approval (who, when, their words) is kept in runs/approvals.md at each; with no issue known, all of it is under _unfiled
+- Scenario: S11 — the run writes down about itself what `evidence` says: at off no run record, no status after each step and nothing checked at the end; at summary one record of at most 150 words and one check; at full a status, a full record and every step proved; the approval (who, when, their words) is kept in `<evidence>/approvals.md` at each; with no issue known, all of it is under _unfiled
 - Scenario: S12 — an assumption fills a gap and never changes a rule a source states: a limit, an expiry, an exception or a different way of counting becomes a question to the person, with the rule as written as its default
 - Scenario: S13 — a live feature page whose acceptance criteria the shared reader cannot read (a label other than exactly "Acceptance criteria:") fails the check, naming the page and the label it found
 - Scenario: S14 — at summary and full, a run that skipped a step, or whose agent was given or opened something it must never see, cannot close as done: the run check closes it as incomplete and names what is missing; it asks for no step a setting turned off, and names each check the person turned off

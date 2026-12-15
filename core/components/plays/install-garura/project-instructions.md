@@ -6,9 +6,13 @@ This project uses Garura commands. These rules tell Claude Code how to run them 
 
 A command is a slash command (`/<command>`). It is a short written procedure with its own
 intent (what it must do, what it must never do, and the scenarios that check it). Claude Code
-reads it and follows it step by step. A command keeps the plan and the task list of the change in
-`tasks/plan.md` and `tasks/todo.md`, and what you approved and its run records under the issue it works on
-(`.garura/project/issues/<n>/`). How much a run checks and writes down is set in `.garura/core/config.yaml`.
+reads it and follows it step by step. Everything a command writes sits under `.garura/`: the product model,
+the screens and the technical design in `.garura/product/`, and for each issue its plan and task list, its run
+records, its status, its context and its review in `.garura/project/issues/<n>/`. Where each one sits is set in
+`places:` in `.garura/core/config.yaml`, and so is how much a run checks and writes down. A command never changes
+this file; what it adds to these rules, such as the line that names the quality bar, goes into `.garura/CLAUDE.md`:
+
+@.garura/CLAUDE.md
 
 The 11 commands, one for each step of getting work to done:
 

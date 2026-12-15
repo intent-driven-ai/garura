@@ -11,7 +11,7 @@
         "found": "The public, on web and mobile.",
         "source": {
           "tier": "project",
-          "path": "product/product-os/profile.yaml",
+          "path": "product/product/profile.yaml",
           "start": 6,
           "end": 8,
           "fingerprint": "sha256:ea4be5fa81c618857bc9e02deec8eb38b782ca54725daf5ca6c452edfeaf77fd"
@@ -22,7 +22,7 @@
         "found": "Security high; PCI-DSS and GDPR are in force.",
         "source": {
           "tier": "project",
-          "path": "product/product-os/profile.yaml",
+          "path": "product/product/profile.yaml",
           "start": 11,
           "end": 14,
           "fingerprint": "sha256:792104d6b9ddcfb5eb567bd3e3e3173bce8d6c5a3d5296a223484131bb3c935a"

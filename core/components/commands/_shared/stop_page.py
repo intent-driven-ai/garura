@@ -19,6 +19,13 @@ this script, and then shows <W>/stop.md to the person exactly as it is. The page
     - Rests on: <the line, file or answer behind it>
     - Why it matters: <what goes wrong if the answer is wrong>
     - Example: <several, from different domains>
+    ### Q4: <an area of architecture>               (a technical choice, for an architect)
+    - To decide: **<sub-question>**: <short answer>; ...
+    - Recommendation: <...>
+    - Because: <the facts of the product, and the engineering reason>
+    - Rejected: **<alternative>**: <why it lost>; ...
+    - Revisit when: <...>
+    - Source: <where the options come from, and who recommends>
     Also open, each with its proposed answer in the file: Q7, Q8
     ## Full files
     - [<what it is>](<path from the project's root, or an address>)
@@ -28,9 +35,10 @@ What it checks:
   - every part is there, in this order, and none is blank ("None." and "First time." are answers);
   - the first part names no file: what the person decides comes first, in their words;
   - every question has its answer, what the answer rests on, why it matters and an example; a
-    question with nothing behind an answer says that none is proposed, and why;
+    question with nothing behind an answer says that none is proposed, and why. A technical choice, which
+    has a "To decide" or a "Recommendation" line, has the six parts of its own form instead;
   - no open question is left out. The open questions are read from --questions, else from the file
-    the command keeps them in: product/QUESTIONS.md for specify-product, design/ux/QUESTIONS.md for
+    the command keeps them in: <product>/QUESTIONS.md for specify-product, <ux>/QUESTIONS.md for
     design-ux, <I>/context/grounding-questions.md for the others. Each is on the page in full or on
     the "Also open" line, and one that is only on that line has a proposed answer and what it rests
     on in its file;
@@ -39,6 +47,9 @@ What it checks:
 With --doubt it is the page before risky work (doubt-check.md): it also has a part "## What the doubt check
 found", and with --task it is kept in <W>/task-<id>/. After two looks that part says what the first look and the
 second look found. The page of /design-ux links the screens, and says how to open the ones that are HTML.
+
+A command whose roles collect their own context has a page before the work too, on which a person settles what the work
+rests on. handoff.py writes it and keeps it in <W>/choices/ (`beside`).
 
 With --files it is no page: it is merge-work's question about uncommitted files nobody can place, kept in
 <W>/files/. One short paragraph for each file <W>/left.json is not sure about, with no heading: what the file
@@ -67,14 +78,18 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import depth as depths  # noqa: E402
+import places  # noqa: E402
 import word_limits  # noqa: E402
 
 PARTS = ("What you approve", "What changed since last time", "Assumptions that matter most", "Open questions",
          "Full files")
 QUESTION_PARTS = (("Answer", r"answer\s*(?:\(proposed\))?"), ("Rests on", r"rests on"),
                   ("Why it matters", r"why it matters"), ("Example", r"examples?"))
+AREA_PARTS = tuple((n, n.lower()) for n in ("To decide", "Recommendation", "Because", "Rejected", "Revisit when", "Source"))
 DOUBTED = "What the doubt check found"
 ANSWERS = {"once": ["doubt.md"], "twice": ["doubt.md", "doubt-2.md"]}  # of doubt-check.md, by checks.doubt-check
+# a file name is no word for a person; the name of a technology is one
+A_TECHNOLOGY = re.compile(r"\b(?:Node|Next|Vue|Nuxt|React|Three|Express|Ember)\.js\b", re.I)
 LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
 FILE_NAME = re.compile(r"[\w-]+\.(?:md|json|ya?ml|py|ts|tsx|js|feature)\b")
 QID = r"Q(?:-[\w-]+|\d+)"
@@ -105,8 +120,8 @@ def part(body, pattern):
 # --- the questions that are open -----------------------------------------------------------------
 
 def default_questions(command, issue_dir):
-    return {"specify-product": "product/QUESTIONS.md", "design-ux": "design/ux/QUESTIONS.md"}.get(
-        command, os.path.join(issue_dir, "context", "grounding-questions.md"))
+    return {"specify-product": places.path("product") + "/QUESTIONS.md", "design-ux": places.path("ux") + "/QUESTIONS.md"}.get(
+        command, os.path.join(places.path("context", issue_dir=issue_dir), "grounding-questions.md"))
 
 
 def open_questions(path):
@@ -156,7 +171,7 @@ def check(text, waiting, root="."):
         errors.append("the parts come in this order: %s" % ", ".join(PARTS))
     words = word_limits.judge("stop page", "the page", LINK.sub(r"\1", text), errors, warnings)
 
-    named = FILE_NAME.search(body.get("what you approve", ""))
+    named = FILE_NAME.search(A_TECHNOLOGY.sub("", body.get("what you approve", "")))
     if named:
         errors.append("'What you approve' names the file %s: say it in the person's words and link to it under "
                       "Full files" % named.group(0))
@@ -169,7 +184,8 @@ def check(text, waiting, root="."):
             errors.append("the question '%s' does not start with its id, such as 'Q3: ...'" % title)
             continue
         shown.append(m.group(1))
-        for name, pattern in QUESTION_PARTS:
+        technical = any(part(question, pattern) is not None for _, pattern in AREA_PARTS[:2])
+        for name, pattern in AREA_PARTS if technical else QUESTION_PARTS:
             value = part(question, pattern)
             if name == "Rests on" and NONE.match(part(question, QUESTION_PARTS[0][1]) or ""):
                 continue
@@ -191,7 +207,7 @@ def check(text, waiting, root="."):
 
     links = LINK.findall(body.get("full files", ""))
     if not links and "full files" in body:
-        errors.append("'Full files' holds no link, such as [the product model](product/README.md)")
+        errors.append("'Full files' holds no link, such as [the product model](%s/README.md)" % places.path("product", root))
     for _, target in LINK.findall(text):
         if "://" not in target and not os.path.exists(os.path.join(root, target.split("#")[0])):
             errors.append("the link %s leads to no file" % target)
@@ -229,7 +245,7 @@ def answers_of(decided):
 
 def screens_problem(text, root="."):
     """What is wrong with how a page of /design-ux shows the screens, or None."""
-    index, wires = "design/ux/index.html", "design/ux/SCREENS.md"
+    index, wires = places.path("ux", root) + "/index.html", places.path("ux", root) + "/SCREENS.md"
     for path, what in ((index, "the screens, which the person looks at before they say yes"), (wires, "the page of screens")):
         if os.path.isfile(os.path.join(root, path)):
             line = next((ln for ln in text.splitlines() if path in [t for _, t in LINK.findall(ln)]), None)
@@ -257,20 +273,22 @@ def standing(work):
     return None, text
 
 
-def folder_of(command, issue_dir, task=None, files=False):
-    """Where a page is kept: the command's working folder, or the one of a task or of left files in it."""
-    work = os.path.join(issue_dir, "context", command)
+def folder_of(command, issue_dir, task=None, files=False, beside=None):
+    """Where a page is kept: the command's working folder, or the one of a task, of left files or of choices in it."""
+    work = os.path.join(places.path("context", issue_dir=issue_dir), command)
+    if beside:
+        return os.path.join(work, beside)
     return os.path.join(work, "task-%s" % task if task else "files") if task or files else work
 
 
-def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=None, files=False):
+def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=None, files=False, beside=None):
     """Check the draft and keep it as <W>/stop.md; with a problem, keep no page and take an older one away."""
-    place = folder_of(command, issue_dir, task, files)
+    place = folder_of(command, issue_dir, task, files, beside)
     work = os.path.join(root, place)
     page, kept = os.path.join(work, "stop.md"), os.path.join(work, "stop.json")
     text = read(os.path.join(root, draft)).strip() + "\n"
     if files:
-        left = json.loads(read(os.path.join(root, issue_dir, "context", command, "left.json")))
+        left = json.loads(read(os.path.join(root, folder_of(command, issue_dir), "left.json")))
         result = check_files(text, [u["file"] for u in left["unsure"]])
     else:
         waiting = {}
@@ -283,7 +301,7 @@ def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=
     if doubt and os.path.exists(os.path.join(work, "doubt-2.md")) and not all(
             re.search(r"(?i)\b%s look\b" % n, dict(sections(text, "##")).get(DOUBTED) or "") for n in ("first", "second")):
         result["errors"].append("'%s' does not say what the first look and the second look found, each in its own words" % DOUBTED)
-    shows = screens_problem(text, root) if command == "design-ux" and not doubt and not files else None
+    shows = screens_problem(text, root) if command == "design-ux" and not doubt and not files and not beside else None
     result["errors"] += [shows] if shows else []
     result["ok"] = not result["errors"]
     if not result["ok"]:

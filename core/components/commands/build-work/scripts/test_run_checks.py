@@ -52,12 +52,12 @@ class RunChecks(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp()
         self.write("runner.py", FAKE_RUNNER)
-        self.write("design/DESIGN.md", "# Design\n\n## Tests\nTest command: `%s runner.py`\n"
+        self.write(".garura/product/arch/DESIGN.md", "# Design\n\n## Tests\nTest command: `%s runner.py`\n"
                                        "Build command: `%s -c \"import sys; sys.exit(0)\"`\n"
                    % (sys.executable, sys.executable))
-        self.write("product/_index.yaml",
+        self.write(".garura/product/product/_index.yaml",
                    "features:\n  - {id: fn-book-visit, capability: cap-booking, page: care/booking/book-visit.md}\n")
-        self.write("product/care/booking/book-visit.md", FEATURE_PAGE)
+        self.write(".garura/product/product/care/booking/book-visit.md", FEATURE_PAGE)
         self.write("tests/test_booking.py",
                    'def test_books_a_free_slot():\n    """fn-book-visit criterion-1: a free slot is booked."""\n'
                    '    assert book(1) == "booked"\n\n'
@@ -75,7 +75,7 @@ class RunChecks(unittest.TestCase):
     def run_check(self, cases, *args):
         self.write("cases.json", json.dumps(cases))
         p = subprocess.run([sys.executable, SCRIPT, "--repo", self.dir, "--junit", "report.xml",
-                            "--product", "product", "--test-file", "tests/test_booking.py"] + list(args),
+                            "--product", ".garura/product/product", "--test-file", "tests/test_booking.py"] + list(args),
                            capture_output=True, text=True)
         return p.returncode, json.loads(p.stdout)
 
@@ -156,7 +156,7 @@ class RunChecks(unittest.TestCase):
 
     def test_S10_a_task_round_runs_the_focus_tests_and_leaves_the_build_for_the_checkpoint(self):
         """S10: per task, the focused tests only and no build; at a checkpoint, the whole suite and the build."""
-        self.write("design/DESIGN.md", "Test command: `%s runner.py`\nBuild command: `%s -c \"import sys; sys.exit(1)\"`\n"
+        self.write(".garura/product/arch/DESIGN.md", "Test command: `%s runner.py`\nBuild command: `%s -c \"import sys; sys.exit(1)\"`\n"
                    % (sys.executable, sys.executable))
         cases = [{"name": "test_books_a_free_slot", "result": "pass"}]
         code, out = self.run_check(cases, "--focus", "tests/test_booking.py", "--skip-build")
@@ -186,7 +186,7 @@ class RunChecks(unittest.TestCase):
         self.assertIn("Tests: 2 ran, 0 fail. Build passes.", out["plain"])
 
     def test_green_fails_when_the_build_breaks(self):
-        self.write("design/DESIGN.md", "Test command: `%s runner.py`\nBuild command: `%s -c \"import sys; "
+        self.write(".garura/product/arch/DESIGN.md", "Test command: `%s runner.py`\nBuild command: `%s -c \"import sys; "
                    "print('error: cannot find module booking'); sys.exit(2)\"`\n" % (sys.executable, sys.executable))
         code, out = self.run_check([{"name": "test_books_a_free_slot", "result": "pass"}])
         self.assertEqual(code, 1)
@@ -208,21 +208,21 @@ class RunChecks(unittest.TestCase):
         self.assertEqual({c["criterion"]: c["result"] for c in out["criteria"]}, {"criterion-1": "error", "never-1": "error"})
 
     def test_no_test_command_cannot_run(self):
-        self.write("design/DESIGN.md", "# Design\n")
+        self.write(".garura/product/arch/DESIGN.md", "# Design\n")
         code, out = self.run_check([])
         self.assertEqual(code, 2)
         self.assertIn("no test command", out["cannot_run"])
 
     def test_zero_tests_is_not_a_pass(self):
-        self.write("design/DESIGN.md", "Test command: `%s -c \"print('collected 0 items')\"`\n" % sys.executable)
+        self.write(".garura/product/arch/DESIGN.md", "Test command: `%s -c \"print('collected 0 items')\"`\n" % sys.executable)
         p = subprocess.run([sys.executable, SCRIPT, "--repo", self.dir], capture_output=True, text=True)
         self.assertEqual(p.returncode, 2)
 
     def test_output_lines_are_read_when_there_is_no_report(self):
-        self.write("design/DESIGN.md", "Test command: `%s -c \"print('FAILED tests/test_booking.py::"
+        self.write(".garura/product/arch/DESIGN.md", "Test command: `%s -c \"print('FAILED tests/test_booking.py::"
                    "test_fn_book_visit__criterion_2_refuses_the_past - assert 200 == 409'); raise SystemExit(1)\"`\n"
                    % sys.executable)
-        p = subprocess.run([sys.executable, SCRIPT, "--repo", self.dir, "--product", "product"],
+        p = subprocess.run([sys.executable, SCRIPT, "--repo", self.dir, "--product", ".garura/product/product"],
                            capture_output=True, text=True)
         out = json.loads(p.stdout)
         self.assertEqual(p.returncode, 1)

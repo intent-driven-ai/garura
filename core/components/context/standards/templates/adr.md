@@ -1,7 +1,8 @@
 # ADR — Decision Record Template
 
 > The one template every decision record is written from (#632). An ADR records a decision about
-> how the product or Garura is built: `docs/adr/NNN-<slug>.md`, read by people. `design-tech`
+> how the product or Garura is built: `<arch>/adr/NNN-<slug>.md` in a project (Garura's own are in its
+> `docs/adr/`), read by people. `design-tech`
 > writes the ADRs of a technical design from it, through the `author-decision` skill;
 > `adr.py lint` (in that skill) checks a record against it. It checks the shape, never the merit:
 > whether a decision is *right* is a person's call (`knowledge/review/adrs.md`). ADRs written
@@ -16,7 +17,7 @@
 |-------|---------------|----------|
 | `id` | The three-digit number (`031`) | yes |
 | `title` | The decision in one line, as a statement — not a topic | yes |
-| `status` | `proposed`, `accepted`, `superseded` or `rejected`. Only a person moves it to `accepted` or `rejected` | yes |
+| `status` | `proposed`, `accepted`, `superseded` or `rejected`. Only a person moves it to `accepted` or `rejected`. A record superseded in full is retired: deleted, with one line in the register | yes |
 | `date` | When it was decided (accepted), or proposed | yes |
 | `level` | `framework`, `product`, `capability` or `feature` | yes |
 | `node_ref` | The part of the product it affects (a capability or feature page); empty for a framework ADR | product levels |
@@ -24,7 +25,7 @@
 | `decided_in` | Where it was decided — the issue, the run, the review | yes |
 | `supersedes` | Older ADRs it replaces, in full or in part (each with what part) | when any |
 | `amends` | Older ADRs it changes in part, and what part | when any |
-| `superseded_by` / `amended_by` | The forward pointers — the ONLY fields ever written on an accepted ADR after it is accepted; a record is superseded in full only once | when any |
+| `superseded_by` / `amended_by` | The forward pointers, the ONLY fields ever written on an accepted ADR after it is accepted, for a part it no longer holds; a record superseded in full is retired instead | when any |
 | `affects` | The files, rules, schemas, commands and agents the decision changes | yes |
 | `ice_impact` | The agent intents (ICE) the decision changes, or `none` — and why | yes |
 | `business_intent_check` | `none` — no business intent changes; `kind` — it changes the Business Intent *kind* (framework doctrine), no person's intent; `instance` — it would change a person's business intent: the person is asked, it is never applied by the ADR | yes |
@@ -40,11 +41,14 @@
 **Rules**
 
 - An accepted ADR is never edited. A new ADR supersedes or amends it, and the older one gains
-  only its forward pointer (`superseded_by` / `amended_by`) and, when superseded in full, the
-  status `superseded`.
-- Every ADR it supersedes or amends names it back through that pointer — both directions.
-- Every ADR is listed in `docs/adr/_index.md`; the index is rebuilt after each acceptance
-  (`adr.py index`).
+  only its forward pointer (`superseded_by` / `amended_by`) for the part it no longer holds.
+- When a new ADR supersedes an older one in full and is accepted, the older file is deleted
+  (`adr.py accept`, or `adr.py pointer --kind superseded --what full`). Git history keeps it.
+- Every ADR it supersedes or amends in part names it back through that pointer, in both directions.
+- `<arch>/adr/_index.md` is the register: one line for each record that stands (number, title,
+  status) and one for each retired record (number, title, "Retired, replaced by ADR NNN; deleted
+  in <the commit>"), nothing more. It is rebuilt after each acceptance (`adr.py index`). A link
+  to a retired record reads as plain text, "ADR NNN (retired)".
 - An ADR never changes a person's business intent. `business_intent_check: instance` stops the
   ADR from being applied and goes to the person (ADR 031: only a person confirms or drops a
   business intent).
@@ -58,12 +62,12 @@
 
 ## The shape
 
-File: `docs/adr/NNN-<slug>.md`. Headings in this order; header lines are bold field lines.
+File: `<arch>/adr/NNN-<slug>.md`. Headings in this order; header lines are bold field lines.
 
 ```markdown
 # ADR NNN — <Title as a statement>
 
-**Status:** Proposed | Accepted | Superseded by [ADR MMM](MMM-<slug>.md) | Rejected
+**Status:** Proposed | Accepted | Rejected
 **Date:** YYYY-MM-DD
 **Level:** framework | product | capability | feature
 **Decided by:** <person> · **Decided in:** #<issue> (<what kind of work>)
@@ -117,11 +121,12 @@ File: `docs/adr/NNN-<slug>.md`. Headings in this order; header lines are bold fi
 
 A forward pointer on an older ADR is written into its `**Status:**` line only:
 `Accepted — amended in part by [ADR MMM](MMM-<slug>.md): <what changed>` or
-`Superseded by [ADR MMM](MMM-<slug>.md)`.
+`Accepted — superseded by [ADR MMM](MMM-<slug>.md): <the part>`. A record superseded in full gets
+no pointer: it is deleted, and the register lists it as retired.
 
 ## Gold example
 
-ADR 076 (`docs/adr/076-memory-is-renamed-context-and-is-still-read-only-through-its-tool.md`) is
+ADR 076 (Garura's own `docs/adr/076-memory-is-renamed-context-and-is-still-read-only-through-its-tool.md`) is
 written from this template. Its header reads:
 
 ```markdown

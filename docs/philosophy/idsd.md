@@ -40,7 +40,7 @@ a judge found:
 
 ## The model
 
-`specify-product` writes the model under `product/`:
+`specify-product` writes the model under `<product>`:
 
 | File | What it holds |
 |------|---------------|

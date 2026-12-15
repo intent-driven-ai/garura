@@ -10,7 +10,7 @@ Usage:
     python3 lessons.py status  --issue-dir <I> --step <step>
     python3 lessons.py record  --issue-dir <I> --time 20261212-1030 --input ... --lessons ...
                                [--proposed proposed.json] [--changelog changelog.json]
-                               [--adr docs/adr/012-x.md ...] [--uat uat.json] --stop on|off [--reply "..."]
+                               [--adr <arch>/adr/012-x.md ...] [--uat uat.json] --stop on|off [--reply "..."]
 
 lessons.json: {"lessons": [{"id": "L1", "issue": 42, "goes_to": "context"|"adr"|"changelog",
   "rule": "When <situation>, <do this>, because <reason>.", "evidence": ["E3", "E7"],
@@ -31,8 +31,8 @@ propose  with --run, the run's file: nothing is proposed unless the answer run_c
          the run-record lines it rests on, each read through the tool for its fingerprint. The
          update waits for a person; this script never decides or applies one, and never writes a
          context file itself (S3, S4). A lesson already proposed (in --out) is not proposed again.
-status   writes <I>/status/learn-work.json {"step", "updated"}, keeping what else it holds (S9).
-record   writes <I>/runs/learn-work-<time>.md and sets the status to recorded (S9).
+status   writes <checkpoint>/learn-work.json {"step", "updated"}, keeping what else it holds (S9).
+record   writes <evidence>/learn-work-<time>.md and sets the status to recorded (S9).
 
 Prints one line of JSON. Exit 0 ok, 1 refused or problems found, 2 bad input.
 Python 3, standard library only.
@@ -47,6 +47,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import places  # noqa: E402
 import tracker  # noqa: E402
 
 DESTINATIONS = ("context", "adr", "changelog")
@@ -247,7 +248,7 @@ def propose(inp, data, tool, out_path, run=default_run):
 # --- status and run record (S9) -----------------------------------------------------------------
 
 def status(issue_dir, step, extra=None):
-    path = os.path.join(issue_dir, "status", "learn-work.json")
+    path = os.path.join(places.path("checkpoint", issue_dir=issue_dir), "learn-work.json")
     data = read_json(path, {}) or {}
     data.update(step=step, updated=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"))
     data.update(extra or {})
@@ -270,7 +271,7 @@ def record(a):
                                                   "the person replied: \"%s\"" % (a.reply or "")), "",
              "## What it read", "",
              "%d evidence items from the merged commits, the tasks, the verdict comments, the run records, "
-             "CONSTRAINTS.md and the docs." % len(known)]
+             "the quality bar and the docs." % len(known)]
     lines += ["- %s" % p for p in inp.get("problems") or []]
     lines += ["", "## Lessons", ""]
     for l in data.get("lessons") or []:
@@ -300,7 +301,7 @@ def record(a):
             % (p["update"], p["promote_to"]) for p in proposed]
     left += ["Question: %s" % (q.get("question") if isinstance(q, dict) else q) for q in data.get("questions") or []]
     lines += ["- %s" % x for x in left] or ["Nothing."]
-    path = os.path.join(a.issue_dir, "runs", "learn-work-%s.md" % a.time)
+    path = os.path.join(places.path("evidence", issue_dir=a.issue_dir), "learn-work-%s.md" % a.time)
     write(path, "\n".join(lines).rstrip() + "\n")
     status(a.issue_dir, "recorded", {"run_record": path})
     return {"ok": True, "run_record": path}

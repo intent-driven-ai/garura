@@ -19,7 +19,7 @@ Four checks, all from this folder alone (standard library only, Python 3.10 or n
 
 Prints a JSON report. Exit 0 when all hold, 1 when any fails, 2 on a usage error.
 
-The contract is written in a subset of JSON Schema (2020-12): type, const, enum,
+The contract is written in a subset of JSON Schema (2020-12): type (with number), const, enum,
 properties, required, additionalProperties, items, minItems, minLength, minimum,
 pattern, oneOf and local $ref. This file validates exactly that subset. Its own
 tests are in test_check_contract.py.
@@ -48,6 +48,7 @@ TYPES = {
     "array": lambda v: isinstance(v, list),
     "string": lambda v: isinstance(v, str),
     "integer": lambda v: isinstance(v, int) and not isinstance(v, bool),
+    "number": lambda v: isinstance(v, (int, float)) and not isinstance(v, bool),
     "boolean": lambda v: isinstance(v, bool),
     "null": lambda v: v is None,
 }
@@ -161,7 +162,7 @@ def check_update(u):
         problems.append(f"update {uid} is {status} but has an applied_version")
     if status == "applied" and u.get("target_tier") == "phoenix" and u.get("applied_version") is None:
         problems.append(f"update {uid} was applied to Phoenix context with no commit")
-    if u.get("target_tier") == "short-term" and not in_issue(u.get("target_path"), u.get("issue")):
+    if u.get("target_tier") == "short-term" and not in_issue(u.get("target_path"), "_unfiled" if u.get("issue") is None else u["issue"]):
         problems.append(f"update {uid} goes to short-term context but its path is not in its issue {u.get('issue')}")
     if u.get("draft_source") in ("web", "model") and u.get("target_tier") != "short-term":
         problems.append(f"update {uid} was drafted by research but targets {u.get('target_tier')!r}: it goes to short-term context first")
@@ -270,6 +271,81 @@ def check_gather(request, response):
     return problems
 
 
+PLACE = re.compile(r"\b(?:knowledge|standards)/[\w-]+(?:[/.][\w-]+)+")
+
+
+def every_text(value):
+    """Each piece of text in an answer, however deep."""
+    if isinstance(value, str):
+        yield value
+    for part in value.values() if isinstance(value, dict) else value if isinstance(value, list) else ():
+        yield from every_text(part)
+
+
+def check_asked(request, response):
+    """What a worker is given holds no place, and each choice is marked as the rules say (answer rules
+    an_answer_names_no_place, given_ids_name_their_issue, follows_is_not_new, answered_from_what_is_kept, judged_by_a_model)."""
+    problems = []
+    if response["command"] not in ("trace", "prepare"):
+        problems += [f"the answer names a place in the context: {found[0]}" for t in every_text(response) if (found := PLACE.search(re.sub(r"https?://\S+", "", t)))]
+    answers = response.get("held", [response]) if response["command"] in ("ask", "have") else []
+    for given in answers:
+        sides = [c["sides"] for c in given["conflicts"]]
+        for part in given["rules"] + given["sections"] + [s for pair in sides for s in pair] + [o for c in given["choices"] for o in c["options"]]:
+            if not part["id"].startswith(f"c{request.get('issue') or 0}-"):
+                problems.append(f"{part['id']} is not an id of issue {request.get('issue')}")
+        problems += [f"{i.get('id') or i['about']} follows from a decision, so it is not a new one" for i in given["sections"] + given["choices"]
+                     if i["follows"] and i["new_decision"]]
+        problems += ["both sides of a conflict are the same statement" for pair in sides if len({s["id"] for s in pair}) < len(pair)]
+    for given in answers:
+        if given["judged"] == (given["search"] == "quick"):
+            problems.append(f"an answer of the search {given['search']} says judged {given['judged']}")
+        known = {r["id"] for r in given["rules"]}
+        problems += [f"{i.get('subject') or i['option']} was led by a rule that is not in the answer" for i in given["sections"] + [o for c in given["choices"] for o in c["options"]]
+                     if set(i["led_by"]) - known]
+    if response["command"] == "ask" and response["cost"]["model_calls"] == 0 and response["cost"]["usd"]:
+        problems.append("no model ran, and the answer says it cost something")
+    if response["command"] == "ask" and (request.get("search", response["search"]) != response["search"] or response["search"] == "quick" and response["cost"]["model_calls"]):
+        problems.append("the answer is of another search than the one asked for, or a quick search ran a model")
+    if response["command"] == "offers" and sum(s["default"] for s in response["searches"]) != 1:
+        problems.append("exactly one search is the one used when the caller names none")
+    if response["command"] in ("ask", "have", "gaps", "used") and (response["issue"], response["role"]) != (request.get("issue"), request.get("role")):
+        problems.append("the answer is for another issue or another role than the one asked")
+    if response["command"] == "trace" and (response["id"] != request.get("id") or response["source"]["end"] < response["source"]["start"]
+                                           or (response["still_there"] and response["source"]["text"] is None)):
+        problems.append("trace must answer the id asked for, with lines in order, and a source that is gone is not still there")
+    return problems
+
+
+def check_learned(request, response):
+    """The steps from an answer from outside to a rule of Phoenix context (answer rules outside_waits_for_a_person, passed_on_rules)."""
+    problems, command = [], response["command"]
+    said = response.get("answer")
+    if said:
+        by_person = said["source"] == "person"  # their own words need no further yes
+        want = {"answer": "approved" if by_person else "waiting", "refuse": "refused"}.get(command, "approved")
+        if said["state"] != want:
+            problems.append(f"{command} answered {said['state']!r}, not {want!r}")
+        if (said["by"] is None) != (want == "waiting") or (said["decided_at"] is None) != (want == "waiting"):
+            problems.append("an answer has a person and a time exactly when it was decided")
+        if (command in ("approve", "refuse") or command == "answer" and by_person) and said["by"] != request.get("by"):
+            problems.append(f"{command} must record the person exactly as given")
+        if command != "answer" and said["id"] != request.get("id"):
+            problems.append(f"{command} answered {said['id']}, not {request.get('id')}")
+        if said["source"] == "web" and not said["links"]:
+            problems.append("an answer from the web has no address")
+    for r in [response["rule"]] if "rule" in response else response.get("rules", []) if command == "rule-status" else []:
+        if not r["when"] or not all(isinstance(v, str) and v.strip() for v in r["when"].values()):
+            problems.append(f"{r['id']} does not say when it holds")
+        if r["reason"] is not None and r["state"] != "refused":
+            problems.append(f"{r['id']} has a reason, and it was not refused")
+    if command == "rule-draft" and (response["rule"]["state"] != "drafted" or response["rule"]["link"] is not None):
+        problems.append("a new draft is drafted and was sent nowhere")
+    if command == "rule-submit" and (response["rule"]["state"], response["rule"]["id"]) != ("submitted", request.get("id")):
+        problems.append("rule-submit answers the rule asked for, as submitted")
+    return problems
+
+
 def check_meaning(sample, contract):
     """The contract's answer_rules, which a shape alone cannot express."""
     request, response = sample.get("request", {}), sample.get("response", {})
@@ -315,6 +391,10 @@ def check_meaning(sample, contract):
         problems += check_citations(request, response)
     if response.get("command") == "gather":
         problems += check_gather(request, response)
+    if response.get("command") in ("offers", "ask", "have", "gaps", "prepare", "trace", "used"):
+        problems += check_asked(request, response)
+    if response.get("command") in ("answer", "approve", "refuse", "keep", "rule-draft", "rule-submit", "rule-status"):
+        problems += check_learned(request, response)
     return problems
 
 

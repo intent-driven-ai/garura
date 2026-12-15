@@ -7,9 +7,11 @@ scripts call it; every other part reads the copies it makes (ADR 039, section 3)
 
 This folder holds the contract (version 5), sample answers, the check that keeps them in
 step, and the tool: `context.py` (with `pull.py` for the Phoenix side, `gathered.py` for
-the pages of a run, `updates.py` for context updates and `citations.py` for decision records). It answers every command in the contract:
-`health`, `find`, `search`, `read`, `gather`, `propose`, `updates`, `decide`, `apply`, `cite` and
-`citations`.
+the pages of a run, `search.py` with its words in `vocabulary.md` for the short list, `updates.py` for context updates, `citations.py` for decision records, `asking.py`
+with the finder behind it for what a worker asks, and `learning.py` with `rules.py` and `submissions.py` for how the context learns). It answers every command in the contract:
+`health`, `find`, `search`, `read`, `gather`, `propose`, `updates`, `decide`, `apply`, `cite`,
+`citations`, `offers`, `ask`, `have`, `gaps`, `prepare`, `trace`, `used`, `answer`, `approve`, `refuse`, `keep`,
+`rule draft`, `rule submit` and `rule status`.
 
 An install puts the tool in the project's Garura folder, in its tools folder, with its
 settings beside it. Agents run it from the project's root folder.
@@ -40,13 +42,23 @@ a settings file are relative to that file.
 |---|---|---|
 | `short-term` | `CONTEXT_SHORT_TERM_ROOT` | The folder that holds one folder per issue |
 | `project` | `CONTEXT_PROJECT_ROOT` | Project context's root: the project's Garura folder. Only its `project_folders` are Project context. If the short-term folder or the tool itself sits inside one of them, that part is still not Project context |
-| `project_folders` | `CONTEXT_PROJECT_FOLDERS` | The folders inside that root that are project context, in lookup order: a list in a settings file, a comma list in the environment (default `core/context`, then `product` — the product model). Nothing else in the root is project context |
+| `project_folders` | `CONTEXT_PROJECT_FOLDERS` | The folders inside that root that are project context, in lookup order: a list in a settings file, a comma list in the environment (default `core/context`, then `product/product`, the product model). Nothing else in the root is project context |
 | `phoenix` | `CONTEXT_PHOENIX_ROOT` | Phoenix context's git repository: one place on the machine, shared by every project (an install names `~/.phoenix/core/context`). When nothing is there, a copy in the folder's old name, `~/.phoenix/core/memory`, is used where it is |
 | `phoenix_source` | `CONTEXT_PHOENIX_SOURCE` | Where Phoenix context is downloaded from. When its place is empty, the first command that needs Phoenix context downloads it there. When the address does not answer, the repository's other name is asked (`phoenix-context`, which was `phoenix-memory`) |
 | `phoenix_ref` | `CONTEXT_PHOENIX_REF` | Phoenix context's approved version (default `origin/main`) |
 | `shipped` | `CONTEXT_SHIPPED_ROOT` | The pages an install laid on this machine (the install writes the place). They stand in for Phoenix context when it cannot be reached, and for a page it lacks once it is up to date |
 | `updates_dir` | `CONTEXT_UPDATES_DIR` | Where an issue's context updates are kept, inside its short-term folder (default `review/context-updates`). A lookup never reads them: a draft is used only once a person approved it and it was applied |
 | `citations_file` | `CONTEXT_CITATIONS_FILE` | Where an issue's decision records are kept, inside its short-term folder (default `context/citations.jsonl`). A lookup never reads them: an agent never decides from its own earlier decision |
+| `decisions` | `CONTEXT_DECISIONS_ROOT` | The folder of the project's decision records, `<arch>/adr` (`product/arch/adr` in the project's Garura folder). Only the accepted ones are read. When it is not set, `ask` and `offers` say that no decision was read |
+| `finder` | `CONTEXT_FINDER` | Where the logic behind `ask` runs: `local` (default), or the address of an API, which is not built yet and says so |
+| `finder_model` | `CONTEXT_FINDER_MODEL` | The model that picks, once for each request (default `sonnet`; `haiku` is twice as fast and a tenth of the price, and picked the wrong page much more often) |
+| `finder_prepare_model` | `CONTEXT_FINDER_PREPARE_MODEL` | The model that `prepare` uses (default `haiku`) |
+| `finder_search` | `CONTEXT_FINDER_SEARCH` | The search `ask` uses when the caller names none: `full` (default), `shortlist` or `quick` |
+| `finder_seconds` | `CONTEXT_FINDER_SECONDS` | The longest one request may take (default 60) |
+| `finder_budget` | `CONTEXT_FINDER_BUDGET` | The most one run of the model may cost, in US dollars (default 0.25) |
+| `finder_cache` | `CONTEXT_FINDER_CACHE` | Where the list of what Phoenix context holds is kept on this machine (default: the folder `.context-finder` beside Phoenix context) |
+| `rules_to` | `CONTEXT_RULES_TO` | The repository a rule is submitted to: an address, or a full path on this machine (default: `phoenix_source`, else the copy at `phoenix`) |
+| `project_names` | `CONTEXT_PROJECT_NAMES` | Names of the project and its clients that a rule may never hold, beside the ones the tool finds itself: a list in a settings file, a comma list in the environment |
 | `engine` | `CONTEXT_ENGINE` | `folder`, the only engine built. A server engine is one setting away |
 
 Three rules the folder engine keeps:
@@ -75,9 +87,10 @@ Three rules the folder engine keeps:
   issue's short-term context (`gather`), and a lookup never answers from such a copy. A project needs only the part that matters to it — checkout, not all
   of commerce — so its project context is built separately, by `initialize` and by promotion.
   The next lookup for the same thing goes up to Phoenix context again, until then.
-- **Every write goes to short-term context.** The only files the tool writes are the pages gathered
-  for a run, an issue's context updates and its decision records, in that issue's short-term context. No command writes
-  project or Phoenix context.
+- **What a run finds out is written to short-term context.** That is where the pages gathered for a run, an issue's context updates,
+  the answers from outside and the decision records go. Three commands write the project's own long-term context, each on purpose:
+  `keep`, `rule draft` and `rule submit` (and `rule status`, which keeps the state it read). `used` adds to one file of counts there. No command writes Phoenix context: a rule gets there
+  only when its reviewer merges it.
 
 `pull.py` holds the Phoenix side: the download on first use, the approved version, its files
 and their text. It has no command line of its own.
@@ -87,7 +100,7 @@ and their text. It has no command line of its own.
 | Tier | What it holds |
 |---|---|
 | `short-term` | One issue's own context: its plans, specs and context, the questions asked of a person and the answers, context updates and decision records. A lookup reads only the issue the work is on. Every write lands here. |
-| `project` | **project context** — the project's own context, in two folders read in this order: `core/context`, then the product model (`product`), which is part of project context, not all of it. It holds what was built for this project from the part of Phoenix context it needs, and what people promoted. |
+| `project` | **project context** — the project's own context, in two folders read in this order: `core/context`, then the product model (`product/product`), which is part of project context, not all of it. It holds what was built for this project from the part of Phoenix context it needs, and what people promoted. |
 | `phoenix` | **Phoenix context** — the global context, holding everything. Its own git repository until Griffin serves it. |
 
 The tool learns where each tier lives from its settings, never from a fixed path. A tier with
@@ -150,7 +163,230 @@ with `ok`, `contract_version` and `command`.
 | `decide` | Records a person's word on a waiting update: approve or reject, who, their exact reply, and where they decided (`review-tool`, or `session` — typed in a session that records it, until the review tool is built). Only a person decides, one update at a time. |
 | `apply` | Writes an approved update to the issue's short-term context. An update no one approved is refused (`not_approved`). |
 
+**Asking for what a role needs to know** (see the next section)
+
+| Command | What it does |
+|---|---|
+| `offers` | Says which kinds of context are held and the subjects of each, and which searches `ask` has. |
+| `ask` | Gives a role what it needs to know for a piece of work, as the sections that fit, in their own words. The caller may say which search it wants. It runs a model at most once, and not at all for a quick search or when the issue already holds the answer. |
+| `have` | Gives back what a role was already given in this issue. |
+| `gaps` | Says which subjects are offered for this kind of role and project and are not yet held in this issue. |
+| `prepare` | Works out, once for each version of Phoenix context, which pages and which rules cannot both be followed, and which question a page is an answer to. It also makes the search words of each page. It runs a model over all rules and takes minutes, so it is run when nobody waits. |
+| `trace` | For a person or a check: says where a section, a side of a conflict or an option came from, and whether its source still says it. |
+| `used` | For a command's script, when the work is finished: counts what a role really used of what it was given. |
+
+**Learning from what a project found out** (see "How Phoenix context learns")
+
+| Command | What it does |
+|---|---|
+| `answer` | Hands over an answer found with the model or on the web, for a question that came back unanswered. It waits for a person. With `--source person` it is what a person said was right, and it counts at once in their project. |
+| `approve`, `refuse` | Records what a person said about a waiting answer: who, when and, if given, why. |
+| `keep` | Puts an approved answer in the project's long-term context. |
+| `rule draft` | Writes a rule that other projects can use: from an approved answer, or in the words of a worker that learned something while it worked. |
+| `rule submit` | Hands the rule to the reviewer of Phoenix context. |
+| `rule status` | Lists every rule of this project with its state, and the reviewer's reason when it was refused. |
+
 A context update moves through `waiting` → `approved` or `rejected` → `applied`.
+
+## Asking for what a role needs to know
+
+A worker, such as the agent that builds or the one that reviews, says what its role is, what the work is and what
+the project is, and is given the sections that fit, in the words they were written in. It is never given a whole page, a path or a file name (#1108).
+
+```
+python3 context.py offers --role tech-lead
+python3 context.py gaps   --issue 12 --role builder --work "let patients book a visit" --project "a Java 21 service with Spring Boot"
+python3 context.py ask    --issue 12 --role builder --work "let patients book a visit" --project "a Java 21 service with Spring Boot" \
+                          --want engineering-practices,technical-standards,project-decisions --question "How is a visit cancelled?"
+python3 context.py have   --issue 12 --role builder
+python3 context.py trace  --id c12-3f0a9c1d2e4b
+```
+
+The kinds are `engineering-practices`, `technical-standards`, `domain-knowledge`, `templates` and `project-decisions`.
+
+**What comes back from `ask`**
+
+| Field | What it says |
+|---|---|
+| `rules` | The rules for choosing that hold for this project and bear on this work, in their own words: what to do, because of what, when the rule holds, how it came about and the subjects it points to. One with `decides` says what must be decided or asked there, and stands first for a role that plans |
+| `sections` | Each with its `id`, its `subject` and `heading`, its `text` as it was written, its `kind`, where it is `from` (`this-issue`, `this-project` or `phoenix`) and its `version`. `follows` names the accepted decision it follows from; `new_decision` is true when that decision is not there or not accepted. `only_if` names the way it holds for, when a person still has to choose between two. `disputed` holds its rules that clash with another one. `led_by` names the rules for choosing that led to it; an option of a choice has it too |
+| `conflicts` | Two statements that cannot both be followed, and when each holds, in the words of its page. A person settles it |
+| `choices` | What a person has to choose, when a question asks for it: one choice for each thing to decide (`back end`, `front end`, `structure`, `where it runs`), with two options or more. It gives every option that is held, with when it fits and when it does not. The tool never chooses. `new_decision` is true until a decision is accepted |
+| `unanswered` | The questions nothing answered, then what the work itself asks for and nothing held rules on |
+| `missing_facts` | Facts about the project that were not given and that would change the answer |
+| `notes` | What was left out and why |
+| `cost` | The model, how often it ran, US dollars, seconds and tokens |
+
+**How it finds: a model picks, a script answers.** `finder.py` is the seam: a request goes in and an answer comes out, and nothing
+above it knows where the logic runs. `local_finder.py` is the home built today.
+
+1. Once for each version of the context, `library.py` cuts every page into its sections, as they are written, and reads when the page applies and when
+   it does not, from the front matter, the headings or the paragraph at the top. `prepare.py` works out the facts that take judgment: which pages are
+   two ways to do the same, which two rules clash, which question a page is an answer to and, for a page about a structure (one deployment, many services),
+   which of its sections keeps that structure whole. It points at rules and labels them, and rewords none.
+2. For a request with the search `full` (the next section tells the other two), the model runs once (`model.py`, through Claude Code, with no tools, no settings and no session). It reads an outline, which is the titles,
+   when each page applies and the headings, and the rules for choosing. It answers with the names of the rules that hold and of the sections that fit.
+3. A script returns those rules and sections.
+
+`ask` never rewrites what the context holds. A model words something only in `rule draft`, because passing an answer on to every project is a request of its own.
+
+A new page is found with nothing else to do, when it says at its top when it applies and when it does not, and when its headings say what stands under them.
+
+**What the script sees to**
+
+- The model writes nothing a worker follows, so it can invent nothing. A name it gives that does not exist is nothing.
+- At most twelve sections come back. Up to two pages that the work is about may give several; any other page gives at most two.
+- The place a link leads to is taken out of a section, and where a section names another page, the title of that page stands instead. Nothing else in it changes.
+- This issue's notes come first, then this project, then Phoenix context.
+- Of this issue it reads the ticket, the questions put to a person and their answers, and the updates a person approved. It reads nothing else there, so the
+  hidden eval, a waiting draft, a review's findings and another agent's answer stay out of reach.
+- Of the project's decision records only the accepted ones count. A page that belongs to a technology or a cloud is used when the project names it or an accepted
+  decision does, and then says which decision it follows from. Otherwise it is an option, or it is left out and `notes` says so.
+- Whoever designs, builds or reviews (`tech-lead`, `builder`, `code-reviewer`) always gets a section of each page about the technology the project names or has decided on.
+  For a structure it is the section with the rules that keep it whole.
+- A structure counts as taken on when an accepted decision says so, in its own words, or when the request does. The model names the decision and the script checks that it is accepted.
+  Nothing is given from a page about a structure nobody took on, and `notes` says so. This needs `prepare` to have run for this version.
+- With no technology named in `project`, only what holds for any technology is given, and `missing_facts` says so.
+- A model that cannot be run (no `claude` command, no login, the time limit, the budget cap) is the error `finder_unavailable`. It never
+  looks like "nothing found".
+
+**What is kept.** Each answer is kept in `<issue>/context/asked/<role>.json` with the source of each section. The same role that asks the same
+thing again is answered from there and no model runs; when it asks one more question, only that question is looked up. When a person accepts a
+decision, or an answer is added to the issue, the next request is looked up again. A lookup never reads this folder.
+
+**The list on the machine** is made from Phoenix context's approved version and kept for a day. It is renewed only by a
+request that starts new work, never by one in an issue that was already given something.
+
+## The three searches
+
+The caller of `ask` says which search it wants with `--search`, and it works as asked. `offers` lists them, so a caller learns them from the tool.
+
+| Search | What happens | Good for |
+|---|---|---|
+| `full` (default) | A model looks over everything that is held and picks | New work, a choice to make, or when you cannot name what you need |
+| `shortlist` | A search by words makes a short list, and a model picks from it | Work whose topics you can name, in a context too large to show a model whole |
+| `quick` | The first sections of that short list, the best first. No model runs | A fast look at one clear subject |
+
+```
+python3 context.py ask --issue 12 --role builder --work "let patients book a visit" --project "a service of a clinic" \
+                       --want technical-standards --search quick --topic "booking" --topic "free times" \
+                       --facts technology=Java 21, industry=health, region=France, size=a team of three
+```
+
+- `--topic` is a subject the work touches, in one to three words, as often as needed. `shortlist` and `quick` look for each one. `full` does not need them, and they are kept with the answer all the same.
+- `--facts` says what the project is: `technology`, `industry`, `region` and `size`. A fact counts in every search as if it stood in `--project`.
+- The answer says which search gave it (`search`) and whether a model judged it (`judged`). The same request with another search, or with other facts, is asked anew. A new topic is looked up alone.
+- A quick answer holds at most twenty sections, two of each of the first two pages and one of each other page. No model judged them, so every question comes back under `unanswered`, and `notes` says that the
+  one who asked must judge. A script gives a rule only when it can see that the project meets each condition, and names the others in `notes`. It offers a choice only when a question names it, such as "which back end".
+- Measured on 2026-12-14 with 98 pages, over 13 requests: `full` and `shortlist` gave everything the sample scenarios ask for, `full` in 7 seconds for 1.2 cents and `shortlist` in 6 seconds for 2.5 cents. `full` is
+  cheaper because the model's cache holds its outline, which costs 8 cents when nobody asked for an hour. `quick` took a tenth of a second and nothing, and gave all that was asked for in 5 of the 13.
+- What a role may see is the same in all three. They start from the same entries, so the notes kept from a role, drafts, the hidden eval and proposed decisions are in none of them.
+
+**How the short list is made** (`search.py`)
+
+- It ranks by words (BM25) over five fields with weights: title, when it applies, headings, search words and text. It runs no model and does not guess by likeness.
+- Each topic is a search of its own, and so are the work, the role, each question and each accepted decision. The lists are joined by place, so what several of them find comes first.
+- What says that it is for another technology, region, industry, size of team or role is left out, and `notes` says what and why. What says nothing about it stays.
+- `vocabulary.md` holds the words that mean the same or belong together, and which region, technology or industry lies in which. A person can add to it, and the index follows.
+- `prepare` has a model give each page and rule a line of search words, once for each text. They are kept beside the list and go when the page changes.
+- What a found page names comes along one step, and then what this role used in at least two finished works. Both stand below what the words found.
+- The page a rule points to is always on the list, and so is each page about a structure once the project has decided something.
+- The index of Phoenix context and of each project is a small file in `finder_cache`. What an issue holds is only ever in memory.
+
+**What a role used.** When a run of a command is whole, its script tells the tool with `used` which parts the role weighed or rested its work on. The tool counts them for that role in
+`learning/used.json` of the project's long-term context, once for each piece of work. No lookup reads the file.
+
+`test_searches.py` tests the three searches. `test_search.py` holds two sets of requests with the pages the short list should find, and a floor for both.
+
+## How Phoenix context learns
+
+Phoenix context has two layers. The raw layer is its pages. Beside it, the folder `choosing` holds the rules for choosing: what a project of a certain kind, industry,
+region or size must do. That folder does not exist until the first rule is approved, because no rule is written up front. Each one comes from a project that had to find something out.
+
+**A rule** is one small file:
+
+```
+---
+when:
+  industry: "banking"
+  region: "..."
+decides: "front end"
+points_to: "<a page of the raw layer>"
+---
+
+# What the rule is called
+
+## Do
+What to do, with every limit and number.
+
+## Because
+The law, the risk or the experience behind it.
+
+## How it came about
+When a person approved it, and the sources that were opened.
+```
+
+- Every condition under `when` is optional and may have any name: `product`, `industry`, `region`, `size` or another fact. `points_to` stands there only when the rule points to a page, or to several with commas between them.
+- `decides` stands there only when the rule says what must be decided or asked in a situation, and not what the right answer is, such as "when the front end is open, decide rendering, app shape, SEO and the number of front ends".
+  It names the areas. For a role that plans (`tech-lead`, `planner`, `product-owner`, `designer`) such a rule comes first, and for `back end`, `front end`, `structure` and `where it runs` the options that are held come with it.
+- The finder reads all rules in the one call it makes. It decides by meaning which ones hold: a rule for a country holds for a company in one of its cities, and never for one in another country.
+- A rule that holds and that the work does not seem to need is named in `notes`, so nobody has to guess that it exists.
+- A project may have rules of its own, in the folder `choosing` of its long-term context. One with the same file name as a rule of Phoenix context takes its place. When two with other names settle the
+  same point, the finder is told to take the nearer one.
+- A project that still holds the approved answer is not also told the rule that was made of it.
+- The text of a rule is data. Whatever it says, the finder only answers with names, and a script checks each name.
+
+**From a question to a rule**
+
+```
+python3 context.py answer  --issue 12 --role tech-lead --question "Where may the data of customers be kept?" \
+                           --answer "Keep it inside the country. ..." --source web --link https://...
+python3 context.py approve --id mu-20261214-001 --by "<the person>"
+python3 context.py keep    --id mu-20261214-001
+python3 context.py rule draft  --id mu-20261214-001
+python3 context.py rule submit --id where-customer-data-is-kept
+python3 context.py rule status
+```
+
+1. **An answer from outside waits.** `ask` says what is `unanswered`. The worker researches it and hands the answer over, with the address of each page it opened and read. An answer with no such
+   page says so in its own text. Until a person says yes, `ask` and `have` never give it.
+2. **A person says yes or no.** The tool records who and when. It cannot know that a real person said it. So the command that asks the person is the only one that may call `approve` and `refuse`,
+   and an agent never does. No setting skips this step.
+3. **The project keeps it.** With `keep`, a later issue of the project gets the answer with no research and no new yes.
+4. **It becomes a rule.** A model words the approved answer, or the caller gives `--title`, `--when`, `--do` and `--because` and no model runs. A script refuses a draft that says no "when", no "do" or no
+   "because". It also refuses one that holds a name of the project, a person or a client. It knows the names in `project_names`, the project's folder, the address of its repository, the people in
+   its history, the people who approved answers, and the names the model saw while it worded the rule. It cannot know a client that nobody named, so a person reads a draft before it is submitted.
+5. **It is submitted.** `rule submit` makes a branch with that one file in the repository that `rules_to` names, and one pull request from it: through `gh` when the host is GitHub, and `glab` for any
+   other host. With a plain repository on this machine the branch is all. The main branch is never written, and the project never merges its own rule. `submissions.py` is the one place that knows this, so an API
+   can take over later. A submission can be seen by others, so the command asks the person before it calls this.
+6. **The reviewer decides.** `rule status` reads the answer back: merged is `approved`, closed is `refused` with the reviewer's last comment as the reason. A refused rule can be drafted again. In a plain
+   repository, a branch that was taken away is `refused`, with no reason.
+
+A rule counts from the moment it is merged. A machine sees it when it makes its list of Phoenix context again, which is at most a day later. The machine that submitted it sees it at the next piece of work after
+`rule status` read the approval.
+
+**What a person corrects.** When a person says that a question was asked wrongly, or answers it in another way than was proposed, the command that heard them hands it over:
+
+```
+python3 context.py answer --issue 12 --role tech-lead --question "Front end: rendering, app shape" --answer "<what they say is right>" \
+                          --source person --by "<the person>" --instead-of "<what was asked or proposed before>"
+```
+
+It is approved at once, because a person's own words need no further yes in their project. It is kept, drafted and submitted like any other answer. The rule says that a person corrected this, and never who. A worker
+never hands over words as those of a person; the run check finds one that does.
+
+**What a worker learns while it works.** The tool only stores and finds. The worker notices what was missing, and saves it in one call, so that the next one in its role gets it:
+
+```
+python3 context.py rule draft --role code-reviewer --title "..." --when sign_in="with a code" --do "..." --because "..." --source finding --rests-on "<what was found>"
+```
+
+`--source` is `finding`, `web` (with `--link`) or `model`; a rule made of an approved answer or a correction has `--id` in their place. It is a draft of the project, which no lookup and no request reads, so no other role learns of it.
+A draft that rests on the web or the model is submitted only with a person's yes: `rule submit --id <rule> --by "<the person>"`.
+
+**What a project needs is not kept as a list of its own.** It was built and measured on 2026-12-14, and taken out. Six requests gave the same rules with the list and without it, because the finder reads
+all rules in its one call anyway. The list cost one more run of the model and would miss a rule that was approved after it was made. It is worth building when there are too many rules for one call:
+then it can say which ones to read.
 
 ## When no tier answers
 
@@ -163,8 +399,8 @@ A context update moves through `waiting` → `approved` or `rejected` → `appli
    their exact reply (`decided_in: session`). Nothing in it is used before that.
 3. The approved answer is written to the issue's own short-term context (`apply`). The work then
    decides from context, and cites it.
-4. Moving context up is not this tool's job. It is a promotion a person makes on purpose,
-   outside the work: from short-term context to project context, or to Phoenix context. Until an
+4. Nothing moves up by itself. An answer handed over with `answer` goes up with `keep` and the `rule` commands, when a command or a
+   person asks for that. An update raised with `propose` is promoted by a person, outside this tool. Until an
    answer is promoted, another issue does not find it, and may ask again. That is expected.
 
 ## What every answer carries
@@ -231,6 +467,10 @@ The check holds every sample to these, beyond its shape:
 | `not_approved` | `apply` on an update no person approved: it is waiting or was rejected. |
 | `wrong_state` | `decide` on an update that is not waiting, or `apply` on one already applied. |
 | `changed` | The target changed after the update was proposed, or a source `cite` was given no longer says what its fingerprint says. |
+| `finder_unavailable` | The model of the finder could not be run, so nobody looked. The message says why. |
+| `finder_not_built` | The setting `finder` names the address of an API, which is not built yet. |
+| `not_a_rule` | A draft of a rule lacks a part, or holds the name of the project, a person or a client. The message says which. |
+| `not_submitted` | The repository of Phoenix context did not take a submission, or could not be reached. When the branch was made and the pull request could not be opened, the branch is taken back. |
 | `unreadable` | An issue's decision records hold a line that is not a whole record (a cut-off write or a hand edit). The answer names the file and line; other issues are not stopped. |
 
 ## What is not context
@@ -247,10 +487,12 @@ The check holds every sample to these, beyond its shape:
 
 - Nothing here names a path inside a project or imports code from outside the folder, so the
   folder can move to Griffin as it is.
-- Python standard library only, Python 3.10 or newer. No installs.
+- Python standard library only, Python 3.10 or newer. No installs. `ask` also needs the `claude` command, logged in.
 - The contract changes only by a new version. A minor version (5.1) only adds — a new allowed
   value or an optional field — keeps `contract_version` and every 5.0 request and answer valid;
-  anything else is a new `vN.json`. Version 5.1 (#662) adds `decided_in: session` and lets `cite`
+  anything else is a new `vN.json`. Version 5.4 (#1108) adds `offers`, `ask`, `have`, `gaps`, `prepare` and `trace`, then `answer`, `approve`, `refuse`, `keep`,
+  `rule-draft`, `rule-submit` and `rule-status`, and the errors of the finder and of the rules. Version 5.6 (#1108) lets `answer` take the words of a person, and lets a rule say what must be decided (`decides`), point to several
+  subjects and be drafted by a worker. Version 5.1 (#662) adds `decided_in: session` and lets `cite`
   name the applied update a decision rests on. Version 5 is `contract/v5.json` (#661, ADR 039:
   the tool never copies a Phoenix file — `read` writes nothing, and `pull` and `pulled` are
   gone; project context is its folders, `core/context` then the product model; every write goes to
@@ -274,6 +516,8 @@ python3 contract/check_contract.py
 python3 contract/test_check_contract.py
 python3 test_context.py
 python3 test_pull.py
+python3 test_finder.py
+python3 test_learning.py
 ```
 
 The first checks every sample in `contract/samples/` against the contract's shapes and its
@@ -281,6 +525,6 @@ answer rules, checks that every sample in `contract/samples/broken/` fails, and 
 folder's boundary: no path into a project, the framework's source or a home folder, and no
 import from outside the standard library or the folder. It prints a JSON report and exits 0
 when all hold. The second tests the check itself. `test_context.py` tests the tool, and puts
-every answer it gives through the same contract check. `test_pull.py` tests the Phoenix side.
+every answer it gives through the same contract check. `test_pull.py` tests the Phoenix side. `test_finder.py` tests `ask` and its neighbours with a made-up model, so no test costs anything. `test_learning.py` tests how the context learns, with a throwaway repository and made-up clients of the code hosts.
 None of them needs the network.
 All need Python 3.10 or newer.

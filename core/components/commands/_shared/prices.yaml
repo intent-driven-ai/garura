@@ -1,0 +1,6 @@
+# US dollars for a million tokens, by the words in a model's name, read on 2026-12-14. usage.py uses them to say what a run cost
+# at list price. cache_write is for a cache of five minutes; a cache of one hour costs 1.6 times that.
+opus: {input: 4, cache_write: 5, cache_read: 0.2, output: 20}
+sonnet: {input: 2, cache_write: 2.5, cache_read: 0.1, output: 10}
+haiku: {input: 0.1, cache_write: 0.125, cache_read: 0.01, output: 0.5}
+fable: {input: 8, cache_write: 10, cache_read: 0.2, output: 40}

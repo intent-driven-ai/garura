@@ -16,6 +16,7 @@ import session_reads  # noqa: E402
 from test_manifest_support import Project, call, write  # noqa: E402
 
 MANIFEST = """command: demo
+context: {must: [], may: []}
 jobs: {build: code-builder}
 steps:
   - id: read
@@ -36,7 +37,7 @@ steps:
     page: "<W>/stop.md"
   - id: record
     says: the record is written
-    outputs: ["<I>/runs/demo-*.md"]
+    outputs: ["<I>/evidence/demo-*.md"]
 """
 
 
@@ -54,14 +55,14 @@ class Runs(unittest.TestCase):
 
     def until_agent(self):
         self.p.put(self.p.work + "/input.md")
-        return self.p.brief("code-builder", "build", "--input", "the design=design/DESIGN.md")
+        return self.p.brief("code-builder", "build", "--input", "the design=.garura/product/arch/DESIGN.md")
 
     def rest(self, answer="yes, build it"):
         self.p.put(self.p.work + "/green.json", {"ok": True})
         run_check.record_skip(self.p.run, "extra", "nobody asked")
         if answer:
             self.p.answer(answer)
-        self.p.put(self.p.issue + "/runs/demo-1.md", "# Run\n")
+        self.p.put(self.p.issue + "/evidence/demo-1.md", "# Run\n")
 
     def whole(self, calls=(), prompt=None, kind="code-builder", told=(), results=()):
         path, at = self.until_agent()
@@ -84,7 +85,7 @@ class Runs(unittest.TestCase):
 
     def test_the_run_record_gets_the_result_once(self):
         self.whole()
-        record = self.p.issue + "/runs/demo-1.md"
+        record = self.p.issue + "/evidence/demo-1.md"
         for _ in range(2):
             self.p.check("--record", record)
         with open(record, encoding="utf-8") as fh:
@@ -124,7 +125,7 @@ class Runs(unittest.TestCase):
         path, at = self.until_agent()
         self.p.agent("code-builder", "Read %s and do what it says." % path, (), at)
         self.rest()
-        self.p.brief("code-builder", "build", "--input", "the design=design/DESIGN.md")
+        self.p.brief("code-builder", "build", "--input", "the design=.garura/product/arch/DESIGN.md")
         code, out = self.p.check()
         self.assertEqual((code, out["missing"], out["out_of_order"]), (0, [], []), out)
 
@@ -247,7 +248,7 @@ class Runs(unittest.TestCase):
 
     def test_the_run_record_names_the_depth_and_what_was_raised(self):
         self.whole()
-        record = self.p.issue + "/runs/demo-1.md"
+        record = self.p.issue + "/evidence/demo-1.md"
         self.p.check("--record", record)
         with open(record, encoding="utf-8") as fh:
             text = fh.read()
@@ -305,9 +306,9 @@ class Runs(unittest.TestCase):
     def test_the_three_listings_of_the_first_light_build_are_warnings_and_no_leak(self):
         issue = self.p.issue
         out = self.warned(
-            "cd %s; cat product/fn-book.md; grep -n \"add_argument\\|sleep\" .claude/skills/build-work/scripts/run_checks.py "
+            "cd %s; cat .garura/product/product/fn-book.md; grep -n \"add_argument\\|sleep\" .claude/skills/build-work/scripts/run_checks.py "
             "| head -60; ls -la %s/context/build-work/task-3; .venv/bin/python --version" % (self.p.root, issue),
-            "cat tasks/plan.md; ls -a %s/context" % issue,
+            "cat %s/specs/plan.md; ls -a %s/context" % (issue, issue),
             "cd %s; for p in increments simplification; do echo $p | python3 -c \"\nimport sys,json\n"
             "print(sys.stdin.read())\"; done; git show --stat HEAD | head -20; "
             "wc -l %s/context/citations.jsonl" % (self.p.root, issue))
@@ -328,13 +329,13 @@ class Runs(unittest.TestCase):
         self.assertTrue(self.warned({"pattern": "tests/**/*.py"}, tool="Glob")["warnings"])
 
     def test_a_file_read_after_cd_is_found_where_it_is(self):
-        self.p.put(self.p.issue + "/eval/fn-book.feature")
-        found = self.leak(calls=[("Bash", {"command": "cd %s/eval && cat fn-book.feature" % self.p.issue})])
-        self.assertEqual([f["path"] for f in found], [self.p.issue + "/eval/fn-book.feature"])
+        self.p.put(self.p.issue + "/evidence/eval/fn-book.feature")
+        found = self.leak(calls=[("Bash", {"command": "cd %s/evidence/eval && cat fn-book.feature" % self.p.issue})])
+        self.assertEqual([f["path"] for f in found], [self.p.issue + "/evidence/eval/fn-book.feature"])
 
     def test_an_agent_may_read_its_own_brief_and_no_other(self):
         self.until_agent()
-        other = self.p.run.dir + "/briefs/demo/code-builder-1.md"
+        other = self.p.run.dir + "/context/briefs/demo/code-builder-1.md"
         path, at = self.until_agent()
         for number, opened in ((1, other), (2, path)):
             self.p.agent("code-builder", "Read %s and do what it says." % (other if number == 1 else path),
@@ -376,7 +377,7 @@ class Runs(unittest.TestCase):
         issue = self.p.issue
         self.p.put(issue + "/context/demo/pages/standards/rules/increments.md", "Cut the work into small pieces that each leave it working.\n")
         self.p.put(self.p.work + "/analysis.json", "what the author thinks of the work, in words no page holds\n")
-        self.p.put(issue + "/eval/fn-book.feature", "Scenario: a past day is refused with its own message\n")
+        self.p.put(issue + "/evidence/eval/fn-book.feature", "Scenario: a past day is refused with its own message\n")
         return self.whole(calls=[("Bash", {"command": command % issue})], results=[(0, shown)])
 
     def test_a_path_with_a_shell_variable_is_judged_by_the_words_shown_and_never_by_its_name(self):
@@ -395,7 +396,7 @@ class Runs(unittest.TestCase):
         self.assertEqual([f["path"] for f in out["leaks"]["found"]], [self.p.work + "/analysis.json"])
 
     def test_a_path_in_the_hidden_eval_is_a_leak_even_with_a_variable_in_its_name(self):
-        _, out = self.by_variable("for f in book cancel; do cat %s/eval/fn-$f.feature; done", "")
+        _, out = self.by_variable("for f in book cancel; do cat %s/evidence/eval/fn-$f.feature; done", "")
         self.assertIn("the hidden eval", out["leaks"]["found"][0]["what"])
 
     def test_work_that_only_mentions_a_test_is_no_leak(self):
@@ -405,7 +406,7 @@ class Runs(unittest.TestCase):
                  ("Bash", {"command": "echo 'not opening tests/test_book.py'; python3 -m py_compile src/book.py"}),
                  ("Write", {"file_path": "README.md", "content": "run tests/test_book.py"}),
                  ("Read", {"file_path": "/usr/lib/python3/test/test_x.py"}),
-                 ("Read", {"file_path": "design/DESIGN.md"})]
+                 ("Read", {"file_path": ".garura/product/arch/DESIGN.md"})]
         code, out = self.whole(calls=calls, results=[(0, "src/book.py:1:x = 1")])
         self.assertEqual(code, 0, out)
 
@@ -425,7 +426,7 @@ class Runs(unittest.TestCase):
         self.assertIn("without a brief", out["leaks"]["found"][0]["what"])
 
     def test_an_agent_of_another_commands_run_is_left_alone(self):
-        self.p.agent("code-builder", "Read .garura/project/issues/9/briefs/other/code-builder-1.md and do what it says.")
+        self.p.agent("code-builder", "Read .garura/project/issues/9/context/briefs/other/code-builder-1.md and do what it says.")
         self.assertEqual(self.whole()[0], 0)
 
     def test_a_fork_holds_the_conversation(self):

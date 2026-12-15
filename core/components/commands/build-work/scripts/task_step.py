@@ -7,9 +7,9 @@ Usage (from the project's root; <I> is the issue's folder):
     python3 task_step.py finish --issue-dir <I> --task <id> --message "<commit message>" [--auto]
                                   [--not-risky "<why>"] [--made <file> ...] [--leave <file> ...]
 
-begin   finds the next open item of tasks/todo.md (next_task.py) and records where it starts
-        (stage_task.py start, in <I>/status/build-work-task.json). With --auto it first wants a tree with
-        no change outside tasks/, and lists every open item in dependency order. Begun again after a stop, a
+begin   finds the next open item of <specs>/todo.md (next_task.py) and records where it starts
+        (stage_task.py start, in <checkpoint>/build-work-task.json). With --auto it first wants a tree with
+        no change outside <specs> and <evidence>, and lists every open item in dependency order. Begun again after a stop, a
         task keeps what was recorded the first time ("resumed": true), so its half-done files stay its own.
 finish  ends the task that was begun, in this order, and stops at the first thing that is wrong with
         nothing ticked and nothing committed:
@@ -33,7 +33,7 @@ finish  ends the task that was begun, in this order, and stops at the first thin
         of the work.
         With --auto it then begins the next item, as `begin` does. Without it, it says how many are left.
 
-<T> is <I>/context/build-work/task-<id>. A checkpoint's id is checkpoint-<k>: only its tick is committed.
+<T> is <I>/context/build-work/task-<id>. <specs>, <evidence> and <checkpoint> are the issue's places (_shared/places.py). A checkpoint's id is checkpoint-<k>: only its tick is committed.
 
 It prints one line of JSON: {"ok", "committed": {"commit", "files"}, "guard", "outside_plan": [...], "left_out": [...], "start_head",
 "next": {"id", "kind", "title"}, "section": the plan's block of the next item, "risk_words", "revert_flags" (what a revert of its files would
@@ -56,6 +56,7 @@ sys.path.insert(0, SHARED)
 sys.path.insert(0, HERE)
 import depth as depths  # noqa: E402
 import doubt  # noqa: E402
+import places  # noqa: E402
 import rollback  # noqa: E402
 import secret_check  # noqa: E402
 import next_task  # noqa: E402
@@ -66,7 +67,7 @@ SUBJECT = re.compile(r"^(feat|fix|refactor|test|chore|docs|perf|build|ci|style)(
 TRAILER = re.compile(r"(?im)^(co-authored-by|signed-off-by|generated)\b")
 
 
-CHECKPOINT = ("bar.json", "outside-checks.json")  # the full tests, and the checks of CONSTRAINTS.md
+CHECKPOINT = ("bar.json", "outside-checks.json")  # the full tests, and the checks of the quality bar
 
 
 class Stop(Exception):
@@ -87,9 +88,10 @@ def read_json(path):
 
 class Step:
     def __init__(self, issue_dir, auto, todo, plan):
-        self.dir, self.auto, self.todo, self.plan = issue_dir.rstrip("/"), auto, todo, plan
-        self.work = os.path.join(self.dir, "context", "build-work")
-        self.start_file = os.path.join(self.dir, "status", "build-work-task.json")
+        self.dir, self.auto = issue_dir.rstrip("/"), auto
+        self.todo, self.plan = todo or tasklist.todo_of(issue_dir=self.dir), plan or tasklist.plan_of(issue_dir=self.dir)
+        self.work = os.path.join(places.path("context", issue_dir=self.dir), "build-work")
+        self.start_file = os.path.join(places.path("checkpoint", issue_dir=self.dir), "build-work-task.json")
 
     def ask(self, command, **more):
         return next_task.COMMANDS[command][0](dict({"todo": self.todo, "plan": self.plan}, **more))
@@ -225,7 +227,7 @@ class Step:
         else:
             self.checked()
             out["left_out"] = [{"path": p, "why": "a checkpoint commits its tick alone"} for p in stage_task.changed(".")
-                               if not p.startswith((".garura/", "tasks/"))]
+                               if not p.startswith(".garura/")]
         out["committed"] = {"commit": self.commit(task, message, files), "files": files}
         self.write_start(dict(began, ended=True))
         return dict(self.begin(), **out) if self.auto else dict(out, open_left=len(tasklist.open_items(
@@ -264,16 +266,17 @@ def main(argv=None):
     p.add_argument("--not-risky")
     p.add_argument("--made", nargs="+", action="extend", default=[])
     p.add_argument("--leave", nargs="+", action="extend", default=[])
-    p.add_argument("--todo", default=tasklist.TODO)
-    p.add_argument("--plan", default=tasklist.PLAN)
+    p.add_argument("--todo")
+    p.add_argument("--plan")
     a = p.parse_args(argv)
     step = Step(a.issue_dir, a.auto, a.todo, a.plan)
+    a.todo, a.plan = step.todo, step.plan
     try:
         if a.do == "finish":
             result = step.finish(str(a.task or ""), a.message, a.not_risky, a.made, a.leave)
         else:
             if a.auto:
-                _, tree = stage_task.cmd_tree(argparse.Namespace(repo=".", allow=["tasks/", step.dir + "/runs/"]))
+                _, tree = stage_task.cmd_tree(argparse.Namespace(repo=".", allow=[places.path("specs", issue_dir=step.dir), places.path("evidence", issue_dir=step.dir)]))
                 if not tree["ok"]:
                     raise Stop("these files hold changes nobody committed, and an auto run starts on a clean tree: %s. When they "
                                "are the half-done work of a task, /build-work alone finishes it" % ", ".join(tree["outside_allowed"]))

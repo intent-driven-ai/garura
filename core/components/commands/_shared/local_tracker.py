@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """The `local` platform of the shared tracker client: issues and pull requests kept as files.
 
-tracker.py calls this when the config says `platform: local` (or `trackers.work.platform: local`),
-or names no platform and the repository has no git remote. Nothing here reaches a host. Not run on
-its own.
+tracker.py calls this when the config's `tracker.platform` is `local`, or names no platform. Nothing
+here reaches a host. Not run on its own.
 
-    .garura/project/issues/<n>/issue.md      the issue: front matter (number, title, state, labels,
-                                             type), then its body
-    .garura/project/issues/<n>/comments.md   its comments, oldest first, each with its time and author
-    .garura/project/issues/<n>/pr.json       a pull request: branch, base, title, body, state, head
-                                             commit, merge commit and comments
+    <issues>/<n>/specs/issue.md       the issue: front matter (number, title, state, labels, type),
+                                      then its body
+    <issues>/<n>/review/comments.md   its comments, oldest first, each with its time and author
+    <issues>/<n>/review/pr.json       a pull request: branch, base, title, body, state, head commit,
+                                      merge commit and comments
+
+The folders are the issue's places (places.py): specs/ and review/, as the config names them.
 
 Numbers. An issue takes the next number after the highest folder. Issues and pull requests share
 the numbers, as they do on GitHub: the first pull request of issue 12 is number 12, beside the
@@ -32,10 +33,27 @@ import os
 import re
 import shlex
 import shutil
+import sys
 import tempfile
 
-ISSUES = os.path.join(".garura", "project", "issues")
-FILES = ("issue.md", "comments.md", "pr.json")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+
+
+def issues_folder():
+    """The folder of the issues (places.py, imported here so that tracker.py can import this file first)."""
+    import places
+    return places.path("issues")
+
+
+# each file of the tracker, and the place inside the issue's folder that holds it
+FILES = {"issue.md": "specs", "comments.md": "review", "pr.json": "review"}
+
+
+def place_of(name):
+    """The folder inside an issue's folder that holds one of the tracker's files: specs/ or review/."""
+    import places
+    return places.in_issue(FILES[name])
 CLOSES = re.compile(r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b")
 ISSUE_IN_BRANCH = re.compile(r"(?:^|/)(\d+)-")
 # The same line build-work's run_checks.py reads from the technical design.
@@ -60,6 +78,7 @@ def landing_style(style):
 
 def write_file(path, text):
     """Write whole or not at all."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     part = path + ".part"
     with open(part, "w", encoding="utf-8") as fh:
         fh.write(text)
@@ -101,23 +120,25 @@ class LocalTracker:
         return self._home
 
     def _path(self, number, name=""):
-        return os.path.join(self.home(), ISSUES, str(number), name)
+        if not name:
+            return os.path.join(self.home(), issues_folder(), str(number))
+        return os.path.join(self.home(), issues_folder(), str(number), place_of(name), name)
 
     def _url(self, number, name):
-        return "/".join((ISSUES.replace(os.sep, "/"), str(number), name))
+        return "/".join((issues_folder(), str(number), place_of(name), name))
 
     def _numbers(self, name=None):
         """The numbered folders, highest first; with `name`, those that hold that file."""
         found = set()
         for base in {self.home(), self.here}:
-            folder = os.path.join(base, ISSUES)
+            folder = os.path.join(base, issues_folder())
             if os.path.isdir(folder):
                 found.update(int(n) for n in os.listdir(folder) if n.isdigit())
         return sorted((n for n in found if not name or os.path.isfile(self._path(n, name))), reverse=True)
 
     def _claim(self):
         """Make the next number's folder, and give the number."""
-        os.makedirs(os.path.join(self.home(), ISSUES), exist_ok=True)
+        os.makedirs(os.path.join(self.home(), issues_folder()), exist_ok=True)
         number = (self._numbers() or [0])[0] + 1
         while True:
             try:
@@ -235,6 +256,7 @@ class LocalTracker:
         self._need_issue(number)
         self._ignore()
         safe = re.sub(r"(?m)^(\\*<!-- comment -->)", r"\\\1", body.strip("\n"))
+        os.makedirs(os.path.dirname(self._path(number, "comments.md")), exist_ok=True)
         with open(self._path(number, "comments.md"), "a", encoding="utf-8") as fh:
             fh.write("<!-- comment -->\n*%s, %s*\n\n%s\n\n" % (now(), self._author(), safe))
 
@@ -340,16 +362,18 @@ class LocalTracker:
         self._write_pr(rec)
 
     def pr_checks(self, number):
-        """The project's own test command (design/DESIGN.md names it), run here on the pull
+        """The project's own test command (the technical design, <arch>/DESIGN.md, names it), run here on the pull
         request's head. A pass is kept with the commit it was for and not run again."""
         rec = self._need_pr(number)
+        import places
+        design = places.path("design", self.here)
         try:
-            with open(os.path.join(self.here, "design", "DESIGN.md"), encoding="utf-8") as fh:
+            with open(os.path.join(self.here, design), encoding="utf-8") as fh:
                 m = TEST_COMMAND.search(fh.read())
         except OSError:
             m = None
         if not m:
-            return {"state": "none", "checks": [], "note": "none configured: design/DESIGN.md names no test command"}
+            return {"state": "none", "checks": [], "note": "none configured: %s names no test command" % design}
         command, head = m.group(1).strip(), self._view(rec)["head_sha"]
         if self._git("rev-parse", "HEAD")[1] != head:
             return {"state": "fail", "checks": [{"name": "tests not run, because the checkout is not on %s"

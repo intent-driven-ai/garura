@@ -13,7 +13,7 @@ Limits:
   fixes what a review finds.
 - It merges only a change a script found ready: a verdict for the head commit with no must-fix finding left that a
   person has not accepted, or a person's approval, passing checks, no conflict, a branch up to date with its base, and
-  every task in `tasks/todo.md` ticked.
+  every task in `<specs>/todo.md` ticked.
 - Merging waits for the person (`human.merge-work`, on unless the project turns it off), on one page that also says how
   to take the change back and what a revert would not undo.
 - It merges in the project's style (`merge-work.style`, squash when absent) and only the head commit that was checked, through scripts; it never force-pushes or rewrites history.
@@ -31,7 +31,7 @@ Fails if:
 ## Context
 
 - Who runs it: a developer or a tech lead, on the issue's branch, after `build-work` finished the tasks.
-- What it reads: the uncommitted files, `tasks/`, the pull request on the host, git, `design/DESIGN.md`, the feature
+- What it reads: the uncommitted files, the issue's `<specs>`, the pull request on the host, git, `<arch>/DESIGN.md`, the feature
   pages' "Must never" lines, and the config.
 - What it writes: commits of the work, the merge, the base pulled here, the branch deleted, the issue closed, the
   rollback plan, the approval, and its status and run record.

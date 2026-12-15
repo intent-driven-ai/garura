@@ -3,12 +3,15 @@
 files in the project when there is neither.
 
 Every command and skill that reads or writes an issue or a pull request goes through this file,
-so the CLI text lives in one place. The platform comes from `.garura/core/config.yaml`:
-`trackers.work` names where issues live, and the top-level `platform` (with its `github:` or
-`gitlab:` block) names where the code and its pull requests live. They are usually the same.
-The third platform, `local`, keeps issues and pull requests as files under
-`.garura/project/issues/<n>/` and merges with git (local_tracker.py). It is used when the config
-names it, or when the config names no platform and the repository has no git remote.
+so the CLI text lives in one place. One setting of `.garura/core/config.yaml`, `tracker.platform`,
+says where issues and pull requests live (settings.py reads it), and the host's details (owner,
+name, host) sit under that platform's block, `github:` or `gitlab:`:
+  local     issues and pull requests are files in each issue's specs/ and review/, and a merge is
+            a git merge on this machine (local_tracker.py). It is the value when nothing is set.
+  github, gitlab   on the host, through `gh` or `glab`.
+  jira, ado, linear   accepted, not built: every verb stops with one plain line.
+Nothing guesses the platform from the git remote. The code itself (the branch, the push) goes
+to the git remote, as it always did.
 
 A command script imports it from the installed `_shared` folder, a sibling of the command's
 own folder under `.claude/skills/`:
@@ -134,21 +137,20 @@ def project_root(config_path):
 
 
 def read_config(path=".garura/core/config.yaml", root=None):
-    """The code host and the work tracker, from the project's config. When it names no platform:
-    GitHub, or `local` in a repository with no git remote. `root` is the project's folder, taken
-    from the config's path when not given."""
+    """Where issues and pull requests live, from the project's config: tracker.platform, local when
+    nothing is set. `root` is the project's folder, taken from the config's path when not given.
+    An unknown value is a ValueError that names the values allowed."""
+    import settings  # settings imports this file, so it is read here, when both are loaded
     root = root or project_root(path)
     try:
         with open(path, encoding="utf-8") as fh:
             data = parse_config(fh.read())
     except OSError:
         data = {}
-    trackers = data.get("trackers") if isinstance(data.get("trackers"), dict) else {}
-    work = trackers.get("work") if isinstance(trackers.get("work"), dict) else {}
-    platform = data.get("platform")
-    if not platform:
-        hosted = work.get("platform") not in (None, {}, "local") or has_remote(root)
-        platform = "github" if hosted else "local"
+    try:
+        platform, _ = settings.tracker_platform(data)
+    except settings.BadSetting as exc:
+        raise ValueError(str(exc)) from exc
     block = data.get(platform) if isinstance(data.get(platform), dict) else {}
     owner, name, host = block.get("owner"), block.get("name"), block.get("host")
     repo = block.get("repo")
@@ -156,10 +158,9 @@ def read_config(path=".garura/core/config.yaml", root=None):
         repo = "https://%s/%s/%s" % (host or ("gitlab.com" if platform == "gitlab" else "github.com"), owner, name)
     style = (data.get("merge-work") or {}).get("style") if isinstance(data.get("merge-work"), dict) else None
     return {
-        "platform": platform, "owner": owner, "name": name, "host": host, "repo": repo,
+        "platform": platform, "notice": settings.NONE_GONE if settings.says_none(data) else None, "owner": owner, "name": name, "host": host, "repo": repo,
         "root": root,
-        "work": {"platform": work.get("platform") or platform, "owner": work.get("owner") or owner,
-                 "name": work.get("name") or name, "host": work.get("host") or host},
+        "work": {"platform": platform, "owner": owner, "name": name, "host": host},
         "merge_style": style if style in STYLES else "squash",
         "human": data.get("human") if isinstance(data.get("human"), dict) else {},
     }
@@ -187,6 +188,23 @@ def moment(text):
         return datetime.datetime.fromisoformat(str(text).replace("Z", "+00:00")).timestamp()
     except ValueError:
         return None
+
+
+def gated(empty):
+    """A verb of the client: a tracker not built yet stops with one plain line. `empty` is what a read
+    would give where there is nothing to read, and stays for the verbs' sake."""
+    def wrap(verb):
+        def inner(self, *args, **kwargs):
+            import settings  # settings imports this file, so it is read here
+            if self.code in settings.NOT_BUILT:
+                raise HostError(settings.not_built(self.code))
+            return verb(self, *args, **kwargs)
+        inner.__name__, inner.__doc__ = verb.__name__, verb.__doc__
+        return inner
+    return wrap
+
+
+WRITE = object()
 
 
 class Tracker:
@@ -305,6 +323,7 @@ class Tracker:
                 "url": raw.get("url", raw.get("web_url")), "labels": [n for n in names if n],
                 "type": itype}
 
+    @gated(None)
     def view_issue(self, number, comments=False):
         """The issue, or None when it does not exist. With `comments`, its comments too, oldest
         first, as {author, body, at}."""
@@ -327,6 +346,7 @@ class Tracker:
                 self._gl_project(work=True), raw.get("iid", number)), "view-issue comments"), work=True)
         return issue
 
+    @gated(list)
     def list_issues(self, label=None, limit=100):
         """The open issues, newest first; with `label`, only those that carry it."""
         if self.issues_on == "local":
@@ -341,6 +361,7 @@ class Tracker:
             argv += ["--label", label] if label else []
         return [self._issue(i) for i in (self._json(argv, "list-issues") or [])]
 
+    @gated(list)
     def find_issues(self, query, limit=30):
         """Open issues whose text matches the query (the host's own search)."""
         if self.issues_on == "local":
@@ -351,6 +372,7 @@ class Tracker:
                 ["glab", "issue", "list", "--state", "opened", "--search", query, "--output", "json"])
         return [self._issue(i) for i in (self._json(argv, "find-issues") or [])]
 
+    @gated(WRITE)
     def create_issue(self, title, body, kind=None, labels=()):
         """One new issue. `kind` (Bug, Task, Feature) is set as the issue's type where the host
         has types (GitHub organisations); where it has none, it becomes a label instead."""
@@ -395,6 +417,7 @@ class Tracker:
         self._call(["gh", "issue", "edit", str(number), "--add-label", label] + self._gh_issue_repo(), "add-label")
         return {"type": None, "labels": list(labels) + [label]}
 
+    @gated(WRITE)
     def comment_issue(self, number, body):
         if self.issues_on == "local":
             return self.local.comment_issue(number, body)
@@ -402,6 +425,7 @@ class Tracker:
                 if self.issues_on == "github" else ["glab", "issue", "note", str(number), "--message", body])
         self._call(argv, "comment-issue")
 
+    @gated(WRITE)
     def edit_issue_body(self, number, body):
         if self.issues_on == "local":
             return self.local.edit_issue_body(number, body)
@@ -413,6 +437,7 @@ class Tracker:
         else:
             self._call(["glab", "issue", "update", str(number), "--description", body], "edit-issue-body")
 
+    @gated(WRITE)
     def close_issue(self, number, comment=None, reason="completed"):
         if self.issues_on == "local":
             return self.local.close_issue(number, comment)
@@ -428,6 +453,7 @@ class Tracker:
             self._call(["glab", "issue", "close", str(number)], "close-issue")
 
     # -- pull requests
+    @gated(WRITE)
     def open_pr(self, head, base, title, body, draft=False):
         """Open a pull request from `head` (the current branch when None) into `base`."""
         if self.code == "local":
@@ -447,6 +473,7 @@ class Tracker:
         return {"number": int(m.group(1)) if m else None, "url": url.group(0) if url else None,
                 "head": head, "base": base}
 
+    @gated(WRITE)
     def update_pr(self, number, title=None, body=None):
         if self.code == "local":
             return self.local.update_pr(number, title, body)
@@ -467,6 +494,7 @@ class Tracker:
     GH_PR_FIELDS = ("number,title,body,url,state,isDraft,mergeable,reviewDecision,headRefName,"
                     "headRefOid,baseRefName,mergeCommit,isCrossRepository,reviews,comments")
 
+    @gated(None)
     def view_pr(self, ref=None):
         """The pull request by number, or by its branch name; None when there is none."""
         if self.code == "local":
@@ -574,6 +602,7 @@ class Tracker:
     GH_PR_LIST_FIELDS = ("number,title,body,url,state,isDraft,mergeable,reviewDecision,headRefName,"
                          "headRefOid,baseRefName,mergeCommit")
 
+    @gated(list)
     def find_prs(self, issue=None, branch=None, limit=50):
         """Every pull request, open, merged or closed, from `branch`, or that belongs to `issue`
         (its branch is <kind>/<issue>-..., or its title or body names #<issue>), newest first.
@@ -598,6 +627,7 @@ class Tracker:
                      or named.search(p.get("title") or "") or named.search(p.get("body") or "")]
         return sorted(found, key=lambda p: -(p.get("number") or 0))[:limit]
 
+    @gated(WRITE)
     def comment_pr(self, number, body):
         if self.code == "local":
             return self.local.comment_pr(number, body)
@@ -609,6 +639,7 @@ class Tracker:
         """(the style a merge really uses here, why it differs from the one asked for or None)."""
         return local_tracker.landing_style(style) if self.code == "local" else (style, None)
 
+    @gated(WRITE)
     def merge_pr(self, number, style="squash", sha=None):
         """Merge with the given style. With `sha`, the host merges only if the head is still that
         commit, so what lands is what was checked. It never deletes the branch: the caller does.
@@ -627,6 +658,7 @@ class Tracker:
             argv += ["--sha", sha] if sha else []
             self._call(argv, "merge-pr")
 
+    @gated(lambda: {"state": "none", "checks": []})
     def pr_checks(self, number):
         """The host's checks on the pull request's head: pass, fail, pending or none. Local: the
         project's own test command, run now."""
@@ -714,7 +746,11 @@ def main(argv=None, run=default_run):
     s.add_argument("--number", required=True)
     a = ap.parse_args(argv)
 
-    config = read_config(a.config)
+    try:
+        config = read_config(a.config)
+    except ValueError as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}))
+        return 2
     t = Tracker(config, run=run)
     try:
         if a.verb == "view-issue":
@@ -758,6 +794,8 @@ def main(argv=None, run=default_run):
     except ValueError as exc:
         print(json.dumps({"ok": False, "error": str(exc)}))
         return 2
+    if config.get("notice"):
+        result = dict(result, notice=config["notice"])
     print(json.dumps(result))
     return 0 if result["ok"] else 1
 

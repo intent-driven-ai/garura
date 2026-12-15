@@ -33,7 +33,7 @@ never run on the same model.
 | `code-reviewer` | Reviews a change on five questions (correctness, readability, architecture, security, performance), tests first, and labels each finding Critical, Required, Optional or Nit | `review-work` | other reviewers' findings, commit messages, run records, the self-review, the pull request's text, the hidden eval |
 | `security-auditor` | Looks for problems a real attacker could use, in a change or a running product, ranked by severity | `review-work`, `validate-work` | other findings, the author's reasoning, the hidden eval |
 | `coverage-reviewer` | Says for each criterion and "Must never" line the change claims whether a test really checks it, and names the missing tests | `review-work` | other findings, the author's reasoning, the hidden eval |
-| `performance-auditor` | Measures speed and weight against the numbers in `CONSTRAINTS.md`, with only the tools it names, for web pages, API responses, start-up and batch jobs; writes "not measured" where no tool ran | `validate-work` | other findings, the builder's reasoning, the hidden eval |
+| `performance-auditor` | Measures speed and weight against the numbers in `<arch>/CONSTRAINTS.md`, with only the tools it names, for web pages, API responses, start-up and batch jobs; writes "not measured" where no tool ran | `validate-work` | other findings, the builder's reasoning, the hidden eval |
 | `accessibility-auditor` | Checks a built interface against WCAG 2.2 AA, with a tool report or by reading the source, and ranks each fault by who it stops | `validate-work` | other findings, the builder's reasoning, the hidden eval |
 
 ## Adding or changing an agent

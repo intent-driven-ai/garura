@@ -104,8 +104,9 @@ class Calls(unittest.TestCase):
     def test_at_light_a_command_asks_for_at_most_three_calls_and_writes_no_record_by_hand(self):
         for command in COMMANDS:
             light = count(command)["light"]
-            # the start; and where a person is asked, the page checked before they see it, and their yes
-            self.assertLessEqual(light["run"], 1 if command in STOP_OFF else 3, command)
+            # the start; and where a person is asked, the page checked before they see it, and their yes. A command whose roles collect
+            # their own context can ask once more, before the work: that yes is one more call
+            self.assertLessEqual(light["run"], 1 if command in STOP_OFF else 4 if "stop --command %s --issue-dir <I> --choices" % command in read(command) else 3, command)
             self.assertGreaterEqual(light["run"], 1, command)  # the start is always there, so the count reads the file
             self.assertEqual(light["hand"], 0, command)
 

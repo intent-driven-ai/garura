@@ -2,13 +2,13 @@
 """Run the project's tests and build, and say in plain words which criteria still fail.
 
 Usage:
-    python3 run_checks.py [--design design/DESIGN.md] [--test-command CMD] [--build-command CMD]
-                          [--junit PATH] [--test-file F]... [--product product]
+    python3 run_checks.py [--design <arch>/DESIGN.md] [--test-command CMD] [--build-command CMD]
+                          [--junit PATH] [--test-file F]... [--product <product>]
                           [--criteria fn-book-visit:criterion-1,fn-book-visit:never-1] [--expect red|green]
                           [--timeout 900] [--repo .] [--out result.json]
                           [--focus FILE]... [--since-start FILE] [--skip-build]
 
-The test command comes from the line "Test command: `...`" of design/DESIGN.md (design-tech
+The test command comes from the line "Test command: `...`" of <arch>/DESIGN.md (design-tech
 writes it), and the build command from "Build command: `...`" there, unless --test-command or
 --build-command gives one. The project's command is never guessed.
 
@@ -44,7 +44,7 @@ lines pytest, go test, jest and vitest print.
 
 Cadence (S10). After each task's builder round, run only what the task can have changed:
 --focus names the task's own test files and the tests of the files it touched
-(--since-start <I>/status/build-work-task.json finds them, by what changed since the task began), and the script appends them to the project's test command;
+(--since-start <checkpoint>/build-work-task.json finds them, by what changed since the task began), and the script appends them to the project's test command;
 --skip-build leaves the build for the checkpoint. At a checkpoint and before the run ends, run
 with neither: the full suite and the build. The answer says which it was in "scope".
 
@@ -66,6 +66,9 @@ import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "_shared"))
+import places  # noqa: E402
 
 DOC_ID = re.compile(r"(?<![A-Za-z0-9_-])(fn-[a-z0-9]+(?:-[a-z0-9]+)*)[ /](criterion|never)-(\d+)(?![0-9])")
 NAME_ID = re.compile(r"(?<![A-Za-z0-9])(fn(?:_[a-z0-9]+)+)__(criterion|never)_(\d+)(?![0-9])")
@@ -160,7 +163,7 @@ def page_lines(text):
 
 
 def criterion_texts(product, wanted_features):
-    """{(feature, "criterion-1"): its line on the feature page}, from product/_index.yaml and the pages."""
+    """{(feature, "criterion-1"): its line on the feature page}, from <product>/_index.yaml and the pages."""
     index = os.path.join(product or "", "_index.yaml")
     if not product or not os.path.isfile(index):
         return {}
@@ -319,7 +322,7 @@ def check(a):
     shown_cmd = test_cmd
     build_cmd = a.build_command or design_build
     if not test_cmd:
-        raise CannotRun("no test command: design/DESIGN.md has no line 'Test command: `...`'")
+        raise CannotRun("no test command: %s has no line 'Test command: `...`'" % a.design)
 
     junit, tmp = a.junit, None
     if not junit and re.search(r"\bpytest\b", test_cmd) and "--junitxml" not in test_cmd:
@@ -454,7 +457,7 @@ def check(a):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--design", default="design/DESIGN.md")
+    ap.add_argument("--design")
     ap.add_argument("--test-command")
     ap.add_argument("--build-command")
     ap.add_argument("--junit")
@@ -472,6 +475,7 @@ def main(argv=None):
     ap.add_argument("--repo", default=".")
     ap.add_argument("--out")
     a = ap.parse_args(argv)
+    a.design = a.design or places.path("design", a.repo)
     try:
         result = check(a)
         code = 0 if result["ok"] else 1

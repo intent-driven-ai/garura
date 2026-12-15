@@ -13,19 +13,20 @@ Usage:
   2. else an open issue whose title matches `--title`: the best match is used when it is the
      only best one; two equal best matches come back as "ambiguous" for the person to pick;
   3. else one new issue, titled `--title`, with a short body: `--summary` (one paragraph, what the
-     work delivers) and a line that says the plan lives in tasks/plan.md on the issue's branch.
+     work delivers) and a line that says the plan lives in the issue's <specs>/plan.md on its branch.
 It never creates more than one issue, and never creates one when an issue was found.
 
 The answer also holds `remote` (false in a repository with no git remote, so there is nothing to
 pull or push, S14) and `default_branch`, the branch the work is cut from.
 
-`mark-plan` puts one line in the issue's body that links to tasks/plan.md on the branch (S10).
+`mark-plan` puts one line in the issue's body that links to the issue's <specs>/plan.md on the branch (S10).
 It replaces its own line on a later run, so the body holds one link. Where the tracker cannot
 edit a body, it posts the link as a comment instead.
 
 `commit-docs` runs on the issue's branch, before shape-work's own commit. The earlier commands
-(specify-product, design-ux, design-tech) leave their files uncommitted. When product/, design/,
-CONSTRAINTS.md, docs/adr/ or the earlier commands' run records and questions hold uncommitted
+(specify-product, design-ux, design-tech) leave their files uncommitted. When <product>, <ux>, <arch>
+(the design, the quality bar and the decision records), <notes> or the earlier commands' run records
+and questions hold uncommitted
 changes, it commits exactly those as one commit,
 "docs: the product model and the design for #n", so build-work starts from a clean tree (S16).
 Any other uncommitted file (that is not ignored by git) is never committed: nothing is
@@ -48,6 +49,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import places  # noqa: E402
 import secret_check  # noqa: E402
 import tracker  # noqa: E402
 
@@ -88,8 +90,9 @@ def number_in_branch(branch):
 
 def short_body(summary):
     paragraph = " ".join((summary or "").split())
-    return ("%s\n\nThe plan and the task list of this work are kept in `tasks/plan.md` and "
-            "`tasks/todo.md` on this issue's branch." % paragraph)
+    specs = "%s/<this issue's number>/%s" % (places.path("issues"), places.in_issue("specs"))
+    return ("%s\n\nThe plan and the task list of this work are kept in `%s/plan.md` and "
+            "`%s/todo.md` on this issue's branch." % (paragraph, specs, specs))
 
 
 def resolve(client, issue=None, branch=None, title=None, summary=None):
@@ -122,12 +125,14 @@ def resolve(client, issue=None, branch=None, title=None, summary=None):
 
 
 def plan_link(config, branch):
+    """The link to the plan of the branch's issue, <specs>/plan.md, on the branch."""
+    plan = places.path("plan", config.get("root") or ".", issue=number_in_branch(branch))
     repo = (config.get("repo") or "").rstrip("/")
     repo = repo[:-4] if repo.endswith(".git") else repo
     if not repo:
-        return "`tasks/plan.md` on the branch `%s`" % branch
+        return "`%s` on the branch `%s`" % (plan, branch)
     sep = "/-/blob/" if config.get("platform") == "gitlab" else "/blob/"
-    return "[tasks/plan.md](%s%s%s/tasks/plan.md) on the branch `%s`" % (repo, sep, branch, branch)
+    return "[%s](%s%s%s/%s) on the branch `%s`" % (plan, repo, sep, branch, plan, branch)
 
 
 def mark_plan(client, number, link):
@@ -149,13 +154,14 @@ def mark_plan(client, number, link):
         return {"ok": True, "action": "comment"}
 
 
-DOC_PATHS = ("product/", "design/", "docs/adr/")
-DOC_FILES = ("CONSTRAINTS.md",)
+DOC_PATHS = tuple(places.path(w) + "/" for w in ("product", "ux", "arch"))
+DOC_FILES = (places.path("notes"),)
+RECORD = re.compile(r"^%s/[^/]+/(%s/[^/]+\.md|%s/grounding-questions\.md)$" % (
+    re.escape(places.path("issues")), re.escape(places.in_issue("evidence")), re.escape(places.in_issue("context"))))
 
 
 def is_doc_path(path):
-    return (path in DOC_FILES or path.startswith(DOC_PATHS)
-            or bool(re.match(r"^\.garura/project/issues/[^/]+/(runs/[^/]+\.md|context/grounding-questions\.md)$", path)))
+    return path in DOC_FILES or path.startswith(DOC_PATHS) or bool(RECORD.match(path))
 
 
 def git(root, *args):
@@ -195,7 +201,7 @@ def commit_docs(root, number):
     others = sorted({p for p in paths if not is_doc_path(p)})
     if others:
         return {"ok": False, "action": "stop", "others": others,
-                "reason": "uncommitted files outside product/, design/, CONSTRAINTS.md, docs/adr/ and the run records; "
+                "reason": "uncommitted files outside the product model, the design, the quality bar, the decision records and the run records; "
                           "commit or set them aside, and run again"}
     if not mine:
         return {"ok": True, "action": "none"}

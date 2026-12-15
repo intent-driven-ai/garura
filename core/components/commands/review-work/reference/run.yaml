@@ -20,7 +20,7 @@ context:
     - page: knowledge/review/observability.md
       for: [code-reviewer]
       when: the change adds an endpoint, a background job, a queue, a call to an outside service or an alert
-    - {page: knowledge/review/adrs.md, for: [code-reviewer], when: the change adds or edits a decision record (docs/adr or the project's ADR folder)}
+    - {page: knowledge/review/adrs.md, for: [code-reviewer], when: the change adds or edits a decision record (<arch>/adr or the project's ADR folder)}
     - {page: knowledge/review/code.md, for: [code-reviewer], when: "the change holds a script that writes to git, to files or to an outside service"}
     - {page: knowledge/review/docs.md, for: [code-reviewer], when: the change is mostly prose for people}
     - {page: knowledge/review/harness.md, for: [code-reviewer], when: "the change edits instructions an AI agent follows: commands, skills, agents, CLAUDE.md or AGENTS.md"}
@@ -102,4 +102,4 @@ steps:
     outputs: [{status: posted}]
   - id: record
     says: the run record is written
-    outputs: ["<I>/runs/review-work-*.md"]
+    outputs: ["<evidence>/review-work-*.md"]

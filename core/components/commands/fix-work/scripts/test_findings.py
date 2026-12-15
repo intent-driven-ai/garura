@@ -72,8 +72,8 @@ class Base(unittest.TestCase):
         self.git("init", "-q", "-b", "main")
         self.git("config", "user.name", "Dev")
         self.git("config", "user.email", "dev@example.com")
-        for path, text in dict({"src/__init__.py": "", "tests/__init__.py": "", "src/refund.py": CODE, "product/_index.yaml": INDEX,
-                                "product/pay-back.md": PAGE, "tests/test_refund.py": OLD_TEST,
+        for path, text in dict({"src/__init__.py": "", "tests/__init__.py": "", "src/refund.py": CODE, ".garura/product/product/_index.yaml": INDEX,
+                                ".garura/product/product/pay-back.md": PAGE, "tests/test_refund.py": OLD_TEST,
                                 ".gitignore": "__pycache__/\n.garura/project/issues/*/context/\nnode_modules/\n"}, **self.files).items():
             self.write(path, text)
         self.base = self.commit("start")
@@ -238,7 +238,7 @@ class MissingTest(Base):
             self.analysis(**change)
             self.write(os.path.relpath(self.w("parts/tests.md"), self.repo), tests)
             return quiet(check_analysis.main, ["--analysis", self.w("analysis.json"), "--parts", self.w("parts"), "--report",
-                                               self.w("report.md"), "--product", os.path.join(self.repo, "product"), "--repo", self.repo])
+                                               self.w("report.md"), "--product", os.path.join(self.repo, ".garura/product/product"), "--repo", self.repo])
         self.assertEqual(check()[0], 0, check())
         for change, says in (({"guarded": dict(GUARDED, line=3)}, "reads"), ({"guarded": dict(GUARDED, to="if asked  > paid:")}, "must change"),
                              ({"guarded": dict(GUARDED, file="tests/test_refund.py")}, "product's code"), ({"guarded": None}, "needs the file"),
@@ -264,7 +264,7 @@ class LoweredBar(Base):
     """S19"""
 
     files = {"setup.cfg": "[coverage:report]\nfail_under = 90\nshow = yes\n", "src/a.py": "def a():\n    return load()\n",
-             "CONSTRAINTS.md": "# Constraints\n\n## Floor\n- coverage 90\n- no secret\n\n## Exceptions\n| Id | Why |\n|---|---|\n"}
+             ".garura/product/arch/CONSTRAINTS.md": "# Constraints\n\n## Floor\n- coverage 90\n- no secret\n\n## Exceptions\n| Id | Why |\n|---|---|\n"}
 
     def restore(self, move, path, what, *more, commit=True):
         start = self.commit("feat: a change (#12)") if commit else self.start
@@ -319,13 +319,13 @@ class LoweredBar(Base):
         self.assertEqual((code, out["clean"], self.read("src/a.py")), (0, True, self.files["src/a.py"]), out)
 
     def test_s19_the_constraints_get_their_lines_back_in_order_and_lose_the_exception(self):
-        self.write("CONSTRAINTS.md", self.files["CONSTRAINTS.md"].replace("- coverage 90\n- no secret\n", "") + "| E1 | too hard |\n")
+        self.write(".garura/product/arch/CONSTRAINTS.md", self.files[".garura/product/arch/CONSTRAINTS.md"].replace("- coverage 90\n- no secret\n", "") + "| E1 | too hard |\n")
         self.commit("feat: less (#12)")
         for move, what in ((1, "The coverage floor was taken out of CONSTRAINTS.md."), (5, "an exception was added: `| E1 | too hard |`")):
-            code, out = self.restore(move, "CONSTRAINTS.md", what)
+            code, out = self.restore(move, ".garura/product/arch/CONSTRAINTS.md", what)
             self.assertEqual(code, 0, out)
             self.assertEqual(self.scope()[0], 0)
-        self.assertEqual(self.read("CONSTRAINTS.md"), self.files["CONSTRAINTS.md"])
+        self.assertEqual(self.read(".garura/product/arch/CONSTRAINTS.md"), self.files[".garura/product/arch/CONSTRAINTS.md"])
 
     def test_s19_a_mark_on_new_code_is_left_for_a_hand_and_then_proved(self):
         self.write("src/a.py", self.files["src/a.py"] + "\n\ndef b():\n    return 1 / 0  # type: ignore\n")

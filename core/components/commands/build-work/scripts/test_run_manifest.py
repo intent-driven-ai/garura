@@ -26,7 +26,7 @@ class BuildWorkRun(ManifestCase, unittest.TestCase):
 
     def test_a_run_that_finished_no_task_closes_as_incomplete(self):
         p = self.project()
-        p.put(p.issue + "/runs/build-work-1.md")
+        p.put(p.issue + "/evidence/build-work-1.md")
         code, out = p.check()
         self.assertEqual(code, 1)
         self.assertIn("tasks", [m["step"] for m in out["missing"]])
@@ -34,9 +34,9 @@ class BuildWorkRun(ManifestCase, unittest.TestCase):
     def test_two_tasks_in_one_commit_are_named(self):
         p = self.project()
         p.do_all(leave_out="commit")
-        with open("tasks/todo.md", encoding="utf-8") as fh:
+        with open(p.issue + "/specs/todo.md", encoding="utf-8") as fh:
             todo = fh.read().replace("- [ ]", "- [x]")
-        p.put("tasks/todo.md", todo)
+        p.put(p.issue + "/specs/todo.md", todo)
         p.commit("feat: both", p.now())
         _, out = p.check()
         self.assertIn("one commit ticks it together", " ".join(m["what"] for m in out["missing"]))
@@ -46,7 +46,7 @@ class BuildWorkRun(ManifestCase, unittest.TestCase):
         p = self.project("light")
         p.do_all()
         self.assertEqual({a["agentType"] for a in p.started()}, {"context-gatherer"})  # only the one that gathers the pages
-        record = p.issue + "/runs/build-work-a.md"
+        record = p.issue + "/evidence/build-work-a.md"
         code, out = p.check("--record", record)
         self.assertEqual(code, 0, out)
         with open(record, encoding="utf-8") as fh:
@@ -93,9 +93,9 @@ class RiskyTaskRun(unittest.TestCase):
     def project(self, level="standard"):
         p = Project("build-work", {"build-work": "on"}, {"mode": "auto"}, BuildWorkRun.files, level=level)
         self.addCleanup(p.close)
-        with open("tasks/plan.md", encoding="utf-8") as fh:
+        with open(p.issue + "/specs/plan.md", encoding="utf-8") as fh:
             plan = fh.read()
-        write("tasks/plan.md", plan.replace("Task 2: Book a visit", "Task 2: Delete a visit"))
+        write(p.issue + "/specs/plan.md", plan.replace("Task 2: Book a visit", "Task 2: Delete a visit"))
         p.start()
         return p
 
@@ -107,7 +107,7 @@ class RiskyTaskRun(unittest.TestCase):
         p.do_all()
         code, out = p.check()
         self.assertEqual((code, self.doubted(p)), (0, 1), out)
-        with open(p.issue + "/runs/approvals.md", encoding="utf-8") as fh:
+        with open(p.issue + "/evidence/approvals.md", encoding="utf-8") as fh:
             self.assertIn('/build-work, test, for task 2: "yes, approved"', fh.read())
 
     def test_S17_without_the_doubt_no_yes_is_recorded_and_without_the_yes_the_run_is_incomplete(self):
@@ -123,7 +123,7 @@ class RiskyTaskRun(unittest.TestCase):
         p.do_all()
         code, out = p.check()
         self.assertEqual((code, self.doubted(p)), (0, 2), out)
-        with open(p.issue + "/runs/approvals.md", encoding="utf-8") as fh:
+        with open(p.issue + "/evidence/approvals.md", encoding="utf-8") as fh:
             self.assertEqual(fh.read().count("for task 2"), 1)
         os.remove(p.work + "/task-2/doubt-2.md")
         self.assertIn("second-doubt", [m["step"] for m in p.check()[1]["missing"]])

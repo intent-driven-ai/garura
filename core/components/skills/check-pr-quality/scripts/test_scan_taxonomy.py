@@ -35,7 +35,7 @@ TAXONOMY = """
 
 | ID | Sev | Match rule | Evidence |
 |---|---|---|---|
-| DOC-05 | P4 | `path:docs/adr/**` | file |
+| DOC-05 | P4 | `path:.garura/product/arch/adr/**` | file |
 | DOC-09 | P4 | `path:**/*.md` | file |
 | SEC-01 | P1 | `grep:secret` | line |
 """
@@ -59,8 +59,8 @@ def _diff(path, added):
 
 def test_adr_skipped():
     print("A changed ADR gets no finding")
-    res = st.scan(TAXONOMY, _diff("docs/adr/053-x.md", ["text"]))
-    check("ADR path is in changed", "docs/adr/053-x.md" in res["changed"])
+    res = st.scan(TAXONOMY, _diff(".garura/product/arch/adr/053-x.md", ["text"]))
+    check("ADR path is in changed", ".garura/product/arch/adr/053-x.md" in res["changed"])
     check("no finding on the ADR", res["findings"] == [])
     res = st.scan(TAXONOMY, _diff("docs/guide.md", ["text"]))
     check("other docs still get a finding",

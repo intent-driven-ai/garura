@@ -3,7 +3,8 @@
 did every step and that each sub-agent got only what it may see. How much of this a run does is the
 setting `evidence` (depth.py): off, summary or full.
 
-Usage (from the project's root; <I> is the issue's folder):
+Usage (from the project's root; <I> is the issue's folder, and <product>, <arch>, <specs>, <evidence>,
+<checkpoint> and the other words of places.py are the places of Garura's work):
     python3 run_check.py start --command <name> [--issue <n> | --issue-dir <I>] [--new]
                                [--depth light|standard|deep] [--mode <word>]
     python3 run_check.py stop  --command <name> --issue-dir <I> (--answer "<their words>" | --skipped)
@@ -16,8 +17,8 @@ start   the one call a run begins with, at every value of `evidence`. Without --
         began, its session and the tasks already ticked in <I>/context/<command>/run.json, has depth.py
         decide the settings, copies every practice page the command must have into
         <I>/context/<command>/pages/ (gather.py) and writes the gatherer's brief. It prints the issue's
-        folder, the settings and what they come to in plain words, the stop, the models, the sentence to
-        start the gatherer with (`gather`), what the run begins with (`first`, build-work's next task), and a line when the session does not run on models.writer. A
+        folder, its places (`places`: each word of places.py and its path), the settings and what they come to in plain words, the stop, the models, the sentence to
+        start the gatherer with (`gather`), what the run begins with (`first`, build-work's next task), and a line when the session does not run on models.think. A
         run that never closed goes on from where it was; --new begins another one. --depth is the depth
         the person typed, --mode a word the manifest asks for. When no tier of the context holds a page,
         start is not ok and "plain" names the page: the command stops there.
@@ -26,15 +27,18 @@ stop    records the person's answer at the command's stop, in their own words as
         setting is on, an answer that decides nothing ("sounds good", "whatever you think"), and an
         answer with no page that passes stop_page.py. At `full` the page was kept by stop_page.py before
         it was shown; at `off` and `summary` this call checks <W>/stop-draft.md, the page that was shown.
-        Every answer also goes into <I>/runs/approvals.md (approvals.py); the yes to a merge is written
+        Every answer also goes into <evidence>/approvals.md (approvals.py); the yes to a merge is written
         there by merge_run.py. At `off` and `summary` a stop whose setting is off needs no call. With --doubt it is
         the yes to the approach of risky work (doubt-check.md), which no setting skips: it is also kept in
         answer.json, in <W> or, with --task, in <W>/task-<id>, and a new run starts without it. With --files it is the
         answer about uncommitted files nobody can place, which merge-work asks for before its review (<W>/files).
+        With --choices it is the answer to the page on which a person settles what the work rests on, before the work:
+        --change Q2="<what they want instead>" for each one they change, --refuse Q4 for an answer from outside they
+        refuse, --remark "<their words>" for what they say about the questions themselves. It prints what comes next (handoff.py).
 skip    records why a step the manifest calls optional was not done. Any other step is refused. Only
         `full` asks for it.
 check   reads the command's manifest, reference/run.yaml, and closes the run: it writes the step
-        "done" or "incomplete" to <I>/status/<command>.json, with what is missing. At `full` it adds a
+        "done" or "incomplete" to <checkpoint>/<command>.json, with what is missing. At `full` it adds a
         "## Run check" part to the run record --record names, and a "## Depth" part that names the
         settings used and everything that was raised. At `summary` it writes the run record itself, from
         the words of --summary: at most 150 words with its own lines. At `off` it does nothing and
@@ -73,8 +77,9 @@ The manifest, reference/run.yaml
     steps:
       - id: design                     an id, and "says": the step in plain words
         says: the design is written
-        outputs: ["design/ux/screens/*.md"]
-`context` holds the practice pages of the command (its keys are explained in gather.py).
+        outputs: ["<ux>/screens/*.md"]
+`context` holds the practice pages of the command (its keys are explained in gather.py). A command with no `context` works
+the newer way: its roles collect their own context, and `lead` names the role that does the work (handoff.py).
 `jobs` is the fixed list of what a brief of this command may be for: a name, and the agent (or a list)
 that does it, or {agent, task: true (it is for one task), when: {setting, is} (only then is it for an
 agent)}. `before` lists the files the command makes just before it starts: they count for this run when
@@ -82,12 +87,12 @@ they are newer than the end of the run before. `first` names a script of the com
 start runs last: its answer is printed as `first`, the thing the run begins with.
 
 A step holds one or more of:
-  outputs   what it must leave. A path (a glob; <I>, <W>, <issue> and <task> are filled in), or
+  outputs   what it must leave. A path (a glob; <I>, <W>, <issue>, <task> and the words of places.py are filled in), or
             {path, key, is}: that JSON file holds that value at key (a.b, or lenses[lens=security].run);
             without "is", any value; with typed: true, words the person typed in the session;
             {status, is}: the same for the command's status file; {commit: <pattern>}: a commit made
             in this run has a message that matches; {commit: own}, inside for_each: one commit of
-            this run ticks the task in tasks/todo.md, and no other task; {ticked: true}: this run
+            this run ticks the task in <specs>/todo.md, and no other task; {ticked: true}: this run
             ticked something there. "page" beside a path: the folder of the page the person answered,
             unchanged since and shown to them. "predates: true" beside a path: it may be older
             than the run
@@ -130,13 +135,16 @@ import agent_brief  # noqa: E402
 import approvals  # noqa: E402
 import depth as depths  # noqa: E402
 import gather  # noqa: E402
+import handoff  # noqa: E402
+import places  # noqa: E402
 import session_reads  # noqa: E402
 import stop_page  # noqa: E402
 import tasks as tasklist  # noqa: E402
 import tracker  # noqa: E402
+import usage  # noqa: E402
 
 WORDS, WORDS_OF_MINE = 150, 100  # of a short run record: the whole, and what the command writes of it
-WRITERS = ("specify-product", "design-ux", "design-tech", "shape-work")  # they work on models.writer
+WRITERS = ("specify-product", "design-ux", "shape-work")  # they work on models.think in the session itself
 MODELS = ("opus", "sonnet", "haiku", "fable")
 SLACK = 1.0  # seconds: two files this close together have no order
 DECIDES_NOTHING = {"sounds good", "whatever you think", "looks reasonable", "looks good", "i guess", "maybe",
@@ -202,9 +210,9 @@ def at_key(data, key):
     return True, data
 
 
-def ticked(root="."):
+def ticked(root=".", issue_dir=None):
     try:
-        todo = tasklist.parse_todo(tasklist.read(os.path.join(root, tasklist.TODO)))
+        todo = tasklist.parse_todo(tasklist.read(os.path.join(root, tasklist.todo_of(root, issue_dir=issue_dir))))
     except OSError:
         return []
     return [i["id"] for i in todo["items"] if i["done"]]
@@ -220,9 +228,9 @@ class Run:
 
     def __init__(self, command, issue_dir, root=".", manifest=None):
         self.command, self.dir, self.root = command, issue_dir.rstrip("/"), root
-        self.work = os.path.join(self.dir, "context", command)
+        self.work = os.path.join(places.path("context", root, issue_dir=self.dir), command)
         self.file = os.path.join(self.work, "run.json")
-        self.status_file = os.path.join(self.dir, "status", command + ".json")
+        self.status_file = os.path.join(places.path("checkpoint", root, issue_dir=self.dir), command + ".json")
         self.manifest_file = manifest or os.path.join(HERE, "..", command, "reference", "run.yaml")
         self.data = read_json(self.file) or {}
 
@@ -238,10 +246,11 @@ class Run:
         problems = manifest_problems(data, self.command)
         if problems:
             raise BadManifest("the manifest of %s is wrong: %s" % (self.command, "; ".join(problems)))
-        return data
+        return places.fill_all(data, self.root, self.dir)
 
     def fill(self, text, task=None):
         out = text.replace("<I>", self.dir).replace("<W>", self.work).replace("<issue>", os.path.basename(self.dir))
+        out = places.fill(out, self.root, self.dir)
         return out.replace("<task>", str(task)) if task is not None else out
 
     def evidence(self):
@@ -274,7 +283,7 @@ def manifest_problems(data, command=None):
     out, seen, jobs = [], set(), agent_brief.jobs_in(data)
     if command and data.get("command") != command:
         out.append("it names the command %s" % data.get("command"))
-    out += gather.block_problems(data)
+    out += gather.block_problems(data) + handoff.lead_problems(data)
     for step in all_steps(data):
         if not isinstance(step, dict) or not step.get("id") or not step.get("says"):
             out.append("a step has no id or no says")
@@ -309,11 +318,8 @@ def stamp(seconds):
 
 
 def issue_dir(issue=None, root="."):
-    """The issue's folder: the number given, else the one in the branch's name, else _unfiled."""
-    if not issue:
-        m = re.match(r"^[\w.-]+/(\d+)-", git(root, "rev-parse", "--abbrev-ref", "HEAD").strip())
-        issue = m.group(1) if m else "_unfiled"
-    return os.path.join(".garura", "project", "issues", str(issue).lstrip("#"))
+    """The issue's folder: the number given, else the one in the branch's name, else _unfiled (places.py)."""
+    return places.issue_dir(issue, root)
 
 
 def draft_of(run):
@@ -326,13 +332,14 @@ def draft_of(run):
 def start(run, projects=None, new=False, level=None, mode=None):
     session = session_reads.current_session(projects, run.root)
     going = bool(run.data.get("started")) and not run.data.get("closed") and not new
-    waiting = going and not run.data.get("stops") and draft_of(run) is not None
+    asks = handoff.asks(run.manifest())
+    waiting = going and not run.data.get("stops") and (draft_of(run) is not None or asks and handoff.open_page(run) is not None)
     # at `off` nothing closes a run, so only one that waits for the person is gone on with
     resumed = going and (run.data.get("evidence") != "off" or waiting)
     if not resumed:
         since = run.data.get("closed") or run.data.get("started") or 0
         run.data = {"command": run.command, "started": time.time(), "since": since, "sessions": [], "stops": [], "skips": [],
-                    "head": git(run.root, "rev-parse", "HEAD").strip() or None, "ticked": ticked(run.root)}
+                    "head": git(run.root, "rev-parse", "HEAD").strip() or None, "ticked": ticked(run.root, run.dir)}
         old_page = os.path.join(run.root, run.work, "stop.json")
         if os.path.exists(old_page):
             os.remove(old_page)  # a page of an earlier run was approved then, never now
@@ -359,7 +366,7 @@ def start(run, projects=None, new=False, level=None, mode=None):
            "session": session, "stops": run.data["stops"], "depth": decided["plain"], "evidence": evidence,
            "settings": settings_line(decided)}
     out.update(said_by_config(run, projects, session))
-    if waiting:
+    if waiting and draft_of(run):
         out["waiting"] = "The last run stopped at the person's page, %s, and has no answer yet." % os.path.relpath(draft_of(run), run.root)
     pages = gather.gather_must(run, fresh=not resumed)
     out["pages"] = pages["pages"]
@@ -371,8 +378,18 @@ def start(run, projects=None, new=False, level=None, mode=None):
     first = run.manifest().get("first")
     if first:
         out["first"] = run_first(run, first, mode)
+    if asks:
+        if not out.get("first", {}).get("ok", True):
+            out.update(ok=False, next="stop", plain=out["first"].get("plain") or "%s could not start." % run.command)
+            return out
+        out.update({k: v for k, v in handoff.begin(run, resumed).items()})
+        out["places"] = places.words(run.root, run.dir)
+        return {k: v for k, v in out.items() if k != "pages"}
+    out["places"] = places.words(run.root, run.dir)
     asked = gatherer(run)
     out["gather"] = asked["prompt"]
+    if asked.get("effort"):
+        out["gather_effort"] = asked["effort"]
     if asked.get("plain"):
         out["gather_note"] = asked["plain"]
     return out
@@ -401,20 +418,23 @@ def settings_line(decided):
 
 
 def said_by_config(run, projects, session):
-    """The stop, the models and the tries of this command, and whether the session runs on models.writer."""
+    """The stop, the models and the tries of this command, and whether the session runs on models.think."""
     data = depths.settings.config_of(run.root)
     block = lambda name: data.get(name) if isinstance(data.get(name), dict) else {}  # noqa: E731
     steps = stop_steps(run)
     out = {"stop": run.setting(steps[0]["stop"].replace("human.", "", 1), steps[0].get("default", "on")) if steps else None,
            "models": block("models")}
+    if handoff.asks(run.manifest()):
+        return out  # its agents run on the model it names; the command itself only holds the workflow
     if run.command in ("build-work", "fix-work"):
         tries = str(block(run.command).get("tries", ""))
         out["tries"] = int(tries) if tries.isdigit() and int(tries) else 3
-    wanted = str(block("models").get("writer") or "").lower()
+    key = "think" if block("models").get("think") else "writer"  # an older config names the model that thinks `writer`
+    wanted = str(block("models").get(key) or "").lower()
     runs_on = session_reads.model_now(session, projects) if run.command in WRITERS and wanted in MODELS else None
     if runs_on and wanted not in runs_on:
-        out["writer"] = ("This session runs on %s, and models.writer is %s. The work goes on here; to use %s, type /model %s and "
-                         "run the command again." % (runs_on, wanted, wanted, wanted))
+        out["writer"] = ("This session runs on %s, and models.%s is %s. The work goes on here; to use %s, type /model %s and "
+                         "run the command again." % (runs_on, key, wanted, wanted, wanted))
     return out
 
 
@@ -432,14 +452,14 @@ def gatherer(run):
         return {"prompt": None, "plain": "What the work is is not written yet; the script that writes it prints this sentence."}
     if not out["ok"]:
         raise gather.BadGather(out["plain"])
-    return {"prompt": out["prompt"], "plain": None}
+    return {"prompt": out["prompt"], "plain": None, **({"effort": out["effort"]} if out.get("effort") else {})}
 
 
 def stop_steps(run):
     return [s for s in all_steps(run.manifest()) if s.get("stop")]
 
 
-def record_stop(run, answer=None, skipped=False, questions=None):
+def record_stop(run, answer=None, skipped=False, questions=None, projects=None):
     steps = stop_steps(run)
     if not run.data.get("started"):
         return {"ok": False, "plain": "The run was never started; run `start` first."}
@@ -473,6 +493,12 @@ def record_stop(run, answer=None, skipped=False, questions=None):
             approvals.add(os.path.join(run.root, run.dir), approval_of(run.command, entry))
     run.data["stops"].append(entry)
     run.save()
+    usage.keep(run, projects)
+    if not skipped and handoff.lead_of(run.manifest()):
+        try:
+            return {"ok": True, "stop": entry, **handoff.on_yes(run, entry["by"])}
+        except handoff.Wrong as exc:
+            return {"ok": False, "stop": entry, "plain": "The yes was recorded. %s" % exc}
     return {"ok": True, "stop": entry}
 
 
@@ -503,6 +529,27 @@ def record_beside(run, answer, task=None, files=False):
                                   "by": entry["by"], "on": entry["on"], "page": entry["page"]})
         run.save()
     return {"ok": True, "stop": entry}
+
+
+def record_choices(run, answer, changes=None, refused=(), remark=None):
+    """The person settled what the work rests on (handoff.py). What was typed is kept, the tool is told, and the answer says what is next."""
+    if not words_of(answer) or words_of(answer) in DECIDES_NOTHING:
+        return {"ok": False, "plain": "That reply decides nothing; ask again with what each choice changes."}
+    place = handoff.open_page(run)
+    if place is None:
+        return {"ok": False, "plain": "No page waits for an answer; run handoff.py next."}
+    problem, text = stop_page.standing(os.path.join(run.root, place))
+    if problem:
+        return {"ok": False, "plain": "No answer was recorded: %s. Write the page, show it and ask again." % problem}
+    who, at = approvals.who(run.root), time.time()
+    try:
+        out = handoff.answer(run, answer, changes, refused, who, remark)
+    except handoff.Wrong as exc:
+        return {"ok": False, "plain": str(exc)}
+    entry = {"words": answer, "at": at, "on": stamp(at)[:19] + "Z", "by": who, "page": stop_page.digest(text)}
+    write_json(os.path.join(run.root, place, "answer.json"), entry)
+    approvals.add(os.path.join(run.root, run.dir), {"at": entry["on"], "command": run.command, "words": answer, "by": "%s, for what the work rests on" % who})
+    return out
 
 
 def approval_of(command, entry):
@@ -539,11 +586,11 @@ class Check:
         self.times = {}
         self.depth = depths.decide(run.command, run.dir, run.data.get("depth"), run.root)
         self.evidence = depths.now(self.depth, "evidence")
-        now = ticked(run.root)
+        now = ticked(run.root, run.dir)
         self.done = [i for i in now if i not in (run.data.get("ticked") or [])]
         self.setup, self.risky = set(), set()
         try:
-            plan = tasklist.parse_plan(tasklist.read(os.path.join(run.root, tasklist.PLAN)))
+            plan = tasklist.parse_plan(tasklist.read(os.path.join(run.root, tasklist.plan_of(run.root, issue_dir=run.dir))))
             self.setup = {b["id"] for b in plan["blocks"] if b["setup"]}
             self.risky = {b["id"] for b in plan["blocks"] if b["kind"] == "task" and depths.ask_words(b["section"])}
         except OSError:
@@ -626,10 +673,10 @@ class Check:
         head = self.run.data.get("head")
         before = set(self.run.data.get("ticked") or [])
         log = git(self.run.root, "log", "--reverse", "--format=%H %ct", *(["%s..HEAD" % head] if head else []),
-                  "--", tasklist.TODO)
+                  "--", tasklist.todo_of(self.run.root, issue_dir=self.run.dir))
         for line in log.splitlines():
             commit, at = line.split()
-            items = tasklist.parse_todo(git(self.run.root, "show", "%s:%s" % (commit, tasklist.TODO)))["items"]
+            items = tasklist.parse_todo(git(self.run.root, "show", "%s:%s" % (commit, tasklist.todo_of(self.run.root, issue_dir=self.run.dir))))["items"]
             now = {i["id"] for i in items if i["done"]}
             if task in now and task not in before:
                 others = sorted(i for i in now - before - {task} if not i.startswith("checkpoint"))
@@ -706,11 +753,18 @@ class Check:
         return sorted(out, key=lambda b: b["at"])
 
     def tail_of(self, brief):
-        return os.path.join(os.path.basename(self.run.dir), "briefs", self.run.command, os.path.basename(brief["name"]))
+        return os.path.join(os.path.basename(self.run.dir), os.path.relpath(agent_brief.folder_of(self.run.work), self.run.dir),
+                            os.path.basename(brief["name"]))
+
+    def told_of(self, agent, brief):
+        """The words an agent was started with from a brief, or None. Where the roles collect their own context, the command may wake the same
+        agent for the next brief of its role (handoff.py); else only the words it was started with count."""
+        told = agent.told if handoff.asks(self.run.manifest()) else agent.told[:1]
+        return next((t for t in told if self.tail_of(brief) in t), None)
 
     def was_read(self, brief):
         tail = self.tail_of(brief)
-        return any(a.told and tail in a.told[0] for a in self.session.agents) or any(tail in p for p in self.session.asked())
+        return any(self.told_of(a, brief) for a in self.session.agents) or any(tail in p for p in self.session.asked())
 
     def read_one(self, brief):
         """Was an agent started from another brief for the same job, so this one was only written again?"""
@@ -757,7 +811,7 @@ class Check:
                                       "what": "its brief was written again, and no agent was started from this one"})
                 continue
             tail = self.tail_of(b)
-            mine = [a for a in self.session.agents if a.told and tail in a.told[0]]
+            mine = [a for a in self.session.agents if self.told_of(a, b)]
             if not mine:
                 if any(tail in prompt for prompt in self.session.asked()):
                     self.unseen.append("the session record holds no file for the agent started from %s" % b["name"])
@@ -789,14 +843,16 @@ class Check:
         if agent.type == "fork":
             leak("it was started as a fork, so it holds the whole conversation")
         only = re.compile(r"^\W*Read\s+\S*%s\W*\s+and do what it says\W*$" % re.escape(os.path.basename(brief["name"])))
-        if not only.match(agent.told[0]):
-            leak("it was given other words than \"Read <brief> and do what it says\": %s" % agent.told[0][:160])
+        if not only.match(self.told_of(agent, brief)):
+            leak("it was given other words than \"Read <brief> and do what it says\": %s" % self.told_of(agent, brief)[:160])
         for extra in agent.told[1:]:
+            if any(self.told_of(agent, other) == extra and other["agent"] == brief["agent"] for other in self.briefs):
+                continue  # it was woken for another brief of its own role, which is checked on its own
             leak("it was sent more words while it worked: %s" % extra[:160])
         limits = brief["limits"]
         if not limits:
             return
-        own = {os.path.realpath(p) for p in (brief["path"], agent_brief.label_of(brief["path"]))}
+        own = {os.path.realpath(p) for b in self.briefs if self.told_of(agent, b) for p in (b["path"], agent_brief.label_of(b["path"]))}
         data = gather.read_list(self.run.work, self.run.root) or {"pages": []}
         shared = {os.path.realpath(os.path.join(self.run.root, gather.copy_of(self.run.work, p["page"]))) for p in data["pages"]}
         for path, cwd, tool, listed in agent.opened:
@@ -897,6 +953,8 @@ class Check:
 
     def check_pages(self):
         """The pages the command must have are there; only the gatherer called the tool; who read what."""
+        if handoff.asks(self.run.manifest()):
+            return handoff.proof(self)
         block = gather.block_of(self.run.manifest())
         for agent in self.session.main + self.session.agents:
             if agent in self.session.main:
@@ -936,7 +994,7 @@ class Check:
             self.skipped.append(next(s for s in self.run.data["skips"] if s["step"] == step["id"]))
             return
         if self.evidence != "full":
-            if all(self.run.fill(p["path"] if isinstance(p, dict) and "path" in p else str(p)).startswith(self.run.dir + "/runs/")
+            if all(self.run.fill(p["path"] if isinstance(p, dict) and "path" in p else str(p)).startswith(places.path("evidence", self.run.root, issue_dir=self.run.dir) + "/")
                    for p in step.get("outputs") or ["none"]):
                 return  # the short run record is written by this check
             if step.get("optional") and not any(self.fresh(p["path"] if isinstance(p, dict) else p) for p in step["outputs"]):
@@ -1053,11 +1111,11 @@ def close(run, result, record=None):
     run.save()
     if record:
         with open(record, encoding="utf-8") as fh:
-            text = re.sub(r"\n+## (?:Depth|Practice pages|Run check)\n.*?(?=\n## |\Z)", "", fh.read(), flags=re.S).rstrip()
+            text = re.sub(r"\n+## (?:Depth|Practice pages|What each role was told|Run check)\n.*?(?=\n## |\Z)", "", fh.read(), flags=re.S).rstrip()
         if result.get("depth"):
             text += "\n\n## Depth\n\n%s" % result["depth"]
         if result.get("pages"):
-            text += "\n\n## Practice pages\n\n%s" % result["pages"]["plain"]
+            text += "\n\n## %s\n\n%s" % (result["pages"].get("title", "Practice pages"), result["pages"]["plain"])
             text += "".join("\n%s- %s" % ("" if i else "\n", d) for i, d in enumerate(result["pages"]["cited"]))
         with open(record, "w", encoding="utf-8") as fh:
             fh.write("%s\n\n## Run check\n\n%s\n" % (text, result["plain"]))
@@ -1066,7 +1124,7 @@ def close(run, result, record=None):
 def summary_file(run):
     """The short run record of this run: one file, however often the run is checked."""
     at = datetime.datetime.fromtimestamp(run.data["started"]).strftime("%Y%m%d-%H%M%S")
-    return os.path.join(run.dir, "runs", "%s-%s.md" % (run.command, at))
+    return os.path.join(places.path("evidence", run.root, issue_dir=run.dir), "%s-%s.md" % (run.command, at))
 
 
 def write_summary(run, words, result, decided):
@@ -1118,9 +1176,12 @@ def check(run, projects=None, record=None, limits=agent_brief.LIMITS, summary=No
             run.data["sessions"].append(session)
         checker = Check(run, projects, limits)
         result = checker.result()
+        if result["ok"] and handoff.asks(run.manifest()):
+            handoff.count_used(run)
         if summary:
             result["record"] = write_summary(run, summary, result, checker.depth)
     close(run, result, record)
+    result["usage"] = usage.keep(run, projects)
     return result
 
 
@@ -1140,6 +1201,10 @@ def main(argv=None):
     p.add_argument("--doubt", action="store_true")
     p.add_argument("--task")
     p.add_argument("--files", action="store_true")
+    p.add_argument("--choices", action="store_true")
+    p.add_argument("--change", action="append", default=[], help="Q2=what the person wants in its place")
+    p.add_argument("--refuse", action="append", default=[], help="the number of an answer from outside the person refused")
+    p.add_argument("--remark", help="what the person says about the questions themselves")
     p.add_argument("--step")
     p.add_argument("--why")
     p.add_argument("--record")
@@ -1155,8 +1220,10 @@ def main(argv=None):
             return emit(start(run, a.projects_dir, a.new, a.depth, a.mode))
         if a.do == "stop" and (a.doubt or a.files):
             return emit(record_beside(run, a.answer, a.task, a.files))
+        if a.do == "stop" and a.choices:
+            return emit(record_choices(run, a.answer, dict(c.split("=", 1) for c in a.change if "=" in c), a.refuse, a.remark))
         if a.do == "stop":
-            return emit(record_stop(run, a.answer, a.skipped, a.questions))
+            return emit(record_stop(run, a.answer, a.skipped, a.questions, a.projects_dir))
         if a.do == "skip":
             return emit(record_skip(run, a.step, a.why))
         return emit(check(run, a.projects_dir, a.record, summary=a.summary))

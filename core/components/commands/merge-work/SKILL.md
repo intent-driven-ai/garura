@@ -13,7 +13,8 @@ time. The practice pages it needs are copied by script and there is none to choo
 the command must do and never do is in `reference/ice.md`.
 
 `<C>` is this command's folder (`.claude/skills/merge-work/`), `<S>` is `.claude/skills/_shared/`, `<I>` the issue's
-folder, `.garura/project/issues/<n>/`, and `<W>` is `<I>/context/merge-work/`.
+folder, `.garura/project/issues/<n>/`, and `<W>` is `<I>/context/merge-work/`. `<specs>`, `<evidence>`, `<review>` and
+the other places are the paths `start` prints in `places`.
 
 ## Step 1: Start (S8, S9)
 
@@ -56,7 +57,7 @@ names a verdict, an acceptance or an approval that does not count, and why)
   update --pr <pr>` merges the base into the branch and pushes it, never with force. A conflict stops the run: say which
   base, and that the person resolves it. Then `python3 <C>/scripts/ready_check.py wait --pr <pr>`, and `check` again.
 - Any other blocker (S1): stop and merge nothing. Say each in plain words, worst first, with what to do: failing checks,
-  `/fix-work`; an open task or checkpoint in `tasks/todo.md` (read by `_shared/tasks.py`), `/build-work`; a conflict,
+  `/fix-work`; an open task or checkpoint in `<specs>/todo.md` (read by `_shared/tasks.py`), `/build-work`; a conflict,
   merge the base and resolve it; a branch not pushed, the `open-pr` skill's `push`, then `check` again.
 - Exit 2: stop; the check could not run. Never read it as ready.
 
@@ -74,7 +75,7 @@ names a verdict, an acceptance or an approval that does not count, and why)
 - **`off`**: the stop is skipped, with no page; go on.
 
 Record the yes: `python3 <S>/run_check.py stop --command merge-work --issue-dir <I> --answer "<their words, as typed>"`.
-Step 6 writes it into `<I>/runs/approvals.md` on the base.
+Step 6 writes it into `<evidence>/approvals.md` on the base.
 
 **When the review asked for changes (S14, S19)**, the page says so in its first part and lists, for each finding in
 `must_fix`, its id, what is wrong and what could happen if it lands as it is. Then the two ways on:
@@ -84,7 +85,7 @@ Step 6 writes it into `<I>/runs/approvals.md` on the base.
 
 "Approved" or "yes" alone accepts nothing: say again what to type. Never fill in an id or a reason for them. Then:
 1. `python3 <S>/accept_findings.py --pr <pr> --issue <n> --issue-dir <I> --from-stop <W>/run.json --out <W>/accept.json`
-   records it on the pull request and in `<I>/runs/accepted.md`. Exit 1: tell the person its `plain` line and ask again.
+   records it on the pull request and in `<review>/accepted.md`. Exit 1: tell the person its `plain` line and ask again.
 2. `python3 <C>/scripts/ready_check.py wait --pr <pr>`, then `check --pr <pr> --issue-dir <I> --out
    <W>/ready-after.json`. Merge only on exit 0. Findings in `left`: the person fixes or accepts those too, or it ends.
 
@@ -101,7 +102,7 @@ ready or one of an older head it merges nothing, and nothing while the stop is o
 still open means it stops with the host's words and deletes nothing (S5). It records the merge commit the host gives,
 never an empty one (S5), pulls the base (in the other worktree when it is checked out there), deletes the branch here and
 on the remote when all its commits landed (one with later commits is kept and named), and closes the issue when `Closes
-#n` did not (S6). It keeps the rollback plan with the real merge commit in it, in `<I>/runs/rollback.md` and on
+#n` did not (S6). It keeps the rollback plan with the real merge commit in it, in `<evidence>/rollback.md` and on
 the pull request, at every value of `evidence` (S16). No push in it carries a force flag (S7). With no git remote it
 merges here, pulls and pushes nothing, and deletes only the local branch (S10); tell the person each line of `notes`. On
 a pull request that was merged already it merges nothing twice and finishes what is left (S9).

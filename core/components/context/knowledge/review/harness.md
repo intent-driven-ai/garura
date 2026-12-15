@@ -34,7 +34,7 @@ behaviour, so they get the deepest treatment.
   - When a tool is not installed, record `not installed` for that check. When a tool crashes,
     record `did not run: <first error line>`. Neither is a pass, and the review goes on.
 - **Design-grounding (Layer 2):** **yes.** Rebuild the harness design principles from
-  **committed** sources — `docs/standards/command-standard.md`, `docs/adr/**`, the rules under
+  **committed** sources — `docs/standards/command-standard.md`, Garura's own `docs/adr/**`, the rules under
   `context/standards/rules/**` (for example user-facing-voice, builder-isolation, naming), and the
   glossary — never from the branch's own new prose. Then check each changed command, skill and
   agent against them.

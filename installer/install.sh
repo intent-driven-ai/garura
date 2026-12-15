@@ -192,13 +192,14 @@ sys.stdout.write(install.transform_config(sys.stdin.read(), sys.argv[2], "claude
     | sed -E "s|^([[:space:]]*context:[[:space:]]*).+$|\1~/.garura/core/context/|" \
     | sed -E "s|^([[:space:]]*memory:[[:space:]]*).+$|\1~/.garura/core/context/|" \
     | sed -E '/^platform:/d' \
+    | sed -E 's/^(  platform:[[:space:]]*).+$/\1local/' \
     | sed -E '/^github:/,/^[^ ]/{ /^github:/d; /^  /d; }' \
     | sed -E '/^$/N;/^\n$/d'
 }
 
 # --- The settings of an existing config, and the writer's model ---
 # An upgrade never changes what a person set: it adds each setting the config lacks, with its comment
-# and its default, and makes models.writer the model of the four commands that work on it, by the same
+# and its default, and makes models.think the model of the three commands that work on it, by the same
 # script the install-garura tool uses. A release without the script installs as before.
 
 update_config() {
@@ -321,6 +322,21 @@ install_context_system() {
     rm -f "$TARGET_DIR/.claude/rules/garura-memory.md"
     rm -rf "$TARGET_DIR/.garura/core/tools/memory"
   fi
+}
+
+# --- The layout (#1119) ---
+# Everything Garura writes sits under .garura/. Work an earlier release wrote at the project's root (product/,
+# design/, CONSTRAINTS.md, docs/adr/, tasks/) or in an issue's old folders (runs/, status/, briefs/, eval/) moves
+# into the layout, with git mv in a git repository and a plain move otherwise; nothing is deleted, a place whose
+# new place is there already stays, and the lines say what moved and what stayed. A release without the script
+# moves nothing.
+
+move_layout() {
+  local script="$COMPONENTS_DIR/plays/install-garura/scripts/layout_move.py"
+  if [ ! -f "$script" ]; then
+    return 0
+  fi
+  python3 "$script" --target "$TARGET_DIR" | sed '$d' || warn "  Could not move the earlier work into .garura/."
 }
 
 # --- The tools (#860) ---
@@ -477,10 +493,10 @@ if [ "$MODE" = "init" ]; then
     update_config --keep-config
   fi
 
-  # 6. Create project directories
+  # 6. Create project directories, and move earlier work into the layout under .garura/
   info "  Creating project structure..."
   mkdir -p "$TARGET_DIR/.garura/project/issues"
-  mkdir -p "$TARGET_DIR/src"
+  move_layout
 
   # 7. The project's instructions: CLAUDE.md, or CLAUDE.md.new beside one that is there
   write_claude_md
@@ -506,8 +522,8 @@ if [ "$MODE" = "init" ]; then
   ok "  .garura/core/tools/context/ — The context tool"
   ok "  .garura/core/tools/   — The tools commands and skills run"
   ok "  .garura/core/    — Context and config"
-  ok "  .garura/project/ — Project artifacts"
-  ok "  src/                 — Source code"
+  ok "  .garura/product/ — The product model, the screens and the technical design"
+  ok "  .garura/project/ — Each issue's plan, records and review"
   ok "  $(printf '%-21s' "$SURFACE")— AI instructions"
   ok "  .garura/core/garura-version — the installed Garura version"
   ok ""
@@ -580,7 +596,10 @@ else
     update_config
   fi
 
-  # 6. Write CLAUDE.md.new for user to diff/merge
+  # 6. Move earlier work into the layout under .garura/ (#1119)
+  move_layout
+
+  # 6b. Write CLAUDE.md.new for user to diff/merge
   write_claude_md
 
   # 7. The context system (the tool is replaced; its settings are kept)
@@ -606,7 +625,7 @@ else
   ok "  CLAUDE.md.new                     — diff with CLAUDE.md"
   ok ""
   ok "Preserved (not touched):"
-  ok "  .garura/project/     — Your project artifacts"
+  ok "  .garura/product/, .garura/project/ — Your product model, design, plans and records (moved, never changed)"
   ok "  .garura/core/config.yaml — Your config (settings it lacked were added with their defaults)"
   ok "  CLAUDE.md                — Your AI instructions"
   ok "  .claude/settings.json    — Your Claude settings"

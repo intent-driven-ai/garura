@@ -3,7 +3,7 @@ id: review/context
 title: "Reviewing context (knowledge, standards, schemas, templates)"
 conditions:
   recognises: "the PR changes the long-term context the agents read"
-  signals: ["core/components/context/**", "knowledge shelves, standards rules, schemas, templates", "CONSTRAINTS.md"]
+  signals: ["core/components/context/**", "knowledge shelves, standards rules, schemas, templates", "<arch>/CONSTRAINTS.md"]
 provenance: "seeded:#443; renamed from memory:#1084"
 ---
 
@@ -16,7 +16,7 @@ schemas and templates under `context/` (called memory before ADR 076).
 ## Recognise
 The diff changes a knowledge shelf (`knowledge/**`), a standards rule (`standards/rules/**`), a
 schema or a template. These shape what every agent believes, so they get the same depth as
-harness code. A change to the project's `CONSTRAINTS.md` is reviewed here too, with the weakening
+harness code. A change to the project's `<arch>/CONSTRAINTS.md` is reviewed here too, with the weakening
 guard of `standards/rules/quality-floor.md`.
 
 ## Treatment

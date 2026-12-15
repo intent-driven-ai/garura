@@ -14,14 +14,14 @@ provenance: "documented (#434 — validate interview, 2026-06-12)"
 ## Topic
 What "passing" means when an agent-side gate verifies built code. Tools going
 green is the entry condition, never the verdict: the verdict compares results
-against the BENCHMARKS the project's `CONSTRAINTS.md` declares
+against the BENCHMARKS the project's `<arch>/CONSTRAINTS.md` declares
 (`standards/rules/quality-floor.md`). Canonical example: every
-unit test passes but coverage is 40% — below the coverage benchmark in `CONSTRAINTS.md` —
+unit test passes but coverage is 40% — below the coverage benchmark in `<arch>/CONSTRAINTS.md` —
 that is a REJECT, with all tests green.
 
 ## Conditions
 Any agent-side verification of built code (`validate-work` or a gate like it) on a
-product whose `CONSTRAINTS.md` declares quality benchmarks. Applies per check class: tests,
+product whose `<arch>/CONSTRAINTS.md` declares quality benchmarks. Applies per check class: tests,
 coverage, static analysis, dependency scans, performance and accessibility
 audits.
 
@@ -29,12 +29,12 @@ audits.
 - Run the tools and capture normalized results; treat a red tool as an automatic
   finding (the entry condition failed).
 - Then compare every captured result against the declared
-  benchmark in `CONSTRAINTS.md` for that check class (coverage floor, quality bars, NFR-derived
+  benchmark in `<arch>/CONSTRAINTS.md` for that check class (coverage floor, quality bars, NFR-derived
   thresholds). Below the floor = finding = reject, regardless of green.
 - A result with no applicable benchmark falls back to green/red.
 - A benchmark with no captured result is itself a finding: an unmeasured bar is
   not a passed bar.
-- The NUMBERS live in `CONSTRAINTS.md`, per project — never in this KB. This
+- The NUMBERS live in `<arch>/CONSTRAINTS.md`, per project — never in this KB. This
   learning carries the principle only.
 
 ## Rationale

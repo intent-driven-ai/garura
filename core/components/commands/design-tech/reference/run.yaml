@@ -1,55 +1,50 @@
-# What a run of /design-tech must leave, step by step. _shared/run_check.py reads it (its keys are
-# explained there) and closes the run as done only when all of it holds.
+# What a run of /design-tech must leave, step by step. _shared/run_check.py reads it (its keys are explained there) and closes the
+# run as done only when all of it holds. It has no `context` list: the roles collect their own context (_shared/handoff.py).
 command: design-tech
-jobs: {gather: context-gatherer, review: fresh-eyes-reviewer}
-context:
-  work: [product/README.md, product/DATA.md, design/ux/DESIGN-SYSTEM.md, design/ux/SCREENS.md]
-  must:
-    - {page: knowledge/architecture/interface-contracts.md, for: [author-tech-design], why: "what an interface promises, one error format, safe retries"}
-    - {page: knowledge/technology/source-grounding.md, for: [author-tech-design], why: how a technology choice gets its source}
-    - {page: knowledge/review/observability.md, for: [author-tech-design], why: "what someone running the product must be able to see; read it when something runs"}
-    - {page: standards/rules/quality-floor.md, for: [author-quality-floor], why: "the bar's shape, its defaults and the five weakening moves"}
-    - {page: standards/templates/adr.md, for: [author-decision], why: the one shape of a decision record}
-    - {page: standards/rules/user-questions.md, for: [design-tech], why: "how a question is kept, and what counts as a yes"}
-    - {page: knowledge/review/doubt-review.md, for: [fresh-eyes-reviewer], why: how to look for what is wrong in work someone else wrote, when: {setting: checks.fresh-review, is: [risky, once, twice]}}
-  may:
-    - shelf: knowledge/technology/
-      at_most: 2
-      for: [author-tech-design]
-      when: a page whose conditions fit the stack the repository or the person chose, or the kind of product when the stack is open
-    - shelf: knowledge/architecture/
-      at_most: 1
-      for: [author-tech-design]
-      when: "a page whose conditions fit the shape of the product: how many people use it, what it keeps, whether an agent acts in it"
+first: scripts/check_tech_design.py begin
+jobs: {design: tech-lead, fix: tech-lead, review: fresh-eyes-reviewer}
+lead:
+  role: tech-lead
+  job: design
+  work: [<product>, <ux>, <arch>/CONSTRAINTS.md, <arch>/adr]
+  task: >-
+    Decide how the product under <product> is built, and write it down: the technical design in <arch>/DESIGN.md, the quality bar in
+    <arch>/CONSTRAINTS.md when there is none, and a decision record for each choice that is truly hard to undo, at most four in a run.
+  cover:
+    - each area of the architecture that is still open, with what has to be decided in it and what there is to choose from
+    - the practice of each technology that is decided
+    - what an interface promises to whoever calls it, its errors and its safe repeats
+    - who may call what, when people or other systems come in
+    - how a technology choice gets its source
+    - what someone who runs the product must be able to see
+    - what a quality bar holds, with the numbers to start from and where each check runs
+    - the template of a decision record
+  writes:
+    - {path: <arch>/DESIGN.md, what: the technical design}
+    - {path: <arch>/CONSTRAINTS.md, what: the quality bar}
+    - {path: "<arch>/adr/[0-9]*.md", what: a decision record}
+  check: scripts/check_tech_design.py check --issue-dir <I>
+  approved: scripts/check_tech_design.py approve
 steps:
   - id: fingerprint
     says: the product model is fingerprinted before any design
-    outputs: ["<I>/status/design-tech-product.json"]
-  - id: pages
-    says: the gatherer chose the practice pages this work needs
-    agent: context-gatherer
-    job: gather
-    outputs: ["<W>/gather.json"]
-    order: free
+    outputs: ["<checkpoint>/design-tech-product.json"]
   - id: design
-    says: the technical design is written
-    outputs: [design/DESIGN.md]
+    says: the tech lead wrote the technical design
+    agent: tech-lead
+    job: design
+    outputs: [<arch>/DESIGN.md]
     order: free
   - id: bar
     says: the quality bar is there
-    outputs: [{path: CONSTRAINTS.md, predates: true}]
-  - id: decisions
-    says: each choice that is hard to undo has its ADR
-    when: {setting: evidence, is: full}
-    outputs: ["<W>/adrs.json"]
-    order: free
+    outputs: [{path: <arch>/CONSTRAINTS.md, predates: true}]
   - id: review
     says: fresh eyes compare the design with the product model
     when: {setting: checks.fresh-review, is: [risky, once, twice]}
     agent: fresh-eyes-reviewer
     job: review
     text: reference/review-questions.md
-    outputs: ["<W>/review.md"]
+    outputs: ["<W>/handed-in/fresh-eyes-reviewer-1.json"]
   - id: second-review
     says: new fresh eyes read the work again after the fixes
     when: {setting: checks.fresh-review, is: twice}
@@ -58,7 +53,7 @@ steps:
     job: review
     briefs: 2
     text: reference/review-questions.md
-    outputs: ["<W>/review-2.md"]
+    outputs: ["<W>/handed-in/fresh-eyes-reviewer-2.json"]
   - id: check
     says: the design passes the check after the review's fixes
     after: review
@@ -70,4 +65,4 @@ steps:
     page: "<W>/stop.md"
   - id: record
     says: the run record is written
-    outputs: ["<I>/runs/design-tech-*.md"]
+    outputs: ["<evidence>/design-tech-*.md"]

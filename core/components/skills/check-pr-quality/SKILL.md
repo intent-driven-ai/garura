@@ -45,7 +45,7 @@ In one pass the script:
    (`runtime-code`, `deployable-config`, `tests`); a `path:` rule fires on a prose type only
    when its glob aims at docs (#438, #454);
 3. counts the `**/*` catch-all (CODE-20) once, never as one finding per file;
-4. gives no finding on a path under `docs/adr/` or of type `stm-evidence` (#851);
+4. gives no finding on a path under `<arch>/adr/` or of type `stm-evidence` (#851);
 5. gives no finding on a file no one on the project writes, and lists each with the reason in
    `not_written_here`: a lock file, a `*.min.*` file, a vendored folder, a file `.gitattributes`
    marks `linguist-generated` or `linguist-vendored`, one whose first lines say it is generated

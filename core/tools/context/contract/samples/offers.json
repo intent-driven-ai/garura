@@ -1,0 +1,68 @@
+{
+  "command": "offers",
+  "request": {
+    "role": "tech-lead"
+  },
+  "response": {
+    "ok": true,
+    "contract_version": "5",
+    "command": "offers",
+    "kinds": [
+      {
+        "kind": "engineering-practices",
+        "about": "What this kind holds.",
+        "subjects": [
+          {
+            "subject": "Reviewing for security",
+            "from": "phoenix"
+          }
+        ],
+        "usual_for_this_role": true
+      },
+      {
+        "kind": "technical-standards",
+        "about": "What this kind holds.",
+        "subjects": [],
+        "usual_for_this_role": true
+      },
+      {
+        "kind": "domain-knowledge",
+        "about": "What this kind holds.",
+        "subjects": [],
+        "usual_for_this_role": true
+      },
+      {
+        "kind": "templates",
+        "about": "What this kind holds.",
+        "subjects": [],
+        "usual_for_this_role": false
+      },
+      {
+        "kind": "project-decisions",
+        "about": "What this kind holds.",
+        "subjects": [],
+        "usual_for_this_role": true
+      }
+    ],
+    "version": "4f1c2e9a7b3d",
+    "listed_at": "2026-12-14T08:00:00Z",
+    "notes": [],
+    "searches": [
+      {
+        "search": "full",
+        "about": "What this search does.",
+        "default": true
+      },
+      {
+        "search": "shortlist",
+        "about": "What this search does.",
+        "default": false
+      },
+      {
+        "search": "quick",
+        "about": "What this search does.",
+        "default": false
+      }
+    ]
+  }
+}

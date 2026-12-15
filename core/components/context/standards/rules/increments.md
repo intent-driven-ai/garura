@@ -2,7 +2,7 @@
 
 Build in thin pieces: make one piece, test it, check it, commit it, then go on. Never write a whole
 feature in one pass. Each increment leaves the system working and testable. `build-work` and
-`fix-work` follow this rule for every task in `tasks/todo.md`; `review-work` checks the result.
+`fix-work` follow this rule for every task in `<specs>/todo.md`; `review-work` checks the result.
 
 It applies to any change that touches more than one file, and any time you are about to write more
 than about 100 lines before running a test. A one-function change in one file is already an
@@ -15,7 +15,7 @@ increment.
 3. **Check** it with the project's own commands: the tests, the build, the type check and the lint.
 4. **Commit** it, one commit for the increment, with a message that names the issue
    (`commits.md`).
-5. **Tick** the task in `tasks/todo.md` when its last increment lands (command standard, rule 5),
+5. **Tick** the task in `<specs>/todo.md` when its last increment lands (command standard, rule 5),
    and go on to the next piece. Carry forward; never restart.
 
 Run each check after a change that could affect it. A second run of the same command on unchanged
@@ -111,4 +111,4 @@ rather than guess.
 - Each increment was tested and committed on its own.
 - The full suite passes and the build is clean, with the project's own commands.
 - The task works end to end as its feature page says.
-- No uncommitted changes remain, and `tasks/todo.md` is ticked.
+- No uncommitted changes remain, and `<specs>/todo.md` is ticked.

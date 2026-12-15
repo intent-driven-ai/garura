@@ -3,7 +3,7 @@
 
 Usage:
     python3 ready_check.py need   [--pr <number|branch>] [--issue-dir <I>] [--repo .] [--config C] [--out F]
-    python3 ready_check.py check  --pr <number|branch> --issue-dir <I> [--todo tasks/todo.md] [--repo .] [--config C] [--out F]
+    python3 ready_check.py check  --pr <number|branch> --issue-dir <I> [--todo <specs>/todo.md] [--repo .] [--config C] [--out F]
     python3 ready_check.py update --pr <number|branch> [--repo .] [--config C]
     python3 ready_check.py wait   --pr <number|branch> [--timeout 1800] [--interval 30] [--config C]
 
@@ -29,7 +29,7 @@ blocker it finds (S1):
   checks      the host's checks fail, or are still running. No checks at all is not a blocker.
   conflicts   the host says the branch conflicts with its base.
   pushed      the branch here and the branch on the host point at different commits.
-  tasks       an unticked task or checkpoint in tasks/todo.md ("- [ ] Task 3: ...",
+  tasks       an unticked task or checkpoint in the issue's <specs>/todo.md ("- [ ] Task 3: ...",
               "- [ ] Checkpoint: ..."), or a line written like a task in another form, read by
               the shared reader _shared/tasks.py. A note ("- [ ] owed: ...") is not a task. No
               task list is not a blocker.
@@ -41,7 +41,7 @@ request is ready or needs only that. A failing check or a conflict is never acce
 A branch whose base has moved on is `behind`: not a blocker, but the command runs `update`
 and `wait`, then `check` again (S2). A pull request already merged answers `already_merged`.
 
-In a repository with no git remote, or with `platform: local`, the branches here are the ones that
+In a repository with no git remote, or with `tracker.platform: local`, the branches here are the ones that
 count: nothing is fetched, and `update` merges and skips the push, saying so (S10).
 
 `update` merges the base into the branch (never a rebase) and pushes it, never with force
@@ -137,7 +137,7 @@ def verdict_is_fresh(repo, verdict_sha, head_sha):
 
 
 def open_tasks(todo):
-    """The open tasks and checkpoints of tasks/todo.md by their label, and each line written in
+    """The open tasks and checkpoints of the task list by their label, and each line written in
     another form; None when there is no task list."""
     if not os.path.isfile(todo):
         return None
@@ -163,7 +163,8 @@ def is_behind(client, repo, pr):
     return git(repo, "merge-base", "--is-ancestor", base, head)[0] != 0
 
 
-def check(client, ref, repo=".", todo="tasks/todo.md", issue_dir=None, stop_on=True, settings=None):
+def check(client, ref, repo=".", todo=None, issue_dir=None, stop_on=True, settings=None):
+    todo = todo or tasklist.todo_of(repo, issue_dir=issue_dir)
     pr = view(client, ref)
     if not pr:
         raise CannotRun("no pull request for %s" % ref)
@@ -315,7 +316,7 @@ def main(argv=None, client=None):
     ap = argparse.ArgumentParser(description="merge-work's ready check.")
     ap.add_argument("cmd", choices=("need", "check", "update", "wait"))
     ap.add_argument("--pr")
-    ap.add_argument("--todo", default="tasks/todo.md")
+    ap.add_argument("--todo")
     ap.add_argument("--issue-dir")
     ap.add_argument("--repo", default=".")
     ap.add_argument("--config", default=".garura/core/config.yaml")

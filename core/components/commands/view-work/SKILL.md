@@ -1,6 +1,6 @@
 ---
 name: view-work
-description: Show where an issue's work stands and which command comes next, at any time, on any branch, without changing anything. /view-work shows the current issue (the #n typed, else the branch's issue, else the plan's) - its tasks done and open from tasks/todo.md, the checkpoints, the last run of each command from the run records and status files, the open questions, the pull request's state and what is still owed. /view-work all lists every open issue with a branch or a plan - number, title, open tasks, last command run and next command. The next command comes from a fixed table (no plan, shape-work; open tasks, build-work; all ticked and not landed yet, merge-work, which reviews the change when it has no verdict and lands it; changes requested, fix-work; the findings fixed, or every finding accepted, merge-work; merged with no QA verdict, validate-work; merged and validated, learn-work). A script prints the view; no model builds it. Writes nothing. Use when someone types /view-work, asks "where are we", "what is left" or "what do I run next".
+description: Show where an issue's work stands and which command comes next, at any time, on any branch, without changing anything. /view-work shows the current issue (the #n typed, else the branch's issue, else the plan's) - its tasks done and open from its task list, the checkpoints, the last run of each command from the run records and status files, the open questions, the pull request's state and what is still owed. /view-work all lists every open issue with a branch or a plan - number, title, open tasks, last command run and next command. The next command comes from a fixed table (no plan, shape-work; open tasks, build-work; all ticked and not landed yet, merge-work, which reviews the change when it has no verdict and lands it; changes requested, fix-work; the findings fixed, or every finding accepted, merge-work; merged with no QA verdict, validate-work; merged and validated, learn-work). A script prints the view; no model builds it. Writes nothing. Use when someone types /view-work, asks "where are we", "what is left" or "what do I run next".
 user-invocable: true
 argument-hint: "[#issue | all]"
 ---
@@ -10,13 +10,14 @@ argument-hint: "[#issue | all]"
 A person away for two days wants to know where the work stands and what to type next. This
 command answers from the files and the tracker, and changes nothing. What it must do and never
 do is in `reference/ice.md`. `<C>` is this command's folder (`.claude/skills/view-work/`).
+`<specs>`, `<evidence>` and `<checkpoint>` are the issue's places, which `python3 .claude/skills/_shared/places.py --issue <n>` prints.
 
 ## Step 1: Pick the view (S2, S3)
 
 - `/view-work all`: the all view.
 - `/view-work #n`: the current view of issue n.
 - `/view-work` alone: the current view of the branch's issue (`feature/<n>-...`), else of the
-  plan in `tasks/plan.md`.
+  plan in the branch's `<specs>/plan.md`.
 
 ## Step 2: Print it, by script (S1, S5, S6, S7)
 
@@ -27,10 +28,10 @@ python3 <C>/scripts/view.py current [--issue <n>]
 python3 <C>/scripts/view.py all
 ```
 
-The script reads `tasks/todo.md` (the checklist, which says what is done) and `tasks/plan.md` (the task and checkpoint
+The script reads the issue's `<specs>/todo.md` (the checklist, which says what is done) and `<specs>/plan.md` (the task and checkpoint
 blocks) through the shared reader `_shared/tasks.py`, from the working tree or from the issue's branch when the plan
-here belongs to another issue; a place where the two disagree prints as a note. It reads the run records and status
-files under `.garura/project/issues/<n>/`, the issue's `context/grounding-questions.md` and the plan's Open questions,
+is not here; a place where the two disagree prints as a note. It reads the run records in `<evidence>` and the status
+files in `<checkpoint>` of the issue, its `context/grounding-questions.md` and the plan's Open questions,
 the branches, and, through the shared tracker client's read verbs only, the list of open issues (the all view), the
 issue, its pull request (the branch's, else the newest one the tracker finds for the issue, merged ones included, so a
 branch deleted after merging still shows its pull request) and the QA verdict on the pull request or the issue (S5). The
@@ -67,4 +68,4 @@ files must print the same view every time (S6).
 - Never write a file, a status, a run record, a commit, a branch or a tracker comment, also not
   to "fix" something the view shows. Point to the command that does it instead.
 - Never run a command the view recommends; the person types it.
-- Never read the hidden eval under `.garura/project/issues/<n>/eval/`.
+- Never read the hidden eval under `<evidence>/eval/`.

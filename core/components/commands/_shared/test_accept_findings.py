@@ -72,13 +72,13 @@ class Accept(unittest.TestCase):
     def test_an_acceptance_is_on_the_pull_request_and_in_the_committed_record(self):
         code, out = self.run_it("--accept", "F1", "--reason", "the report is gone next week")
         self.assertEqual((code, out["accepted"], out["left"], out["words"]), (0, ["F1"], ["F2"], "the report is gone next week"))
-        with open(os.path.join(self.dir, "runs", "accepted.md")) as fh:
+        with open(os.path.join(self.dir, "review", "accepted.md")) as fh:
             record = fh.read()
         for text in (self.host.comments[-1]["body"], record):
             for part in ("## Accepted: F1", "- Who: the owner", "- When: ", "- Why: the report is gone next week", "still owed"):
                 self.assertIn(part, text)
         self.assertEqual(self.git("show", "--name-only", "--format=%s", "HEAD").split("\n\n")[1].strip(),
-                         ".garura/project/issues/12/runs/accepted.md")
+                         ".garura/project/issues/12/review/accepted.md")
         self.assertIn("no git remote", out["notes"][0])
         one = rr.acceptances(self.host.comments, self.dir)
         self.assertEqual(len(one), 1)  # the comment and the record hold the same acceptance

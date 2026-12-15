@@ -28,8 +28,9 @@ looks for each in the lines the change adds or removes. Each finding names its m
   move 5 exception   kind exception: a row added to the Exceptions table of CONSTRAINTS.md
 
 Never read: the files Garura's own install laid (garura_install.py); the answer then holds one line,
-"not_reviewed": "3 files of the Garura install are not reviewed". Nor lines under tasks/ and .garura/ (the plan and the run's own records), and the
-added lines of Markdown files other than CONSTRAINTS.md (documents, not code).
+"not_reviewed": "3 files of the Garura install are not reviewed". Nor lines under .garura/ (the product model, the design, the
+plan and the run's own records), except the quality bar itself, <arch>/CONSTRAINTS.md, and the added lines of Markdown files
+other than CONSTRAINTS.md (documents, not code).
 
 Tightening is silent; only a loosening is a finding. The answer is one line of JSON:
     {"ok": false, "findings": [{"move": 3, "name": "silence", "kind": "suppression",
@@ -52,10 +53,12 @@ from collections import Counter
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import garura_install  # noqa: E402
+import places  # noqa: E402
 from git_plain import PLAIN, names  # noqa: E402
 
 NAMES = {1: "threshold", 2: "test", 3: "silence", 4: "unfinished", 5: "exception"}
-SKIP_PATHS = ("tasks/", ".garura/")
+SKIP_PATHS = (".garura/",)
+BAR = places.path("constraints")  # the quality bar, which is read although it sits under .garura/
 TEST_PATH = re.compile(
     r"(?:^|/)(?:tests?|__tests__|spec|specs)/"            # a tests/, test/, __tests__/ or spec/ folder
     r"|(?:^|/)test_[^/]+$"                                # test_booking.py
@@ -256,10 +259,10 @@ def scan(files, read_new=lambda p: None, bar="guarded"):
     findings = []
     moved = lost_assertions(files)
     for path, f in sorted(files.items()):
-        if path.startswith(SKIP_PATHS):
-            continue
-        if os.path.basename(path) == "CONSTRAINTS.md":
+        if path == BAR or os.path.basename(path) == "CONSTRAINTS.md" and not path.startswith(SKIP_PATHS):
             findings += constraints_findings(path, f, read_new(path), bar)
+            continue
+        if path.startswith(SKIP_PATHS):
             continue
         test = is_test(path)
         if f["deleted"] and test:

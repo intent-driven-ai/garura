@@ -11,6 +11,15 @@ file to decide each setting for each part of a run, and every command and script
 
 An unknown value or an unknown key is an error that names what is allowed, never a default.
 
+`tracker.platform` says where issues and pull requests are kept: local, github, gitlab, jira, ado or
+linear, and local when nothing is set. An older config's `none` is read as local. tracker_platform(data) reads it; nothing guesses it from the git
+remote. An older config's `platform:` and `trackers.work.platform` still count until the install turns them
+into tracker.platform.
+
+The `places` block of the same file says where Garura keeps its work. PLACES below holds the layout the
+product owner set on 2026-04-13, and places_of(root) reads the block and checks it against that layout;
+places.py is the helper every script asks.
+
 Python 3, standard library only. Not run on its own.
 """
 import difflib
@@ -42,8 +51,66 @@ WHOLE_RUN = ("evidence", "checks.quality-guard", "checks.fresh-review", "checks.
 CHECKS = tuple(n for n in AUTO if n.startswith("checks."))
 
 
+# Where Garura keeps its work: the first four from the project's root, the last five inside an issue's folder.
+# The layout is fixed: a place may be renamed inside its own part of .garura/, never moved out of it.
+PLACES = {
+    "product": ".garura/product/product",   # the product model
+    "ux": ".garura/product/ux",             # the screens and the design system
+    "arch": ".garura/product/arch",         # the technical design, the quality bar and the decision records
+    "issues": ".garura/project/issues",     # one folder for each issue
+    "specs": "specs",                       # the plan and the task list
+    "evidence": "evidence",                 # run records and proofs, and the hidden eval in eval/
+    "checkpoint": "checkpoint",             # the status of each command and each stop
+    "context": "context",                   # briefs, hand-ins and what was gathered
+    "review": "review",                     # review comments and verdicts
+}
+IN_ISSUE = ("specs", "evidence", "checkpoint", "context", "review")
+UNDER = {"product": ".garura/product/", "ux": ".garura/product/", "arch": ".garura/product/", "issues": ".garura/project/"}
+
+
 class BadSetting(Exception):
     pass
+
+
+# Where issues and pull requests are kept. One setting; when nothing is set it is local.
+PLATFORMS = ("local", "github", "gitlab", "jira", "ado", "linear")
+NOT_BUILT = ("jira", "ado", "linear")
+NONE_GONE = "tracker.platform none is gone and is read as local: run the Garura install to change it in the config."
+
+
+def not_built(platform):
+    return "The %s tracker is not built yet: set tracker.platform to local, github or gitlab." % platform
+
+
+def says_none(data):
+    """True when the config still says tracker.platform `none`, a value that is gone."""
+    return _raw_platform(data)[0] == "none"
+
+
+def tracker_platform(data):
+    """(the platform, the older keys it was read from or None). An older config named the code host in a
+    top-level `platform:` and the issues in `trackers.work.platform`; where issues lived wins. A `none`
+    left in a config is read as local."""
+    word, older = _raw_platform(data)
+    return ("local" if word == "none" else word), older
+
+
+def _raw_platform(data):
+    block = data.get("tracker") if isinstance(data.get("tracker"), dict) else {}
+    value, older = block.get("platform"), None
+    if value in (None, "", {}):
+        trackers = data.get("trackers") if isinstance(data.get("trackers"), dict) else {}
+        work = trackers.get("work") if isinstance(trackers.get("work"), dict) else {}
+        found = [(k, v) for k, v in (("trackers.work.platform", work.get("platform")), ("platform", data.get("platform")))
+                 if v not in (None, "", {})]
+        if not found:
+            return "local", None
+        value, older = found[0][1], [k for k, _ in found]
+    word = str(value).strip().lower()
+    if word not in PLATFORMS and word != "none":
+        raise BadSetting("%s says tracker.platform is %s, and it can be %s." % (
+            CONFIG, value, ", ".join(PLATFORMS[:-1]) + " or " + PLATFORMS[-1]))
+    return word, older
 
 
 def allowed(name):
@@ -124,4 +191,32 @@ def read(root="."):
             raise BadSetting(unknown(key, ["checks." + key] if key in short else list(AUTO) + ["depth", "checks"]))
     out = {name: None if given.get(name) in (None, {}, "") else value_of(name, given[name]) for name in AUTO}
     out["depth"] = None if given.get("depth") in (None, {}, "") else level(given["depth"], CONFIG)
+    return out
+
+
+def places_of(root="."):
+    """{word: path} of the places of the config's `places` block, each checked against the layout; a place the
+    block does not name keeps the layout's own."""
+    block = config_of(root).get("places")
+    if block in (None, {}, ""):
+        block = {}
+    if not isinstance(block, dict):
+        raise BadSetting("%s must give each place a line of its own under places:, such as \"product: .garura/product/product\"." % CONFIG)
+    out = dict(PLACES)
+    for word, value in block.items():
+        if word not in PLACES:
+            raise BadSetting("%s names the place %s, which Garura does not know. The places are %s." % (CONFIG, word, ", ".join(PLACES)))
+        path = os.path.normpath(str(value).strip()).replace(os.sep, "/").rstrip("/")
+        if word in IN_ISSUE:
+            ok = bool(path) and "/" not in path and not path.startswith(".")
+            where = "one folder name inside an issue's folder"
+        else:
+            ok = path.startswith(UNDER[word]) and ".." not in path.split("/") and path != UNDER[word].rstrip("/")
+            where = "a folder under %s" % UNDER[word]
+        if not ok:
+            raise BadSetting("%s says the place %s is %s, and it must be %s: the layout of .garura/ is fixed." % (CONFIG, word, value, where))
+        out[word] = path
+    inside = [out[w] for w in IN_ISSUE]
+    if len(set(inside)) != len(inside):
+        raise BadSetting("%s gives two places of an issue's folder the same name." % CONFIG)
     return out

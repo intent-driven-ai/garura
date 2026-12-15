@@ -164,4 +164,4 @@ function check(targetDir, layout = 'source') {
   return out;
 }
 
-module.exports = { check, docsPointer, RULE_ID, SOURCE_ONLY_PARTS, REPO_LAYOUT_FILES };
+module.exports = { check, docsPointer, partsOf, RULE_ID, SOURCE_ONLY_PARTS, REPO_LAYOUT_FILES };

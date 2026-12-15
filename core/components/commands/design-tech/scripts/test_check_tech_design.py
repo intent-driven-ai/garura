@@ -123,7 +123,7 @@ Build command: `npm run build`
 
 ## Decisions
 
-- [ADR 001](../docs/adr/001-keep-appointments-in-postgresql.md)
+- [ADR 001](adr/001-keep-appointments-in-postgresql.md)
 
 ## Risks
 
@@ -202,15 +202,15 @@ def quiet(argv):
 class Fixture(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.mkdtemp()
-        self.product = os.path.join(self.root, "product")
-        self.design = os.path.join(self.root, "design")
-        self.constraints = os.path.join(self.root, "CONSTRAINTS.md")
+        self.product = os.path.join(self.root, ".garura", "product", "product")
+        self.design = os.path.join(self.root, ".garura", "product", "arch")
+        self.constraints = os.path.join(self.root, ".garura", "product", "arch", "CONSTRAINTS.md")
         write(os.path.join(self.product, "care", "booking", "capability.md"), CAPABILITY)
         write(os.path.join(self.product, "care", "deposits", "capability.md"), OLD_CAPABILITY)
         write(os.path.join(self.product, "sources", "brief.md"), "| Action | x |\n|---|---|\n| Hidden | y |\n")
         write(os.path.join(self.product, "DATA.md"), DATA)
         write(os.path.join(self.design, "DESIGN.md"), DESIGN)
-        write(os.path.join(self.root, "docs", "adr", "001-keep-appointments-in-postgresql.md"), ADR)
+        write(os.path.join(self.root, ".garura", "product", "arch", "adr", "001-keep-appointments-in-postgresql.md"), ADR)
         write(self.constraints, CONSTRAINTS)
         write(os.path.join(self.root, "package.json"), json.dumps(PACKAGE))
         self.snap = os.path.join(self.root, "run", "product.json")
@@ -308,8 +308,8 @@ class TestStack(Fixture):
         self.assertIn("express", found["runtime"])
         self.assertNotIn("vitest", found["runtime"])
         self.assertEqual(found["test_command"], "vitest run")
-        self.assertEqual(found["constraints"], ["CONSTRAINTS.md"])
-        self.assertEqual(found["adr_dirs"], ["docs/adr"])
+        self.assertEqual(found["constraints"], [".garura/product/arch/CONSTRAINTS.md"])
+        self.assertEqual(found["adr_dirs"], [".garura/product/arch/adr"])
 
     def test_S3_a_dependency_the_repo_uses_but_the_design_drops_is_flagged(self):
         result = self.run_check()
@@ -324,10 +324,10 @@ class TestDataAndDecisions(Fixture):
         self.assertTrue(any("Patient" in p for p in self.problems(self.run_check(), "S8")))
 
     def test_S5_a_missing_or_unproposed_adr_fails(self):
-        self.edit(os.path.join(self.root, "docs", "adr", "001-keep-appointments-in-postgresql.md"),
+        self.edit(os.path.join(self.root, ".garura", "product", "arch", "adr", "001-keep-appointments-in-postgresql.md"),
                   "**Status:** Proposed", "**Status:** Rejected")
         self.assertTrue(self.problems(self.run_check(), "S5"))
-        os.remove(os.path.join(self.root, "docs", "adr", "001-keep-appointments-in-postgresql.md"))
+        os.remove(os.path.join(self.root, ".garura", "product", "arch", "adr", "001-keep-appointments-in-postgresql.md"))
         self.assertTrue(any("does not exist" in p for p in self.problems(self.run_check(), "S5")))
 
     def test_S17_the_design_says_how_it_is_watched_or_why_nothing_is(self):
@@ -407,13 +407,13 @@ class TestSizeBudget(Fixture):
         extra = ""
         for i in range(2, 6):
             name = "00%d-choice-%d.md" % (i, i)
-            write(os.path.join(self.root, "docs", "adr", name), ADR)
-            extra += "- [ADR 00%d](../docs/adr/%s)\n" % (i, name)
+            write(os.path.join(self.root, ".garura", "product", "arch", "adr", name), ADR)
+            extra += "- [ADR 00%d](adr/%s)\n" % (i, name)
         self.edit(path, "## Risks", extra + "\n## Risks")
         self.assertTrue(any("most is 4" in p for p in self.problems(self.run_check(), "S11")))
 
     def test_S11_a_long_proposed_adr_warns_then_fails_and_an_accepted_one_is_left_alone(self):
-        path = os.path.join(self.root, "docs", "adr", "001-keep-appointments-in-postgresql.md")
+        path = os.path.join(self.root, ".garura", "product", "arch", "adr", "001-keep-appointments-in-postgresql.md")
         for words, errors, warned in ((400, 0, 1), (500, 1, 0)):
             write(path, ADR + "word " * (words - len(ADR.split())))
             result = self.run_check()
@@ -427,10 +427,23 @@ class TestSizeBudget(Fixture):
         extra = ""
         for i in range(2, 5):
             name = "00%d-choice-%d.md" % (i, i)
-            write(os.path.join(self.root, "docs", "adr", name), ADR)
-            extra += "- [ADR 00%d](../docs/adr/%s)\n" % (i, name)
+            write(os.path.join(self.root, ".garura", "product", "arch", "adr", name), ADR)
+            extra += "- [ADR 00%d](adr/%s)\n" % (i, name)
         self.edit(path, "## Risks", extra + "\n## Risks")
         self.assertEqual(self.problems(self.run_check(), "S11"), [])
+
+
+class TestCitations(Fixture):
+    def test_S20_an_id_of_the_context_tool_in_a_file_a_person_or_a_builder_reads_fails(self):
+        record = os.path.join(self.root, ".garura", "product", "arch", "adr", "001-keep-appointments-in-postgresql.md")
+        for path, old in ((os.path.join(self.design, "DESIGN.md"), "## Risks"), (self.constraints, "## Floor"), (record, "**Date:**")):
+            with self.subTest(path=os.path.basename(path)):
+                self.edit(path, old, "Rests on c0-482cfd33edc5.\n\n" + old)
+                (problem,) = self.problems(self.run_check(), "S20")
+                self.assertIn("c0-482cfd33edc5", problem)
+                self.assertIn(os.path.basename(path), problem)
+                self.edit(path, "Rests on c0-482cfd33edc5.\n\n", "Rests on the interface rules, section \"Safe repeats\".\n\n")
+                self.assertEqual(self.problems(self.run_check(), "S20"), [])
 
 
 class TestConstraints(Fixture):
@@ -482,15 +495,25 @@ class TestCommandSteps(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         with open(os.path.join(COMMAND, "SKILL.md"), encoding="utf-8") as fh:
-            cls.skill = fh.read()
+            cls.skill = " ".join(fh.read().split())
+        # the work is the tech lead's, so what it must hold is said in its file and its skills
+        parts = os.path.join(COMMAND, "..", "..")
+        for name, path in (("design", "skills/author-tech-design/SKILL.md"), ("bar", "skills/author-quality-floor/SKILL.md"), ("lead", "agents/tech-lead.md")):
+            with open(os.path.join(parts, path), encoding="utf-8") as fh:
+                setattr(cls, name, " ".join(fh.read().split()))
         with open(os.path.join(COMMAND, "reference", "review-questions.md"), encoding="utf-8") as fh:
             cls.questions = " ".join(fh.read().split())
 
-    def test_S7_the_command_asks_once_at_one_stop_that_follows_the_config(self):
-        self.assertEqual(self.skill.count("## Step 7"), 1)
+    def test_S7_S18_one_page_before_the_work_and_one_at_the_end_that_follows_the_config(self):
+        self.assertEqual((self.skill.count("--choices --answer"), self.skill.count("<I> --answer")), (1, 1))
+        self.assertIn("S18", self.skill)
         self.assertIn("_shared/asking-a-person.md", self.skill)
         self.assertIn("human.design-tech", self.skill)
         self.assertIn("at most four", self.skill)
+
+    def test_S19_wrong_questions_are_asked_again_and_the_words_go_to_the_context(self):
+        for part in ("S19", "what an architect must settle first", "--remark", "`handoff.py fix --say`"):
+            self.assertIn(part, self.skill)
 
     def test_S10_the_reviewer_gets_only_the_work_the_contract_and_the_questions(self):
         self.assertIn("fresh-eyes-reviewer", self.skill)
@@ -503,16 +526,22 @@ class TestCommandSteps(unittest.TestCase):
         self.assertIn("Never pass it", self.skill)
 
     def test_S11_the_command_states_the_size_budget(self):
-        self.assertIn("350 lines", self.skill)
-        self.assertIn("at most four ADRs", self.skill)
+        self.assertIn("never over 350", self.skill)
+        self.assertIn("350 lines", self.design)
+        self.assertIn("at most four", self.lead)
 
     def test_S12_the_command_scopes_outside_checks_to_the_change(self):
         self.assertIn("S12", self.skill)
-        self.assertIn("since the base branch", self.skill)
+        self.assertIn("since the base branch", self.bar)
+
+    def test_S20_files_cite_what_a_reader_can_follow_and_the_check_says_so(self):
+        self.assertIn("S20", self.skill)
+        self.assertIn("never the id", self.lead)
 
     def test_S5_adrs_are_accepted_only_after_a_yes(self):
-        self.assertIn("adr.py accept", self.skill)
-        self.assertIn("Proposed", self.skill)
+        self.assertIn("Write every decision record as proposed", self.lead)  # that a script accepts it, and when, is in _shared/test_handoff.py
+        self.assertIn("On an explicit yes", self.skill)
+        self.assertIn("every record no person approved stays proposed", self.skill)
 
 
 if __name__ == "__main__":

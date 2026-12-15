@@ -1,7 +1,7 @@
 # Garura Glossary
 
 What each word means in Garura, for the people and agents who work on it. A word that is not here
-names something Garura no longer has; the decision records in `docs/adr/` say what replaced it.
+names something Garura no longer has; Garura's own decision records in `docs/adr/` say what replaced it.
 
 ## The parts
 
@@ -12,10 +12,13 @@ names something Garura no longer has; the decision records in `docs/adr/` say wh
 | **Command check** | The shared script that confirms every scenario of a command's intent is named in a step of its `SKILL.md` and in a test. There is no compiler (ADR 074). | `core/components/commands/_shared/check_command.py` |
 | **Skill** | A worker that holds the practice for one piece of work, such as writing failing tests or cutting tasks. A person never types it; a command or an agent uses it. It never asks the person anything. At most 250 lines. | `core/components/skills/<verb>-<object>/SKILL.md` |
 | **Agent** | A persona that works in a fresh context because something must stay unseen by it. Each agent file has a **Never receives** list, and the command passes it nothing on that list. An agent never starts another agent. At most 120 lines. | `core/components/agents/<domain>-<role>.md` |
+| **Wake** | Calling an agent again in the same conversation for its next brief, instead of starting a new one. Its front matter says when: `always`, `never`, or `at <tokens>`. Only an agent in the middle of its job is woken; a finished job gets a new agent. | `wake:` in `core/components/agents/<domain>-<role>.md` |
+| **Handoff** | `handoff.md`, what an agent writes to itself when it stops in the middle of its job: what it did, what it knows that no file holds, what it was about to do, which files matter. A new agent of its role goes on from it. | `.garura/project/issues/<n>/context/<command>/<role>/handoff.md` |
 | **Script** | Mechanical work a machine does the same way every time: a check, an index, a count, a git or tracker call. Each script has a test. | `scripts/` beside a command or skill |
 | **Admin tool** | `install-garura` and `uninstall-garura`, which put Garura into a project and take it out. They are not commands and are never installed. | `core/components/plays/` |
 | **Shared files** | Code and text several commands use: the tracker client, the task-file reader, the floor guard, the command check and the rule for asking a person. Installed beside the skills. | `core/components/commands/_shared/`, `core/components/skills/_shared/` |
-| **Tracker client** | The one script every command uses to read and write issues and pull requests on GitHub or GitLab, as the project's config says. | `commands/_shared/tracker.py` |
+| **Tracker client** | The one script every command uses to read and write issues and pull requests, where `tracker.platform` says: files in the project (`local`, the default), GitHub or GitLab. | `commands/_shared/tracker.py` |
+| **tracker.platform** | The one setting that says where issues and pull requests are kept: `local`, `github`, `gitlab`, `jira`, `ado` or `linear`; `local` when nothing is set. `jira`, `ado` and `linear` are not built yet. | `.garura/core/config.yaml` |
 
 ## Steps of doneness
 
@@ -44,14 +47,14 @@ command yet.
 
 ## The product model
 
-What `specify-product` writes under `product/`, in the IDSD v4 shape (ADR 075). It says what the
+What `specify-product` writes under `<product>` (`.garura/product/product/`), in the IDSD v4 shape (ADR 075). It says what the
 product must do and for whom, never how to build it.
 
 | Word | What it means |
 |------|---------------|
-| **Product model** | The files under `product/`: the README, the sources, one page per business intent, domain, capability and feature, `DATA.md`, `ASSUMPTIONS.md`, `QUESTIONS.md` and `_index.yaml`. |
+| **Product model** | The files under `<product>`: the README, the sources, one page per business intent, domain, capability and feature, `DATA.md`, `ASSUMPTIONS.md`, `QUESTIONS.md` and `_index.yaml`. |
 | **README** | The model's front page: the intents, the tree, the people, the rules for the whole product, the decisions, "Not asked for, may be needed", and the open questions. |
-| **Source** | What the person gave, kept byte for byte under `product/sources/`. Every rule cites a line of a source. |
+| **Source** | What the person gave, kept byte for byte under `<product>/sources/`. Every rule cites a line of a source. |
 | **Business intent** | What a person wants from the product: its outcome, why, who asks for it (a persona), a measurable proof it is met, what must not happen, its stage, and the source lines it came from. |
 | **Domain** | The field the product works in, one page each. |
 | **Capability** | A group of things a person can do, one page each, with its **Actions table**. |
@@ -73,21 +76,22 @@ product must do and for whom, never how to build it.
 
 | Word | What it means |
 |------|---------------|
+| **Places** | Where Garura keeps its work, all under `.garura/`, read from the `places` block of `.garura/core/config.yaml` by `_shared/places.py`. Texts name them by their words: `<product>` (the product model), `<ux>` (screens and the design system) and `<arch>` (the design, the quality bar and the decision records in `<arch>/adr/`) under `.garura/product/`; and inside an issue's folder `.garura/project/issues/<n>/`: `<specs>` (plan and task list), `<evidence>` (run records and proofs, and the hidden eval in `<evidence>/eval/`), `<checkpoint>` (the status of each command and stop), `<context>` (briefs, hand-ins, what was gathered) and `<review>` (review comments and verdicts). The project's own `CLAUDE.md` is never changed: what a command adds goes into `.garura/CLAUDE.md`. |
 | **Issue** | The one tracker issue for a change. `shape-work` finds it or creates it with a short body. |
 | **Branch** | One per issue: `feature/<n>-<slug>`, or `fix/<n>-<slug>` for a defect. |
-| **Task plan** | `tasks/plan.md`: one block per task (what it delivers, the criteria it covers, its check, what it needs, its size and risk) and per checkpoint. |
-| **Task list** | `tasks/todo.md`: one checklist line per task and checkpoint, ticked by the command that finishes it. |
+| **Task plan** | `<specs>/plan.md` (`.garura/project/issues/<n>/specs/plan.md`): one block per task (what it delivers, the criteria it covers, its check, what it needs, its size and risk) and per checkpoint. |
+| **Task list** | `<specs>/todo.md`: one checklist line per task and checkpoint, ticked by the command that finishes it. |
 | **Checkpoint** | A point every two or three tasks where the full check runs before work goes on. |
-| **Technical design** | `design/DESIGN.md`, written by `design-tech`: the stack, the structure, the storage, one interface per action, the error codes, the tests and the risks. |
-| **UX design** | `design/ux/`, written by `design-ux`: the source of each flow and the page a script draws from it, `index.html`, a design-system page and the open questions; or `SCREENS.md`, every screen listed and drawn in text. |
+| **Technical design** | `<arch>/DESIGN.md` (`.garura/product/arch/DESIGN.md`), written by `design-tech`: the stack, the structure, the storage, one interface per action, the error codes, the tests and the risks. |
+| **UX design** | `<ux>` (`.garura/product/ux/`), written by `design-ux`: the source of each flow and the page a script draws from it, `index.html`, a design-system page and the open questions; or `SCREENS.md`, every screen listed and drawn in text. |
 | **Wires, wireframes, designed pages** | The three ways a person sees the screens before they say yes, by `screen-flows`: drawn in text (light), grey pages to click through in a browser (standard), or the same pages with the design system (deep). |
-| **Quality bar** | `CONSTRAINTS.md` at the repository root: the floor, the enforced checks (each with its tool and command), what is measured but not yet enforced, and the exceptions with an owner and an expiry. |
+| **Quality bar** | `<arch>/CONSTRAINTS.md`: the floor, the enforced checks (each with its tool and command), what is measured but not yet enforced, and the exceptions with an owner and an expiry. |
 | **Floor guard** | A script that stops a change that weakens the quality bar by any of five moves: skipping or deleting a test, adding a suppression comment, leaving a stub, lowering a threshold, or adding an exception. |
-| **Hidden eval** | A check of each planned feature, one file per feature with a scenario for each criterion and "Must never" line, written by `shape-work` into `.garura/project/issues/<n>/eval/`. No builder, test writer or reviewer ever reads it. `validate-work` runs it by script with no agent and no score. At light there is none, also for risky work; `checks.hidden-tests` turns it on. |
+| **Hidden eval** | A check of each planned feature, one file per feature with a scenario for each criterion and "Must never" line, written by `shape-work` into `<evidence>/eval/` (`.garura/project/issues/<n>/evidence/eval/`). No builder, test writer or reviewer ever reads it. `validate-work` runs it by script with no agent and no score. At light there is none, also for risky work; `checks.hidden-tests` turns it on. |
 | **Step library** | The fixed sentences an eval step may use for one kind of product, so a script can run each step exactly. A step outside it fails. |
 | **Fresh-eyes review** | A review by an agent that sees only the work, what it must meet and fixed questions, never the author's reasoning. `checks.fresh-review` says how many rounds (once at standard, twice at deep, none at light), or that it reads only what is risky. |
 | **Doubt check** | Before the code of risky work, a fresh-eyes reviewer gets the approach, in three to five sentences, and the contract it must meet, and looks for what is wrong with it. The person then says yes once, knowing what it found. `checks.doubt-check` says how often: once at standard, twice at deep, each time a new reviewer, and not at light. |
-| **Rollback plan** | What `merge-work` shows before the yes and keeps after the merge, in `.garura/project/issues/<n>/runs/rollback.md` and on the pull request: the signs that say to take the change back, the exact command with the merge commit, what a revert does not undo, and how long it takes when the repository says so. It covers the code, not a release. |
+| **Rollback plan** | What `merge-work` shows before the yes and keeps after the merge, in `.garura/project/issues/<n>/evidence/rollback.md` and on the pull request: the signs that say to take the change back, the exact command with the merge commit, what a revert does not undo, and how long it takes when the repository says so. It covers the code, not a release. |
 | **Verdict** | The result `review-work` or `validate-work` posts once on the pull request or issue, decided by a written rule, not a judgment of mood. |
 | **UAT sign-off** | The product owner's acceptance, recorded on the issue by `learn-work` only on an explicit yes, with who, when, what they checked and the QA verdict it rests on. |
 | **Lesson** | A rule drawn from merged work by `learn-work`: "When X, do Y, because Z", citing the evidence it rests on. |
@@ -103,15 +107,15 @@ product must do and for whom, never how to build it.
 | **Quality guard** | The setting `checks.quality-guard`: whether the floor guard runs. With it off, what nobody looked at stays owed. |
 | **Explicit yes** | A reply that says yes. "Sounds good", "whatever you think" and silence are not one. |
 | **Ask once** | A command gathers every question it cannot answer and asks them together, each with a proposed answer and what it rests on. `specify-product`'s interview mode, for thin input, is the one exception. |
-| **Models** | Which model does which job, under `models:` in the config: writer, test writer, builder and reviewer. The test writer and the builder never run on the same model. |
+| **Models** | Which model does which job, under `models:` in the config: think (the specify, design and shape commands; an older config's `writer` counts as it), one for each step of the tech lead's job (`tech-lead-ask`, `tech-lead-design`, `tech-lead-fix`, opus by default), test writer, builder and reviewer. The test writer and the builder never run on the same model. |
 
 ## A run
 
 | Word | What it means |
 |------|---------------|
 | **Evidence** | The setting that says what a run writes down about itself: `off`, `summary` or `full`. |
-| **Status** | Where a run of a command stands, in `.garura/project/issues/<n>/status/<command>.json`. Local and never committed. |
-| **Run record** | One file per run, `.garura/project/issues/<n>/runs/<command>-<time>.md`, committed. At `full`: what the run read, what it did, what it decided and what it left open. At `summary`: at most 150 words. At `off` there is none. |
-| **Approval** | What a person said yes to at a stop, with who, when and their words, in `.garura/project/issues/<n>/runs/approvals.md`. Kept at every value of `evidence`. |
+| **Status** | Where a run of a command stands, in `.garura/project/issues/<n>/checkpoint/<command>.json`. Local and never committed. |
+| **Run record** | One file per run, `.garura/project/issues/<n>/evidence/<command>-<time>.md`, committed. At `full`: what the run read, what it did, what it decided and what it left open. At `summary`: at most 150 words. At `off` there is none. |
+| **Approval** | What a person said yes to at a stop, with who, when and their words, in `.garura/project/issues/<n>/evidence/approvals.md`. Kept at every value of `evidence`. |
 | **Decision trace** | What a decision rested on: a source line, an assumption tag, or a line of a practice page, which the run check records with the tool's `cite` at `evidence: full`. |
 | **`_unfiled`** | The issue folder a run uses before `shape-work` has filed the issue. |

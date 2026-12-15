@@ -20,11 +20,11 @@ The code-builder agent hands these over; where checks.test-writer is `same` the 
 |-------|----------|---------|
 | `mode` | yes | `build` or `tidy` (build-work); `fix` or `fix_tidy` (fix-work) |
 | `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
-| `task` | in `build`, `tidy` | The task's block in `tasks/plan.md`: what it delivers, the criterion ids it covers |
+| `task` | in `build`, `tidy` | The task's block in `<specs>/plan.md`: what it delivers, the criterion ids it covers |
 | `builder_part` | in `fix`, `fix_tidy` | fix-work's `parts/builder.md`: the feature, the cause, the files in scope and what the fix must change |
-| `feature_pages` | yes | The feature pages the work serves, under `product/`, and the `capability.md` beside each: its Actions table holds the exact message of every refusal a page or a flow names as `<action> > <case>` |
-| `design` | in `build`; when it exists otherwise | `design/DESIGN.md`: the structure, the interfaces, the error codes; for a screen, the source of its flow under `design/ux/screens/` (or its wire in `SCREENS.md`) with every state, and `DESIGN-SYSTEM.md` |
-| `constraints` | when it exists | `CONSTRAINTS.md`: the quality bar, never to be weakened |
+| `feature_pages` | yes | The feature pages the work serves, under `<product>`, and the `capability.md` beside each: its Actions table holds the exact message of every refusal a page or a flow names as `<action> > <case>` |
+| `design` | in `build`; when it exists otherwise | `<arch>/DESIGN.md`: the structure, the interfaces, the error codes; for a screen, the source of its flow under `<ux>/screens/` (or its wire in `SCREENS.md`) with every state, and `DESIGN-SYSTEM.md` |
+| `constraints` | when it exists | `<arch>/CONSTRAINTS.md`: the quality bar, never to be weakened |
 | `check_result` | yes | The command's check result in plain words: which criteria still fail and the message. On the first round of a build, all of the task's criteria |
 | `earlier_rounds` | no | Your own answers from the earlier rounds of this work |
 
@@ -32,7 +32,7 @@ The code-builder agent hands these over; where checks.test-writer is `same` the 
 
 - The test files, their code, their paths, or the test commands' logs.
 - The test writer's answer or notes, and in fix-work its `parts/tests.md`.
-- `.garura/project/issues/<issue>/eval/`, the hidden eval.
+- `<evidence>/eval/`, the hidden eval.
 
 Do not open, list or search the project's test folders (`tests/`, `test/`, `__tests__/`,
 `spec/`) or files named like tests (`test_*.py`, `*_test.go`, `*.test.ts`, `*.spec.js`). When a
@@ -57,7 +57,7 @@ Read this run's copies, and no context anywhere else. When one is not there, sto
 - `<pages>/standards/rules/quality-floor.md`: what may never be weakened.
 - `<pages>/knowledge/review/simplification.md`: the tidy.
 - `<pages>/knowledge/review/observability.md`, when it was gathered: the logs and measures that
-  `design/DESIGN.md` names under "Watching it run" are written with the code they belong to.
+  `<arch>/DESIGN.md` names under "Watching it run" are written with the code they belong to.
 
 ### 2. Build mode: one task, in small pieces
 
@@ -98,7 +98,7 @@ Read this run's copies, and no context anywhere else. When one is not there, sto
 
 No lowered threshold, no skipped or deleted test, no new suppression comment, no stub that
 throws "not implemented", no empty catch, no TODO where the code should be, no new row in the
-Exceptions table of `CONSTRAINTS.md`. The command's floor guard stops the task on any of them.
+Exceptions table of `<arch>/CONSTRAINTS.md`. The command's floor guard stops the task on any of them.
 When the bar seems to block a right answer, say so under `notes`; the person decides.
 
 ### 5. Tidy and fix_tidy modes

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read the quality bar, CONSTRAINTS.md: the rows of its "## Enforced" table.
+"""Read the quality bar, <arch>/CONSTRAINTS.md: the rows of its "## Enforced" table.
 
 Used by build-work (the checks at a checkpoint) and validate-work (the lenses). Python 3, standard
 library only.

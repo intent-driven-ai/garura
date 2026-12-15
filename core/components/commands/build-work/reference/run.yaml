@@ -14,7 +14,7 @@ jobs:
   doubt: {agent: fresh-eyes-reviewer, task: true, when: {setting: checks.doubt-check, is: [once, twice]}}
   checkpoint: {agent: code-builder, when: {setting: checks.test-writer, is: separate}}
 context:
-  work: [tasks/plan.md, design/DESIGN.md]
+  work: ["<specs>/plan.md", "<arch>/DESIGN.md"]
   must:
     - {page: standards/rules/test-first.md, for: [author-failing-tests, test-engineer], why: how a test is written before the code and seen to fail}
     - {page: standards/rules/builder-isolation.md, for: [author-failing-tests, test-engineer], why: what the test writer and the builder never tell each other, when: {setting: checks.test-writer, is: separate}}
@@ -117,4 +117,4 @@ steps:
     outputs: [{path: "<W>/bar.json", key: ok, is: true}, {path: "<W>/outside-checks.json", key: ok, is: true}]
   - id: record
     says: the run record is written
-    outputs: ["<I>/runs/build-work-*.md"]
+    outputs: ["<evidence>/build-work-*.md"]

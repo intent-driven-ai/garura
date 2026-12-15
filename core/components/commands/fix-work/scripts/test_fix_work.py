@@ -103,10 +103,10 @@ class Repo(unittest.TestCase):
         write(self.repo, "src/discounts.py", CODE)
         write(self.repo, "tests/__init__.py", "")
         write(self.repo, "tests/test_discounts.py", OLD_TEST)
-        write(self.repo, "product/_index.yaml", INDEX)
-        write(self.repo, "product/checkout/apply-code.md", PAGE)
-        write(self.repo, "CONSTRAINTS.md", "# Constraints\n")
-        write(self.repo, "tasks/todo.md", "# Tasks\n\n- [ ] Task 1: Build checkout\n- [ ] Task 2: Fix the double discount (#12)\n")
+        write(self.repo, ".garura/product/product/_index.yaml", INDEX)
+        write(self.repo, ".garura/product/product/checkout/apply-code.md", PAGE)
+        write(self.repo, ".garura/product/arch/CONSTRAINTS.md", "# Constraints\n")
+        write(self.repo, ".garura/project/issues/_unfiled/specs/todo.md", "# Tasks\n\n- [ ] Task 1: Build checkout\n- [ ] Task 2: Fix the double discount (#12)\n")
         sh(self.repo, "git", "init", "-q", "-b", "main")
         sh(self.repo, "git", "-c", "user.email=t@example.com", "-c", "user.name=t", "add", "-A")
         sh(self.repo, "git", "-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-qm", "start")
@@ -156,7 +156,7 @@ class Repo(unittest.TestCase):
     def check_analysis(self):
         return quiet(check_analysis.main, [
             "--analysis", os.path.join(self.work, "analysis.json"), "--parts", os.path.join(self.work, "parts"),
-            "--report", os.path.join(self.work, "report.md"), "--product", os.path.join(self.repo, "product"),
+            "--report", os.path.join(self.work, "report.md"), "--product", os.path.join(self.repo, ".garura/product/product"),
             "--repo", self.repo])
 
 
@@ -197,10 +197,10 @@ class AnalysisTest(Repo):
         self.assertIn("not a line of the page", " ".join(self.check_analysis()[1]["errors"]))
 
     def test_s5_the_scope_never_names_a_test_the_model_or_the_design(self):
-        """S5: the scope holds no test, nothing under product/ or design/, not CONSTRAINTS.md."""
+        """S5: the scope holds no test, nothing under the product model or the design, not the quality bar."""
         self.analysis(scope=[{"file": "tests/test_discounts.py", "change": "x"},
-                             {"file": "product/checkout/apply-code.md", "change": "x"},
-                             {"file": "CONSTRAINTS.md", "change": "x"}])
+                             {"file": ".garura/product/product/checkout/apply-code.md", "change": "x"},
+                             {"file": ".garura/product/arch/CONSTRAINTS.md", "change": "x"}])
         self.parts()
         text = " ".join(self.check_analysis()[1]["errors"])
         self.assertIn("names the test", text)
@@ -233,13 +233,13 @@ class AnalysisTest(Repo):
 
     def test_s4_nothing_is_a_new_need_without_a_product_model(self):
         """S4: with no product model, a report cannot be called a new need."""
-        shutil.rmtree(os.path.join(self.repo, "product"))
+        shutil.rmtree(os.path.join(self.repo, ".garura/product/product"))
         self.analysis(outcome="new_need", new_need="x", features_read=["none"], scope=[])
         self.assertIn("no product model", " ".join(self.check_analysis()[1]["errors"]))
 
     def test_s8_a_project_with_no_model_says_so(self):
-        """S8: with no product/, a fix names no feature and says the model is absent."""
-        shutil.rmtree(os.path.join(self.repo, "product"))
+        """S8: with no product model, a fix names no feature and says the model is absent."""
+        shutil.rmtree(os.path.join(self.repo, ".garura/product/product"))
         self.analysis(feature=None)
         self.parts()
         self.assertIn("model", " ".join(self.check_analysis()[1]["errors"]))
@@ -281,7 +281,7 @@ class RiskyFixTest(Repo):
         write(self.repo, ".garura/core/config.yaml", "platform: local\ndepth: %s\n" % level)
         return quiet(check_analysis.main, [
             "--analysis", os.path.join(self.work, "analysis.json"), "--parts", os.path.join(self.work, "parts"), "--report",
-            os.path.join(self.work, "report.md"), "--product", os.path.join(self.repo, "product"), "--repo", self.repo, "--issue-dir",
+            os.path.join(self.work, "report.md"), "--product", os.path.join(self.repo, ".garura/product/product"), "--repo", self.repo, "--issue-dir",
             ".garura/project/issues/12", "--out", os.path.join(self.work, "checks/analysis.json")])[1]
 
     def scope(self, *more):
@@ -375,7 +375,7 @@ class ScopeTest(Repo):
         write(self.repo, "tests/test_twice.py", NEW_TEST)
         snap = self.snapshot("tests/test_twice.py")
         write(self.repo, "src/discounts.py", FIXED_CODE)
-        quiet(fix_run.main, ["tick", "--issue", "12", "--todo", os.path.join(self.repo, "tasks/todo.md")])
+        quiet(fix_run.main, ["tick", "--issue", "12", "--todo", os.path.join(self.repo, ".garura/project/issues/_unfiled/specs/todo.md")])
         code, out = self.scope("--tests-snapshot", snap)
         self.assertEqual(code, 0, out)
 
@@ -397,10 +397,10 @@ class ScopeTest(Repo):
         self.assertNotIn("a1B2c3D4", json.dumps(out))
 
     def test_s5_the_model_and_the_design_never_change(self):
-        """S5: product/, design/ and CONSTRAINTS.md are refused even when named in the scope."""
-        self.analysis(scope=[{"file": "product/checkout/apply-code.md", "change": "x"}])
-        write(self.repo, "product/checkout/apply-code.md", PAGE + "\nmore\n")
-        write(self.repo, "design/DESIGN.md", "# Design\n")
+        """S5: the product model, the design and the quality bar are refused even when named in the scope."""
+        self.analysis(scope=[{"file": ".garura/product/product/checkout/apply-code.md", "change": "x"}])
+        write(self.repo, ".garura/product/product/checkout/apply-code.md", PAGE + "\nmore\n")
+        write(self.repo, ".garura/product/arch/DESIGN.md", "# Design\n")
         code, out = self.scope()
         self.assertEqual(code, 1)
         self.assertEqual(len(out["problems"]), 2, out)
@@ -423,10 +423,10 @@ class ScopeTest(Repo):
         self.assertIn("not a test file", " ".join(self.scope("--tests-snapshot", snap)[1]["problems"]))
 
     def test_s5_todo_may_change_only_by_a_tick(self):
-        """S5: tasks/todo.md may only gain a tick."""
+        """S5: the task list (specs/todo.md) may only gain a tick."""
         self.analysis()
-        write(self.repo, "tasks/todo.md", "# Tasks\n\n- [ ] Task 1: Build checkout, rewritten\n- [ ] Task 2: Fix the double discount (#12)\n")
-        self.assertIn("tasks/todo.md", " ".join(self.scope()[1]["problems"]))
+        write(self.repo, ".garura/project/issues/_unfiled/specs/todo.md", "# Tasks\n\n- [ ] Task 1: Build checkout, rewritten\n- [ ] Task 2: Fix the double discount (#12)\n")
+        self.assertIn(".garura/project/issues/_unfiled/specs/todo.md", " ".join(self.scope()[1]["problems"]))
 
     def test_s3_s4_s9_a_stopped_run_changes_nothing(self):
         """S3, S4, S9: a run that stops changes nothing outside its issue folder."""
@@ -455,7 +455,7 @@ class FloorTest(Repo):
 
     def test_s6_the_quality_bar_never_changes(self):
         """S6: CONSTRAINTS.md changed is a violation."""
-        write(self.repo, "CONSTRAINTS.md", "# Constraints\n\nnothing\n")
+        write(self.repo, ".garura/product/arch/CONSTRAINTS.md", "# Constraints\n\nnothing\n")
         self.assertEqual(self.kinds(), ["bar"])
 
     def test_s6_the_command_runs_the_shared_guard(self):
@@ -520,15 +520,15 @@ class RunTest(Repo):
         issue_dir = os.path.join(self.repo, ".garura/project/issues/12")
         quiet(fix_run.main, ["status", "--issue-dir", issue_dir, "--step", "understand", "--set", "start_head=abc"])
         quiet(fix_run.main, ["status", "--issue-dir", issue_dir, "--step", "stopped", "--set", "why=cannot_reproduce"])
-        with open(os.path.join(issue_dir, "status/fix-work.json")) as fh:
+        with open(os.path.join(issue_dir, "checkpoint/fix-work.json")) as fh:
             data = json.load(fh)
         self.assertEqual((data["step"], data["start_head"], data["why"]), ("stopped", "abc", "cannot_reproduce"))
 
     def test_s7_the_task_that_names_the_issue_is_ticked(self):
-        """S7: the tasks/todo.md line naming #12 is ticked; #1 and #120 are not."""
-        todo = os.path.join(self.repo, "tasks/todo.md")
+        """S7: the specs/todo.md line naming #12 is ticked; #1 and #120 are not."""
+        todo = os.path.join(self.repo, ".garura/project/issues/_unfiled/specs/todo.md")
         lines = "- [ ] Task 1: a (#1)\n- [ ] Task 2: b (#12)\n- [ ] Task 3: c (#120)\n- [ ] owed: d (#12)\n"
-        write(self.repo, "tasks/todo.md", lines)
+        write(self.repo, ".garura/project/issues/_unfiled/specs/todo.md", lines)
         out = quiet(fix_run.main, ["tick", "--issue", "12", "--todo", todo])[1]
         self.assertEqual(out["ticked"], [2])  # a note naming #12 is never built, so never ticked
         with open(todo) as fh:

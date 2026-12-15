@@ -35,7 +35,7 @@ this follow?"**
 | `task-sizing.md` | XS to XL, when to split, vertical slices, riskiest first, about one task per feature, a checkpoint every 3 tasks, never overwrite an open plan, the task template | `shape-work` |
 | `test-first.md` | Red first (a test passing on its first run is a red flag), show the bug first for bugs, the 80/15/5 split, test outcomes not calls, real before fake before stub before mock, find the project's test command | `build-work`, `fix-work`, `review-work` |
 | `increments.md` | Simplest first, SEEN, LEFT ALONE, one thing at a time, always compiles, each increment revertable, a red flag past about 100 lines untested | `build-work`, `fix-work` |
-| `quality-floor.md` | `CONSTRAINTS.md`: Floor, Enforced, Measured and Exceptions with owner and expiry; detect before asking; defaults; the five weakening moves; at least one outside check; ratchets | `design-tech`, `build-work`, `fix-work`, `review-work`, `validate-work` |
+| `quality-floor.md` | `<arch>/CONSTRAINTS.md`: Floor, Enforced, Measured and Exceptions with owner and expiry; detect before asking; defaults; the five weakening moves; at least one outside check; ratchets | `design-tech`, `build-work`, `fix-work`, `review-work`, `validate-work` |
 
 ### Git, commits and pull requests
 

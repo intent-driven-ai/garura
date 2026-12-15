@@ -82,7 +82,7 @@ class Precheck(unittest.TestCase):
     def test_S1_local_status_file_is_not_dirt(self):
         """S1: the run's own status file is local and never counts as an uncommitted change."""
         self.commit_work()
-        self.write(".garura/project/issues/42/status/review-work.json", "{}\n")
+        self.write(".garura/project/issues/42/checkpoint/review-work.json", "{}\n")
         self.assertTrue(self.run_check()["ok"])
 
     def test_S1_open_task_stops(self):
