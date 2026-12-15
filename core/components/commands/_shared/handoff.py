@@ -247,12 +247,16 @@ def finished(form):
     return form["status"] == "done" or bool(form.get("ended"))
 
 
+def jobs_of(run):
+    try:
+        return run.manifest().get("jobs") or {}
+    except Exception:  # noqa: BLE001 - a brief of a command with no manifest of this kind has no jobs
+        return {}
+
+
 def mid_step(run, job):
     """Is this job of the manifest one step of the role's longer job, after which the same agent goes on (`mid: true`)?"""
-    try:
-        said = (run.manifest().get("jobs") or {}).get(job)
-    except Exception:  # noqa: BLE001 - a brief of a command with no manifest of this kind has no jobs
-        return False
+    said = jobs_of(run).get(job)
     return isinstance(said, dict) and said.get("mid") is True
 
 
@@ -327,7 +331,7 @@ def words(run, agent, job):
                if asks_a_person(run, agent) and job != FIX else []),
              *(["- This step is one part of your job, which goes on after it: write your handoff to `%s`, then hand in `mid-job`, never `done`. "
                 "You may be woken for the next step." % handoff_file(run, agent)] if mid_step(run, step_job) else
-               ["- This step ends your job: hand in `done`. Nobody wakes you after it."] if not lead_or_none(run) and step_job in ((run.manifest() or {}).get("jobs") or {}) else []),
+               ["- This step ends your job: hand in `done`. Nobody wakes you after it."] if not lead_or_none(run) and step_job in jobs_of(run) else []),
              *(["- Before you hand in `done`, run `%s`: it names every problem at once. Put all of them right in one pass, keeping every heading and table "
                 "row it reads, and run it again. What still fails after you hand in goes to one new %s, once, then to a person."
                 % (check_line(run, agent), agent.replace("-", " "))] if check_line(run, agent) else []),

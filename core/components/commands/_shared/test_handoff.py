@@ -121,7 +121,7 @@ class HowAnAgentStarts(Case):
 class TheForm(Case):
     def test_what_does_not_fit_the_schema_is_named(self):
         p = self.project()
-        for form, says in (({"status": "ready", "says": "x"}, "one of done, needs-person, stopped"), ({"status": "done"}, "has no `says`"), ([], "is no object"),
+        for form, says in (({"status": "ready", "says": "x"}, "one of done, mid-job, needs-person, stopped"), ({"status": "done"}, "has no `says`"), ([], "is no object"),
                            ({"status": "done", "says": "x", "files": ["a"]}, "`files`, which no form has"), ({"status": "done", "says": "x", "decisions": [{"decision": "y"}]}, "has no `rests_on`")):
             out = self.hand(p, form)
             self.assertFalse(out["ok"])
