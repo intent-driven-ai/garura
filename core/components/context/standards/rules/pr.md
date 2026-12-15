@@ -56,9 +56,9 @@ legitimately review documentation still fire.
 | Artifact type | Path globs |
 |---|---|
 | `garura-prose` | `.claude/skills/**`, `.claude/agents/**`, `.agents/skills/**`, `core/components/**`, `core/grounding/**`, `AGENTS.md`, `CLAUDE.md` |
+| `wireframe` | `.garura/product/ux/**/*.html`, `**/wireframes*.html`, `**/*.wireframe.*`, `**/mockups/**` |
 | `productos-model` | `.garura/product/**`, `**/product-os/**` |
 | `stm-evidence` | `.garura/project/**`, `.garura/core/**` |
-| `wireframe` | `design/ux/**/*.html`, `**/wireframes*.html`, `**/*.wireframe.*`, `**/mockups/**` |
 | `tests` | `**/{test,tests,__tests__,spec,e2e,integration,cypress,playwright}/**` |
 | `deployable-config` | `.github/**`, `.gitlab-ci.yml`, `Jenkinsfile`, `.circleci/**`, `Dockerfile*`, `Containerfile*`, `**/{deploy,terraform,helm}/**`, `.env*`, `package.json`, `*-lock.*`, `*.lock`, `go.mod`, `go.sum`, `Gemfile*`, `requirements.txt`, `pom.xml`, `pyproject.toml`, `*.config.{js,ts,mjs,cjs}`, `*.toml`, `*.ini`, `*.properties` |
 | `docs-planning` | `docs/**`, `**/*.md`, `**/*.rst`, `**/*.txt` |
@@ -88,14 +88,14 @@ legitimately review documentation still fire.
   still fire on prose; `**/schema*`, `**/migrations/**`, and `**/canary*` do
   not. `path:` rules whose target is inherently code/config (`.env`, `package.json`,
   `.github/workflows/**`) are unaffected — those files are never a prose artifact type.
-- **Two kinds of path get no finding (#851).** A path under `docs/adr/` gets no finding, and a project's
-  own decision records in `<arch>/adr/` sit under `.garura/product/` (a `productos-model` path): an
+- **Two kinds of path get no finding (#851).** A path under a project's own decision records,
+  `<arch>/adr/` (`.garura/product/arch/adr/`), gets no finding, and they sit under `.garura/product/` (a `productos-model` path): an
   ADR is a decision record that a person accepts, and its own process checks it (lint, the
   business-intent check, the person's approval). A finding on a changed ADR only says that an
   ADR changed. A path whose artifact type is `stm-evidence` (`.garura/project/**`,
   `.garura/core/**`) gets no finding: these are run records and installed copies that the
   commands write. They are evidence of a run, not work to review, and the source of an installed
-  copy is reviewed where it lives. The rows that name `docs/adr/**` (ARCH-23, DOC-04, DOC-05)
+  copy is reviewed where it lives. The rows that name the decision records (ARCH-23, DOC-04, DOC-05)
   stay for the review layers that read the taxonomy; the scan does not fire them.
 - Every finding carries `artifact_type` (the matched file's classification) so a
   reviewer can see why the rule applied.
@@ -156,7 +156,7 @@ legitimately review documentation still fire.
 | ARCH-20 | P2 | `grep:(throw\s+new\|return.*error\|res\.json.*error)` | file, line, snippet |
 | ARCH-21 | P2 | `grep+path:(findAll\|findMany\|SELECT\s+\*\|\.all\(\))|**/{routes,controllers,handlers}/**` | file, line, snippet |
 | ARCH-22 | P3 | `path:**/{middleware,routes}/**` | file, line |
-| ARCH-23 | P4 | `path:docs/architecture/**,docs/adr/**` | file (the scan gives no finding on `docs/adr/**`, #851) |
+| ARCH-23 | P4 | `path:docs/architecture/**,.garura/product/arch/**` | file (the scan gives no finding on `.garura/product/arch/adr/**`, #851) |
 | ARCH-24 | P4 | `path:CHANGELOG.md,docs/api/**` | file |
 | BE-01 | P3 | `grep+path:(@(Get\|Post\|Put\|Patch\|Delete)\|router\.)|**/{routes,controllers,api}/**` | file, line, snippet |
 | BE-02 | P1 | `grep+path:(req\.body\|request\.json\|@RequestBody)|**/{routes,controllers,handlers}/**` | file, line, snippet |
@@ -241,8 +241,8 @@ legitimately review documentation still fire.
 | DOC-01 | P3 | `path:README.md,README.rst,README.txt` | file |
 | DOC-02 | P3 | `path:**/openapi*,**/swagger*,**/api-spec*` | file |
 | DOC-03 | P3 | `path:**/openapi*,**/swagger*` | file, endpoint-coverage |
-| DOC-04 | P3 | `path:docs/adr/**,docs/decisions/**` | file (the scan gives no finding on `docs/adr/**`, #851) |
-| DOC-05 | P4 | `path:docs/adr/**` | file (not scanned on `docs/adr/**`, #851; the review layers read this row) |
+| DOC-04 | P3 | `path:.garura/product/arch/adr/**,docs/decisions/**` | file (the scan gives no finding on `.garura/product/arch/adr/**`, #851) |
+| DOC-05 | P4 | `path:.garura/product/arch/adr/**` | file (not scanned on `.garura/product/arch/adr/**`, #851; the review layers read this row) |
 | DOC-06 | P4 | `path:docs/architecture/**,docs/diagrams/**` | file |
 | DOC-07 | P4 | `path:docs/deployment/**,docs/ops/**` | file |
 | DOC-08 | P3 | `path:CHANGELOG.md,docs/api/**` | file |
