@@ -22,9 +22,10 @@ The rest of this guide is for the commands' scripts and for a person at a termin
 
 - **Short-term context** is the current issue's own folder: its notes, the questions asked of a person and
   the answers, and what its roles were told. A lookup reads only the issue you work on, never
-  another issue. Every context write goes here.
+  another issue. Every context write goes here, except a lesson a person approved in `/learn-work`.
 - **Project context** is this project's own: `core/context`, then the product model (`product/product`). It holds
-  what people promoted into it. A new project starts with none, so lookups go up.
+  what people promoted into it: each lesson a person said yes to in `/learn-work` is written to
+  `core/context/<shelf>/<slug>.md`. A new project starts with none, so lookups go up.
 - **Phoenix context** is the global context and the only home of practice pages, one copy on each machine
   (`~/.phoenix/core/context`, or its old name `~/.phoenix/core/memory` on a machine that has only that one). The tool
   downloads it when it is first needed, and brings it up to date before it names a page as missing. When it cannot be
@@ -70,7 +71,9 @@ source no longer says what it said.
 
 ## What nobody does
 
-- Never write to project or Phoenix context. Moving something up from the issue is a promotion a person
-  makes on purpose, outside the work.
+- Never write to project context, except through the tool: a person's yes in `/learn-work` is the promotion that writes
+  a lesson there, as a context update with the target tier `project`, decided and applied.
+- Never write to Phoenix context. `/learn-work --promote-to-phx` submits a lesson of project context as a draft
+  (`rule draft`, `rule submit`); Phoenix context's reviewer accepts or refuses it.
 - Never decide from another issue's folder, from an update that still waits, or from an earlier decision
   record.

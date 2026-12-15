@@ -10,17 +10,17 @@ Limits:
   after the yes, the decision records; scripts collect, propose, append and post.
 - What happened is collected by a script; a lesson cites the evidence it rests on.
 - Each lesson is a rule: "When X, do Y, because Z". It goes to one place: the project's context, an ADR, or the changelog.
-- A context lesson is only proposed, as a context update; a person approves it. The command
-  never writes a context file, never writes to Garura's own context or the global context, and
-  never promotes anything: promotion is a person's act.
+- A context lesson goes to the project's context, where every later issue finds it, only on the person's plain yes at
+  the stop; that yes is the promotion. A script writes it, never a hand or an agent, and a lesson that
+  supersedes a page changes that page. Nothing is written to Phoenix context: `--promote-to-phx` only submits.
 - An ADR is drafted after the person's yes, by a new lessons analyst, and stays proposed.
 - The changelog is appended to in Keep a Changelog style; no existing line is changed or removed.
 - It asks the person once, and the stop is the setting `human.learn-work`. The UAT sign-off is the person's own words.
 
 Fails if:
 - a lesson has no evidence, or is not a rule a future run could follow;
-- a file under the project's context, Garura's context or the global context was written by the
-  run, or a context update was approved or applied by it;
+- a file under the project's context was written without the person's plain yes, or anything was written to Phoenix
+  context, or a lesson submitted to it names the project, a client or a person;
 - an existing changelog line changed or disappeared;
 - an ADR was marked accepted;
 - a UAT sign-off was recorded on "sounds good", "whatever you think" or any reply that is not an
@@ -34,7 +34,7 @@ Fails if:
 - What it reads: nothing of the work itself. Its script reads the merged commits, `<specs>`, the pull request's
   comments, the run records, `<arch>/CONSTRAINTS.md`, the docs and `CHANGELOG.md`; the lessons analyst reads what the
   script collected and what the context holds for its role.
-- What it writes: waiting context updates in the issue's short-term context, proposed ADRs,
+- What it writes: the approved lessons in the project's context, proposed ADRs,
   `CHANGELOG.md` entries, one UAT comment on the issue, its status and run record.
 - Who checks it: its scripts (`lessons.py check`, `changelog.py verify`) and the person.
 
@@ -42,8 +42,8 @@ Fails if:
 
 - Scenario: S1 — the merged commits and tasks, the review and validate verdicts of people who may write to the repository, the approvals, the fix-work runs, the noticed lists and the To set up items are collected by script, for one issue or a range of merged pull requests; with no run records it says plainly what is not kept to learn from
 - Scenario: S2 — each lesson is a rule "when X, do Y, because Z" that cites evidence the script collected
-- Scenario: S3 — lessons go to the project's context only as proposals a person approves, each one a waiting context update
-- Scenario: S4 — nothing is written to Garura's or the global context; promotion is a person's act
+- Scenario: S3 — on the person's plain yes each context lesson is written to the project's context by script, where a later issue's lookup finds it, and one that supersedes a page changes that page; with no yes it only waits as a context update
+- Scenario: S4 — nothing is written to Phoenix context or Garura's own; a write there, and a write no person approved, is refused
 - Scenario: S5 — a changelog entry is appended, never rewritten
 - Scenario: S6 — an ADR is drafted after the yes by a new lessons analyst, from its lesson's brief, and stays proposed
 - Scenario: S7 — UAT is recorded only on an explicit yes, as one issue comment with who, when, what was checked, the newest QA verdict and what that verdict did not check, such as the hidden tests when they are off
@@ -56,3 +56,5 @@ Fails if:
 - Scenario: S14 — every review finding a person accepted instead of fixing, and a quality guard that was off, is collected, shown on the page and written in the sign-off as still owed
 - Scenario: S15 — the lessons analyst asks the context for what its role must know, no part of the command names a page of the context, and at summary and full the run proves who asked and what came back from which tier
 - Scenario: S16 — a script says on which model and at which effort each agent starts; the lessons' check names every problem at once, all of them go to one new lessons analyst, once in a run, and when the check still fails the run stops and shows the person what fails
+- Scenario: S17 — with --promote-to-phx, lessons already in the project's context are shown as the rules they would be, the person is asked once which go, and on a plain yes each is submitted to Phoenix context's reviewer as a draft, by script
+- Scenario: S18 — a lesson that names the project, a client or a person is refused by script and never submitted; nothing is written into Phoenix context itself

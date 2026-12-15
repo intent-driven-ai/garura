@@ -87,7 +87,9 @@ Three rules the folder engine keeps:
   of commerce — so its project context is built separately, by `initialize` and by promotion.
   The next lookup for the same thing goes up to Phoenix context again, until then.
 - **What a run finds out is written to short-term context.** That is where the pages gathered for a run, an issue's context updates,
-  the answers from outside and the decision records go. Three commands write the project's own long-term context, each on purpose:
+  the answers from outside and the decision records go. A context update with the target tier `project` is the one update that
+  writes project context: `/learn-work` raises one for each lesson of merged work, and `apply` writes it to a page inside
+  `core/context` only after a person approved it. Three commands write the project's own long-term context, each on purpose:
   `keep`, `rule draft` and `rule submit` (and `rule status`, which keeps the state it read). `used` adds to one file of counts there. No command writes Phoenix context: a rule gets there
   only when its reviewer merges it.
 
@@ -98,7 +100,7 @@ and their text. It has no command line of its own.
 
 | Tier | What it holds |
 |---|---|
-| `short-term` | One issue's own context: its plans, specs and context, the questions asked of a person and the answers, context updates and decision records. A lookup reads only the issue the work is on. Every write lands here. |
+| `short-term` | One issue's own context: its plans, specs and context, the questions asked of a person and the answers, context updates and decision records. A lookup reads only the issue the work is on. Every write lands here, except a lesson a person approved in `/learn-work`, which goes to project context. |
 | `project` | **project context** — the project's own context, in two folders read in this order: `core/context`, then the product model (`product/product`), which is part of project context, not all of it. It holds what was built for this project from the part of Phoenix context it needs, and what people promoted. |
 | `phoenix` | **Phoenix context** — the global context, holding everything. Its own git repository until Griffin serves it. |
 
@@ -157,10 +159,10 @@ with `ok`, `contract_version` and `command`.
 
 | Command | What it does |
 |---|---|
-| `propose` | Raises a context update in the issue's short-term context: what is missing, a drafted entry, where the draft came from (`person`, `web`, `model` or `context`), and whether it blocks the work. Nothing in it is used until a person approves it. |
+| `propose` | Raises a context update, kept in the issue's short-term context, aimed at it or (for `/learn-work`'s lessons, drawn from context or said by a person) at a page inside project context's `core/context`; never at Phoenix context. It says what is missing, a drafted entry, where the draft came from (`person`, `web`, `model` or `context`), and whether it blocks the work. Nothing in it is used until a person approves it. |
 | `updates` | Lists context updates, optionally only those with one status. |
 | `decide` | Records a person's word on a waiting update: approve or reject, who, their exact reply, and where they decided (`review-tool`, or `session` — typed in a session that records it, until the review tool is built). Only a person decides, one update at a time. |
-| `apply` | Writes an approved update to the issue's short-term context. An update no one approved is refused (`not_approved`). |
+| `apply` | Writes an approved update to its target: the issue's short-term context, or, for target tier `project`, a page inside `core/context`. An update no one approved is refused (`not_approved`). |
 
 **Asking for what a role needs to know** (see the next section)
 
@@ -390,8 +392,7 @@ then it can say which ones to read.
 ## When no tier answers
 
 1. The agent finds the answer by research — the web or the model may draft it — and raises it
-   with `propose`, in the issue's short-term context. Every update lands there,
-   whatever drafted it. It says whether it blocks the work: the rest of the work goes
+   with `propose`, in the issue's short-term context. Every update drafted by research lands there. It says whether it blocks the work: the rest of the work goes
    on unless it does.
 2. A person approves or rejects it, one update at a time, in the review tool (`decide`). Until
    that tool is built, the person types the decision in a Claude Code session that records
@@ -399,7 +400,7 @@ then it can say which ones to read.
 3. The approved answer is written to the issue's own short-term context (`apply`). The work then
    decides from context, and cites it.
 4. Nothing moves up by itself. An answer handed over with `answer` goes up with `keep` and the `rule` commands, when a command or a
-   person asks for that. An update raised with `propose` is promoted by a person, outside this tool. Until an
+   person asks for that. A lesson of merged work goes up on the person's yes in `/learn-work`, as an update to project context. Until an
    answer is promoted, another issue does not find it, and may ask again. That is expected.
 
 ## What every answer carries
@@ -447,7 +448,7 @@ The check holds every sample to these, beyond its shape:
   and `applied` carry the person, their reply and the time. An update applied to Phoenix context
   carries its commit.
 - An update to short-term context names its issue, and its path is in that issue's folder.
-- An update drafted from the web or the model goes to short-term context.
+- An update drafted from the web or the model goes to short-term context. No update goes to Phoenix context.
 - `propose` answers `waiting`, with what was asked exactly as given.
 - `decide` answers `approve` as `approved` and `reject` as `rejected`, with the person and their
   reply exactly as given.

@@ -86,7 +86,10 @@ Phoenix context holds these shelves:
 
 ## How context grows
 
-`/learn-work` turns what merged work taught into lessons. A lesson meant for context becomes a
-waiting context update in the issue's short-term folder; a person approves it, and promotion to
-the project or the global tier is a separate act a person makes later. No command writes to the
-project or global tier on its own.
+`/learn-work` turns what merged work taught into lessons. The person's plain yes at its stop is the
+promotion: the context tool writes each approved lesson to project context, in
+`core/context/<shelf>/<slug>.md`, where every later issue's lookup finds it, and a lesson that
+supersedes a page there changes that page. Without the yes a lesson only waits as a context update.
+`/learn-work --promote-to-phx` takes lessons already in project context and submits each to Phoenix
+context as a draft its reviewer accepts or refuses, only when it names no project, client or person.
+No command writes Phoenix context.

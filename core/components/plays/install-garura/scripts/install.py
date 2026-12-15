@@ -234,7 +234,10 @@ STATUS_GITIGNORE = (
     "# The status of each command and each stop: machine-local, never committed (ADR 021).\n"
     "# Commands write these to resume; the run records in each issue's evidence/ are what is kept.\n"
     "%s/*/%s/\n" % (ISSUES, IN_ISSUE["checkpoint"])
-    + "# Python's caches beside the installed tools' scripts, never part of a change (#613).\n"
+    + "# The older names of that folder, kept so an upgraded project never commits its old run status, which holds home paths.\n"
+    "**/status/\n"
+    "**/_status/\n"
+    "# Python's caches beside the installed tools' scripts, never part of a change (#613).\n"
     "**/__pycache__/\n"
     "# Each command's working folder under an issue's context/: what one run needs while it runs,\n"
     "# never part of a change. context/grounding-questions.md and context/lessons/ are kept.\n"

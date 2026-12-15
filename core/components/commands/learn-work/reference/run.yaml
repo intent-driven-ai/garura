@@ -44,7 +44,7 @@ steps:
     default: "on"
     page: "<W>/stop.md"
   - id: propose
-    says: the context lessons wait as proposals
+    says: on the yes, the context lessons are written to the project's context
     unless: {path: "<W>/lessons-input.json", key: empty, is: true}
     outputs: ["<W>/proposed.json"]
   - id: changelog

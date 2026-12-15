@@ -108,8 +108,9 @@ Commands and skills never read a page; skills use what their sub-agent hands the
 (`skills/_shared/collecting-context.md`).
 
 Practice pages live only in Phoenix context, outside this repository. A page says at its top when it
-applies, so the tool can find it. What a role learns goes to the issue's short-term context, and it may draft a rule for Phoenix
-context; letting it in is the reviewer's act.
+applies, so the tool can find it. What a role learns goes to the issue's short-term context. A lesson of merged work reaches
+project context only on a person's yes in `/learn-work`; `/learn-work --promote-to-phx` submits it to Phoenix context as a
+draft, and letting it in is the reviewer's act.
 
 ## How to run every test
 

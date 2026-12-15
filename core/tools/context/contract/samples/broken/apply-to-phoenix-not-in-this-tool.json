@@ -12,8 +12,8 @@
       "status": "applied",
       "issue": 613,
       "missing": "Which payment providers the shop must support at launch.",
-      "target_tier": "project",
-      "target_path": "product-os/decisions/payment-providers.md",
+      "target_tier": "phoenix",
+      "target_path": "knowledge/payments/payment-providers.md",
       "draft": "Launch with card payments only; add wallets after the first month.",
       "draft_source": "context",
       "sources": [
@@ -28,15 +28,15 @@
       "requested_by": "the product owner",
       "requested_at": "2026-10-18T11:00:00Z",
       "decided_by": "the product owner",
-      "reply": "approve — promote to project context",
+      "reply": "approve, write it to Phoenix context",
       "decided_at": "2026-10-18T11:05:00Z",
       "applied_version": null,
       "blocking": false,
       "decided_in": "review-tool"
     },
     "written": {
-      "tier": "project",
-      "path": "product-os/decisions/payment-providers.md",
+      "tier": "phoenix",
+      "path": "knowledge/payments/payment-providers.md",
       "version": null,
       "fingerprint": "sha256:8762286eb08cff190ab8033f935ea9fc13f4ff302c5c107962d78c1a03c9a265"
     }

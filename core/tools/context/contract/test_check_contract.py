@@ -234,9 +234,13 @@ class Lifecycle(unittest.TestCase):
         s["response"]["written"]["path"] = "613/context/answers/other.md"
         self.assertTrue(cc.check_meaning(s, CONTRACT))
 
-    def test_a_promotion_is_not_this_tools_job(self):
-        # version 3: moving context up is a person's promotion, not apply
-        self.assertTrue(cc.check_sample(sample("broken/apply-promotion-not-in-this-tool.json"), CONTRACT))
+    def test_nothing_is_applied_to_phoenix_context(self):
+        # a rule reaches Phoenix context only as a submission its reviewer merges, never as an update
+        self.assertTrue(cc.check_sample(sample("broken/apply-to-phoenix-not-in-this-tool.json"), CONTRACT))
+
+    def test_a_lesson_a_person_approved_may_be_written_to_project_context(self):
+        # version 5.9: /learn-work writes a lesson to project context after the person's yes
+        self.assertEqual(cc.check_sample(sample("apply-to-project.json"), CONTRACT), [])
 
     def test_short_term_update_names_its_issue(self):
         s = sample("propose.json")
@@ -282,13 +286,14 @@ class Lifecycle(unittest.TestCase):
         s["response"]["update"]["applied_version"] = "4f1c2e9a7b3d"
         self.assertTrue(cc.check_meaning(s, CONTRACT))
 
-    def test_every_update_goes_to_short_term(self):
-        # version 3: an update always lands in short-term context, whatever drafted it
-        for source in ("person", "context", "web", "model"):
+    def test_no_update_goes_to_phoenix_and_research_goes_to_short_term_first(self):
+        # version 5.9: project context may be a target, for a draft drawn from the context or said by a person
+        for tier, source, refused in (("phoenix", "context", True), ("phoenix", "person", True), ("project", "web", True),
+                                      ("project", "model", True), ("project", "context", False), ("project", "person", False)):
             s = sample("propose.json")
             for part in (s["request"], s["response"]["update"]):
-                part.update({"target_tier": "project", "target_path": "decisions/x.md", "draft_source": source})
-            self.assertTrue(cc.check_sample(s, CONTRACT), source)
+                part.update({"target_tier": tier, "target_path": "core/context/knowledge/x.md", "draft_source": source})
+            self.assertEqual(bool(cc.check_sample(s, CONTRACT)), refused, (tier, source))
 
     def test_decide_records_where_the_person_decided(self):
         s = sample("decide.json")

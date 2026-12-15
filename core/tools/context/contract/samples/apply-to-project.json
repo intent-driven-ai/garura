@@ -1,0 +1,36 @@
+{
+  "command": "apply",
+  "request": {
+    "id": "mu-20261215-001"
+  },
+  "response": {
+    "ok": true,
+    "contract_version": "5",
+    "command": "apply",
+    "update": {
+      "id": "mu-20261215-001",
+      "status": "applied",
+      "issue": 42,
+      "missing": "A lesson of merged work for this project's context: Compare dates as dates.",
+      "target_tier": "project",
+      "target_path": "core/context/knowledge/technology/compare-dates-as-dates.md",
+      "draft": "---\nprovenance: learned:42\n---\n\n# Compare dates as dates, never as text\n",
+      "draft_source": "context",
+      "sources": [],
+      "requested_by": "learn-work",
+      "requested_at": "2026-12-15T10:00:00Z",
+      "decided_by": "the tech lead",
+      "reply": "yes",
+      "decided_at": "2026-12-15T10:01:00Z",
+      "applied_version": null,
+      "blocking": false,
+      "decided_in": "session"
+    },
+    "written": {
+      "tier": "project",
+      "path": "core/context/knowledge/technology/compare-dates-as-dates.md",
+      "version": null,
+      "fingerprint": "sha256:8762286eb08cff190ab8033f935ea9fc13f4ff302c5c107962d78c1a03c9a265"
+    }
+  }
+}

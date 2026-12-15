@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Tests of lessons.py: the lesson check, the person's stop, the context updates and the run record.
+"""Tests of lessons.py: the lesson check, the person's stop, the lessons written to the project's context, the
+submission to Phoenix context, and the run record.
 
-The propose tests run the real context tool from this repository's source, on a scratch project, so
-they prove what lands where: a waiting update in the issue's short-term context, and nothing in
-project context, Garura's own context or the global context.
+The propose and to-phoenix tests run the real context tool from this repository's source, on a scratch project, so
+they prove what lands where: on the person's yes a page in the project's context that a later lookup finds, without it a
+waiting update only, and never a file in Phoenix context.
 """
 import argparse
 import copy
@@ -90,6 +91,14 @@ class TestCheck(unittest.TestCase):
         self.assertIn("provenance: learned", errors)
         self.assertIn("## Rationale", errors)
 
+    def test_a_lesson_changes_only_a_page_of_the_projects_context(self):
+        """S3 — a lesson that supersedes a page names one inside core/context."""
+        for path, ok in (("core/context/knowledge/technology/old.md", True), ("product/product/x.md", False),
+                         ("core/context/learning/rules/x.md", False), ("../x.md", False)):
+            bad = copy.deepcopy(LESSONS)
+            bad["lessons"][0]["supersedes"] = {"tier": "project", "path": path}
+            self.assertEqual(ls.check(INPUT, bad) == [], ok, path)
+
     def test_garura_or_global_context_is_refused(self):
         """S4 — nothing is written to Garura's or the global context; a lesson naming them is refused."""
         for place in ("~/.garura/core/context/knowledge/technology", "~/.phoenix/core/context/knowledge",
@@ -117,8 +126,10 @@ class TestGate(unittest.TestCase):
         self.assertEqual(ls.gate("off", None), {"ok": True, "stop": "skipped"})
 
 
-class TestPropose(unittest.TestCase):
-    """S3 — lessons go to the project's context only as proposals a person approves."""
+class Scratch(unittest.TestCase):
+    """A scratch project with the real context tool: short-term and project context in its Garura folder, Phoenix context beside it."""
+
+    PAGE = "core/context/knowledge/technology/compare-dates-as-dates.md"
 
     def setUp(self):
         self.root = tempfile.mkdtemp()
@@ -150,26 +161,75 @@ class TestPropose(unittest.TestCase):
         return sorted(os.path.relpath(os.path.join(b, f), self.root) for b, _, fs in os.walk(self.root) for f in fs
                       if ".git" not in b)
 
-    def test_a_context_lesson_becomes_one_waiting_update_and_nothing_else(self):
+    def tool(self, *argv):
+        done = subprocess.run([sys.executable, TOOL, *argv], capture_output=True, text=True, env=self.env)
+        return json.loads(done.stdout.strip().splitlines()[-1])
+
+
+class TestPropose(Scratch):
+    """S3 — a context lesson is written to the project's context on the person's yes, and only then."""
+
+    def test_S3_without_a_yes_a_lesson_only_waits_and_nothing_is_written(self):
         before = self.files()
         r = ls.propose(INPUT, LESSONS, TOOL, self.out, run=self.run_tool)
         self.assertTrue(r["ok"], r)
         self.assertEqual(len(r["proposed"]), 1)
         p = r["proposed"][0]
-        self.assertEqual((p["lesson"], p["status"]), ("L1", "waiting"))
-        self.assertEqual(p["target_path"], "42/context/lessons/compare-dates-as-dates.md")
-        self.assertEqual(p["promote_to"], ".garura/core/context/knowledge/technology/compare-dates-as-dates.md")
+        self.assertEqual((p["lesson"], p["status"], p["target_path"]), ("L1", "waiting", self.PAGE))
+        self.assertEqual(r["written"], [])
         new = sorted(set(self.files()) - set(before))
         self.assertEqual(len([f for f in new if "/review/context-updates/" in f]), 1, new)
-        # S4 — no file in project context, the lesson's own place or the global context
-        self.assertFalse(os.path.exists(os.path.join(self.short, "42", "context", "lessons")))
+        # S4 — no file in project context or in Phoenix context
         self.assertFalse(os.path.exists(os.path.join(self.garura, "core", "context")))
         self.assertEqual(os.listdir(self.phoenix), [".git"])
         update_file = [f for f in new if "/review/context-updates/" in f][0]
         with open(os.path.join(self.root, update_file)) as fh:
             record = json.load(fh)
-        self.assertEqual(record["update"]["target_tier"], "short-term")
+        self.assertEqual((record["update"]["target_tier"], record["update"]["draft_source"]), ("project", "context"))
         self.assertEqual(record["update"]["sources"][0]["path"], "42/evidence/fix-work-20261210-1200.md")
+
+    def test_S3_the_yes_writes_the_lesson_where_a_later_issue_finds_it(self):
+        """The read path and the write path agree: the page /learn-work writes is the page the tool finds."""
+        run_file = os.path.join(self.root, "run.json")
+        with open(run_file, "w") as fh:
+            json.dump({"stops": [{"answer": "yes", "by": "the tech lead"}]}, fh)
+        code = ls.main(["propose", "--input", self.inp, "--lessons", self.les, "--run", run_file, "--out", self.out,
+                        "--tool", TOOL], run=self.run_tool)
+        self.assertEqual(code, 0)
+        with open(os.path.join(self.garura, self.PAGE)) as fh:
+            self.assertEqual(fh.read(), DRAFT)
+        found = self.tool("find", "--glob", "core/context/knowledge/**", "--tier", "project")
+        self.assertEqual([m["path"] for m in found["matches"]], [self.PAGE])
+        later = self.tool("search", "--issue", "99", "--pattern", "Parse the date before comparing")
+        self.assertEqual((later["answered_by"], later["hits"][0]["path"]), ("project", self.PAGE))
+        with open(self.out) as fh:
+            self.assertEqual(json.load(fh)["proposed"][0]["status"], "applied")
+        (update,) = self.tool("updates")["updates"]
+        self.assertEqual((update["decided_by"], update["reply"], update["decided_in"]), ("the tech lead", "yes", "session"))
+        self.assertEqual(os.listdir(self.phoenix), [".git"])
+
+    def test_S3_a_lesson_that_supersedes_a_page_changes_it_and_adds_no_twin(self):
+        old = "core/context/knowledge/technology/date-checks.md"
+        os.makedirs(os.path.join(self.garura, os.path.dirname(old)))
+        with open(os.path.join(self.garura, old), "w") as fh:
+            fh.write("# Date checks\nCompare dates as text.\n")
+        lessons = copy.deepcopy(LESSONS)
+        lessons["lessons"][0]["supersedes"] = {"tier": "project", "path": old}
+        r = ls.propose(INPUT, lessons, TOOL, self.out, run=self.run_tool, yes={"by": "the tech lead", "reply": "yes"})
+        self.assertEqual(r["written"], [old], r)
+        with open(os.path.join(self.garura, old)) as fh:
+            self.assertEqual(fh.read(), DRAFT)
+        self.assertFalse(os.path.exists(os.path.join(self.garura, self.PAGE)))
+
+    def test_S4_the_tool_refuses_phoenix_context_and_a_write_without_a_persons_yes(self):
+        base = {"issue": 42, "missing": "a lesson", "target_path": self.PAGE, "draft": DRAFT, "draft_source": "context",
+                "sources": [], "requested_by": "learn-work"}
+        refused = self.tool("propose", "--request", json.dumps(dict(base, target_tier="phoenix", target_path="knowledge/x.md")))
+        self.assertEqual(refused["error"]["code"], "bad_request")
+        waiting = self.tool("propose", "--request", json.dumps(dict(base, target_tier="project")))["update"]
+        self.assertEqual(self.tool("apply", "--id", waiting["id"])["error"]["code"], "not_approved")
+        self.assertFalse(os.path.exists(os.path.join(self.garura, self.PAGE)))
+        self.assertEqual(os.listdir(self.phoenix), [".git"])
 
     def test_S8_nothing_is_proposed_without_the_plain_yes_the_run_recorded(self):
         path = os.path.join(self.root, "run.json")
@@ -183,6 +243,9 @@ class TestPropose(unittest.TestCase):
         r = ls.propose(INPUT, LESSONS, TOOL, self.out, run=self.run_tool)
         self.assertEqual(r["proposed"], [])
         self.assertEqual(r["already"], ["L1"])
+        yes = {"by": "the tech lead", "reply": "yes"}
+        self.assertEqual(ls.propose(INPUT, LESSONS, TOOL, self.out, run=self.run_tool, yes=yes)["written"], [self.PAGE])
+        self.assertEqual(ls.propose(INPUT, LESSONS, TOOL, self.out, run=self.run_tool, yes=yes)["proposed"], [])
 
     def test_bad_lessons_propose_nothing(self):
         bad = copy.deepcopy(LESSONS)
@@ -191,6 +254,69 @@ class TestPropose(unittest.TestCase):
         r = ls.propose(INPUT, bad, TOOL, self.out, run=lambda argv: calls.append(argv) or (0, "", ""))
         self.assertFalse(r["ok"])
         self.assertEqual(calls, [])
+
+
+LEARNED = DRAFT.replace("A text comparison let a past date through in #42.", "A text comparison let a past date through.")
+
+
+class TestToPhoenix(Scratch):
+    """S17, S18 — a lesson of the project's context goes to Phoenix context only as a submission, and only when it names nobody."""
+
+    def setUp(self):
+        super().setUp()
+        subprocess.run(["git", "-C", self.phoenix, "checkout", "-q", "-b", "main"], check=True)
+        with open(os.path.join(self.phoenix, "README.md"), "w") as fh:
+            fh.write("# Phoenix context\n")
+        for args in (["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "seed"]):
+            subprocess.run(["git", "-C", self.phoenix, *args], check=True)
+        self.main_at = self.head()
+        self.page("compare-dates-as-dates", DRAFT)
+        self.page("blue-falcon-dates", LEARNED.replace("Parse the date", "Ask Blue Falcon, then parse the date"))
+        self.page("not-a-lesson", "# A page a person wrote\n\n## Recommendation\nSomething.\n")
+
+    def head(self):
+        return subprocess.run(["git", "-C", self.phoenix, "rev-parse", "main"], capture_output=True, text=True).stdout.strip()
+
+    def page(self, slug, text):
+        path = os.path.join(self.garura, "core/context/knowledge/technology", slug + ".md")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as fh:
+            fh.write(text)
+
+    def test_S17_the_lessons_are_shown_as_rules_with_each_name_they_hold(self):
+        r = ls.to_phoenix(TOOL, [], None, None, run=self.run_tool, names=["Blue Falcon"])
+        self.assertEqual(r["next"], "ask")
+        by = {l["page"].rsplit("/", 1)[1]: l for l in r["lessons"]}
+        self.assertEqual(sorted(by), ["blue-falcon-dates.md", "compare-dates-as-dates.md"])
+        good = by["compare-dates-as-dates.md"]
+        self.assertEqual((good["title"], good["when"], good["problems"]), ("Compare dates as dates, never as text", {"stage": "internal"}, []))
+        self.assertEqual(good["because"], "A text comparison let a past date through.")
+        self.assertTrue(any("Blue Falcon" in p for p in by["blue-falcon-dates.md"]["problems"]))
+        self.assertEqual(self.head(), self.main_at)
+
+    def test_S17_on_a_plain_yes_a_generic_lesson_is_submitted_and_one_with_a_name_is_refused(self):
+        r = ls.to_phoenix(TOOL, [], "the tech lead", "yes", run=self.run_tool, names=["Blue Falcon"])
+        self.assertEqual([s["page"].rsplit("/", 1)[1] for s in r["submitted"]], ["compare-dates-as-dates.md"])
+        self.assertEqual(r["submitted"][0]["state"], "submitted")
+        self.assertEqual([x["page"].rsplit("/", 1)[1] for x in r["refused"]], ["blue-falcon-dates.md"])
+        branches = subprocess.run(["git", "-C", self.phoenix, "branch", "--list", "rule/*"], capture_output=True, text=True).stdout
+        self.assertIn("rule/compare-dates-as-dates-never-as-text", branches)
+        # S18 — nothing is written into Phoenix context: its main branch and its files stay as they were
+        self.assertEqual(self.head(), self.main_at)
+        self.assertEqual(sorted(os.listdir(self.phoenix)), [".git", "README.md"])
+
+    def test_S18_nothing_is_submitted_without_a_plain_yes_or_for_a_page_that_is_no_lesson(self):
+        calls = []
+        def watch(argv):
+            calls.append(argv[2])
+            return self.run_tool(argv)
+        for by, reply in ((None, "yes"), ("the tech lead", "sounds good")):
+            self.assertFalse(ls.to_phoenix(TOOL, [], by, reply, run=watch, names=[])["ok"])
+        self.assertNotIn("rule-draft", calls)
+        r = ls.to_phoenix(TOOL, ["core/context/knowledge/technology/not-a-lesson.md"], "the tech lead", "yes", run=watch, names=[])
+        self.assertFalse(r["ok"])
+        self.assertIn("not a lesson", r["plain"])
+        self.assertNotIn("rule-submit", calls)
 
 
 class TestRecord(unittest.TestCase):
@@ -202,7 +328,7 @@ class TestRecord(unittest.TestCase):
             files = {}
             for name, data in (("in", INPUT), ("lessons", LESSONS),
                                ("proposed", {"proposed": [{"lesson": "L1", "update": "mu-20261212-001",
-                                                           "promote_to": "x.md", "target_path": "t"}]}),
+                                                           "target_path": "core/context/knowledge/technology/x.md", "status": "applied"}]}),
                                ("changelog", {"added": ["- A patient can book a visit (#42)"]}),
                                ("uat", {"posted": True, "number": 42, "verdict": "pass"})):
                 files[name] = os.path.join(root, name + ".json")
@@ -215,7 +341,7 @@ class TestRecord(unittest.TestCase):
             r = ls.record(a)
             with open(r["run_record"]) as fh:
                 text = fh.read()
-            for part in ("mu-20261212-001", "A patient can book a visit", "012-store-dates-in-utc",
+            for part in ("written to the project's context: core/context/knowledge/technology/x.md", "A patient can book a visit", "012-store-dates-in-utc",
                          "Signed off and recorded on #42", "the person replied: \"yes\"", "E1,"):
                 self.assertIn(part, text)
             with open(os.path.join(issue_dir, "checkpoint", "learn-work.json")) as fh:

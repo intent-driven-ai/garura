@@ -1175,6 +1175,17 @@ class WorkingFoldersAreIgnored(unittest.TestCase):
         for rel in kept:
             self.assertIn(rel, status)
 
+    def test_old_status_folders_stay_ignored_beside_checkpoint(self):
+        """An upgraded project keeps old run status under status/ or _status/, which holds home paths: it is never committable."""
+        repo = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, repo, ignore_errors=True)
+        git(repo, "init", "-q")
+        write(os.path.join(repo, ".garura", ".gitignore"), install.STATUS_GITIGNORE)
+        for rel in ("project/issues/12/status/x.json", "project/issues/_adr/evidence/r1/status/x.json",
+                    "project/issues/12/checkpoint/x.json", "project/issues/12/_status/x.json"):
+            write(os.path.join(repo, ".garura", rel), "{}")
+            self.assertTrue(self.ignored(repo, ".garura/" + rel), rel)
+
     def test_every_working_folder_a_command_names_is_in_the_list(self):
         found = set()
         commands = os.path.join(ROOT, "core", "components", "commands")
