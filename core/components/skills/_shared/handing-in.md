@@ -55,4 +55,22 @@ words for everything, so ask only what the work hangs on. Who reads it follows f
 - `leave`: `{"ids": ["..."], "why": "<why this work need not settle it>"}`. Every option of a choice, both sides of a conflict, every section
   marked `new_decision` and every answer from outside is in `ask` or in `leave`.
 
+A whole `needs-person` form, for a product with one area and one product question open:
+
+```json
+{"status": "needs-person", "says": "Two things must be settled before the design.", "product": "Online booking for a small shop",
+ "ask": [
+  {"decides": "front end", "decide": [{"what": "search reach", "take": "public pages only"}, {"what": "rendering", "take": "server per request"},
+    {"what": "app shape", "take": "server pages, client navigation"}, {"what": "front ends", "take": "one app"}, {"what": "framework", "take": "Next.js"}],
+   "recommend": "One server-rendered Next.js app.", "because": "Customers arrive by search on phones, and one team builds it.",
+   "rejected": [{"name": "SPA", "id": "c0-0a1b2c3d4e5f", "why": "slow first load, poor search"}], "revisit": "A second team or a native app.",
+   "ids": ["c0-1f2e3d4c5b6a"]},
+  {"decides": "product", "question": "In which country does the shop sell?", "propose": "Ireland only.", "why": "It sets the law and the region.",
+   "matters": "Data kept where the law forbids it.", "example": "A bakery, a florist, a bike repair shop.", "rests_on": "product/README.md:3"}],
+ "leave": [{"ids": ["c0-9a8b7c6d5e4f"], "why": "Content sites do not fit a shop with accounts."}]}
+```
+
+**Never read a script, a schema or a test to learn how to hand in:** this page and your brief say all of it. When the hand-in is refused,
+change only what each error names, in one edit, and hand in again.
+
 **`stopped`**: you could not work, for example because the context tool could not be run. `says` is the reason, in its words.
