@@ -1,35 +1,27 @@
-# Context: one agent gathers it, everyone else reads copies
+# Context: each role asks for what it needs
 
 Context is what a decision is made from: engineering practice, the project's own knowledge and the
 notes of the issue at hand. In a run of a Garura command it reaches you in one way only.
 
-## When your brief says that you collect what you must know yourself
+## When you are a sub-agent in a run
 
-Then only your brief and the page it names say how, and the rest of this guide is not for you. `/design-tech` works this
-way today: each agent asks the context tool in its own role and is given the sections that fit, never a page. The command
-itself asks nothing. The other commands still work as follows.
+- Your brief says your role, the work, the commands to use, and the page that says how to collect, `collecting-context.md`
+  among the shared skill texts. Follow it: say your role, the work and the project, see
+  with `have` what the issue already holds, and ask with `ask` once for what is missing.
+- The tool gives back sections in the words they were written in, never a page or a place, and you look for
+  none. What nothing answers and your work needs, you research or hand back as a question, as that page says;
+  an answer from the model or the web waits for a person's yes.
+- The files the command hands you for this run (the brief, the plan, the feature pages) are not context.
+  Read them directly.
 
-## When you run a command, a skill or an agent other than the gatherer
+Commands and skills never call the tool and never read a page; a skill uses what its sub-agent hands it.
 
-- The pages are already in the run's own folder, `pages/` in the command's working folder. A script
-  copied the ones the command must have when the run started, and the `context-gatherer` agent added
-  the ones this work needs. Read the copies your skill names or your brief lists.
-- Never call the context tool, and never read a context page anywhere else. The run check finds a call
-  in the session record, and the run then closes as incomplete.
-- When a page you need is not there, stop and say which one. Never go on from what you already know, and
-  never take the answer from the web, without a context update that a person approved.
-- When a decision rests on a line of a page, put it in `rests-on/<your name>.json` beside the `pages`
-  folder, or in `rests_on` of your answer when you may not write there: the question, the answer, the
-  page and the lines. The command's script records it.
-- The files the command hands you for this run (the brief, the plan, the feature pages) are not context
-  pages. Read them directly.
-
-The rest of this guide is for the gatherer, for the commands' scripts, and for a person at a terminal.
+The rest of this guide is for the commands' scripts and for a person at a terminal.
 
 ## The three tiers
 
 - **Short-term context** is the current issue's own folder: its notes, the questions asked of a person and
-  the answers, and the pages gathered for its runs. A lookup reads only the issue you work on, never
+  the answers, and what its roles were told. A lookup reads only the issue you work on, never
   another issue. Every context write goes here.
 - **Project context** is this project's own: `core/context`, then the product model (`product/product`). It holds
   what people promoted into it. A new project starts with none, so lookups go up.
