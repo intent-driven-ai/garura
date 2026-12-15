@@ -25,7 +25,7 @@
 | `decided_in` | Where it was decided — the issue, the run, the review | yes |
 | `supersedes` | Older ADRs it replaces, in full or in part (each with what part) | when any |
 | `amends` | Older ADRs it changes in part, and what part | when any |
-| `superseded_by` / `amended_by` | The forward pointers — the ONLY fields ever written on an accepted ADR after it is accepted, for a part it no longer holds; a record superseded in full is retired instead | when any |
+| `superseded_by` / `amended_by` | The forward pointers, the ONLY fields ever written on an accepted ADR after it is accepted, for a part it no longer holds; a record superseded in full is retired instead | when any |
 | `affects` | The files, rules, schemas, commands and agents the decision changes | yes |
 | `ice_impact` | The agent intents (ICE) the decision changes, or `none` — and why | yes |
 | `business_intent_check` | `none` — no business intent changes; `kind` — it changes the Business Intent *kind* (framework doctrine), no person's intent; `instance` — it would change a person's business intent: the person is asked, it is never applied by the ADR | yes |
@@ -44,7 +44,7 @@
   only its forward pointer (`superseded_by` / `amended_by`) for the part it no longer holds.
 - When a new ADR supersedes an older one in full and is accepted, the older file is deleted
   (`adr.py accept`, or `adr.py pointer --kind superseded --what full`). Git history keeps it.
-- Every ADR it supersedes or amends in part names it back through that pointer — both directions.
+- Every ADR it supersedes or amends in part names it back through that pointer, in both directions.
 - `<arch>/adr/_index.md` is the register: one line for each record that stands (number, title,
   status) and one for each retired record (number, title, "Retired, replaced by ADR NNN; deleted
   in <the commit>"), nothing more. It is rebuilt after each acceptance (`adr.py index`). A link
