@@ -1,0 +1,1 @@
+assumptions that you are listed, are not longer right like 5 secs is not valid 6. yes orchestrator can look at the issues from the connected trcker and then assign work to agents. a user of garura gets an argus agent that has the claims to connect to argus, and thats how the work gets allocated

@@ -1,0 +1,214 @@
+intents:
+- id: bi-1
+  title: Answer Garura's stops away from the terminal
+  stage: confirmed
+  page: intents/bi-1.md
+- id: bi-2
+  title: Every answer reaches the command that asked
+  stage: confirmed
+  page: intents/bi-2.md
+- id: bi-3
+  title: See how every developer's agents work
+  stage: confirmed
+  page: intents/bi-3.md
+- id: bi-4
+  title: Assign tracker issues to developers' agents
+  stage: confirmed
+  page: intents/bi-4.md
+domains:
+- id: dom-answering
+  intents:
+  - bi-1
+  page: answering/domain.md
+- id: dom-handover
+  intents:
+  - bi-2
+  page: handover/domain.md
+- id: dom-watching
+  intents:
+  - bi-3
+  - bi-4
+  page: watching/domain.md
+capabilities:
+- id: cap-catch-up
+  domain: dom-answering
+  intents:
+  - bi-1
+  page: answering/catch-up/capability.md
+- id: cap-reviews
+  domain: dom-answering
+  intents:
+  - bi-1
+  page: answering/reviews/capability.md
+- id: cap-cards-and-answers
+  domain: dom-handover
+  intents:
+  - bi-2
+  page: handover/cards-and-answers/capability.md
+- id: cap-agent-work
+  domain: dom-watching
+  intents:
+  - bi-3
+  page: watching/agent-work/capability.md
+- id: cap-assign-work
+  domain: dom-watching
+  intents:
+  - bi-4
+  page: watching/assign-work/capability.md
+features:
+- id: fn-see-what-waits
+  capability: cap-catch-up
+  intents:
+  - bi-1
+  stage: confirmed
+  page: answering/catch-up/see-what-waits.md
+- id: fn-approve-a-card
+  capability: cap-catch-up
+  intents:
+  - bi-1
+  stage: confirmed
+  page: answering/catch-up/approve-a-card.md
+- id: fn-leave-a-card-for-later
+  capability: cap-catch-up
+  intents:
+  - bi-1
+  stage: confirmed
+  page: answering/catch-up/leave-a-card-for-later.md
+- id: fn-type-a-change
+  capability: cap-catch-up
+  intents:
+  - bi-1
+  stage: confirmed
+  page: answering/catch-up/type-a-change.md
+- id: fn-undo-the-last-answer
+  capability: cap-catch-up
+  intents:
+  - bi-1
+  stage: confirmed
+  page: answering/catch-up/undo-the-last-answer.md
+- id: fn-answer-by-keyboard
+  capability: cap-catch-up
+  intents:
+  - bi-1
+  stage: confirmed
+  page: answering/catch-up/answer-by-keyboard.md
+- id: fn-reject-with-comments
+  capability: cap-catch-up
+  intents:
+  - bi-1
+  stage: confirmed
+  page: answering/catch-up/reject-with-comments.md
+- id: fn-confirm-what-was-asked
+  capability: cap-reviews
+  intents:
+  - bi-1
+  stage: confirmed
+  page: answering/reviews/confirm-what-was-asked.md
+- id: fn-approve-screens-and-steps
+  capability: cap-reviews
+  intents:
+  - bi-1
+  stage: dropped
+  page: answering/reviews/approve-screens-and-steps.md
+- id: fn-approve-tech-choices
+  capability: cap-reviews
+  intents:
+  - bi-1
+  stage: confirmed
+  page: answering/reviews/approve-tech-choices.md
+- id: fn-approve-the-work-list
+  capability: cap-reviews
+  intents:
+  - bi-1
+  stage: dropped
+  page: answering/reviews/approve-the-work-list.md
+- id: fn-answer-a-builder-question
+  capability: cap-reviews
+  intents:
+  - bi-1
+  stage: dropped
+  page: answering/reviews/answer-a-builder-question.md
+- id: fn-decide-on-review-findings
+  capability: cap-reviews
+  intents:
+  - bi-1
+  stage: dropped
+  page: answering/reviews/decide-on-review-findings.md
+- id: fn-land-a-change
+  capability: cap-reviews
+  intents:
+  - bi-1
+  stage: dropped
+  page: answering/reviews/land-a-change.md
+- id: fn-decide-on-a-failed-check
+  capability: cap-reviews
+  intents:
+  - bi-1
+  stage: dropped
+  page: answering/reviews/decide-on-a-failed-check.md
+- id: fn-keep-lessons
+  capability: cap-reviews
+  intents:
+  - bi-1
+  stage: dropped
+  page: answering/reviews/keep-lessons.md
+- id: fn-accept-the-work
+  capability: cap-reviews
+  intents:
+  - bi-1
+  stage: dropped
+  page: answering/reviews/accept-the-work.md
+- id: fn-write-a-stops-cards
+  capability: cap-cards-and-answers
+  intents:
+  - bi-2
+  stage: confirmed
+  page: handover/cards-and-answers/write-a-stops-cards.md
+- id: fn-read-the-answers-back
+  capability: cap-cards-and-answers
+  intents:
+  - bi-2
+  stage: confirmed
+  page: handover/cards-and-answers/read-the-answers-back.md
+- id: fn-report-agent-jobs
+  capability: cap-agent-work
+  intents:
+  - bi-3
+  stage: confirmed
+  page: watching/agent-work/report-agent-jobs.md
+- id: fn-see-agents-at-work
+  capability: cap-agent-work
+  intents:
+  - bi-3
+  stage: confirmed
+  page: watching/agent-work/see-agents-at-work.md
+- id: fn-assign-an-issue
+  capability: cap-assign-work
+  intents:
+  - bi-4
+  stage: confirmed
+  page: watching/assign-work/assign-an-issue.md
+- id: fn-take-assigned-work
+  capability: cap-assign-work
+  intents:
+  - bi-4
+  stage: confirmed
+  page: watching/assign-work/take-assigned-work.md
+- id: fn-claim-agent-rights
+  capability: cap-assign-work
+  intents:
+  - bi-4
+  stage: confirmed
+  page: watching/assign-work/claim-agent-rights.md
+- id: fn-approve-an-agent
+  capability: cap-assign-work
+  intents:
+  - bi-4
+  stage: confirmed
+  page: watching/assign-work/approve-an-agent.md
+- id: fn-pre-approve-an-agent
+  capability: cap-assign-work
+  intents:
+  - bi-4
+  stage: confirmed
+  page: watching/assign-work/pre-approve-an-agent.md
