@@ -9,9 +9,9 @@ lead:
   work: [product, design/ux, CONSTRAINTS.md, docs/adr]
   task: >-
     Decide how the product under product/ is built, and write it down: the technical design in design/DESIGN.md, the quality bar in
-    CONSTRAINTS.md when there is none, and a decision record for each choice that is truly hard to undo, at most four in a run. Before you
-    hand the finished work in, run `python3 .claude/skills/design-tech/scripts/check_tech_design.py check --issue-dir <I>` and put right
-    what it names.
+    CONSTRAINTS.md when there is none, and a decision record for each choice that is truly hard to undo, at most four in a run. When every file is
+    written, the records too, run `python3 .claude/skills/design-tech/scripts/check_tech_design.py check --issue-dir <I>` once and put
+    right what it names.
   cover:
     - each area of the architecture that is still open, with what has to be decided in it and what there is to choose from
     - the practice of each technology that is decided

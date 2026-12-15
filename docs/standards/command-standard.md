@@ -96,7 +96,12 @@ command does. An agent never calls another agent; only the command composes them
     refuses what the agent must never receive (`_shared/agent_limits.yaml`, the **Never receives**
     lists as paths). It names what the brief is for with `--job`, one of the `jobs` in the command's
     `run.yaml`, and `--task`; the script keeps them in a label beside the brief, and the run check
-    matches a brief by its label, never by its words. Briefs are kept in `<I>/briefs/<command>/`,
+    matches a brief by its label, never by its words. Each agent's front matter says how a command calls it again when it
+    stopped in the middle of its job to get an answer: `wake: always`, `wake: never`, or `wake: at <tokens>` (woken while
+    the input of its last call is under that, by the session record; `agents.wake-at` in the config replaces the number
+    for all). Such an agent first writes `<W>/<role>/handoff.md`, so that a new one can go on. An agent that handed in
+    `done` is never woken: a new one starts. Only JSON and files pass on, never the chat with the person (`handoff.py`).
+    The linter checks every agent's `wake:`. Briefs are kept in `<I>/briefs/<command>/`,
     apart from the working files an agent may not open. At `summary` and `full` the last step runs
     `_shared/run_check.py check`: the run closes as done only when every step left its output in order, every stop was answered by
     the person or skipped by its setting, and no agent read a forbidden file in the session record. It asks for no step a

@@ -29,7 +29,7 @@ that run near the work, with numbers someone chose. This skill writes that bar d
 This skill says how the bar is written. What you were given to know about a quality bar holds the defaults with their reasons,
 where each check runs, the moves that weaken a bar, and how a ratchet and an exception work: use its numbers and its
 reasons, and where it differs from this skill it goes first. When you were given nothing on it, go on with what this skill
-says, and name it under `open`.
+says, and name it under `notes`.
 
 ### 2. An existing bar wins
 

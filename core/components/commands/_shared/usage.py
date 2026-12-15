@@ -17,6 +17,14 @@ file for a command, <I>/status/<command>-usage.json, holds each run by the time 
     context_usd  what the context tool said its own runs of a model cost, inside this start
     handed_in    the tokens written in the turns that handed the work in (handoff.py hand-in)
     shown        the characters of text that files and commands gave the agent to read
+    context      the size of what the agent held at the end of this start: the input of its last call, cached and not
+    largest      the largest context of any call of this start, or what a compaction found, whichever is larger
+    compacted    how many times Claude Code compacted the conversation in this start (the record marks each one)
+    context, largest and compacted are no sums, so the total leaves them out.
+
+Beside it, .garura/project/agent-usage.json keeps, for each agent (by its starts) and each command (by its runs), how many times,
+how many compacted, and the average tokens read, from the cache and written and the average largest context: so that a person can
+see later which jobs make an agent compact and what each costs on average. It only records; nothing decides by it.
 
 Python 3 with PyYAML.
 """
@@ -54,11 +62,15 @@ def measure(path, since=None, table=None, until=None):
     """The numbers of one conversation, or of a part of it, from a record's file."""
     table, turns, times = table or prices(), {}, []
     out = dict.fromkeys(NUMBERS, 0)
+    out.update(compacted=0, largest=0)
     for rec in session_reads.records(path):
         at = rec.get("timestamp")
         if at and (since and at < since or until and at >= until):
             continue
         times += [seconds_of(at)] if at else []
+        if rec.get("type") == "system" and rec.get("subtype") == "compact_boundary":
+            out["compacted"] += 1
+            out["largest"] = max(out["largest"], (rec.get("compactMetadata") or {}).get("preTokens") or 0)
         for _, text in session_reads.results(rec):
             out["shown"] += len(text)
         message = rec.get("message") or {}
@@ -73,6 +85,7 @@ def measure(path, since=None, table=None, until=None):
         long = (u.get("cache_creation") or {}).get("ephemeral_1h_input_tokens") or 0
         new, cached, wrote = u.get("input_tokens") or 0, u.get("cache_read_input_tokens") or 0, u.get("output_tokens") or 0
         out["calls"] += 1
+        out["largest"] = max(out["largest"], new + cached + made)
         out["read"] += new + made
         out["from_cache"] += cached
         out["written"] += wrote
@@ -82,6 +95,8 @@ def measure(path, since=None, table=None, until=None):
             out["usd"] += (new * price["input"] + (made - long) * price["cache_write"] + long * price["cache_write"] * 1.6 + cached * price["cache_read"] + wrote * price["output"]) / 1e6
         else:
             out["no_price"] = True
+    last = list(turns.values())[-1]["usage"] if turns else {}
+    out["context"] = sum(last.get(k) or 0 for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
     out["seconds"] = round(max(times) - min(times)) if times else 0
     out["usd"] = round(out["usd"], 4)
     return {"model": max(models, key=models.get) if models else None, **out}
@@ -156,10 +171,41 @@ def keep(run, projects=None):
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(data, fh, indent=1)
         fh.write("\n")
+    averages(run, data)
     t = found["total"]
     agents = [s for s in found["starts"] if s.get("how")]
     return "%d starts of an agent, %d of them by waking it; %d tokens read, %d from the cache, %d written; about %.2f US dollars and %d seconds: %s" % (
         len(agents), sum(s["how"] == "woken" for s in agents), t["read"], t["from_cache"], t["written"], t["usd"] + t["context_usd"], t["seconds"], os.path.relpath(path, run.root))
+
+
+AVERAGED = ("read", "from_cache", "written", "largest")
+
+
+def averages(run, data):
+    """Keep this command's runs in the project's one small file, and the counts and averages of every agent and command from them."""
+    path = os.path.join(run.root, ".garura", "project", "agent-usage.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            kept = json.load(fh)
+    except (OSError, ValueError):
+        kept = {}
+    runs = kept.get("runs") or {}
+    for started, r in data["runs"].items():
+        runs["%s %s" % (run.command, started)] = [{k: s.get(k, 0) for k in ("who", "job") + AVERAGED + ("compacted",)} for s in r["starts"]]
+    groups = {"agents": {}, "commands": {}}
+    for key, starts in runs.items():
+        for s in starts:
+            if s["who"] != "the command itself":
+                groups["agents"].setdefault(s["who"], []).append(s)
+        whole_run = {k: sum(s[k] for s in starts) for k in ("read", "from_cache", "written", "compacted")}
+        groups["commands"].setdefault(key.split(" ", 1)[0], []).append(dict(whole_run, largest=max([s["largest"] for s in starts] or [0])))
+    summary = {name: {who: {"times": len(ss), "compacted": sum(1 for s in ss if s["compacted"]),
+                            **{"average_" + k: round(sum(s[k] for s in ss) / len(ss)) for k in AVERAGED}} for who, ss in sorted(g.items())}
+               for name, g in groups.items()}
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump({**summary, "runs": runs}, fh, indent=1)
+        fh.write("\n")
 
 
 def main(argv=None):

@@ -4,6 +4,7 @@ domain: security
 role: auditor
 description: "Reviews a change or a running product for security problems a real attacker could use, in a fresh context, and ranks each by severity with its file and line. Used by review-work (on the pull request's diff) and validate-work (its security lens). It never sees another reviewer's findings or the author's reasoning."
 model: sonnet
+wake: never
 effort: medium
 tools:
   - Read

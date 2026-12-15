@@ -433,6 +433,19 @@ class TestSizeBudget(Fixture):
         self.assertEqual(self.problems(self.run_check(), "S11"), [])
 
 
+class TestCitations(Fixture):
+    def test_S20_an_id_of_the_context_tool_in_a_file_a_person_or_a_builder_reads_fails(self):
+        record = os.path.join(self.root, "docs", "adr", "001-keep-appointments-in-postgresql.md")
+        for path, old in ((os.path.join(self.design, "DESIGN.md"), "## Risks"), (self.constraints, "## Floor"), (record, "**Date:**")):
+            with self.subTest(path=os.path.basename(path)):
+                self.edit(path, old, "Rests on c0-482cfd33edc5.\n\n" + old)
+                (problem,) = self.problems(self.run_check(), "S20")
+                self.assertIn("c0-482cfd33edc5", problem)
+                self.assertIn(os.path.basename(path), problem)
+                self.edit(path, "Rests on c0-482cfd33edc5.\n\n", "Rests on the interface rules, section \"Safe repeats\".\n\n")
+                self.assertEqual(self.problems(self.run_check(), "S20"), [])
+
+
 class TestConstraints(Fixture):
     def test_S4_an_enforced_row_with_no_command_fails(self):
         self.edit(self.constraints, "| `osv-scanner scan source -r .` |", "| a scanner |")
@@ -520,6 +533,10 @@ class TestCommandSteps(unittest.TestCase):
     def test_S12_the_command_scopes_outside_checks_to_the_change(self):
         self.assertIn("S12", self.skill)
         self.assertIn("since the base branch", self.bar)
+
+    def test_S20_files_cite_what_a_reader_can_follow_and_the_check_says_so(self):
+        self.assertIn("S20", self.skill)
+        self.assertIn("never the id", self.lead)
 
     def test_S5_adrs_are_accepted_only_after_a_yes(self):
         self.assertIn("Write every decision record as proposed", self.lead)  # that a script accepts it, and when, is in _shared/test_handoff.py

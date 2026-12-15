@@ -36,6 +36,6 @@
       "properties": {"decision": {"type": "string"}, "rests_on": {"type": "array", "items": {"type": "string"}}, "record": {"type": "string"}, "settles": {"type": "string"}}}},
     "findings": {"type": "array", "items": {"type": "object", "required": ["where", "what", "breaks"], "additionalProperties": false,
       "properties": {"where": {"type": "string"}, "what": {"type": "string"}, "breaks": {"type": "string"}}}},
-    "open": {"type": "array", "items": {"type": "string"}}
+    "notes": {"type": "array", "items": {"type": "string"}}
   }
 }

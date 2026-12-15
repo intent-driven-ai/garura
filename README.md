@@ -84,6 +84,10 @@ Garura spends tokens only where a model earns them.
   that touches sign-in, permissions, payments, deletion, secrets, or health and identity records gets
   the `standard` checks, that part alone, unless you set them otherwise. The hidden eval and the doubt
   check are for the whole run, and are off at `light`.
+- **Clean Hand-offs.** Sub-agents keep each context clean and let work run side by side. An agent that stops in the middle of its
+  job to get an answer writes a short handoff to itself, and is woken again or replaced by a new one as its own `wake:` setting
+  says; a finished job always gets a new agent. Only JSON and files pass between steps: never the chat with the person, only
+  what the person decided.
 
 ### Knowledge and Context Engineering
 

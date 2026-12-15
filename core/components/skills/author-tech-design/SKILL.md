@@ -33,7 +33,7 @@ and where the two differ, what you were given goes first:
 - the practice of each technology, structure and cloud that is decided, and of this kind of product;
 - what someone who runs the product must be able to see, when something of it runs where people depend on it (step 7).
 
-When you were given nothing on one of these, go on with what this skill says, and name it under `open`.
+When you were given nothing on one of these, go on with what this skill says, and name it under `notes`.
 
 ### 2. Read what is settled
 
@@ -50,7 +50,7 @@ lockfile or an earlier design are decisions already made, and you follow them.
   the Stack table with "the repository already uses it" and its file. When the product cannot
   work with it, keep it and write a question; never replace it in silence.
 - **Otherwise choose the smallest stack that does the job**, and name its version. Prefer what
-  you were given recommends for this kind of product, and name that part as what it rests on.
+  you were given recommends for this kind of product, and name that part by its subject and section.
 - **One link for each choice, fetched once.** Look each stack choice up one time and keep the
   one official page you cite. Never look the same choice up again.
 - **Cite the official page** for each choice: the project's own documentation for the version

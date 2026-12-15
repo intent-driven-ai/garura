@@ -9,7 +9,8 @@
 #         them. An agent may always open its own brief.
 #
 # The practice pages of a run are working files too: an agent opens only the ones its own brief lists.
-# Every agent may open the files this run wrote for it alone, context/<command>/to-<agent>-<n>.json (handoff.py).
+# Every agent may open the files this run wrote for it alone, context/<command>/to-<agent>-*.json, and the handoff its own role
+# left, context/<command>/<agent>/handoff.md (handoff.py).
 #
 # A listing (ls, find, wc) shows names and no text, so run_check.py names it as a warning, not a leak.
 # Where checks.test-writer is `same` the command writes its tests and its code itself, with no agent, so

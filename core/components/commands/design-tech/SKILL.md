@@ -20,8 +20,8 @@ It leaves `design/DESIGN.md` (about 300 lines and never over 350, so a product o
 
 **The loop.** A script that ends a step prints `next`. Do what it says, every time, until it says `go-on`:
 - `start`: start the agent it names with the `prompt` line it prints and no other word. With `wake`, send that line to the tech
-  lead you started before instead (SendMessage, with its id): it has read the work already. When it cannot be reached,
-  start a new one; the files hold all it needs. Never start a fork. The `tech-lead` runs on `models.writer`, the
+  lead you started before instead (SendMessage, with its id): its job is not finished and it has read the work already. When
+  it cannot be reached, start a new one; the files hold all it needs. Without `wake`, always start a new one. Never start a fork. The `tech-lead` runs on `models.writer`, the
   `fresh-eyes-reviewer` on `models.reviewer`, each time a new one. When the agent ends, run
   `python3 <S>/handoff.py next --command design-tech --issue-dir <I>`, with `--role fresh-eyes-reviewer` after a review.
 - `ask`: your reply is the text in `show`, exactly as it is, with `why` before it when there is one. Then wait.
@@ -55,7 +55,7 @@ what someone running it will ask (S17).
 ## Step 3: Check
 
 `handoff.py next` runs the command's check, `check_tech_design.py`, each time an agent's work is done (S1, S2, S4, S5, S6, S8,
-S9, S11, S12, S17). What it names goes back to the tech lead through the loop, at most three times; then it says `stop`. So
+S9, S11, S12, S17, S20). What it names goes back to the tech lead through the loop, at most three times; then it says `stop`. So
 at `go-on` the check passed: never run it again yourself.
 
 ## Step 4: Fresh eyes (S10)
@@ -90,7 +90,7 @@ What `evidence` says decides what is written:
   designed, decided and left open>"` writes the run record and checks the run. Not `ok`: do the step it names and run it
   again, else the run is **incomplete** and the reply says so.
 - `full`: the status after each step and the run record, by `_shared/keeping-records.md`: what each agent handed in (its
-  `says`, decisions and what is open), each finding and what was done with it, the questions and their answers.
+  `says`, decisions and notes), each finding and what was done with it, the questions and their answers.
 
 Reply to the person in plain words: what the product will be built with and why, what the quality bar holds, which
 decisions wait for their yes, and that `/shape-work` comes next. File paths go after.

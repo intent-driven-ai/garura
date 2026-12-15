@@ -627,12 +627,15 @@ class RoleProject(Project):
         self.outer = os.path.realpath(tempfile.mkdtemp())
         self.path_before, self.passes = os.environ["PATH"], True  # passes: does what the lead writes hold the command's own check?
         os.environ["PATH"] = lay_phoenix(self.outer, picks) + os.pathsep + self.path_before
+        self.config_dir = os.environ.get("CLAUDE_CONFIG_DIR")
+        os.environ["CLAUDE_CONFIG_DIR"] = os.path.dirname(self.projects)  # where the scripts read the session's record, as Claude Code keeps it
         self.git("add", "-A")
         self.git("commit", "-q", "-m", "the tool")
 
     def close(self):
         super().close()
         os.environ["PATH"] = self.path_before
+        os.environ.pop("CLAUDE_CONFIG_DIR", None) if self.config_dir is None else os.environ.update(CLAUDE_CONFIG_DIR=self.config_dir)
         shutil.rmtree(self.outer, ignore_errors=True)
 
     def now(self):
@@ -664,9 +667,15 @@ class RoleProject(Project):
         """One start of an agent: its record in the session, and what it handed in. With `wake` the last agent goes on instead of a new one."""
         calls = [("Read", {"file_path": prompt.split()[1]})] + list(calls)
         self.wake(prompt, calls) if wake else self.agent(kind, prompt, calls)
+        if form.get("status") == "needs-person":
+            self.leave_handoff(kind)
         code, out = self.cli("hand-in", "--role", kind, text=form)
         assert code == 0, out
         return self.cli("next", "--role", kind)[1]
+
+    def leave_handoff(self, role, text="Done: asked the context. Known: nothing is decided. Next: write the design once the back end is settled.\n"):
+        """What an agent writes to itself when it stops in the middle of its job."""
+        write(os.path.join(self.work, role, "handoff.md"), text)
 
     def wake(self, words, calls):
         """The command sends the agent it started last a message, as Claude Code records it."""

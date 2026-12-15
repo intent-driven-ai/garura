@@ -124,6 +124,12 @@ models:
   reviewer: sonnet         # fresh-eyes reviews, review-work's reviewers, validate-work's auditors
   second-reviewer: fable   # the second code reviewer of a deep review; never the reviewer's or the builder's model
 
+# Agents. Each agent's own file says when a command calls it again after it stopped in the middle of its job to get an
+# answer: wake: always, never, or at <tokens> (woken while it holds fewer tokens than that, else a new one starts from its
+# handoff). A number here replaces that number for every agent that says `at`. default keeps each agent's own.
+agents:
+  wake-at: default
+
 build-work:
   tries: 3                 # builder rounds before a task that still fails goes back to the person
 

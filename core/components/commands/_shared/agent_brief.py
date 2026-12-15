@@ -129,6 +129,8 @@ class Limits:
         self.may_open = [to_regex(p) for p in entry.get("may_open") or []]
         # what this run wrote for this agent alone: the answers, the findings or the result of a check it starts from
         self.may_open.append(to_regex(".garura/project/issues/*/context/*/to-%s-*.json" % agent))
+        # and the handoff an agent of its own role wrote when it stopped in the middle of its job (handoff.py)
+        self.may_open.append(to_regex(".garura/project/issues/*/context/*/%s/handoff.md" % agent))
         self.denied = [self.relative(d) for d in denied]
         self.pages = [p for p in (self.relative(p) for p in pages) if PAGE.match(p)]
 

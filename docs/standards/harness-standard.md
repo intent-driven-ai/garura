@@ -38,7 +38,9 @@ and every skill and other agent reads only those copies (ADR 039 §3). Every oth
 because it must not see something the command has seen: the fresh-eyes reviewer never sees the
 author's reasoning, the test writer never sees the code, the builder never sees the tests, and the
 reviewers and auditors never see each other's findings. Every agent has a **Never receives** list,
-and an agent never starts another agent (ADR 074).
+and an agent never starts another agent (ADR 074). Sub-agents keep the context clean and let work run side by side: one
+that stops in the middle of its job is woken or replaced as its `wake:` setting says, a finished job always gets a new
+agent, and only JSON and files pass between steps, never the chat with the person.
 
 *Why:* each hand-off to an agent re-reads context and costs tokens. An agent earns its cost only
 when its fresh eyes are the point.

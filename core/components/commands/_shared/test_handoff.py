@@ -4,11 +4,13 @@ outside needs before it is used, and what the run proves. Run on /design-tech, t
 
     python3 test_handoff.py
 """
+import glob
 import json
 import os
 import subprocess
 import sys
 import unittest
+import unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -53,6 +55,8 @@ class Case(unittest.TestCase):
                                                                     "ask": [p.choice(), self.where(self.uid)]})
 
     def hand(self, p, form, role="tech-lead"):
+        if isinstance(form, dict) and form.get("status") == "needs-person":
+            p.leave_handoff(role)
         return p.cli("hand-in", "--role", role, text=form)[1]
 
 
@@ -410,7 +414,7 @@ class FromTheWorkToTheYes(Case):
         self.assertEqual(json.loads(read(path)), {"from": "a reviewer who saw only the work and what it must meet", "problems": [finding]})
         brief = read(out["prompt"].split()[1])
         self.assertIn("Job: fix", brief)
-        self.assertIn("You hold already what you must know", brief)
+        self.assertIn("You start fresh", brief)
         self.assertEqual(p.fixed(out["prompt"])["next"], "go-on")
 
     def test_a_failed_check_and_the_persons_words_go_the_same_way(self):
@@ -447,6 +451,171 @@ class FromTheWorkToTheYes(Case):
         self.assertRegex(read("design/DESIGN.md"), r"Status: approved - \d{4}-\d\d-\d\d")
         self.assertRegex(read("CONSTRAINTS.md"), r"Last reviewed: \d{4}-\d\d-\d\d by nobody")
         self.assertIn("Sign".lower(), read("docs/adr/_index.md").lower())
+
+
+def owner(question, propose):
+    """A point the product owner settles, handed in beside finished work."""
+    return {"decides": "product", "question": question, "propose": propose, "matters": "The alerts reach nobody.", "example": "A shop, a school.", "rests_on": "product/README.md:1"}
+
+
+FINDING = {"where": "design/DESIGN.md:3", "what": "No interface for cancelling.", "breaks": "product/fn-book.md:4"}
+
+
+class WhatIsLeftOpen(Case):
+    """Every point a role hands in that needs a person reaches the last page; a note for the builder does not (#1108)."""
+
+    def test_a_point_for_a_person_reaches_the_last_page_from_any_round_and_a_note_for_the_builder_does_not(self):
+        p = self.project()
+        prompt = (p.collect(p.started), p.choices()[1])[1]["prompt"]
+        p.write_it(prompt, ask=[owner("Who receives the alerts?", "The clinic's owner, by email.")], notes=["The day page refreshes every minute."])
+        out = p.review(FINDING)
+        p.work_of(out["prompt"], "tech-lead", [], {"status": "done", "says": "Put right.", "ask": [owner("In which country is the clinic?", "Germany, so the data stays in Frankfurt.")]})
+        page = p.cli("page")[1]["show"]
+        for part in ("Who receives the alerts?", "The clinic's owner, by email.", "In which country is the clinic?", "Germany, so the data stays in Frankfurt."):
+            self.assertIn(part, page)
+        self.assertNotIn("refreshes every minute", page)
+        self.assertNotIn("## Open questions\nNone.", page)
+
+    def test_what_does_not_fit_is_named_on_the_also_open_line(self):
+        p = self.project()
+        prompt = (p.collect(p.started), p.choices()[1])[1]["prompt"]
+        many = [owner("Question %d about the clinic, said at some length so that it takes room?" % n, "An answer that also takes some room on the page, " * 4) for n in range(1, 15)]
+        p.write_it(prompt, ask=many[:7])
+        page = p.cli("page")[1]["show"]
+        self.assertIn("Also open, each with its proposed answer in the file:", page)
+        self.assertIn("Question 7 about the clinic", page)
+
+    def test_a_list_named_open_is_refused_so_nothing_for_a_person_hides_in_it(self):
+        p = self.project()
+        out = self.hand(p, {"status": "done", "says": "x", "open": ["Who receives the alerts is not named."]})
+        self.assertIn("`open`, which no form has", out["plain"])
+
+
+class AfterTheYes(Case):
+    def test_every_proposed_record_of_the_run_is_accepted_on_the_yes_whatever_round_wrote_it(self):
+        p = self.project()
+        prompt = (p.collect(p.started), p.choices()[1])[1]["prompt"]
+        call_ = p.ask("tech-lead", project="in Java 21")
+        p.write_files()
+        write("docs/adr/002-sign-in.md", ADR.replace("001", "002").replace("The back end is written in Java 21", "People sign in with a code"))
+        form = p.done()
+        form["decisions"].append({"decision": "People sign in with a code", "rests_on": ["product/fn-book.md:3"], "record": "docs/adr/002-sign-in.md"})
+        p.work_of(prompt, "tech-lead", [call_], form)
+        out = p.review(FINDING)
+        # the round of fixes rewrites a record and writes one more, and hands in only what it changed, naming no record
+        write("docs/adr/002-sign-in.md", read("docs/adr/002-sign-in.md") + "\nA code lasts ten minutes.\n")
+        write("docs/adr/003-host.md", ADR.replace("001", "003").replace("The back end is written in Java 21", "It runs on one host"))
+        p.work_of(out["prompt"], "tech-lead", [], {"status": "done", "says": "Put right.", "decisions": [{"decision": "A lock is taken first", "rests_on": ["product/fn-book.md:3"]}]})
+        self.assertEqual(p.cli("page")[1]["accepted"], ["docs/adr/001-java.md"])
+        said = p.last_page()
+        self.assertTrue(said["ok"], said)
+        self.assertEqual(said["accepted"], ["docs/adr/002-sign-in.md", "docs/adr/003-host.md"])
+        for path in ("docs/adr/001-java.md", "docs/adr/002-sign-in.md", "docs/adr/003-host.md"):
+            self.assertIn("**Status:** Accepted", read(path))
+
+
+class WhoPutsItRight(Case):
+    """An agent in the middle of its job is woken as its front matter says (always, never, at <tokens>); once it handed in `done`,
+    a new one starts with files only. What the person said back and forth is never passed on: only what they decided, as data."""
+
+    def holds(self, p, tokens):
+        """The lead's last call, as Claude Code records it, read with this many tokens of context."""
+        agent = sorted(glob.glob(os.path.join(p.session[:-6], "subagents", "agent-*.jsonl")))[-1]
+        with open(agent, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"type": "assistant", "timestamp": "2026-12-14T10:00:00.000Z", "isSidechain": True, "message": {
+                "id": "big", "model": "claude-opus-5-5", "role": "assistant", "content": [], "usage": {"input_tokens": 5, "cache_read_input_tokens": tokens - 5, "output_tokens": 9}}}) + "\n")
+
+    def test_each_agent_says_how_it_is_woken_and_a_project_may_set_the_number(self):
+        p = self.project()
+        self.assertEqual(handoff.wake_rule(p.run, "tech-lead"), ("at", 600000))
+        self.assertEqual(handoff.wake_rule(p.run, "fresh-eyes-reviewer"), ("never", None))
+        write(".garura/core/config.yaml", read(".garura/core/config.yaml") + "agents:\n  wake-at: 1000\n")
+        self.assertEqual(handoff.wake_rule(p.run, "tech-lead"), ("at", 1000))
+
+    def test_in_the_middle_of_its_job_under_its_number_the_lead_is_woken(self):
+        p = self.project()
+        p.collect(p.started)
+        self.holds(p, 599000)
+        out = p.choices()[1]
+        self.assertTrue(out["wake"])
+        self.assertIn("earlier in this same conversation", read(out["prompt"].split()[1]))
+        (run,) = json.loads(read(p.issue + "/status/design-tech-usage.json"))["runs"].values()
+        self.assertEqual(run["starts"][-1]["context"], 599000)  # kept in the usage file, so a person sees it
+
+    def test_over_its_number_a_new_lead_goes_on_from_the_handoff_with_files_and_no_chat(self):
+        p = self.project()
+        p.collect(p.started)
+        self.holds(p, 601000)
+        out = p.choices("yes, all of it, and hurry")[1]
+        self.assertFalse(out["wake"])
+        brief = read(out["prompt"].split()[1])
+        handoff_md, decided = p.work + "/tech-lead/handoff.md", p.work + "/to-tech-lead-decided.json"
+        for part in (handoff_md, decided, p.work + "/to-tech-lead-1.json", "Go on from there"):
+            self.assertIn(part, brief)
+        self.assertNotIn("earlier in this same conversation", brief)
+        said = json.loads(read(decided))
+        self.assertEqual([f["status"] for f in said["handed_in"]], ["needs-person"])
+        self.assertEqual([a["q"] for a in said["answers"]], ["Q1"])
+        for path in (decided, p.work + "/to-tech-lead-1.json"):
+            self.assertNotIn("hurry", read(path))  # what the person typed stays with the command; what they decided goes on
+
+    def test_always_and_never_whatever_the_size(self):
+        for kind, wake in (("always", True), ("never", False)):
+            with self.subTest(kind=kind):
+                p = self.project()
+                p.collect(p.started)
+                self.holds(p, 900000)
+                with unittest.mock.patch.object(handoff, "wake_rule", return_value=(kind, None)):
+                    self.assertEqual(p.choices()[1]["wake"], wake)
+                p.close()
+
+    def test_stopping_in_the_middle_of_its_job_needs_a_handoff(self):
+        p = self.project()
+        p.ask("tech-lead", "What is the back end built with?")
+        out = p.cli("hand-in", "--role", "tech-lead", text={"status": "needs-person", "says": "x", "product": "x", "ask": [p.choice()]})[1]
+        self.assertIn("handoff.md first", out["plain"])
+        p.leave_handoff("tech-lead", "word " * 501)
+        self.assertIn("at most 500", p.cli("hand-in", "--role", "tech-lead", text={"status": "needs-person", "says": "x", "product": "x", "ask": [p.choice()]})[1]["plain"])
+
+    def test_after_done_a_new_lead_always_starts_with_files_and_no_handoff(self):
+        p = self.project()
+        p.collect(p.started)
+        out = p.choices()[1]
+        p.write_it(out["prompt"], wake=True, ask=[owner("Who receives the alerts?", "The clinic's owner, by email.")])
+        with unittest.mock.patch.object(handoff, "wake_rule", return_value=("always", None)):
+            out = p.review(FINDING)
+        self.assertFalse(out["wake"])
+        brief = read(out["prompt"].split()[1])
+        decided = p.work + "/to-tech-lead-decided.json"
+        for part in ("design/DESIGN.md", "CONSTRAINTS.md", "docs/adr/001-java.md", p.work + "/to-tech-lead-2.json", decided, "You start fresh"):
+            self.assertIn(part, brief)
+        self.assertNotIn("handoff.md", brief)
+        said = json.loads(read(decided))
+        self.assertEqual([d["record"] for d in said["decisions"]], ["docs/adr/001-java.md"])
+        self.assertEqual([q["question"] for q in said["asked"]], ["Who receives the alerts?"])
+        p.fixed(out["prompt"])
+        write("check.json", {"ok": False, "errors": [{"scenario": "S1", "problem": "no interface for x"}]})
+        self.assertFalse(p.cli("fix", "--check", "check.json")[1]["wake"])
+        self.assertFalse(p.cli("fix", "--say", "use two databases")[1]["wake"])
+
+
+class NoCountryFromAHint(Case):
+    """A currency, a language or a phone format is no country: what rests on that only is a question (#1108)."""
+
+    def test_an_assumption_or_a_reason_whose_only_ground_is_a_hint_is_refused(self):
+        p = self.project()
+        write("product/README.md", "# A clinic's bookings\n\nA visit costs 40 euros, texts go out in German to +49 numbers.\nThe clinic is in Berlin, Germany.\n")
+        p.ask("tech-lead", "What is the back end built with?")
+        form = {"status": "needs-person", "says": "x", "product": "x", "ask": [p.choice()], "assumptions": [{"says": "The clinic is in the EU; prices are in euros", "rests_on": "product/README.md:3"}]}
+        out = self.hand(p, form)
+        self.assertFalse(out["ok"])
+        self.assertIn("a currency, a language or a phone format is no country", out["plain"])
+        form["assumptions"] = []
+        form["ask"] = [p.choice(because="Prices in euros mean the data stays in the EU.")]
+        self.assertIn("a currency, a language or a phone format is no country", self.hand(p, form)["plain"])
+        form["ask"] = [p.choice()]
+        form["assumptions"] = [{"says": "The clinic is in Germany", "rests_on": "product/README.md:4"}]
+        self.assertTrue(self.hand(p, form)["ok"])
 
 
 class WhatTheRunProves(Case):
@@ -573,6 +742,7 @@ class WhatARunUsed(Case):
         m = usage.measure("/tmp/usage-test.jsonl")
         self.assertEqual((m["calls"], m["read"], m["from_cache"], m["written"], m["handed_in"], m["seconds"], m["shown"]), (2, 2020, 200000, 1000, 500, 19, 12))
         self.assertAlmostEqual(m["usd"], (20 * 2 + 2000 * 2.5 + 200000 * 0.1 + 1000 * 10) / 1e6, places=4)
+        self.assertEqual(m["context"], 10 + 1000 + 100000)  # what it held at its last call, cached and not: no sum
 
     def test_every_run_leaves_one_file_with_each_start_and_the_command_itself(self):
         p = self.project("light")
@@ -584,6 +754,7 @@ class WhatARunUsed(Case):
         self.assertEqual(run["total"]["context_usd"], 0.02)  # the made-up finder says one cent for each request
         self.assertTrue(run["roles_collect"])
         self.assertEqual(set(run["total"]), set(usage.NUMBERS))
+        self.assertTrue(all("context" in s for s in run["starts"]))
 
 
 if __name__ == "__main__":

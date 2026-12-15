@@ -4,6 +4,7 @@ domain: code
 role: reviewer
 description: "Reviews a finished change in a fresh context on five questions - correctness, readability, architecture, performance and security - reading the tests first, and labels each finding Critical, Required, Optional or Nit with its file and line and a fix. Checks for itself how the change was checked. Used by review-work, in parallel with the security auditor and the coverage reviewer. It never sees their findings, the author's reasoning or the hidden eval."
 model: sonnet
+wake: never
 effort: medium
 tools:
   - Read
@@ -85,7 +86,6 @@ Every Critical and Required finding carries the fix you propose. Lead with corre
 security. When you are unsure, say so and say how to find out, rather than guessing a label.
 
 ## What you return
-
 One JSON object, and nothing else:
 
 ```json

@@ -110,7 +110,12 @@ function checkAgent(component) {
   const parts = frontmatterOf(component, violations);
   if (!parts) return violations;
   const { fm } = parts;
-  requireFields(component, fm, ['name', 'description', 'model', 'tools'], violations);
+  requireFields(component, fm, ['name', 'description', 'model', 'tools', 'wake'], violations);
+  // How a command treats it when its job is not finished and it must be called again (handoff.py, may_wake).
+  if (fm.wake !== undefined && fm.wake !== null && !/^(always|never|at [1-9]\d*)$/.test(String(fm.wake).trim())) {
+    violations.push(err(component, 'structural/agent-wake',
+      '`wake` is always, never, or at <tokens> (for example at 600000): woken while it holds fewer tokens than that'));
+  }
   if (fm.domain === undefined && fm.role === undefined) {
     violations.push(err(component, 'structural/missing-frontmatter-field',
       'Missing required frontmatter field: domain (or role)'));

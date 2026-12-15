@@ -35,6 +35,8 @@ when it cannot run (no product folder or no DESIGN.md). Each problem names its s
       history, for example `gitleaks git --log-opts="<base>..HEAD" --redact`
   S11 size budget: DESIGN.md is at most 350 lines, ## Decisions links at most four ADRs, and an ADR
       that is still Proposed is at most 350 words (a warning over it, an error over 1.25 times it)
+  S20 no file a person or a builder reads (DESIGN.md, CONSTRAINTS.md, the ADRs ## Decisions links) names an id of the context
+      tool, such as c0-482cfd33edc5: it cites the subject and section, a product page and line, an official address, or UNVERIFIED
   S17 ## Watching it run holds two to four questions someone running the product will ask, one a
       table row with the log, measure or alert that answers it, or the one line
       "Nothing to watch: <why>" when nothing of the product runs
@@ -69,6 +71,7 @@ DEAD = re.compile(r"(?im)^\W*(?:stage:?\**\s*)?(superseded|dropped)\b|stage:\**\
 QUOTE = re.compile(r"[\"“]([^\"”]+)[\"”]")
 CODE = re.compile(r"^[A-Z][A-Z0-9_]+$")
 URL = re.compile(r"https?://\S+")
+CONTEXT_ID = re.compile(r"\bc\d+-[0-9a-f]{12}\b")  # the id of a part the context tool gave (handoff.py PART)
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MAX_DESIGN_LINES = 350
 MAX_ADRS = 4
@@ -514,6 +517,16 @@ def check(product, design_dir, constraints=None, snapshot=None, repo=None):
                         err("S4", "exception %r has no owner" % cell(row, 0))
                     if not DATE.match(cell(row, e)):
                         err("S4", "exception %r has no expiry date (YYYY-MM-DD)" % cell(row, 0))
+
+    # S20: a reader can follow every citation
+    readers = [("design/DESIGN.md", design)] + ([("CONSTRAINTS.md", read(constraints))] if constraints and os.path.isfile(constraints) else [])
+    readers += [(link, read(os.path.normpath(os.path.join(design_dir, link)))) for link in re.findall(r"\]\(([^)\s]+\.md)\)", decisions or "")
+                if os.path.isfile(os.path.normpath(os.path.join(design_dir, link)))]
+    for name, text in readers:
+        for n, line in enumerate(text.splitlines(), 1):
+            for found in CONTEXT_ID.findall(line):
+                err("S20", "%s:%d names %s, an id of the context tool nobody can follow: cite the subject and section it came from, a product "
+                    "page and line, an official address, or UNVERIFIED" % (os.path.basename(name) if name != "design/DESIGN.md" else name, n, found))
 
     # S6: product/ is never changed
     if snapshot:

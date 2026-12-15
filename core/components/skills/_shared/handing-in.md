@@ -5,7 +5,11 @@ keeps it and gives it to the next step. When it answers with errors, correct the
 in with `--form`. Then stop, and answer with the one word the script tells you. Nobody reads anything else you write.
 
 **Keep it thin: at most 500 words, and most need fewer than 150.** Never repeat what stands in a file or what the context
-tool gave you: name its id. Say nothing a script can see: which files changed, versions, counts, the result of a check.
+tool gave you: name its id.
+
+**Citing.** The id of a part the context tool gave (`c0-482cfd33edc5`) belongs in this JSON only. A file a person or a builder
+reads cites what a reader can follow: the subject and section the part came from, a product page and line, an official
+address, or UNVERIFIED. A check refuses an id in such a file. Say nothing a script can see: which files changed, versions, counts, the result of a check.
 Leave out every list that would be empty.
 
 ```json
@@ -17,12 +21,15 @@ Leave out every list that would be empty.
   you were given, product/x.md:12, or an address>"], "record": "<the file of its decision record, when it has one>", "settles": "Q2"}`.
   `settles` names the question a person answered.
 - `findings`, from a reviewer only: `{"where": "<file:line>", "what": "<what is wrong>", "breaks": "<the source line or rule>"}`, worst first.
-- `open`: what is left open, a line each. `ask`: what does not block you and a person should still settle, in the form below.
+- `ask`: every point a person must settle that does not block you now (the country, who receives an alert, whether a rule fits
+  the law), each a question for the product owner in the form below, with the answer you propose and work by. The last page shows each one.
+- `notes`: what only the builder needs to know, a line each. No person reads them, so never put there what a person must settle.
 - `learned`, with any status but `stopped`: the ids of the rules you drafted, nothing of what they say.
 - When your brief asks for the last page: `product` (at most eight words), `approve` (two or three sentences: what the person says
   yes to, with no file name) and `assumptions` (as below).
 
-**`needs-person`**: a person must settle something before you can work. A script makes the one page they read out of it: at most 600
+**`needs-person`**: a person must settle something before you can work. Write your handoff first, where your brief says: a
+new agent of your role may go on from it. A script makes the one page they read out of it: at most 600
 words for everything, so ask only what the work hangs on. Who reads it follows from what you ask:
 
 - **How it is built: an architect.** Write as one engineer to another, in the exact terms of the field, and give an engineer's reason: the
@@ -43,7 +50,8 @@ words for everything, so ask only what the work hangs on. Who reads it follows f
 - For an answer from outside, either kind has `"answers": ["<its id>"]`; for a section marked `new_decision`, `"ids": ["<its id>"]`.
 - `product`: at most eight words.
 - `assumptions`: at most three, your own reading of something the files do say and that a choice rests on: `{"says": "<at most 12 words>", "rests_on": "product/x.md:12"}`. What no
-  file says outright and would change a choice, such as the country, the size or who runs it, is a question and never an assumption. A hint does not count: a currency is no country.
+  file says outright and would change a choice, such as the country, the size or who runs it, is a question and never an assumption. A hint does not count: a currency, a language or a phone format is no country, and the
+  script refuses an assumption or a reason that rests a place on one.
 - `leave`: `{"ids": ["..."], "why": "<why this work need not settle it>"}`. Every option of a choice, both sides of a conflict, every section
   marked `new_decision` and every answer from outside is in `ask` or in `leave`.
 

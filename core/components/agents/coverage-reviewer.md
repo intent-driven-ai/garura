@@ -4,6 +4,7 @@ domain: coverage
 role: reviewer
 description: "Reads a finished change's tests in a fresh context and says, for each acceptance criterion and \"Must never\" line the change claims, whether a test really checks it, then names the gaps in the happy path, the edges, the error paths and concurrency, each with the test to add. Used by review-work, in parallel with the code reviewer and the security auditor. It never sees their findings, the author's reasoning or the hidden eval."
 model: sonnet
+wake: never
 effort: medium
 tools:
   - Read

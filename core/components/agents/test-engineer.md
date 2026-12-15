@@ -4,6 +4,7 @@ domain: test
 role: engineer
 description: "Writes the failing tests for one task before any code exists, from the task, the feature pages and the design, and proves each one fails. Used by build-work and fix-work. It never sees the builder's code reasoning or the hidden eval."
 model: sonnet
+wake: at 600000
 tools:
   - Read
   - Write
