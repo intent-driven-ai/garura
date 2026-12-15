@@ -6,10 +6,12 @@ This file tells Claude Code how to work on Garura itself.
 
 Garura is 11 commands that take software from a written need to merged, checked and accepted
 code, one command for each step of doneness (ADR 072, ADR 073). Each command is a hand-written
-skill with its own intent file and a check that holds the two together (ADR 074). Commands use
-worker skills for engineering practice, start an agent only where something must stay unseen,
-and read only the practice pages gathered for the run (ADR 039, section 3; ADR 076). The product model they share is the
-IDSD v4 model (ADR 075). How a command is built is in `docs/standards/command-standard.md`.
+skill with its own intent file and a check that holds the two together (ADR 074). A command holds
+only the workflow, on a cheap model: which sub-agent does each step, where it stops for the person
+and which script checks the result. A sub-agent in a role (product manager, tech lead, builder,
+reviewer and the rest) does the whole job of that role on its own model: it asks the context tool
+for what the role needs, uses the worker skills, and hands back one thin JSON (ADR 079). The product
+model they share is the IDSD v4 model (ADR 075). How a command is built is in `docs/standards/command-standard.md`.
 
 ## Architecture
 
@@ -18,7 +20,7 @@ core/components/           # the source: edit here
 ├── commands/              # the 11 commands: SKILL.md, reference/ice.md, scripts/
 │   └── _shared/           # check_command.py, tracker.py, tasks.py, floor_guard.py
 ├── skills/                # worker skills (not user-invocable); _shared/asking-a-person.md
-├── agents/                # 9 persona agents, each with a "Never receives" list
+├── agents/                # 16 role agents, each with its model, its `wake:` line and a "Never receives" list
 ├── context/               # Garura's engineering context: knowledge/ and standards/
 └── plays/                 # only the admin tools install-garura and uninstall-garura
 
@@ -55,11 +57,14 @@ two admin tools and dev tests are the only exceptions. The linter rule
 
 ### 2. Execution Model
 
-A person types a command. The command runs its own steps, calls a worker skill for each piece of
-practice, runs a script for anything mechanical, and starts an agent only where that agent must
-not see something the command has seen: the fresh-eyes reviewer, the test writer, the builder,
-the reviewers and the auditors. An agent never calls another agent, and a skill never asks the
-person anything; only the command does (command standard, "What a command is").
+A person types a command. The command starts a sub-agent for each step, runs a script for anything
+mechanical and for each check, and is the only one that talks to the person; it calls no skill and
+does no work itself (ADR 079). A sub-agent hands in `done` when its job is finished, and is then never
+woken; one that comes back in the middle of its job writes `handoff.md` and hands in `mid-job` or
+`needs-person`, and is woken as its `wake:` line allows. Only JSON and files pass between steps, never
+the chat with the person. Walls stay: the test writer and the builder never see each other's work, the
+reviewers never see each other's findings, and no builder, reviewer or auditor sees the hidden eval. An
+agent never calls another agent, and a skill never asks the person anything.
 
 ### 3. Changing a command
 
