@@ -424,11 +424,11 @@ def said_by_config(run, projects, session):
     steps = stop_steps(run)
     out = {"stop": run.setting(steps[0]["stop"].replace("human.", "", 1), steps[0].get("default", "on")) if steps else None,
            "models": block("models")}
-    if handoff.asks(run.manifest()):
-        return out  # its agents run on the model it names; the command itself only holds the workflow
     if run.command in ("build-work", "fix-work"):
         tries = str(block(run.command).get("tries", ""))
         out["tries"] = int(tries) if tries.isdigit() and int(tries) else 3
+    if handoff.asks(run.manifest()):
+        return out  # its agents run on the model it names; the command itself only holds the workflow
     key = "think" if block("models").get("think") else "writer"  # an older config names the model that thinks `writer`
     wanted = str(block("models").get(key) or "").lower()
     runs_on = session_reads.model_now(session, projects) if run.command in WRITERS and wanted in MODELS else None

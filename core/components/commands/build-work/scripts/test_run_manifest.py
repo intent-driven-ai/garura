@@ -4,24 +4,26 @@ are the shared ones of _shared/test_manifest_support.py, run on this command's r
 
     python3 test_run_manifest.py
 """
+import glob
 import os
 import sys
 import unittest
+import unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import run_check  # noqa: E402
-from test_manifest_support import ManifestCase, Project, write  # noqa: E402
+from test_manifest_support import ManifestCase, Project, call, write  # noqa: E402
 
 
 class BuildWorkRun(ManifestCase, unittest.TestCase):
     command = "build-work"
-    pages_scenario = "S16"  # S16: the practice pages gathered for the run
+    pages_scenario = "S16"  # S16: each role asks for what it must know; no page is gathered for the run
     page_scenario = "S15"
     depth_scenario = "S14"
     settings = {"build-work": "on"}
     status = {"mode": "auto"}
-    not_here = ("tasks", "doubt", "second-doubt", "risky-yes")  # no task of this plan is risky; RiskyTaskRun has one
+    not_here = ("tasks", "approach", "doubt", "second-doubt", "risky-yes")  # no task of this plan is risky; RiskyTaskRun has one
     files = {"green.json": {"ok": True, "tests_unchanged": True}}
 
     def test_a_run_that_finished_no_task_closes_as_incomplete(self):
@@ -41,16 +43,24 @@ class BuildWorkRun(ManifestCase, unittest.TestCase):
         _, out = p.check()
         self.assertIn("one commit ticks it together", " ".join(m["what"] for m in out["missing"]))
 
-    def test_a_light_run_starts_no_agent_and_its_record_says_one_session_wrote_both(self):
-        """S14"""
+    def test_a_light_run_starts_one_builder_and_no_test_writer_and_its_record_says_so(self):
+        """S14: under the locked shape the command writes nothing; at same one builder writes the tests and the code."""
         p = self.project("light")
         p.do_all()
-        self.assertEqual({a["agentType"] for a in p.started()}, {"context-gatherer"})  # only the one that gathers the pages
+        self.assertEqual({a["agentType"] for a in p.started()}, {"code-builder"})
         record = p.issue + "/evidence/build-work-a.md"
         code, out = p.check("--record", record)
         self.assertEqual(code, 0, out)
         with open(record, encoding="utf-8") as fh:
-            self.assertIn("the tests and the code are written in one session, the command's own", fh.read())
+            self.assertIn("one builder writes the tests and the code", fh.read())
+        label = [b for b in p.started()]  # the builder of the task worked in the job tests-and-code, whose limits let it see tests
+        import agent_brief
+        briefs = sorted(glob.glob(os.path.join(agent_brief.folder_of(p.work), "code-builder-*.json")))
+        jobs = {run_check.read_json(b)["job"] for b in briefs}
+        self.assertEqual(jobs, {"setup", "tests-and-code"}, label)
+        limits = agent_brief.read_brief(briefs[-1].replace(".json", ".md"))["limits"]
+        self.assertIsNone(limits.why("tests/test_book.py"))  # job tests-and-code writes the tests
+        self.assertIsNotNone(agent_brief.Limits("code-builder", agent_brief.read_limits(), job="code").why("tests/test_book.py"))
 
     def test_at_light_the_code_never_comes_before_the_red_and_the_tests_never_change_after_it(self):
         """S3, S14"""
@@ -80,10 +90,80 @@ class BuildWorkRun(ManifestCase, unittest.TestCase):
         code, out = p.check()
         self.assertEqual(code, 0, out)
 
-    def test_the_command_reads_the_shared_pages_once_for_a_light_run(self):
-        """S14"""
+    def test_the_command_names_no_skill_and_no_page_and_starts_no_gatherer(self):
+        """S14, S16: the command holds the workflow; the builder of job tests-and-code writes the tests first."""
         skill = self.skill()
-        for words in ("Start no agent and write no brief", "read once for the whole run", "Open none of these again", "--since-red <T>/red.json"):
+        for words in ("job `tests-and-code`", "--since-red <T>/red.json", "No test writer starts", "No gatherer starts"):
+            self.assertIn(words, skill)
+        for words in ("author-failing-tests", "author-code", "commit-files", "<pages>", "context-gatherer"):
+            self.assertNotIn(words, skill)
+        with open(os.path.join(HERE, "..", "reference", "run.yaml"), encoding="utf-8") as fh:
+            self.assertNotIn("context", run_check.yaml.safe_load(fh))
+
+    def test_an_agent_that_never_asked_what_its_role_must_know_leaves_the_run_incomplete(self):
+        """S16"""
+        p = self.project()
+        p.do_all()
+        path, at = p.brief("code-builder", "checkpoint")
+        p.agent("code-builder", "Read %s and do what it says." % path, [("Read", {"file_path": path})], at)
+        p.hand_in("code-builder")
+        code, out = p.check()
+        self.assertEqual(code, 1)
+        self.assertIn("the code-builder never asked what it must know", " ".join(m["what"] for m in out["missing"]))
+
+    def test_an_agent_that_hands_nothing_in_leaves_the_run_incomplete(self):
+        """S16"""
+        p = self.project()
+        p.do_all()
+        path, at = p.brief("code-builder", "checkpoint")
+        p.agent("code-builder", "Read %s and do what it says." % path, [("Read", {"file_path": path}), ("Bash", {"command": "python3 x/context.py have --role code-builder"})], at)
+        _, out = p.check()
+        self.assertIn("what the code-builder hands in (checkpoint)", " ".join(m["what"] for m in out["missing"]))
+
+
+class WokenOrNew(unittest.TestCase):
+    """S18: an agent in the middle of its task is woken while its own wake setting allows; one that needs a person writes its
+    handoff first, and the command asks; what comes back names the files it wrote."""
+
+    def project(self):
+        p = Project("build-work", {"build-work": "on"}, {"mode": "one"}, BuildWorkRun.files)
+        self.addCleanup(p.close)
+        p.start()
+        return p
+
+    def test_S18_a_builder_mid_task_is_woken_while_it_holds_less_than_its_limit(self):
+        import handoff
+        p = self.project()
+        p.brief("code-builder", "code", "--task", "2")
+        p.put("src/book.py", "x = 2\n", __import__("time").time() + 5)
+        for size, woken in ((1000, True), (700000, False), (None, False)):
+            with self.subTest(size=size), unittest.mock.patch.object(handoff, "held", return_value=size):
+                out = p.hand_in("code-builder", {"status": "done", "says": "Booking works.", "notes": ["seen: an unused import"]})
+                self.assertEqual((out["next"], out["wake"]), ("go-on", woken), out)
+                self.assertIn("src/book.py", out["changed"])
+                self.assertEqual(out["notes"], ["seen: an unused import"])
+
+    def test_S18_one_that_needs_a_person_writes_its_handoff_first_and_the_command_asks(self):
+        p = self.project()
+        p.brief("code-builder", "code", "--task", "2")
+        question = {"decides": "product", "question": "May a patient book two visits on one day?", "propose": "Yes, two at most",
+                    "matters": "a second booking is refused otherwise", "example": "a gym, a salon", "rests_on": "the feature page"}
+        form = {"status": "needs-person", "says": "The pages disagree.", "ask": [question]}
+        import handoff
+        argv = ["hand-in", "--command", "build-work", "--issue-dir", p.issue, "--role", "code-builder", "--manifest", p.run.manifest_file]
+        with unittest.mock.patch("sys.stdin", __import__("io").StringIO(__import__("json").dumps(form))):
+            code, out = call(handoff.main, argv)
+        self.assertEqual(code, 1)
+        self.assertIn("handoff.md", out["plain"])
+        write(p.work + "/code-builder/handoff.md", "Done: read the pages. Next: the booking limit, once it is settled.\n")
+        out = p.hand_in("code-builder", form)
+        self.assertEqual((out["next"], out["ask"][0]["question"]), ("ask", question["question"]), out)
+        self.assertTrue(out["handoff"].endswith("code-builder/handoff.md"))
+
+    def test_S18_the_command_wakes_or_starts_new_and_passes_no_chat(self):
+        with open(os.path.join(HERE, "..", "SKILL.md"), encoding="utf-8") as fh:
+            skill = " ".join(fh.read().split())
+        for words in ("SendMessage", "`wake` was true", "handoff.md", "A new task always starts new agents", "never the chat"):
             self.assertIn(words, skill)
 
 
@@ -138,6 +218,14 @@ class RiskyTaskRun(unittest.TestCase):
         with open(p.work + "/task-2/stop.md", "a", encoding="utf-8") as fh:
             fh.write("More.\n")
         self.assertIn("risky-yes", [m["step"] for m in p.check()[1]["missing"]])
+
+    def test_S17_the_builder_writes_the_approach_before_anyone_doubts_it(self):
+        p = self.project()
+        p.do_all(leave_out="approach")
+        os.remove(p.work + "/task-2/approach.md") if os.path.exists(p.work + "/task-2/approach.md") else None
+        _, out = p.check()
+        self.assertIn("approach", [m["step"] for m in out["missing"]])
+        self.assertIn("code-builder", [a["agentType"] for a in p.started()])
 
     def test_S17_words_that_do_not_mean_it_need_no_doubt(self):
         p = self.project()

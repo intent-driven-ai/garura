@@ -337,7 +337,7 @@ mistake is expensive.
 | `checks.fresh-review` | who reads the product model, the UX, the design and the plan with fresh eyes | `auto`, `off`, `risky`, `once`, `twice` | `auto` | off / once / twice |
 | `checks.reviewer-thinking` | how hard each reviewer and auditor thinks | `auto`, `low`, `medium`, `high` | `auto` | low / medium / high |
 | `checks.code-reviewers` | how many reviewers read a pull request | `auto`, `1`, `3`, `4` | `auto` | 1 / 3 / 4 |
-| `checks.test-writer` | whether one session writes the tests and the code, or an agent writes tests the builder never sees | `auto`, `same`, `separate` | `auto` | same / separate / separate |
+| `checks.test-writer` | whether one builder writes the tests and the code, or a test writer writes tests the builder never sees | `auto`, `same`, `separate` | `auto` | same / separate / separate |
 | `checks.hidden-tests` | what the hidden eval covers | `auto`, `off`, `must-never`, `all` | `auto` | off / all / all |
 | `checks.quality-bar` | when the checks of `.garura/product/arch/CONSTRAINTS.md` run | `auto`, `basic`, `checkpoint`, `every-task` | `auto` | basic / checkpoint / every-task |
 | `checks.quality-guard` | whether a script stops a change that weakens the quality bar | `on`, `off` | `on` | on at every depth |
@@ -380,13 +380,13 @@ about the whole run are not raised by a risky part: `evidence`, `checks.fresh-re
 With no run records, `/view-work` shows when a command was started and says that nothing more is kept, and
 `/learn-work` says what it has no record of to learn from.
 
-**How a light build goes.** `/build-work` reads the design, the quality bar and the capability pages once, and then, for
-each task, only that task's feature pages. It writes the tests, runs them and sees them fail, and writes the code until
-they pass. One script then wants both results, runs the quality guard, makes the task's own commit and names the next
-task. Your session's own model does the work, so start the session on the model you want to build with.
+**How a light build goes.** For each task `/build-work` starts one builder, on the model `models.builder` names. It
+asks for what its role must know, writes the tests, runs them and sees them fail, and writes the code until they pass.
+One script then wants both results, runs the quality guard, makes the task's own commit and names the next task. The
+next task gets a new builder.
 
 **What you give up with `light`.** A mistake in the product model or the plan is found by you, or by the code that
-follows it, unless the feature is risky. The tests and the code are written in one session, so a misreading of the
+follows it, unless the feature is risky. The tests and the code are written by one builder, so a misreading of the
 feature page can end up in both, and there is no hidden eval to find it, also not for risky work: the verdict rests on the
 project's own tests and says so. Nobody doubts the approach to risky work before you say yes to it. One reviewer reads
 the change, and the comment on the pull request says what nobody looked at. And nothing shows later that each step

@@ -64,6 +64,7 @@ ROLES = {
     "code-reviewer": "reads the finished change and says what is wrong with it",
     "security-auditor": "looks for the ways this work can be attacked or can leak",
     "test-engineer": "writes the tests of this work",
+    "defect-analyst": "finds why a reported defect happens: reproduces it, locates it and traces it to the logic that is wrong",
     "coverage-reviewer": "says which promised behaviour the tests of a finished change really check, and which they do not",
     "performance-auditor": "measures how fast and how heavy the built product is",
     "accessibility-auditor": "checks whether everyone can use the built screens, with a keyboard, a screen reader or large text",

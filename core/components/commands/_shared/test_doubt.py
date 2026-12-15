@@ -55,9 +55,9 @@ class Doubt(unittest.TestCase):
         label = run_check.read_json(agent_brief.label_of(out["brief"]))
         self.assertEqual((label["agent"], label["job"], label["task"]), ("fresh-eyes-reviewer", "doubt", "2"))
         self.assertEqual([i["path"] for i in label["inputs"]], [".garura/product/product/fn-book.md"])
-        self.assertEqual([os.path.basename(g["path"]) for g in label["pages"]], ["doubt-review.md"])
+        self.assertEqual(label["pages"], [])  # no page is copied: the reviewer asks for what its role must know (ADR 079)
         text = self.text(out["brief"])
-        for part in ("A cancelled visit is marked", "a visit row is never removed", "Treat its author as overconfident",
+        for part in ("A cancelled visit is marked", "a visit row is never removed", "Treat its author as overconfident", "Collect what you must know yourself",
                      "the conversation the work was made in", "the author's words about the change"):
             self.assertIn(part, text)
 
@@ -73,6 +73,26 @@ class Doubt(unittest.TestCase):
             self.assertEqual(code, 1, text)
             self.assertIn(said, out["plain"])
         self.assertFalse(os.path.isdir(p.issue + "/context/briefs/build-work") and [f for f in os.listdir(p.issue + "/context/briefs/build-work") if "fresh" in f])
+
+    def test_keep_writes_what_the_reviewer_handed_in_where_the_author_reads_it(self):
+        """What a look found reaches doubt.md, then doubt-2.md, from the reviewer's JSON; nobody copies it by hand."""
+        p = self.project(level="deep")
+        self.ask(p)
+        finding = {"where": "src/visits.py:40", "what": "the reminder can go out before the cancel is stored", "breaks": "fn-book/criterion-1"}
+        p.hand_in("fresh-eyes-reviewer", {"status": "done", "says": "One fault.", "findings": [finding]})
+        code, out = call(doubt.main, ["keep", "--command", "build-work", "--issue-dir", p.issue, "--task", "2"])
+        self.assertEqual((code, out["findings"]), (0, 1), out)
+        self.assertIn("the reminder can go out before the cancel is stored", self.text(self.place + "/doubt.md"))
+        self.assertEqual(self.ask(p)[1]["round"], 2)
+        p.hand_in("fresh-eyes-reviewer", {"status": "done", "says": "Nothing wrong."})
+        call(doubt.main, ["keep", "--command", "build-work", "--issue-dir", p.issue, "--task", "2"])
+        self.assertEqual(self.text(self.place + "/doubt-2.md"), "I found no fault.\n")
+
+    def test_keep_before_any_look_says_so(self):
+        p = self.project()
+        code, out = call(doubt.main, ["keep", "--command", "build-work", "--issue-dir", p.issue, "--task", "2"])
+        self.assertEqual(code, 1)
+        self.assertIn("No look was handed in yet", out["plain"])
 
     def test_once_is_one_look_also_when_the_approach_changed_after_it(self):
         p = self.project()

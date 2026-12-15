@@ -42,9 +42,9 @@ the practice pages and the files kept back, with a hash over the label and the b
 never the brief's words, so the words can say anything; a brief or a label written or changed by hand
 is found by the hash. --check reads one brief again: its hash, and its inputs against the limits.
 
-A job can name the setting it waits for. Where the tests and the code are written in one session
-(checks.test-writer is `same`), a brief for that work is refused, and so is one for a fresh-eyes review
-that is off. When the fresh-eyes review reads only what is risky, this script narrows each input to the
+A job can name the setting it waits for. Where one builder writes the tests and the code (checks.test-writer
+is `same`), a brief for the separate test writer or builder is refused, and so is one for a fresh-eyes review
+that is off. A job can have limits of its own in agent_limits.yaml (`jobs`), and the brief follows them. When the fresh-eyes review reads only what is risky, this script narrows each input to the
 files of those features and what they touch, and adds the words that say so. The fresh-eyes reviewer gets the sources
 of the screens, never the HTML a script drew from them.
 
@@ -109,10 +109,12 @@ class Limits:
     """One agent's limits. `denied` holds paths refused for one brief only, `pages` the copies of the
     practice pages that one brief lists."""
 
-    def __init__(self, agent, data, root=".", denied=(), pages=()):
+    def __init__(self, agent, data, root=".", denied=(), pages=(), job=None):
         if agent not in (data.get("agents") or {}):
             raise BadLimits("the agent %s has no entry in agent_limits.yaml; add its Never receives list there" % agent)
         entry = data["agents"][agent] or {}
+        own = (entry.get("jobs") or {}).get(job) or {}  # a job with limits of its own: its `never`, and more it may open
+        entry = dict(entry, never=own.get("never", entry.get("never")), may_open=(entry.get("may_open") or []) + (own.get("may_open") or []))
         self.agent, self.root = agent, os.path.realpath(root)
         self.kinds = entry.get("never") or []
         self.says = {}
@@ -287,7 +289,7 @@ def not_for_an_agent(job, decided, args):
     if gather.same(found, job["when"]["is"]):
         return None
     if name == "checks.test-writer":
-        return "%s is written in this session, its tests and its code, with no agent (checks.test-writer is %s for it)" % (
+        return "%s is built by one builder, its tests and its code, in the job tests-and-code (checks.test-writer is %s for it)" % (
             "task %s" % args.task if args.task else "this", found)
     return "%s is %s for this run" % (name, found)
 
@@ -382,7 +384,7 @@ def write_brief(args, root="."):
     denied = []
     if args.base:
         denied = [f for f in changed_since(root, args.base) if not is_test(f, data)]
-    limits = Limits(args.agent, data, root, denied, [p for p, _ in pages])
+    limits = Limits(args.agent, data, root, denied, [p for p, _ in pages], args.job)
     inputs = []
     for pair in args.input or []:
         label, eq, path = pair.partition("=")
@@ -463,7 +465,7 @@ def read_brief(path, limits_path=LIMITS, root="."):
         return out
     out.update(label)
     out["limits"] = limits = Limits(label["agent"], read_limits(limits_path), root, label.get("kept_back") or [],
-                                    [p["path"] for p in label.get("pages") or []])
+                                    [p["path"] for p in label.get("pages") or []], label.get("job"))
     for item in label.get("inputs") or []:
         reason = limits.why(item["path"])
         if reason:

@@ -545,6 +545,43 @@ class RunTest(Repo):
         code, out = quiet(fix_run.main, args)
         self.assertEqual(code, 0, out)
 
+    def test_s10_branch_cut_makes_the_branch_here_and_never_reuses_one(self):
+        """S10: the command cuts fix/<n>-<slug> through the script, with no skill; an existing name is refused."""
+        args = ["branch", "--issue", "12", "--title", "Discount code taken off twice", "--cut", "--repo", self.repo]
+        code, out = quiet(fix_run.main, args)
+        self.assertEqual((code, out["branch"], out.get("cut")), (0, "fix/12-discount-code-taken-off-twice", True), out)
+        self.assertEqual(sh(self.repo, "git", "rev-parse", "--abbrev-ref", "HEAD").strip(), out["branch"])
+        sh(self.repo, "git", "switch", "-q", "main")
+        code, out = quiet(fix_run.main, args)
+        self.assertEqual(code, 1)
+        self.assertIn("never reused", out["plain"])
+
+    def test_s7_the_commit_holds_the_named_files_the_cause_and_the_issue_and_no_trailer(self):
+        """S7: one commit through the script: the subject, the cause from the analysis, the issue, no attribution."""
+        write(self.repo, "tests/test_twice.py", NEW_TEST)
+        write(self.repo, "src/discounts.py", FIXED_CODE)
+        write(self.repo, "notes.txt", "not part of the fix\n")
+        write(self.work, "analysis.json", json.dumps(self.analysis()))
+        code, out = quiet(fix_run.main, ["commit", "--issue", "12", "--subject", "fix(checkout): take each code off once",
+                                         "--analysis", os.path.join(self.work, "analysis.json"), "--body", "Show the bug first.",
+                                         "--files", "tests/test_twice.py", "src/discounts.py", "--repo", self.repo])
+        self.assertEqual(code, 0, out)
+        self.assertIn("notes.txt", out["still_changed"])
+        message = sh(self.repo, "git", "log", "-1", "--format=%B")
+        self.assertIn("Issue: #12", message)
+        self.assertIn("Show the bug first.", message)
+        self.assertNotIn("Co-Authored-By", message)
+        args = ["check-commit", "--start-head", self.start, "--issue", "12", "--tests", "tests/test_twice.py",
+                "--scope", "src/discounts.py", "--repo", self.repo]
+        self.assertEqual(quiet(fix_run.main, args)[0], 0)
+
+    def test_s7_a_file_that_looks_like_a_secret_is_never_committed(self):
+        """S7"""
+        write(self.repo, ".env", "API_KEY=sk_" + "live_0123456789abcdefghijklmnop\n")  # split, so a scanner of the repository does not take it for a key
+        code, out = quiet(fix_run.main, ["commit", "--issue", "12", "--subject", "fix: x", "--files", ".env", "--repo", self.repo])
+        self.assertEqual(code, 1, out)
+        self.assertEqual(sh(self.repo, "git", "rev-list", "--count", "HEAD").strip(), "1")
+
     def test_s7_a_fix_without_its_test_or_in_two_commits_fails(self):
         """S7: the fix alone, or the test and fix in two commits, is refused."""
         write(self.repo, "src/discounts.py", FIXED_CODE)

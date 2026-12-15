@@ -33,6 +33,9 @@ next      the command runs it when an agent ended, and does what `next` says:
                     may_wake). Nor is one woken for a step that runs on another model.
             go-on   the next step of the command
             stop    the agent could not work, or the work still fails its check after its one round of fixes; `plain` says why
+          A command with no lead (build-work, fix-work) runs its own checks: `next` says what the role handed in (`ask`,
+          `decisions`, `findings`, `changed`) and `wake`, whether that agent may be woken when its job needs it again. A
+          role's `needs-person` is `ask` with its questions, and the command asks them as its own stop does.
           When an agent's work is done, the lead's check runs first. It names every problem at once, and all of them go to one new
           lead, once in a run (TRIES); when the check still fails after that, the command stops and shows what fails.
           The lead's model is a setting for each step of its job, models.<role>-<step> (STEPS); a step with none runs on opus.
@@ -231,6 +234,7 @@ def words(run, agent, job):
     """The part of every brief that says how the agent learns what it must know, and how it hands its work in."""
     issue = gather.issue_of(run)
     flag = " --issue %d" % issue if issue is not None else ""
+    job = job if job != FIX or lead_or_none(run) else "fix the code"  # only a lead's fix starts from what is wrong; a builder's `fix` is its own job
     first = ("Collect what you must know yourself. Read `%s` and `%s` before you start." % (shown_place(run, "collecting-context.md"), shown_place(run, "handing-in.md")) if job != FIX else
              "You start fresh: no conversation reaches you, only files. Read `%s`, the file that names what is wrong, and `to-%s-decided.json`, which holds what the person decided "
              "and what was handed in before. Read only the lines of the work each point needs. What the context gave your role for this work, `have` shows; "
@@ -249,6 +253,13 @@ def words(run, agent, job):
     for name in ("have", "offers", "ask") + (("answer",) if agent in RESEARCH else ()) + ("rule draft",):
         lines.append("python3 %s %s --role %s%s" % (gather.TOOL, name + ("" if name in ("offers", "rule draft") else flag), agent, " ..." if name in ("ask", "answer", "rule draft") else ""))
     return "\n".join(lines + ["python3 %s hand-in --command %s --issue-dir %s --role %s <<'JSON'" % (shown_place(run, "handoff.py"), run.command, run.dir, agent), "```"])
+
+
+def lead_or_none(run):
+    try:
+        return lead_of(run.manifest())
+    except Exception:  # noqa: BLE001 - a brief of a command with no manifest of this kind has no lead
+        return None
 
 
 def check_line(run, agent):
@@ -377,11 +388,7 @@ def may_wake(run, state, role, model=None):
     last = last_form(state, role)
     if not last or last["status"] == "done" or model and model_of(run, role, step_of(state, role)) != model:
         return False
-    kind, most = wake_rule(run, role)
-    if kind != "at":
-        return kind == "always"
-    size = held(run, role)
-    return size is not None and size < most
+    return wake_now(run, role)
 
 
 def step_of(state, role):
@@ -981,6 +988,9 @@ def next_step(run, role=None):
         return form["next"]  # asked twice, answered the same
     if form["status"] == "stopped":
         return {"ok": True, "next": "stop", "plain": "The %s could not work: %s" % (role.replace("-", " "), form["says"])}
+    if form["status"] == "needs-person" and not lead:
+        return mid_job(run, state, form, {"next": "ask", "ask": form["ask"], "handoff": handoff_file(run, role),
+                                          "plain": "The %s needs a person's answer before it goes on." % role.replace("-", " ")})
     if form["status"] == "needs-person":
         return form_to_settle(run, state, form)
     if form.get("ask") and "q" not in form["ask"][0]:
@@ -990,9 +1000,31 @@ def next_step(run, role=None):
         out = start_to_fix(run, state, form["findings"], "a reviewer who saw only the work and what it must meet")
     else:
         out = checked(run, state) or {"ok": True, "next": "go-on", "says": form["says"], "changed": form["changed"], **({"notes": form["notes"]} if form.get("notes") else {})}
+    if not lead:
+        return mid_job(run, state, form, out)
     form["used"], form["next"] = time.time(), out
     save(run, state)
     return out
+
+
+def mid_job(run, state, form, out):
+    """For a command with no lead, whose roles each do one step of a longer job (a builder and its task): what the role
+    handed in, with `wake`, whether the agent may be woken when the same job needs it again. Whether the job is finished
+    is the command's to know; `wake` says only what the agent's own `wake:` allows now."""
+    out = {"ok": True, **{k: form.get(k) for k in ("ask", "decisions", "findings", "notes") if form.get(k)}, "changed": form.get("changed") or [],
+           **out, "wake": wake_now(run, form["role"])}
+    form["used"], form["next"] = time.time(), out
+    save(run, state)
+    return out
+
+
+def wake_now(run, role):
+    """May the role's last agent be woken now, by its own `wake:` and the tokens it holds? The job's state is not asked."""
+    kind, most = wake_rule(run, role)
+    if kind != "at":
+        return kind == "always"
+    size = held(run, role)
+    return size is not None and size < most
 
 
 def script_of(run, name):
@@ -1255,7 +1287,7 @@ def proof(check):
                 leak(mine["agent"], "it handed its own words to the context as those of a person", command)
             elif roles:
                 leak(mine["agent"], "it asked in the role %s" % ", ".join(sorted(roles)), command)
-        if not main and mine["job"] != FIX and not {"ask", "have"} & {verb for _, verb in calls}:
+        if not main and (mine["job"] != FIX or not lead_of(run.manifest())) and not {"ask", "have"} & {verb for _, verb in calls}:
             lack("the %s never asked what it must know" % mine["agent"])
     handed = {(f["role"], f["job"]) for f in state["forms"]}
     for b in check.briefs:
