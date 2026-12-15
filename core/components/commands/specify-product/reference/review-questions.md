@@ -1,4 +1,4 @@
-Compare everything under product/ with the files in product/sources/. List each: a line of a
+Compare everything in the product model with the files in its sources/ folder. List each: a line of a
 source reflected nowhere; a number or rule that differs from its source; a statement given as fact
 with neither a source line nor an assumption tag; a page that still states something a later
 source or decision replaced; a citation whose line does not say what the page claims; a feature no

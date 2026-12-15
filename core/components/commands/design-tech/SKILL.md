@@ -1,6 +1,6 @@
 ---
 name: design-tech
-description: Turn the product model that specify-product wrote into the technical design a builder starts from without asking - the stack with versions and a source for each choice, the structure, how every kept thing is stored, the interfaces as one compact table for each capability with one error format and a code per refusal, the test approach and the risks, in a design a product owner reads in about 20 minutes - plus the project's quality bar (CONSTRAINTS.md) and an ADR for each of at most four choices that are truly hard to undo. Asks first for what is not decided yet, such as the language or where it runs. Step 3 of doneness. Never changes product/ and writes no task list. Use when someone types /design-tech, says "design the tech" or "set the quality bar", or the product model is ready and building comes next.
+description: Turn the product model that specify-product wrote into the technical design a builder starts from without asking - the stack with versions and a source for each choice, the structure, how every kept thing is stored, the interfaces as one compact table for each capability with one error format and a code per refusal, the test approach and the risks, in a design a product owner reads in about 20 minutes - plus the project's quality bar and an ADR for each of at most four choices that are truly hard to undo. Asks first for what is not decided yet, such as the language or where it runs. Step 3 of doneness. Never changes the product model and writes no task list. Use when someone types /design-tech, says "design the tech" or "set the quality bar", or the product model is ready and building comes next.
 user-invocable: true
 model: sonnet
 argument-hint: "[--depth light|standard|deep] [issue number]"
@@ -13,11 +13,11 @@ higher model thinks and a lower one writes (S21): the tech lead decides and outl
 from that outline and decides nothing. Read no page of the product or the design yourself, write none, and judge none: what you need to
 know stands in what the scripts print. Only you speak to the person.
 
-It leaves `design/DESIGN.md` (about 300 lines and never over 350, so a product owner can review it in about 20 minutes),
-`CONSTRAINTS.md` at the repo root, and a decision record in `docs/adr/` for at most four hard-to-undo choices (S11).
+It leaves `<arch>/DESIGN.md` (about 300 lines and never over 350, so a product owner can review it in about 20 minutes),
+the quality bar `<arch>/CONSTRAINTS.md`, and a decision record in `<arch>/adr/` for at most four hard-to-undo choices (S11).
 
 `<S>` below is `.claude/skills/_shared/`, `<C>` is `.claude/skills/design-tech/`, `<I>` the issue's folder,
-`.garura/project/issues/<issue>/`, and `<W>` its working folder, `<I>/context/design-tech/`.
+`<W>` its working folder, `<I>/context/design-tech/`, and `<product>`, `<arch>` and the other places are the paths `start` prints in `places`.
 
 **The loop.** A script that ends a step prints `next`. Do what it says, every time, until it says `go-on`:
 - `start`: start the agent it names with the `prompt` line it prints and no other word. With `wake`, send that line to the tech
@@ -69,7 +69,7 @@ at `go-on` the check passed: never run it again yourself.
 
 `checks.fresh-review` says how many rounds (S14): none at `off` (go to step 5), one at `risky` (of the risky features and
 what they touch; the script sees to it) and `once`, two at `twice`. For each round write the brief, word for word:
-`python3 <S>/agent_brief.py --agent fresh-eyes-reviewer --job review --run <W> --input "the work"=design --input "the quality bar"=CONSTRAINTS.md [--input "a decision record"=<file> ...] --input "the contract"=product --text <C>/reference/review-questions.md`
+`python3 <S>/agent_brief.py --agent fresh-eyes-reviewer --job review --run <W> --input "the work"=<arch>/DESIGN.md --input "the quality bar"=<arch>/CONSTRAINTS.md [--input "a decision record"=<file> ...] --input "the contract"=<product> --text <C>/reference/review-questions.md`
 with the records among the files that `changed` named. Start the agent with the `prompt` line it prints and no other word, at
 the `effort` it prints (the Agent tool's `effort`). Never pass it what the tech lead handed in, the questions, or any claim
 that the design is done. Then follow the loop: with findings a new scriber puts them right, and what needs a decision goes
@@ -86,7 +86,7 @@ step 2 (S5), and then, by the setting `human.design-tech`:
 - **`off`:** nobody is asked. The proposed answers hold, and every record no person approved stays proposed.
 
 On an explicit yes: `python3 <S>/run_check.py stop --command design-tech --issue-dir <I> --answer "<their words, as typed>"`. It
-keeps the yes in `<I>/runs/approvals.md`, accepts the records, and marks the design and the quality bar as approved. Not `ok`:
+keeps the yes in `<evidence>/approvals.md`, accepts the records, marks the design and the quality bar as approved, and names the bar in `<notes>`, never in the project's own CLAUDE.md. Not `ok`:
 do what `plain` says. When they want something changed instead:
 `python3 <S>/handoff.py fix --command design-tech --issue-dir <I> --say "<their words, as typed>"`: a change of mind is a
 decision, so the tech lead takes it and the scribers write it. Then the loop, and this step again.
@@ -106,5 +106,5 @@ decisions wait for their yes, and that `/shape-work` comes next. File paths go a
 
 ## Boundaries
 
-- Never change `product/`. Never write application code or a task list here.
+- Never change `<product>`. Never write application code or a task list here.
 - Never do an agent's work when it fails: start it again, or say what failed.

@@ -48,9 +48,9 @@ class Tasks(unittest.TestCase):
         self.addCleanup(os.chdir, os.getcwd())
         os.chdir(self.root)
         self.issue = ".garura/project/issues/9"
-        self.write(".gitignore", ".garura/project/issues/*/status/\n.garura/project/issues/*/context/\n")
-        self.write("tasks/plan.md", PLAN)
-        self.write("tasks/todo.md", TODO)
+        self.write(".gitignore", ".garura/project/issues/*/checkpoint/\n.garura/project/issues/*/context/\n")
+        self.write(".garura/project/issues/9/specs/plan.md", PLAN)
+        self.write(".garura/project/issues/9/specs/todo.md", TODO)
         self.write("src/old.py", "x = 1\n")
         self.git("init", "-q", "-b", "feature/9-book")
         self.git("config", "user.email", "t@example.com")
@@ -90,7 +90,7 @@ class Tasks(unittest.TestCase):
     def stands(self, out, words):
         """Nothing was ticked and nothing was committed."""
         self.assertIn(words, out["plain"])
-        self.assertEqual(self.read("tasks/todo.md"), TODO)
+        self.assertEqual(self.read(".garura/project/issues/9/specs/todo.md"), TODO)
         self.assertEqual(self.git("rev-list", "--count", "HEAD"), "1")
 
     def test_S1_begin_gives_the_next_item_with_its_block_and_where_it_starts(self):
@@ -115,10 +115,10 @@ class Tasks(unittest.TestCase):
         self.built()
         code, out = self.finish("--auto")
         self.assertEqual((code, out["guard"], out["next"]["id"]), (0, "clean", "3"), out)
-        self.assertEqual(sorted(self.git("show", "--name-only", "--format=").splitlines()), ["src/book.py", "src/old.py", "tasks/todo.md"])
+        self.assertEqual(sorted(self.git("show", "--name-only", "--format=").splitlines()), [".garura/project/issues/9/specs/todo.md", "src/book.py", "src/old.py"])
         self.assertEqual(out["outside_plan"], ["src/old.py"])
         self.assertEqual(self.git("log", "-1", "--format=%B"), "feat(booking): book a visit\n\nMeets fn-book/criterion-1.\n\nIssue: #9")
-        self.assertIn("- [x] Task 2", self.read("tasks/todo.md"))
+        self.assertIn("- [x] Task 2", self.read(".garura/project/issues/9/specs/todo.md"))
         self.assertEqual(out["start_head"], self.git("rev-parse", "HEAD"))
         self.assertEqual(out["risk_words"], ["delete"])  # S9: the next task is asked about before its code
 
@@ -182,7 +182,7 @@ class Tasks(unittest.TestCase):
         code, out = self.finish("--made", "src/rooms.py", "--leave", "shopping list.txt")
         self.assertEqual((code, out["outside_plan"], [x["path"] for x in out["left_out"]]), (0, ["src/rooms.py", "tests/test_book.py"], ["shopping list.txt"]), out)
         self.assertEqual(sorted(self.git("show", "--name-only", "--format=").splitlines()),
-                         ["src/book.py", "src/rooms.py", "tasks/todo.md", "tests/test_book.py"])
+                         [".garura/project/issues/9/specs/todo.md", "src/book.py", "src/rooms.py", "tests/test_book.py"])
         self.assertIn("shopping list.txt", self.git("status", "--porcelain"))
 
     def test_S8_a_task_begun_again_after_a_stop_still_owns_its_half_done_files(self):
@@ -196,7 +196,7 @@ class Tasks(unittest.TestCase):
         self.built()
         code, out = self.finish()
         self.assertEqual((code, out["committed"]["files"], [x["path"] for x in out["left_out"]]),
-                         (0, ["src/book.py", "tasks/todo.md"], ["notes.txt"]), out)
+                         (0, ["src/book.py", ".garura/project/issues/9/specs/todo.md"], ["notes.txt"]), out)
         self.assertFalse(self.step("begin")[1].get("resumed"))  # the next task begins on its own
 
     def test_S8_a_finished_task_that_is_opened_again_starts_anew(self):
@@ -204,7 +204,7 @@ class Tasks(unittest.TestCase):
         self.write("src/book.py", "x = 1\n")
         self.built()
         self.finish()
-        self.write("tasks/todo.md", TODO)
+        self.write(".garura/project/issues/9/specs/todo.md", TODO)
         self.git("commit", "-qam", "chore: open it again")
         self.write("stranger.txt", "mine\n")
         out = self.step("begin")[1]
@@ -237,11 +237,11 @@ class Tasks(unittest.TestCase):
         code, out = self.finish()
         self.assertEqual(code, 0, out)
         self.assertEqual(self.git("-c", "core.quotePath=false", "show", "--no-renames", "--name-status", "--format=").splitlines(),
-                         ["A\tsrc/book.py", "M\tsrc/caf\u00e9.py", "D\tsrc/old.py", "M\ttasks/todo.md"])
+                         ["M\t.garura/project/issues/9/specs/todo.md", "A\tsrc/book.py", "M\tsrc/caf\u00e9.py", "D\tsrc/old.py"])
         self.assertEqual(self.git("status", "--porcelain", "--", "src"), "")
 
     def test_S10_a_checkpoint_ends_only_after_its_checks_passed_on_the_work_as_it_is(self):
-        self.write("tasks/todo.md", TODO.replace("[ ] Task", "[x] Task"))
+        self.write(".garura/project/issues/9/specs/todo.md", TODO.replace("[ ] Task", "[x] Task"))
         self.git("commit", "-qam", "chore: ticks")
         self.step("begin")
         work = self.issue + "/context/build-work/"
@@ -269,14 +269,14 @@ class Tasks(unittest.TestCase):
         self.stands(self.finish()[1], "src/old.py held changes before the task")
 
     def test_S17_a_risky_task_does_not_end_without_the_yes_or_the_reason_its_words_do_not_mean_it(self):
-        self.write("tasks/todo.md", TODO.replace("[ ] Task 2", "[x] Task 2"))
+        self.write(".garura/project/issues/9/specs/todo.md", TODO.replace("[ ] Task 2", "[x] Task 2"))
         self.git("commit", "-qam", "chore: tick")
-        todo, count = self.read("tasks/todo.md"), self.git("rev-list", "--count", "HEAD")
+        todo, count = self.read(".garura/project/issues/9/specs/todo.md"), self.git("rev-list", "--count", "HEAD")
         self.step("begin")
         self.write("src/book.py", "x = 1\n")
         self.built("3")
         code, out = self.finish(task="3")
-        self.assertEqual((code, self.read("tasks/todo.md"), self.git("rev-list", "--count", "HEAD")), (1, todo, count))
+        self.assertEqual((code, self.read(".garura/project/issues/9/specs/todo.md"), self.git("rev-list", "--count", "HEAD")), (1, todo, count))
         self.assertIn('task 3 names "delete", and no one said yes to its approach', out["plain"])
         code, out = self.finish("--not-risky", "it removes a button, and no data", "--made", "src/book.py", task="3")
         self.assertEqual((code, out["not_risky"]), (0, "it removes a button, and no data"), out)
@@ -284,20 +284,21 @@ class Tasks(unittest.TestCase):
     def test_S17_with_the_yes_on_record_or_the_check_off_the_task_ends(self):
         for prepare in (lambda: self.write(self.issue + "/context/build-work/task-3/answer.json", {"words": "yes, go"}),
                         lambda: self.settings(checks__doubt_check="off")):
-            self.write("tasks/todo.md", TODO.replace("[ ] Task 2", "[x] Task 2"))
+            self.write(".garura/project/issues/9/specs/todo.md", TODO.replace("[ ] Task 2", "[x] Task 2"))
             self.git("commit", "-qam", "chore: tick", "--allow-empty")
             self.step("begin")
             self.write("src/book.py", "x = %s\n" % self.git("rev-list", "--count", "HEAD"))
             self.built("3")
             prepare()
             self.assertEqual(self.finish("--made", "src/book.py", task="3")[0], 0)
-            shutil.rmtree(self.issue)
+            for place in ("context", "checkpoint", "evidence"):  # what the issue's folder held before the plan moved into it
+                shutil.rmtree(os.path.join(self.issue, place), ignore_errors=True)
 
     def test_S17_the_next_task_says_what_a_revert_of_its_files_would_leave_behind(self):
-        self.write("tasks/plan.md", PLAN.replace("src/book.py", "src/book.py, db/migrations/2_visits.sql"))
+        self.write(".garura/project/issues/9/specs/plan.md", PLAN.replace("src/book.py", "src/book.py, db/migrations/2_visits.sql"))
         self.assertEqual(len(self.step("begin")[1]["revert_flags"]), 1)
         self.assertIn("a data migration (db/migrations/2_visits.sql)", self.step("begin")[1]["revert_flags"][0])
-        self.write("tasks/plan.md", PLAN)
+        self.write(".garura/project/issues/9/specs/plan.md", PLAN)
         self.assertEqual(self.step("begin")[1]["revert_flags"], [])
 
     def test_a_message_that_is_not_conventional_or_holds_a_trailer_is_refused(self):
@@ -317,19 +318,19 @@ class Tasks(unittest.TestCase):
         self.assertEqual(self.git("diff", "--cached", "--name-only"), "")
 
     def test_S12_a_set_up_task_and_a_checkpoint_need_no_test_result(self):
-        self.write("tasks/todo.md", TODO.replace("[x] Task 1", "[ ] Task 1"))
+        self.write(".garura/project/issues/9/specs/todo.md", TODO.replace("[x] Task 1", "[ ] Task 1"))
         self.git("commit", "-qam", "chore: open")
         self.step("begin")
         self.write("tool.cfg", "a = 1\n")
         self.assertEqual(self.finish("--made", "tool.cfg", task="1", message="chore: install the tools")[0], 0)
-        self.write("tasks/todo.md", TODO.replace("[ ] Task", "[x] Task"))
+        self.write(".garura/project/issues/9/specs/todo.md", TODO.replace("[ ] Task", "[x] Task"))
         self.git("commit", "-qam", "chore: ticks")
         self.assertEqual(self.step("begin")[1]["next"]["kind"], "checkpoint")
         for name in ("bar.json", "outside-checks.json"):
             self.write(self.issue + "/context/build-work/" + name, {"ok": True})
         code, out = self.finish("--auto", task="checkpoint-1", message="chore(tasks): checkpoint 1 passes")
         self.assertEqual((code, out["all_done"], out["plain"]), (0, True, "Every item is done."))
-        self.assertEqual(self.git("show", "--name-only", "--format="), "tasks/todo.md")
+        self.assertEqual(self.git("show", "--name-only", "--format="), ".garura/project/issues/9/specs/todo.md")
 
 
 if __name__ == "__main__":

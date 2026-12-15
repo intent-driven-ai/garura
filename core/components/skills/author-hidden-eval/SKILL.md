@@ -20,11 +20,11 @@ can test, and nothing about how to pass them. No builder ever reads what you wri
 | `criteria` | yes | For each planned feature: its page, its title and its ids (`<feature-id>/criterion-<n>`, `<feature-id>/never-<n>`) with the text of each line |
 | `product` | yes | The product model's folder, to read each feature page in full |
 | `depth` | yes | `depth.json` of the run: a feature that is `must-never` under `settings`, `checks.hidden-tests`, `parts` gets a scenario for each "Must never" line only |
-| `design` | yes | `design/DESIGN.md` (its interfaces, errors and commands), and, when they exist, the sources of the screens: `design/ux/screens/*.md` (older: `design/ux/flows/*.md`) or `design/ux/SCREENS.md`, never the HTML |
-| `eval_dir` | yes | The issue's eval folder, `.garura/project/issues/<n>/eval/` |
+| `design` | yes | `<arch>/DESIGN.md` (its interfaces, errors and commands), and, when they exist, the sources of the screens: `<ux>/screens/*.md` (older: `<ux>/flows/*.md`) or `<ux>/SCREENS.md`, never the HTML |
+| `eval_dir` | yes | The issue's eval folder, `<evidence>/eval/` |
 | `fix` | no | Problems the command's check found, each with its file. When given, fix only these |
 
-You never receive `tasks/`, the code, a builder's notes or a review. If one reaches you, say so
+You never receive `<specs>`, the code, a builder's notes or a review. If one reaches you, say so
 in one line and do not use it.
 
 ## Process
@@ -86,7 +86,7 @@ One file for each planned feature, `<eval_dir>/<feature-id>.feature`, in this sh
 `@feature-<feature-id>`
 # Feature: <feature-id> — <feature title>
 
-Written from the feature page `product/<page>`. Surface kind: <kind>.
+Written from the feature page `<product>/<page>`. Surface kind: <kind>.
 
 ## Background:
 * Given [<a setup name>] is set up
@@ -127,7 +127,7 @@ longer matches the page, leave the scenario as it is and return it as a question
 ### 7. Never in an eval
 
 No hint on how to pass. No step a runner cannot do exactly. No judgment step. No file under
-`tasks/`, and no pointer from anywhere under `tasks/` to the eval folder.
+`<specs>`, and no pointer from anywhere under `<specs>` to the eval folder.
 
 ## Output
 
@@ -151,6 +151,6 @@ questions:
 
 ## Boundaries
 
-- Read only the feature pages and the design; never `tasks/`, the code or a review.
+- Read only the feature pages and the design; never `<specs>`, the code or a review.
 - Never change a scenario that is there. Never write outside `eval_dir`.
 - Never ask the person anything; return the question.

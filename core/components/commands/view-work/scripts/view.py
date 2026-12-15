@@ -6,8 +6,8 @@ Usage:
     python3 view.py all     [--repo .] [--config .garura/core/config.yaml] [--json]
 
 current  the issue of the typed #n, else of the branch name (feature/<n>-...), else of the plan in
-         tasks/plan.md: its tasks done and open, its checkpoints, the last run of each command
-         (the run records under .garura/project/issues/<n>/runs/ and the status files beside them),
+         the branch's <specs>/plan.md: its tasks done and open, its checkpoints, the last run of each command
+         (the run records in the issue's <evidence> and the status files in its <checkpoint>),
          its open questions (grounding-questions.md and the plan's Open questions), the pull
          request's state, what a person approved and what they accepted in its review and is still owed
          (S8), where the rollback plan of a merged change is (S9), whether the quality guard was off, and the next command (S5). A command that ran with
@@ -16,7 +16,8 @@ all      every open issue that has a branch (feature/<n>-..., here or on the rem
          its number, title, open tasks, the last command run and the next command (S3). Which
          issues are open comes from one list of the tracker's open issues.
 
-The tasks come from tasks/todo.md and tasks/plan.md, read by the shared reader _shared/tasks.py;
+The tasks come from the issue's <specs>/todo.md and <specs>/plan.md (on the issue's branch, or here when
+the working tree holds them), read by the shared reader _shared/tasks.py; the places come from _shared/places.py;
 a place where the two disagree is shown as a note. The pull request is the branch's; when the
 branch is gone (merged and deleted), it is the newest pull request the tracker finds for the
 issue, merged ones included. The QA verdict is read from the pull request's comments, then the
@@ -42,6 +43,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import approvals  # noqa: E402
+import places  # noqa: E402
 import rollback  # noqa: E402
 import review_record as rr  # noqa: E402
 import tracker  # noqa: E402
@@ -49,7 +51,6 @@ import tasks as tasklist  # noqa: E402
 
 COMMANDS = ("specify-product", "design-ux", "design-tech", "shape-work", "build-work", "fix-work",
             "review-work", "merge-work", "validate-work", "learn-work", "view-work")
-ISSUES = ".garura/project/issues"
 RUN_NAME = re.compile(r"^(%s)-(\d{8}-\d{4,6})\.md$" % "|".join(COMMANDS))
 BRANCH_ISSUE = re.compile(r"(?:^|/)(\d+)-[^/]*$")
 PLAN_ISSUE = re.compile(r"^Issue:\s*#(\d+)", re.M)
@@ -71,7 +72,7 @@ NEXT = [
     ("no plan", lambda f: not f["has_plan"], "shape-work",
      "there is no task plan for this issue yet"),
     ("open tasks", lambda f: f["open_tasks"] > 0, "build-work",
-     "tasks in tasks/todo.md are still open"),
+     "tasks in the task list are still open"),
     ("no pull request", lambda f: f["pr"] is None, "merge-work",
      "every task is ticked and nothing has landed; it reviews the change and lands it (/review-work reviews it and stops there)"),
     ("closed unmerged", lambda f: f["pr"]["state"] == "closed", "merge-work",
@@ -112,8 +113,8 @@ def next_command(facts):
 # --- reading the files ----------------------------------------------------------------------
 
 def parse_tasks(todo_text, plan_text=""):
-    """(items, mismatches): the tasks and checkpoints of tasks/todo.md, each {kind, id, title,
-    done}, and each place tasks/todo.md and tasks/plan.md disagree, from the shared reader."""
+    """(items, mismatches): the tasks and checkpoints of <specs>/todo.md, each {kind, id, title,
+    done}, and each place todo.md and plan.md disagree, from the shared reader."""
     plan = tasklist.parse_plan(plan_text) if plan_text else None
     joined = tasklist.join(plan, tasklist.parse_todo(todo_text))
     items = [{k: i[k] for k in ("kind", "id", "title", "done")} for i in joined["items"]]
@@ -268,7 +269,7 @@ class Repo:
         return found
 
     def statuses(self, issue):
-        folder = "%s/%s/status" % (ISSUES, issue)
+        folder = places.path("checkpoint", self.root, issue=issue)
         out = {}
         for name in self.names(folder):
             if name.endswith(".json") and name[:-5] in COMMANDS:
@@ -296,21 +297,23 @@ def find_pr(client, issue, branch):
 
 
 def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None, config=None):
-    """Everything the view prints for one issue. `ref` is the branch to read tasks/ from (None:
+    """Everything the view prints for one issue. `ref` is the branch to read the plan from (None:
     the working tree). `known` is the issue as the all view's list already read it."""
     problems = problems if problems is not None else []
-    plan, todo = repo.file("tasks/plan.md", ref), repo.file("tasks/todo.md", ref)
+    plan = repo.file(places.path("plan", repo.root, issue=issue), ref)
+    todo = repo.file(places.path("todo", repo.root, issue=issue), ref)
     m = PLAN_ISSUE.search(plan or "")
     if plan is not None and m and int(m.group(1)) != int(issue):
         plan, todo = None, None
     items, mismatches = parse_tasks(todo or "", plan or "") if (plan or todo) else ([], [])
     problems.extend("Issue #%s: %s" % (issue, m) for m in mismatches)
     tasks = [i for i in items if i["kind"] == "task"]
-    folder = "%s/%s" % (ISSUES, issue)
-    names = repo.names(folder + "/runs") + (repo.names(folder + "/runs", ref) if ref else [])
+    folder = places.issue_dir(issue, repo.root)
+    evidence = places.path("evidence", repo.root, issue_dir=folder)
+    names = repo.names(evidence) + (repo.names(evidence, ref) if ref else [])
     runs = latest_runs(names)
-    record_texts = [repo.file("%s/runs/validate-work-%s.md" % (folder, runs["validate-work"]), ref)
-                    or repo.file("%s/runs/validate-work-%s.md" % (folder, runs["validate-work"]))] \
+    record_texts = [repo.file("%s/validate-work-%s.md" % (evidence, runs["validate-work"]), ref)
+                    or repo.file("%s/validate-work-%s.md" % (evidence, runs["validate-work"]))] \
         if "validate-work" in runs else []
     title, state, pr, qa, left_out = None, None, None, None, None
     kept = repo.file("%s/%s" % (folder, rr.ACCEPTED)) or (repo.file("%s/%s" % (folder, rr.ACCEPTED), ref) if ref else None)
@@ -348,7 +351,7 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
              "pr": None if pr is None else {k: pr.get(k) for k in ("number", "state", "review", "url", "to_fix")},
              "validate": qa, "not_checked": left_out, "learned": "learn-work" in runs or signed}
     command, reason, row = next_command(facts)
-    questions = open_questions(repo.file(folder + "/context/grounding-questions.md") or "", plan or "")
+    questions = open_questions(repo.file(places.path("context", repo.root, issue_dir=folder) + "/grounding-questions.md") or "", plan or "")
     return {"issue": int(issue), "title": title, "state": state, "branch": branch, "facts": facts,
             "items": items, "runs": runs, "statuses": repo.statuses(issue), "last_run": last_run(runs),
             "questions": questions, "owed": [rr.owed_line(r) for r in rr.owed(accepted)], "not_checked": [unguarded] if unguarded else [],
@@ -364,7 +367,7 @@ def current(repo, client, issue=None, config=None):
     if issue is None:
         m = BRANCH_ISSUE.search(branch or "")
         issue = int(m.group(1)) if m else None
-    plan_here = repo.file("tasks/plan.md") or ""
+    plan_here = repo.file(places.path("plan", repo.root, issue=issue)) or ""
     if issue is None:
         m = PLAN_ISSUE.search(plan_here)
         issue = int(m.group(1)) if m else None
@@ -385,7 +388,7 @@ def current(repo, client, issue=None, config=None):
 def all_issues(repo, client, config=None):
     problems = []
     refs = repo.issue_refs()
-    here = PLAN_ISSUE.search(repo.file("tasks/plan.md") or "")
+    here = PLAN_ISSUE.search(repo.file(places.path("plan", repo.root)) or "")
     if here and int(here.group(1)) not in refs:
         refs[int(here.group(1))] = {"ref": None, "branch": repo.branch()}
     open_now = None

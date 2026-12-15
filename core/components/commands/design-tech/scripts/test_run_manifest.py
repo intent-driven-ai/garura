@@ -37,7 +37,7 @@ class DesignTechRun(RoleCase, unittest.TestCase):
         import handoff
         forms = handoff.read(p.run)["forms"]
         self.assertEqual([f["changed"] for f in forms if f["role"] == "tech-lead"], [[], []])
-        self.assertEqual([f["unit"] for f in forms if f["role"] == "tech-scriber"], ["design/DESIGN.md", "CONSTRAINTS.md", "docs/adr/[0-9]*.md"])
+        self.assertEqual([f["unit"] for f in forms if f["role"] == "tech-scriber"], [".garura/product/arch/DESIGN.md", ".garura/product/arch/CONSTRAINTS.md", ".garura/product/arch/adr/[0-9]*.md"])
         for part in ("`tech-lead` runs on `models.think`", "each `tech-scriber` on `models.write`", "With `agents`, start every one it lists at once", "--role tech-scriber"):
             self.assertIn(part, self.skill())
         with open(os.path.join(COMPONENTS, "agents", "tech-scriber.md"), encoding="utf-8") as fh:

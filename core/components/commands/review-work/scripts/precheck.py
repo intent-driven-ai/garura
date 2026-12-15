@@ -2,12 +2,12 @@
 """The checks review-work runs before anything is pushed (S1).
 
 Usage:
-    python3 precheck.py --todo tasks/todo.md [--only 1,2,checkpoint-1] [--base main] [--repo .]
+    python3 precheck.py [--todo <specs>/todo.md] [--only 1,2,checkpoint-1] [--base main] [--repo .]
 
 It answers three questions, the same way every time:
   1 Is the tree clean? `git status --porcelain` lists nothing, apart from the run's own status
-    files under .garura/project/issues/<n>/status/, which are local and never committed.
-  2 Is every task ticked? Each line of tasks/todo.md that names a task ("- [x] Task 3: ...")
+    files under each issue's <checkpoint>, which are local and never committed.
+  2 Is every task ticked? Each line of the branch's task list (<specs>/todo.md) that names a task ("- [x] Task 3: ...")
     or a checkpoint ("- [x] Checkpoint: ...") must be ticked; the list is read by the shared
     reader, _shared/tasks.py. A line with no task number ("- [ ] owed: ...") is a note and does
     not count; a line that starts like a task but is written another way is a problem. With --only, the person named the
@@ -37,10 +37,11 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import git_plain  # noqa: E402
+import places  # noqa: E402
 import tasks as tasklist  # noqa: E402
 import tracker  # noqa: E402
 
-LOCAL_ONLY = re.compile(r"^\.garura/project/issues/[^/]+/status/")
+LOCAL_ONLY = re.compile(r"^%s/[^/]+/%s/" % (re.escape(places.path("issues")), re.escape(places.in_issue("checkpoint"))))
 
 
 class Unreadable(Exception):
@@ -53,7 +54,7 @@ def default_git(args, repo):
 
 
 def parse_todo(text):
-    """Every task and checkpoint line of tasks/todo.md as {"id", "kind", "title", "done", ...},
+    """Every task and checkpoint line of the task list as {"id", "kind", "title", "done", ...},
     and the lines written in another form, from the shared reader."""
     todo = tasklist.parse_todo(text)
     return todo["items"], todo["mismatches"]
@@ -98,18 +99,18 @@ def check(todo_text, git, repo=".", base=None, only=None):
     items, malformed = parse_todo(todo_text)
     problems.extend(malformed)
     if not items:
-        problems.append("tasks/todo.md lists no task; run /shape-work first")
+        problems.append("the task list (todo.md) lists no task; run /shape-work first")
     wanted = None
     if only:
         wanted = [w.strip() for w in only.split(",") if w.strip()]
         unknown = [w for w in wanted if w not in {i["id"] for i in items}]
         if unknown:
-            problems.append("the part to review names item(s) tasks/todo.md does not list: %s" % ", ".join(unknown))
+            problems.append("the part to review names item(s) the task list (todo.md) does not list: %s" % ", ".join(unknown))
     in_scope = [i for i in items if wanted is None or i["id"] in wanted]
     open_tasks = [i["id"] for i in in_scope if not i["done"]]
     left_out = [i["id"] for i in items if not i["done"] and i not in in_scope]
     if open_tasks:
-        problems.append("open item(s) in tasks/todo.md: %s; finish them with /build-work, or name "
+        problems.append("open item(s) in the task list (todo.md): %s; finish them with /build-work, or name "
                         "the part to review" % ", ".join(open_tasks))
 
     base, base_ref = resolve_base(git, repo, base)
@@ -134,13 +135,13 @@ def check(todo_text, git, repo=".", base=None, only=None):
 
 def main(argv=None, git=default_git):
     ap = argparse.ArgumentParser(description="review-work's checks before anything is pushed (S1).")
-    ap.add_argument("--todo", default="tasks/todo.md")
+    ap.add_argument("--todo")
     ap.add_argument("--only", help="the items the person named for review, comma-separated")
     ap.add_argument("--base")
     ap.add_argument("--repo", default=".")
     ns = ap.parse_args(argv)
     try:
-        with open(ns.todo, encoding="utf-8") as fh:
+        with open(ns.todo or os.path.join(ns.repo, tasklist.todo_of(ns.repo)), encoding="utf-8") as fh:
             todo = fh.read()
     except OSError as exc:
         print(json.dumps({"ok": False, "error": "cannot read %s: %s" % (ns.todo, exc)}))

@@ -8,7 +8,7 @@ Usage:
     python3 fix_run.py branch --issue <n> --title "<the issue's title>"
     python3 fix_run.py settings [--config .garura/core/config.yaml]
     python3 fix_run.py status --issue-dir <I> --step <step> [--set key=value ...]
-    python3 fix_run.py tick --issue <n> [--todo tasks/todo.md]
+    python3 fix_run.py tick --issue <n> [--todo <specs>/todo.md]
     python3 fix_run.py check-commit --start-head <sha> --issue <n> [--tests <file> ...] [--scope <file> ...]
                                     [--finding F3] [--repo .]
 
@@ -18,8 +18,8 @@ read-issue    the issue's title, text and state, through the shared tracker clie
 file-issue    files one issue of type Bug (a "bug" label where the tracker has no types)
 branch        fix/<n>-<slug>, the slug made of the title's first five words
 settings      fix-work.tries (3 when absent) and human.fix-work (on when absent)
-status        writes <I>/status/fix-work.json with the step, the time and any key=value given
-tick          ticks each open task or checkpoint of tasks/todo.md whose title names #<n>
+status        writes <checkpoint>/fix-work.json with the step, the time and any key=value given
+tick          ticks each open task or checkpoint of the branch's task list (<specs>/todo.md) whose title names #<n>
               ("- [ ] Task 4: Take each code off once (#12)"), through the shared reader
               _shared/tasks.py; ticks nothing, and says so, when none names it
 check-commit  exactly one commit since the start commit; its message is a "fix" commit naming
@@ -44,6 +44,7 @@ from fix_common import BadInput, bad, emit, git, norm
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import git_plain  # noqa: E402
+import places  # noqa: E402
 import tracker  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
@@ -104,7 +105,7 @@ def settings(args):
 
 
 def status(args):
-    path = os.path.join(args.issue_dir, "status", "fix-work.json")
+    path = os.path.join(places.path("checkpoint", issue_dir=args.issue_dir), "fix-work.json")
     data = {}
     if os.path.isfile(path):
         try:
@@ -125,6 +126,7 @@ def status(args):
 
 
 def tick(args):
+    args.todo = args.todo or tasklist.todo_of()
     if not os.path.isfile(args.todo):
         return {"ok": True, "ticked": [], "note": "no %s" % args.todo}
     names = re.compile(r"#%s(?!\d)" % re.escape(str(args.issue)))
@@ -196,7 +198,7 @@ def main(argv=None, client=None):
     s.add_argument("--set", nargs="*")
     s = sub.add_parser("tick")
     s.add_argument("--issue", required=True)
-    s.add_argument("--todo", default="tasks/todo.md")
+    s.add_argument("--todo")
     s = sub.add_parser("check-commit")
     s.add_argument("--start-head", required=True)
     s.add_argument("--issue", required=True)

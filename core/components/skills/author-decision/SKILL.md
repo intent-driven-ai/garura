@@ -1,6 +1,6 @@
 ---
 name: author-decision
-description: 'Write one decision record (ADR) as Markdown, from the one ADR template, into the project''s ADR folder (docs/adr/NNN-<slug>.md by default). It drafts each technical choice that is hard to undo: a framework, a store, a data shape, a sign-in method, an interface style, a host. Each record names the older ADRs it supersedes or amends (with the part), what it affects, the alternatives weighed and why each lost, and the consequences. It always writes the record as proposed; it is accepted only after a person''s yes. Its bundled scripts/adr.py does the mechanical work: next number, lint, index, overlap candidates, forward pointers and accept.'
+description: 'Write one decision record (ADR) as Markdown, from the one ADR template, into the project''s ADR folder (NNN-<slug>.md in the architecture folder''s adr/ by default). It drafts each technical choice that is hard to undo: a framework, a store, a data shape, a sign-in method, an interface style, a host. Each record names the older ADRs it supersedes or amends (with the part), what it affects, the alternatives weighed and why each lost, and the consequences. It always writes the record as proposed; it is accepted only after a person''s yes. Its bundled scripts/adr.py does the mechanical work: next number, lint, index, overlap candidates, forward pointers and accept.'
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Glob, Grep, Bash
@@ -26,7 +26,7 @@ their explicit yes `adr.py accept` is run.
 | `reasons` | yes | The forces: the product rules, sources and constraints that push the choice, each with its citation (a product page and line, an official documentation URL, or `UNVERIFIED`) |
 | `alternatives` | yes | Each option weighed, with what it would have given and why it lost |
 | `affects` | yes | The files, folders, interfaces and checks the choice shapes |
-| `adr_dir` | no | The project's ADR folder. Default `docs/adr/` |
+| `adr_dir` | no | The project's ADR folder. Default `<arch>/adr/` |
 | `points` | no | Things found on the way that the person who accepts must know, each with its five parts |
 
 ## Process
@@ -37,7 +37,7 @@ their explicit yes `adr.py accept` is run.
    then `docs/decisions/`, `doc/adr/`, any `NNN-*.md` beside an `_index.md`). When the project
    already keeps ADRs somewhere, write into that folder and continue its numbering; never start a
    second scheme. When two folders both look like the ADR home, do not pick one: hand the
-   conflict back as an open question. With no ADRs at all, use `docs/adr/`.
+   conflict back as an open question. With no ADRs at all, use `<arch>/adr/`.
 3. **Take the next number** with `python3 .claude/skills/author-decision/scripts/adr.py number --dir <adr_dir>`.
 4. **Write the title as a statement** of what is decided ("Keep appointments in PostgreSQL 16",
    not "Database").
@@ -55,7 +55,7 @@ their explicit yes `adr.py accept` is run.
    page as the node), `**Decided by:** — (proposed; the person who accepts it signs here)`,
    `**Decided in:**` the issue and the run, `**Affects:**`, `**ICE impact:**` and
    `**Business intent check:**`. A technical choice changes no business intent, so the check is
-   `none`. If you find the choice cannot work without changing what `product/` says, write
+   `none`. If you find the choice cannot work without changing what `<product>` says, write
    `instance — <what would change>`: it goes to the person and is never applied.
 7. **Find what it overlaps.** Run `adr.py overlaps --adr <draft> --dir <adr_dir>`. Read each
    candidate. When the new decision replaces one in full or in part, add a `**Supersedes:**` or
@@ -100,7 +100,7 @@ only after a person's yes.
 - **Draft only, always proposed.** Only a person accepts.
 - **Old ADRs are never edited** by this skill. Old ADRs are never deleted either: they hold
   the history.
-- **Never change `product/`.** A choice that needs the product to change is an open question for
+- **Never change `<product>`.** A choice that needs the product to change is an open question for
   the person.
 - **About 350 words** for an ADR of a product: the decision, its reasons and why each alternative lost.
   A check warns over that and fails over 437. Point to the design for the rest.

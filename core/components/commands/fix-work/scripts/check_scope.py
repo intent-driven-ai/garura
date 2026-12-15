@@ -14,14 +14,14 @@ the tests were shown to fail; `check` later confirms that no one changed them si
 
 `check` is ok only when every path changed since the start commit (untracked files included):
   - is a file of the analysis's scope, or a test file in the snapshot; or
-  - sits in the issue's own folder (.garura/project/issues/<n>/), or is tasks/todo.md with
+  - sits in the issue's own folder (<I>), or is the branch's task list (<specs>/todo.md) with
     nothing changed but a ticked box;
-and when nothing under product/ or design/ and not CONSTRAINTS.md changed, every snapshot file
+and when nothing under <product>, <ux> or <arch> changed (the quality bar, <arch>/CONSTRAINTS.md, is in it), every snapshot file
 is a test by its name or folder, and each still has the sha256 it had at the snapshot. A changed file that looks like
 a secret (secret_check.py) is never ok.
 For a test on code that is right (the analysis's outcome is "test") the scope is empty, so no product
 code may have changed. With --restored (a lowered bar was put back) only the files restore_bar.py names,
-and the issue's own folder, may have changed; CONSTRAINTS.md too, when it is one of them.
+and the issue's own folder, may have changed; <arch>/CONSTRAINTS.md too, when it is one of them.
 With --none (a run that stopped: cannot reproduce, a new need, a decision or a design change),
 only the issue's own folder may have changed.
 
@@ -44,8 +44,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import depth as depths  # noqa: E402
 import doubt  # noqa: E402
 import secret_check  # noqa: E402
-
-TODO = "tasks/todo.md"
+import tasks as tasklist  # noqa: E402
 
 
 def sha256(path):
@@ -66,12 +65,13 @@ def snapshot(args):
 
 
 def todo_only_ticked(repo, start):
-    """True when tasks/todo.md differs from the start commit only by boxes going from [ ] to [x]."""
+    """True when the branch's task list differs from the start commit only by boxes going from [ ] to [x]."""
+    todo = tasklist.todo_of(repo)
     try:
-        before = git(repo, "show", "%s:%s" % (start, TODO)).splitlines()
+        before = git(repo, "show", "%s:%s" % (start, todo)).splitlines()
     except BadInput:
         return False
-    with open(os.path.join(repo, TODO), encoding="utf-8") as fh:
+    with open(os.path.join(repo, todo), encoding="utf-8") as fh:
         after = fh.read().splitlines()
     if len(before) != len(after):
         return False
@@ -114,7 +114,7 @@ def check(args):
             problems.append("%s changed; a fix never changes the product model, the design or the quality bar." % path)
         elif path.startswith(own) or path in scope or path in snap:
             continue
-        elif path == TODO and status == "M" and todo_only_ticked(args.repo, args.start_head):
+        elif path == tasklist.todo_of(args.repo) and status == "M" and todo_only_ticked(args.repo, args.start_head):
             continue
         else:
             problems.append("%s changed, but it is not in the analysis's scope." % path)

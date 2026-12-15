@@ -2,29 +2,30 @@
 """Check the plan and the task list that shape-work writes, and the hidden eval beside them.
 
 Usage:
-    check_task_plan.py criteria --product product [--features fn-a,fn-b]
-    check_task_plan.py guard    --tasks tasks --issue 42
-    check_task_plan.py snapshot --out <file> [--paths product design CONSTRAINTS.md]
-    check_task_plan.py check    --product product --tasks tasks --issue 42
-                                [--constraints CONSTRAINTS.md] [--eval <issue folder>/eval]
+    check_task_plan.py criteria [--product <product>] [--features fn-a,fn-b]
+    check_task_plan.py guard    [--tasks <specs>] --issue 42
+    check_task_plan.py snapshot --out <file> [--paths <product> <ux> <arch>]
+    check_task_plan.py check    [--product <product>] [--tasks <specs>] --issue 42
+                                [--constraints <arch>/CONSTRAINTS.md] [--eval <evidence>/eval]
                                 [--steps steps-command-line.yaml ...] [--snapshot <file>]
                                 [--depth-file <W>/depth.json]
 
+A folder left out is its place, from _shared/places.py: <specs> is the issue's, the others the project's.
 Each subcommand prints one JSON object. `check` exits 0 when there is no error and 1 when there
 is one; every finding starts with the id of the check that raised it, in square brackets.
 
 The ids of what a plan must cover come from the product model: for each live feature in
-product/_index.yaml, the n-th acceptance criterion of its page is `<feature-id>/criterion-<n>`
+<product>/_index.yaml, the n-th acceptance criterion of its page is `<feature-id>/criterion-<n>`
 and the n-th "Must never" line is `<feature-id>/never-<n>`, both counted from 1.
 
 The checks of `check`:
-  [plan-head]    tasks/plan.md starts with "Source spec: product/" and "Issue: #<n>"      (S7)
-  [plan-parts]   tasks/plan.md holds Overview, Decisions, Dependency graph, Risks and Open
+  [plan-head]    <specs>/plan.md starts with "Source spec: <product>" and "Issue: #<n>"  (S7)
+  [plan-parts]   <specs>/plan.md holds Overview, Decisions, Dependency graph, Risks and Open
                  questions, and a block for each task and checkpoint
-  [todo]         tasks/todo.md lists each task and checkpoint of tasks/plan.md once, as
+  [todo]         <specs>/todo.md lists each task and checkpoint of <specs>/plan.md once, as
                  "- [ ] Task <n>: <title>" or "- [ ] Checkpoint: <name>", in the same order
   [scope]        every feature named on the plan's "Features:" line is a live feature
-  [task-parts]   each task block in tasks/plan.md has Delivers, Covers, Files likely touched,
+  [task-parts]   each task block in <specs>/plan.md has Delivers, Covers, Files likely touched,
                  Check, Depends on, Size and Risk; a Check with no checkbox fails          (S5)
   [coverage]     every criterion and Must-never id of the planned features is covered by a task,
                  and no task covers an id the product does not have                        (S4)
@@ -43,15 +44,15 @@ The checks of `check`:
   [checkpoint]   a checkpoint after every three tasks at most, and after the last task      (S6)
   [test-only]    no task whose files are only tests and whose Covers ids are all covered by
                  earlier tasks: such a check belongs to the checkpoint after them          (S15)
-  [setup]        when CONSTRAINTS.md lists tools under "To set up", task 1 covers "setup"
+  [setup]        when <arch>/CONSTRAINTS.md lists tools under "To set up", task 1 covers "setup"
                  and names each tool                                                       (S6)
   [eval]         with --eval: one <feature-id>.feature per planned feature, one scenario per
                  criterion and Must-never id or an Untestable line with its reason, every step
                  a sentence of the step library, every [name] listed under Names            (S8).
                  With --depth-file, a feature whose checks.hidden-tests is must-never needs a scenario for its
                  "Must never" lines only                                                   (S18)
-  [eval-place]   the eval is outside tasks/, and nothing under tasks/ points to it          (S8)
-  [unchanged]    with --snapshot: product/, design/ and CONSTRAINTS.md are as they were    (S11)
+  [eval-place]   the eval is outside <specs>, and nothing under <specs> points to it      (S8)
+  [unchanged]    with --snapshot: <product>, <ux> and <arch> are as they were             (S11)
 
 The plan and the task list are read by the shared reader, _shared/tasks.py, the same one
 build-work, review-work, merge-work and view-work use.
@@ -74,6 +75,7 @@ except ImportError:  # pragma: no cover - reported to the person, not a crash
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import depth as depths  # noqa: E402
+import places  # noqa: E402
 import tasks as tasklist  # noqa: E402
 import word_limits  # noqa: E402
 
@@ -178,7 +180,7 @@ def plan_features(plan_text):
 
 
 def plan_items(plan_text):
-    """The task and checkpoint blocks of tasks/plan.md, in order, from the shared reader."""
+    """The task and checkpoint blocks of <specs>/plan.md, in order, from the shared reader."""
     items = []
     for b in tasklist.parse_plan(plan_text)["blocks"]:
         item = dict(b, text=b["section"])
@@ -236,7 +238,7 @@ def find_cycle(deps):
 
 
 def to_set_up(constraints):
-    """The tools CONSTRAINTS.md lists under "To set up": the text before each bullet's colon."""
+    """The tools <arch>/CONSTRAINTS.md lists under "To set up": the text before each bullet's colon."""
     if not constraints or not os.path.isfile(constraints):
         return []
     tools = []
@@ -470,12 +472,12 @@ def check_eval(eval_dir, plan, patterns, errors, warnings, decided=None):
 
 def check_eval_place(tasks_dir, eval_dir, errors):
     if eval_dir and os.path.abspath(eval_dir).startswith(os.path.abspath(tasks_dir) + os.sep):
-        errors.append("[eval-place] the eval folder is inside tasks/; builders read tasks/")
+        errors.append("[eval-place] the eval folder is inside %s; builders read it" % tasks_dir)
     for root, _dirs, files in os.walk(tasks_dir):
         for name in files:
             path = os.path.join(root, name)
             if name.endswith(".feature") or name.endswith(".feature.md"):
-                errors.append("[eval-place] %s is an eval file inside tasks/" % path)
+                errors.append("[eval-place] %s is an eval file inside %s" % (path, tasks_dir))
                 continue
             text = read(path)
             if re.search(r"/eval/|@criterion-\d|@never-\d|^##\s+Scenario:", text, re.M):
@@ -515,9 +517,9 @@ def compare(snapshot_file, errors):
 # --- the subcommands ---------------------------------------------------------------------------
 
 def guard(tasks_dir, issue):
-    """Whether tasks/ may be written: none, done, same-issue, or other-work-open (stop and ask).
-    The open work is the unticked tasks and checkpoints of tasks/todo.md; with no todo, every
-    task block of tasks/plan.md is open."""
+    """Whether <specs> may be written: none, done, same-issue, or other-work-open (stop and ask).
+    The open work is the unticked tasks and checkpoints of <specs>/todo.md; with no todo, every
+    task block of <specs>/plan.md is open."""
     plan_path, todo_path = os.path.join(tasks_dir, "plan.md"), os.path.join(tasks_dir, "todo.md")
     plan_text = read(plan_path) if os.path.isfile(plan_path) else None
     todo_text = read(todo_path) if os.path.isfile(todo_path) else None
@@ -543,19 +545,20 @@ def check(args):
             return {"ok": False, "errors": ["[plan-parts] %s is missing" % p], "warnings": []}
     plan_text, todo_text = read(plan_path), read(todo_path)
     head = [l.strip() for l in plan_text.splitlines() if l.strip() and not l.startswith("# ")][:5]
-    if not any(re.match(r"^Source spec:\s*`?product/?`?\s*$", l) for l in head):
-        errors.append("[plan-head] tasks/plan.md does not start with 'Source spec: product/'")
+    source = places.path("product")
+    if not any(re.match(r"^Source spec:\s*`?%s/?`?\s*$" % re.escape(source), l) for l in head):
+        errors.append("[plan-head] %s does not start with 'Source spec: %s/'" % (plan_path, source))
     if not any(re.match(r"^Issue:\s*#%d\b" % args.issue, l) for l in head):
-        errors.append("[plan-head] tasks/plan.md does not start with 'Issue: #%d'" % args.issue)
+        errors.append("[plan-head] %s does not start with 'Issue: #%d'" % (plan_path, args.issue))
     for part in PLAN_SECTIONS:
         if not re.search(r"^##\s+%s" % re.escape(part), plan_text, re.M | re.I):
-            errors.append("[plan-parts] tasks/plan.md has no '## %s' section" % part)
+            errors.append("[plan-parts] %s has no '## %s' section" % (plan_path, part))
 
     stages = live_ids(args.product)
     scope = plan_features(plan_text)
     for fid in scope or []:
         if fid not in stages:
-            errors.append("[scope] the plan names %s, which product/_index.yaml does not have" % fid)
+            errors.append("[scope] the plan names %s, which %s/_index.yaml does not have" % (fid, args.product))
         elif stages[fid] in LIVE_OFF:
             errors.append("[scope] the plan names %s, which is %s" % (fid, stages[fid]))
     all_live = criteria(args.product)
@@ -568,12 +571,12 @@ def check(args):
     items = plan_items(plan_text)
     tasks = [i for i in items if i["kind"] == "task"]
     if not tasks:
-        errors.append("[plan-parts] tasks/plan.md holds no '## Task <n>: <title>' block")
+        errors.append("[plan-parts] %s holds no '## Task <n>: <title>' block" % plan_path)
     joined = tasklist.join(tasklist.parse_plan(plan_text), tasklist.parse_todo(todo_text))
     for m in joined["mismatches"]:
         errors.append("[todo] %s" % m)
     if tasks and not joined["items"]:
-        errors.append("[todo] tasks/todo.md lists no '- [ ] Task <n>: <title>' line")
+        errors.append("[todo] %s lists no '- [ ] Task <n>: <title>' line" % todo_path)
     covered = check_tasks(tasks, items, wanted, known, to_set_up(args.constraints), errors, warnings,
                            feature_count=len(plan))
 
@@ -594,24 +597,33 @@ def main(argv):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("criteria")
-    c.add_argument("--product", default="product")
+    c.add_argument("--product")
     c.add_argument("--features")
     g = sub.add_parser("guard")
-    g.add_argument("--tasks", default="tasks")
+    g.add_argument("--tasks")
     g.add_argument("--issue", type=int, required=True)
     s = sub.add_parser("snapshot")
     s.add_argument("--out", required=True)
-    s.add_argument("--paths", nargs="+", default=["product", "design", "CONSTRAINTS.md"])
+    s.add_argument("--paths", nargs="+")
     k = sub.add_parser("check")
-    k.add_argument("--product", default="product")
-    k.add_argument("--tasks", default="tasks")
+    k.add_argument("--product")
+    k.add_argument("--tasks")
     k.add_argument("--issue", type=int, required=True)
-    k.add_argument("--constraints", default="CONSTRAINTS.md")
+    k.add_argument("--constraints")
     k.add_argument("--eval")
     k.add_argument("--steps", nargs="*")
     k.add_argument("--snapshot")
     k.add_argument("--depth-file")
     args = ap.parse_args(argv[1:])
+    # a folder left out is its place (places.py)
+    if getattr(args, "product", "") is None:
+        args.product = places.path("product")
+    if getattr(args, "tasks", "") is None:
+        args.tasks = places.path("specs", issue=args.issue)
+    if getattr(args, "constraints", "") is None:
+        args.constraints = places.path("constraints")
+    if getattr(args, "paths", "") is None:
+        args.paths = [places.path(w) for w in ("product", "ux", "arch")]
 
     if args.cmd == "criteria":
         wanted = [f for f in args.features.split(",") if f] if args.features else None

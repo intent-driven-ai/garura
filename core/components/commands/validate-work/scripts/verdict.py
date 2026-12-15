@@ -43,6 +43,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import places  # noqa: E402
 import tracker  # noqa: E402
 
 BLOCKING = ("critical", "high")
@@ -254,7 +255,7 @@ def keep_overall(issue_dir, body):
     them with no run record."""
     m = re.search(r"(?m)^## QA verdict for #\S+: (\w+)", body)
     left = re.search(r"(?m)^\*\*Not checked:\*\* (.+)$", body)
-    path = os.path.join(issue_dir, "status", "validate-work.json")
+    path = os.path.join(places.path("checkpoint", issue_dir=issue_dir), "validate-work.json")
     write(path, json.dumps(dict(read_json(path) or {}, overall=m.group(1) if m else None,
                                      not_checked=left.group(1) if left else None)) + "\n")
 
@@ -307,9 +308,9 @@ def record(args):
     lines += ["", "## Left open", ""]
     lines += ["- %s: %s" % (TITLES.get(l["lens"], l["lens"]), l["reason"]) for l in left] or ["Nothing."]
     lines += ["", "## The comment", "", verdict.get("comment", "")]
-    path = os.path.join(args.issue_dir, "runs", "validate-work-%s.md" % args.time)
+    path = os.path.join(places.path("evidence", issue_dir=args.issue_dir), "validate-work-%s.md" % args.time)
     write(path, "\n".join(lines).rstrip() + "\n")
-    write(os.path.join(args.issue_dir, "status", "validate-work.json"),
+    write(os.path.join(places.path("checkpoint", issue_dir=args.issue_dir), "validate-work.json"),
           json.dumps({"step": "recorded", "run_record": path, "overall": verdict.get("overall"),
                       "not_checked": verdict.get("not_checked")}) + "\n")
     print(json.dumps({"ok": True, "run_record": path}))

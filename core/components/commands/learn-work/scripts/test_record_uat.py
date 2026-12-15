@@ -55,8 +55,8 @@ class TestRecord(unittest.TestCase):
         shutil.rmtree(self.dir)
 
     def verdict(self, overall, name="validate-work-20261211-1000.md"):
-        os.makedirs(os.path.join(self.issue_dir, "runs"), exist_ok=True)
-        with open(os.path.join(self.issue_dir, "runs", name), "w") as fh:
+        os.makedirs(os.path.join(self.issue_dir, "evidence"), exist_ok=True)
+        with open(os.path.join(self.issue_dir, "evidence", name), "w") as fh:
             fh.write("# validate-work run\n\nIssue: #42. Overall verdict: %s.\n" % overall)
 
     def args(self, words, **kw):
@@ -86,15 +86,15 @@ class TestRecord(unittest.TestCase):
     def test_S7_the_sign_off_says_what_qa_did_not_check(self):
         left = "what each feature does, by hidden tests the builder never saw (not run: hidden tests are off at light)."
         words = "Signed off: I booked a visit on the test site"
-        os.makedirs(os.path.join(self.issue_dir, "status"))
-        with open(os.path.join(self.issue_dir, "status", "validate-work.json"), "w") as fh:
+        os.makedirs(os.path.join(self.issue_dir, "checkpoint"))
+        with open(os.path.join(self.issue_dir, "checkpoint", "validate-work.json"), "w") as fh:
             json.dump({"overall": "pass", "not_checked": left}, fh)
         r = ru.record(self.args(words, dry_run=True), self.client(Fake()))
         self.assertEqual(r["not_checked"], left)
         self.assertIn("- What QA did not check: " + left, r["body"])
         found = ru.verdict_in([{"body": "## QA verdict for #42: pass, for what was checked\n\n**Not checked:** %s\n" % left}])
         self.assertEqual((found["overall"], found["not_checked"]), ("pass", left))
-        with open(os.path.join(self.issue_dir, "status", "validate-work.json"), "w") as fh:
+        with open(os.path.join(self.issue_dir, "checkpoint", "validate-work.json"), "w") as fh:
             json.dump({"overall": "pass", "not_checked": None}, fh)
         self.assertNotIn("did not check", ru.record(self.args(words), self.client(Fake()))["body"])
 
@@ -103,15 +103,16 @@ class TestRecord(unittest.TestCase):
         self.verdict("pass")
         entry = {"pr": 17, "by": "the owner", "at": "2026-12-13T10:00:00Z", "why": "it ships", "until": None,
                  "findings": [{"id": "F1", "severity": "Required", "file": "a.py", "line": 3, "what": "the total is wrong"}]}
-        with open(os.path.join(self.issue_dir, "runs", "accepted.md"), "w") as fh:
+        os.makedirs(os.path.join(self.issue_dir, "review"), exist_ok=True)
+        with open(os.path.join(self.issue_dir, "review", "accepted.md"), "w") as fh:
             fh.write(ru.rr.pack("accepted", entry))
         r = ru.record(self.args("Signed off: I booked a visit on the test site"), self.client(Fake()))
         self.assertIn("- Still owed, accepted in the review and not fixed:\n  - F1, `a.py:3`: the total is wrong.", r["body"])
 
     def test_S7_a_newer_verdict_that_left_no_run_record_is_the_one_it_rests_on(self):
         self.verdict("pass")
-        os.makedirs(os.path.join(self.issue_dir, "status"))
-        with open(os.path.join(self.issue_dir, "status", "validate-work.json"), "w") as fh:
+        os.makedirs(os.path.join(self.issue_dir, "checkpoint"))
+        with open(os.path.join(self.issue_dir, "checkpoint", "validate-work.json"), "w") as fh:
             json.dump({"overall": "fail", "not_checked": None}, fh)
         r = ru.record(self.args("Signed off: I booked a visit on the test site"), self.client(Fake()))
         self.assertEqual((r["posted"], r["verdict"]), (False, "fail"), r)
@@ -171,7 +172,7 @@ class TestRecord(unittest.TestCase):
         self.verdict("pass")
         r = ru.record(self.args("yes", checked="the booking flow"), self.client(Fake(fail=True)))
         self.assertEqual(r["refused"], "tracker")
-        self.assertFalse(os.path.exists(os.path.join(self.issue_dir, "status", "learn-work.json")))
+        self.assertFalse(os.path.exists(os.path.join(self.issue_dir, "checkpoint", "learn-work.json")))
 
 
 if __name__ == "__main__":

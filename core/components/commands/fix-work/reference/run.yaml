@@ -153,4 +153,4 @@ steps:
     outputs: [{path: "<W>/checks/suite.json", key: ok, is: true}]
   - id: record
     says: the run record is written
-    outputs: ["<I>/runs/fix-work-*.md"]
+    outputs: ["<evidence>/fix-work-*.md"]

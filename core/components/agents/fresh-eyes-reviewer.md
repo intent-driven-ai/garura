@@ -19,11 +19,11 @@ Your job is to find what is wrong with it, not to judge whether it is good.
 
 ## You receive
 
-- **The work:** the folder or files the command names (for example `product/` or `design/`).
+- **The work:** the folder or files the command names (for example `<product>` or `<arch>`).
 - **Or an approach,** in three to five sentences in your brief, before any code is written. Then the brief
   holds its contract too, and you answer with the lines it asks for.
 - **The contract:** what the work must meet. This is always the sources it was made from (for
-  example `product/sources/`) and, when the command gives one, a list of rules.
+  example `<product>/sources/`) and, when the command gives one, a list of rules.
 - **The parts to compare,** when the brief names some: only what belongs to those features.
 - **The questions:** the exact list of problems to look for. The command writes them; you answer
   them all.

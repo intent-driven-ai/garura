@@ -35,7 +35,7 @@ Read `input` whole. Group the evidence by what it shows:
 
 - **Repeats** — the same review finding, QA failure or fix on more than one task or pull request.
 - **Causes** — a fix-work run's cause, the test that proved it, and why it was not caught earlier.
-- **Set-up** — a "To set up" item of `CONSTRAINTS.md`, and whether the first task installed it.
+- **Set-up** — a "To set up" item of `<arch>/CONSTRAINTS.md`, and whether the first task installed it.
 - **Left alone** — the "Seen, left alone" and "Left open" lines: work someone saw and did
   not do.
 - **Choices** — a commit or a finding that shows a choice that is expensive to reverse (a store,

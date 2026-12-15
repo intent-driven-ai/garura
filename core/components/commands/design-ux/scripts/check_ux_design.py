@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
-"""Check the UX design that design-ux writes under design/ux/ against the product model.
+"""Check the UX design that design-ux writes under <ux> against the product model, <product>.
 
 Usage:
-    check_ux_design.py snapshot --product product/ --out <hashes.json>
-    check_ux_design.py check --product product/ --ux design/ux/ [--hashes <hashes.json>]
+    check_ux_design.py snapshot [--product <product>] --out <hashes.json>
+    check_ux_design.py check [--product <product>] [--ux <ux>] [--hashes <hashes.json>]
                              [--run-record <run-record.md>] [--depth-file <W>/depth.json]
 
-`snapshot` writes the sha256 of every file under product/, before the run designs anything.
+`snapshot` writes the sha256 of every file under <product>, before the run designs anything.
 `check` prints one line of JSON and exits 0 when the design passes, 1 when it does not, and 2
 on a usage error:
     {"ok": false, "errors": ["..."], "warnings": ["..."], "flows": 3, "live_features": 5}
 
-A flow is a source, design/ux/screens/<flow>.md, with the page a person opens beside it, which
-build_screens.py draws. A design of before that holds its flows as pages of words, design/ux/flows/<flow>.md;
+A flow is a source, <ux>/screens/<flow>.md, with the page a person opens beside it, which
+build_screens.py draws. A design of before that holds its flows as pages of words, <ux>/flows/<flow>.md;
 such a page still counts for its features until a run writes a source of the same name.
 
 What `check` tests:
-  - every live feature in product/_index.yaml is named on the Features line of a flow, and
+  - every live feature in <product>/_index.yaml is named on the Features line of a flow, and
     no flow names a feature that is unknown or not live; in a flow of several, each screen says which it serves (S1);
   - the pages are what their sources give now, every link in them leads somewhere, every input has a label, and no
     page holds a script or an address outside its folder (S15);
@@ -26,11 +26,11 @@ What `check` tests:
     there; no flow copies the message, which stays in that one row (S2);
   - a flow page is at most 400 words, the design-system page 450, an open question 110 and a settled
     one 40: over the limit is a warning, over 1.25 times it an error (S11);
-  - design/ux/NO-SURFACE.md, when present, is the only file under design/ux/ (S3);
-  - nothing under product/ changed: against the hash list when given, else against git (S4);
+  - <ux>/NO-SURFACE.md, when present, is the only file under <ux> (S3);
+  - nothing under <product> changed: against the hash list when given, else against git (S4);
   - every flow page has an Accessibility section that states the keyboard path, the focus
     order, the labels, the contrast and the motion (S5);
-  - every question in design/ux/QUESTIONS.md has a proposed answer and what it rests on (S6);
+  - every question in <ux>/QUESTIONS.md has a proposed answer and what it rests on (S6);
   - every screen of a flow has Empty, Loading, Error and Success states, none of them blank,
     and each Error state names a refusal, gives a message of its own in quotes, says "As the design
     system" or says it does not apply (S7). "As the design system" holds only when
@@ -59,6 +59,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import actions as actions_table  # noqa: E402
 import depth as depths  # noqa: E402
+import places  # noqa: E402
 import word_limits  # noqa: E402
 import build_screens  # noqa: E402
 from actions import norm, quoted  # noqa: E402
@@ -411,7 +412,7 @@ def check_record(path, errors):
         errors.append("%s: does not say how the stop human.design-ux was set (S8)" % os.path.basename(path))
 
 
-# ---------- product/ unchanged ----------
+# ---------- the product model unchanged ----------
 
 def hashes(product):
     out = {}
@@ -434,23 +435,23 @@ def check_unchanged(product, hash_file, errors, warnings):
         before, now = json.loads(read(hash_file)), hashes(product)
         for rel in sorted(set(before) | set(now)):
             if rel not in now:
-                errors.append("product/%s was removed during the run (S4)" % rel)
+                errors.append("%s/%s was removed during the run (S4)" % (product.rstrip("/"), rel))
             elif rel not in before:
-                errors.append("product/%s was added during the run (S4)" % rel)
+                errors.append("%s/%s was added during the run (S4)" % (product.rstrip("/"), rel))
             elif before[rel] != now[rel]:
-                errors.append("product/%s was changed during the run (S4)" % rel)
+                errors.append("%s/%s was changed during the run (S4)" % (product.rstrip("/"), rel))
         return
     try:
         res = subprocess.run(["git", "status", "--porcelain", "--", product],
                              capture_output=True, text=True, check=False)
     except OSError:
-        warnings.append("no hash list and no git: could not tell whether product/ changed (S4)")
+        warnings.append("no hash list and no git: could not tell whether %s changed (S4)" % product)
         return
     if res.returncode != 0:
-        warnings.append("no hash list and git could not be read: could not tell whether product/ changed (S4)")
+        warnings.append("no hash list and git could not be read: could not tell whether %s changed (S4)" % product)
         return
     for line in res.stdout.splitlines():
-        errors.append("product/ has an uncommitted change: %s (S4)" % line.strip())
+        errors.append("%s has an uncommitted change: %s (S4)" % (product, line.strip()))
 
 
 # ---------- the whole check ----------
@@ -577,7 +578,7 @@ def check_screens_page(product, ux, off, wired, errors, warnings):
         return
     path = os.path.join(ux, "SCREENS.md")
     if not os.path.isfile(path):
-        errors.append("design/ux/SCREENS.md does not exist: one row for each screen of the features that have no flow (S12)")
+        errors.append("%s does not exist: one row for each screen of the features that have no flow (S12)" % path)
         return
     wires, text = wires_of(read(path))
     rows = [cells for cells in (line.strip().strip("|").split("|") for line in text.splitlines() if line.strip().startswith("|"))
@@ -605,7 +606,7 @@ def check(product, ux, hash_file=None, run_record=None, decided=None):
         others = [os.path.relpath(os.path.join(r, f), ux) for r, _d, fs in os.walk(ux) for f in fs
                   if os.path.join(r, f) != no_surface and f != ".DS_Store"]
         for o in sorted(others):
-            errors.append("NO-SURFACE.md says there is no surface, yet design/ux/%s exists (S3)" % o)
+            errors.append("NO-SURFACE.md says there is no surface, yet %s exists (S3)" % os.path.join(ux, o))
         if not read(no_surface).strip():
             errors.append("NO-SURFACE.md is blank: say why the product has no human-facing surface (S3)")
         result["no_surface"] = True
@@ -656,7 +657,7 @@ def check(product, ux, hash_file=None, run_record=None, decided=None):
         flow_texts[rel] = (text, err_text)
         for fid in ids:
             if fid not in known:
-                errors.append("%s: names %s, which is not in product/_index.yaml (S1)" % (rel, fid))
+                errors.append("%s: names %s, which is not in %s/_index.yaml (S1)" % (rel, fid, places.path("product")))
             elif fid not in live:
                 errors.append("%s: names %s, which is superseded or dropped (S1)" % (rel, fid))
             else:
@@ -671,7 +672,7 @@ def check(product, ux, hash_file=None, run_record=None, decided=None):
         word_limits.judge("design-system page", "DESIGN-SYSTEM.md", read(system), errors, warnings)
         check_parts("DESIGN-SYSTEM.md", read(system), SYSTEM_PARTS, "the design system", "S9", errors)
     else:
-        errors.append("design/ux/DESIGN-SYSTEM.md does not exist (S9)")
+        errors.append("%s does not exist (S9)" % system)
     questions = os.path.join(ux, "QUESTIONS.md")
     if os.path.isfile(questions):
         check_questions("QUESTIONS.md", read(questions), errors, warnings)
@@ -695,9 +696,9 @@ def main(argv):
     if len(argv) < 2 or argv[1] not in ("snapshot", "check"):
         sys.stderr.write(__doc__)
         return 2
-    product = arg(argv, "--product")
-    if not product or not os.path.isdir(product):
-        sys.stderr.write("--product <folder> is required and must exist\n")
+    product = arg(argv, "--product") or places.path("product")
+    if not os.path.isdir(product):
+        sys.stderr.write("the product model %s does not exist\n" % product)
         return 2
     if argv[1] == "snapshot":
         out = arg(argv, "--out")
@@ -711,9 +712,10 @@ def main(argv):
         print(json.dumps({"ok": True, "files": len(data), "out": out}))
         return 0
     ux = arg(argv, "--ux")
-    if not ux:
-        sys.stderr.write("check needs --ux <folder>\n")
+    if not ux and not os.path.isdir(places.path("ux")):
+        sys.stderr.write("check needs --ux <folder>: %s does not exist\n" % places.path("ux"))
         return 2
+    ux = ux or places.path("ux")
     try:
         decided = depths.load(arg(argv, "--depth-file"))
     except depths.BadDepth as exc:

@@ -1,12 +1,12 @@
 ---
 name: specify-product
-description: Turn what a person gives (a brief, a document, plain words, or a change of mind) into the product model under product/ - business intents, domains, capabilities with an Actions table, features that each hold their own Intent, Context and Expectation, DATA.md, assumptions and open questions - with every rule and number traced to a source line or tagged as an assumption, and keep it current when the person changes something. Interviews the person one question at a time when the input is too thin, and refines an idea into a one-pager when it is not yet a need. Use when someone says "specify this", hands over a description of a product, or changes a decision about one.
+description: Turn what a person gives (a brief, a document, plain words, or a change of mind) into the product model - business intents, domains, capabilities with an Actions table, features that each hold their own Intent, Context and Expectation, DATA.md, assumptions and open questions - with every rule and number traced to a source line or tagged as an assumption, and keep it current when the person changes something. Interviews the person one question at a time when the input is too thin, and refines an idea into a one-pager when it is not yet a need. Use when someone says "specify this", hands over a description of a product, or changes a decision about one.
 user-invocable: true
 argument-hint: "[--interview] [--depth light|standard|deep] [#issue] <brief, file or plain words>"
 ---
 # /specify-product
 
-A product owner tells you what they want. This command writes it down under `product/` so that the owner trusts it as
+A product owner tells you what they want. This command writes it down under `<product>` so that the owner trusts it as
 the record of what they asked, and a builder can start from it without asking again. It writes what the product must do
 and for whom, never how to build it. What it must do and never do is in `reference/ice.md`; how to write the model is in
 the `author-product-spec` skill.
@@ -14,10 +14,10 @@ the `author-product-spec` skill.
 ## Step 0: Read the input and start (S11, S14, S17, S19)
 
 1. **The issue.** `#<n>` in the arguments, else the number in the branch name (`<prefix>/<n>-...`), else `_unfiled`
-   (S11). `<I>` is `.garura/project/issues/<issue>`, `<W>` is `<I>/context/specify-product/` and `<S>` is
-   `.claude/skills/_shared/`.
+   (S11). `<I>` is the issue's folder, `<W>` is `<I>/context/specify-product/` and `<S>` is
+   `.claude/skills/_shared/`; `<product>` and the other places are the paths that the start prints in `places`.
 2. **The input.** Copy what the person gave into `<W>/input/` as it is (words typed in chat go in `statement-<date>.md`,
-   word for word). If `product/` exists, this run is a **change**.
+   word for word). If `<product>` exists, this run is a **change**.
 3. **The mode**, one of these, in this order:
    - **interview** (S2) when the person typed `--interview`, or when the input cannot name all three of: the user, the
      need, and a measure of success;
@@ -69,13 +69,13 @@ mode if the confirmed intent is still an idea, else to Step 3.
 ## Step 3: Write the model (S1, S4, S6, S8)
 
 Give the `author-product-spec` skill: `pages`, the source files to keep, whether this is a new model or a change, the
-answers already given, and the `depth` line. The skill writes or changes `product/` (with the screen notes in each
+answers already given, and the `depth` line. The skill writes or changes `<product>` (with the screen notes in each
 feature page where `screen-flows` is `wires` or `off`, S17) and returns its open questions, its assumptions that matter most, and for
 a change the decisions it applied and the parts it superseded. Only you ask the person.
 
 ## Step 4: Check until clean
 
-Run `python3 .claude/skills/specify-product/scripts/check_product_model.py product/ --issue-dir <I> > <W>/check.json`
+Run `python3 .claude/skills/specify-product/scripts/check_product_model.py <product> --issue-dir <I> > <W>/check.json`
 and read it. Hand every error back to `author-product-spec` to fix, and run the check again until it reports `"ok":
 true`. `[criteria]` (S13): the label is exactly `Acceptance criteria:`, alone on its line. `[refusal]` (S15): each
 refusal has one message, in the Actions table, and every page names its row. `[size]` (S16): a page, an assumption or a
@@ -87,9 +87,9 @@ question is too long. Warnings go to the skill once; those it keeps get a line i
 1. `settings.rounds` in `<W>/check.json` says how many rounds, now that the features are known: 0 (skip to Step 6), 1 or
    2 (S17). With `checks.fresh-review` on `risky`, the reviewer reads the risky features and what they touch; the script
    below sees to it.
-2. Write the brief of the `fresh-eyes-reviewer` agent: only `product/` (sources included) and the questions, word
+2. Write the brief of the `fresh-eyes-reviewer` agent: only `<product>` (sources included) and the questions, word
    for word. It never receives your reasoning, the skill's notes, `<W>`, the run record, or your view of the model.
-   `python3 <S>/agent_brief.py --agent fresh-eyes-reviewer --job review --run <W> --input "the model and its sources"=product --text .claude/skills/specify-product/reference/review-questions.md`
+   `python3 <S>/agent_brief.py --agent fresh-eyes-reviewer --job review --run <W> --input "the model and its sources"=<product> --text .claude/skills/specify-product/reference/review-questions.md`
    Start the agent with the `prompt` line it prints and no other word, at the `effort` it prints (the Agent tool's
    `effort`). Save its answer to `<W>/review.md`.
 3. Hand its findings to `author-product-spec` to fix, or to record in `ASSUMPTIONS.md` why the line stands; then run
@@ -102,22 +102,22 @@ question, and the page keeps the rule as written, the question's default.
 
 Write the page by `_shared/asking-a-person.md` ("The page at a stop") to `<W>/stop-draft.md`: the intents with their
 proof, how many capabilities and features, the assumptions that matter most, and every open question of
-`product/QUESTIONS.md`, each with its proposed answer and what it rests on, or with none and why (S7). For a change,
+`<product>/QUESTIONS.md`, each with its proposed answer and what it rests on, or with none and why (S7). For a change,
 what changed. Show it exactly as it is, and wait for the person's reply. Before they see it, run `python3 <S>/stop_page.py
 --command specify-product --issue-dir <I> --draft <W>/stop-draft.md` and show `<W>/stop.md`.
 
 - **`human.specify-product: off`:** write no page, do not wait and confirm nothing. Stages stay `proposed`; the reply
   says the stop was skipped and lists the open questions (S10).
-- **An explicit yes with no corrections:** run `python3 .claude/skills/specify-product/scripts/set_stage.py product/
+- **An explicit yes with no corrections:** run `python3 .claude/skills/specify-product/scripts/set_stage.py <product>
   --stage confirmed --date <date> --ids <the parts it covers>` (or `--all-proposed`), run Step 4 only, and skip Step 5
   (S5).
 - **A correction:** hand it to `author-product-spec`, run Steps 4 and 5, and show a new page with what changed.
 - **A dropped part:** run the same script with `--stage dropped --why "<their reason>"`.
-- Answers go into `product/QUESTIONS.md`, one line each under Settled, and into `README.md` under Decisions.
+- Answers go into `<product>/QUESTIONS.md`, one line each under Settled, and into `README.md` under Decisions.
 
 Never confirm without the person's explicit yes. On a yes, before `set_stage.py`, record it in their own words:
 `python3 <S>/run_check.py stop --command specify-product --issue-dir <I> --answer "<their words, as typed>"`
-It keeps the yes in `<I>/runs/approvals.md`.
+It keeps the yes in `<evidence>/approvals.md`.
 
 ## Step 7: Close the run (S11, S14)
 

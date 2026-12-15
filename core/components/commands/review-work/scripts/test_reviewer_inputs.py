@@ -32,11 +32,11 @@ class ReviewerInputs(unittest.TestCase):
         sh(self.repo, "init", "-b", "main")
         sh(self.repo, "config", "user.email", "dev@example.com")
         sh(self.repo, "config", "user.name", "Dev")
-        self.write("product/_index.yaml", INDEX)
-        self.write("product/booking/fn-book-visit.md", "# Feature: Book a visit\n")
-        self.write("product/booking/capability.md", "# Capability: Booking\n")
-        self.write("design/DESIGN.md", "Test command: pytest\n")
-        self.write("CONSTRAINTS.md", "# Constraints\n")
+        self.write(".garura/product/product/_index.yaml", INDEX)
+        self.write(".garura/product/product/booking/fn-book-visit.md", "# Feature: Book a visit\n")
+        self.write(".garura/product/product/booking/capability.md", "# Capability: Booking\n")
+        self.write(".garura/product/arch/DESIGN.md", "Test command: pytest\n")
+        self.write(".garura/product/arch/CONSTRAINTS.md", "# Constraints\n")
         self.write("src/old.py", "x = 1\n")
         sh(self.repo, "add", "-A")
         sh(self.repo, "commit", "-m", "base")
@@ -44,9 +44,9 @@ class ReviewerInputs(unittest.TestCase):
         sh(self.repo, "checkout", "-b", "feature/42-book")
         self.write("src/book.py", "def book():\n    return True\n")
         self.write("tests/test_book.py", "def test_book():\n    assert True\n")
-        self.write(".garura/project/issues/42/eval/fn-book-visit.feature.md", "Scenario: hidden\n")
-        self.write(".garura/project/issues/42/runs/build-work-20261212.md", "I chose X because\n")
-        self.write("tasks/plan.md", "# Plan: book\n")
+        self.write(".garura/project/issues/42/evidence/eval/fn-book-visit.feature.md", "Scenario: hidden\n")
+        self.write(".garura/project/issues/42/evidence/build-work-20261212.md", "I chose X because\n")
+        self.write(".garura/project/issues/42/specs/plan.md", "# Plan: book\n")
         os.remove(os.path.join(self.repo, "src/old.py"))
         sh(self.repo, "add", "-A")
         sh(self.repo, "commit", "-m", "feat: book a visit, because the builder reasoned so")
@@ -62,7 +62,7 @@ class ReviewerInputs(unittest.TestCase):
             fh.write(text)
 
     def collect(self, criteria=("fn-book-visit/criterion-1", "fn-book-visit/never-1")):
-        return ri.collect(self.base, self.out, list(criteria), "product", self.repo)
+        return ri.collect(self.base, self.out, list(criteria), ".garura/product/product", self.repo)
 
     def test_S3_reviewers_get_change_pages_and_design(self):
         """S3: the change, the touched files, the feature pages and the design go to every reviewer."""
@@ -71,9 +71,9 @@ class ReviewerInputs(unittest.TestCase):
         with open(r["inputs"]) as fh:
             inputs = json.load(fh)
         self.assertEqual(inputs["touched"], ["src/book.py", "tests/test_book.py"])
-        self.assertEqual(inputs["feature_pages"], ["product/booking/fn-book-visit.md"])
-        self.assertEqual(inputs["actions_tables"], ["product/booking/capability.md"])
-        self.assertEqual(inputs["contract"], ["design/DESIGN.md", "CONSTRAINTS.md"])
+        self.assertEqual(inputs["feature_pages"], [".garura/product/product/booking/fn-book-visit.md"])
+        self.assertEqual(inputs["actions_tables"], [".garura/product/product/booking/capability.md"])
+        self.assertEqual(inputs["contract"], [".garura/product/arch/DESIGN.md", ".garura/product/arch/CONSTRAINTS.md"])
         self.assertEqual(inputs["criteria"], ["fn-book-visit/criterion-1", "fn-book-visit/never-1"])
 
     def test_S3_hidden_eval_run_records_and_plan_never_reach_a_reviewer(self):
@@ -82,12 +82,12 @@ class ReviewerInputs(unittest.TestCase):
         with open(os.path.join(self.out, "change.diff")) as fh:
             diff = fh.read()
         self.assertIn("src/book.py", diff)
-        for hidden in ("eval/", "Scenario: hidden", "runs/", "I chose X", "tasks/plan.md", "because the builder"):
+        for hidden in ("eval/", "Scenario: hidden", "evidence/", "I chose X", "specs/plan.md", "because the builder"):
             self.assertNotIn(hidden, diff)
         with open(r["inputs"]) as fh:
             text = fh.read()
-        self.assertNotIn("/eval/", text.replace("issues/<issue>/eval/", ""))
-        self.assertNotIn("runs/", text)
+        self.assertNotIn("/eval/", text.replace("issues/<issue>/evidence/eval/", ""))
+        self.assertNotIn("evidence/", text.replace("issues/<issue>/evidence/eval/", ""))
 
     def test_S3_another_reviewers_findings_are_refused(self):
         """S3: a path holding another reviewer's findings or the self-review is refused."""
@@ -108,7 +108,7 @@ class ReviewerInputs(unittest.TestCase):
     def test_S12_the_reviewers_of_the_risky_tasks_get_those_files_and_criteria_alone(self):
         """S12: at light the security auditor and the coverage reviewer read what is risky, and no more."""
         self.write("src/login.py", "def login(): pass\n")
-        self.write("tasks/plan.md", "# Plan\n\n## Task 1: Book\n**Covers:** fn-book-visit/criterion-1\n**Files likely touched:** src/book.py\n\n"
+        self.write(".garura/project/issues/42/specs/plan.md", "# Plan\n\n## Task 1: Book\n**Covers:** fn-book-visit/criterion-1\n**Files likely touched:** src/book.py\n\n"
                    "## Task 2: Sign in\n**Covers:** fn-book-visit/never-1\n**Files likely touched:** `src/login.py` (new)\n")
         sh(self.repo, "add", "-A")
         sh(self.repo, "commit", "-m", "feat: sign in")
@@ -213,21 +213,21 @@ class ReviewerInputs(unittest.TestCase):
         self.assertIn("the project's", diff)
 
     def test_S14_the_pages_drawn_from_the_screens_reach_no_reviewer_and_their_sources_do(self):
-        for path in ("design/ux/index.html", "design/ux/screens/book.html", "design/ux/screens/book.md", "web/index.html"):
+        for path in (".garura/product/ux/index.html", ".garura/product/ux/screens/book.html", ".garura/product/ux/screens/book.md", "web/index.html"):
             self.write(path, "words of %s\n" % path)
         sh(self.repo, "add", "-A")
         sh(self.repo, "commit", "-qm", "the screens")
         with open(self.collect()["inputs"]) as fh:
-            self.assertEqual(json.load(fh)["touched"], ["design/ux/screens/book.md", "src/book.py", "tests/test_book.py", "web/index.html"])
+            self.assertEqual(json.load(fh)["touched"], [".garura/product/ux/screens/book.md", "src/book.py", "tests/test_book.py", "web/index.html"])
         with open(os.path.join(self.out, "change.diff")) as fh:
-            self.assertNotIn("design/ux/screens/book.html", fh.read())
+            self.assertNotIn(".garura/product/ux/screens/book.html", fh.read())
 
     def test_S16_the_status_file_answers_when_the_comment_holds_no_findings(self):
         commit = sh(self.repo, "rev-parse", "HEAD").strip()
         host = self.host([self.F1])
         host.view_pr = lambda ref: {"number": 7, "comments": []}
         self.assertIsNone(ri.last_review(host, "7", self.repo))
-        self.write("status/review-work.json", json.dumps({"last": {"pr": "7", "commit": commit, "findings": [self.F1]}}))
+        self.write("checkpoint/review-work.json", json.dumps({"last": {"pr": "7", "commit": commit, "findings": [self.F1]}}))
         self.assertEqual(ri.last_review(host, "7", self.repo)["commit"], commit)
 
     def test_S14_the_reviewers_get_the_scan_grouped_by_rule(self):

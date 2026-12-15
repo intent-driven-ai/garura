@@ -103,7 +103,7 @@ class TestResolve(unittest.TestCase):
         self.assertEqual(result["action"], "created")
         self.assertEqual(len(t.created()), 1)
         body = t.issues[result["issue"]["number"]]["body"]
-        self.assertIn("tasks/plan.md", body)
+        self.assertIn("specs/plan.md", body)
         self.assertEqual(body.split("\n\n")[0], " ".join(summary.split()))  # one paragraph
         self.assertEqual(len(body.split("\n\n")), 2)
         self.assertEqual(result["branch"], "feature/14-patients-cancel-visits-online")
@@ -145,7 +145,7 @@ class TestMarkPlan(unittest.TestCase):
     def test_S10_the_issue_body_gets_one_link_to_the_plan(self):
         t = FakeTracker([{"number": 12, "title": "t", "state": "open", "body": "What the work delivers."}])
         link = ri.plan_link(self.CONFIG, "feature/12-t")
-        self.assertEqual(link, "[tasks/plan.md](https://github.com/acme/clinic/blob/feature/12-t/tasks/plan.md)"
+        self.assertEqual(link, "[.garura/project/issues/12/specs/plan.md](https://github.com/acme/clinic/blob/feature/12-t/.garura/project/issues/12/specs/plan.md)"
                                " on the branch `feature/12-t`")
         self.assertEqual(ri.mark_plan(t, 12, link)["action"], "body")
         self.assertEqual(ri.mark_plan(t, 12, link)["action"], "unchanged")
@@ -159,7 +159,7 @@ class TestMarkPlan(unittest.TestCase):
     def test_S10_a_tracker_that_cannot_edit_a_body_gets_a_comment(self):
         t = FakeTracker([{"number": 12, "title": "t", "state": "open"}], can_edit_body=False)
         link = ri.plan_link({"platform": "gitlab", "repo": "https://gitlab.com/acme/clinic"}, "feature/12-t")
-        self.assertIn("/-/blob/feature/12-t/tasks/plan.md", link)
+        self.assertIn("/-/blob/feature/12-t/.garura/project/issues/12/specs/plan.md", link)
         self.assertEqual(ri.mark_plan(t, 12, link)["action"], "comment")
 
 
@@ -186,8 +186,8 @@ class TestCommitDocs(unittest.TestCase):
             fh.write(text)
 
     def test_S16_the_models_and_designs_files_are_committed_as_one_commit(self):
-        for rel in ("product/_index.yaml", "product/a/b.md", "design/DESIGN.md", "design/ux/flow.md",
-                    "CONSTRAINTS.md", "docs/adr/001-choice.md"):
+        for rel in (".garura/product/product/_index.yaml", ".garura/product/product/a/b.md", ".garura/product/arch/DESIGN.md", ".garura/product/ux/flow.md",
+                    ".garura/product/arch/CONSTRAINTS.md", ".garura/product/arch/adr/001-choice.md"):
             self.write(rel)
         before = self.git("rev-list", "--count", "HEAD").strip()
         result = ri.commit_docs(self.root, 7)
@@ -201,7 +201,7 @@ class TestCommitDocs(unittest.TestCase):
 
     def test_S16_the_earlier_commands_run_records_and_questions_go_in_the_same_commit(self):
         """specify-product runs before any issue exists, so its record sits under _unfiled."""
-        for rel in ("product/a.md", ".garura/project/issues/_unfiled/runs/specify-product-20261213-0900.md",
+        for rel in (".garura/product/product/a.md", ".garura/project/issues/_unfiled/evidence/specify-product-20261213-0900.md",
                     ".garura/project/issues/_unfiled/context/grounding-questions.md"):
             self.write(rel)
         result = ri.commit_docs(self.root, 7)
@@ -211,18 +211,18 @@ class TestCommitDocs(unittest.TestCase):
         self.assertEqual(ri.commit_docs(self.root, 7)["action"], "stop")
 
     def test_S16_a_changed_tracked_file_and_a_deleted_one_are_committed_too(self):
-        self.write("product/a.md")
-        self.write("design/old.md")
+        self.write(".garura/product/product/a.md")
+        self.write(".garura/product/arch/old.md")
         self.git("add", "-A")
         self.git("commit", "-qm", "earlier")
-        self.write("product/a.md", "changed\n")
-        os.remove(os.path.join(self.root, "design", "old.md"))
+        self.write(".garura/product/product/a.md", "changed\n")
+        os.remove(os.path.join(self.root, ".garura/product/arch", "old.md"))
         result = ri.commit_docs(self.root, 7)
         self.assertEqual(result["action"], "committed", result)
         self.assertEqual(self.git("status", "--porcelain"), "")
 
     def test_S16_any_other_uncommitted_file_stops_and_is_named_and_nothing_is_committed(self):
-        self.write("product/a.md")
+        self.write(".garura/product/product/a.md")
         self.write("src/app.py")
         before = self.git("rev-parse", "HEAD")
         result = ri.commit_docs(self.root, 7)
@@ -230,22 +230,22 @@ class TestCommitDocs(unittest.TestCase):
         self.assertEqual(result["action"], "stop")
         self.assertEqual(result["others"], ["src/app.py"])
         self.assertEqual(self.git("rev-parse", "HEAD"), before)
-        self.assertIn("product/", self.git("status", "--porcelain"))
+        self.assertIn(".garura/", self.git("status", "--porcelain"))
 
     def test_S16_a_file_git_ignores_is_not_in_the_way(self):
-        self.write(".gitignore", ".garura/project/issues/*/status/\n")
+        self.write(".gitignore", ".garura/project/issues/*/checkpoint/\n")
         self.git("add", "-A")
         self.git("commit", "-qm", "ignore")
-        self.write(".garura/project/issues/7/status/shape-work.json", "{}")
-        self.write("product/a.md")
+        self.write(".garura/project/issues/7/checkpoint/shape-work.json", "{}")
+        self.write(".garura/product/product/a.md")
         self.assertEqual(ri.commit_docs(self.root, 7)["action"], "committed")
 
     def test_S16_a_document_that_holds_a_secret_is_not_committed(self):
-        self.write("design/DESIGN.md", 'The database: `DB_PASSWORD = "%s"`\n' % ("a1B2c3D4" * 4))
+        self.write(".garura/product/arch/DESIGN.md", 'The database: `DB_PASSWORD = "%s"`\n' % ("a1B2c3D4" * 4))
         before = self.git("rev-parse", "HEAD")
         result = ri.commit_docs(self.root, 7)
         self.assertEqual((result["ok"], self.git("rev-parse", "HEAD")), (False, before))
-        self.assertIn("design/DESIGN.md looks like a secret", result["reason"])
+        self.assertIn(".garura/product/arch/DESIGN.md looks like a secret", result["reason"])
         self.assertNotIn("a1B2c3D4", json.dumps(result))
 
     def test_S16_a_clean_tree_commits_nothing(self):
@@ -255,10 +255,10 @@ class TestCommitDocs(unittest.TestCase):
 
     def test_S16_never_commits_on_the_default_branch(self):
         self.git("checkout", "-q", "main")
-        self.write("product/a.md")
+        self.write(".garura/product/product/a.md")
         result = ri.commit_docs(self.root, 7)
         self.assertFalse(result["ok"])
-        self.assertIn("product/", self.git("status", "--porcelain"))
+        self.assertIn(".garura/", self.git("status", "--porcelain"))
 
     def test_S16_the_command_line_prints_json_and_exits_1_on_a_stop(self):
         self.write("src/app.py")
@@ -301,7 +301,7 @@ class TestCommandLine(unittest.TestCase):
         self.assertEqual((again["action"], again["issue"]["number"]), ("found", 1))
         code, _ = call("mark-plan", "--issue", "1", "--branch", made["branch"])
         code, read = call("resolve", "--issue", "1")
-        self.assertIn("`tasks/plan.md` on the branch `feature/1-patients-book-visits`", read["issue"]["body"])
+        self.assertIn("`.garura/project/issues/1/specs/plan.md` on the branch `feature/1-patients-book-visits`", read["issue"]["body"])
 
 
 if __name__ == "__main__":

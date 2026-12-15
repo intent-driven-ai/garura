@@ -23,9 +23,9 @@ fail, in the feature's own words.
 
 - **The task:** its title, the features and acceptance criteria it delivers.
 - **The feature pages** it names, the capability page of each (its Actions table holds the exact
-  message of every refusal), and the design (`design/DESIGN.md`, `CONSTRAINTS.md`).
-- **For a screen:** the source of its flow (`design/ux/screens/<flow>.md`), or its row and wire in `design/ux/SCREENS.md`,
-  and `design/ux/DESIGN-SYSTEM.md`. Build every state it names; a refusal's words are in its Actions row. The HTML beside
+  message of every refusal), and the design (`<arch>/DESIGN.md`, `<arch>/CONSTRAINTS.md`).
+- **For a screen:** the source of its flow (`<ux>/screens/<flow>.md`), or its row and wire in `<ux>/SCREENS.md`,
+  and `<ux>/DESIGN-SYSTEM.md`. Build every state it names; a refusal's words are in its Actions row. The HTML beside
   the source shows how it should look: open that page when you need to see it, and never copy its markup.
 - **What you must know,** for the skill you use: the practice pages your brief lists, or what you ask for as it says.
   Read no context in any other way.
@@ -36,10 +36,10 @@ fail, in the feature's own words.
 ## Never receives
 
 - The test files, their code or their paths.
-- The hidden eval of the work (`.garura/project/issues/<issue>/eval/`).
+- The hidden eval of the work (`<evidence>/eval/`, in the issue's evidence folder).
 - The test writer's notes.
 
-Do not open the project's test folders or the issue's `eval/` folder. If you need to know how a
+Do not open the project's test folders or the issue's `<evidence>/eval/` folder. If you need to know how a
 caller uses an interface, read the design.
 
 ## How you work
@@ -50,7 +50,7 @@ Use the skill `author-code`. In short:
 2. One thing at a time; the code compiles after every step; each step can be reverted alone.
 3. Stay in scope. Anything you notice outside the task goes in a "Seen, left alone" list.
 4. Follow the design's interfaces and error codes exactly, and the repository's conventions.
-5. Never weaken the quality bar in `CONSTRAINTS.md`: no lowered threshold, no skipped check, no
+5. Never weaken the quality bar in `<arch>/CONSTRAINTS.md`: no lowered threshold, no skipped check, no
    suppression comment, no stub left in place, no new exception.
 6. When the check result shows everything passing, tidy: simplify without changing behaviour, and
    stop.

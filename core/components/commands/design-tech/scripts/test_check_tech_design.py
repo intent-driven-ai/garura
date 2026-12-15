@@ -123,7 +123,7 @@ Build command: `npm run build`
 
 ## Decisions
 
-- [ADR 001](../docs/adr/001-keep-appointments-in-postgresql.md)
+- [ADR 001](adr/001-keep-appointments-in-postgresql.md)
 
 ## Risks
 
@@ -202,15 +202,15 @@ def quiet(argv):
 class Fixture(unittest.TestCase):
     def setUp(self):
         self.root = tempfile.mkdtemp()
-        self.product = os.path.join(self.root, "product")
-        self.design = os.path.join(self.root, "design")
-        self.constraints = os.path.join(self.root, "CONSTRAINTS.md")
+        self.product = os.path.join(self.root, ".garura", "product", "product")
+        self.design = os.path.join(self.root, ".garura", "product", "arch")
+        self.constraints = os.path.join(self.root, ".garura", "product", "arch", "CONSTRAINTS.md")
         write(os.path.join(self.product, "care", "booking", "capability.md"), CAPABILITY)
         write(os.path.join(self.product, "care", "deposits", "capability.md"), OLD_CAPABILITY)
         write(os.path.join(self.product, "sources", "brief.md"), "| Action | x |\n|---|---|\n| Hidden | y |\n")
         write(os.path.join(self.product, "DATA.md"), DATA)
         write(os.path.join(self.design, "DESIGN.md"), DESIGN)
-        write(os.path.join(self.root, "docs", "adr", "001-keep-appointments-in-postgresql.md"), ADR)
+        write(os.path.join(self.root, ".garura", "product", "arch", "adr", "001-keep-appointments-in-postgresql.md"), ADR)
         write(self.constraints, CONSTRAINTS)
         write(os.path.join(self.root, "package.json"), json.dumps(PACKAGE))
         self.snap = os.path.join(self.root, "run", "product.json")
@@ -308,8 +308,8 @@ class TestStack(Fixture):
         self.assertIn("express", found["runtime"])
         self.assertNotIn("vitest", found["runtime"])
         self.assertEqual(found["test_command"], "vitest run")
-        self.assertEqual(found["constraints"], ["CONSTRAINTS.md"])
-        self.assertEqual(found["adr_dirs"], ["docs/adr"])
+        self.assertEqual(found["constraints"], [".garura/product/arch/CONSTRAINTS.md"])
+        self.assertEqual(found["adr_dirs"], [".garura/product/arch/adr"])
 
     def test_S3_a_dependency_the_repo_uses_but_the_design_drops_is_flagged(self):
         result = self.run_check()
@@ -324,10 +324,10 @@ class TestDataAndDecisions(Fixture):
         self.assertTrue(any("Patient" in p for p in self.problems(self.run_check(), "S8")))
 
     def test_S5_a_missing_or_unproposed_adr_fails(self):
-        self.edit(os.path.join(self.root, "docs", "adr", "001-keep-appointments-in-postgresql.md"),
+        self.edit(os.path.join(self.root, ".garura", "product", "arch", "adr", "001-keep-appointments-in-postgresql.md"),
                   "**Status:** Proposed", "**Status:** Rejected")
         self.assertTrue(self.problems(self.run_check(), "S5"))
-        os.remove(os.path.join(self.root, "docs", "adr", "001-keep-appointments-in-postgresql.md"))
+        os.remove(os.path.join(self.root, ".garura", "product", "arch", "adr", "001-keep-appointments-in-postgresql.md"))
         self.assertTrue(any("does not exist" in p for p in self.problems(self.run_check(), "S5")))
 
     def test_S17_the_design_says_how_it_is_watched_or_why_nothing_is(self):
@@ -407,13 +407,13 @@ class TestSizeBudget(Fixture):
         extra = ""
         for i in range(2, 6):
             name = "00%d-choice-%d.md" % (i, i)
-            write(os.path.join(self.root, "docs", "adr", name), ADR)
-            extra += "- [ADR 00%d](../docs/adr/%s)\n" % (i, name)
+            write(os.path.join(self.root, ".garura", "product", "arch", "adr", name), ADR)
+            extra += "- [ADR 00%d](adr/%s)\n" % (i, name)
         self.edit(path, "## Risks", extra + "\n## Risks")
         self.assertTrue(any("most is 4" in p for p in self.problems(self.run_check(), "S11")))
 
     def test_S11_a_long_proposed_adr_warns_then_fails_and_an_accepted_one_is_left_alone(self):
-        path = os.path.join(self.root, "docs", "adr", "001-keep-appointments-in-postgresql.md")
+        path = os.path.join(self.root, ".garura", "product", "arch", "adr", "001-keep-appointments-in-postgresql.md")
         for words, errors, warned in ((400, 0, 1), (500, 1, 0)):
             write(path, ADR + "word " * (words - len(ADR.split())))
             result = self.run_check()
@@ -427,15 +427,15 @@ class TestSizeBudget(Fixture):
         extra = ""
         for i in range(2, 5):
             name = "00%d-choice-%d.md" % (i, i)
-            write(os.path.join(self.root, "docs", "adr", name), ADR)
-            extra += "- [ADR 00%d](../docs/adr/%s)\n" % (i, name)
+            write(os.path.join(self.root, ".garura", "product", "arch", "adr", name), ADR)
+            extra += "- [ADR 00%d](adr/%s)\n" % (i, name)
         self.edit(path, "## Risks", extra + "\n## Risks")
         self.assertEqual(self.problems(self.run_check(), "S11"), [])
 
 
 class TestCitations(Fixture):
     def test_S20_an_id_of_the_context_tool_in_a_file_a_person_or_a_builder_reads_fails(self):
-        record = os.path.join(self.root, "docs", "adr", "001-keep-appointments-in-postgresql.md")
+        record = os.path.join(self.root, ".garura", "product", "arch", "adr", "001-keep-appointments-in-postgresql.md")
         for path, old in ((os.path.join(self.design, "DESIGN.md"), "## Risks"), (self.constraints, "## Floor"), (record, "**Date:**")):
             with self.subTest(path=os.path.basename(path)):
                 self.edit(path, old, "Rests on c0-482cfd33edc5.\n\n" + old)

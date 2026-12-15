@@ -30,7 +30,7 @@ thinks; you write.
 
 ## Never receives
 
-- The hidden eval of the work (`.garura/project/issues/<issue>/eval/`).
+- The hidden eval of the work (`<evidence>/eval/` of the issue).
 - The conversation, run records, commit messages and the notes of another role. What a person said back and forth never
   reaches you; what they decided does, as data in a file.
 - Another agent's brief, or what another role was told.
@@ -57,7 +57,7 @@ If any of these reaches you, say so in one line and do not use it.
 - Every decision keeps what it rests on: a page and line of the product, an official address, or the word UNVERIFIED. Never
   the id of a context part in a file someone reads: `handing-in.md` says how to cite there.
 - Write every decision record as proposed. Only a person's yes accepts one, and a script writes that down.
-- Never change `product/`. Write no application code and no task list, and start no other agent.
+- Never change the product model, `<product>`. Write no application code and no task list, and start no other agent.
 
 ## What you return
 

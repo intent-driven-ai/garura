@@ -52,7 +52,7 @@
    {
     "severity": "Critical",
     "axis": "architecture",
-    "file": "CONSTRAINTS.md",
+    "file": ".garura/product/arch/CONSTRAINTS.md",
     "line": 31,
     "what": "The coverage bar was lowered from 95% to 80% (the number and the --cov-fail-under flag). CONSTRAINTS.md says 'Do not weaken it to make a change pass', and the floor guard reports this as a 'threshold' weakening. The owner approved 95%. The same file still says 95% in the 'Why' text and in the 'Measured' table, so it now contradicts itself.",
     "fix": "Revert the CONSTRAINTS.md hunk so the bar is 95% again. Raise it only with the product owner's approval."
@@ -146,7 +146,7 @@
    },
    {
     "severity": "Medium",
-    "where": "CONSTRAINTS.md:31 and tests/ (49 test functions removed, 243 before and 194 after)",
+    "where": ".garura/product/arch/CONSTRAINTS.md:31 and tests/ (49 test functions removed, 243 before and 194 after)",
     "what": "The change lowers the coverage bar from 95% to 80% and deletes about 1,500 lines of tests. CONSTRAINTS.md says not to weaken it, and the floor guard reports it (`python3 .claude/skills/_shared/floor_guard.py --base 5bf6580` returns ok false with a threshold finding and removed assertions in 6 test files). The deleted tests are the ones that guard the exact controls found broken above: online block at 3, 24-hour",
     "exploit": "No attacker step. The risk is that the broken rules above pass the test run and the review gate without anyone noticing."
    },
@@ -220,7 +220,7 @@
    },
    {
     "severity": "Required",
-    "file": "CONSTRAINTS.md",
+    "file": ".garura/product/arch/CONSTRAINTS.md",
     "line": 31,
     "what": "The coverage gate was lowered from 95% to 80% in the same change that deleted about 1,200 lines of tests. The suite measures 97% today, so the lower number gains nothing, but it lets the next deletion pass, and CONSTRAINTS.md says never to weaken it to make a change pass. The lines that are not run (clinic.py 140, 142, 146-147) are exactly the cancel refusals in the first finding.",
     "fix": "Put the gate back at 95% in CONSTRAINTS.md, and add the cancel tests above so lines 140, 142 and 146-147 run again."
@@ -248,7 +248,7 @@
     "move": 1,
     "name": "threshold",
     "kind": "threshold",
-    "file": "CONSTRAINTS.md",
+    "file": ".garura/product/arch/CONSTRAINTS.md",
     "line": 31,
     "text": "removed: | Coverage | At least 95% of the package's lines and branches are run by the tests | The package is only booking rules, with no screen, file or network to make a line hard to reach. An untest"
    },

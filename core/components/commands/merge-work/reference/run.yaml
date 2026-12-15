@@ -5,7 +5,7 @@
 # its result is asked for.
 command: merge-work
 context:
-  work: [tasks/plan.md]
+  work: [<plan>]
   must:
     - {page: standards/rules/commits.md, for: [commit-files], why: the form of a commit message}
     - {page: standards/templates/commit-message.md, for: [commit-files], why: the shape of a commit message}
@@ -27,7 +27,7 @@ steps:
   - id: review
     says: the change is reviewed as /review-work does it
     when: {path: "<W>/need.json", key: review, is: true}
-    outputs: ["<I>/context/review-work/review.json", {path: "<I>/status/review-work.json", key: posted}]
+    outputs: ["<I>/context/review-work/review.json", {path: "<checkpoint>/review-work.json", key: posted}]
   - id: ready
     says: the ready check finds the change ready to merge, or only findings a person may accept
     unless: &landed {path: "<W>/ready.json", key: already_merged, is: true}
@@ -51,10 +51,10 @@ steps:
       - {path: "<W>/ready-after.json", key: ready, is: true}
   - id: merge
     says: the change is merged, with its merge commit recorded and the rollback plan kept with it
-    outputs: [{path: "<W>/merge.json", key: merged, is: true}, "<I>/runs/rollback.md"]
+    outputs: [{path: "<W>/merge.json", key: merged, is: true}, "<evidence>/rollback.md"]
   - id: clean-after
     says: the tree is clean after the merge
     outputs: [{path: "<W>/clean-after.json", key: ok, is: true}]
   - id: record
     says: the run record is written
-    outputs: ["<I>/runs/merge-work-*.md"]
+    outputs: ["<evidence>/merge-work-*.md"]

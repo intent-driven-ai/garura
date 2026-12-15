@@ -41,8 +41,8 @@ class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.issue = os.path.join(self.tmp, ".garura", "project", "issues", "42")
-        os.makedirs(os.path.join(self.issue, "eval"))
-        with open(os.path.join(self.issue, "eval", "fn-a.feature"), "w") as fh:
+        os.makedirs(os.path.join(self.issue, "evidence", "eval"))
+        with open(os.path.join(self.issue, "evidence", "eval", "fn-a.feature"), "w") as fh:
             fh.write("# Feature: fn-a\n")
         self.constraints = os.path.join(self.tmp, "CONSTRAINTS.md")
         self.ux = os.path.join(self.tmp, "design", "ux")
@@ -82,7 +82,7 @@ class TestWhichLenses(Base):
         self.assertIn("unknown lens speed", json.loads(buf.getvalue())["error"])
 
     def test_S1_functional_is_skipped_with_a_reason_when_there_is_no_eval(self):
-        shutil.rmtree(os.path.join(self.issue, "eval"))
+        shutil.rmtree(os.path.join(self.issue, "evidence", "eval"))
         f = self.plan(["functional"])["functional"]
         self.assertFalse(f["run"])
         self.assertIn("/shape-work", f["reason"])
@@ -152,7 +152,7 @@ class TestAccessibilityAndSecurity(Base):
 class TestIsolation(Base):
     def test_S7_no_auditor_is_given_the_eval_or_another_lens_findings(self):
         self.write_constraints(CONSTRAINTS)
-        eval_dir = os.path.join(self.issue, "eval")
+        eval_dir = os.path.join(self.issue, "evidence", "eval")
         for lens, entry in self.plan().items():
             if lens == "functional":
                 self.assertIn(eval_dir, entry["gives"])

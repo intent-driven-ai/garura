@@ -30,10 +30,10 @@ merge   (S4, S5, S6, S9)
            when the pull request comes from a fork; the base and the default branch are never deleted;
         6. closes the issue when `Closes #n` did not (S6);
         7. with --issue-dir, writes the person's yes, which run_check.py stop recorded, into the issue's
-           runs/approvals.md on the base, and commits and pushes it. When a run record follows
+           <evidence>/approvals.md on the base, and commits and pushes it. When a run record follows
            (`evidence` is not off), `record` commits them together;
         8. with --issue-dir, writes the rollback plan with the real merge commit in it, at every value of
-           `evidence`: <I>/runs/rollback.md on the base, committed and pushed the same way, and one comment
+           `evidence`: <evidence>/rollback.md on the base, committed and pushed the same way, and one comment
            on the pull request (S16). A re-run writes no second comment.
         No step force-pushes (S7).
         With no git remote the same steps run on the branches here: nothing is fetched, pulled or
@@ -41,7 +41,7 @@ merge   (S4, S5, S6, S9)
         a remote, the base is pushed after the merge, and the remote branch is deleted only when
         that push went through. `notes` also says when the merge style is not the one asked for: a
         local merge does not rebase.
-status  writes <I>/status/merge-work.json: the step, the time and any key=value given (S8).
+status  writes <checkpoint>/merge-work.json: the step, the time and any key=value given (S8).
 record  commits the run record on the base and pushes it, never with force (S8, S7).
 
 Each prints one line of JSON. Exit 0 ok, 1 not ok, 2 cannot run. Python 3, standard library only.
@@ -58,6 +58,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 sys.path.insert(0, HERE)
 import approvals  # noqa: E402
+import places  # noqa: E402
 import tracker  # noqa: E402
 import ready_check  # noqa: E402
 from ready_check import CannotRun, NO_REMOTE, ends_of, fetch, has_origin  # noqa: E402
@@ -422,7 +423,7 @@ def merge(client, ref, style, issue=None, repo=".", issue_dir=None, checked=None
 
 
 def status(issue_dir, step, pairs=()):
-    path = os.path.join(issue_dir, "status", "merge-work.json")
+    path = os.path.join(places.path("checkpoint", issue_dir=issue_dir), "merge-work.json")
     data = {}
     if os.path.isfile(path):
         try:

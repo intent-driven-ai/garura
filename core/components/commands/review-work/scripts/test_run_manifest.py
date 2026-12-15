@@ -24,7 +24,7 @@ class ReviewWorkRun(ManifestCase, unittest.TestCase):
         p = self.project()
         p.put(p.work + "/accept.json", {"ok": True, "words": words})
         p.say("/review-work --accept F1 --reason \"%s\"" % said)
-        p.put(p.issue + "/runs/review-work-20261213-0900.md")
+        p.put(p.issue + "/evidence/review-work-20261213-0900.md")
         return p.check()
 
     def test_S17_a_run_that_only_records_an_acceptance_closes_as_done(self):

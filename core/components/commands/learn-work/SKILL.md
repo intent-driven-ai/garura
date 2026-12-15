@@ -11,6 +11,7 @@ run follows, a changelog a user can read, and decision records, and it records t
 and never do is in `reference/ice.md`; how lessons are drafted is in the `author-lessons` skill. `<C>` is this command's
 folder (`.claude/skills/learn-work/`), `<S>` is `.claude/skills/_shared/`, `<I>` the issue's folder
 (`.garura/project/issues/<n>/`; for a range, the first issue's) and `<W>` its working folder, `<I>/context/learn-work/`.
+`<arch>`, `<specs>`, `<evidence>` and the other places are the paths `start` prints in `places`.
 
 ## Step 1: Start (S9)
 
@@ -28,9 +29,9 @@ python3 <C>/scripts/collect_lessons_input.py (--issue <n> [--pr <p>] | --prs <li
 
 `owed` in it lists each review finding a person accepted instead of fixing, and a quality guard that was off (S14). It
 finds the issue's merged pull requests through the shared tracker client (falling back to the status files and run
-records when the tracker cannot answer), and reads the merged commits, the tasks in the merge (`tasks/todo.md`, through
+records when the tracker cannot answer), and reads the merged commits, the tasks in the merge (`<specs>/todo.md`, through
 the shared reader `_shared/tasks.py`), the verdict comments on each pull request and on the issue, what the person
-approved, the issue's run records when they are kept, `CONSTRAINTS.md` and the docs, and numbers every fact as evidence
+approved, the issue's run records when they are kept, `<arch>/CONSTRAINTS.md` and the docs, and numbers every fact as evidence
 (S1). A doc that names a changed file and was not changed after it is evidence too, marked stale or "can't tell" by
 commit order, never called current when the order cannot be read (S10). Show each `problems` line to the person (a pull
 request not merged, a merge commit not pulled, run records that are not kept). `empty: true`: tell the person its
@@ -117,7 +118,7 @@ What `evidence` says decides what is written:
   `_shared/keeping-records.md`, the record that this writes:
   `python3 <C>/scripts/lessons.py record --issue-dir <I> --time <YYYYMMDD-HHMM> --input <W>/lessons-input.json --lessons <W>/lessons.json --proposed <W>/proposed.json --changelog <W>/changelog.json [--adr <each ADR file>] [--uat <W>/uat.json] --stop <on|off> [--reply "<their words>"]`
 
-On the issue's branch, commit `<I>/runs/`, the waiting context updates, `CHANGELOG.md` and the ADR files through the
+On the issue's branch, commit `<evidence>`, the waiting context updates, `CHANGELOG.md` and the ADR files through the
 `commit-files` skill (`docs(learn): lessons of #<n>`). On the default branch, leave them uncommitted and say so. Never
 commit the status file or `<W>`.
 

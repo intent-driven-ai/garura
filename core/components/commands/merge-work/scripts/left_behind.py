@@ -11,7 +11,8 @@ sort   lists every uncommitted and untracked file, ignored ones left out, and pu
          secret  it looks like a secret or an environment file, by its name or by what is in it
                  (_shared/secret_check.py). It is never committed: the command names it and stops for the person
          work    it belongs to this work: a file the plan names ("Files likely touched"), a file this branch already
-                 changed, a test of either, product/, design/, tasks/, docs/adr/, CONSTRAINTS.md, CHANGELOG.md,
+                 changed, a test of either, <product>, <ux>, <arch> (the design, the quality bar, the decision records),
+                 the issue's <specs>, CHANGELOG.md,
                  or a committed record of this issue
          unsure  nothing says whose it is. Each has a proposed answer and what it rests on: commit, leave out
                  or ignore
@@ -43,6 +44,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import places  # noqa: E402
 import rollback  # noqa: E402
 import secret_check  # noqa: E402
 import tasks as tasklist  # noqa: E402
@@ -50,9 +52,12 @@ import tracker  # noqa: E402
 
 MADE = re.compile(r"(^|/)(__pycache__|node_modules|\.pytest_cache|\.mypy_cache|\.ruff_cache|\.venv|venv|dist|build|coverage|htmlcov|target|"
                   r"\.next|\.idea|\.vscode)/|(^|/)(\.DS_Store|Thumbs\.db|\.coverage)$|\.(log|tmp|swp|pyc|bak|orig)$")
-DOCUMENTS = ("product/", "design/", "docs/adr/")
-DOCUMENT_FILES = ("CONSTRAINTS.md", "CHANGELOG.md")
-LOCAL = re.compile(r"^\.garura/project/issues/[^/]+/(status|briefs|context/[a-z]+-(work|product|ux|tech))/")  # a run's own, never committed
+DOCUMENTS = tuple(places.path(w) + "/" for w in ("product", "ux", "arch"))
+DOCUMENT_FILES = ("CHANGELOG.md",)
+# a run's own, never committed: the status files, the briefs and each command's working folder
+LOCAL = re.compile(r"^%s/[^/]+/(%s|%s|%s/[a-z]+-(work|product|ux|tech))/" % (
+    re.escape(places.path("issues")), re.escape(places.in_issue("checkpoint")), re.escape(places.in_issue("briefs")),
+    re.escape(places.in_issue("context"))))
 
 
 class CannotRead(Exception):
@@ -81,10 +86,10 @@ def subject(path):
     return re.sub(r"(?i)(^test[_-]?|[._-]?(tests?|spec)$)", "", re.sub(r"(\.(test|spec))?\.\w+$", "", os.path.basename(path))).lower()
 
 
-def planned(root):
+def planned(root, issue_dir=None):
     """{path or folder the plan names: the task}."""
     out = {}
-    for b in tasklist.parse_plan(rollback.read(root, tasklist.PLAN) or "")["blocks"]:
+    for b in tasklist.parse_plan(rollback.read(root, tasklist.plan_of(root, issue_dir=issue_dir)) or "")["blocks"]:
         for f in b["files"]:
             out.setdefault(f.split(" ")[0], b["id"])
     return out
@@ -99,12 +104,12 @@ def task_of(path, plan):
 
 def place(path, state, own, plan, branch):
     """(the group a file of this work is committed with, its task), or None when nothing says it is."""
+    if path.startswith(own + places.in_issue("specs") + "/"):
+        return "plan", None
     if path.startswith(own):
         return "records", None
     if path.startswith(DOCUMENTS) or path in DOCUMENT_FILES:
         return "documents", None
-    if path.startswith("tasks/"):
-        return "plan", None
     task = task_of(path, plan)
     if task or path in branch:
         return "code", task
@@ -141,7 +146,7 @@ def sort(root, issue_dir, base):
     if here in (base, "HEAD"):
         return dict(out, ok=False, plain="You are on %s, and these files are not committed: %s. Switch to the branch of the work first."
                     % (here, ", ".join(sorted(found))))
-    plan = planned(root)
+    plan = planned(root, issue_dir)
     ref = next((r for r in ("origin/" + base, base) if subprocess.run(["git", "-C", root, "rev-parse", "--verify", "--quiet", r],
                                                                    capture_output=True).returncode == 0), None)
     branch = set(git(root, "diff", "--name-only", "--no-renames", "-z", "%s...HEAD" % ref).split("\0")) - {""} if ref else set()

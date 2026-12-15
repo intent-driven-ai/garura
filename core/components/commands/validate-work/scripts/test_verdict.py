@@ -198,10 +198,10 @@ class TestComment(Files):
     def test_the_whole_verdict_is_kept_for_the_sign_off_with_no_run_record(self):
         issue = os.path.join(self.tmp, "42")
         vd.keep_overall(issue, "## QA verdict for #42: pass, for what was checked\n\n**Not checked:** security (no row).\n")
-        self.assertEqual(vd.read_json(os.path.join(issue, "status", "validate-work.json"))["not_checked"], "security (no row).")
+        self.assertEqual(vd.read_json(os.path.join(issue, "checkpoint", "validate-work.json"))["not_checked"], "security (no row).")
         vd.keep_overall(issue, "## QA verdict for #42: pass\n\nAll good.\n")
-        self.assertIsNone(vd.read_json(os.path.join(issue, "status", "validate-work.json"))["not_checked"])
-        self.assertEqual(vd.read_json(os.path.join(issue, "status", "validate-work.json"))["overall"], "pass")
+        self.assertIsNone(vd.read_json(os.path.join(issue, "checkpoint", "validate-work.json"))["not_checked"])
+        self.assertEqual(vd.read_json(os.path.join(issue, "checkpoint", "validate-work.json"))["overall"], "pass")
 
     def test_S9_one_verdict_per_lens_and_overall_with_findings_worst_first(self):
         sec = {"mode": "code", "findings": [
@@ -289,12 +289,12 @@ class TestRecord(Files):
         with redirect_stdout(io.StringIO()):
             vd.main(["record", "--verdict", os.path.join(self.tmp, "verdict.json"), "--issue-dir", issue,
                      "--time", "20261212-1030", "--read", "the eval, CONSTRAINTS.md", "--posted", posted])
-        with open(os.path.join(issue, "runs", "validate-work-20261212-1030.md")) as fh:
+        with open(os.path.join(issue, "evidence", "validate-work-20261212-1030.md")) as fh:
             text = fh.read()
         self.assertIn("Overall verdict: pass.", text)
         self.assertIn("- Accessibility: skipped. the product has no screen", text)
         self.assertIn("Posted as one comment on the pull request #7. The person's stop was skipped.", text)
-        with open(os.path.join(issue, "status", "validate-work.json")) as fh:
+        with open(os.path.join(issue, "checkpoint", "validate-work.json")) as fh:
             self.assertEqual(json.load(fh)["step"], "recorded")
 
 

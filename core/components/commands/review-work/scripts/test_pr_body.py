@@ -16,7 +16,7 @@ import pr_body  # noqa: E402
 
 PLAN = """# Plan: A patient books and cancels a visit
 
-Source spec: product/
+Source spec: .garura/product/product/
 Issue: #42
 Features: fn-book-visit, fn-cancel-visit
 
@@ -62,7 +62,7 @@ class PrBody(unittest.TestCase):
         self.assertTrue(body.rstrip().endswith("Closes #42"))
 
     def test_S2_criteria_come_from_the_plan_blocks_only(self):
-        """S2: the criteria are read from each task block's Covers line in tasks/plan.md; "setup" is not one."""
+        """S2: the criteria are read from each task block's Covers line in specs/plan.md; "setup" is not one."""
         plan = PLAN.replace("**Covers:** fn-book-visit/criterion-1, fn-book-visit/never-1", "**Covers:** setup")
         r = pr_body.build(plan, "- [x] Task 1: Book a visit\n", 42)
         self.assertEqual(r["criteria"], [])

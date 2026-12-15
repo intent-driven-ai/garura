@@ -10,7 +10,7 @@ The builder never saw the hidden eval; this command runs it, and has auditors wh
 accessibility and security against the numbers the project set. What the command must do and never do is in
 `reference/ice.md`. `<C>` is this command's folder (`.claude/skills/validate-work/`), `<S>` is
 `.claude/skills/_shared/`, `<I>` the issue's folder (`.garura/project/issues/<n>/`) and `<W>` its working folder,
-`<I>/context/validate-work/`.
+`<I>/context/validate-work/`. `<product>`, `<arch>`, `<evidence>` and the other places are the paths `start` prints in `places`.
 
 ## Step 1: Start (S12, S13)
 
@@ -21,8 +21,8 @@ accessibility and security against the numbers the project set. What the command
    `stop`, `models` (the auditors run on `reviewer`) and the settings, and in `depth` what they come to: work by these
    and never decide one yourself. Not `ok`: tell the person its `plain` line and stop.
 3. **Nothing changes (S13).** Run `git rev-parse HEAD` and `git status --porcelain -- . ':!.garura/project/issues'` and
-   keep both answers for step 7. This command never edits code, tests, the eval, `CONSTRAINTS.md`, `product/` or
-   `design/`.
+   keep both answers for step 7. This command never edits code, tests, the eval, `<product>`, `<ux>` or
+   `<arch>` (the quality bar `<arch>/CONSTRAINTS.md` is in it).
 
 ## Step 2: Plan the lenses (S4, S5, S6, S11)
 
@@ -30,9 +30,9 @@ accessibility and security against the numbers the project set. What the command
 python3 <C>/scripts/lens_plan.py --issue-dir <I> [--lens <the lenses typed>] [--address <address>] --depth-file <W>/depth.json --out <W>/lens-plan.json
 ```
 
-With no `--lens`, the plan holds functional plus every lens with a row in `CONSTRAINTS.md`'s Enforced table (S4).
+With no `--lens`, the plan holds functional plus every lens with a row in `<arch>/CONSTRAINTS.md`'s Enforced table (S4).
 Performance runs only on rows with a number and a tool; any other row is listed as not usable, and a lens with nothing
-usable is skipped with its reason (S5, S11). Accessibility is skipped when `design/ux/NO-SURFACE.md` exists (S6), and
+usable is skipped with its reason (S5, S11). Accessibility is skipped when `<ux>/NO-SURFACE.md` exists (S6), and
 functional when `checks.hidden-tests` is `off`, as it is at light (S16). Then the plan always holds `own-tests`, beside
 any other lens: the project's own test suite, once (S18). Exit 2 (an unknown lens): say which lenses exist and stop. Never
 add a number or a tool the file does not hold.
@@ -45,14 +45,14 @@ context.
 
 Only this lens reads the eval. No agent runs it and nothing in it is scored.
 
-1. **The step library.** Use the copy kept beside the eval, `<I>/eval/steps-<kind>.yaml`. When there is none, use the
+1. **The step library.** Use the copy kept beside the eval, `<evidence>/eval/steps-<kind>.yaml`. When there is none, use the
    gathered one, `<W>/pages/standards/schemas/eval/steps-command-line.yaml`.
-2. **The names.** `python3 <C>/scripts/run_eval.py names --eval <I>/eval` lists each `[name]` with what it stands for.
+2. **The names.** `python3 <C>/scripts/run_eval.py names --eval <evidence>/eval` lists each `[name]` with what it stands for.
    Write `<W>/names.yaml`: each name to the exact value the build gives it (a command, a path, a text), read from
-   `design/DESIGN.md`, the README or the code's entry points; a setup name (`[x] is set up`) to the shell command that
+   `<arch>/DESIGN.md`, the README or the code's entry points; a setup name (`[x] is set up`) to the shell command that
    sets it up. A name the sources do not settle stays out, and its steps fail (S2). Never pick a value so a step passes.
 3. **Run.**
-   `python3 <C>/scripts/run_eval.py run --eval <I>/eval --steps <each library> --project . --names <W>/names.yaml --depth-file <W>/depth.json --out <W>/eval-result.json`
+   `python3 <C>/scripts/run_eval.py run --eval <evidence>/eval --steps <each library> --project . --names <W>/names.yaml --depth-file <W>/depth.json --out <W>/eval-result.json`
    With `checks.hidden-tests` on `must-never` only those scenarios run, and the verdict says so (S16). Each
    scenario runs on a fresh copy of the project (S13). A step outside the library fails its scenario and is never done
    another way (S2). `@untestable` scenarios and Untestable lines are listed with their reasons and never counted as a
@@ -71,15 +71,15 @@ wait for all before Step 5). Each runs on `models.reviewer`:
 | Lens | Agent | Pass it |
 |---|---|---|
 | performance | `performance-auditor` | the plan's `budgets` (kind of work, number, reason, command) and `not_usable` rows, the address when given |
-| accessibility | `accessibility-auditor` | the mode (deep or quick), the tool rows, the address, `design/ux/` (the source of each flow holds its states and its floor; the HTML shows them) |
-| security | `security-auditor` | the mode (code or running product), the tool rows, the address, `product/` for the Must never lines |
+| accessibility | `accessibility-auditor` | the mode (deep or quick), the tool rows, the address, `<ux>` (the source of each flow holds its states and its floor; the HTML shows them) |
+| security | `security-auditor` | the mode (code or running product), the tool rows, the address, `<product>` for the Must never lines |
 
-Give each one also `design/DESIGN.md`, `CONSTRAINTS.md` and the code, all through its brief:
+Give each one also `<arch>/DESIGN.md`, `<arch>/CONSTRAINTS.md` and the code, all through its brief:
 
-`python3 <S>/agent_brief.py --agent <name> --job audit --run <W> --input "your lens of the plan"=<W>/lens-plan.json --input "the design"=design/DESIGN.md --input "the quality bar"=CONSTRAINTS.md [--input ...] --say "<the mode, the address>" --text <C>/reference/audit-request.md`
+`python3 <S>/agent_brief.py --agent <name> --job audit --run <W> --input "your lens of the plan"=<W>/lens-plan.json --input "the design"=<arch>/DESIGN.md --input "the quality bar"=<arch>/CONSTRAINTS.md [--input ...] --say "<the mode, the address>" --text <C>/reference/audit-request.md`
 
 Start it with the `prompt` line and no other word, at the `effort` it prints (the Agent tool's `effort`). Never give any
-of them anything on its `never` list: the eval folder, `<I>/runs/`, the rest of `<I>/context/`, `<I>/status/`, another
+of them anything on its `never` list: the eval folder, `<evidence>/`, the rest of `<I>/context/`, `<checkpoint>/`, another
 auditor's answer, the builder's or reviewers' notes, or a claim that the work is done (S7). Save each answer as it is to
 `<W>/audit-<lens>.json`. A number the agent did not measure stays "not measured" (S11).
 
@@ -124,7 +124,7 @@ the verdict in the reply.
    - `full`: the status after each step, and by `_shared/keeping-records.md` the record that `python3
      <C>/scripts/verdict.py record --verdict <W>/verdict.json --issue-dir <I> --time <YYYYMMDD-HHMM> --read "<what the
      run read>" --posted <W>/posted.json` writes.
-3. On the issue's branch, commit what changed in `<I>/runs/` alone through the `commit-files` skill (`docs(runs):
+3. On the issue's branch, commit what changed in `<evidence>/` alone through the `commit-files` skill (`docs(runs):
    validate-work run for #<n>`). On the default branch, leave it uncommitted and say so. Never commit the status file or
    `<W>`.
 
@@ -134,7 +134,7 @@ are off), which lens failed and why, what it waits on, and the next step (`/fix-
 
 ## Boundaries
 
-- Never change code, tests, the eval, `CONSTRAINTS.md`, `product/` or `design/`.
+- Never change code, tests, the eval, `<product>`, `<ux>` or `<arch>` (with `<arch>/CONSTRAINTS.md`).
 - Never run an eval step another way, guess a name's value, or invent a number or a tool.
 - Never give an auditor the eval, another auditor's answer or the builder's reasoning.
 - Never post while the stop is on without the person's plain yes.

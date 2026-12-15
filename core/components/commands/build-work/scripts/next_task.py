@@ -3,14 +3,14 @@
 and tick it. The two files are read through the shared reader, _shared/tasks.py.
 
 Usage:
-    python3 next_task.py list --todo tasks/todo.md [--plan tasks/plan.md]
-    python3 next_task.py next --todo tasks/todo.md [--plan tasks/plan.md]
-    python3 next_task.py show --plan tasks/plan.md --task 3
-    python3 next_task.py tick --todo tasks/todo.md --task 3
+    python3 next_task.py list --todo <specs>/todo.md [--plan <specs>/plan.md]
+    python3 next_task.py next --todo <specs>/todo.md [--plan <specs>/plan.md]
+    python3 next_task.py show --plan <specs>/plan.md --task 3
+    python3 next_task.py tick --todo <specs>/todo.md --task 3
 
-tasks/plan.md holds one block per task, "## Task 3: Book a visit", with its Delivers, Covers,
+<specs>/plan.md holds one block per task, "## Task 3: Book a visit", with its Delivers, Covers,
 Files likely touched, Check, Depends on ("1, 2" or "none"), Size and Risk, and one block per
-checkpoint, "## Checkpoint: <name>". tasks/todo.md is the checklist only, in the same order:
+checkpoint, "## Checkpoint: <name>". <specs>/todo.md is the checklist only, in the same order:
     - [x] Task 2: Store the clinic's opening hours
     - [ ] Task 3: Book a visit
     - [ ] Checkpoint: after tasks 2-3
@@ -32,7 +32,7 @@ next  the first open item, in dependency order, whose dependencies are all done;
       pass, listed in "setup_checks", and the floor guard is clean; the command does not ask
       about it for covering no criterion.
 show  the plan block of one task, word for word, for the agents.
-tick  marks one open item done in tasks/todo.md and changes nothing else in the file (S5).
+tick  marks one open item done in <specs>/todo.md and changes nothing else in the file (S5).
 
 Each answer is one line of JSON. Exit 0 ok, 1 a problem with the list (an unknown task, a task
 already ticked, a dependency on a task that does not exist, a cycle, the files disagree), 2 a
@@ -84,7 +84,7 @@ def cmd_list(args):
 def cmd_next(args):
     joined = load(args)
     if joined["mismatches"]:
-        raise Problem("tasks/plan.md and tasks/todo.md disagree: %s" % "; ".join(joined["mismatches"]))
+        raise Problem("%s and %s disagree: %s" % (args.get("plan") or tasklist.PLAN, args["todo"], "; ".join(joined["mismatches"])))
     items = joined["items"]
     found = tasklist.next_open(items)
     if found["all_done"]:
@@ -108,7 +108,7 @@ def cmd_show(args):
     plan = tasklist.parse_plan(read(args["plan"]))
     block = next((b for b in plan["blocks"] if b["id"] == args["task"]), None)
     if block is None:
-        raise Problem("tasks/plan.md has no block '## Task %s'" % args["task"])
+        raise Problem("%s has no block '## Task %s'" % (args["plan"], args["task"]))
     return {"ok": True, "task": args["task"], "section": block["section"]}
 
 

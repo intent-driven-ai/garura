@@ -3,14 +3,14 @@
 
 Usage:
     lens_plan.py --issue-dir .garura/project/issues/42 [--lens functional,performance]
-                 [--constraints CONSTRAINTS.md] [--ux design/ux] [--address http://localhost:3000]
+                 [--constraints <arch>/CONSTRAINTS.md] [--ux <ux>] [--address http://localhost:3000]
                  [--depth-file <W>/depth.json] [--out lens-plan.json]
 
 The lenses are functional, performance, accessibility and security. With no --lens, the plan
-holds functional plus every lens that CONSTRAINTS.md's "## Enforced" table has a row for; with
+holds functional plus every lens that the quality bar's (<arch>/CONSTRAINTS.md) "## Enforced" table has a row for; with
 --lens, only the lenses named (S4). For each lens it says whether it runs, and why not:
 
-  functional     runs when the issue's eval folder holds a .feature file; else skipped. With
+  functional     runs when the issue's eval folder (<evidence>/eval) holds a .feature file; else skipped. With
                  --depth-file, checks.hidden-tests on off (what it is at light) turns it off: the lens is
                  not run, its reason says so, and the whole verdict does not wait for it.
   performance    each Enforced row about speed or size is sorted into a kind of work: web page,
@@ -18,7 +18,7 @@ holds functional plus every lens that CONSTRAINTS.md's "## Enforced" table has a
                  its rule holds a number and its "Checked by" names a command in backticks; a row
                  without either is listed under not_usable with the reason. With no usable row the
                  lens is skipped, never invented (S5, S11).
-  accessibility  skipped when design/ux/NO-SURFACE.md says the product has no screen (S6). Else it
+  accessibility  skipped when <ux>/NO-SURFACE.md says the product has no screen (S6). Else it
                  runs against WCAG 2.2 AA: deep mode with a tool row or a running address, quick
                  mode (reading the source) without.
   security       runs on the running product or the code; the tool rows go to the auditor.
@@ -26,11 +26,12 @@ holds functional plus every lens that CONSTRAINTS.md's "## Enforced" table has a
   own-tests      whenever checks.hidden-tests turned the functional lens off, whatever other lens runs: the
                  project's own test suite, once, so that something checks what the features do (S18). These are
                  the tests the builder wrote, and the verdict says so. The command is the "Test command:" line of
-                 design/DESIGN.md.
+                 <arch>/DESIGN.md.
 
 `not_planned` names each lens that is not in the plan, with why, so the verdict can say that nobody checked it.
 Each lens also gets `gives`, what the command passes its worker, and `never`, what it must never
-pass. No auditor is given the eval folder, another lens's findings or the run's notes (S7).
+pass. No auditor is given the eval folder, the issue's run records, status files, review records and notes, or
+another lens's findings (S7).
 
 Prints one JSON object, with `gather`, the sentence to start the context-gatherer with; exit 0, or 2 for
 a lens name it does not know. Python 3 with PyYAML.
@@ -45,6 +46,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import depth as depths  # noqa: E402
 import gather  # noqa: E402
+import places  # noqa: E402
 from constraints import COMMAND, enforced_rows  # noqa: E402
 from local_tracker import TEST_COMMAND  # noqa: E402
 
@@ -97,21 +99,22 @@ def own_tests(design):
     except OSError:
         found = None
     out = {"lens": "own-tests", "run": bool(found), "agent": None, "mode": "script, no agent", "command": found.group(1).strip() if found else None,
-           "reason": "" if found else "design/DESIGN.md names no test command, so the project's own tests could not be run",
+           "reason": "" if found else "the technical design names no test command, so the project's own tests could not be run",
            "gives": ["the project at the branch head"], "never": []}
     return out
 
 
-def plan(issue_dir, lenses=None, constraints="CONSTRAINTS.md", ux="design/ux", address=None, decided=None, design="design/DESIGN.md"):
+def plan(issue_dir, lenses=None, constraints=None, ux=None, address=None, decided=None, design=None):
+    constraints, ux, design = constraints or places.path("constraints"), ux or places.path("ux"), design or places.path("design")
     rows = enforced_rows(constraints)
     by_lens = {lens: [] for lens in LENSES}
     for row in rows or []:
         for lens in lens_of(row):
             by_lens[lens].append(row)
-    eval_dir = os.path.join(issue_dir, "eval")
+    eval_dir = places.path("eval", issue_dir=issue_dir)
     wanted = list(lenses) if lenses else ["functional"] + [l for l in LENSES[1:] if by_lens[l]]
-    never = [eval_dir, os.path.join(issue_dir, "runs"), os.path.join(issue_dir, "context"),
-             os.path.join(issue_dir, "status"), "the other lenses' findings", "the builder's reasoning"]
+    never = [eval_dir] + [places.path(w, issue_dir=issue_dir) for w in ("evidence", "context", "checkpoint", "review")] + [
+        "the other lenses' findings", "the builder's reasoning"]
     out = []
     for lens in LENSES:
         if lens not in wanted:
@@ -151,14 +154,14 @@ def plan(issue_dir, lenses=None, constraints="CONSTRAINTS.md", ux="design/ux", a
                              % "; ".join("%s (%s)" % (n["dimension"], n["why_not"]) for n in not_usable))
         elif lens == "accessibility":
             if os.path.isfile(os.path.join(ux, "NO-SURFACE.md")):
-                entry.update(run=False, reason="the product has no screen (design/ux/NO-SURFACE.md)")
+                entry.update(run=False, reason="the product has no screen (%s)" % os.path.join(ux, "NO-SURFACE.md"))
             entry.update(bar="WCAG 2.2 AA", tools=[t for t in tools if t["command"]], address=address,
                          mode="deep" if (address or any(t["command"] for t in tools)) else "quick")
         else:
             entry.update(tools=[t for t in tools if t["command"]], address=address,
                          mode="running product" if address else "code")
-        gives = ["the code at the branch head", "CONSTRAINTS.md", "design/DESIGN.md"]
-        gives += {"accessibility": [ux], "security": ["product/ (the Must never lines)"]}.get(lens, [])
+        gives = ["the code at the branch head", constraints, design]
+        gives += {"accessibility": [ux], "security": ["%s (the Must never lines)" % places.path("product")]}.get(lens, [])
         entry["gives"] = gives + ([address] if address else [])
         out.append(entry)
     left = [{"lens": l, "why": "it was not asked for" if lenses else "CONSTRAINTS.md sets no check for it"} for l in LENSES if l not in wanted]
@@ -169,9 +172,9 @@ def main(argv):
     p = argparse.ArgumentParser(description="Decide which lenses of validate-work run.")
     p.add_argument("--issue-dir", required=True)
     p.add_argument("--lens", default="")
-    p.add_argument("--constraints", default="CONSTRAINTS.md")
-    p.add_argument("--ux", default="design/ux")
-    p.add_argument("--design", default="design/DESIGN.md")
+    p.add_argument("--constraints")
+    p.add_argument("--ux")
+    p.add_argument("--design")
     p.add_argument("--address")
     p.add_argument("--depth-file")
     p.add_argument("--out")

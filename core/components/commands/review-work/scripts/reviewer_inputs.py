@@ -4,21 +4,21 @@
 Usage:
     python3 reviewer_inputs.py --merge-base <sha> --out-dir <W>/inputs \
         [--criteria fn-a/criterion-1,fn-a/never-1] [--pr <n> --issue-dir <I>] [--depth-file <W>/depth.json] \
-        [--product product] \
+        [--product <product>] \
         [--config .garura/core/config.yaml] [--repo .]
     python3 reviewer_inputs.py --hints <W>/scan/findings.json --out-dir <W>/inputs
 
 The three reviewers (code reviewer, security auditor, coverage reviewer) get the same inputs:
   - change.diff   the branch's diff from its merge base to HEAD, with no commit message;
   - touched.txt   the files the diff adds or changes, one a line (deleted files left out);
-  - the feature pages the criteria name (from product/_index.yaml) and the capability page of each,
-    whose Actions table holds the message of every refusal; design/DESIGN.md and CONSTRAINTS.md when
+  - the feature pages the criteria name (from <product>/_index.yaml) and the capability page of each,
+    whose Actions table holds the message of every refusal; <arch>/DESIGN.md and <arch>/CONSTRAINTS.md when
     they exist;
   - the criteria ids to check;
   - scan.json     the mechanical scan's matches, to confirm or dismiss (--hints, S14).
 
 A second review of the same pull request (S16). With --pr, the last verdict's commit and findings are
-read from its comment on the pull request, else from `last` in status/review-work.json. Then the
+read from its comment on the pull request, else from `last` in <checkpoint>/review-work.json. Then the
 reviewers get only what changed since that commit, and `review` in inputs.json holds:
   earlier   each must-fix finding of the last verdict that no one accepted: is it fixed or not
   settled   the findings not to raise again: accepted by a person, or optional last time
@@ -41,11 +41,12 @@ The answer also holds `gather`, the sentence to start the context-gatherer with:
 --hints groups the scan's matches by rule into <out-dir>/scan.json. A P4 match is left out, and so is a
 P2 or P3 match of a path alone: it says only that a file of that kind is in the change.
 
-Everything under .garura/ and tasks/ is left out of the diff and of the files: that is where the
-hidden eval, the builder's run records, the review's own findings and the author's plan live. So is
+Everything under .garura/ but the product model, the screens and the technical design (<product>, <ux>,
+<arch>) is left out of the diff and of the files: that is where the hidden eval, the builder's run records,
+the review's own findings and the author's plan live. So is
 every file Garura's own install laid (_shared/garura_install.py): it is not the project's work, and
 `not_reviewed` says so in one line, "3 files of the Garura install are not reviewed". The pages of the screens
-(design/ux/**/*.html) are left out too: a script draws them from the sources beside them, which are reviewed.
+(<ux>/**/*.html) are left out too: a script draws them from the sources beside them, which are reviewed.
 A path that names an eval folder, a run record, another reviewer's findings, the self-review or
 the pull request's text is refused, so it can never be handed on.
 
@@ -71,19 +72,28 @@ import depth as depths  # noqa: E402
 import garura_install  # noqa: E402
 import gather  # noqa: E402
 import git_plain  # noqa: E402
+import places  # noqa: E402
 import review_record as rr  # noqa: E402
 import tasks as tasklist  # noqa: E402
 import tracker  # noqa: E402
 
-LEFT_OUT = (".garura/", "tasks/")
-EXCLUDE = [":(exclude).garura", ":(exclude)tasks", ":(exclude,glob)design/ux/**/*.html"]
-FORBIDDEN = re.compile(r"(^|/)eval/|(^|/)runs/|(^|/)context/review-work/|self-review|pr-body|"
-                       r"(^|/)(code|security|coverage)-findings\.json$")
+# the product model, the screens and the technical design are reviewed; the rest of .garura/ is not
+REVIEWED = tuple(places.path(w) + "/" for w in ("product", "ux", "arch"))
+EXCLUDE = [":(exclude).garura/core", ":(exclude).garura/project", ":(exclude,glob).garura/*",
+           ":(exclude,glob)%s/**/*.html" % places.path("ux")]
+# an issue's folder (the hidden eval, the run records, the review's own findings) and the like
+FORBIDDEN = re.compile(r"^%s/|(^|/)eval/|(^|/)context/review-work/|self-review|pr-body|"
+                       r"(^|/)(code|security|coverage)-findings\.json$" % re.escape(places.path("issues")))
 NEVER_RECEIVES = [
     "another reviewer's findings in this review",
     "the author's reasoning: commit messages, run records, the self-review, the pull request's text",
-    "the hidden eval (.garura/project/issues/<issue>/eval/)",
+    "the hidden eval (%s/)" % places.path("eval", issue_dir=places.path("issues") + "/<issue>"),
 ]
+
+
+def left_out(path):
+    """Is a path one of Garura's own, never reviewed?"""
+    return path.startswith(".garura/") and not path.startswith(REVIEWED)
 
 
 def git(args, repo):
@@ -135,7 +145,7 @@ def last_review(client, pr, issue_dir):
     commit, data = (review["sha"], review["data"]) if review else (None, None)
     if not data and issue_dir:
         try:
-            with open(os.path.join(issue_dir, "status", "review-work.json"), encoding="utf-8") as fh:
+            with open(os.path.join(places.path("checkpoint", issue_dir=issue_dir), "review-work.json"), encoding="utf-8") as fh:
                 kept = json.load(fh).get("last") or {}
         except (OSError, ValueError):
             kept = {}
@@ -241,7 +251,7 @@ def for_the_risky(tasks, inputs, files, start, out_dir, product, repo="."):
     """Write <out-dir>/risky/: what the reviewers of the risky tasks read, and nothing else of the change.
     When the plan names no file of theirs in the change, what they touched is not known, and they get
     every file."""
-    plan = tasklist.parse_plan(tasklist.read(os.path.join(repo, tasklist.PLAN)))
+    plan = tasklist.parse_plan(tasklist.read(os.path.join(repo, tasklist.plan_of(repo))))
     mine = [b for b in plan["blocks"] if b["id"] in tasks]
     files = [f for f in files if any(in_task(f, b["files"]) for b in mine)] or files
     criteria = [c for c in inputs["criteria"] if any(c in b["covers"] for b in mine)]
@@ -265,14 +275,14 @@ def for_the_risky(tasks, inputs, files, start, out_dir, product, repo="."):
 
 def collect(merge_base, out_dir, criteria, product, repo=".", last=None, level=None, risky=()):
     laid = garura_install.read(repo, merge_base)
-    exclude = EXCLUDE + [":(exclude,literal)" + p for p in sorted(laid) if not p.startswith(LEFT_OUT)]
+    exclude = EXCLUDE + [":(exclude,literal)" + p for p in sorted(laid) if not left_out(p)]
 
     def names(*more):
         code, text, err = git(["diff", "--name-only", "--no-renames", "-z"] + list(more) + ["%s..HEAD" % merge_base, "--", "."]
                               + EXCLUDE, repo)
         if code != 0:
             raise RuntimeError("git diff failed: %s" % err.strip())
-        return [n for n in git_plain.names(text) if not n.startswith(LEFT_OUT)]
+        return [n for n in git_plain.names(text) if not left_out(n)]
     review, start, files = {"round": "first"}, merge_base, names()
     not_reviewed = garura_install.line(sum(1 for n in files if garura_install.ours(n, laid)))
     files = [n for n in files if not garura_install.ours(n, laid)]
@@ -287,7 +297,7 @@ def collect(merge_base, out_dir, criteria, product, repo=".", last=None, level=N
     pages, missing = feature_pages(os.path.join(repo, product), feature_ids(criteria))
     actions = [os.path.relpath(p, repo) for p in capability_pages(pages)]
     pages = [os.path.relpath(p, repo) for p in pages]
-    extra = [p for p in ("design/DESIGN.md", "CONSTRAINTS.md") if os.path.isfile(os.path.join(repo, p))]
+    extra = [p for p in (places.path("design", repo), places.path("constraints", repo)) if os.path.isfile(os.path.join(repo, p))]
     refused = [p for p in touched + pages + extra if FORBIDDEN.search(p)]
     touched = [p for p in touched if p not in refused]
     os.makedirs(out_dir, exist_ok=True)
@@ -306,7 +316,7 @@ def collect(merge_base, out_dir, criteria, product, repo=".", last=None, level=N
     ok = bool(diff.strip())
     shutil.rmtree(os.path.join(out_dir, "risky"), ignore_errors=True)
     apart = for_the_risky(list(risky), inputs, files, start, out_dir, product, repo) if risky and ok else None
-    error = None if ok else "the change has no diff outside .garura/ and tasks/" + ("; " + not_reviewed if not_reviewed else "")
+    error = None if ok else "the change has no diff outside Garura's own files" + ("; " + not_reviewed if not_reviewed else "")
     if last and not ok:
         error = ("nothing changed since the last verdict, on commit %s. Fix a finding, or accept it: "
                  "/review-work --accept <ids> --reason \"<why>\"" % last["commit"][:12])
@@ -321,7 +331,7 @@ def main(argv=None, client=None):
     ap.add_argument("--merge-base")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--criteria", default="")
-    ap.add_argument("--product", default="product")
+    ap.add_argument("--product")
     ap.add_argument("--repo", default=".")
     ap.add_argument("--pr")
     ap.add_argument("--issue-dir")
@@ -330,6 +340,7 @@ def main(argv=None, client=None):
     ap.add_argument("--hints")
     ns = ap.parse_args(argv)
     criteria = [c.strip() for c in ns.criteria.split(",") if c.strip()]
+    ns.product = ns.product or places.path("product", ns.repo)
     try:
         if ns.hints:
             result = write_hints(ns.hints, ns.out_dir)

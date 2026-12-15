@@ -13,7 +13,7 @@ severity taxonomy (standards/rules/pr.md) and a unified diff, it:
        - path / grep+path path-half: on a PROSE artifact type it fires only when the
          matched glob is docs-targeting (the #454 prose guard) — otherwise dropped,
   4. rolls the CODE-20 `**/*` catch-all into a single count, never per-file findings,
-  5. gives no finding on a path under docs/adr/ or of artifact type stm-evidence (#851), nor on a
+  5. gives no finding on a path under the decision records (<arch>/adr/) or of artifact type stm-evidence (#851), nor on a
      file no one on the project writes: a lock file, a minified file, a vendored folder, a file
      .gitattributes marks linguist-generated or linguist-vendored, one whose first lines say it
      is generated and not to be edited, or one Garura's own install laid (listed in `not_written_here`,
@@ -35,6 +35,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))                  # installed
 sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "commands", "_shared"))  # source
 import garura_install  # noqa: E402
+import places  # noqa: E402
 
 PROSE_TYPES = {"garura-prose", "productos-model", "stm-evidence", "wireframe", "docs-planning"}
 CODE_TYPES = {"runtime-code", "deployable-config", "tests"}
@@ -47,7 +48,7 @@ DOCS_GLOB_TOKENS = (
 DOCS_GLOB_SUFFIXES = (".md", ".rst", ".txt")
 
 # Paths that get no finding (#851): decision records and run records.
-SKIP_PREFIXES = ("docs/adr/",)
+SKIP_PREFIXES = (places.path("adr") + "/",)
 SKIP_TYPES = {"stm-evidence"}
 
 # Files a tool or another project wrote. A match in one says nothing about the change.

@@ -134,8 +134,8 @@ NAMED = """- When it is refused:
 class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
-        self.product = os.path.join(self.tmp, "product")
-        self.ux = os.path.join(self.tmp, "design", "ux")
+        self.product = os.path.join(self.tmp, ".garura", "product", "product")
+        self.ux = os.path.join(self.tmp, ".garura", "product", "ux")
         write(self.product, "_index.yaml", INDEX)
         write(self.product, "clinic/booking/book-visit.md", BOOK)
         write(self.product, "clinic/booking/cancel-visit.md", CANCEL)
@@ -144,7 +144,7 @@ class Base(unittest.TestCase):
         write(self.ux, "flows/cancel-visit.md", CANCEL_FLOW)
         write(self.ux, "DESIGN-SYSTEM.md", SYSTEM)
         write(self.ux, "QUESTIONS.md", QUESTIONS_OK)
-        self.hashes = os.path.join(self.tmp, "status", "design-ux.product-hashes.json")
+        self.hashes = os.path.join(self.tmp, "checkpoint", "design-ux.product-hashes.json")
         os.makedirs(os.path.dirname(self.hashes))
         with open(self.hashes, "w") as fh:
             json.dump(cux.hashes(self.product), fh)
@@ -181,7 +181,7 @@ class TestS1Flows(Base):
 
     def test_S1_a_flow_naming_an_unknown_feature_fails(self):
         write(self.ux, "flows/extra.md", BOOK_FLOW.replace("fn-book-visit", "fn-made-up"))
-        self.assertFound(self.run_check(), "fn-made-up, which is not in product/_index.yaml")
+        self.assertFound(self.run_check(), "fn-made-up, which is not in .garura/product/product/_index.yaml")
 
     def test_S1_the_index_reads_without_yaml(self):
         feats = cux.parse_index_fallback(INDEX)
@@ -260,7 +260,7 @@ class TestS2NamedRows(Base):
 class TestS3NoSurface(Base):
     def test_S3_no_surface_page_alone_passes(self):
         shutil.rmtree(self.ux)
-        write(self.ux, "NO-SURFACE.md", "# No human-facing surface\n\nThe product is a library (product/README.md:3).\n")
+        write(self.ux, "NO-SURFACE.md", "# No human-facing surface\n\nThe product is a library (.garura/product/product/README.md:3).\n")
         r = self.run_check()
         self.assertTrue(r["ok"], r["errors"])
         self.assertTrue(r["no_surface"])
@@ -285,10 +285,10 @@ class TestS4ProductUnchanged(Base):
         cwd = os.getcwd()
         os.chdir(self.tmp)
         try:
-            r = cux.check("product", "design/ux")
+            r = cux.check(".garura/product/product", ".garura/product/ux")
         finally:
             os.chdir(cwd)
-        self.assertFound(r, "product/ has an uncommitted change")
+        self.assertFound(r, ".garura/product/product has an uncommitted change")
 
 
 class TestS5Floor(Base):
@@ -336,17 +336,17 @@ class TestS7States(Base):
 
 
 class TestS8RunRecord(Base):
-    RECORD = "# design-ux run\n\nStop: human.design-ux on, the person said yes.\n\n## Read\nproduct/\n## Did\nflows\n" \
+    RECORD = "# design-ux run\n\nStop: human.design-ux on, the person said yes.\n\n## Read\n.garura/product/product/\n## Did\nflows\n" \
              "## Decided\none flow each\n## Left open\nQ1\n"
 
     def test_S8_a_full_run_record_passes(self):
-        write(self.tmp, "runs/design-ux.md", self.RECORD)
-        r = self.run_check(record=os.path.join(self.tmp, "runs/design-ux.md"))
+        write(self.tmp, "evidence/design-ux.md", self.RECORD)
+        r = self.run_check(record=os.path.join(self.tmp, "evidence/design-ux.md"))
         self.assertTrue(r["ok"], r["errors"])
 
     def test_S8_a_run_record_with_no_stop_setting_or_left_open_fails(self):
-        write(self.tmp, "runs/design-ux.md", self.RECORD.replace("human.design-ux on", "yes").replace("## Left open\nQ1\n", ""))
-        self.assertFound(self.run_check(record=os.path.join(self.tmp, "runs/design-ux.md")),
+        write(self.tmp, "evidence/design-ux.md", self.RECORD.replace("human.design-ux on", "yes").replace("## Left open\nQ1\n", ""))
+        self.assertFound(self.run_check(record=os.path.join(self.tmp, "evidence/design-ux.md")),
                          "how the stop human.design-ux was set", "no '## Left open' section")
 
 

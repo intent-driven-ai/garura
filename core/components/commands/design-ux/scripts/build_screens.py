@@ -2,10 +2,10 @@
 """Draw the screens of a product as HTML pages, from one short Markdown source for each flow.
 
 Usage (from the project's root):
-    python3 build_screens.py --product product/ --ux design/ux/ [--depth-file <W>/depth.json]
+    python3 build_screens.py [--product <product>] [--ux <ux>] [--depth-file <W>/depth.json]
 
 The model writes what is on each screen; this script writes the page around it. From each
-design/ux/screens/<flow>.md it writes design/ux/screens/<flow>.html beside it, and design/ux/index.html
+<ux>/screens/<flow>.md it writes <ux>/screens/<flow>.html beside it, and <ux>/index.html
 with every flow by person. A person opens them with a double-click: no server, no network, no script in
 the page. With `screen-flows` on `wireframes` the pages are grey boxes; on `designed` they carry the
 tokens of DESIGN-SYSTEM.md. Pages that were built as designed stay so until a person sets another value.
@@ -14,7 +14,7 @@ The source of a flow:
 
     # Flow: Book a visit
     Features: fn-book-visit, fn-block-booking
-    Who: patient, with a code sent by text (product/README.md:29)
+    Who: patient, with a code sent by text (<product>/README.md:29)
     Entry: the clinic's web address
     Sources: own-visits/book-visit.md
 
@@ -76,6 +76,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import actions as actions_table  # noqa: E402
 import depth as depths  # noqa: E402
+import places  # noqa: E402
 from actions import quoted  # noqa: E402
 
 STATES = ("empty", "loading", "error", "success")
@@ -1106,12 +1107,12 @@ def write(product, ux, decided=None):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="Draw the screens as HTML from the source of each flow.")
-    p.add_argument("--product", required=True)
-    p.add_argument("--ux", required=True)
+    p.add_argument("--product")
+    p.add_argument("--ux")
     p.add_argument("--depth-file")
     a = p.parse_args(argv)
     try:
-        result = write(a.product, a.ux, depths.load(a.depth_file))
+        result = write(a.product or places.path("product"), a.ux or places.path("ux"), depths.load(a.depth_file))
     except (OSError, depths.BadDepth) as exc:
         print(json.dumps({"ok": False, "cannot_run": str(exc)}))
         return 2

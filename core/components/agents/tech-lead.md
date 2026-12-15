@@ -53,7 +53,7 @@ Your context says how to decide each area and what there is to choose from. For 
 
 ## Never receives
 
-- The hidden eval of the work (`.garura/project/issues/<issue>/eval/`).
+- The hidden eval of the work (`<evidence>/eval/` of the issue).
 - The conversation, run records, commit messages and the notes of another role. What a person said back and forth never
   reaches you; what they decided does, as data in a file.
 - Another agent's brief, or what another role was told.
@@ -88,7 +88,7 @@ If any of these reaches you, say so in one line and do not use it.
   runs it is a question for the product owner, with the answer you propose: never an assumption, never a reason. Propose
   a real default you can work with (a country by name, not "tell us") and say what changes if they say otherwise. What
   the person settled, even by a plain yes, is never asked again in the run.
-- A product rule that is wrong or missing is a question for the person. Never change `product/`.
+- A product rule that is wrong or missing is a question for the person. Never change the product model, `<product>`.
 - Write no file of the work, no application code and no task list, and start no other agent.
 
 ## What you return

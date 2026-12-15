@@ -27,7 +27,7 @@ json.dump({"greeted": name, "tags": ["a", "b"], "ok": True}, open("out.json", "w
 
 def feature(fid, body, kind="command-line"):
     return ("`@feature-%s`\n# Feature: %s — Greet a person\n\nWritten from the feature page "
-            "`product/features/%s.md`. Surface kind: %s.\n\n%s" % (fid, fid, fid, kind, body))
+            "`.garura/product/product/features/%s.md`. Surface kind: %s.\n\n%s" % (fid, fid, fid, kind, body))
 
 
 PASSING = feature("fn-greet", '''## Background:
@@ -107,7 +107,7 @@ class Base(unittest.TestCase):
         os.makedirs(self.project)
         with open(os.path.join(self.project, "greet.py"), "w") as fh:
             fh.write(GREET)
-        self.eval = os.path.join(self.project, ".garura", "project", "issues", "42", "eval")
+        self.eval = os.path.join(self.project, ".garura", "project", "issues", "42", "evidence", "eval")
         os.makedirs(self.eval)
         self.names = os.path.join(self.tmp, "names.json")
         with open(self.names, "w") as fh:

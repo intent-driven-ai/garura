@@ -21,10 +21,10 @@ its existing tests.
 |-------|----------|---------|
 | `mode` | yes | `task` (build-work), `defect` or `guard` (fix-work), or `sent_back` (either) |
 | `pages` | yes | The folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
-| `task` | in `task` | The task's block in `tasks/plan.md`: what it delivers, the criterion ids it covers, its check |
+| `task` | in `task` | The task's block in `<specs>/plan.md`: what it delivers, the criterion ids it covers, its check |
 | `feature_pages` | yes | The paths of the feature pages the task names (in `defect`: the one page the defect breaks), and the `capability.md` beside each: its Actions table holds the exact message of every refusal a page names as `<action> > <case>` |
-| `design` | in `task` | `design/DESIGN.md`: the interfaces, the error codes, the test command, where tests live; for a screen, the source of its flow, whose states say what a person sees |
-| `constraints` | no | `CONSTRAINTS.md`, for what the floor forbids in a test (skips, suppressions) |
+| `design` | in `task` | `<arch>/DESIGN.md`: the interfaces, the error codes, the test command, where tests live; for a screen, the source of its flow, whose states say what a person sees |
+| `constraints` | no | `<arch>/CONSTRAINTS.md`, for what the floor forbids in a test (skips, suppressions) |
 | `defect` | in `defect`, `guard` | fix-work's `parts/tests.md`: the steps that reproduce the defect, the wrong result and the right result; in `guard`, what to do and the right result. Nothing more |
 | `sent_back` | in `sent_back` | Each test the check named, with its result (`pass`, `error`, `no test`) and message |
 
@@ -33,7 +33,7 @@ its existing tests.
 - The builder's plan, reasoning, reports or the code it is writing for this task.
 - For a defect: the analysis, its cause, where it lives, the scope of the fix, the builder's
   part, the reproduction folder, or the fix. Only `parts/tests.md` and the feature page.
-- `.garura/project/issues/<issue>/eval/`, the hidden eval. If a path into it reaches you, do
+- `<evidence>/eval/`, the hidden eval. If a path into it reaches you, do
   not open it; name it under `refused_inputs`.
 - Another task's tests that are not yet merged.
 
@@ -56,10 +56,10 @@ Read this run's copies, and no context anywhere else. When one is not there, sto
 ### 2. Find how this project tests
 
 Never assume a default such as `npm test`. Take the test command from the `Test command:` line of
-`design/DESIGN.md`, or, in defect mode, from the project's own files (the test-first rule says where
+`<arch>/DESIGN.md`, or, in defect mode, from the project's own files (the test-first rule says where
 to look). Then read two or three of the project's existing tests: where they live, how
 files and tests are named, the helpers and fixtures they use, how one focused test is run. Write
-your tests the same way. When `design/DESIGN.md` names no test command and the project shows none,
+your tests the same way. When `<arch>/DESIGN.md` names no test command and the project shows none,
 write nothing and return `missing: ["the test command"]`.
 
 ### 3. Number what must be checked

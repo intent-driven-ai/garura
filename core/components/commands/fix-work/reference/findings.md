@@ -38,7 +38,7 @@ The code is right, so no test can fail on it today. The proof goes the other way
 the code as it is, and fails when the line it guards is broken.
 
 1. **Analyse.** Gather the pages first, as step 2 of `SKILL.md` says. Then `author-defect-analysis` with
-   `<W>/report.md`, `<W>/finding.json`, `product/` and the repository. Its outcome is `test`: the criterion, and in
+   `<W>/report.md`, `<W>/finding.json`, `<product>` and the repository. Its outcome is `test`: the criterion, and in
    `guarded` the one line that gives the behaviour and what it reads broken. Check it with `check_analysis.py`, which
    says the settings, and take the stop, as in step 2 of `SKILL.md`.
 2. **Write the test.** With `checks.test-writer` on `same` this session writes it (`author-failing-tests`, `guard` mode). Otherwise the
@@ -76,7 +76,7 @@ line it guards is broken", or "the quality bar stands as it did before the chang
 `fix_run.py check-commit --start-head <start_head> --issue <n> --finding <F-id>`, with `--tests` and `--scope`
 for wrong behaviour, `--tests` alone for a test, `--scope <the files of restore.json>` for the bar.
 
-At `full` the run record is `<I>/runs/fix-work-<YYYYMMDD-HHMMSS>.md`, with seconds, since two findings can end in
+At `full` the run record is `<evidence>/fix-work-<YYYYMMDD-HHMMSS>.md`, with seconds, since two findings can end in
 one minute. Its first line names the finding and the pull request, and so do the first words of a summary.
 
 Reply with each finding by its id: what was wrong, what holds now, how it was proved. `/merge-work` comes

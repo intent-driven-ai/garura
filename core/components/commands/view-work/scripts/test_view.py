@@ -27,7 +27,7 @@ TODO = """# Tasks
 """
 PLAN = """# Plan: bookings
 
-Source spec: product/
+Source spec: .garura/product/product/
 Issue: #%s
 Features: fn-book
 
@@ -145,10 +145,10 @@ class Base(unittest.TestCase):
 
     def branch_with_plan(self, issue, slug="bookings", runs=(), commit=True):
         git(self.root, "checkout", "-q", "-b", "feature/%d-%s" % (issue, slug))
-        self.write("tasks/plan.md", PLAN % issue)
-        self.write("tasks/todo.md", TODO)
+        self.write(".garura/project/issues/%d/specs/plan.md" % issue, PLAN % issue)
+        self.write(".garura/project/issues/%d/specs/todo.md" % issue, TODO)
         for name, text in runs:
-            self.write(".garura/project/issues/%d/runs/%s" % (issue, name), text)
+            self.write(".garura/project/issues/%d/evidence/%s" % (issue, name), text)
         if commit:
             git(self.root, "add", ".")
             git(self.root, "commit", "-q", "-m", "plan for #%d" % issue)
@@ -212,13 +212,13 @@ class TestParsing(unittest.TestCase):
         self.assertEqual(mismatches, [])
 
     def test_the_plan_blocks_are_never_read_as_ticks(self):
-        """Only tasks/todo.md says what is done; the boxes in a plan block are what to check."""
+        """Only <specs>/todo.md says what is done; the boxes in a plan block are what to check."""
         items, _ = view.parse_tasks(TODO.replace("- [x]", "- [ ]"), (PLAN % 4).replace("- [ ]", "- [x]"))
         self.assertEqual([i["done"] for i in items], [False, False, False])
 
     def test_a_disagreement_is_named(self):
         items, mismatches = view.parse_tasks(TODO + "- [ ] Task 3: Cancel a visit\n", PLAN % 4)
-        self.assertEqual(mismatches, ["Task 3 is in tasks/todo.md but has no block in tasks/plan.md"])
+        self.assertEqual(mismatches, ["Task 3 is in todo.md but has no block in plan.md"])
 
     def test_open_questions(self):
         qs = view.open_questions(QUESTIONS, PLAN % 4)
@@ -240,7 +240,7 @@ class TestOwed(Base):
     def test_accepted_findings_are_owed_and_the_next_command_is_merge_work(self):
         rr = view.rr
         self.branch_with_plan(42)
-        self.write("tasks/todo.md", TODO.replace("[ ]", "[x]"))
+        self.write(".garura/project/issues/42/specs/todo.md", TODO.replace("[ ]", "[x]"))
         git(self.root, "commit", "-qam", "done")
         head = lambda: subprocess.run(["git", "-C", self.root, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
         review = "<!-- review-work:verdict %s -->\n## Review: changes requested\n%s" % (
@@ -250,7 +250,7 @@ class TestOwed(Base):
         self.assertIn("Next: /fix-work #42", out)
         self.assertIn("/review-work --accept", out)
         entry = {"pr": 9, "by": "the owner", "at": "2026-12-13T10:00:00Z", "why": "it ships", "until": None, "findings": [self.F]}
-        self.write(".garura/project/issues/42/runs/accepted.md", "# Accepted\n\n%s\n" % rr.pack("accepted", entry))
+        self.write(".garura/project/issues/42/review/accepted.md", "# Accepted\n\n%s\n" % rr.pack("accepted", entry))
         git(self.root, "add", "-A")
         git(self.root, "commit", "-qm", "docs(runs): F1 accepted")
         fake.prs["feature/42-bookings"] = raw_pr(9, comments=[review], head=head())
@@ -266,7 +266,7 @@ class TestFixed(Base):
     def test_the_findings_fixed_since_the_verdict(self):
         rr = view.rr
         self.branch_with_plan(42)
-        self.write("tasks/todo.md", TODO.replace("[ ]", "[x]"))
+        self.write(".garura/project/issues/42/specs/todo.md", TODO.replace("[ ]", "[x]"))
         git(self.root, "commit", "-qam", "done")
         seen = subprocess.run(["git", "-C", self.root, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
         review = "<!-- review-work:verdict %s -->\n## Review: changes requested\n%s" % (
@@ -290,7 +290,7 @@ class TestCurrent(Base):
         self.branch_with_plan(42, runs=[("build-work-20261210-0900.md", "x"),
                                         ("shape-work-20261209-0800.md", "x")])
         self.write(".garura/project/issues/42/context/grounding-questions.md", QUESTIONS)
-        self.write(".garura/project/issues/42/status/build-work.json", '{"step": 3}')
+        self.write(".garura/project/issues/42/checkpoint/build-work.json", '{"step": 3}')
         fake = Fake({42: ("Book a visit", "open")}, {"feature/42-bookings": raw_pr(9)})
         code, out = self.run_view(fake, "current")
         self.assertEqual(code, 0)
@@ -309,7 +309,7 @@ class TestCurrent(Base):
         """S5, S8: evidence off leaves a status and the approvals; a guard that is off is owed."""
         self.branch_with_plan(42, runs=[("approvals.md", '# Approvals: #42\n\n- 2026-12-13T10:00:00Z, /shape-work, the owner: "yes, go"\n')])
         self.write(".garura/core/config.yaml", "platform: github\nchecks:\n  quality-guard: off\n")
-        self.write(".garura/project/issues/42/status/shape-work.json",
+        self.write(".garura/project/issues/42/checkpoint/shape-work.json",
                    '{"step": "started", "evidence": "off", "updated": "2026-12-13T09:58:01"}')
         _, out = self.run_view(Fake({42: ("Book a visit", "open")}), "current")
         self.assertIn("shape-work  not kept, started 2026-12-13 09:58: evidence is off, so it has no run record", out)
@@ -322,8 +322,8 @@ class TestCurrent(Base):
         merged = raw_pr(9, state="MERGED")
         fake = Fake({42: ("Book a visit", "open")}, {"feature/42-bookings": merged})
         self.assertNotIn("Rollback plan", self.run_view(fake, "current")[1])
-        self.write(".garura/project/issues/42/runs/rollback.md", "# Rollback plan: Book a visit\n")
-        self.assertIn("Rollback plan: .garura/project/issues/42/runs/rollback.md, and on the pull request.", self.run_view(fake, "current")[1])
+        self.write(".garura/project/issues/42/evidence/rollback.md", "# Rollback plan: Book a visit\n")
+        self.assertIn("Rollback plan: .garura/project/issues/42/evidence/rollback.md, and on the pull request.", self.run_view(fake, "current")[1])
 
     def test_a_typed_issue_on_another_branch_is_read_from_that_branch(self):
         self.branch_with_plan(42)
@@ -370,7 +370,7 @@ class TestMergedWork(Base):
     def test_a_qa_verdict_on_the_issue_is_read(self):
         """S5 — validate-work posts on the issue when no pull request is open; the view reads it there."""
         self.branch_with_plan(42)
-        self.write("tasks/todo.md", TODO.replace("- [ ]", "- [x]"))
+        self.write(".garura/project/issues/42/specs/todo.md", TODO.replace("- [ ]", "- [x]"))
         git(self.root, "commit", "-qam", "ticked")
         merged = dict(raw_pr(9, state="MERGED"), headRefName="feature/42-bookings", body="Closes #42")
         fake = Fake({42: ("Book a visit", "open", ["## QA verdict for #42: pass\n"])}, merged=[merged])
@@ -382,7 +382,7 @@ class TestMergedWork(Base):
         _, out = self.run_view(Fake({42: ("Book a visit", "open", [short])}, merged=[merged]), "current", "--issue", "42")
         self.assertIn("for what was checked; not checked: the promised behaviour.", out)
         # at evidence off learn-work writes no run record: the yes it was given is what is left
-        self.write(".garura/project/issues/42/runs/approvals.md",
+        self.write(".garura/project/issues/42/evidence/approvals.md",
                    "# Approvals: #42\n\n- 2026-12-13T16:01:13Z, /learn-work, the owner: \"yes\"\n")
         _, out = self.run_view(Fake({42: ("Book a visit", "open", [short])}, merged=[merged]), "current", "--issue", "42")
         self.assertIn("Next: nothing", out)
@@ -427,7 +427,7 @@ class TestWritesNothing(Base):
     def test_no_file_no_git_change_no_tracker_write(self):
         """S1 — the view writes nothing: the tree, the git state and the tracker are as they were."""
         self.branch_with_plan(42, runs=[("build-work-20261210-0900.md", "x")])
-        self.write(".garura/project/issues/42/status/build-work.json", '{"step": "done"}')
+        self.write(".garura/project/issues/42/checkpoint/build-work.json", '{"step": "done"}')
         before = tree_fingerprint(self.root)
         fake = Fake({42: ("Book a visit", "open")}, {"feature/42-bookings": raw_pr(9)})
         self.run_view(fake, "current")

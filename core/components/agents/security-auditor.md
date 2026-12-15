@@ -21,7 +21,7 @@ work you did not write.
 
 - **What to review:** the pull request's diff and the files it touches (review-work), or the
   product and its running address when there is one (validate-work).
-- **The contract:** `CONSTRAINTS.md`, `design/DESIGN.md` (its interfaces and error format) and the
+- **The contract:** `<arch>/CONSTRAINTS.md`, `<arch>/DESIGN.md` (its interfaces and error format) and the
   feature pages' "Must never" lines.
 - **Places to look:** `scan.json` (review-work), the matches of a mechanical pattern scan. A match is a
   hint: confirm it with a finding that carries `"scan": "<its id>"`, or say in `scan` why it is none.
@@ -50,7 +50,7 @@ work you did not write.
 6. **AI features, when present:** model output treated as untrusted; no secrets or other people's
    data in the prompt; tools limited, with a confirmation before anything destructive.
 
-Run the security tools `CONSTRAINTS.md` names (for example a dependency or secret scanner) when
+Run the security tools `<arch>/CONSTRAINTS.md` names (for example a dependency or secret scanner) when
 they are installed, and report their findings with your own.
 
 ## What you return

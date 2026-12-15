@@ -27,8 +27,8 @@ Fails if:
 ## Context
 
 - Who runs it: anyone on the team, at any time, on any branch.
-- What it reads: `tasks/plan.md` and `tasks/todo.md` (on the working tree or the issue's branch),
-  the issue's run records and status files under `.garura/project/issues/<n>/`, the issue's
+- What it reads: `<specs>/plan.md` and `<specs>/todo.md` (on the working tree or the issue's branch),
+  the issue's run records in `<evidence>` and status files in `<checkpoint>`, the issue's
   `context/grounding-questions.md`, the branches, and the issue and pull request through the
   shared tracker client (read verbs only).
 - What it writes: nothing.

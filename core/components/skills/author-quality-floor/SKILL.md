@@ -1,6 +1,6 @@
 ---
 name: author-quality-floor
-description: 'Write the project''s quality bar as CONSTRAINTS.md at the repo root, with numbers a machine checks: it detects what the repository already has (stack, test runner and command, linters, coverage today, CI, agent harness) before it proposes anything; writes the Floor, the Enforced table (each row with its rule, a real tool, the exact command that gives the verdict and where it runs), the Measured-not-yet-enforced table (today''s value and its direction) and the Exceptions table (owner and expiry), with a reason beside every number and at least one outside check; lists the five weakening moves that review guards against; and hands back at most four questions, each with its guess and a default, so they are asked once. Reads an existing CONSTRAINTS.md and leaves it alone unless asked to change it. Never asks a person and never installs a tool.'
+description: 'Write the project''s quality bar as CONSTRAINTS.md in the architecture folder, with numbers a machine checks: it detects what the repository already has (stack, test runner and command, linters, coverage today, CI, agent harness) before it proposes anything; writes the Floor, the Enforced table (each row with its rule, a real tool, the exact command that gives the verdict and where it runs), the Measured-not-yet-enforced table (today''s value and its direction) and the Exceptions table (owner and expiry), with a reason beside every number and at least one outside check; lists the five weakening moves that review guards against; and hands back at most four questions, each with its guess and a default, so they are asked once. Reads an existing CONSTRAINTS.md and leaves it alone unless asked to change it. Never asks a person and never installs a tool.'
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
@@ -9,7 +9,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 
 Agents write more code than a person reads, so "good enough to ship" has to live in checks
 that run near the work, with numbers someone chose. This skill writes that bar down once, in
-`CONSTRAINTS.md` at the repo root, where `build-work`, `fix-work`, `review-work` and
+`<arch>/CONSTRAINTS.md`, where `build-work`, `fix-work`, `review-work` and
 `validate-work` read it. It never asks a person: it hands its questions back.
 
 ## Input
@@ -20,7 +20,7 @@ that run near the work, with numbers someone chose. This skill writes that bar d
 | `stack` | yes | The design's stack and test command |
 | `has_url` | yes | Whether the product will have a running address to test (a web app does; a library or command-line tool does not) |
 | `answers` | no | The person's answers to the questions of an earlier pass, by question number |
-| `change` | no | True when the person asked to change an existing `CONSTRAINTS.md` |
+| `change` | no | True when the person asked to change an existing `<arch>/CONSTRAINTS.md` |
 
 ## Process
 
@@ -33,7 +33,7 @@ says, and name it under `notes`.
 
 ### 2. An existing bar wins
 
-When `CONSTRAINTS.md` exists and `change` is not true, read it, follow it, and return with no
+When `<arch>/CONSTRAINTS.md` exists and `change` is not true, read it, follow it, and return with no
 questions. Never rewrite a bar nobody asked to change.
 
 ### 3. Detect before asking
@@ -100,7 +100,7 @@ each command so it reads only the branch's work: for a secret scanner, the branc
 flags a row that scans the whole history. A slow check in the edit loop gets switched off,
 and a switched-off gate is worse than none.
 
-### 7. Write CONSTRAINTS.md
+### 7. Write <arch>/CONSTRAINTS.md
 
 ```markdown
 # Constraints
@@ -157,10 +157,10 @@ Rules for the content:
 
 ## Output
 
-`CONSTRAINTS.md` at the repo root, and these to go on with:
+`<arch>/CONSTRAINTS.md`, and these to go on with:
 
 ```yaml
-constraints: CONSTRAINTS.md
+constraints: <arch>/CONSTRAINTS.md
 found: [<the two lines of step 3>]
 enforced: [{dimension: <name>, command: <command>, runs_at: <stage>, outside: true | false}]
 to_set_up: [{tool: <name>, install: <command>}]
@@ -174,5 +174,5 @@ questions:                        # at most four
 ## Constraints
 
 - Never more than four questions, each with a guess and a default.
-- Never weaken an existing `CONSTRAINTS.md`, and never change it unless asked.
+- Never weaken an existing `<arch>/CONSTRAINTS.md`, and never change it unless asked.
 - Never ask a person anything; never install a tool; never write a secret's value anywhere.

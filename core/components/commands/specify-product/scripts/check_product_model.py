@@ -2,7 +2,7 @@
 """Check the product model that specify-product writes (the IDSD v4 shape).
 
 Usage:
-    python3 check_product_model.py [product-folder] [--issue-dir <I>]      (default: product)
+    python3 check_product_model.py [product-folder] [--issue-dir <I>]      (default: <product>)
 
 It prints one JSON object and exits 0 when the model has no error, 1 when it has one:
     {"ok": true, "errors": [], "warnings": []}
@@ -72,6 +72,7 @@ except ImportError:  # pragma: no cover - reported to the person, not a crash
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import actions as actions_table  # noqa: E402
+import places  # noqa: E402
 import depth as depths  # noqa: E402
 import word_limits  # noqa: E402
 
@@ -474,10 +475,10 @@ def check(base):
 
 def main(argv):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("product", nargs="?", default="product")
+    p.add_argument("product", nargs="?")
     p.add_argument("--issue-dir")
     a = p.parse_args(argv[1:])
-    result = check(a.product)
+    result = check(a.product or places.path("product"))
     if a.issue_dir and result["ok"]:
         try:
             decided = depths.write("specify-product", a.issue_dir.rstrip("/"))

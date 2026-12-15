@@ -11,10 +11,12 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "_shared"))
 import git_plain  # noqa: E402
+import places  # noqa: E402
 
-ISSUES_DIR = ".garura/project/issues/"
-PROTECTED = ("product/", "design/")
-PROTECTED_FILES = ("CONSTRAINTS.md",)
+ISSUES_DIR = places.path("issues") + "/"
+# the product model, the screens and the technical design with the quality bar: a fix never changes them
+PROTECTED = tuple(places.path(w) + "/" for w in ("product", "ux", "arch"))
+PROTECTED_FILES = (places.path("constraints"),)
 
 # A path that is a test by its name or its folder, in the common ecosystems.
 TEST_PATH = re.compile(
@@ -34,7 +36,9 @@ def norm(path):
 
 
 def is_test(path):
-    return bool(TEST_PATH.search(norm(path)))
+    """A test by its name or folder; never a file of an issue's folder (its specs/ holds the plan, not tests)."""
+    p = norm(path)
+    return not p.startswith(ISSUES_DIR) and bool(TEST_PATH.search(p))
 
 
 def is_protected(path):

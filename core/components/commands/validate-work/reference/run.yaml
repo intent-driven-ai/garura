@@ -4,13 +4,13 @@
 command: validate-work
 jobs: {gather: context-gatherer, audit: [performance-auditor, accessibility-auditor, security-auditor]}
 context:
-  work: ["<W>/lens-plan.json", CONSTRAINTS.md]
+  work: ["<W>/lens-plan.json", <arch>/CONSTRAINTS.md]
   must:
     - {page: knowledge/review/performance.md, for: [performance-auditor], why: what to measure for each kind of work}
-    - {page: knowledge/review/accessibility.md, for: [accessibility-auditor], why: the accessibility checklist, unless: {file: design/ux/NO-SURFACE.md}}
-    - {page: knowledge/technology/ux-accessibility-floor.md, for: [accessibility-auditor], why: the floor every screen clears, unless: {file: design/ux/NO-SURFACE.md}}
+    - {page: knowledge/review/accessibility.md, for: [accessibility-auditor], why: the accessibility checklist, unless: {file: <ux>/NO-SURFACE.md}}
+    - {page: knowledge/technology/ux-accessibility-floor.md, for: [accessibility-auditor], why: the floor every screen clears, unless: {file: <ux>/NO-SURFACE.md}}
     - {page: knowledge/review/security.md, for: [security-auditor], why: the security checklist}
-    - {page: standards/schemas/eval/steps-command-line.yaml, for: [validate-work], why: the sentences the eval may use, unless: {file: "<I>/eval/steps-*.yaml"}}
+    - {page: standards/schemas/eval/steps-command-line.yaml, for: [validate-work], why: the sentences the eval may use, unless: {file: "<eval>/steps-*.yaml"}}
     - {page: standards/rules/concurrent-fanout.md, for: [validate-work], why: how agents that only read are started at once}
     - {page: standards/rules/commits.md, for: [commit-files], why: the form of a commit message}
     - {page: standards/templates/commit-message.md, for: [commit-files], why: the shape of a commit message}
@@ -73,4 +73,4 @@ steps:
     outputs: ["<W>/posted.json"]
   - id: record
     says: the run record is written
-    outputs: ["<I>/runs/validate-work-*.md"]
+    outputs: ["<evidence>/validate-work-*.md"]

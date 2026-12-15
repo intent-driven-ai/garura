@@ -80,24 +80,24 @@ class TestCollect(unittest.TestCase):
         self.write(".garura/core/config.yaml", "platform: github\n")
         self.write("README.md", "Run `python3 app/book.py` to book.\n")
         self.write("app/book.py", "print('v1')\n")
-        self.write("CONSTRAINTS.md", CONSTRAINTS)
+        self.write(".garura/product/arch/CONSTRAINTS.md", CONSTRAINTS)
         git(self.root, "add", ".")
         git(self.root, "commit", "-q", "-m", "init")
         git(self.root, "checkout", "-q", "-b", "feature/42-bookings")
-        self.write("tasks/plan.md", "# Plan\n\nSource spec: product/\nIssue: #42\n\n## Task 1: Book a visit\n"
+        self.write(".garura/project/issues/42/specs/plan.md", "# Plan\n\nSource spec: .garura/product/product/\nIssue: #42\n\n## Task 1: Book a visit\n"
                    "**Check:**\n- [ ] booked\n\n## Task 2: Refuse a past date\n**Check:**\n- [ ] refused\n")
-        self.write("tasks/todo.md", "- [x] Task 1: Book a visit\n- [ ] Task 2: Refuse a past date\n")
+        self.write(".garura/project/issues/42/specs/todo.md", "- [x] Task 1: Book a visit\n- [ ] Task 2: Refuse a past date\n")
         self.write("app/book.py", "print('v2')\n")
         git(self.root, "add", ".")
         git(self.root, "commit", "-q", "-m", "feat(book): book a visit (#42)")
         git(self.root, "checkout", "-q", "main")
         git(self.root, "merge", "-q", "--no-ff", "-m", "Merge pull request #17", "feature/42-bookings")
         self.merge = git(self.root, "rev-parse", "HEAD").strip()
-        runs = ".garura/project/issues/42/runs/"
+        runs = ".garura/project/issues/42/evidence/"
         self.write(runs + "build-work-20261210-0900.md", BUILD_RUN)
         self.write(runs + "fix-work-20261210-1200.md", FIX_RUN)
         self.write(runs + "validate-work-20261211-1000.md", VALIDATE_RUN)
-        self.write(".garura/project/issues/42/status/merge-work.json", '{"step": "done", "pr": 17}')
+        self.write(".garura/project/issues/42/checkpoint/merge-work.json", '{"step": "done", "pr": 17}')
 
     def tearDown(self):
         shutil.rmtree(self.root)
@@ -135,9 +135,9 @@ class TestCollect(unittest.TestCase):
 
     def test_S1_with_no_run_records_it_says_what_is_not_kept_and_the_approvals_are_there(self):
         """S1, S14: evidence off leaves the commits, the tasks, the verdicts and the approvals; a guard that was off is owed."""
-        runs = os.path.join(self.root, ".garura/project/issues/42/runs")
+        runs = os.path.join(self.root, ".garura/project/issues/42/evidence")
         shutil.rmtree(runs)
-        self.write(".garura/project/issues/42/runs/approvals.md", '- 2026-12-13T10:00:00Z, /merge-work, the owner: "yes, merge"\n')
+        self.write(".garura/project/issues/42/evidence/approvals.md", '- 2026-12-13T10:00:00Z, /merge-work, the owner: "yes, merge"\n')
         pr = self.pr()
         pr["comments"][0]["body"] = REVIEW.replace("verdict abc", "verdict abc1234") + "\n" + cli.rr.pack("findings", {"commit": "abc", "findings": [], "guard": "off"})
         code, data, line = self.collect(Fake({"17": pr}), "--issue", "42")
@@ -171,7 +171,7 @@ class TestCollect(unittest.TestCase):
         self.assertTrue(any("ruff" in e["text"] for e in k["to-set-up"]))
         self.assertTrue(any("Overall verdict: pass" in e["text"] for e in k["run"]))
         noticed = k["noticed"][0]
-        self.assertEqual(noticed["path"], ".garura/project/issues/42/runs/build-work-20261210-0900.md")
+        self.assertEqual(noticed["path"], ".garura/project/issues/42/evidence/build-work-20261210-0900.md")
         self.assertEqual(noticed["line"], 4)
         self.assertEqual(len({e["id"] for e in data["evidence"]}), len(data["evidence"]))
 
@@ -182,7 +182,7 @@ class TestCollect(unittest.TestCase):
                  "findings": [{"id": "F1", "severity": "Required", "file": "a.py", "line": 3, "what": "the total is wrong"}]}
         pr = self.pr()
         pr["comments"].append({"author": {"login": "x"}, "body": rr.pack("accepted", entry), "createdAt": "t"})
-        self.write(".garura/project/issues/42/runs/accepted.md", rr.pack("accepted", entry))
+        self.write(".garura/project/issues/42/review/accepted.md", rr.pack("accepted", entry))
         _, data, _ = self.collect(Fake({"17": pr}), "--issue", "42")
         self.assertEqual(data["owed"], ["F1, `a.py:3`: the total is wrong. Accepted by the owner on 2026-12-13, because it "
                                         "ships; the acceptance ended on 2020-01-01."])
@@ -212,7 +212,7 @@ class TestCollect(unittest.TestCase):
 
     def test_the_tracker_finds_the_merged_pull_request_of_the_issue(self):
         """S1 — the tracker names the issue's merged pull request; the status files are not needed."""
-        os.remove(os.path.join(self.root, ".garura/project/issues/42/status/merge-work.json"))
+        os.remove(os.path.join(self.root, ".garura/project/issues/42/checkpoint/merge-work.json"))
         fake = Fake({"17": self.pr()}, listed=[self.pr(), self.pr(16, state="CLOSED", merge=False)])
         code, data, _ = self.collect(fake, "--issue", "42")
         self.assertEqual([p["number"] for p in data["pull_requests"]], [17])

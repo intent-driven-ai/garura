@@ -28,10 +28,10 @@ Fails if:
 
 - Who runs it: a developer or a tester, any time a defect is found, on any branch.
 - What it reads: the defect (an issue, words typed, or a finding of the last review); the project's code, history and tests;
-  `product/` (to name the feature and the criterion the defect breaks); `design/DESIGN.md` and
-  `CONSTRAINTS.md` when they exist; the practice pages gathered for the run (debugging, test-first).
+  `<product>` (to name the feature and the criterion the defect breaks); `<arch>/DESIGN.md` and
+  `<arch>/CONSTRAINTS.md` when they exist; the practice pages gathered for the run (debugging, test-first).
 - What it writes: one commit on `fix/<n>-<slug>`, or one a finding on the pull request's branch; a tick in
-  `tasks/todo.md` when the issue has a task there; a Bug issue when none was given; the run's
+  `<specs>/todo.md` when the issue has a task there; a Bug issue when none was given; the run's
   status and run record.
 - Who works apart: the test engineer (never sees the analysis), the code builder (never sees the test) and, for a risky fix, the fresh-eyes reviewer (never told why the approach is right).
 
@@ -41,9 +41,9 @@ Fails if:
 - Scenario: S2 — where the test writer is separate (S15), the test writer never receives the cause, the location or the scope, and the builder never receives the test code, its path or its output
 - Scenario: S3 — a defect that cannot be reproduced stops the run and asks the person, saying what was tried, and nothing in the project is changed
 - Scenario: S4 — a report that no feature of the product model covers is named a new need, nothing is fixed, and the person is pointed to specify-product
-- Scenario: S5 — the fix changes only the files the analysis named as its scope, plus the new or corrected tests, and nothing under product/ or design/ or in CONSTRAINTS.md
+- Scenario: S5 — the fix changes only the files the analysis named as its scope, plus the new or corrected tests, and nothing under <product>, <ux> or <arch>, the quality bar <arch>/CONSTRAINTS.md among them
 - Scenario: S6 — the defect's test passes, the full suite passes with the project's own command, and the floor guard, unless checks.quality-guard is off, finds no suppression, stub, skipped test or removed assertion
-- Scenario: S7 — one commit holds the test and the fix and nothing that looks like a secret, its message names the issue, and the issue's task in tasks/todo.md is ticked when one exists
+- Scenario: S7 — one commit holds the test and the fix and nothing that looks like a secret, its message names the issue, and the issue's task in <specs>/todo.md is ticked when one exists
 - Scenario: S8 — the analysis names the reproduction steps, the location, the cause in its own words, the feature and criterion it breaks or the new need, and the scope
 - Scenario: S9 — a cause in a part the person must decide on, or a fix that needs a design change, stops and asks instead of fixing
 - Scenario: S10 — the issue is read, or filed as a Bug with a short body, and the work happens on fix/<n>-<slug>

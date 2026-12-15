@@ -2,15 +2,15 @@
 """Build the pull request's title and body from the task list (S2).
 
 Usage:
-    python3 pr_body.py --plan tasks/plan.md --todo tasks/todo.md --issue 42 \
+    python3 pr_body.py [--plan <specs>/plan.md --todo <specs>/todo.md] --issue 42 \
         [--only 1,2] [--self-review <file>] --out <body.md>
 
 It reads, and never guesses:
   - the title from the plan's first heading, "# Plan: <what the work delivers>";
   - "Issue: #<n>" from the plan, which must be the issue given (a plan for another issue stops);
   - what the work delivers from the plan's "## Overview" paragraph;
-  - the tasks from tasks/todo.md, each line that names a task or a checkpoint;
-  - the criteria covered from each task block's "Covers:" line in tasks/plan.md (ids like
+  - the tasks from the issue's <specs>/todo.md (the issue's own when --plan and --todo are left out), each line that names a task or a checkpoint;
+  - the criteria covered from each task block's "Covers:" line in <specs>/plan.md (ids like
     fn-book-visit/criterion-2 or fn-book-visit/never-1; "setup" is not a criterion).
 Both files are read by the shared reader, _shared/tasks.py.
 
@@ -55,20 +55,20 @@ def section(text, name):
 
 
 def covers_by_task(plan):
-    """{task id: [criterion ids]} from every task block's Covers line in tasks/plan.md."""
+    """{task id: [criterion ids]} from every task block's Covers line in the plan."""
     return {b["id"]: b["covers"] for b in tasklist.parse_plan(plan)["blocks"] if b["kind"] == "task"}
 
 
 def build(plan, todo, issue, only=None, self_review=None):
     tm = TITLE.search(plan)
     if not tm:
-        raise Refused("tasks/plan.md has no '# Plan: <what it delivers>' title")
+        raise Refused("the plan (plan.md) has no '# Plan: <what it delivers>' title")
     im = ISSUE.search(plan)
     if im and int(im.group(1)) != int(issue):
-        raise Refused("tasks/plan.md is the plan of #%s, not of #%s" % (im.group(1), issue))
+        raise Refused("the plan (plan.md) is the plan of #%s, not of #%s" % (im.group(1), issue))
     items = tasklist.parse_todo(todo)["items"]
     if not items:
-        raise Refused("tasks/todo.md lists no task")
+        raise Refused("the task list (todo.md) lists no task")
     wanted = [w.strip() for w in only.split(",") if w.strip()] if only else None
     reviewed = [i for i in items if wanted is None or i["id"] in wanted]
     by_task = covers_by_task(plan)
@@ -106,16 +106,17 @@ def read(path):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="The pull request's title and body from tasks/ (S2).")
-    ap.add_argument("--plan", default="tasks/plan.md")
-    ap.add_argument("--todo", default="tasks/todo.md")
+    ap = argparse.ArgumentParser(description="The pull request's title and body from the plan and the task list (S2).")
+    ap.add_argument("--plan")
+    ap.add_argument("--todo")
     ap.add_argument("--issue", required=True)
     ap.add_argument("--only")
     ap.add_argument("--self-review")
     ap.add_argument("--out", required=True)
     ns = ap.parse_args(argv)
     try:
-        plan, todo = read(ns.plan), read(ns.todo)
+        plan = read(ns.plan or tasklist.plan_of(issue=ns.issue))
+        todo = read(ns.todo or tasklist.todo_of(issue=ns.issue))
         review = read(ns.self_review) if ns.self_review else None
     except OSError as exc:
         print(json.dumps({"ok": False, "error": str(exc)}))

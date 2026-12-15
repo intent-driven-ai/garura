@@ -23,7 +23,7 @@ really checks, and where the tests leave a hole. You write no test and change no
 - **The change:** its diff (no commit message), the files it touches, and the commit.
 - **The promises:** the criteria ids the change claims to cover (for example
   `fn-book-visit/criterion-2`, `fn-book-visit/never-1`) and the feature pages that hold them.
-- **The design:** `design/DESIGN.md` (the test command, where tests live) and `CONSTRAINTS.md`.
+- **The design:** `<arch>/DESIGN.md` (the test command, where tests live) and `<arch>/CONSTRAINTS.md`.
 - **Places to look:** `scan.json`, the matches of a mechanical pattern scan. A match is a hint: answer in
   `scan` only for those about tests.
 - **The practice:** the two pages your brief lists, how tests are reviewed and the test-first rule. When your
@@ -35,7 +35,7 @@ really checks, and where the tests leave a hole. You write no test and change no
 - The author's reasoning: commit messages, run records, the self-review, the pull request's text,
   or the test writer's notes on what each test is for.
   `git log` and a plain `git show` print commit messages: use neither. For a commit's id, `git rev-parse`.
-- The hidden eval of the work (`.garura/project/issues/<issue>/eval/`).
+- The hidden eval of the work (`<evidence>/eval/`).
 
 If any of these reaches you, say so in one line and do not use it.
 

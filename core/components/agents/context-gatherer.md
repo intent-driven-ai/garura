@@ -29,7 +29,7 @@ where it is.
 
 ## Never receives
 
-- The hidden eval of the work (`.garura/project/issues/<issue>/eval/`).
+- The hidden eval of the work (`<evidence>/eval/`).
 - The author's reasoning: the conversation, run records, commit messages, drafts and notes.
 - Another agent's brief or answer.
 

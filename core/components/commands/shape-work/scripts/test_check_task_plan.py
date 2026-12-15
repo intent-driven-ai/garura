@@ -68,7 +68,7 @@ DEPOSIT = "# Feature: Pay a deposit\n\nSuperseded by the decision to drop fees.\
 
 PLAN_HEAD = """# Plan: patients book and cancel visits
 
-Source spec: product/
+Source spec: .garura/product/product/
 Issue: #42
 Features: fn-book, fn-cancel
 
@@ -76,7 +76,7 @@ Features: fn-book, fn-cancel
 Patients book and cancel their own visits.
 
 ## Decisions
-- The booking interface follows design/DESIGN.md, Interfaces.
+- The booking interface follows .garura/product/arch/DESIGN.md, Interfaces.
 
 ## Dependency graph
 stored visits -> booking interface -> cancel
@@ -118,12 +118,12 @@ CHECKPOINT = "## Checkpoint: after the tasks above\n- [ ] The tests pass\n"
 
 
 def plan(*blocks):
-    """tasks/plan.md: the head, the task and checkpoint blocks in build order, then the rest."""
+    """<specs>/plan.md: the head, the task and checkpoint blocks in build order, then the rest."""
     return PLAN_HEAD + "\n".join(blocks) + PLAN_TAIL
 
 
 def todo(*blocks):
-    """tasks/todo.md: one checklist line per block, in the same order."""
+    """<specs>/todo.md: one checklist line per block, in the same order."""
     lines = []
     for block in blocks:
         head = block.splitlines()[0][3:]
@@ -165,7 +165,7 @@ steps:
 BOOK_EVAL = """`@feature-fn-book`
 # Feature: fn-book — Book a visit
 
-Written from the feature page `product/booking/book.md`. Surface kind: command line.
+Written from the feature page `.garura/product/product/booking/book.md`. Surface kind: command line.
 
 ## Background:
 * Given [the clinic] is set up
@@ -238,15 +238,15 @@ class Fixture(unittest.TestCase):
     def setUp(self):
         self.base = tempfile.mkdtemp(prefix="shape-work-")
         self.addCleanup(shutil.rmtree, self.base)
-        self.product = os.path.join(self.base, "product")
-        self.tasks = os.path.join(self.base, "tasks")
-        self.eval = os.path.join(self.base, ".garura", "project", "issues", "42", "eval")
+        self.product = os.path.join(self.base, ".garura", "product", "product")
+        self.tasks = os.path.join(self.base, ".garura", "project", "issues", "42", "specs")
+        self.eval = os.path.join(self.base, ".garura", "project", "issues", "42", "evidence", "eval")
         write(self.product, "_index.yaml", json.dumps(INDEX))
         write(self.product, "booking/book.md", BOOK)
         write(self.product, "booking/cancel.md", CANCEL)
         write(self.product, "booking/deposit.md", DEPOSIT)
-        write(self.base, "design/DESIGN.md", "# Design\n")
-        self.constraints = write(self.base, "CONSTRAINTS.md", CONSTRAINTS)
+        write(self.base, ".garura/product/arch/DESIGN.md", "# Design\n")
+        self.constraints = write(self.base, ".garura/product/arch/CONSTRAINTS.md", CONSTRAINTS)
         self.steps = write(self.base, "work/steps-command-line.yaml", STEPS)
         write(self.tasks, "plan.md", PLAN)
         write(self.tasks, "todo.md", GOOD_TODO)
@@ -268,7 +268,7 @@ class Fixture(unittest.TestCase):
         return result
 
     def with_todo(self, *blocks):
-        """Write the blocks to tasks/plan.md and their lines to tasks/todo.md, then check."""
+        """Write the blocks to <specs>/plan.md and their lines to <specs>/todo.md, then check."""
         write(self.tasks, "plan.md", plan(*blocks))
         write(self.tasks, "todo.md", todo(*blocks))
         return self.run_check()
@@ -419,23 +419,23 @@ class TestOrder(Fixture):
 
 class TestTodo(Fixture):
     def test_the_checklist_must_match_the_plan_blocks(self):
-        """tasks/todo.md lists each block of tasks/plan.md once, in the one checklist form."""
+        """<specs>/todo.md lists each block of <specs>/plan.md once, in the one checklist form."""
         write(self.tasks, "todo.md", GOOD_TODO.replace("- [ ] Task 3: A patient cancels a visit\n", ""))
-        self.assertFinding(self.run_check(), "todo", "Task 3 has a block in tasks/plan.md but no line")
+        self.assertFinding(self.run_check(), "todo", "Task 3 has a block in plan.md but no line")
         write(self.tasks, "todo.md", GOOD_TODO.replace("- [ ] Task 2: A patient", "- [ ] 2 A patient"))
         self.assertFinding(self.run_check(), "todo", "is not written '- [ ] Task <n>: <title>'")
 
     def test_task_blocks_in_the_todo_are_not_read_as_the_plan(self):
-        """The full blocks live in tasks/plan.md; a plan with none fails even when todo.md holds them."""
+        """The full blocks live in <specs>/plan.md; a plan with none fails even when todo.md holds them."""
         write(self.tasks, "plan.md", PLAN_HEAD + PLAN_TAIL)
         write(self.tasks, "todo.md", "\n".join(GOOD_BLOCKS))
-        self.assertFinding(self.run_check(), "plan-parts", "tasks/plan.md holds no '## Task <n>: <title>' block")
+        self.assertFinding(self.run_check(), "plan-parts", "specs/plan.md holds no '## Task <n>: <title>' block")
 
 
 class TestPlanHead(Fixture):
     def test_S7_the_plan_starts_with_source_spec_and_issue(self):
-        write(self.tasks, "plan.md", PLAN.replace("Source spec: product/\n", ""))
-        self.assertFinding(self.run_check(), "plan-head", "Source spec: product/")
+        write(self.tasks, "plan.md", PLAN.replace("Source spec: .garura/product/product/\n", ""))
+        self.assertFinding(self.run_check(), "plan-head", "Source spec: .garura/product/product/")
         write(self.tasks, "plan.md", PLAN.replace("Issue: #42", "Issue: #7"))
         self.assertFinding(self.run_check(), "plan-head", "Issue: #42")
 
@@ -480,10 +480,10 @@ class TestEval(Fixture):
 
     def test_S8_the_eval_inside_tasks_fails(self):
         write(self.tasks, "fn-book.feature", BOOK_EVAL)
-        self.assertFinding(self.run_check(), "eval-place", "eval file inside tasks/")
+        self.assertFinding(self.run_check(), "eval-place", "eval file inside " + self.tasks)
 
     def test_S8_a_pointer_to_the_eval_in_tasks_fails(self):
-        write(self.tasks, "plan.md", PLAN + "\nSee .garura/project/issues/42/eval/ for the checks.\n")
+        write(self.tasks, "plan.md", PLAN + "\nSee .garura/project/issues/42/evidence/eval/ for the checks.\n")
         self.assertFinding(self.run_check(), "eval-place", "points to the hidden eval")
 
 
@@ -555,8 +555,8 @@ class TestUnchanged(Fixture):
             with contextlib.redirect_stdout(io.StringIO()):
                 ctp.main(["x", "snapshot", "--out", snap])
             self.assertEqual(self.run_check(snapshot=snap)["errors"], [])
-            write(self.base, "design/DESIGN.md", "# Design, changed\n")
-            write(self.base, "product/new.md", "# New\n")
+            write(self.base, ".garura/product/arch/DESIGN.md", "# Design, changed\n")
+            write(self.base, ".garura/product/product/new.md", "# New\n")
             result = self.run_check(snapshot=snap)
         finally:
             os.chdir(cwd)
@@ -647,7 +647,7 @@ class TestCommandSteps(unittest.TestCase):
         step = " ".join(self.skill.split("## Step 7")[1].split("## Step 8")[0].split())
         self.assertIn("fresh-eyes-reviewer", step)
         self.assertIn("Never pass it", step)
-        self.assertIn("<I>/eval/", step.split("Never pass it")[1])
+        self.assertIn("<evidence>/eval/", step.split("Never pass it")[1])
         self.assertIn("two at `twice`", step)
         self.assertIn("`checks.hidden-tests` on `off`, as at light, write none, read no page about them", " ".join(self.skill.split()))
 
@@ -657,7 +657,7 @@ class TestCommandSteps(unittest.TestCase):
         self.assertIn("every question at once", step)
         self.assertIn("is not a yes", step)
         land = self.skill.split("## Step 9")[1]
-        self.assertIn("Commit `tasks/`", land)
+        self.assertIn("Commit `<specs>`", land)
         self.assertIn("mark-plan", land)
 
     def test_S12_every_run_writes_status_and_a_run_record(self):

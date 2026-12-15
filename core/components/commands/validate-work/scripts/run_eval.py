@@ -2,8 +2,8 @@
 """Run the hidden eval of an issue with no agent and no score (validate-work, the functional lens).
 
 Usage:
-    run_eval.py names --eval <issue>/eval
-    run_eval.py run   --eval <issue>/eval --steps steps-command-line.yaml [--steps ...]
+    run_eval.py names --eval <evidence>/eval
+    run_eval.py run   --eval <evidence>/eval --steps steps-command-line.yaml [--steps ...]
                       --project . [--names names.yaml] [--timeout 120] [--in-place] [--out result.json]
                       [--depth-file <W>/depth.json]
 

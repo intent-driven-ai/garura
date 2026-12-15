@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """adr.py — the mechanical half of keeping decision records (ADRs).
 
-Template: `standards/templates/adr.md` (context), one shape: a Markdown ADR, `docs/adr/NNN-<slug>.md`.
+Template: `standards/templates/adr.md` (context), one shape: a Markdown ADR, `<arch>/adr/NNN-<slug>.md`.
 Judgment (what a decision really supersedes or changes, and the draft itself) belongs to the
 `author-decision` skill and the command that calls it (`design-tech`). This script only counts,
 parses, checks and writes the one field an accepted ADR may gain. No git, no network, no model.
 
-    adr.py number   --dir docs/adr                         next free ADR number
+    adr.py number   --dir <arch>/adr                       next free ADR number
     adr.py lint     --adr <NNN-x.md>                       check a record against the template
-    adr.py index    --dir docs/adr [--out docs/adr/_index.md]   the ADR index (number, title, status, date)
-    adr.py overlaps --adr <new> --dir docs/adr             older ADRs it may supersede or amend (candidates)
+    adr.py index    --dir <arch>/adr [--out <arch>/adr/_index.md]   the ADR index (number, title, status, date)
+    adr.py overlaps --adr <new> --dir <arch>/adr           older ADRs it may supersede or amend (candidates)
     adr.py pointer  --older <file> --newer <file> --kind amended|superseded [--what "<part>"]
     adr.py accept   --adr <file> --by "<person>" --date <date>   proposed -> accepted, on a person's word
 

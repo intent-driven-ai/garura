@@ -7,6 +7,9 @@ in with `--form`. Then stop, and answer with the one word the script tells you. 
 **Keep it thin: at most 500 words, and most need fewer than 150.** Never repeat what stands in a file or what the context
 tool gave you: name its id.
 
+**Paths.** Write every path as the one your brief or the files gave you, from the project's root. A word in angle brackets
+below, such as `<product>` or `<arch>`, stands for that place and is never written as it is.
+
 **Citing.** The id of a part the context tool gave (`c0-482cfd33edc5`) belongs in this JSON only. A file a person or a builder
 reads cites what a reader can follow: the subject and section the part came from, a product page and line, an official
 address, or UNVERIFIED. A check refuses an id in such a file. Say nothing a script can see: which files changed, versions, counts, the result of a check.
@@ -18,12 +21,12 @@ Leave out every list that would be empty.
 
 **`done`**: the work is there.
 - `decisions`: the choices that shape the work, a line each: `{"decision": "<what, and because of what>", "rests_on": ["<the id of a part
-  you were given, product/x.md:12, or an address>"], "record": "<the file of its decision record, when it has one>", "settles": "Q2"}`.
+  you were given, <product>/x.md:12, or an address>"], "record": "<the file of its decision record, when it has one>", "settles": "Q2"}`.
   `settles` names the question a person answered.
 - `findings`, from a reviewer only: `{"where": "<file:line>", "what": "<what is wrong>", "breaks": "<the source line or rule>"}`, worst first.
 - `ask`: every point a person must settle that does not block you now (the country, who receives an alert, whether a rule fits
   the law), each a question for the product owner in the form below, with the answer you propose and work by. The last page shows each one.
-- `outline`, from a lead whose documents a scriber writes: one entry for each document, `{"file": "design/DESIGN.md", "after": [],
+- `outline`, from a lead whose documents a scriber writes: one entry for each document, `{"file": "<arch>/DESIGN.md", "after": [],
   "sections": [{"name": "<section>", "holds": ["<a point it must hold, with every number and name>"], "decisions": ["D1"]}]}`. D1 is the
   first of your `decisions`. Leave `after` out and the design is written first; `after: []` says the document needs nothing written
   before it. It has its own limit of 1500 words: name the points, never write the document.
@@ -57,7 +60,7 @@ words for everything, so ask only what the work hangs on. Who reads it follows f
   settled is never asked again: work by its answer.
 - For an answer from outside, either kind has `"answers": ["<its id>"]`; for a section marked `new_decision`, `"ids": ["<its id>"]`.
 - `product`: at most eight words.
-- `assumptions`: at most three, your own reading of something the files do say and that a choice rests on: `{"says": "<at most 12 words>", "rests_on": "product/x.md:12"}`. What no
+- `assumptions`: at most three, your own reading of something the files do say and that a choice rests on: `{"says": "<at most 12 words>", "rests_on": "<product>/x.md:12"}`. What no
   file says outright and would change a choice, such as the country, the size or who runs it, is a question and never an assumption. A hint does not count: a currency, a language or a phone format is no country, and the
   script refuses an assumption or a reason that rests a place on one.
 - `leave`: `{"ids": ["..."], "why": "<why this work need not settle it>"}`. Every option of a choice, both sides of a conflict, every section
@@ -74,7 +77,7 @@ A whole `needs-person` form, for a product with one area and one product questio
    "rejected": [{"name": "SPA", "id": "c0-0a1b2c3d4e5f", "why": "slow first load, poor search"}], "revisit": "A second team or a native app.",
    "ids": ["c0-1f2e3d4c5b6a"]},
   {"decides": "product", "question": "In which country does the shop sell?", "propose": "Ireland only.", "why": "Another country changes the law and the data region.",
-   "matters": "Data kept where the law forbids it.", "example": "A bakery, a florist, a bike repair shop.", "rests_on": "product/README.md:3"}],
+   "matters": "Data kept where the law forbids it.", "example": "A bakery, a florist, a bike repair shop.", "rests_on": "<product>/README.md:3"}],
  "leave": [{"ids": ["c0-9a8b7c6d5e4f"], "why": "Content sites do not fit a shop with accounts."}]}
 ```
 

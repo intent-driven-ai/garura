@@ -1,6 +1,6 @@
 ---
 name: author-ux-design
-description: Write the UX design of a product from its product model, for /design-ux - one short source per flow (the features it covers, who, where they start, what stands on each screen, and its empty, loading, error and success states, each refusal by its row of the Actions table), from which a script draws the pages a person opens; or, where there is no flow, one page of screens drawn as wires in text; a design-system page that follows what the repository already has (layout grid, type scale, colour roles, spacing, components used, named and never built), the accessibility floor for each flow (WCAG 2.2 AA - keyboard path, focus order, labels, contrast, motion), and the questions the model does not settle, each with a proposed answer. Surface mode decides whether the product has a human-facing surface at all and, when it has none, writes only NO-SURFACE.md. Fix mode changes only what a check, a reviewer or the person's correction names. Reads product/ and never changes it; never asks a person anything; never writes code or HTML.
+description: Write the UX design of a product from its product model, for /design-ux - one short source per flow (the features it covers, who, where they start, what stands on each screen, and its empty, loading, error and success states, each refusal by its row of the Actions table), from which a script draws the pages a person opens; or, where there is no flow, one page of screens drawn as wires in text; a design-system page that follows what the repository already has (layout grid, type scale, colour roles, spacing, components used, named and never built), the accessibility floor for each flow (WCAG 2.2 AA - keyboard path, focus order, labels, contrast, motion), and the questions the model does not settle, each with a proposed answer. Surface mode decides whether the product has a human-facing surface at all and, when it has none, writes only NO-SURFACE.md. Fix mode changes only what a check, a reviewer or the person's correction names. Reads the product model and never changes it; never asks a person anything; never writes code or HTML.
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
@@ -18,8 +18,8 @@ The command hands you:
 | Field | Meaning |
 |---|---|
 | `mode` | `surface`, `screens`, `write` or `fix` |
-| `product` | the product model folder, usually `product/` |
-| `ux` | the folder to write, `design/ux/` |
+| `product` | the product model folder, `<product>` |
+| `ux` | the folder to write, `<ux>` |
 | `repo` | the repository's root, to find what it already has |
 | `pages` | the folder of the practice pages gathered for this run, `<W>/pages/`, where `<W>` is the run's working folder |
 | `depth` | `depth.json` of the run: under `settings`, `screen-flows`, `parts` it says what each feature gets: a flow on `wireframes` and `designed`, a row and a wire on `wires`, a row on `off` |
@@ -29,8 +29,8 @@ The command hands you:
 
 ### 1. Read what is settled
 
-Read `product/README.md` (who uses it and how they get in, the rules for the whole product), `product/_index.yaml`,
-`product/DATA.md`, the Actions table of every live capability, and every live feature page. Live means a stage other
+Read `<product>/README.md` (who uses it and how they get in, the rules for the whole product), `<product>/_index.yaml`,
+`<product>/DATA.md`, the Actions table of every live capability, and every live feature page. Live means a stage other
 than `superseded` or `dropped`; skip the rest. Note each refusal with its row of the Actions table.
 
 In `write` mode, read the seven UX pages gathered for this run, in `<pages>/knowledge/technology/`:
@@ -49,14 +49,14 @@ A product has a human-facing surface when a persona in `README.md` uses it throu
 a web page, an app, a kiosk, an email they act on. It has none when every user is another
 program or a developer calling it (a library, an API, a job that runs alone).
 
-When there is none, write only `design/ux/NO-SURFACE.md`: one heading, what the product is,
-the lines of `product/` that say so (`(product/README.md:12)`), and what would change the
+When there is none, write only `<ux>/NO-SURFACE.md`: one heading, what the product is,
+the lines of `<product>` that say so (`(<product>/README.md:12)`), and what would change the
 answer (for example "a person who reads the results on a page"). Write nothing else and return.
 When there is a surface, say so in one line and return; the command then calls `write` mode.
 
 ### 2b. Screens mode: one page for the features with no flow
 
-Write `design/ux/SCREENS.md` for every live feature whose `screen-flows` is `wires` or `off`, at most 900 words without
+Write `<ux>/SCREENS.md` for every live feature whose `screen-flows` is `wires` or `off`, at most 900 words without
 the drawings, from the feature pages alone (their "What the person sees and enters" and the Actions table); read no
 practice page for it:
 
@@ -140,7 +140,7 @@ refusal's message. This is the whole form:
 # Flow: Book a visit
 
 Features: fn-book-visit, fn-block-booking
-Who: patient, <how they prove who they are> (product/README.md:29)
+Who: patient, <how they prove who they are> (<product>/README.md:29)
 Entry: <where they start, and what they press>
 Sources: <the product pages this flow rests on>
 
@@ -228,18 +228,18 @@ Only what the product model does not settle and what would change a screen. Each
 ```
 
 Once answered, a question is one line under `## Settled`: `- Q<n>: <question>: <answer> (person, <date>)`. With nothing
-behind an answer, say that none is proposed, and why. Never ask about something `product/` already says.
+behind an answer, say that none is proposed, and why. Never ask about something `<product>` already says.
 
 ### 9. Fix mode
 
 Change only what each item in `fixes` names, in the sources and never in the HTML. A reviewer's finding names a file and
 line: fix it, or return why it stands. A person's correction is their decision: apply it to every source it touches, and
-turn their answers into the sources and the `Answer` line of the question. Never change `product/`. When a finding says
+turn their answers into the sources and the `Answer` line of the question. Never change `<product>`. When a finding says
 the product model is wrong, write a question; do not work around it.
 
 ## Output
 
-Write the files under `design/ux/` and return a short list to the command:
+Write the files under `<ux>` and return a short list to the command:
 
 - the flows written, each with the features it covers;
 - what the design follows in the repository, or that it found nothing;
