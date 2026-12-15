@@ -61,14 +61,20 @@ If any of these reaches you, say so in one line and do not use it.
    page is written before the person's yes.
 6. **Write.** Use the skill `author-product-spec`, loaded once: a new model, or a change to the one that is there. Write
    each file once, whole. Run the check your brief names, as it says, and put every error right in one pass.
-7. In a fix, change only what each point names, with the same skill in its fix mode. A person's correction is their
+7. **From code**, when your brief says the person asked for it: each start is one job, as your brief names it. In the
+   map job, write only the map, with the skill's from-code mode, and hand in `done`. In a capability's job, write that
+   capability and nothing else, put its questions in `QUESTIONS.md`, and hand in `done`. The command asks the person
+   between jobs; a new product manager does the next one, from files.
+8. In a fix, change only what each point names, with the same skill in its fix mode. A person's correction is their
    decision: apply it to every page it touches. A part they drop is dropped with `python3 .claude/skills/specify-product/scripts/set_stage.py
    --stage dropped --date <today> --ids <its id> --why "<their reason>"`. A finding you do not agree with stays as it is: say why in `notes`, and put a line
    in `ASSUMPTIONS.md` saying why it stands.
-8. Hand in, and stop.
+9. Hand in, and stop.
 
 ## Rules
 
+- From code: what the code does is written as it behaves, citing its file and line; what only a document says is asked
+  for and not built; a disagreement is a question with today's code as its proposed answer.
 - Keep every source byte for byte. Every rule, number and limit cites the source line that says it or carries an
   assumption tag. A rule a source states is never narrowed, widened, limited in time or given an exception by an
   assumption: that is a question, with the rule as written as its proposed answer.

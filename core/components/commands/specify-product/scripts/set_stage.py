@@ -111,8 +111,10 @@ def main(argv):
 OPEN = re.compile(r"(?m)^(?=#{2,4}\s+Q\d+\b)")
 
 
-def settle(product, date):
-    """Each open question with a proposed answer, settled as proposed: one line under Settled, and one under README's Decisions."""
+def settle(product, date, only=None, answers=None):
+    """Each open question with a proposed answer, settled as proposed: one line under Settled, and one under README's Decisions.
+    `only` limits it to those questions; `answers` ({Q4: the person's words}) settles a question as the person answered it."""
+    answers = answers or {}
     path, readme = os.path.join(product, "QUESTIONS.md"), os.path.join(product, "README.md")
     if not os.path.isfile(path):
         return []
@@ -123,11 +125,13 @@ def settle(product, date):
     for block in OPEN.split(body):
         head = re.match(r"#{2,4}\s+(Q\d+)\b\s*[:\u2014\u2013-]?\s*(.*)", block)
         answer = re.search(r"(?mi)^\s*[-*]\s+(?:\*\*)?proposed answer(?:\*\*)?\s*:(?:\*\*)?[ \t]*(.*)$", block)
-        if not head or not answer or not answer[1].strip() or answer[1].strip().lower().startswith("none"):
+        said = answers.get(head[1]) if head else None
+        if not head or (only is not None and head[1] not in only) or not said and (
+                not answer or not answer[1].strip() or answer[1].strip().lower().startswith("none")):
             keep.append(block)
             continue
         done.append(head[1])
-        lines.append("- %s \u2014 %s: %s. Decided %s" % (head[1], head[2].strip().rstrip("."), answer[1].strip().rstrip("."), date))
+        lines.append("- %s \u2014 %s: %s. Decided %s" % (head[1], head[2].strip().rstrip("."), (said or answer[1]).strip().rstrip("."), date))
     if not done:
         return []
     rest = settled.lstrip("\n") if mark else ""

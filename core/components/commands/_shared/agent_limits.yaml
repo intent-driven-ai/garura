@@ -72,7 +72,10 @@ agents:
     never: [eval, run-records, working-files, conversation, author-words]
   product-manager:
     never: [eval, run-records, working-files, conversation, author-words]
-    may_open: ["<issues>/*/<context>/specify-product/input/**"]  # what the person gave, as they gave it
+    may_open:
+      - "<issues>/*/<context>/specify-product/input/**"   # what the person gave, as they gave it
+      - "<issues>/*/<context>/specify-product/map/map.json"  # from code: the map it writes, then works from
+      - "<issues>/*/<context>/specify-product/map/map.md"
   ux-designer:
     never: [eval, run-records, working-files, conversation, author-words]
     may_open: ["<issues>/*/<context>/design-ux/depth.json"]  # what screen-flows says for each feature
@@ -123,6 +126,7 @@ agents:
       - "<issues>/*/<context>/validate-work/names.yaml"        # the values it writes for them
   fresh-eyes-reviewer:  # in build-work and fix-work its brief holds the approach and the contract themselves
     never: [eval, run-records, working-files, conversation, author-words]
+    may_open: ["<issues>/*/<context>/specify-product/cited-lines.md"]  # from code: the lines the pages cite, quoted
   code-reviewer:
     never: [eval, run-records, working-files, conversation, author-words]
     may_open: ["<issues>/*/<context>/review-work/inputs/**"]

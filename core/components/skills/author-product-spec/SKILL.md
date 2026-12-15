@@ -23,7 +23,7 @@ You are given:
 
 | Field | Meaning |
 |---|---|
-| `mode` | `new`, `change` or `fix` |
+| `mode` | `new`, `change`, `from-code` or `fix` |
 | `sources` | the files to keep: the person's input, and an interview restatement or one-pager when there was one |
 | `answers` | questions already answered: each answer is a fact |
 | `depth` | the settings of the run: a feature with `screen-flows` on `wires` or `off` gets no UX flow later, so its page holds the screen notes |
@@ -216,6 +216,14 @@ question is one line under `## Settled`, at most 40 words, and its block goes (g
 4. A new need becomes a new intent, or changes an existing one when the person and the outcome
    are the same.
 5. Change only the pages the change touches, and add the new source under each page's Sources.
+
+### From-code mode: a product that exists
+
+The input is code, tests and documents. Read `reference/from-code.md` beside this skill once, and follow it: the map
+first, as its own job; then one capability at a time, each line citing its source by kind (a test, the code or a document
+with file and line, or the person), each page recording the commit it was checked against, every disagreement between
+the code and a document sent to the person, a suspected defect written as the code behaves, and a note on each
+acceptance criterion saying whether a test proves it.
 
 ### Fix mode
 
