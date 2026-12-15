@@ -75,9 +75,9 @@ Garura spends tokens only where a model earns them.
   the next task, running the tests, deciding a verdict by rule, merging. That runs on CPUs, not GPUs,
   and scripts pass each other data, not prose. The model is left for judgment: writing, designing,
   finding causes.
-- **Model Routing.** Each job goes to the model it needs: a higher model thinks, a lower one writes. By default Opus decides the design and writes the code,
-  Sonnet writes the design's documents from the tech lead's outline, the tests and the reviews, and Haiku picks the practice pages and does the routine git
-  work. You can change the main jobs in the config, and how hard the reviewers think follows the depth
+- **Model Routing.** Each job goes to the model it needs. By default Opus designs, at each step of the tech lead's job, and writes the code,
+  Sonnet writes the tests and the reviews, and Haiku picks the practice pages and does the routine git work. Every agent
+  starts at the effort its own file names. You can change the main jobs in the config, and how hard the reviewers think follows the depth
   you set.
 - **Adjustable Depth.** One setting, `light`, `standard` or `deep`, decides how much checking each command does,
   for the whole project or one run, and each check can be set on its own beside it. At `light`, work
@@ -238,9 +238,9 @@ Everything a team changes is in `.garura/core/config.yaml`:
 - **`depth:`** how deep the commands work: `light`, `standard` (the default) or `deep`. It is the preset for
   `evidence:`, `checks:` and `screen-flows:`, which you can also set one by one. All of them, and what each
   level gives up, are in one table in the [usage guide](docs/usage/README.md#how-deep-to-work).
-- **`models:`** which model does which job: `think` for whoever decides (the specify, design and shape commands
-  and the tech lead), `write` for whoever writes what was decided (the scribers that write the design, the quality
-  bar and the records; an older config's `writer` counts as `think`),
+- **`models:`** which model does which job: `think` for the specify, design and shape commands (an older config's
+  `writer` counts as `think`), `tech-lead-ask`, `tech-lead-design` and `tech-lead-fix` for each step of
+  `/design-tech`'s tech lead (opus, unless you name another),
   `test-writer` and `builder` for the two agents that build (never the same model), and
   `reviewer` for every reviewer and auditor.
 - **`build-work.tries`** and **`fix-work.tries`:** how many rounds the builder gets before a

@@ -29,7 +29,7 @@ the `author-product-spec` skill.
    It copies the practice pages to `<W>/pages/` and prints the settings, each with its value, and in `depth` what they
    come to; work by these and never decide one yourself (S17). Not `ok`: tell the person its `plain` line and stop. Say
    the mode with its reason, the `depth` line, and `writer` when it prints one, in one line each.
-5. **The gatherer (S19).** Start the `context-gatherer` agent with the `gather` line and no other word, and wait for it:
+5. **The gatherer (S19).** Start the `context-gatherer` agent with the `gather` line and no other word, at `gather_effort`, and wait for it:
    it adds the pages this work needs. Give `<W>/pages/` to each skill as `pages`, and read no other context.
 6. `waiting`: show that page again. An answered question in `<I>/context/grounding-questions.md` is a fact, not asked
    again.

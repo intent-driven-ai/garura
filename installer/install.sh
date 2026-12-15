@@ -199,7 +199,7 @@ sys.stdout.write(install.transform_config(sys.stdin.read(), sys.argv[2], "claude
 
 # --- The settings of an existing config, and the writer's model ---
 # An upgrade never changes what a person set: it adds each setting the config lacks, with its comment
-# and its default, and makes models.think the model of the four commands that work on it, by the same
+# and its default, and makes models.think the model of the three commands that work on it, by the same
 # script the install-garura tool uses. A release without the script installs as before.
 
 update_config() {

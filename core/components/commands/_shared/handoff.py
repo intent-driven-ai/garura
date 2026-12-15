@@ -14,9 +14,6 @@ by the role its `lead` block names, which collects its own context and uses its 
       writes: [{path, what}]           the files it leaves, named for the person
       check: scripts/x.py check ...    (may be left out) the command's own check of the work; next runs it each time
       approved: scripts/x.py approve   (may be left out) the command's own script that marks the files after the last yes
-      writer: {role, cover}            (may be left out) a higher model thinks, a lower one writes: the lead decides and hands in an
-                                       `outline` of each file of `writes` (which may say its `skill` and what it is written `after`), and a
-                                       new agent of this role writes each one from it, side by side when nothing waits, and decides nothing
 
 Usage (from the project's root; <I> is the issue's folder, <W> is <I>/context/<command>):
     python3 handoff.py hand-in --command <name> --issue-dir <I> --role <role>    an agent's JSON, on standard input
@@ -30,12 +27,15 @@ hand-in   the agent runs it. The JSON has one schema for every role (handoff-sch
           file in. The script adds which files changed.
 next      the command runs it when an agent ended, and does what `next` says:
             ask     a person must settle something: show the file `page` names, exactly as it is, and wait
-            start   start the agent `agent` with the line in `prompt`. With `wake`, the same agent did the step before and its job is
-                    not finished: when it is still there it is sent that line instead, so that it need not read everything again.
-                    An agent that handed in `done` is never woken: a new one starts, and gets files only (see may_wake)
+            start   start the agent `agent` with the line in `prompt`, on `model` and at `effort`. With `wake`, the same agent did the
+                    step before and its job is not finished: when it is still there it is sent that line instead, so that it need not
+                    read everything again. An agent that handed in `done` is never woken: a new one starts, and gets files only (see
+                    may_wake). Nor is one woken for a step that runs on another model.
             go-on   the next step of the command
-            stop    the agent could not work; `plain` says why
-          When an agent's work is done, the lead's check runs first; what it names goes back to the lead, at most three times.
+            stop    the agent could not work, or the work still fails its check after its one round of fixes; `plain` says why
+          When an agent's work is done, the lead's check runs first. It names every problem at once, and all of them go to one new
+          lead, once in a run (TRIES); when the check still fails after that, the command stops and shows what fails.
+          The lead's model is a setting for each step of its job, models.<role>-<step> (STEPS); a step with none runs on opus.
           With the person's stop off (human.<command>) what Phoenix context proposes is taken and nobody is asked. An
           answer from the model or the web is still asked for, and `why` says so.
 fix       the line to start the lead with, to correct what a check or a person found
@@ -82,8 +82,6 @@ RECORDS = ("back end", "data", "deployment and runtime", "front end", "sign-in a
 AREA_OF = {"structure": "deployment and runtime", "where it runs": "deployment and runtime"}  # a choice of the context tool -> the area of architecture it is part of
 MOST_LEARNED = 2
 FIX = "fix"
-WRITE, CORRECT = "write", "correct"  # the scriber's jobs: write a document from the lead's outline, and put right what a check or a reviewer found
-OUTLINE_WORDS = 1500  # the outline of every document the scribers write, beside the 500 words of the rest of the form
 CALL = re.compile(r"context\.py[\"']?\s+(rule\s+[a-z]+|[a-z][a-z-]*)")
 PART = re.compile(r"c\d+-[0-9a-f]{12}$")  # the id of a part the context tool gave
 MAY_CALL = {"offers", "have", "ask", "gaps", "answer", "rule draft", "rule-draft"}
@@ -113,18 +111,13 @@ def lead_of(manifest):
     return (manifest.get("lead") or None) if asks(manifest) else None
 
 
-def scriber_of(manifest):
-    """The role that writes the lead's documents from its outline, when the lead block names one (`writer`): a higher model thinks, a lower one writes."""
-    return ((lead_of(manifest) or {}).get("writer") or {}).get("role")
-
-
 def lead_problems(manifest):
     said = manifest.get("lead")
     if said is None:
         return []
     if "context" in manifest:
         return ["it has a context list and a lead: a command works one way or the other"]
-    need, known = {"role", "job", "work", "task", "cover", "writes"}, {"approved", "check", "writer"}
+    need, known = {"role", "job", "work", "task", "cover", "writes"}, {"approved", "check"}
     if not isinstance(said, dict) or set(said) - need - known or not all(said.get(k) for k in need):
         return ["its lead needs %s, with approved and check beside them, and nothing else" % ", ".join(sorted(need))]
     return []
@@ -238,69 +231,106 @@ def words(run, agent, job):
     """The part of every brief that says how the agent learns what it must know, and how it hands its work in."""
     issue = gather.issue_of(run)
     flag = " --issue %d" % issue if issue is not None else ""
-    first = ("Collect what you must know yourself. Read `%s` and `%s` before you start." % (shown_place(run, "collecting-context.md"), shown_place(run, "handing-in.md")) if job not in (FIX, CORRECT) else
-             "You start fresh: no conversation reaches you, only files. Read `%s` and the file that names what is wrong. Read only the lines of the work each point "
-             "needs. What the context gave your role for this work, `have` shows; ask only for what a point cannot be put right without." % shown_place(run, "handing-in.md") if job == CORRECT else
+    first = ("Collect what you must know yourself. Read `%s` and `%s` before you start." % (shown_place(run, "collecting-context.md"), shown_place(run, "handing-in.md")) if job != FIX else
              "You start fresh: no conversation reaches you, only files. Read `%s`, the file that names what is wrong, and `to-%s-decided.json`, which holds what the person decided "
              "and what was handed in before. Read only the lines of the work each point needs. What the context gave your role for this work, `have` shows; "
              "ask only for what a point cannot be put right without." % (shown_place(run, "handing-in.md"), agent))
     lines = [first, "",
-             "- Your role is `%s`. Ask in that role and in no other: what another role was told is not for you." % agent,
+             "- Your role is `%s`; ask in no other." % agent,
              "- %s" % profile(run),
              "- You %s research what nothing answers." % ("may" if agent in RESEARCH else "may not"),
-             *(["- Each time you hand in `needs-person`, first write `%s`, your handoff: what you have done, what you know that no file holds, "
-                "what you were about to do, and which files matter, in at most %d words. A new %s may go on from it." % (handoff_file(run, agent), HANDOFF_WORDS, agent.replace("-", " "))]
+             *(["- Before each `needs-person`, write your handoff to `%s` for a new %s to go on from: what you did, what you know that no file holds, "
+                "what you were about to do, which files matter; at most %d words." % (handoff_file(run, agent), agent.replace("-", " "), HANDOFF_WORDS)]
                if agent in RESEARCH and job != FIX else []),
-             "- Your commands, and no others of the context tool:", "", "```"]
+             *(["- Before you hand in `done`, run `%s`: it names every problem at once. Put all of them right in one pass, keeping every heading and table "
+                "row it reads, and run it again. What still fails after you hand in goes to one new %s, once, then to a person."
+                % (check_line(run, agent), agent.replace("-", " "))] if check_line(run, agent) else []),
+             "- Your commands, and no other of the context tool:", "", "```"]
     for name in ("have", "offers", "ask") + (("answer",) if agent in RESEARCH else ()) + ("rule draft",):
         lines.append("python3 %s %s --role %s%s" % (gather.TOOL, name + ("" if name in ("offers", "rule draft") else flag), agent, " ..." if name in ("ask", "answer", "rule draft") else ""))
-    unit = " --unit <the document your brief names>" if job in (WRITE, CORRECT) else ""  # the scriber's jobs
-    return "\n".join(lines + ["python3 %s hand-in --command %s --issue-dir %s --role %s%s <<'JSON'" % (shown_place(run, "handoff.py"), run.command, run.dir, agent, unit), "```"])
+    return "\n".join(lines + ["python3 %s hand-in --command %s --issue-dir %s --role %s <<'JSON'" % (shown_place(run, "handoff.py"), run.command, run.dir, agent), "```"])
 
 
-def start_line(run, job, say, more=(), agent=None):
-    """The line the command starts its lead (or another of its roles) with; the brief is written by agent_brief.py."""
-    return start_brief(run, job, say, more, agent)["prompt"]
+def check_line(run, agent):
+    """The command that runs the lead block's check, as the lead types it from the project's root; None for another agent, or when there is no check."""
+    try:
+        lead = lead_of(run.manifest()) or {}
+    except Exception:  # noqa: BLE001 - a brief of a command with no manifest of this kind has no check to run
+        return None
+    script, _, rest = run.fill(lead.get("check") or "").partition(" ") if agent == lead.get("role") else ("", "", "")
+    if not script:
+        return None
+    full, root = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(run.manifest_file)), "..", script)), os.path.realpath(run.root) + os.sep
+    shown = full[len(root):] if full.startswith(root) else ".claude/skills/%s/%s" % (run.command, script)
+    return "python3 %s %s" % (shown, rest)
 
 
-def start_brief(run, job, say, more=(), agent=None):
+def start_line(run, job, say, more=(), step=None):
+    """{"agent", "prompt", "model", "effort"}: how the command starts its lead; the brief is written by agent_brief.py. {} when there is no work."""
     import agent_brief
     lead = lead_of(run.manifest())
     work = [run.fill(w) for w in lead["work"] if os.path.exists(os.path.join(run.root, run.fill(w)))]
     if not work:
-        return {"prompt": None}
-    args = argparse.Namespace(agent=agent or lead["role"], job=job, run=run.work, input=["what the work is=" + w for w in work] + ["%s=%s" % m for m in more], text=None, say=[say],
+        return {}
+    args = argparse.Namespace(agent=lead["role"], job=job, run=run.work, input=["what the work is=" + w for w in work] + ["%s=%s" % m for m in more], text=None, say=[say],
                               plain=None, task=None, plan=None, base=None, limits=agent_brief.LIMITS, manifest=run.manifest_file)
     out = agent_brief.write_brief(args, run.root)
     if not out["ok"]:
         raise Wrong(out["plain"])
-    return out
+    step = step or (FIX if job == FIX else "design")
+    return {"agent": lead["role"], "prompt": out["prompt"], "model": model_of(run, lead["role"], step), "step": step, **({"effort": out["effort"]} if out.get("effort") else {})}
 
 
 LAST_PAGE = ("Hand in `done` with `decisions`, every point a person must still settle in `ask` (each with the answer you propose), `notes` for the builder, "
              "and `product`, `approve` and `assumptions` for the last page.")
-OUTLINE = ("Write no file of the work: a scriber writes each document from your `outline`. For each document, give its sections, the points each must "
-           "hold and which of your decisions (D1 is the first) goes where; a decision record has an entry of its own, named in its decision's `record`. "
-           "A document that needs nothing written before it says `after: []`; otherwise the design is written first.")
+
+
+# How the lead asks an architect: only the step that asks needs it, so it stands in that step's brief and in no page every step reads
+ARCHITECT = (
+    "**How to ask an architect,** with `needs-person`: one entry for each open area that is hard to undo, as one engineer to another, in the exact "
+    "terms of the field, with an engineer's reason: the facts of the product and what follows from them for load, data, team, releases, security or "
+    "running it. The page holds four areas and one question for the product owner; with more open, ask those hardest to undo and decide the others in "
+    "your work. An entry has at most 75 words: shorten the words, never drop a sub-question or a real alternative.\n\n"
+    "`{\"decides\": \"<area>\", \"decide\": [{\"what\": \"<sub-question, a few words>\", \"take\": \"<the answer, at most 5 words>\"}], \"recommend\": \"<the whole "
+    "area, at most 12 words>\", \"because\": \"<whole sentences, at most 25 words>\", \"rejected\": [{\"name\": \"<a real alternative>\", \"id\": \"<its id>\", "
+    "\"why\": \"<at most 6 words>\"}], \"revisit\": \"<the change that reopens it>\", \"ids\": [\"<the id of each option you recommend>\"]}`\n\n"
+    "`decides` is one of: front end (rendering, the shape of the app, whether search engines must find it, how many front ends, framework, how it is "
+    "built and served); back end (language and framework, how the code is structured, the style of its interfaces, background work); data (the kind of "
+    "store, who owns which data, consistency where two people change the same thing, migration, retention, backup); deployment and runtime (how the "
+    "system is divided, how many deployables, where it runs, managed or self-run, environments, releases; the context's choices `structure` and `where "
+    "it runs` belong here); sign-in and security (who proves who they are and how, sessions, who may do what, secrets, what the law asks for this data); "
+    "operations (what must be seen while it runs, who reacts, how it recovers, which outside services it depends on); or other. `decide` holds every "
+    "sub-question the area has for this product, also those no option of the context names, and `rejected` what an architect would really weigh, not "
+    "only what the context listed. The options are the context's and the judgement is yours: never recommend or reject as if the context had said so.")
 
 
 def first_start(run):
     lead = lead_of(run.manifest())
     return start_line(run, lead["job"], "\n".join(
         [run.fill(lead["task"]), "", "What you need to know covers at least:", ""] + ["- " + c for c in lead["cover"]] + [
-            "", "When a person must settle something first, hand in `needs-person` and write nothing. When nothing needs a person, %s " % (
-                "decide everything now. " + OUTLINE if scriber_of(run.manifest()) else "do the whole work now.") + LAST_PAGE]))
+            "", "When a person must settle something first, hand in `needs-person` and write nothing. When nothing needs a person, do the whole work now. " + LAST_PAGE,
+            "", ARCHITECT]), step="ask")
 
 
-def hand_over(run, state, what, who, role=None):
+def hand_over(run, state, what, who):
     """Write the file an agent is started with, and return its path."""
-    role = role or lead_of(run.manifest())["role"]
+    role = lead_of(run.manifest())["role"]
     path = os.path.join(run.work, "to-%s-%d.json" % (role, 1 + len(glob.glob(os.path.join(run.root, run.work, "to-%s-[0-9]*.json" % role)))))
     write_json(os.path.join(run.root, path), dict({"from": who}, **what))
     return path
 
 
 HANDOFF_WORDS = 500
+# the steps of the lead's job, each with a model of its own: models.<role>-<step> in the config, else DEFAULT_MODEL. An older config that names
+# only models.writer gets these defaults: writer is the model of the commands that think in the session, never of a step of the lead.
+STEPS = ("ask", "design", "fix")  # ask: collect, and hand back what a person must settle; design: decide and write it all; fix: put right what was found
+DEFAULT_MODEL = "opus"
+
+
+def model_of(run, role, step):
+    import settings
+    said = (settings.config_of(run.root).get("models") or {}).get("%s-%s" % (role, step))
+    return str(said).strip() if isinstance(said, str) and said.strip() else DEFAULT_MODEL
 
 
 def handoff_file(run, role):
@@ -340,17 +370,26 @@ def held(run, role):
     return mine[-1].get("context") if mine else None
 
 
-def may_wake(run, state, role):
+def may_wake(run, state, role, model=None):
     """The rule for every command. An agent that handed in `done` is never woken: its job is finished, and a new one starts from the
-    files. One in the middle of its job is woken as its front matter says: always, never, or while it holds fewer tokens than `at`."""
+    files. Nor is one woken for a step that runs on another model than the one it runs on. One in the middle of its job is woken as
+    its front matter says: always, never, or while it holds fewer tokens than `at`."""
     last = last_form(state, role)
-    if not last or last["status"] == "done":
+    if not last or last["status"] == "done" or model and model_of(run, role, step_of(state, role)) != model:
         return False
     kind, most = wake_rule(run, role)
     if kind != "at":
         return kind == "always"
     size = held(run, role)
     return size is not None and size < most
+
+
+def step_of(state, role):
+    """The step of the job the role's last form came from: `fix` for a fix; `ask` for the first, or after a person said the questions were wrong; else `design`."""
+    mine = [f for f in state["forms"] if f["role"] == role]
+    if mine and mine[-1].get("job") == FIX:
+        return FIX
+    return "ask" if len(mine) < 2 or mine[-2].get("said") else "design"
 
 
 def decided_file(run, state, role):
@@ -376,21 +415,11 @@ def written(run):
     return list(dict.fromkeys(os.path.relpath(f, run.root) for w in lead["writes"] for f in sorted(glob.glob(os.path.join(run.root, w["path"])))))
 
 
-def fingerprints(run):
-    """{file: its hash} of the files of the work that are there."""
-    import hashlib
-    out = {}
-    for f in written(run):
-        with open(os.path.join(run.root, f), "rb") as fh:
-            out[f] = hashlib.sha256(fh.read()).hexdigest()
-    return out
-
-
-def start(run, job, say, more, state):
+def start(run, job, say, more, state, step=None):
     lead = lead_of(run.manifest())
     role = lead["role"]
-    state["lead_saw"] = fingerprints(run)  # what the lead may not change: it decides, and a scriber writes
-    wake = may_wake(run, state, role)
+    step = step or (FIX if job == FIX else "design")
+    wake = may_wake(run, state, role, model_of(run, role, step))
     last = last_form(state, role)
     if wake:
         say += "\n\nWhat you read or were told earlier in this same conversation still stands: do not read it again. When this is the first you hear, look first at the work, and at what you hold with `have`."
@@ -400,9 +429,8 @@ def start(run, job, say, more, state):
             more.append(("where the last one stopped", handoff_file(run, role)))
             say = ("Another %s did this job up to a point and stopped for a person. Read `%s` first: it says what was done, what it knew that no file "
                    "holds, and what it was about to do. Go on from there.\n\n" % (role.replace("-", " "), handoff_file(run, role))) + say
-    out = {"ok": True, "next": "start", "agent": role, "wake": wake, "prompt": start_line(run, job, say, more)}
-    save(run, state)
-    return out
+    out = start_line(run, job, say, more, step)
+    return {"ok": True, "next": "start", "wake": wake, **{k: v for k, v in out.items() if k != "step"}}
 
 
 def start_after_answers(run, state):
@@ -415,144 +443,17 @@ def start_after_answers(run, state):
     say = [run.fill(lead["task"]), "", "`%s` holds what was settled. It goes before everything else you know." % path, "",
            "1. Collect what follows from the answers, and only that. Say the project again with what was settled in the place of what was open, "
            "and ask in one request for the practice of each technology, cloud and structure that was chosen. Ask for no choice that is settled.",
-           ("2. Decide everything else the work needs. %s %s" % ("Give %s a decision record each, named in `record`, with the question in `settles`." % " and ".join(records) if records else
-                                                                     "Nothing settled needs a decision record.", OUTLINE)) if scriber_of(run.manifest()) else
            "2. Do the whole work. %s" % ("Write a decision record for %s, each as proposed, and name it in `record` and the question in `settles`." % " and ".join(records) if records else "Nothing settled needs a decision record."),
            "3. " + LAST_PAGE + " An answer from outside now would stop the work once more: only when it cannot be done without."]
     return start(run, lead["job"], "\n".join(say), [("what was settled", path)], state)
 
 
-def start_to_fix(run, state, problems, who, decide=False, outline=False):
-    """The lead once more, with what is wrong. With `decide` (what a scriber or the person found) it decides and writes no file; with `outline`
-    its hand-in must say which documents change."""
+def start_to_fix(run, state, problems, who):
     path = hand_over(run, state, {"problems": problems}, who)
-    if decide and scriber_of(run.manifest()):
-        state["outline_owed"] = outline
-        return start(run, FIX, "`%s` names what %s needs decided. Decide each point; write no file. Hand in `done` with only what this round adds: new or changed "
-                     "decisions, new points for a person in `ask`, new notes, and an `outline` of each document that must change, with only the sections that change "
-                     "(D1 is the first decision of this hand-in). A point you do not agree with stays as it is: say so in `notes`. What earlier rounds handed in "
-                     "stands." % (path, who), [("what is wrong", path)], state)
-    return start(run, FIX, "`%s` names what is wrong, as %s found it. Put each point right in the file it stands in, with a small edit, and change nothing else. A point "
+    return start(run, FIX, "`%s` names what is wrong, as %s found it: every point, at once. Put all of them right in one pass, each in the file it stands in, and "
+                 "change nothing else; a file that is too long is shortened as a whole, keeping every heading and table row the check reads. A point "
                  "you do not agree with stays as it is: say so in `notes`. Hand in `done` with only what this round adds: new decisions, new points for a person in `ask`, "
                  "new notes. What earlier rounds handed in stands." % (path, who), [("what is wrong", path)], state)
-
-
-# --- the scribers: a lower model writes what the lead decided ------------------------------------------------------
-
-def outline_problems(run, state, form, job):
-    """What is wrong with the lead's outline of the documents the scribers write."""
-    lead = lead_of(run.manifest())
-    outline, decisions, out = form.get("outline") or [], form.get("decisions") or [], []
-    if not outline and (job != FIX or state.get("outline_owed")):
-        return ["`outline` is missing: give each document a scriber writes, its sections, the points each must hold and which decision goes where"]
-    files = [o["file"] for o in outline]
-    unit = lambda f: next((w for w in lead["writes"] if fnmatch.fnmatch(f, w["path"])), None)  # noqa: E731
-    out += ["`outline` names %s, which this command does not write" % f for f in files if not unit(f)]
-    if job != FIX:
-        out += ["`outline` leaves out %s (%s)" % (w["what"], w["path"]) for w in lead["writes"]
-                if not glob.has_magic(w["path"]) and w["path"] not in files and not os.path.exists(os.path.join(run.root, w["path"]))]
-    out += ["the record %s is neither there nor in `outline`" % d["record"] for d in decisions
-            if d.get("record") and d["record"] not in files and not os.path.isfile(os.path.join(run.root, d["record"]))]
-    for o in outline:
-        for ref in [r for sec in o["sections"] for r in sec.get("decisions") or []]:
-            if not re.fullmatch(r"D(\d+)", ref) or not 1 <= int(ref[1:]) <= len(decisions):
-                out.append("the outline of %s names %s, and `decisions` of this hand-in has no such one: D1 is the first" % (o["file"], ref))
-        out += ["the outline of %s waits for %s, which this command does not write" % (o["file"], a) for a in o.get("after") or [] if not unit(a)]
-    words_ = every_word(outline)
-    if words_ > OUTLINE_WORDS:
-        out.append("`outline` has %d words, and at most %d: name the points, never write the document" % (words_, OUTLINE_WORDS))
-    return out
-
-
-def start_writers(run, state, form):
-    """The scribers of the documents the lead outlined: those that wait for nothing at once, the others when what they wait for is written."""
-    lead = lead_of(run.manifest())
-    groups, after = {}, {}
-    for o in form["outline"]:
-        w = next(w for w in lead["writes"] if fnmatch.fnmatch(o["file"], w["path"]))
-        groups.setdefault(w["path"], []).append(o)
-        if "after" in o:
-            after.setdefault(w["path"], set()).update(o["after"])
-    for path in groups:
-        after[path] = sorted(a for a in after.get(path, set(next(w for w in lead["writes"] if w["path"] == path).get("after") or [])) if a in groups and a != path)
-    first = [p for p in groups if not after[p]]
-    state["outline_owed"] = False
-    state["writing"] = {"form": form["n"], "groups": groups, "after": after, "units": {}, "done": [], "whole": len(groups)}
-    return launch(run, state, first)
-
-
-def why_of(state, paths):
-    w = state["writing"]
-    waits = [p for p in w["groups"] if p not in paths and p not in w["done"]]
-    if not w["done"] and not waits:
-        return "All %d documents are written at once: the outline gives each everything it needs, so none waits for another." % len(paths) if len(paths) > 1 else ""
-    if not w["done"]:
-        return "%s is written first, because the outline of %s needs it; then %s, side by side." % (" and ".join(paths), " and ".join(waits), "they are written" if len(waits) > 1 else "it is written")
-    return "%s now, side by side, from the outline and %s, which is written." % (" and ".join(paths), " and ".join(w["done"]))
-
-
-def launch(run, state, paths):
-    lead, scriber, w = lead_of(run.manifest()), scriber_of(run.manifest()), state["writing"]
-    source = next(f for f in state["forms"] if f["role"] == lead["role"] and f.get("n") == w["form"])
-    decided = {"D%d" % i: d for i, d in enumerate(source.get("decisions") or [], 1)}
-    settled = [{"q": s["q"], "question": s["question"], "answer": s["chosen"] or "Refused, and nothing in its place.", **{k: s[k] for k in ("decided",) if s.get(k)}}
-               for s in state["settled"]]
-    agents = []
-    for path in paths:
-        what = next(x for x in lead["writes"] if x["path"] == path)
-        given_ = hand_over(run, state, {"write": path, "what": what["what"], "outline": w["groups"][path],
-                                        "decisions": {k: v for k, v in decided.items() if any(k in (sec.get("decisions") or []) for o in w["groups"][path] for sec in o["sections"])},
-                                        "settled": settled}, "the tech lead", scriber)
-        say = ("Write %s (`%s`) from `%s`, with the skill `%s`: the outline says its sections, the points each must hold and which decision goes where, and "
-               "`decisions` says each decision and what it rests on. You decide nothing: write what the outline and the decisions say, in the words a reader "
-               "needs. When they leave out something the document cannot do without, write the rest, and put the question for the tech lead in `gaps`. "
-               "Write each file once, whole. A decision record is written as proposed. Hand in `done` with `--unit %s` added to the hand-in command, and stop.\n\n"
-               "What you need to know covers at least:\n\n%s"
-               % (what["what"], path, given_, what.get("skill") or "the skill your role has for it", path,
-                  "\n".join("- " + c for c in (lead.get("writer") or {}).get("cover") or ["the template of the document you write"])))
-        written_ = [("what is written", f) for f in written(run) if f in w["done"]]
-        brief = start_brief(run, WRITE, say, [("what to write from", given_)] + written_, scriber)
-        w["units"][path] = {"brief": os.path.basename(brief["brief"])[:-3], "at": os.path.getmtime(brief["brief"]), "prompt": brief["prompt"]}
-        agents.append({"agent": scriber, "prompt": brief["prompt"], "writes": path, **({"effort": brief["effort"]} if brief.get("effort") else {})})
-    save(run, state)
-    why = why_of(state, paths)
-    return {"ok": True, "next": "start", "agent": scriber, "wake": False, "prompt": agents[0]["prompt"], "agents": agents, **({"why": why} if why else {})}
-
-
-def start_to_correct(run, state, problems, who):
-    """A new scriber puts right what a check or a reviewer found; what needs a decision goes back to the lead as a gap."""
-    scriber = scriber_of(run.manifest())
-    path = hand_over(run, state, {"problems": problems}, who, scriber)
-    say = ("`%s` names what is wrong, as %s found it. Put each point right in the file it stands in, with a small edit, and change nothing else. You decide "
-           "nothing: a point that needs a decision made or changed stays as it is, and its question for the tech lead goes in `gaps`. A point you do not agree with "
-           "stays as it is: say so in `notes`. Hand in `done` with `--unit all` added to the hand-in command." % (path, who))
-    brief = start_brief(run, CORRECT, say, [("what is wrong", path)] + [("what is written", f) for f in written(run)], scriber)
-    state["writing"] = {"form": None, "groups": {"all": []}, "after": {"all": []}, "units": {"all": {"brief": os.path.basename(brief["brief"])[:-3],
-                        "at": os.path.getmtime(brief["brief"]), "prompt": brief["prompt"]}}, "done": [], "whole": 1}
-    save(run, state)
-    return {"ok": True, "next": "start", "agent": scriber, "wake": False, "prompt": brief["prompt"], **({"effort": brief["effort"]} if brief.get("effort") else {})}
-
-
-def after_writing(run, state):
-    """When every scriber of the wave handed in: the lead decides what they found missing, the next wave starts, or the work is checked."""
-    w, scriber = state.get("writing") or {}, scriber_of(run.manifest())
-    started = [p for p in w.get("units") or {} if p not in w["done"]]
-    mine = {p: next((f for f in reversed(state["forms"]) if f["role"] == scriber and f.get("unit") == p and f.get("brief_name") == w["units"][p]["brief"]), None) for p in started}
-    missing = [p for p, f in mine.items() if f is None]
-    if missing:
-        raise Wrong("the scriber of %s handed nothing in; start it again with: %s" % (", ".join(missing), w["units"][missing[0]]["prompt"]))
-    stopped = [f for f in mine.values() if f["status"] == "stopped"]
-    if stopped:
-        return {"ok": True, "next": "stop", "plain": "The scriber could not work: %s" % stopped[0]["says"]}
-    w["done"] += started
-    gaps = [g for f in mine.values() for g in f.get("gaps") or []]
-    if gaps:
-        return start_to_fix(run, state, gaps, "a scriber, who found the outline and the decisions silent on it", decide=True, outline=True)
-    ready = [p for p in w["groups"] if p not in w["done"] and p not in w["units"] and all(a in w["done"] for a in w["after"].get(p) or [])]
-    if ready:
-        return launch(run, state, ready)
-    changed = sorted({c for f in mine.values() for c in f.get("changed") or []})
-    return checked(run, state) or {"ok": True, "next": "go-on", "says": "; ".join(f["says"] for f in mine.values()), "changed": changed}
 
 
 def prepare_later(run):
@@ -580,8 +481,10 @@ def begin(run, resumed):
         return {k: v for k, v in asked_for(run, last_form(read(run))).items() if k != "ok"}
     if read(run)["forms"]:
         return {"next": "look", "look": "An agent handed its work in already; run handoff.py next."}
-    prompt = first_start(run)
-    return {"next": "start", "agent": lead["role"], "prompt": prompt} if prompt else {"next": "stop"}
+    out = first_start(run)
+    if not out:
+        return {"next": "stop"}
+    return {"next": "start", "wake": False, **{k: v for k, v in out.items() if k != "step"}}
 
 
 # --- the form ---------------------------------------------------------------------------------------
@@ -685,21 +588,13 @@ def same_question(a, b):
 def check_form(run, role, form, state):
     with open(SCHEMA, encoding="utf-8") as fh:
         shape = json.load(fh)
-    wrong, count = schema_problems(form, shape), every_word({k: v for k, v in form.items() if k != "outline"} if isinstance(form, dict) else form)
+    wrong, count = schema_problems(form, shape), every_word(form)
     if count > shape["words"]:
         wrong.append("it has %d words, and at most %d: name ids and files, and repeat nothing that stands in them" % (count, shape["words"]))
     if schema_problems(form, shape):
         return wrong
     if form["status"] == "stopped":
         return wrong
-    if role == scriber_of(run.manifest()):
-        wrong += ["a scriber decides nothing, so it hands in no `%s`: what the outline and the decisions leave open goes in `gaps`, as a question for the tech lead" % k
-                  for k in ("decisions", "ask", "leave", "outline", "approve", "product", "assumptions") if k in form]
-        return wrong + (["a scriber asks a person nothing: hand in `done`, with what is missing in `gaps`"] if form["status"] == "needs-person" else [])
-    if "gaps" in form:
-        wrong.append("only a scriber hands in `gaps`")
-    if "outline" in form and not scriber_of(run.manifest()):
-        wrong.append("this command has no scriber, so it takes no `outline`")
     parts, waiting = parts_of(given(run, role)), {k: a for k, a in outside(run, role).items() if a["state"] == "waiting"}
     for n, e in enumerate(form.get("ask") or [], 1):
         what = "`ask` %d" % n
@@ -747,7 +642,7 @@ def check_form(run, role, form, state):
     if form["status"] == "needs-person" and role not in RESEARCH:
         wrong.append("your role asks a person nothing: hand in `done`; a point a person must settle goes in `ask`, with the answer you propose")
     for d in form.get("decisions") or []:
-        if d.get("record") and not os.path.isfile(os.path.join(run.root, d["record"])) and not scriber_of(run.manifest()):
+        if d.get("record") and not os.path.isfile(os.path.join(run.root, d["record"])):
             wrong.append("the record %s is not there" % d["record"])
     return wrong
 
@@ -763,10 +658,10 @@ def changed_since(run, at):
     return sorted(n for n in names if mine(n) and os.path.isfile(full(n)) and os.path.getmtime(full(n)) + 1 >= at)
 
 
-def last_brief(run, role, name=None):
-    """(the label of the newest brief of a role, or of the one named, when it was written)."""
+def last_brief(run, role):
+    """(the label of the newest brief of a role, when it was written)."""
     import agent_brief
-    paths = glob.glob(os.path.join(run.root, agent_brief.folder_of(run.work), (name or role + "-*") + ".json"))
+    paths = glob.glob(os.path.join(run.root, agent_brief.folder_of(run.work), role + "-*.json"))
     path = max(paths, key=lambda p: int(re.search(r"-(\d+)\.json$", p)[1])) if paths else None
     if not path:
         raise Wrong("no brief was written for the %s, so it has nothing to hand in" % role)
@@ -789,29 +684,17 @@ def handoff_problems(run, role, brief_at):
     return ["%s has %d words, and at most %d" % (handoff_file(run, role), n, HANDOFF_WORDS)] if n > HANDOFF_WORDS else []
 
 
-def hand_in(run, role, text, unit=None):
+def hand_in(run, role, text):
     state = read(run)
     try:
         form = json.loads(text)
     except ValueError as exc:
         raise Wrong("the form is not one JSON object: %s" % exc) from exc
     form = places.fill_all(form, run.root, run.dir)  # a place written as its word (<arch>/DESIGN.md) is its path
-    unit = places.fill(unit, run.root, run.dir) if unit else unit
-    scriber, units = scriber_of(run.manifest()), (state.get("writing") or {}).get("units") or {}
-    if role == scriber and unit not in units:
-        raise Wrong("say which document you wrote with --unit: %s" % ", ".join(units) if units else "no scriber was started")
-    label, at = last_brief(run, role, units[unit]["brief"] if role == scriber else None)
+    label, at = last_brief(run, role)
     wrong = check_form(run, role, form, state)
-    kept = {**(form if not wrong else {}), "role": role, "job": label["job"], "at": time.time(), "brief": at, "words": 0 if wrong else every_word(form),
-            **({"unit": unit, "brief_name": units[unit]["brief"]} if role == scriber else {})}
+    kept = {**(form if not wrong else {}), "role": role, "job": label["job"], "at": time.time(), "brief": at, "words": 0 if wrong else every_word(form)}
     is_lead = role == (lead_of(run.manifest()) or {}).get("role")
-    if not wrong and is_lead and scriber and form["status"] == "done":
-        wrong = outline_problems(run, state, form, label["job"])
-        if "lead_saw" in state:  # what the files held when this lead was started
-            touched = [f for f, h in fingerprints(run).items() if state["lead_saw"].get(f) != h]
-        else:  # the first lead: what changed since its brief
-            touched = [c for c in changed_since(run, at) if any(fnmatch.fnmatch(c, w["path"]) for w in lead_of(run.manifest())["writes"])]
-        wrong += ["the tech lead writes no file of the work, a scriber writes it from your `outline`: put %s back as it was" % ", ".join(touched)] if touched else []
     if not wrong and form["status"] == "needs-person":
         wrong = handoff_problems(run, role, at)
     if not wrong and is_lead and form["status"] == "needs-person":
@@ -828,7 +711,7 @@ def hand_in(run, role, text, unit=None):
         write_json(os.path.join(run.root, kept_at), form)
         return {"ok": False, "errors": wrong, "plain": "It was not taken: %s. What you handed in is kept in %s: change only what is wrong there, and run the same command with --form %s "
                 "and no standard input." % ("; ".join(wrong), kept_at, kept_at)}
-    if state["forms"] and state["forms"][-1]["role"] == role and state["forms"][-1].get("unit") == kept.get("unit") and not state["forms"][-1].get("used"):
+    if state["forms"] and state["forms"][-1]["role"] == role and not state["forms"][-1].get("used"):
         state["forms"].pop()  # handed in again before anything came of it
     kept["changed"] = changed_since(run, at)
     kept["n"] = 1 + sum(f["role"] == role for f in state["forms"])
@@ -1103,13 +986,8 @@ def next_step(run, role=None):
     if form.get("ask") and "q" not in form["ask"][0]:
         state["forms"][-1] = form = number(run, form)
         keep_questions(run, form)
-    scriber = scriber_of(run.manifest())
-    if scriber and role == scriber:
-        out = after_writing(run, state)
-    elif form.get("findings") and lead and role != lead["role"]:
-        out = (start_to_correct if scriber else start_to_fix)(run, state, form["findings"], "a reviewer who saw only the work and what it must meet")
-    elif scriber and form.get("outline"):
-        out = start_writers(run, state, form)
+    if form.get("findings") and lead and role != lead["role"]:
+        out = start_to_fix(run, state, form["findings"], "a reviewer who saw only the work and what it must meet")
     else:
         out = checked(run, state) or {"ok": True, "next": "go-on", "says": form["says"], "changed": form["changed"], **({"notes": form["notes"]} if form.get("notes") else {})}
     form["used"], form["next"] = time.time(), out
@@ -1125,14 +1003,14 @@ def script_of(run, name):
     return subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(run.manifest_file)), "..", script)] + rest.split(), capture_output=True, text=True, cwd=run.root)
 
 
-TRIES = 3
+TRIES = 1  # rounds of fixes for the check in a run: what it names goes to one new lead, all at once, and never to a second
 
 
 def checked(run, state):
-    """None when the command's own check passes; else what comes next: the lead puts it right, or after three tries the command stops."""
+    """None when the command's own check passes; else what comes next: one new lead puts every problem right, or, once it had its round, the
+    command stops and shows the person what fails."""
     done = script_of(run, "check") if lead_of(run.manifest()) else None
     if done is None or done.returncode == 0:
-        state["tries"] = 0
         return None
     try:
         said = json.loads(done.stdout)
@@ -1141,8 +1019,10 @@ def checked(run, state):
         raise gather.BadGather("the check of the work could not run: %s" % (done.stderr.strip() or done.stdout.strip())[-300:]) from exc
     state["tries"] = state.get("tries", 0) + 1
     if state["tries"] > TRIES:
-        return {"ok": True, "next": "stop", "plain": "The work still fails its check after %d corrections: %s" % (TRIES, "; ".join(e if isinstance(e, str) else e.get("problem", str(e)) for e in problems))}
-    return (start_to_correct if scriber_of(run.manifest()) else start_to_fix)(run, state, problems, "a script")
+        said = [e if isinstance(e, str) else e.get("problem", str(e)) for e in problems]
+        return {"ok": True, "next": "stop", "errors": said, "plain": "The work still fails its check after %s of fixes, so it stops here for you. What fails (%d): %s" % (
+            "one round" if TRIES == 1 else "%d rounds" % TRIES, len(said), "; ".join(said))}
+    return start_to_fix(run, state, problems, "a script")
 
 
 def form_to_settle(run, state, form):
@@ -1241,9 +1121,9 @@ def ask_again(run, say):
     text = ["`%s` holds your questions and what the person said about them. Nothing on that page is settled yet, and what they said goes before everything else you know." % path, "",
             "1. Look at every question again in the light of their words, not only the one they named. What their words answer is what you recommend now.",
             "2. Ask the context for what you lack to ask it well. Write nothing of the work.",
-            "3. Hand in `needs-person` again, whole."]
+            "3. Hand in `needs-person` again, whole.", "", ARCHITECT]
     form["used"], form["said"] = at, say
-    form["next"] = out = start(run, lead_of(run.manifest())["job"], "\n".join(text), [("what the person said", path)], state)
+    form["next"] = out = start(run, lead_of(run.manifest())["job"], "\n".join(text), [("what the person said", path)], state, step="ask")
     save(run, state)
     return out
 
@@ -1262,8 +1142,6 @@ def fix(run, check=None, say=None):
             return ask_again(run, say.strip())
     if not any(problems):
         raise Wrong("say what is wrong")
-    if scriber_of(run.manifest()):
-        return start_to_correct(run, state, problems, who) if check else start_to_fix(run, state, problems, who, decide=True)
     return start_to_fix(run, state, problems, who)
 
 
@@ -1281,8 +1159,6 @@ def adr(run, *argv):
 
 
 def status_of(run, path):
-    if not os.path.isfile(os.path.join(run.root, path)):
-        return ""  # a record the scriber has not written yet
     with open(os.path.join(run.root, path), encoding="utf-8") as fh:
         found = re.search(r"^\*\*Status:\*\*\s*(\w+)", fh.read(), re.M)
     return found[1].lower() if found else ""
@@ -1379,7 +1255,7 @@ def proof(check):
                 leak(mine["agent"], "it handed its own words to the context as those of a person", command)
             elif roles:
                 leak(mine["agent"], "it asked in the role %s" % ", ".join(sorted(roles)), command)
-        if not main and mine["job"] not in (FIX, CORRECT) and not {"ask", "have"} & {verb for _, verb in calls}:
+        if not main and mine["job"] != FIX and not {"ask", "have"} & {verb for _, verb in calls}:
             lack("the %s never asked what it must know" % mine["agent"])
     handed = {(f["role"], f["job"]) for f in state["forms"]}
     for b in check.briefs:
@@ -1481,7 +1357,6 @@ def main(argv=None):
     p.add_argument("--issue-dir", required=True)
     p.add_argument("--role")
     p.add_argument("--form", help="a form that was refused and corrected in its file")
-    p.add_argument("--unit", help="the scriber's document, as its brief names it")
     p.add_argument("--check")
     p.add_argument("--say")
     p.add_argument("--manifest")
@@ -1492,7 +1367,7 @@ def main(argv=None):
             raise Wrong("/%s still has its list of pages and works the older way" % a.command)
         if a.do == "hand-in" and not a.role:
             raise Wrong("say which role hands it in, with --role")
-        out = hand_in(run, a.role, read_text(a.form) if a.form else sys.stdin.read(), a.unit) if a.do == "hand-in" else next_step(run, a.role) if a.do == "next" else fix(run, a.check, a.say) if a.do == "fix" else page(run)
+        out = hand_in(run, a.role, read_text(a.form) if a.form else sys.stdin.read()) if a.do == "hand-in" else next_step(run, a.role) if a.do == "next" else fix(run, a.check, a.say) if a.do == "fix" else page(run)
     except Wrong as exc:
         out = {"ok": False, "plain": str(exc)}
     except (gather.BadGather, run_check.BadManifest, agent_brief.BadLimits, depth.BadDepth, OSError, KeyError) as exc:

@@ -9,10 +9,11 @@ Two steps, shared by the install-garura tool and the public installer:
    One setting says where issues and pull requests live, `tracker.platform`: an older config's top-level
    `platform:` and its `trackers:` block become it, with the value they gave (where issues lived wins),
    and the install says so. A config that names none gets `local`. The host's block (github:, gitlab:) stays.
-   A setting a person wrote on one line (`checks: {...}`) is left as it is. --keep-config skips this step: the config is new.
+   A setting a person wrote on one line (`checks: {...}`) is left as it is. It adds the model of each step of design-tech's
+   tech lead (models.tech-lead-ask, -design and -fix) the config lacks, with the default, opus, and no other model.
+   --keep-config skips this step: the config is new.
 2. models.think of the config (an older config's models.writer) becomes the `model:` line of the three
-   commands that work on it: a higher model thinks, a lower one (models.write) writes. Claude
-   Code gives a command that a person types the model its SKILL.md names, for that turn; in auto mode
+   commands that think in the session. Claude Code gives a command that a person types the model its SKILL.md names, for that turn; in auto mode
    and in plan mode the session keeps its own, and the command then says that the two differ.
 
 Prints what it did, one line each. Exit 0, or 2 when a file cannot be read.
@@ -33,6 +34,9 @@ import tracker  # noqa: E402
 
 SETTINGS = ("places", "depth", "evidence", "checks", "screen-flows")
 WRITERS = ("specify-product", "design-ux", "shape-work")  # /design-tech starts its tech lead on that model instead
+# blocks whose missing keys are added one by one: every check, and the model of each step of design-tech's tech lead. The other
+# models stay as a person left them: an older config's `writer` still gives the think model, and a step with no model runs on opus
+NESTED = {"checks": lambda k: True, "models": lambda k: k.startswith("tech-lead-")}
 KEY = re.compile(r"^([\w.-]+):(.*)$")
 SUBKEY = re.compile(r"^(\s+)([\w.-]+):(.*)$")
 
@@ -136,20 +140,20 @@ def add_missing(existing, source, info=None):
     theirs = {key: lines for key, _, lines in blocks(existing)}
     new, names = [], []
     for key, comment, lines in blocks(source):
-        if key not in SETTINGS:
+        if key not in SETTINGS + ("models",):
             continue
-        if key != "checks":
+        if key not in NESTED:
             if key not in theirs:
                 new += [""] + comment + lines
                 names.append(key)
             continue
-        if value_of(KEY.match(theirs.get(key, ["checks:"])[0]).group(2)):
+        if value_of(KEY.match(theirs.get(key, [key + ":"])[0]).group(2)):
             continue  # a person wrote it on one line; the commands say what is wrong with that
-        have = {k for k, _ in nested(theirs.get(key, [""])[1:])} | {k.split(".", 1)[1] for k in theirs if k.startswith("checks.")}
-        lacking = [(k, text) for k, text in nested(lines[1:]) if k not in have]
-        names += ["checks." + k for k, _ in lacking]
+        have = {k for k, _ in nested(theirs.get(key, [""])[1:])} | {k.split(".", 1)[1] for k in theirs if k.startswith(key + ".")}
+        lacking = [(k, text) for k, text in nested(lines[1:]) if k not in have and NESTED[key](k)]
+        names += [key + "." + k for k, _ in lacking]
         if lacking and key not in theirs:
-            new += ["", "checks:"] + [line for _, text in lacking for line in text]
+            new += ["", key + ":"] + [line for _, text in lacking for line in text]
         elif lacking:
             at, mine = existing.splitlines(), theirs[key]
             start = at.index(mine[0])

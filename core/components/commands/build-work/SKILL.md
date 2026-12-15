@@ -20,7 +20,7 @@ commit per task. The rest is in `reference/ice.md`. `<C>` is this command's fold
    as `issue_dir`, copies the practice pages to `<W>/pages/`, and prints `stop`, `tries`, `models` and the settings,
    with the tasks that differ from the rest because they are risky, and in `depth` what they come to. Work by these and
    never decide one yourself (S14). Not `ok`: tell the person its `plain` line and stop. Say the `depth` line.
-3. **The gatherer (S16).** Start the `context-gatherer` agent with the `gather` line it prints and no other word, and
+3. **The gatherer (S16).** Start the `context-gatherer` agent with the `gather` line it prints and no other word, at `gather_effort`, and
    wait for it: it adds the pages this work needs. Give `<W>/pages/` to each skill as `pages`, and read no other
    context.
 4. A run left mid-way goes on from the next open task, which `<specs>/todo.md` names (S8).
@@ -51,7 +51,7 @@ when it passes, end it as in 3e (`chore(tasks): checkpoint <n> passes`); both an
 
 **Each agent starts from a brief (S13).** `python3 <S>/agent_brief.py --agent <name> --job <tests, code, tidy, setup or
 checkpoint> --task <id> --run <W> --input "<what it is>"=<path> ...` writes it and refuses what the agent must never
-receive. Start the agent with the `prompt` line it prints and no other word. Refused: change the input, not the limits.
+receive. Start the agent with the `prompt` line it prints and no other word, at the `effort` it prints. Refused: change the input, not the limits.
 
 **Check cadence (S10).** Per task, run only the task's own new tests, the tests of the files it touched, and the floor
 guard. The full suite, the build and the outside checks run at each checkpoint and before the run ends. Only with

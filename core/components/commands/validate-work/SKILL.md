@@ -37,7 +37,7 @@ functional when `checks.hidden-tests` is `off`, as it is at light (S16). Then th
 any other lens: the project's own test suite, once (S18). Exit 2 (an unknown lens): say which lenses exist and stop. Never
 add a number or a tool the file does not hold.
 
-**The gatherer (S17).** Start the `context-gatherer` agent with the `gather` line that script prints and no other word,
+**The gatherer (S17).** Start the `context-gatherer` agent with the `gather` line that script prints and no other word, at `gather_effort`,
 and wait for it: it adds the pages this work needs. Give `<W>/pages/` to each skill as `pages`, and read no other
 context.
 

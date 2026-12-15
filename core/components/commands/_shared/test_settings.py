@@ -185,10 +185,13 @@ class Thinking(test_depth.Base):
         with open(path, encoding="utf-8") as fh:
             return fh.read()
 
-    def test_every_reviewer_and_auditor_gets_the_effort_and_no_one_else_does(self):
+    def test_every_agent_gets_an_effort_the_reviewers_by_the_depth_and_the_rest_by_their_own_file(self):
         for agent in agent_brief.read_limits()["agents"]:
-            out = self.brief(agent, "standard")
-            self.assertEqual(out.get("effort"), "medium" if agent in depth.REVIEWERS else None, agent)
+            out = self.brief(agent, "deep")
+            own = agent_brief.own_effort(agent)
+            self.assertTrue(own, "%s names no effort: in its file" % agent)
+            self.assertEqual(out.get("effort"), "high" if agent in depth.REVIEWERS else own, agent)
+        self.assertEqual(agent_brief.own_effort("tech-lead"), "medium")
         self.assertEqual(len(depth.REVIEWERS), 6)
 
     def test_the_effort_follows_the_depth_and_what_a_person_set(self):

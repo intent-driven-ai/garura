@@ -48,8 +48,8 @@ that is off. When the fresh-eyes review reads only what is risky, this script na
 files of those features and what they touch, and adds the words that say so. The fresh-eyes reviewer gets the sources
 of the screens, never the HTML a script drew from them.
 
-For a reviewer or an auditor it also prints `effort`, how hard the agent thinks
-(checks.reviewer-thinking): the command passes it as the Agent tool's `effort`. The environment variable
+It also prints `effort`, how hard the agent thinks, and the command passes it as the Agent tool's `effort`: for a
+reviewer or an auditor it follows checks.reviewer-thinking, for every other agent it is the `effort:` of its own file. The environment variable
 CLAUDE_CODE_EFFORT_LEVEL wins over it in Claude Code, and `note` says so when it is set.
 
 It prints one line of JSON. Exit 0 written: {"ok": true, "brief": ..., "prompt": "Read ...", "effort": "low"};
@@ -427,13 +427,24 @@ def write_brief(args, root="."):
         json.dump(label, fh, indent=1)
         fh.write("\n")
     out = {"ok": True, "brief": path, "prompt": "Read %s and do what it says." % path}
-    think = depths.effort(decided, args.agent, only_risky or args.job == "doubt" or any("/inputs/risky" in p for _, p in inputs))
+    think = depths.effort(decided, args.agent, only_risky or args.job == "doubt" or any("/inputs/risky" in p for _, p in inputs)) or own_effort(args.agent)
     if think:
         out["effort"] = think
         forced = os.environ.get("CLAUDE_CODE_EFFORT_LEVEL", "")
         if forced and forced not in (think, "auto", "unset"):
             out["note"] = "CLAUDE_CODE_EFFORT_LEVEL is %s in this session, and Claude Code uses it instead of %s." % (forced, think)
     return out
+
+
+def own_effort(agent):
+    """The `effort:` of an agent's own front matter, for an agent that reviews nothing; None when it says none."""
+    try:
+        with open(os.path.join(HERE, "..", "..", "agents", agent + ".md"), encoding="utf-8") as fh:
+            head = fh.read().split("\n---", 1)[0]
+    except OSError:
+        return None
+    found = re.search(r"(?m)^effort:\s*(low|medium|high|xhigh|max)\s*$", head)
+    return found[1] if found else None
 
 
 def read_brief(path, limits_path=LIMITS, root="."):

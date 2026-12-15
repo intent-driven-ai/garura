@@ -35,7 +35,7 @@ is put back from git (S19). With `findings` empty, it is a defect of its own:
 
 ## Step 2: Understand (S8)
 
-**The gatherer (S20).** Start the `context-gatherer` agent with the `gather` line the start printed and no other word,
+**The gatherer (S20).** Start the `context-gatherer` agent with the `gather` line the start printed and no other word, at `gather_effort`,
 and wait for it: it adds the pages this work needs. Give `<W>/pages/` to each skill as `pages`, and read no other
 context.
 
@@ -75,7 +75,7 @@ Then go to step 5; a check that fails there is yours to put right, within `tries
 Otherwise write the brief of the `test-engineer` agent, holding only `<W>/parts/tests.md`, the feature page the analysis
 names with the `capability.md` beside it (the refusal messages), and the request in `reference/test-request.md`:
 `python3 <S>/agent_brief.py --agent test-engineer --job test --run <W> --input "the defect and its steps"=<W>/parts/tests.md --input "the feature page"=<page> --text <C>/reference/test-request.md`
-Start the agent, on the model `models.test-writer` names, with the `prompt` line it prints and no other word. Never pass
+Start the agent, on the model `models.test-writer` names, with the `prompt` line it prints and no other word, at the `effort` it prints. Never pass
 it the analysis, `parts/builder.md`, the cause, the location, the scope or `<W>/repro/`. Sent back after the builder has
 worked, it gets a new brief with `--base <start_head>`, which keeps the builder's files from it.
 
@@ -88,7 +88,7 @@ miss is a stop (step 7): the defect is not reproduced by a test. Then freeze the
 ## Step 4: Fix (S2, S11)
 
 Run at most `tries` rounds. In each, write a brief for the `code-builder` agent and start it, on the model
-`models.builder` names, with the `prompt` line and no other word:
+`models.builder` names, with the `prompt` line and no other word, at the `effort` it prints:
 `python3 <S>/agent_brief.py --agent code-builder --job fix --run <W> --input "the cause and the scope"=<W>/parts/builder.md --input "the feature page"=<page> --text <C>/reference/fix-request.md --plain <W>/checks/red.json`
 Add `<arch>/DESIGN.md`, `<arch>/CONSTRAINTS.md` and, for a defect on a screen, its source under `<ux>` when they exist. After round 1, put `--say` with what still fails,
 in the product's words, in place of `--plain`. Never pass it the test files, their paths, the test commands,

@@ -44,7 +44,7 @@ When `resolve` says `on_branch: true`, stay. Else, when a branch `feature/<n>-*`
 it. Else switch to the default branch (`default_branch`), pull it (with `remote: false`, skip the pull and say so in one
 line, S14), and use `cut-branch` with `pages`, the branch name `resolve` returned and `push_to_origin: false` (S2).
 
-**The gatherer (S21).** Start the `context-gatherer` agent with the `gather` line of the start and no other word, and
+**The gatherer (S21).** Start the `context-gatherer` agent with the `gather` line of the start and no other word, at `gather_effort`, and
 wait for it: it adds the pages this work needs. Give `<W>/pages/` to each skill as `pages`, and read no other context.
 
 On the branch, run `python3 <C>/scripts/resolve_issue.py commit-docs --issue <n> > <W>/docs.json`: it commits what the

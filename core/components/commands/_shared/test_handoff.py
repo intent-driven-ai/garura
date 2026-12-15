@@ -12,7 +12,6 @@ import sys
 import time
 import unittest
 import unittest.mock
-from operator import itemgetter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -22,11 +21,10 @@ import handoff  # noqa: E402
 import run_check  # noqa: E402
 import stop_page  # noqa: E402
 import usage  # noqa: E402
-from test_manifest_support import ADR, OUTLINE, PICKS, RoleCase, RoleProject, call, write  # noqa: E402
+from test_manifest_support import ADR, PICKS, RoleCase, RoleProject, call, write  # noqa: E402
 
 OUTSIDE = "Keep the data of patients inside the country, on machines the clinic rents there."
 LINK = "https://rules.example.org/health-data"
-BARE = [{"file": ".garura/product/arch/DESIGN.md", "sections": [{"name": "Stack", "holds": ["one service"]}]}, {"file": ".garura/product/arch/CONSTRAINTS.md", "sections": [{"name": "Floor", "holds": ["every test passes"]}]}]
 
 
 def read(path):
@@ -71,7 +69,7 @@ class HowAnAgentStarts(Case):
         text = read(p.started["prompt"].split()[1])
         for part in ("Your role is `tech-lead`", "context.py have --issue 9 --role tech-lead", "context.py ask --issue 9 --role tech-lead", "context.py answer --issue 9",
                      "handoff.py hand-in --command design-tech --issue-dir %s --role tech-lead" % p.issue, "You may research", "who may call what", "`product`",
-                     "Write no file of the work: a scriber writes each document from your `outline`", "What a script found in the repository", "collecting-context.md", "handing-in.md"):
+                     "check_tech_design.py check --issue-dir %s" % p.issue, "What a script found in the repository", "collecting-context.md", "handing-in.md"):
             self.assertIn(part, text)
         self.assertNotRegex(text, r"(knowledge|standards)/|pages/")
         self.assertEqual(agent_brief.read_brief(p.started["prompt"].split()[1])["problems"], [])
@@ -138,7 +136,7 @@ class TheForm(Case):
     def test_a_refused_form_is_kept_and_corrected_with_a_small_edit(self):
         p = self.project()
         p.ask("tech-lead")
-        out = self.hand(p, {"status": "done", "product": "x", "approve": "It is one service.", "outline": BARE})
+        out = self.hand(p, {"status": "done", "product": "x", "approve": "It is one service."})
         path = p.work + "/to-tech-lead-form.json"
         self.assertIn("--form %s" % path, out["plain"])
         write(path, {**json.loads(read(path)), "says": "The design is there."})
@@ -148,7 +146,7 @@ class TheForm(Case):
     def test_an_open_choice_is_asked_or_left_and_never_passed_over(self):
         p = self.project()
         p.ask("tech-lead", "What is the back end built with?")
-        done = {"status": "done", "says": "x", "product": "x", "approve": "y", "outline": BARE}
+        done = {"status": "done", "says": "x", "product": "x", "approve": "y"}
         self.assertIn("the choice of the back end is neither asked nor left", self.hand(p, done)["plain"])
         (c,) = p.asked["choices"]
         self.assertTrue(self.hand(p, {**done, "leave": [{"ids": [o["id"] for o in c["options"]], "why": "It has no back end."}]})["ok"])
@@ -161,9 +159,7 @@ class TheForm(Case):
         self.assertIn("not the name of one of its options", self.hand(p, {"status": "needs-person", "says": "x", "ask": [p.choice(), owner]})["plain"])
         self.assertIn("never gave this role", ask(ids=["c9-000000000000"]))
         self.assertIn("no such answer waits", ask(answers=["mu-20261214-001"]))
-        (c,) = p.asked["choices"]
-        self.assertIn("the record .garura/product/arch/adr/009-x.md is neither there nor in `outline`", self.hand(p, {"status": "done", "says": "x", "product": "x", "approve": "y", "outline": BARE,
-                      "leave": [{"ids": [o["id"] for o in c["options"]], "why": "It has no back end."}], "decisions": [{"decision": "x", "rests_on": ["UNVERIFIED"], "record": ".garura/product/arch/adr/009-x.md"}]})["plain"])
+        self.assertIn("is not there", self.hand(p, {"status": "done", "says": "x", "decisions": [{"decision": "x", "rests_on": ["UNVERIFIED"], "record": ".garura/product/arch/adr/009-x.md"}]})["plain"])
 
     def test_an_answer_from_outside_that_waits_is_put_to_the_person(self):
         p = self.project()
@@ -181,10 +177,7 @@ class TheForm(Case):
         p = self.project()
         p.whole(1)
         forms = handoff.read(p.run)["forms"]
-        self.assertEqual([f["changed"] for f in forms if f["role"] == "tech-lead"], [[], []])  # the lead writes nothing; its scribers do
-        self.assertEqual([f["unit"] for f in forms if f["role"] == "tech-scriber"], [".garura/product/arch/DESIGN.md", ".garura/product/arch/CONSTRAINTS.md", ".garura/product/arch/adr/[0-9]*.md"])
-        for f, wrote in zip([f for f in forms if f["role"] == "tech-scriber"], (".garura/product/arch/DESIGN.md", ".garura/product/arch/CONSTRAINTS.md", ".garura/product/arch/adr/001-java.md")):
-            self.assertIn(wrote, f["changed"])
+        self.assertEqual([f["changed"] for f in forms if f["role"] == "tech-lead"], [[], [".garura/product/arch/CONSTRAINTS.md", ".garura/product/arch/DESIGN.md", ".garura/product/arch/adr/001-java.md"]])
 
     def test_an_agent_that_could_not_work_stops_the_command_with_its_reason(self):
         p = self.project()
@@ -400,40 +393,47 @@ class WithTheStopOff(Case):
 
 
 class FromTheWorkToTheYes(Case):
-    def test_the_check_runs_by_itself_and_its_errors_go_to_a_new_scriber_three_times(self):
+    def test_S22_the_check_runs_by_itself_and_every_error_goes_to_one_new_lead_once_then_the_person_sees_what_fails(self):
         p = self.project()
         p.passes = False
         out = p.write_it((p.collect(p.started), p.choices()[1])[1]["prompt"])
-        self.assertEqual((out["next"], out["agent"], out["wake"]), ("start", "tech-scriber", False))
-        self.assertIn("names no", read(p.work + "/to-tech-scriber-4.json").replace("does not name", "names no"))
-        self.assertEqual([p.fixed(out["prompt"])["next"] for _ in range(3)], ["start", "start", "stop"])
+        self.assertEqual((out["next"], out["agent"], out["wake"]), ("start", "tech-lead", False))
+        handed = json.loads(read(p.work + "/to-tech-lead-2.json"))["problems"]
+        self.assertEqual(len(handed), len(json.loads(read(p.work + "/check.json"))["errors"]))  # every error at once
+        self.assertGreater(len(handed), 1)
+        self.assertIn("names no", read(p.work + "/to-tech-lead-2.json").replace("does not name", "names no"))
+        self.assertIn("every point, at once", read(out["prompt"].split()[1]))
+        stopped = p.fixed(out["prompt"])
+        self.assertEqual(stopped["next"], "stop")  # one round of fixes, never a second
+        self.assertEqual(len(stopped["errors"]), len(handed))
+        self.assertIn("after one round of fixes", stopped["plain"])
+        self.assertIn(stopped["errors"][0], stopped["plain"])
         p.close()
         p = self.project()
         self.assertEqual(p.write_it((p.collect(p.started), p.choices()[1])[1]["prompt"])["next"], "go-on")
         self.assertTrue(json.loads(read(p.work + "/check.json"))["ok"])
 
-    def test_findings_go_to_a_new_scriber_and_nothing_else_of_the_reviewer_does(self):
+    def test_findings_go_to_the_lead_and_nothing_else_of_the_reviewer_does(self):
         p = self.project()
         p.write_it((p.collect(p.started), p.choices()[1])[1]["prompt"])
         finding = {"where": ".garura/product/arch/DESIGN.md:3", "what": "No interface for cancelling.", "breaks": ".garura/product/product/fn-book.md:4"}
         out = p.review(finding)
-        self.assertEqual((out["next"], out["agent"], out["wake"]), ("start", "tech-scriber", False))
-        path = p.work + "/to-tech-scriber-4.json"
+        self.assertEqual((out["next"], out["agent"]), ("start", "tech-lead"))
+        path = p.work + "/to-tech-lead-2.json"
         self.assertEqual(json.loads(read(path)), {"from": "a reviewer who saw only the work and what it must meet", "problems": [finding]})
         brief = read(out["prompt"].split()[1])
-        self.assertIn("Job: correct", brief)
+        self.assertIn("Job: fix", brief)
         self.assertIn("You start fresh", brief)
-        self.assertIn("goes in `gaps`", brief)
         self.assertEqual(p.fixed(out["prompt"])["next"], "go-on")
 
     def test_a_failed_check_and_the_persons_words_go_the_same_way(self):
         p = self.project()
         p.write_it((p.collect(p.started), p.choices()[1])[1]["prompt"])
         write("check.json", {"ok": False, "errors": [{"scenario": "S1", "problem": "no interface for x"}]})
-        self.assertEqual(itemgetter("next", "agent")(p.cli("fix", "--check", "check.json")[1]), ("start", "tech-scriber"))
-        self.assertIn("no interface for x", read(p.work + "/to-tech-scriber-4.json"))
-        self.assertEqual(itemgetter("next", "agent")(p.cli("fix", "--say", "use two databases")[1]), ("start", "tech-lead"))  # a change of mind is a decision
-        self.assertEqual(json.loads(read(p.work + "/to-tech-lead-2.json"))["problems"], ["use two databases"])
+        self.assertEqual(p.cli("fix", "--check", "check.json")[1]["next"], "start")
+        self.assertIn("no interface for x", read(p.work + "/to-tech-lead-2.json"))
+        self.assertEqual(p.cli("fix", "--say", "use two databases")[1]["next"], "start")
+        self.assertEqual(json.loads(read(p.work + "/to-tech-lead-3.json"))["problems"], ["use two databases"])
         write("check.json", {"ok": True})
         self.assertEqual(p.cli("fix", "--check", "check.json")[1], {"ok": True, "next": "go-on"})
 
@@ -441,12 +441,11 @@ class FromTheWorkToTheYes(Case):
         p = self.project()
         prompt = (p.collect(p.started), p.choices()[1])[1]["prompt"]
         call_ = p.ask("tech-lead", project="in Java 21")
+        p.write_files()
+        write(".garura/product/arch/adr/002-sign-in.md", ADR.replace("001", "002").replace("The back end is written in Java 21", "People sign in with a code"))
         form = p.done()
         form["decisions"].append({"decision": "People sign in with a code", "rests_on": [".garura/product/product/fn-book.md:3"], "record": ".garura/product/arch/adr/002-sign-in.md"})
-        form["outline"] = form["outline"] + [{"file": ".garura/product/arch/adr/002-sign-in.md", "sections": [{"name": "Decision", "holds": ["a code"], "decisions": ["D2"]}]}]
-        records = p.scribe(p.work_of(prompt, "tech-lead", [call_], form), once=True)  # the design first, then the bar and the records
-        write(".garura/product/arch/adr/002-sign-in.md", ADR.replace("001", "002").replace("The back end is written in Java 21", "People sign in with a code"))
-        self.assertEqual(p.scribe(records)["next"], "go-on")
+        p.work_of(prompt, "tech-lead", [call_], form)
         out = p.cli("page")[1]
         self.assertEqual(out["accepted"], [".garura/product/arch/adr/001-java.md"])
         self.assertIn("**Decided by:** test, who accepted the proposal", read(".garura/product/arch/adr/001-java.md"))
@@ -479,12 +478,8 @@ class WhatIsLeftOpen(Case):
         p = self.project()
         prompt = (p.collect(p.started), p.choices()[1])[1]["prompt"]
         p.write_it(prompt, ask=[owner("Who receives the alerts?", "The clinic's owner, by email.")], notes=["The day page refreshes every minute."])
-        out = p.scribe(p.review(FINDING), form={"status": "done", "says": "One point needs a decision.", "gaps": ["Which country's law applies to the data?"]})
-        self.assertEqual((out["next"], out["agent"]), ("start", "tech-lead"))
-        self.assertIn("Which country's law applies to the data?", read(out["prompt"].split()[1]) + read(p.work + "/to-tech-lead-2.json"))
-        out = p.work_of(out["prompt"], "tech-lead", [], {"status": "done", "says": "Decided.", "ask": [owner("In which country is the clinic?", "Germany, so the data stays in Frankfurt.")],
-                                                         "outline": [{"file": ".garura/product/arch/DESIGN.md", "sections": [{"name": "Data", "holds": ["kept in Frankfurt until the clinic says otherwise"]}]}]})
-        self.assertEqual(p.scribe(out)["next"], "go-on")
+        out = p.review(FINDING)
+        p.work_of(out["prompt"], "tech-lead", [], {"status": "done", "says": "Put right.", "ask": [owner("In which country is the clinic?", "Germany, so the data stays in Frankfurt.")]})
         page = p.cli("page")[1]["show"]
         for part in ("Who receives the alerts?", "The clinic's owner, by email.", "In which country is the clinic?", "Germany, so the data stays in Frankfurt."):
             self.assertIn(part, page)
@@ -511,17 +506,16 @@ class AfterTheYes(Case):
         p = self.project()
         prompt = (p.collect(p.started), p.choices()[1])[1]["prompt"]
         call_ = p.ask("tech-lead", project="in Java 21")
+        p.write_files()
+        write(".garura/product/arch/adr/002-sign-in.md", ADR.replace("001", "002").replace("The back end is written in Java 21", "People sign in with a code"))
         form = p.done()
         form["decisions"].append({"decision": "People sign in with a code", "rests_on": [".garura/product/product/fn-book.md:3"], "record": ".garura/product/arch/adr/002-sign-in.md"})
-        form["outline"] = form["outline"] + [{"file": ".garura/product/arch/adr/002-sign-in.md", "sections": [{"name": "Decision", "holds": ["a code"], "decisions": ["D2"]}]}]
-        records = p.scribe(p.work_of(prompt, "tech-lead", [call_], form), once=True)
-        write(".garura/product/arch/adr/002-sign-in.md", ADR.replace("001", "002").replace("The back end is written in Java 21", "People sign in with a code"))
-        p.scribe(records)
+        p.work_of(prompt, "tech-lead", [call_], form)
         out = p.review(FINDING)
-        # the round of corrections rewrites a record and writes one more, and hands in only what it did, naming no record
+        # the round of fixes rewrites a record and writes one more, and hands in only what it changed, naming no record
         write(".garura/product/arch/adr/002-sign-in.md", read(".garura/product/arch/adr/002-sign-in.md") + "\nA code lasts ten minutes.\n")
         write(".garura/product/arch/adr/003-host.md", ADR.replace("001", "003").replace("The back end is written in Java 21", "It runs on one host"))
-        p.scribe(out, unit_files=False)
+        p.work_of(out["prompt"], "tech-lead", [], {"status": "done", "says": "Put right.", "decisions": [{"decision": "A lock is taken first", "rests_on": [".garura/product/product/fn-book.md:3"]}]})
         self.assertEqual(p.cli("page")[1]["accepted"], [".garura/product/arch/adr/001-java.md"])
         said = p.last_page()
         self.assertTrue(said["ok"], said)
@@ -599,8 +593,7 @@ class WhoPutsItRight(Case):
         out = p.choices()[1]
         p.write_it(out["prompt"], wake=True, ask=[owner("Who receives the alerts?", "The clinic's owner, by email.")])
         with unittest.mock.patch.object(handoff, "wake_rule", return_value=("always", None)):
-            self.assertFalse(p.review(FINDING)["wake"])  # a scriber is never woken
-            out = p.cli("fix", "--say", "use two databases")[1]
+            out = p.review(FINDING)
         self.assertFalse(out["wake"])
         brief = read(out["prompt"].split()[1])
         decided = p.work + "/to-tech-lead-decided.json"
@@ -616,82 +609,51 @@ class WhoPutsItRight(Case):
         self.assertFalse(p.cli("fix", "--say", "use two databases")[1]["wake"])
 
 
-class TheLeadThinksAScriberWrites(Case):
-    """A higher model thinks, a lower model writes: the tech lead decides and outlines, a new scriber writes each document from the outline (#1108)."""
+class TheModelAndTheEffortOfEachStart(Case):
+    """S21: a script says on which model and at which effort each agent starts; the command never picks one."""
 
-    def settled(self, p):
-        prompt = (p.collect(p.started), p.choices()[1])[1]["prompt"]
-        return prompt, p.ask("tech-lead", project="in Java 21")
+    holds = WhoPutsItRight.holds
 
-    def test_the_design_is_written_first_then_the_bar_and_the_records_side_by_side(self):
+    def models(self, p, text):
+        write(".garura/core/config.yaml", read(".garura/core/config.yaml") + text)
+        return [handoff.model_of(p.run, "tech-lead", step) for step in handoff.STEPS]
+
+    def test_S21_every_step_of_the_lead_runs_on_opus_unless_the_config_names_another(self):
         p = self.project()
-        prompt, call_ = self.settled(p)
-        out = p.work_of(prompt, "tech-lead", [call_], p.done())
-        self.assertEqual((out["next"], out["agent"], out["wake"]), ("start", "tech-scriber", False))
-        self.assertEqual([a["writes"] for a in out["agents"]], [".garura/product/arch/DESIGN.md"])
-        self.assertIn("written first", out["why"])
-        brief = read(out["prompt"].split()[1])
-        for part in ("author-tech-design", p.work + "/to-tech-scriber-1.json", "You decide nothing", "`gaps`", "--unit .garura/product/arch/DESIGN.md", "Your role is `tech-scriber`", "You may not research"):
-            self.assertIn(part, brief)
-        given = json.loads(read(p.work + "/to-tech-scriber-1.json"))
-        self.assertEqual((given["outline"], list(given["decisions"])), ([OUTLINE[0]], ["D1"]))
-        out = p.scribe(out, once=True)
-        self.assertEqual([a["writes"] for a in out["agents"]], [".garura/product/arch/CONSTRAINTS.md", ".garura/product/arch/adr/[0-9]*.md"])
-        record = read(out["agents"][1]["prompt"].split()[1])
-        for part in ("author-decision", "what is written: `.garura/product/arch/DESIGN.md`", "as proposed"):
-            self.assertIn(part, record)
-        self.assertEqual(p.scribe(out)["next"], "go-on")
+        self.assertEqual((p.started["model"], p.started["effort"]), ("opus", "medium"))  # the questions step, at the effort of its file
+        self.assertEqual(handoff.STEPS, ("ask", "design", "fix"))
+        self.assertEqual(self.models(p, ""), ["opus", "opus", "opus"])
+        self.assertEqual(self.models(p, "models:\n  tech-lead-ask: sonnet\n  tech-lead-design: fable\n  tech-lead-fix: haiku\n"), ["sonnet", "fable", "haiku"])
 
-    def test_all_at_once_when_the_outline_says_nothing_waits(self):
-        p = self.project()
-        prompt, call_ = self.settled(p)
-        out = p.work_of(prompt, "tech-lead", [call_], p.done(outline=[dict(o, after=[]) for o in OUTLINE]))
-        self.assertEqual([a["writes"] for a in out["agents"]], [".garura/product/arch/DESIGN.md", ".garura/product/arch/CONSTRAINTS.md", ".garura/product/arch/adr/[0-9]*.md"])
-        self.assertIn("at once", out["why"])
-        self.assertEqual(p.scribe(out)["next"], "go-on")
+    def test_S21_an_older_config_that_names_only_writer_gets_exactly_the_defaults(self):
+        for writer in ("opus", "sonnet"):
+            with self.subTest(writer=writer):
+                p = self.project(config="evidence: full\nmodels:\n  writer: %s\n" % writer)
+                self.assertEqual(self.models(p, ""), ["opus", "opus", "opus"])
+                self.assertEqual(p.started["model"], "opus")
+                p.collect(p.started)
+                out = p.choices()[1]
+                self.assertEqual((out["model"], out["effort"]), ("opus", "medium"))
+                p.close()
 
-    def test_the_lead_outlines_every_document_and_writes_none(self):
-        p = self.project()
-        prompt, call_ = self.settled(p)
-        p.agent("tech-lead", prompt, [("Read", {"file_path": prompt.split()[1]}), call_])
-        without = p.done()
-        without.pop("outline")
-        self.assertIn("`outline` is missing", self.hand(p, without)["plain"])
-        for outline, says in (([OUTLINE[0]], "`outline` leaves out the quality bar (.garura/product/arch/CONSTRAINTS.md)"), (OUTLINE[:2], "the record .garura/product/arch/adr/001-java.md is neither there nor in `outline`"),
-                              (OUTLINE + [{"file": "src/app.py", "sections": [{"name": "x", "holds": ["y"]}]}], "`outline` names src/app.py, which this command does not write"),
-                              ([dict(OUTLINE[0], sections=[{"name": "Stack", "holds": ["Java"], "decisions": ["D9"]}])] + OUTLINE[1:], "names D9")):
-            with self.subTest(says=says):
-                self.assertIn(says, self.hand(p, p.done(outline=outline))["plain"])
-        write(".garura/product/arch/DESIGN.md", "# Design\n")
-        self.assertIn("the tech lead writes no file of the work", self.hand(p, p.done())["plain"])
-        os.remove(".garura/product/arch/DESIGN.md")
-        self.assertTrue(self.hand(p, p.done())["ok"])
+    def test_S21_each_start_names_the_model_of_its_step_and_no_lead_is_woken_onto_another_model(self):
+        p = self.project(config="evidence: full\nmodels:\n  tech-lead-ask: sonnet\n  tech-lead-fix: fable\n")
+        self.assertEqual(p.started["model"], "sonnet")
+        p.collect(p.started)
+        self.holds(p, 1000)
+        with unittest.mock.patch.object(handoff, "wake_rule", return_value=("always", None)):
+            out = p.choices()[1]
+        self.assertEqual((out["model"], out["wake"]), ("opus", False))  # the design runs on opus: a new lead, never the one on sonnet
+        p.write_it(out["prompt"])
+        out = p.review(FINDING)
+        self.assertEqual((out["agent"], out["model"], out["effort"]), ("tech-lead", "fable", "medium"))
 
-    def test_a_scriber_decides_nothing_and_what_it_misses_goes_to_the_lead(self):
-        p = self.project()
-        prompt, call_ = self.settled(p)
-        out = p.work_of(prompt, "tech-lead", [call_], p.done())
-        a = out["agents"][0]
-        p.write_unit(a["writes"])
-        p.agent("tech-scriber", a["prompt"], [("Read", {"file_path": a["prompt"].split()[1]}), p.ask("tech-scriber", work="write the design")])
-        self.assertIn("--unit", p.cli("hand-in", "--role", "tech-scriber", text={"status": "done", "says": "x"})[1]["plain"])
-        hand = lambda form: p.cli("hand-in", "--role", "tech-scriber", "--unit", a["writes"], text=form)[1]  # noqa: E731
-        self.assertIn("a scriber decides nothing", hand({"status": "done", "says": "x", "decisions": [{"decision": "Use Redis", "rests_on": ["UNVERIFIED"]}]})["plain"])
-        self.assertIn("asks a person nothing", hand({"status": "needs-person", "says": "x"})["plain"])
-        self.assertTrue(hand({"status": "done", "says": "One gap.", "gaps": ["How long is a session kept?"]})["ok"])
-        out = p.cli("next", "--role", "tech-scriber")[1]
-        self.assertEqual((out["next"], out["agent"]), ("start", "tech-lead"))
-        self.assertEqual(json.loads(read(p.work + "/to-tech-lead-2.json"))["problems"], ["How long is a session kept?"])
-        p.agent("tech-lead", out["prompt"], [("Read", {"file_path": out["prompt"].split()[1]})])
-        decided = {"status": "done", "says": "Decided.", "decisions": [{"decision": "A session lasts 12 hours", "rests_on": [".garura/product/product/fn-book.md:3"]}]}
-        self.assertIn("`outline` is missing", self.hand(p, decided)["plain"])
-        self.assertTrue(self.hand(p, dict(decided, outline=[{"file": ".garura/product/arch/DESIGN.md", "sections": [{"name": "Sign-in", "holds": ["12 hours"], "decisions": ["D1"]}]}]))["ok"])
-        out = p.cli("next")[1]
-        self.assertEqual(([x["writes"] for x in out["agents"]], out["agent"]), ([".garura/product/arch/DESIGN.md"], "tech-scriber"))
-
-    def test_the_scriber_is_never_woken_and_the_lead_is_at_its_number(self):
-        p = self.project()
-        self.assertEqual((handoff.wake_rule(p.run, "tech-scriber"), handoff.wake_rule(p.run, "tech-lead")), (("never", None), ("at", 600000)))
+    def test_S21_every_agent_file_names_its_effort_and_the_skill_starts_each_on_what_the_script_prints(self):
+        for name in sorted(os.listdir(os.path.join(HERE, "..", "..", "agents"))):
+            self.assertRegex(read(os.path.join(HERE, "..", "..", "agents", name)).split("\n---", 1)[0], r"(?m)^effort: (low|medium|high)$", name)
+        skill = read(os.path.join(HERE, "..", "design-tech", "SKILL.md"))
+        self.assertIn("on the `model` and at the `effort` it\n  prints", skill)
+        self.assertNotIn("models.writer", skill)
 
 
 class WhatTheLastPageSays(Case):
@@ -701,6 +663,7 @@ class WhatTheLastPageSays(Case):
         p = self.project()
         prompt = (p.collect(p.started), p.choices()[1])[1]["prompt"]
         call_ = p.ask("tech-lead", project="in Java 21")
+        p.write_files()
         p.agent("tech-lead", prompt, [("Read", {"file_path": prompt.split()[1]}), call_])
         for words in ("It is one service in Java. You also approve one decision record, still proposed until you say yes.", "It is one service in Java, and ADR 001 stays proposed."):
             with self.subTest(words=words):
@@ -734,6 +697,7 @@ class EveryProposalIsAnAnswer(Case):
         prompt = p.choices("yes to all")[1]["prompt"]
         self.assertTrue(said)
         call_ = p.ask("tech-lead", project="in Java 21")
+        p.write_files()
         p.agent("tech-lead", prompt, [("Read", {"file_path": prompt.split()[1]}), call_])
         out = self.hand(p, p.done(ask=[owner("In which country is the clinic?", "Germany.")]))
         self.assertFalse(out["ok"])
@@ -833,9 +797,8 @@ class WhatTheRunProves(Case):
                 code, said = p.check()
                 self.assertEqual(code, 0, said)
                 (run,) = json.loads(read(p.issue + "/checkpoint/design-tech-usage.json"))["runs"].values()
-                self.assertEqual([(s["brief"], s["how"]) for s in run["starts"][1:]], [("tech-lead-1", "started"), ("tech-lead-2", "woken" if wake else "started"),
-                                                                                       ("tech-scriber-1", "started"), ("tech-scriber-2", "started"), ("tech-scriber-3", "started")])
-                self.assertIn("5 starts of an agent, %d of them by waking it" % wake, said["usage"])
+                self.assertEqual([(s["brief"], s["how"]) for s in run["starts"][1:]], [("tech-lead-1", "started"), ("tech-lead-2", "woken" if wake else "started")])
+                self.assertIn("2 starts of an agent, %d of them by waking it" % wake, said["usage"])
                 if wake:
                     p.wake("The person likes it. Go on.", [])
                     self.incomplete(p, "it was sent more words while it worked")
@@ -893,9 +856,8 @@ class WhatARunUsed(Case):
         p.check()
         data = json.loads(read(p.issue + "/checkpoint/design-tech-usage.json"))
         (run,) = data["runs"].values()
-        self.assertEqual([(s["who"], s["job"]) for s in run["starts"]], [("the command itself", None), ("tech-lead", "design"), ("tech-lead", "design"),
-                                                                         ("tech-scriber", "write"), ("tech-scriber", "write"), ("tech-scriber", "write")])
-        self.assertEqual(run["total"]["context_usd"], 0.05)  # the made-up finder says one cent for each request: the lead's two and a scriber's one each
+        self.assertEqual([(s["who"], s["job"]) for s in run["starts"]], [("the command itself", None), ("tech-lead", "design"), ("tech-lead", "design")])
+        self.assertEqual(run["total"]["context_usd"], 0.02)  # the made-up finder says one cent for each request
         self.assertTrue(run["roles_collect"])
         self.assertEqual(set(run["total"]), set(usage.NUMBERS))
         self.assertTrue(all("context" in s for s in run["starts"]))
@@ -914,7 +876,7 @@ class WhatARunUsed(Case):
         p.run.save()
         p.check()
         starts = self.starts_of(p)
-        self.assertEqual([s["who"] for s in starts], ["the command itself", "tech-lead", "tech-lead", "tech-scriber", "tech-scriber", "tech-scriber"])
+        self.assertEqual([s["who"] for s in starts], ["the command itself", "tech-lead", "tech-lead"])
         self.assertTrue(all(s["largest"] < 744941 for s in starts), starts)
 
     def test_each_start_is_named_by_what_happened_when_claude_code_copied_the_background_in(self):
@@ -934,8 +896,7 @@ class WhatARunUsed(Case):
         p.check()
         starts = self.starts_of(p)
         self.assertEqual([(s["who"], s["brief"], s.get("how")) for s in starts],
-                         [("the command itself", None, None), ("tech-lead", "tech-lead-1", "started"), ("tech-lead", "tech-lead-2", "started"),
-                          ("tech-scriber", "tech-scriber-1", "started"), ("tech-scriber", "tech-scriber-2", "started"), ("tech-scriber", "tech-scriber-3", "started")])
+                         [("the command itself", None, None), ("tech-lead", "tech-lead-1", "started"), ("tech-lead", "tech-lead-2", "started")])
         self.assertTrue(all(s["seconds"] < 300 for s in starts[1:]), starts)
 
 

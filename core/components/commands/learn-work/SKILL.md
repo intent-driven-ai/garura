@@ -37,7 +37,7 @@ commit order, never called current when the order cannot be read (S10). Show eac
 request not merged, a merge commit not pulled, run records that are not kept). `empty: true`: tell the person its
 `plain` sentence, close the run (Step 7) and stop (S11).
 
-**The gatherer (S15).** Start the `context-gatherer` agent with the `gather` line that script prints and no other word,
+**The gatherer (S15).** Start the `context-gatherer` agent with the `gather` line that script prints and no other word, at `gather_effort`,
 and wait for it: it adds the pages this work needs. Give `<W>/pages/` to each skill as `pages`, and read no other
 context.
 

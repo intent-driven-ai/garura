@@ -26,6 +26,7 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "..", ".."))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "core", "components", "plays", "uninstall-garura", "scripts"))
 import config_system  # noqa: E402
+from config_system import tracker  # noqa: E402
 
 os.environ["CONTEXT_FINDER_PREPARE"] = "off"  # no test starts a model in the background
 import install  # noqa: E402
@@ -250,6 +251,17 @@ class LaysTheCommandsSkillsAndAgents(Installed):
         self.assertIn("\n  code-reviewers: auto\n", text)
         self.assertIn("\n  quality-guard: on\n", text)
         self.assertEqual(config_system.add_missing(text, self.source_config()), (text, []))  # a second upgrade adds nothing
+
+    def test_an_older_config_naming_only_writer_gets_the_tech_lead_on_opus_at_every_step_and_no_other_model(self):
+        text, names = config_system.add_missing(self.OLD, self.source_config())
+        self.assertEqual([n for n in names if n.startswith("models.")], ["models.tech-lead-ask", "models.tech-lead-design", "models.tech-lead-fix"])
+        models = tracker.parse_config(text)["models"]
+        self.assertEqual(models, {"writer": "sonnet", "tech-lead-ask": "opus", "tech-lead-design": "opus", "tech-lead-fix": "opus"})
+        self.assertEqual(config_system.writer_of(text), "sonnet")  # writer still gives the model of the commands that think in the session
+        mine = self.OLD.replace("writer: sonnet  # cheaper", "writer: sonnet  # cheaper\n  tech-lead-fix: fable")
+        text, names = config_system.add_missing(mine, self.source_config())
+        self.assertEqual(tracker.parse_config(text)["models"]["tech-lead-fix"], "fable")  # what a person set stays
+        self.assertNotIn("models.tech-lead-fix", names)
 
     def test_the_evidence_block_of_v3_becomes_a_comment_and_the_setting_of_today_is_added(self):
         for block in ("evidence:\n  record: false\n", "evidence:\n  record: false\n  plays:\n    loop-product-spec: true   # a loop\n"):

@@ -338,7 +338,7 @@ def brief(run):
     said = words_for_gatherer(run, block)
     there = standing_brief(run, work, said)
     if there:
-        return {"ok": True, "brief": there, "prompt": "Read %s and do what it says." % there}
+        return {"ok": True, "brief": there, "prompt": "Read %s and do what it says." % there, **({"effort": agent_brief.own_effort(GATHERER)} if agent_brief.own_effort(GATHERER) else {})}
     argv = argparse.Namespace(agent=GATHERER, job=JOB, run=run.work, input=["what the work is=" + w for w in work], text=None,
                               say=[said], plain=None, task=None, plan=None, base=None,
                               limits=agent_brief.LIMITS, manifest=run.manifest_file)

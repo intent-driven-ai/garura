@@ -69,8 +69,6 @@ agents:
       - "<issues>/*/<context>/learn-work/lessons-input.json"
   tech-lead:
     never: [eval, run-records, working-files, conversation, author-words]
-  tech-scriber:
-    never: [eval, run-records, working-files, conversation, author-words]
   code-builder:
     never: [tests, eval, run-records, working-files, conversation]
     may_open:  # the plan and the task list name no test; only a project's own specs/ folder is tests

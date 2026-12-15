@@ -59,7 +59,7 @@ show the host's message. `on_target: false`: tell the person the open pull reque
    this pull request (S16): the reviewers get its must-fix findings to check and what changed since. With `deeper` (the
    last verdict was shallower) they get the whole change again; say so. `nothing_new: true`: stop and say its `error`.
    `risky` names a folder, `<W>/inputs/risky`, when only the risky tasks get more than one reviewer (S12).
-2. **The gatherer (S18).** Start the `context-gatherer` agent with the `gather` line that script prints and no other
+2. **The gatherer (S18).** Start the `context-gatherer` agent with the `gather` line that script prints, at `gather_effort`, and no other
    word, and wait for it: it adds the pages this work needs. Give `<W>/pages/` to each skill as `pages`, and read no
    other context.
 3. **The mechanical scan:** the `check-pr-quality` skill with `pages`, `diff_path: <W>/inputs/change.diff`,

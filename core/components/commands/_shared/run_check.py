@@ -388,6 +388,8 @@ def start(run, projects=None, new=False, level=None, mode=None):
     out["places"] = places.words(run.root, run.dir)
     asked = gatherer(run)
     out["gather"] = asked["prompt"]
+    if asked.get("effort"):
+        out["gather_effort"] = asked["effort"]
     if asked.get("plain"):
         out["gather_note"] = asked["plain"]
     return out
@@ -450,7 +452,7 @@ def gatherer(run):
         return {"prompt": None, "plain": "What the work is is not written yet; the script that writes it prints this sentence."}
     if not out["ok"]:
         raise gather.BadGather(out["plain"])
-    return {"prompt": out["prompt"], "plain": None}
+    return {"prompt": out["prompt"], "plain": None, **({"effort": out["effort"]} if out.get("effort") else {})}
 
 
 def stop_steps(run):
