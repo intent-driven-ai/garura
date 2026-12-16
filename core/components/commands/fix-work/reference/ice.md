@@ -21,7 +21,7 @@ Limits:
 Fails if:
 - the commit holds a fix but no test, or a test that passed before the fix and was never shown to fail;
 - a file outside the analysis's scope and the new test changed;
-- any test of the project fails, or a test was skipped, deleted or weakened;
+- a test that ran fails, or a test was skipped, deleted or weakened;
 - a defect that was never reproduced was "fixed";
 - a test file changed after it was shown to fail, other than by its writer.
 
@@ -41,7 +41,7 @@ Fails if:
 - Scenario: S3 — a defect that cannot be reproduced stops the run and asks the person, saying what was tried, and nothing in the project is changed
 - Scenario: S4 — a report that no feature of the product model covers is named a new need, nothing is fixed, and the person is pointed to specify-product
 - Scenario: S5 — the fix changes only the files the analysis named as its scope, plus the new or corrected tests, and nothing under <product>, <ux> or <arch>, the quality bar <arch>/CONSTRAINTS.md among them
-- Scenario: S6 — the defect's test passes, the full suite passes with the project's own command, and the floor guard, unless checks.quality-guard is off, finds no suppression, stub, skipped test or removed assertion
+- Scenario: S6 — the defect's test passes, the tests checks.test-scope picks pass with the project's own command (at changed, the default, the tests of what the fix touched; at full or with --rc, a release candidate, the whole suite; the whole suite, said so, when they cannot be narrowed), and the floor guard, unless checks.quality-guard is off, finds no suppression, stub, skipped test or removed assertion
 - Scenario: S7 — one commit holds the test and the fix and nothing that looks like a secret, its message names the issue, and the issue's task in <specs>/todo.md is ticked when one exists
 - Scenario: S8 — the defect analyst, an agent, writes the analysis; it names the reproduction steps, the location, the cause in its own words, the feature and criterion it breaks or the new need, and the scope
 - Scenario: S9 — a cause in a part the person must decide on, or a fix that needs a design change, stops and asks instead of fixing

@@ -11,6 +11,10 @@ file to decide each setting for each part of a run, and every command and script
 
 An unknown value or an unknown key is an error that names what is allowed, never a default.
 
+`checks.test-scope` says which tests /build-work's checkpoints, /fix-work and /review-work's reviewers run: `changed`
+(the default, at every depth) the tests of what the work touched, `full` the whole suite. A run typed with `--rc`, a
+release candidate, runs the whole suite whatever it says (depth.py); pick_tests.py picks the tests.
+
 `tracker.platform` says where issues and pull requests are kept: local, github, gitlab, jira, ado or
 linear, and local when nothing is set. An older config's `none` is read as local. tracker_platform(data) reads it; nothing guesses it from the git
 remote. An older config's `platform:` and `trackers.work.platform` still count until the install turns them
@@ -41,13 +45,15 @@ AUTO = {
     "checks.quality-bar": (("basic", "checkpoint", "every-task"), ("basic", "checkpoint", "every-task")),
     "checks.quality-guard": (("off", "on"), ("on", "on", "on")),
     "checks.doubt-check": (("off", "once", "twice"), ("off", "once", "twice")),
+    "checks.test-scope": (("changed", "full"), ("changed", "changed", "changed")),
     "screen-flows": (("off", "wires", "wireframes", "designed"), ("wires", "wireframes", "designed")),
 }
 # what a value of an older config means now
 BEFORE = {("checks.doubt-check", "on"): "once", ("screen-flows", "on"): "wireframes"}
-NO_AUTO = ("checks.quality-guard",)  # on or off, the same at every depth
+NO_AUTO = ("checks.quality-guard", "checks.test-scope")  # the same at every depth
 # about the whole run, or with a scope of its own: a risky part never changes them
-WHOLE_RUN = ("evidence", "checks.quality-guard", "checks.fresh-review", "checks.hidden-tests", "checks.doubt-check")
+WHOLE_RUN = ("evidence", "checks.quality-guard", "checks.fresh-review", "checks.hidden-tests", "checks.doubt-check",
+             "checks.test-scope")
 CHECKS = tuple(n for n in AUTO if n.startswith("checks."))
 
 

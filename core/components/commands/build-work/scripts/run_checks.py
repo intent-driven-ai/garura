@@ -6,7 +6,7 @@ Usage:
                           [--junit PATH] [--test-file F]... [--product <product>]
                           [--criteria fn-book-visit:criterion-1,fn-book-visit:never-1] [--expect red|green]
                           [--timeout 900] [--repo .] [--out result.json]
-                          [--focus FILE]... [--since-start FILE] [--skip-build]
+                          [--focus FILE]... [--since-start FILE] [--skip-build] [--scope-file FILE]
 
 The test command comes from the line "Test command: `...`" of <arch>/DESIGN.md (design-tech
 writes it), and the build command from "Build command: `...`" there, unless --test-command or
@@ -46,7 +46,10 @@ Cadence (S10). After each task's builder round, run only what the task can have 
 --focus names the task's own test files and the tests of the files it touched
 (--since-start <checkpoint>/build-work-task.json finds them, by what changed since the task began), and the script appends them to the project's test command;
 --skip-build leaves the build for the checkpoint. At a checkpoint and before the run ends, run
-with neither: the full suite and the build. The answer says which it was in "scope".
+with neither and with --scope-file, the answer of _shared/pick_tests.py: at checks.test-scope `changed` it
+runs the tests that answer names (the tests of what the work touched since the base branch), at `full`, with
+--rc or when it could not narrow, the full suite; the build runs either way. The answer says which it was in
+"scope" (task, changed or full) and why in "scope_why".
 
 The answer is one line of JSON. Its "plain" field is the check result the builder receives: which
 criteria still fail, the criterion's own words from the feature page (with --product), and the
@@ -313,6 +316,18 @@ def check(a):
     repo = os.path.abspath(a.repo)
     design_test, design_build = commands_from_design(os.path.join(repo, a.design) if a.design else None)
     test_cmd = a.test_command or design_test
+    scope, scope_why = None, None
+    if a.scope_file:
+        try:
+            with open(a.scope_file, encoding="utf-8") as fh:
+                picked = json.load(fh)
+        except (OSError, ValueError) as exc:
+            raise CannotRun("the tests picked for this run cannot be read: %s" % exc)
+        if not picked.get("ok"):
+            raise CannotRun(picked.get("plain") or "the tests could not be picked")
+        scope, scope_why = picked["scope"], picked.get("why")
+        if scope == "changed":
+            a.focus = list(dict.fromkeys(a.focus + picked["tests"]))
     if a.since_start:
         import stage_task
         a.focus = list(dict.fromkeys(a.focus + stage_task.cmd_related(argparse.Namespace(repo=a.repo, start=a.since_start))[1]["focus"]))
@@ -441,7 +456,7 @@ def check(a):
             problems.append("%s changed after it was seen to fail; undo that and change the code" % f)
 
     result = {"ok": ok, "expect": a.expect, "test_command": shown_cmd,
-              "scope": "task" if a.focus or a.skip_build else "full",
+              "scope": scope or ("task" if a.focus or a.skip_build else "full"), "scope_why": scope_why,
               "tests": tests, "build": build, "criteria": criteria, "other_failures": others,
               "problems": problems, "warnings": warnings}
     if a.expect == "red":
@@ -470,6 +485,7 @@ def main(argv=None):
     ap.add_argument("--focus", action="append", default=[])
     ap.add_argument("--since-start")
     ap.add_argument("--skip-build", action="store_true")
+    ap.add_argument("--scope-file")
     ap.add_argument("--since-red")
     ap.add_argument("--timeout", type=int, default=900)
     ap.add_argument("--repo", default=".")

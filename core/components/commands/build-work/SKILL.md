@@ -3,7 +3,7 @@ name: build-work
 description: Build the open tasks of an issue's task list and plan (written by shape-work) into working, tested code, one task at a time - failing tests first, by a test writer whose tests the builder never sees (with checks.test-writer on same, one builder writes both, the tests first), then the code; a script runs the project's tests and build, a floor guard stops any weakening of the quality bar, and each task ends in its own commit with its tick. /build-work does the next open task and stops; /build-work auto checks the tree is clean, gets one approval and does every open task in dependency order. Stops and asks when a task cannot pass, is ambiguous, or cannot be undone with git revert. Step 5 of doneness. Use when someone types /build-work, says "build the next task" or "build it all", or the task list is approved and code comes next.
 user-invocable: true
 model: sonnet
-argument-hint: "[<product>] [auto] [--depth light|standard|deep] [#issue]"
+argument-hint: "[<product>] [auto] [--depth light|standard|deep] [--rc] [#issue]"
 ---
 # /build-work
 
@@ -20,7 +20,7 @@ hand in. Only you speak to the person. What it must do and never do is in `refer
 
 1. **Mode.** `auto` or `all` in the arguments: auto mode; else one task (S1).
 2. **Start**, in one call (S13): `python3 <S>/run_check.py start --command build-work --mode <auto or one> [--issue <n
-   typed>] [--product <the product typed first>] [--depth <the level typed>]`. It prints the issue's folder as `issue_dir`
+   typed>] [--product <the product typed first>] [--depth <the level typed>] [--rc, when typed]`. It prints the issue's folder as `issue_dir`
    (the number typed, else the branch's), `product` (the one typed, else the issue's, else the only one), `stop`, `tries`,
    `models`, the settings with the risky tasks, and in `depth` what they come to: say that line, and never decide a setting
    yourself (S14). Not `ok`: tell the person its `plain` line and stop. No gatherer starts: each agent asks for its context (S16).
@@ -61,7 +61,7 @@ Do 3a to 3e for the task `first.next` names; its `checks.test-writer` says who b
 "The checkpoint check", ended as in 3e when it passes (`chore(tasks): checkpoint <n> passes`).
 
 **Check cadence (S10).** Per task, run only the task's own new tests, the tests of the files it touched, and the floor
-guard. The full suite, the build and the outside checks run at each checkpoint and before the run ends. Only with
+guard. The tests `checks.test-scope` picks, the build and the outside checks run at each checkpoint and at the end. Only with
 `checks.quality-bar` on `every-task` do they also run for each task, after 3d: `python3 <C>/scripts/outside_checks.py
 --depth-file <W>/depth.json --base <base branch> --task <id> --out <T>/outside.json --log <T>/outside.txt` (S14).
 
@@ -115,18 +115,18 @@ mode, stop here (S1). In auto mode, go back to 3a with the next task and new age
 
 1. `python3 <C>/scripts/outside_checks.py --depth-file <W>/depth.json --base <base branch> --out <W>/outside-checks.json
    --log <W>/outside-checks.txt`: the Enforced table of `<arch>/CONSTRAINTS.md`, on the change since the base branch (S14).
-2. `python3 <C>/scripts/run_checks.py --product <product> --test-file <every test file> --round 1 --tries <tries>` with no
-   `--focus`, and `--out <W>/bar.json`: the full suite and the build (add `--skip-build` only when the first answer says
-   `"covers": "types and secrets"`).
+2. `python3 <S>/pick_tests.py --depth-file <W>/depth.json --base <base branch> --out <W>/test-scope.json` picks by `checks.test-scope`
+   the tests of what the work touched, or the whole suite at `full`, with `--rc` or when it cannot narrow; say its `plain` line.
+   Then `python3 <C>/scripts/run_checks.py --product <product> --test-file <every test file> --scope-file <W>/test-scope.json
+   --round 1 --tries <tries> --out <W>/bar.json`, and `--skip-build` only when the first answer says `"covers": "types and secrets"`.
 3. A failure goes to a `code-builder`, job `checkpoint`, with `--plain` of the answer that failed, as a round of 3c, and
    stops after the tries (S7).
 
 ## Step 4: Stop and ask
 
-When a step above says so, leave the task unticked and uncommitted, and write each question to
-`<I>/context/grounding-questions.md` before showing it. Show, by `_shared/asking-a-person.md`: which task, what happened,
-what was tried, and each choice with a proposed answer and its basis, from what the scripts printed and the agents handed
-in. Then they answer, and the agent goes on (Step 2), or they run `/build-work` again (S8).
+When a step above says so, leave the task unticked and uncommitted, write each question to `<I>/context/grounding-questions.md`
+and show, by `_shared/asking-a-person.md`: which task, what happened, what was tried, and each choice with a proposed answer and
+its basis, from what the scripts printed and the agents handed in. They answer, and the agent goes on (Step 2) or they run it again (S8).
 
 ## Step 5: Close the run (S13)
 
@@ -145,6 +145,6 @@ tasks are done and left, what waits on them. With none left, `/merge-work` comes
 
 ## Boundaries
 
-- Never weaken `<arch>/CONSTRAINTS.md`, skip a test or change a test so the code passes. Never write a test or a line of
-  code yourself: when an agent fails, start it again, or say what failed.
+- Never weaken `<arch>/CONSTRAINTS.md`, skip or change a test so the code passes, or write a test or code yourself: when an
+  agent fails, start it again, or say what failed.
 - Never stage with `git add -A` or `git add .`; never push. Never open `<evidence>/eval/`.
