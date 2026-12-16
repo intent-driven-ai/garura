@@ -26,7 +26,8 @@ lead:
     - {path: <product>/ASSUMPTIONS.md, what: the assumptions}
     - {path: <product>/QUESTIONS.md, what: the open questions}
   check: scripts/check_product_model.py --issue-dir <I>
-  approved: scripts/set_stage.py --approve
+  approved: scripts/set_stage.py --approve --issue-dir <I>
+  names: scripts/features.py named --issue-dir <I>
 steps:
   - id: input
     says: what the person gave is copied as it is
@@ -54,7 +55,7 @@ steps:
     when: {status: mode, is: from-code}
     agent: product-manager
     job: capability
-    outputs: ["<product>/**/*.md", "<W>/cap-*/answer.json"]
+    outputs: ["<product>/**/*.md", "<W>/cap-*/answer.json", "<W>/features-*/answer.json"]
     order: free
   - id: review
     says: fresh eyes compare the model with its sources
@@ -81,6 +82,12 @@ steps:
     stop: human.specify-product
     default: "on"
     page: "<W>/stop.md"
+  - id: features
+    says: from a brief, after the last page, each capability's features were answered by name on a page of their own (S32)
+    unless: {status: mode, is: from-code}
+    when: {setting: human.specify-product, is: "on"}
+    outputs: ["<W>/features-*/answer.json"]
+    order: free
   - id: record
     says: the run record is written
     outputs: ["<evidence>/specify-product-*.md"]

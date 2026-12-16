@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""S2, S5, S7, S9, S10, S14, S18 to S21: a run of /specify-product, in which the product manager does the work and the command
+"""S2, S5, S7, S9, S10, S14, S18 to S21, S32: a run of /specify-product, in which the product manager does the work and the command
 holds the workflow. The shared tests of _shared/test_manifest_support.py for a command whose roles collect their own context run
 on this command's reference/run.yaml, with a project in which the product manager interviews the person and writes a model.
 
@@ -64,6 +64,27 @@ class ProductProject(RoleProject):
         self.write_files()
         return self.work_of(prompt, self.lead, [call_], self.done(**more), wake)
 
+    def features(self, *argv, words=None):
+        import features
+        if words is not None:
+            self.say(words)
+            argv = ("--answer", words) + argv
+        return call(features.main, ["answer" if words is not None else "next", "--issue-dir", self.issue, "--manifest", self.run.manifest_file, *argv])[1]
+
+    def stages(self):
+        with open(PRODUCT + "/_index.yaml", encoding="utf-8") as fh:
+            idx = yaml.safe_load(fh)
+        return {e["id"]: (str(e.get("stage") or "").split() or [None])[0] for k in ("intents", "capabilities", "features") for e in idx[k]}
+
+    def features_page(self, words="yes"):
+        """After the last page, the features of each capability, answered by name (S32)."""
+        page = self.features()
+        assert page["next"] == "ask", page
+        self.show(page["page"])
+        out = self.features(words=words)
+        assert out["next"] == "go-on", out
+        return page, out
+
     def review(self, *findings, n=1):
         text = os.path.join(COMMANDS, self.command, "reference", "review-questions.md")
         path, _ = self.brief("fresh-eyes-reviewer", "review", "--input", "the model and its sources=" + PRODUCT, "--text", text)
@@ -87,6 +108,8 @@ class ProductProject(RoleProject):
             os.remove(self.run.work + "/check.json")
         if leave_out != "stop":
             self.last_page()
+            if leave_out != "features":
+                self.features_page()
         if leave_out != "record":
             write(self.issue + "/evidence/%s-20261215-1200.md" % self.command, "# The run\n")
         return first
@@ -153,7 +176,7 @@ class SpecifyProductRun(RoleCase, unittest.TestCase):
         self.assertTrue(stopped["errors"])
         self.assertIn("once in a run", self.skill())
 
-    def test_S7_S18_the_last_page_holds_every_open_question_of_the_model_and_a_yes_confirms_it_by_script(self):
+    def test_S7_S18_S5_the_last_page_holds_every_open_question_and_names_what_its_yes_confirms_which_a_script_confirms(self):
         p = self.project("standard")
         p.collect(p.started)
         p.write_it(p.choices()[1]["prompt"])
@@ -163,9 +186,32 @@ class SpecifyProductRun(RoleCase, unittest.TestCase):
         self.assertIn("### Q1: How large is the late cancellation fee?", out["show"])
         self.assertIn("- Answer: none proposed, because no source backs a number", out["show"])
         self.assertNotIn("how it is built", out["show"])
+        approve = out["show"].split("## What you approve\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("It confirms no feature", approve)
+        self.assertIn("- the business intent Patients book (bi-1)", approve)
+        self.assertIn("- the capability Booking (cap-booking)", approve)
+        self.assertNotIn("fn-book-visit", approve)
         self.assertTrue(p.last_page()["ok"])
-        with open(PRODUCT + "/_index.yaml", encoding="utf-8") as fh:
-            self.assertEqual({f["stage"] for f in yaml.safe_load(fh)["features"]}, {"confirmed"})  # S5: by a script, with no agent
+        self.assertEqual(p.stages(), {"bi-1": "confirmed", "cap-booking": "confirmed", "fn-book-visit": "proposed"})  # S5: only what it named
+
+    def test_S32_from_a_brief_each_capabilitys_features_come_after_the_last_page_and_only_a_named_yes_confirms_one(self):
+        p = self.project("standard")
+        p.collect(p.started)
+        p.write_it(p.choices()[1]["prompt"])
+        p.last_page()
+        page = p.features()
+        self.assertEqual((page["next"], page["page"].split("/")[-2]), ("ask", "features-cap-booking-1"))
+        self.assertIn("- **F1 Book a visit**: A patient books a free slot with a physiotherapist, and never a slot that is taken.", page["show"])
+        self.assertNotIn("test proves", page["show"])  # from a brief there is no test to speak of
+        p.show(page["page"])
+        out = p.features("--feature", "F1=no", words="F1: no")
+        self.assertFalse(out["ok"])
+        self.assertIn("only with a reason", out["plain"])
+        self.assertEqual(p.stages()["fn-book-visit"], "proposed")
+        out = p.features("--feature", "F1=yes", words="F1: yes")
+        self.assertEqual(out["next"], "go-on")
+        self.assertEqual(p.stages()["fn-book-visit"], "confirmed")
+        self.assertIn("Every part of the model was confirmed or dropped by name", out["plain"])
 
     def test_S10_with_the_stop_off_the_interview_still_asks_and_nothing_is_confirmed(self):
         p = self.project("standard", settings={"specify-product": "off"})
@@ -173,8 +219,8 @@ class SpecifyProductRun(RoleCase, unittest.TestCase):
         p.write_it(p.choices()[1]["prompt"])
         out = p.cli("page")[1]
         self.assertEqual(out["next"], "go-on")
-        with open(PRODUCT + "/_index.yaml", encoding="utf-8") as fh:
-            self.assertEqual({f["stage"] for f in yaml.safe_load(fh)["features"]}, {"proposed"})
+        self.assertEqual(p.features()["next"], "go-on")  # no feature page either: nobody is asked
+        self.assertNotIn("confirmed", p.stages().values())
 
     def test_S9_the_reviewer_never_gets_what_the_product_manager_handed_in(self):
         p = self.project("standard")
