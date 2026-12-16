@@ -49,8 +49,8 @@ the code as it is, and fails when the line it guards is broken.
    person's files. Not `ok`: read `plain`. Green on the broken copy: the test goes back to its writer, told in
    the product's words what it must notice and never the line. Red on the code as it is: the behaviour is
    wrong; take it again with `--kind behaviour`. At most `tries` rounds, then stop and ask.
-4. Freeze the test (`check_scope.py snapshot`), then the scope, the floor and the full suite as in step 5 of
-   `SKILL.md`. The scope is empty: any change to the product's code fails the check.
+4. Freeze the test (`check_scope.py snapshot`), then the scope, the floor and the tests `checks.test-scope` picks as in
+   step 5 of `SKILL.md`. The scope is empty: any change to the product's code fails the check.
 
 ## A lowered quality bar (`kind: bar`, S19)
 
@@ -64,8 +64,8 @@ the code as it is, and fails when the line it guards is broken.
    and nowhere else (the one edit this command makes itself, since a script names it exactly), and run it again with `--check`. When the new code itself is unfinished (a stub, an error
    that is swallowed), there is nothing to put back: take it again with `--kind behaviour`.
 3. The scope: `check_scope.py check --restored <W>/checks/restore.json --start-head <start_head> --issue <n>
-   --out <W>/checks/scope.json`. Then the full suite. A suite that fails now shows what the lowered bar was
-   hiding: put nothing down again, stop and ask, and name what fails.
+   --out <W>/checks/scope.json`. Then the tests `checks.test-scope` picks, as in step 5 of `SKILL.md`. A suite that fails
+   now shows what the lowered bar was hiding: put nothing down again, stop and ask, and name what fails.
 
 ## The commit, and what comes next
 

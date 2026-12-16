@@ -105,6 +105,12 @@ checks:
   # and twice at deep. An older config that says on gets one look.
   doubt-check: auto
 
+  # Which tests /build-work's checkpoints, /fix-work and /review-work's reviewers run: changed or full, the same at
+  # every depth. changed: the tests of what the work touched (the whole suite when they cannot be picked, and the run
+  # says why). full: the whole suite. Typing --rc after the command, for a release candidate, runs the whole suite
+  # whatever this says. The build and the quality bar's checks run either way.
+  test-scope: changed
+
 # How /design-ux shows you the screens before you say yes: auto, off, wires, wireframes or designed.
 # auto: wires at light, wireframes at standard, designed at deep. An older config that says on gets wireframes.
 #   off         a table that lists every screen, and no drawing

@@ -9,7 +9,8 @@ Usage:
 --expect fail is the show-the-bug-first check: the defect's test must fail on the code as it is, and fail
 because the defect is there. A run that collected no test, or stopped on an import, syntax or
 compile error, did not test the defect: it is "did_not_run", never a red.
---expect pass is the check after a fix: the defect's test, then the full suite.
+--expect pass is the check after a fix: the defect's test, then the tests _shared/pick_tests.py picks (the whole
+suite at checks.test-scope full or with --rc).
 
 The command's full output goes only to --log, for the command's run record. The JSON holds no
 line of it, so the JSON can be shown to the builder, who never reads the tests. It holds the

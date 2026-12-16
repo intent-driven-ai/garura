@@ -24,7 +24,25 @@ class BuildWorkRun(ManifestCase, unittest.TestCase):
     settings = {"build-work": "on"}
     status = {"mode": "auto"}
     not_here = ("tasks", "approach", "doubt", "second-doubt", "risky-yes")  # no task of this plan is risky; RiskyTaskRun has one
-    files = {"green.json": {"ok": True, "tests_unchanged": True}}
+    files = {"green.json": {"ok": True, "tests_unchanged": True}, "bar.json": {"ok": True, "scope": "full"}}
+
+    def test_S10_with_the_test_scope_on_full_the_run_needs_the_whole_suite_after_the_last_task(self):
+        """S10: at full (or with --rc) the checkpoint ran the whole suite; at changed the tests of what the work touched do."""
+        p = self.project(config="evidence: full\nchecks:\n  test-scope: full\n")
+        p.do_all()
+        bar = p.work + "/bar.json"
+        p.put(bar, {"ok": True, "scope": "changed"}, os.path.getmtime(bar))
+        code, out = p.check()
+        self.assertEqual(code, 1)
+        self.assertIn("full-suite", [m["step"] for m in out["missing"]])
+        p.put(bar, {"ok": True, "scope": "full"}, os.path.getmtime(bar))
+        self.assertEqual(p.check()[0], 0)
+        p = self.project()
+        p.do_all()
+        p.put(p.work + "/bar.json", {"ok": True, "scope": "changed"}, os.path.getmtime(p.work + "/bar.json"))
+        self.assertEqual(p.check()[0], 0)
+        p.put(p.work + "/test-scope.json", {"ok": False}, os.path.getmtime(p.work + "/bar.json"))
+        self.assertIn("bar", [m["step"] for m in p.check()[1]["missing"]])
 
     def test_a_run_that_finished_no_task_closes_as_incomplete(self):
         p = self.project()

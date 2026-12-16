@@ -3,7 +3,7 @@ name: review-work
 description: Put an issue's finished, committed work up for review and give it a verdict - check the tree is clean, every task in its task list is ticked (or the person named the part to review) and the branch is ahead of its base; push the branch and open its one pull request (or update it) with a body built from the plan that closes the issue; then start one to four reviewers at once (three at standard) in fresh contexts - a code reviewer on five questions, a security auditor and a coverage reviewer for the promised criteria - each asking the context for what its role must know, plus the floor guard and the mechanical scan, whose matches are only hints; merge their findings, decide by rule (any Critical or Required, a floor-guard hit or an uncovered criterion that no person accepted means changes requested) and post one plain-words comment, worst first. A second review checks only the last findings and what changed since, or the whole change when it goes deeper. With --accept, records that a person accepts findings as they are, with the reason, and keeps them as owed. Never merges. GitHub or GitLab. Step 6 of doneness, reviewed. Use when someone types /review-work, says "review it" or "raise the PR", or build-work has finished the tasks.
 user-invocable: true
 model: sonnet
-argument-hint: "[<product>] [--depth light|standard|deep] [#issue] [only <task ids>] | --accept <F1,F2|all> --reason \"<why>\" [--until <date>]"
+argument-hint: "[<product>] [--depth light|standard|deep] [--rc] [#issue] [only <task ids>] | --accept <F1,F2|all> --reason \"<why>\" [--until <date>]"
 ---
 # /review-work
 
@@ -23,7 +23,7 @@ the paths `start` prints in `places`. Nothing here ever comes from `<evidence>/e
    must close an issue, so `/shape-work` comes first.
 2. **Part.** `only 1,2`, or the person saying which tasks to review, gives the part (`--only`); else the whole list.
 3. **Start**, in one call (S11): `python3 <S>/run_check.py start --command review-work [--issue <n typed>] [--product <the
-   product typed first>] [--depth <the level typed>]`. It prints `product` (the one typed, else the issue's, else the only
+   product typed first>] [--depth <the level typed>] [--rc, when typed]`. It prints `product` (the one typed, else the issue's, else the only
    one), the issue's folder as `issue_dir`, `stop`, `models` and the settings, and in `depth` what they come to: work by
    these and never decide one yourself (S12). Not `ok`: say its `plain` line and stop.
 4. **Models (S8).** `python3 <C>/scripts/merge_findings.py models --reviewer <models.reviewer> --builder
@@ -61,7 +61,8 @@ Tell the person its address now.
    `.garura/`. Tell the person any `missing_pages`, never a guess, and `not_reviewed`, the files Garura's own install
    laid (S14). `round: again` is a second review (S16): the reviewers get the last must-fix findings and what changed
    since; with `deeper` they get the whole change again, and you say so. `nothing_new: true`: stop and say its `error`.
-   `risky` names `<W>/inputs/risky` when only the risky tasks get more than one reviewer (S12).
+   `risky` names `<W>/inputs/risky` when only the risky tasks get more than one reviewer (S12). Say its `tests` line: the
+   tests the reviewers run, by `checks.test-scope`, those of what the change touched or the whole suite at `--rc` (S12).
 2. **The mechanical scan**, a script: `python3 <C>/scripts/reviewer_inputs.py --scan --issue-dir <I> --out-dir
    <W>/inputs`. Its matches go to the reviewers as places to confirm or dismiss (S14). Not `ok`: stop and say its `error`;
    a scan that could not run is never a clean one.
@@ -95,12 +96,11 @@ python3 <C>/scripts/merge_findings.py merge --code <W>/code.json --security <W>/
   [--second <W>/second.json --second-model <models.second-reviewer>] --out <W>/review.json --comment-out <W>/comment.md
 ```
 
-It merges the same problem found by several reviewers into one finding with the worst label and every finder named (S9),
-lists a scan match no reviewer reported under "Worth a look" (S14), makes a missing test Required only for a criterion
-no test guards (S15), and in a second review lowers a new finding on unchanged lines to Optional unless it is Critical or
-the review is deeper (S16). Then it decides by rule (S4). Exit 2 (a report missing or unreadable, a floor guard that could
-not run): there is no verdict; post nothing, and say which reviewer or check failed (S7). Never write or change a
-verdict by hand.
+It merges the same problem found by several reviewers into one finding with the worst label and every finder named (S9), lists
+a scan match no reviewer reported under "Worth a look" (S14), makes a missing test Required only for a criterion no test
+guards (S15), and in a second review lowers a new finding on unchanged lines to Optional unless it is Critical or the review
+is deeper (S16). Then it decides by rule (S4). Exit 2 (a report missing or unreadable, a floor guard that could not run):
+there is no verdict; post nothing, and say which reviewer or check failed (S7). Never write or change a verdict by hand.
 
 ## Step 7: The person's stop (S13)
 
@@ -145,6 +145,5 @@ This is the person's own decision. Never make it for them: with no reason, ask f
 
 ## Boundaries
 
-- Never push or open anything before Step 1 passes; never force-push.
-- Never merge, approve or close the pull request, or commit the status file.
+- Never push or open anything before Step 1 passes; never force-push. Never merge, approve or close the pull request, or commit the status file.
 - Never do a reviewer's work when it fails: start it again, or say what failed.

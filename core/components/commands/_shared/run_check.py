@@ -6,7 +6,7 @@ setting `evidence` (depth.py): off, summary or full.
 Usage (from the project's root; <I> is the issue's folder, and <product>, <arch>, <specs>, <evidence>,
 <checkpoint> and the other words of places.py are the places of Garura's work):
     python3 run_check.py start --command <name> [--issue <n> | --issue-dir <I>] [--new]
-                               [--depth light|standard|deep] [--mode <word>]
+                               [--depth light|standard|deep] [--rc] [--mode <word>]
                                [--product <name>] [--first-word <the first word of the arguments>]
     python3 run_check.py stop  --command <name> --issue-dir <I> (--answer "<their words>" | --skipped)
                                [--doubt [--task <id>] | --files]
@@ -21,7 +21,8 @@ start   the one call a run begins with, at every value of `evidence`. Without --
         folder, its places (`places`: each word of places.py and its path), the settings and what they come to in plain words, the stop, the models, the sentence to
         start the gatherer with (`gather`), and what the run begins with (`first`, build-work's next task). A
         run that never closed goes on from where it was; --new begins another one. --depth is the depth
-        the person typed, --mode a word the manifest asks for. When no tier of the context holds a page,
+        the person typed, --rc that they typed it (a release candidate: the whole test suite runs, depth.py),
+        --mode a word the manifest asks for. When no tier of the context holds a page,
         start is not ok and "plain" names the page: the command stops there.
         The product (#1137): start first decides which product the run is on (places.product_of): --product, else
         --first-word when it names a product folder (`first_word` says "product" or "text", so the command knows
@@ -376,7 +377,7 @@ def draft_of(run):
     return path if os.path.exists(path) and os.path.getmtime(path) + SLACK >= began else None
 
 
-def start(run, projects=None, new=False, level=None, mode=None):
+def start(run, projects=None, new=False, level=None, mode=None, rc=False):
     session = session_reads.current_session(projects, run.root)
     going = bool(run.data.get("started")) and not run.data.get("closed") and not new
     asks = handoff.asks(run.manifest())
@@ -395,6 +396,8 @@ def start(run, projects=None, new=False, level=None, mode=None):
                 os.remove(old)
     if level:
         run.data["depth"] = depths.settings.level(level, "The command")
+    if rc:
+        run.data["rc"] = True
     if session and session not in run.data["sessions"]:
         run.data["sessions"].append(session)
     run.save()
@@ -1232,6 +1235,7 @@ def main(argv=None):
     p.add_argument("--summary")
     p.add_argument("--questions", action="append")
     p.add_argument("--depth")
+    p.add_argument("--rc", action="store_true")
     p.add_argument("--answer")
     p.add_argument("--skipped", action="store_true")
     p.add_argument("--doubt", action="store_true")
@@ -1258,7 +1262,7 @@ def main(argv=None):
             if not chosen["ok"]:
                 return emit(chosen)
             run.manifest()
-            out = start(run, a.projects_dir, a.new, a.depth, a.mode)
+            out = start(run, a.projects_dir, a.new, a.depth, a.mode, a.rc)
             return emit(dict(out, **{k: v for k, v in chosen.items() if k != "ok"}))
         if a.do == "stop" and (a.doubt or a.files):
             return emit(record_beside(run, a.answer, a.task, a.files))
