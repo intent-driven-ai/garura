@@ -48,6 +48,14 @@ commit of each repository the page cites:
 Every rule and every acceptance criterion cites at least one number or carries a tag (A3, Q2). A claim from code with no
 file and line is not written.
 
+## Earlier answers hold for the whole model
+
+What the person answered on the map and on an earlier capability's page is a decision for every capability, not only for
+the one it was given on. Your brief hands you those answers. Apply each one wherever it touches the capability you write,
+cite it as `person: Q<n>`, and never ask a question that an earlier answer settles: a question whose `Rests on` names only
+an earlier answer is refused before its page is shown. Ask only what the earlier answers leave open, resting on a line of
+its own.
+
 ## Reconcile: each case lands in one place
 
 - **The code and a document agree:** the line cites both, `[1, 3]`.

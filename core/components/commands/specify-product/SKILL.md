@@ -57,7 +57,7 @@ working folder, `<I>/context/specify-product/`, and `<product>` and the other pl
 What the model must hold is the product manager's job and its skills': a source line or a tag for every rule (S1, S12), a
 superseded stub for what a decision replaced (S4), no technology (S6), and only what was asked for (S8).
 
-## Step 2, from code: the map, then one capability at a time (S22, S23, S24, S25, S27, S28, S30, S31)
+## Step 2, from code: the map, then one capability at a time (S22, S23, S24, S25, S27, S28, S30, S31, S32)
 
 With `--mode from-code`, `start` says `go-on`: nothing is written before the map. From then on, at every `go-on` of
 `handoff.py next`, run `python3 <C>/scripts/from_code.py next --issue-dir <I>` and follow the loop, until it says `go-on`.
@@ -65,17 +65,26 @@ With `--mode from-code`, `start` says `go-on`: nothing is written before the map
    events behind it across every service and repository named. How to find entry points for the stack, the product
    manager asks the context; the check holds the map to its shape (S22).
 2. At `ask` show the page exactly as it is: first the map, before any feature page (S22), then one short page for each
-   capability (S23), which says first what it does today, never a count (S30). Record what the person says with `python3
+   capability (S23), which says first what it does today, never a count (S30), and whose yes confirms that capability's
+   page and none of its features. Record what the person says with `python3
    <C>/scripts/from_code.py answer --issue-dir <I> --answer "<their words, as typed>" [--leave C3 ...] [--change Q4="<their
    answer>" ...] [--recommend R1=approve --recommend R2="reject, <their why>" ...] [--say "<what is wrong, as typed>"]`:
    `--leave` for a capability of the map they leave out, `--change` for a question they answer otherwise, `--recommend`
    for each recommendation they approve or reject (a plain yes decides none; S25), `--say` when the map or the pages are
-   wrong. It prints what comes next.
-3. Each capability is its own pass: a new product manager writes its pages and its questions, citing each line's test,
+   wrong (then nothing is confirmed, and the page is asked again). It prints what comes next.
+3. Then the capability's features, on pages of their own: each in one line, F1, F2 ..., with what it does today and
+   whether a test proves it, each question about a feature under its label (S32). The person answers each by its label;
+   record it with the same `answer`, one `--feature` for each label they named, as they said it: `F1=yes`, `F3="no,
+   <their why>"`, `F2="<their answer to its question>"`, and `--rest yes` when they said yes to every feature they did not
+   name. A no with no reason is refused: ask why. Only a feature they said yes to is confirmed.
+4. Each capability is its own pass: a new product manager writes its pages and its questions, citing each line's test,
    code or document with its file and line and the commit it was read at; whatever the code and a document disagree on goes to the person
    (S24, S25, S27, S28). What only a document lists, or what was built and dropped, is a recommendation on the capability's
    page, never a page until the person approves it (S25); the whole commit history is searched for it only at the deep
    depth, as the brief says (S31). It is never woken after it handed in `done`, and the check's round of fixes counts once in each pass.
+   Each later brief carries what the person answered on the map and on earlier pages, as decisions for the whole model; a
+   question resting only on one is refused before its page is shown and goes back to a new product manager once (S23).
+   The page names no business intent: no "Serves" line (S30).
 At `go-on` every capability is written: go on with step 3.
 
 ## Step 3: Check (S13, S15, S16, S21)
@@ -98,20 +107,25 @@ the loop: with findings, a new product manager puts them right.
 
 ## Step 5: One page, then confirm (S5, S7, S10, S18)
 
-`python3 <S>/handoff.py page --command specify-product --issue-dir <I>`, then by the setting `human.specify-product`:
+`python3 <S>/handoff.py page --command specify-product --issue-dir <I>`, then by the setting `human.specify-product` (S5, S32):
 
 - **`on`:** it makes the one page of at most 600 words, `<W>/stop.md`, checks it as `python3 <S>/stop_page.py --command
-  specify-product` does, and says `ask`: what the person approves, what changed, the assumptions that matter most, and
-  every open question of `<product>/QUESTIONS.md` with its proposed answer and what it rests on (S7, S18). Show it exactly
-  as it is, and wait.
+  specify-product` does, and says `ask`: what the person approves, naming each part its yes confirms (from code nothing
+  new: it names each part still not confirmed), what changed, the assumptions that matter most, and every open question
+  of `<product>/QUESTIONS.md` with its proposed answer and what it rests on (S7, S18). Show it exactly as it is, and wait.
 - **`off`:** nobody is asked, and nothing is confirmed: the stages stay proposed, and the reply says the stop was skipped and
   lists that questions are open (S10).
 
 On an explicit yes: `python3 <S>/run_check.py stop --command specify-product --issue-dir <I> --answer "<their words, as
-typed>"`. It keeps the yes in `<evidence>/approvals.md`, and a script confirms every proposed part, settles each open
-question as proposed and runs the check only, with no agent (S5). Not `ok`: do what `plain` says. When they correct or drop
-something instead: `python3 <S>/handoff.py fix --command specify-product --issue-dir <I> --say "<their words, as typed>"`,
-the loop, and this step again, without a new review. Never confirm without the person's explicit yes.
+typed>"`. It keeps the yes in `<evidence>/approvals.md`, and a script confirms only the parts the page named, settles each
+open question as proposed and runs the check only, with no agent (S5). Not `ok`: do what `plain` says. When they correct or
+drop something instead: `python3 <S>/handoff.py fix --command specify-product --issue-dir <I> --say "<their words, as
+typed>"`, the loop, and this step again, without a new review. Never confirm without the person's explicit yes.
+
+Not from code, after the yes: `python3 <C>/scripts/features.py next --issue-dir <I>`, and follow the loop, running it again
+at each `go-on` of `handoff.py next`, until it says `go-on` itself. At each `ask` show the page of a capability's features exactly as it is, and record the answer with `python3
+<C>/scripts/features.py answer --issue-dir <I> --answer "<their words, as typed>" [--feature F3="no, <their why>" ...]
+[--rest yes]`, by label as in step 2 from code (S32). Its `plain` at `go-on` names each part still not confirmed: say it.
 
 ## Step 6: Close the run (S11, S14)
 

@@ -185,6 +185,7 @@ what you write. Each question, by the shared rule for asking a person:
 ```markdown
 ## Q<n> — <topic>
 - Question: <one thing, in plain words>
+- Feature: <the feature's id>   (only when it is about one feature: it is asked beside that feature)
 - Proposed answer: <an answer> | none: <why nothing backs one>
 - Rests on: <source line, assumption or earlier answer>   (only with a proposed answer)
 - Why it matters: <what goes wrong if the answer is wrong>

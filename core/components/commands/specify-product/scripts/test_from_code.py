@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""S22 to S31: /specify-product --from-code, on a made-up shop that exists (fixtures/brownfield): two services, a document
+"""S22 to S32: /specify-product --from-code, on a made-up shop that exists (fixtures/brownfield): two services, a document
 that is out of date, and a history in which a feature was built and then taken out. The map, its page and its check; one
 capability at a time; sources by kind; how the code and a document are reconciled, and what only a document lists
 recommended to the person; the reviewer's cited lines; the commit each page records and the drift since; the note on
@@ -21,6 +21,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import agent_brief  # noqa: E402
 import check_product_model as cpm  # noqa: E402
+import features  # noqa: E402
 import from_code  # noqa: E402
 import stop_page  # noqa: E402
 import test_run_manifest as runs  # noqa: E402
@@ -266,6 +267,15 @@ class SourcesByKind(InAShop):
         self.change("selling/ordering/place-order.md", "[4] code: shop:orders/app.py:14", "[4] code: orders/app.py:14")
         self.fails("[sources-kind]")
 
+    def test_S23_a_question_that_rests_only_on_an_earlier_answer_is_found_and_one_with_a_line_of_its_own_is_not(self):
+        q2 = ("## Q2 — what the product keeps of an order\n- Question: Which day does an order keep?\n- Proposed answer: the day it was placed\n"
+              "- Rests on: %s\n- Why it matters: reports count by day\n- Example: a shop; a clinic; a library\n- Blocking: no\n")
+        for rests, refused in (("person: Q1, the answer on the page of C1", True), ("the earlier answer to Q1", True),
+                               ("person: Q1; code: shop:orders/app.py:11-12", False), ("person: Q1 and A3", False), ("person: Q7", False)):
+            write(os.path.join(PRODUCT, "QUESTIONS.md"), QUESTIONS + "\n" + q2 % rests)
+            found = from_code.repeated(PRODUCT, ["Q1", "Q2"], ["Q1"])
+            self.assertEqual(found, {"Q2": ["Q1"]} if refused else {}, rests)
+
     def test_S24_S6_the_file_and_line_stand_in_the_sources_and_the_words_still_name_no_technology(self):
         self.assertNotIn("orders/app.py", from_code.without_sources(read(os.path.join(PRODUCT, "selling/ordering/place-order.md"))))
         self.change("selling/ordering/place-order.md", "the items of their basket [1]", "a JSON list of the items [1]")
@@ -499,10 +509,13 @@ class OneCapabilityAtATime(FromCodeRun):
         self.assertIn("- **R1**: a shopper can ask for a refund within 14 days. Found only in a document", page["show"])  # S25
         self.p.show(page["page"])
         done = self.answer("yes, all of it")
-        self.assertEqual(done["next"], "go-on")  # C2 was left out
+        self.assertEqual((done["next"], done["page"].split("/")[-2]), ("ask", "features-C1-1"))  # S32: then its features, by name
         self.assertIn("- Q1", read(PRODUCT + "/QUESTIONS.md").split("## Settled")[1])
         self.assertIn("- R1", read(PRODUCT + "/RECOMMENDATIONS.md").split("## Approved")[0])  # a plain yes decides no recommendation
         self.assertTrue(os.path.isfile(os.path.join(self.p.work, "cap-C1", "answer.json")))
+        self.p.show(done["page"])
+        done = self.answer("yes")
+        self.assertEqual(done["next"], "go-on")  # C2 was left out
 
     def to_capability_page(self):
         self.map_it()
@@ -521,6 +534,73 @@ class OneCapabilityAtATime(FromCodeRun):
         self.assertIsNone(re.search(r"(?<![A-Z])\d", first), first)  # no count up front, nor a file: only ids such as D1
         self.assertNotRegex(approve, r"capability pages?|\d+ features?|cited lines?")
         self.assertTrue(approve.splitlines()[-1].startswith("Note: 3 of the 4"))  # a count stays lower down, as a note
+
+    def test_S30_the_page_the_person_approves_names_no_business_intent(self):
+        for serves in ("Serves bi-1.", "Serves: bi-4, bi-5.", "**Serves:** Shoppers order what is in their basket."):
+            with self.subTest(serves=serves):
+                self.setUp()
+                self.map_it()
+                out = self.answer("yes, leave out C2", "--leave", "C2")
+                self.write_capability(out)
+                self.change_capability("Serves bi-1.", serves)
+                page = self.next()
+                self.assertNotIn("Serves", page["show"])
+                self.assertNotRegex(page["show"], r"\bbi-\d|Shoppers order what is in their basket")
+                self.assertIn("bi-1", read(PRODUCT + "/_index.yaml"))  # the intents stay in the model
+
+    def change_capability(self, old, new):
+        path = PRODUCT + "/selling/ordering/capability.md"
+        write(path, read(path).replace(old, new))
+
+    def c2_written(self, rests_on):
+        """C1 answered on its page, then C2's pass, whose new question Q2 rests on `rests_on`. Returns C2's start and what came next."""
+        self.map_it()
+        out = self.answer("yes, all of it")
+        self.assertIn("never ask a question that an earlier answer settles", self.brief_of(out))  # the map's answer is one already
+        self.write_capability(out)
+        self.p.show(self.next()["page"])
+        self.p.show(self.answer("yes, all of it")["page"])  # C1's page, then its features
+        out = self.answer("yes")
+        self.assertEqual((out["next"], out["agent"], out["wake"]), ("start", "product-manager", False))
+        brief = self.brief_of(out)
+        self.assertIn("Settle the day's payments", brief)
+        self.assertIn("never ask a question that an earlier answer settles", brief)
+        earlier = re.search(r"`([^`]*to-product-manager-\d+\.json)`", brief.split("what the person answered on earlier pages", 1)[1])
+        said = json.loads(read(earlier[1]))
+        self.assertIn("Q1, on the page of C1: the most items in an order: 20, as the product does today", " ".join(said["earlier answers"]))
+        text = read(PRODUCT + "/QUESTIONS.md")
+        write(PRODUCT + "/QUESTIONS.md", text.replace("\n## Settled", "\n## Q2 — the most items in a nightly settlement\n- Question: How many "
+              "items may one settled order hold?\n- Proposed answer: 20\n- Rests on: %s\n- Why it matters: settlements may be cut short\n"
+              "- Example: a shop; a pharmacy; a ticket office\n- Blocking: no\n\n## Settled" % rests_on, 1))
+        call_ = self.p.ask("product-manager", "How is a feature page written?", work="write the nightly settlement of the shop")
+        went = self.p.work_of(out["prompt"], "product-manager", [call_], {
+            "status": "done", "says": "From code: C2 is written.", "product": "the shop's payments", "approve": "What the shop does each night."})
+        self.assertEqual(went["next"], "go-on", went)
+        return self.next()
+
+    def test_S23_an_earlier_answer_reaches_every_later_brief_and_a_question_it_settles_goes_back_once(self):
+        again = self.c2_written("person: Q1, the answer on the page of C1")
+        self.assertEqual((again["next"], again["agent"], again["wake"]), ("start", "product-manager", False))
+        brief = self.brief_of(again)
+        self.assertIn("could not be shown to the person", brief)
+        why = json.loads(read(re.search(r"`([^`]*to-product-manager-\d+\.json)`", brief)[1]))
+        self.assertIn("Q2 rests only on the person's earlier answer to Q1", why["page_check"][0])
+        self.assertIn("the most items in an order", why["page_check"][0])  # names the earlier question
+        text = read(PRODUCT + "/QUESTIONS.md")
+        write(PRODUCT + "/QUESTIONS.md", re.sub(r"## Q2 .*?\n\n(?=## Settled)", "", text, flags=re.S))
+        self.p.work_of(again["prompt"], "product-manager", [self.p.ask("product-manager", work="apply Q1 to C2")],
+                       {"status": "done", "says": "Q1 applied to C2.", "product": "the shop's payments", "approve": "What the shop does each night."})
+        page = self.next()
+        self.assertEqual((page["next"], page["page"].split("/")[-2]), ("ask", "cap-C2"))
+        self.assertNotIn("Q2", page["show"])
+
+    def test_S23_a_page_that_still_asks_what_was_answered_after_its_one_round_stops(self):
+        again = self.c2_written("person: Q1")
+        self.p.work_of(again["prompt"], "product-manager", [self.p.ask("product-manager", work="apply Q1 to C2")],
+                       {"status": "done", "says": "Nothing to change.", "product": "the shop's payments", "approve": "What the shop does each night."})
+        out = self.next()
+        self.assertFalse(out["ok"])
+        self.assertIn("still asks what the person already answered: Q2 rests only on Q1", out["plain"])
 
     def test_S30_the_maps_page_leads_with_what_can_be_reached_not_a_count(self):
         page = self.map_it()
@@ -545,13 +625,13 @@ class OneCapabilityAtATime(FromCodeRun):
         self.assertFalse(out["ok"])
         self.assertIn("say why", out["plain"])
         out = self.answer("R1: reject, refunds go through the till", "--recommend", "R1=reject, refunds go through the till")
-        self.assertEqual(out["next"], "go-on", out)  # nothing to write: no product manager starts
+        self.assertEqual((out["next"], out["page"].split("/")[-2]), ("ask", "features-C1-1"))  # nothing to write: no product manager starts
         rejected = read(PRODUCT + "/RECOMMENDATIONS.md").split("## Rejected")[1]
         self.assertRegex(rejected, r"- R1 \(C1\): .* Rejected \d{4}-\d{2}-\d{2}: refunds go through the till\.")
         self.assertTrue(cpm.check(PRODUCT)["ok"], cpm.check(PRODUCT)["errors"])
         self.assertNotIn("refund.md", read(PRODUCT + "/_index.yaml"))
         out = self.answer("R9: approve", "--recommend", "R9=approve")
-        self.assertFalse(out["ok"])
+        self.assertFalse(out["ok"])  # a page of features waits now: a recommendation is no answer to it
 
     def test_S31_at_standard_the_brief_reads_the_code_as_it_is_and_never_the_history(self):
         self.map_it()
@@ -590,7 +670,8 @@ class OneCapabilityAtATime(FromCodeRun):
                 out = self.answer("yes, leave out C2", "--leave", "C2")
                 self.write_capability(out)
                 self.p.show(self.next()["page"])
-                self.answer("yes, all of it")
+                self.p.show(self.answer("yes, all of it")["page"])
+                self.assertEqual(self.answer("yes")["next"], "go-on")
                 if leave_out:
                     os.remove(os.path.join(self.p.work, "map", "answer.json"))
                 write(self.p.work + "/check.json", json.dumps(cpm.check(PRODUCT)))
@@ -636,6 +717,143 @@ class OneCapabilityAtATime(FromCodeRun):
         code, said = call(agent_brief.main, ["--agent", "fresh-eyes-reviewer", "--job", "review", "--run", self.p.work, "--manifest", self.p.run.manifest_file,
                                              "--input", "the lines=" + out["lines"], "--input", "what was handed in=" + self.p.work + "/handed-in"])
         self.assertEqual(code, 1)  # still never the author's reasoning
+
+
+class FeaturesByName(FromCodeRun):
+    """S32: the yes on a capability's page confirms that capability's page only; then its features are put to the person one line
+    each, F1, F2 ..., each question about a feature under its label, and only what they named with a yes is confirmed."""
+
+    Q2 = ("## Q2 — how long a shopper sees an order\n- Question: How long can a shopper see an order they placed?\n- Feature: fn-track-order\n"
+          "- Proposed answer: as long as the shop keeps it, as the code does today\n- Rests on: code: shop:orders/app.py:7-15\n"
+          "- Why it matters: shoppers look for old orders\n- Example: a shop keeps orders a year; a pharmacy ten; a ticket office until the show\n"
+          "- Blocking: no\n\n")
+
+    def write_two_features(self, out):
+        """C1 with two features, Place an order (F1) and Track an order (F2), and a question about the second one."""
+        lay_model(self.sha)
+        track = (FEATURE % {"sha": self.sha}).replace("# Feature: Place an order", "# Feature: Track an order").replace(
+            "A shopper places an order for what is in their basket [1].", "A shopper sees where the order they placed is [1].")
+        write(PRODUCT + "/selling/ordering/track-order.md", track)
+        index = json.loads(json.dumps(INDEX))
+        index["features"].append({"id": "fn-track-order", "capability": "cap-ordering", "intents": ["bi-1"], "stage": "proposed",
+                                  "page": "selling/ordering/track-order.md"})
+        write(PRODUCT + "/_index.yaml", json.dumps(index))
+        write(PRODUCT + "/QUESTIONS.md", QUESTIONS + "\n" + self.Q2)
+        call_ = self.p.ask("product-manager", "How is a feature page written?", work="write the ordering of the shop")
+        went = self.p.work_of(out["prompt"], "product-manager", [call_], {
+            "status": "done", "says": "From code: C1 is written.", "product": "the shop's ordering",
+            "approve": "What the shop does today when a shopper places an order."})
+        self.assertEqual(went["next"], "go-on", went)
+
+    def to_features(self):
+        self.map_it()
+        self.write_two_features(self.answer("yes, leave out C2", "--leave", "C2"))
+        page = self.next()
+        self.p.show(page["page"])
+        self.assertIn("### Q1:", page["show"])
+        self.assertNotIn("Q2", page["show"])  # a feature's question is asked beside the feature, not on the capability's page
+        self.assertIn("It confirms none of its features", page["show"])
+        out = self.answer("yes, all of it")
+        self.assertEqual((out["next"], out["page"].split("/")[-2]), ("ask", "features-C1-1"))
+        self.p.show(out["page"])
+        return out
+
+    def stages(self):
+        idx = from_code.index_of(PRODUCT)
+        return {e["id"]: str(e.get("stage") or "").split()[0] if e.get("stage") else None for k in ("intents", "capabilities", "features") for e in idx[k]}
+
+    def test_S32_the_yes_on_a_capabilitys_page_confirms_its_page_only_and_its_features_come_one_line_each(self):
+        page = self.to_features()
+        self.assertEqual(self.stages(), {"bi-1": "proposed", "cap-ordering": "confirmed", "fn-place-order": "proposed", "fn-track-order": "proposed"})
+        show = page["show"]
+        self.assertTrue(show.startswith("# Approve: the features of C1 Place an order, each by name"), show[:80])
+        self.assertIn("- **F1 Place an order**: A shopper places an order for what is in their basket. Tests prove 3 of its 4 acceptance criteria.", show)
+        self.assertIn("- **F2 Track an order**: A shopper sees where the order they placed is. Tests prove 3 of its 4 acceptance criteria. Asked about it: Q2.", show)
+        self.assertIn("### Q2: about F2 Track an order: How long can a shopper see an order they placed?", show)
+        self.assertIn("\"F1: no, <why>\" drops it", show)
+        self.assertLessEqual(len(stop_page.LINK.sub(r"\1", show).split()), 600)
+        kept = json.loads(read(os.path.join(self.p.work, "features-C1-1", "features.json")))
+        self.assertEqual(kept["labels"], {"F1": "fn-place-order", "F2": "fn-track-order"})
+
+    def test_S32_a_no_without_its_reason_is_refused_and_nothing_is_recorded(self):
+        self.to_features()
+        out = self.answer("F1: no", "--feature", "F1=no")
+        self.assertFalse(out["ok"])
+        self.assertIn("F1 is dropped only with a reason", out["plain"])
+        self.assertFalse(os.path.exists(os.path.join(self.p.work, "features-C1-1", "answer.json")))
+        self.assertEqual(self.stages()["fn-place-order"], "proposed")
+        out = self.answer("F1: later", "--feature", "F1=later")  # F1 has no question: yes, or no and why
+        self.assertFalse(out["ok"])
+        self.assertIn("F1 has no question to answer", out["plain"])
+        out = self.answer("F7: yes", "--feature", "F7=yes")
+        self.assertFalse(out["ok"])
+        self.assertIn("the page has no F7", out["plain"])
+
+    def test_S32_a_whole_run_a_no_with_its_reason_drops_a_yes_confirms_the_rest_and_the_last_page_confirms_nothing_new(self):
+        self.to_features()
+        words = "F1: no, the till takes orders now; yes to the rest"
+        out = self.answer(words, "--feature", "F1=no, the till takes orders now", "--rest", "yes")
+        self.assertEqual((out["next"], out["agent"], out["wake"]), ("start", "product-manager", False))  # a drop changes the model
+        self.assertEqual(self.stages(), {"bi-1": "proposed", "cap-ordering": "confirmed", "fn-place-order": "dropped", "fn-track-order": "confirmed"})
+        self.assertIn("> Dropped on ", read(PRODUCT + "/selling/ordering/place-order.md"))
+        self.assertIn(": the till takes orders now", read(PRODUCT + "/selling/ordering/place-order.md"))
+        self.assertIn("- Q2 — how long a shopper sees an order: as long as the shop keeps it", read(PRODUCT + "/QUESTIONS.md").split("## Settled")[1])
+        said = json.loads(read(os.path.join(self.p.work, "features-C1-1", "answer.json")))
+        self.assertEqual((said["words"], said["decided"]["F1"]["said"], said["decided"]["F2"]["said"]), (words, "no, the till takes orders now", "yes"))
+        self.assertIn("the till takes orders now", self.brief_of(out) + read(re.search(r"`([^`]*to-product-manager-\d+\.json)`", self.brief_of(out))[1]))
+        self.p.work_of(out["prompt"], "product-manager", [], {"status": "done", "says": "F1 is taken out of the other pages."})
+        self.assertEqual(self.next()["next"], "go-on")  # C2 was left out
+        write(self.p.work + "/check.json", json.dumps(cpm.check(PRODUCT)))
+        self.p.review()
+        page = self.p.cli("page")[1]
+        approve = page["show"].split("## What you approve\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("This yes confirms nothing new", approve)
+        self.assertIn("- the business intent Shoppers order (bi-1)", approve)  # still not confirmed, by name
+        self.assertNotRegex(approve, r"\((cap-ordering|fn-track-order|fn-place-order)\)")  # no capability or feature is left
+        self.p.show(page["page"])
+        self.p.say("yes, approved")
+        self.assertTrue(from_code.run_check.record_stop(self.p.run, "yes, approved", projects=self.p.projects)["ok"])
+        self.assertEqual(self.stages()["bi-1"], "proposed")  # the last yes confirmed nothing new
+        write(self.p.issue + "/evidence/specify-product-20261216-1200.md", "# The run\n")
+        code, said = self.p.check()
+        self.assertTrue(said["ok"], said["plain"])
+
+    def test_S32_an_answer_to_a_features_question_is_settled_applied_and_the_feature_put_again(self):
+        self.to_features()
+        out = self.answer("F2: a year, then it is archived", "--feature", "F2=a year, then it is archived")
+        self.assertEqual((out["next"], out["agent"]), ("start", "product-manager"))
+        self.assertIn("- Q2 — how long a shopper sees an order: a year, then it is archived", read(PRODUCT + "/QUESTIONS.md"))
+        self.assertEqual((self.stages()["fn-place-order"], self.stages()["fn-track-order"]), ("proposed", "proposed"))  # named by no yes
+        self.p.work_of(out["prompt"], "product-manager", [], {"status": "done", "says": "Q2's answer is applied to F2."})
+        again = self.next()
+        self.assertEqual(again["page"].split("/")[-2], "features-C1-2")
+        self.assertIn("**F2 Track an order**", again["show"])
+        self.assertNotIn("**F1 ", again["show"])  # F1 was not named: it is not asked again, and it stays proposed
+        self.assertIn("answered the question of F2", again["show"])
+        self.p.show(again["page"])
+        self.assertEqual(self.answer("yes")["next"], "go-on")
+        self.assertEqual((self.stages()["fn-place-order"], self.stages()["fn-track-order"]), ("proposed", "confirmed"))
+        named = features.named(self.p.issue)
+        self.assertIn("- the feature Place an order (fn-place-order)", named["approve"])
+
+    def test_S32_features_that_do_not_fit_on_one_page_go_on_the_next_page_in_order(self):
+        self.map_it()
+        self.write_capability(self.answer("yes, leave out C2", "--leave", "C2"))
+        index = json.loads(json.dumps(INDEX))
+        index["features"] += [{"id": "fn-more-%d" % n, "title": "Look at order %d" % n, "capability": "cap-ordering", "intents": ["bi-1"],
+                               "stage": "proposed", "page": "selling/ordering/place-order.md"} for n in range(2, 41)]
+        write(PRODUCT + "/_index.yaml", json.dumps(index))
+        self.p.show(self.next()["page"])
+        first = self.answer("yes, all of it")
+        self.assertLessEqual(len(stop_page.LINK.sub(r"\1", first["show"]).split()), 600)
+        self.assertIn("More of its features follow on the next page.", first["show"])
+        shown = re.findall(r"(?m)^- \*\*(F\d+) ", first["show"])
+        self.assertEqual(shown, ["F%d" % n for n in range(1, len(shown) + 1)])
+        self.assertLess(len(shown), 40)
+        self.p.show(first["page"])
+        second = self.answer("yes")
+        self.assertEqual(second["page"].split("/")[-2], "features-C1-2")
+        self.assertEqual(re.findall(r"(?m)^- \*\*(F\d+) ", second["show"])[0], "F%d" % (len(shown) + 1))  # the labels hold across pages
 
 
 class AtTheDeepDepth(FromCodeRun):

@@ -23,6 +23,8 @@ by the role its `lead` block names, which collects its own context and uses its 
       page: scripts/x.py page ...      (may be left out) the command's own script that writes the last page, <W>/stop-draft.md, in
                                        place of the one made from what the lead handed in; the lead then hands in no `product` or `approve`
       approves: and its tasks          (may be left out) what the title of the last page says after the product; ", and how it is built"
+      names: scripts/x.py named ...    (may be left out) the command's own script that names, part by part, what the last yes
+                                       confirms: JSON {"approve": [lines under "What you approve"], "files": [{what, path}]}
 
 Usage (from the project's root; <I> is the issue's folder, <W> is <I>/context/<command>):
     python3 handoff.py hand-in --command <name> --issue-dir <I> --role <role>    an agent's JSON, on standard input
@@ -136,9 +138,9 @@ def lead_problems(manifest):
         return []
     if "context" in manifest:
         return ["it has a context list and a lead: a command works one way or the other"]
-    need, known = {"role", "job", "work", "task", "cover", "writes"}, {"approved", "check", "asks", "questions", "page", "approves"}
+    need, known = {"role", "job", "work", "task", "cover", "writes"}, {"approved", "check", "asks", "questions", "page", "approves", "names"}
     if not isinstance(said, dict) or set(said) - need - known or not all(said.get(k) for k in need):
-        return ["its lead needs %s, with approved, check, asks, questions, page and approves beside them, and nothing else" % ", ".join(sorted(need))]
+        return ["its lead needs %s, with approved, check, asks, questions, page, approves and names beside them, and nothing else" % ", ".join(sorted(need))]
     return []
 
 
@@ -1087,8 +1089,9 @@ def last_page(run, state):
     """The page a person approves at the end, from what the lead handed in and the files that are there."""
     form, lead, questions = whole(run, state), lead_of(run.manifest()), ready_file(run)
     settled = {s["q"]: s for s in state["settled"]}
+    named = names_of(run)
     head = ["# Approve: %s%s" % (form.get("product", "the product").rstrip("."), lead.get("approves", ", and how it is built" if lead["role"] == "tech-lead" else "")), "",
-            "## What you approve", form.get("approve", ""), ""]
+            "## What you approve", form.get("approve", "")] + ([""] + named["approve"] if named["approve"] else []) + [""]
     for d in form.get("decisions") or []:
         yes = d.get("settles") in settled and settled[d["settles"]]["by"] == "person"
         if yes:
@@ -1097,15 +1100,29 @@ def last_page(run, state):
             head.append("- %s You approved this already%s%s" % (d["decision"].rstrip(".") + ".", "," + first if first else "", record))
         elif d.get("record"):
             head.append("- %s Its record waits for this yes (%s)." % (d["decision"].rstrip(".") + ".", adr_name(d["record"])))
-    if not any(h.startswith("- ") for h in head):
+    if not head[-1]:
         head.pop()
     head += ["", "## What changed since last time", "You settled what it rests on: %s." % ", ".join(settled) if any(s["by"] == "person" for s in state["settled"]) else "First time.",
              "", "## Assumptions that matter most"] + listed(form)
     files = [(w, f) for w in lead["writes"] for f in sorted(glob.glob(os.path.join(run.root, w["path"])))
              if w.get("always") or os.path.getmtime(f) + 1 >= (run.data.get("started") or 0)]
     tail = ["", "## Full files"] + ["- [%s](%s)%s" % (w["what"], os.path.relpath(f, run.root), ": " + w["how"] if w.get("how") else "") for w, f in files] + [
-        "- [every question in full](%s)" % questions]
+        "- [%s](%s)" % (f["what"], f["path"]) for f in named["files"]] + ["- [every question in full](%s)" % questions]
     return fitted(run, form, head, [], [e for e in open_asks(state) if e.get("q")], tail, question_files(run), written_questions(run))
+
+
+def names_of(run):
+    """What the command's own script (the lead's `names`) says the last yes confirms, part by part, or nothing."""
+    done = script_of(run, "names")
+    if done is None:
+        return {"approve": [], "files": []}
+    try:
+        said = json.loads(done.stdout) if done.returncode == 0 else None
+    except ValueError:
+        said = None
+    if not isinstance(said, dict):
+        raise Wrong("the command's own script could not name what the last page confirms: %s" % (done.stderr.strip() or done.stdout.strip())[-300:])
+    return {"approve": list(said.get("approve") or []), "files": list(said.get("files") or [])}
 
 
 def entry_of(e, command, role, rests_on):
