@@ -66,13 +66,14 @@ With `--mode from-code`, `start` says `go-on`: nothing is written before the map
    manager asks the context; the check holds the map to its shape (S22).
 2. At `ask` show the page exactly as it is: first the map, before any feature page (S22), then one short page for each
    capability (S23), which says first what it does today, never a count (S30), and whose yes confirms that capability's
-   page and none of its features. Record what the person says with `python3
+   page and none of its features; the next capability's pass follows. Record what the person says with `python3
    <C>/scripts/from_code.py answer --issue-dir <I> --answer "<their words, as typed>" [--leave C3 ...] [--change Q4="<their
    answer>" ...] [--recommend R1=approve --recommend R2="reject, <their why>" ...] [--say "<what is wrong, as typed>"]`:
    `--leave` for a capability of the map they leave out, `--change` for a question they answer otherwise, `--recommend`
    for each recommendation they approve or reject (a plain yes decides none; S25), `--say` when the map or the pages are
    wrong (then nothing is confirmed, and the page is asked again). It prints what comes next.
-3. Then the capability's features, on pages of their own: each in one line, F1, F2 ..., with what it does today and
+3. Once every capability's page is answered, the features, capability by capability in the map's order (S32),
+   on pages of their own: each in one line, F1, F2 ..., with what it does today and
    whether a test proves it, each question about a feature under its label (S32). The person answers each by its label;
    record it with the same `answer`, one `--feature` for each label they named, as they said it: `F1=yes`, `F3="no,
    <their why>"`, `F2="<their answer to its question>"`, and `--rest yes` when they said yes to every feature they did not
@@ -85,7 +86,7 @@ With `--mode from-code`, `start` says `go-on`: nothing is written before the map
    Each later brief carries what the person answered on the map and on earlier pages, as decisions for the whole model; a
    question resting only on one is refused before its page is shown and goes back to a new product manager once (S23).
    The page names no business intent: no "Serves" line (S30).
-At `go-on` every capability is written: go on with step 3.
+At `go-on` every capability is written and its features were put to the person: go on with step 3.
 
 ## Step 3: Check (S13, S15, S16, S21)
 
