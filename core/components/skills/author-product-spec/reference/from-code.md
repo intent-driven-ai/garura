@@ -30,7 +30,8 @@ and every repository named, until the product answers or keeps something. Write 
 ## A source, by its kind
 
 `code: <repository>:<path>:<line>[-<line>]`, `test:` the same, `document: [<repository>:]<path>:<line>` (else a path from
-the project's root, or a file of `sources/`), and `person: Q<n>` for an answer the person gave. Name the repositories once,
+the project's root, or a file of `sources/`), `history: <repository>:<commit>:<path>:<line>` for lines as they read at an
+earlier commit, before they were taken out, and `person: Q<n>` for an answer the person gave. Name the repositories once,
 in `_index.yaml`: `repositories: [{name: shop, path: .}]`. Give each capability's entry in the index `map: C<n>`.
 
 On every page, the words carry a number for each source, `[1]`, and the Sources part says what each number is, with the
@@ -53,9 +54,29 @@ file and line is not written.
 - **Only the code says it:** write it as it behaves, citing the code. When the person named documents, ask once for the
   capability: "These behaviours stand only in the code: features to keep, or accidents?", proposed "Features: keep them as
   they behave", resting on the code lines. Several behaviours go in that one question.
-- **Only a document says it:** it is asked for and not built. Never write it on a page as if it were built. Write one line
-  under `## Asked for, not built` in README: what the document asks, its `document:` source, "open work". README always
-  has that section; it says `None.` when there is nothing.
+- **Only a document says it, or it was built and dropped:** the pages say only what the code does today, so it gets no
+  page. Write one line under `## Open` in `RECOMMENDATIONS.md`; the person approves or rejects it on the capability's page:
+
+  ```markdown
+  # Recommendations
+
+  ## Open
+  - R1 (C1): a shopper can ask for a refund within 14 days. Found only in a document: document: shop:docs/ordering.md:5
+  - R2 (C1): an order can be paid with a gift card. Built and dropped: document: shop:docs/ordering.md:6; history: shop:9c1e4d2a:orders/gift_cards.py:1-4
+
+  ## Approved
+  None.
+
+  ## Rejected
+  None.
+  ```
+
+  "Built and dropped" cites what shows it: a stub, a removed command or a "retired" or "dropped" note in the code as it
+  is (`code:`), or, only when your brief says the depth is deep, the lines in the commit history before they were taken
+  out (`history:`; find them with `git log -S` or `git log --diff-filter=D`). Never recommend again what is under
+  Rejected. A script moves a line to Approved or Rejected with the person's answer; for an approved one, write a feature
+  with stage proposed, `recommended: R1` in its entry of the index and `Recommended: R1, from a document` under its title,
+  its lines citing the document and the evidence.
 - **They disagree:** the page states what the code does today, citing both and the question; the question's proposed
   answer is today's code, resting on its line.
 - **The code looks wrong:** write it as it behaves, never as it should be, and mark the line "suspected defect D<n>" with

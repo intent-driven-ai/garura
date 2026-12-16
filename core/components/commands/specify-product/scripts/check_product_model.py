@@ -57,12 +57,17 @@ The checks:
 
 A model written from code (_index.yaml names its `repositories`, from_code.py) has these too, and the file and line of each
 source stand in the page's Sources, never in its words, so [technology], [citation] and [number] read the words alone:
-  [sources-kind]     each source of a page is a test, the code or a document with a file and a line that are there, or the
-                     person; each [n] a page uses is named in its Sources
+  [sources-kind]     each source of a page is a test, the code or a document with a file and a line that are there, a line
+                     of history (lines as they read at an earlier commit the repository holds), or the person; each [n] a
+                     page uses is named in its Sources
   [claim]            each rule and acceptance criterion of a feature page cites a source [n] or carries a tag
-  [built-from-document] a rule or criterion that only a document says is asked for and not built: README, under
-                     "Asked for, not built", never stated as built
-  [asked-not-built]  a line under "Asked for, not built" cites a document and no code or test
+  [built-from-document] a feature page says only what the code does: one that cites no code or test, or a rule or criterion
+                     only a document says, fails, unless the page is an approved recommendation (`recommended: R<n>`)
+  [recommend]        RECOMMENDATIONS.md holds what a document lists and the code does not do, under Open, Approved and
+                     Rejected: each line cites a document, "Built and dropped" also the code, test or history that shows
+                     it, "Found only in a document" none; a rejected one says its date and why, and no open one recommends
+                     its document line again; a feature page with `recommended: R<n>` exists only for an approved R<n>
+                     and says "Recommended: R<n>" under its title
   [defect]           each suspected defect (D1) cites code or a test, is listed under "Suspected defects" in README and stays
                      on a live page as the code behaves: the model never fixes it
   [commit]           each page records, for each repository it cites, the commit it was checked against, and the repository

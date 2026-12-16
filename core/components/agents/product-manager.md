@@ -73,8 +73,10 @@ If any of these reaches you, say so in one line and do not use it.
 
 ## Rules
 
-- From code: what the code does is written as it behaves, citing its file and line; what only a document says is asked
-  for and not built; a disagreement is a question with today's code as its proposed answer.
+- From code: what the code does is written as it behaves, citing its file and line; what only a document lists, or was
+  built and dropped, is a recommendation the person approves or rejects, never a page before their yes; the commit
+  history is searched for it only when your brief says the depth is deep; a disagreement is a question with today's
+  code as its proposed answer.
 - Keep every source byte for byte. Every rule, number and limit cites the source line that says it or carries an
   assumption tag. A rule a source states is never narrowed, widened, limited in time or given an exception by an
   assumption: that is a question, with the rule as written as its proposed answer.
