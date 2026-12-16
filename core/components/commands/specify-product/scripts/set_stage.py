@@ -1,23 +1,27 @@
 #!/usr/bin/env python3
-"""Set the stage of intents and features after the person's answer, on the page and in the index.
+"""Set the stage of intents, capabilities and features after the person named them, on the page and in the index.
 
 Usage:
-    python3 set_stage.py [<product-folder>] --stage confirmed --date 2026-12-12 --ids bi-1 fn-book
+    python3 set_stage.py [<product-folder>] --stage confirmed --date 2026-12-12 --ids bi-1 cap-booking fn-book
                      (the folder is <product> when none is given)
-    python3 set_stage.py <product-folder> --stage confirmed --date 2026-12-12 --all-proposed
     python3 set_stage.py <product-folder> --stage dropped --date 2026-12-12 --ids fn-x --why "not needed"
-    python3 set_stage.py [<product-folder>] --approve [--date 2026-12-12]
+    python3 set_stage.py [<product-folder>] --approve --issue-dir <I> [--date 2026-12-12]
 
---approve is the person's plain yes to the whole model, after the last page (handoff.py runs it): every proposed part is
-confirmed (none proposed is no refusal), and every open question of QUESTIONS.md that has a proposed answer is settled as
-proposed. Its block goes, and it becomes one line under "## Settled", "- Q3 — <topic>: <the answer>. Decided <date>", and
-one line under the Decisions of README.md. A question with no proposed answer stays open. The date is today when none is given.
-Then the model's check runs, and only the check: the answer is not ok when it finds an error.
+Nothing is confirmed that the person did not name (S5, S32): there is no way to confirm every proposed part at once.
 
-It changes only the stage: the `stage:` of each entry in _index.yaml, and the page's
-"Stage:" line. A confirmed page reads "Stage: confirmed - <date>". A dropped page keeps its
-title and gets one line saying why. Only proposed parts move; an id that is not in the index, or
-is not proposed, refuses the whole request and changes nothing.
+--approve is the person's yes to the last page (handoff.py runs it). It confirms exactly the parts that page named, as
+features.py kept them in <W>/last-named.json when it made the page: from a brief, the business intents and capabilities
+(their features come next, each by name, on a page of their own); from code, nothing new, since each capability and each
+feature was confirmed by name on its own page. Every open question of QUESTIONS.md that has a proposed answer, all of
+which the page shows, is settled as proposed: its block goes, and it becomes one line under "## Settled", "- Q3 — <topic>:
+<the answer>. Decided <date>", and one line under the Decisions of README.md. A question with no proposed answer stays
+open. The date is today when none is given. Then the model's check runs, and only the check: the answer is not ok when it
+finds an error.
+
+It changes only the stage: the `stage:` of each entry in _index.yaml, and the page's "Stage:" line. A confirmed page reads
+"Stage: confirmed - <date>"; a capability page that has no Stage line keeps its words, and its entry reads "confirmed -
+<date>". A dropped page keeps its title and gets one line saying why. Only proposed parts move (a capability with no stage
+is proposed); an id that is not in the index, or is not proposed, refuses the whole request and changes nothing.
 
 It prints one line of JSON and exits 0 on success, 1 on a refusal:
     {"ok": true, "changed": ["bi-1", "fn-book"]}
@@ -35,8 +39,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import places  # noqa: E402
 
-KINDS = ("intents", "features")
+KINDS = ("intents", "capabilities", "features")
 STAGE_LINE = re.compile(r"(\**Stage:\**\s*)[a-z]+(?:\s+-\s+\d{4}-\d{2}-\d{2})?", re.I)
+
+
+class Refused(Exception):
+    pass
 
 
 def refuse(message):
@@ -44,61 +52,94 @@ def refuse(message):
     return 1
 
 
-def main(argv):
-    p = argparse.ArgumentParser(description="Set the stage of intents and features.")
-    p.add_argument("product", nargs="?")
-    p.add_argument("--stage", choices=["confirmed", "dropped"])
-    p.add_argument("--date")
-    p.add_argument("--approve", action="store_true")
-    p.add_argument("--ids", nargs="*", default=[])
-    p.add_argument("--all-proposed", action="store_true")
-    p.add_argument("--why", default="")
-    a = p.parse_args(argv)
-    a.product = a.product or places.path("product")
-    if a.approve:
-        a.stage, a.all_proposed, a.date = "confirmed", True, a.date or datetime.date.today().isoformat()
-    if not a.stage or not a.date:
-        return refuse("say --stage and --date, or --approve")
+def proposed(entry):
+    stage = str(entry.get("stage") or "").split()[:1]
+    return stage == ["proposed"] or not stage and entry.get("_kind") == "capabilities"
 
-    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", a.date):
-        return refuse("--date must be YYYY-MM-DD")
-    if a.stage == "dropped" and not a.why.strip():
-        return refuse("a dropped part needs --why")
-    index_path = os.path.join(a.product, "_index.yaml")
+
+def apply(product, stage, date, ids, why=""):
+    """Set `stage` on each of `ids`, all or none. Returns the ids changed; raises Refused."""
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date or ""):
+        raise Refused("--date must be YYYY-MM-DD")
+    if stage == "dropped" and not why.strip():
+        raise Refused("a dropped part needs --why")
+    index_path = os.path.join(product, "_index.yaml")
     with open(index_path, encoding="utf-8") as fh:
         idx = yaml.safe_load(fh) or {}
-    entries = {e.get("id"): e for k in KINDS for e in (idx.get(k) or []) if isinstance(e, dict)}
-    ids = [i for i, e in entries.items() if e.get("stage") == "proposed"] if a.all_proposed else a.ids
-    if not ids and not a.approve:
-        return refuse("no ids given and none proposed")
-    for i in ids:
-        if i not in entries:
-            return refuse("%s is not an intent or feature in the index" % i)
-        if entries[i].get("stage") != "proposed":
-            return refuse("%s is %s, not proposed" % (i, entries[i].get("stage")))
-
-    pages = {}
-    for i in ids:
-        path = os.path.join(a.product, entries[i]["page"])
-        with open(path, encoding="utf-8") as fh:
-            text = fh.read()
-        if a.stage == "confirmed":
-            new, n = STAGE_LINE.subn(lambda m: "%sconfirmed - %s" % (m.group(1), a.date), text, count=1)
-            if not n:
-                return refuse("%s has no Stage: line" % entries[i]["page"])
-        else:
-            title = text.splitlines()[0] if text.strip() else "# %s" % i
-            new = "%s\n\n> Dropped on %s: %s\n" % (title, a.date, a.why.strip())
-        pages[path] = new
+    entries = {}
+    for k in KINDS:
+        for e in idx.get(k) or []:
+            if isinstance(e, dict):
+                entries[e.get("id")] = e
+                e["_kind"] = k
+    try:
+        for i in ids:
+            if i not in entries:
+                raise Refused("%s is not an intent, capability or feature in the index" % i)
+            if not proposed(entries[i]):
+                raise Refused("%s is %s, not proposed" % (i, entries[i].get("stage")))
+        pages, plain = {}, set()
+        for i in ids:
+            path = os.path.join(product, entries[i]["page"])
+            with open(path, encoding="utf-8") as fh:
+                text = fh.read()
+            if stage == "confirmed":
+                new, n = STAGE_LINE.subn(lambda m: "%sconfirmed - %s" % (m.group(1), date), text, count=1)
+                if not n and entries[i]["_kind"] != "capabilities":
+                    raise Refused("%s has no Stage: line" % entries[i]["page"])
+                if not n:
+                    plain.add(i)
+            else:
+                title = text.splitlines()[0] if text.strip() else "# %s" % i
+                new = "%s\n\n> Dropped on %s: %s\n" % (title, date, why.strip())
+            pages[path] = new
+    finally:
+        for e in entries.values():
+            e.pop("_kind", None)
     for path, text in pages.items():
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(text)
     for i in ids:
-        entries[i]["stage"] = a.stage
+        entries[i]["stage"] = "%s - %s" % (stage, date) if i in plain else stage
     if ids:
         with open(index_path, "w", encoding="utf-8") as fh:
             yaml.safe_dump(idx, fh, sort_keys=False, allow_unicode=True)
-    out = {"ok": True, "changed": ids}
+    return list(ids)
+
+
+def named_on_last_page(issue_dir):
+    """The ids the last page named for the yes to confirm, as features.py kept them when it made the page."""
+    path = os.path.join(places.path("context", issue_dir=issue_dir.rstrip("/")), "specify-product", "last-named.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return list(json.load(fh).get("confirm") or [])
+    except (OSError, ValueError):
+        return []
+
+
+def main(argv):
+    p = argparse.ArgumentParser(description="Set the stage of intents, capabilities and features.")
+    p.add_argument("product", nargs="?")
+    p.add_argument("--stage", choices=["confirmed", "dropped"])
+    p.add_argument("--date")
+    p.add_argument("--approve", action="store_true")
+    p.add_argument("--issue-dir")
+    p.add_argument("--ids", nargs="*", default=[])
+    p.add_argument("--why", default="")
+    a = p.parse_args(argv)
+    a.product = a.product or places.path("product")
+    if a.approve:
+        a.stage, a.date = "confirmed", a.date or datetime.date.today().isoformat()
+        a.ids = named_on_last_page(a.issue_dir) if a.issue_dir else []
+    if not a.stage or not a.date:
+        return refuse("say --stage and --date, or --approve")
+    if not a.ids and not a.approve:
+        return refuse("no ids given: name each part the person named")
+    try:
+        changed = apply(a.product, a.stage, a.date, a.ids, a.why)
+    except Refused as exc:
+        return refuse(str(exc))
+    out = {"ok": True, "changed": changed}
     if a.approve:  # the check alone runs after the yes: no agent, and no second review (S5)
         import check_product_model
         out["settled"] = settle(a.product, a.date)

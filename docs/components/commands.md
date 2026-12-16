@@ -68,9 +68,11 @@ model a product owner trusts and a builder can start from.
   not yet a need; write mode otherwise and for every change.
 - **Skills:** `author-product-spec`, `propose-intent-options` (refine mode).
 - **Agents:** `fresh-eyes-reviewer`, once at `standard` and twice at `deep` (`checks.fresh-review`), given only `<product>` and fixed questions.
-- **Scripts:** `check_product_model.py` (runs until clean), `set_stage.py`.
-- **Stop:** `human.specify-product`, on by default. Nothing is confirmed without the person's
-  explicit yes; with the stop off, every stage stays `proposed`.
+- **Scripts:** `check_product_model.py` (runs until clean), `set_stage.py`, `features.py` (the pages of
+  each capability's features).
+- **Stop:** `human.specify-product`, on by default. Nothing is confirmed that the person did not name
+  with a yes: the last page confirms the capabilities it names (from code, nothing new), and each
+  capability's features are then answered one by one, by label; with the stop off, every stage stays `proposed`.
 
 ## design-ux — UX designed
 
