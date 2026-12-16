@@ -76,6 +76,9 @@ With `--mode from-code`, `start` says `go-on`: nothing is written before the map
    (S24, S25, S27, S28). What only a document lists, or what was built and dropped, is a recommendation on the capability's
    page, never a page until the person approves it (S25); the whole commit history is searched for it only at the deep
    depth, as the brief says (S31). It is never woken after it handed in `done`, and the check's round of fixes counts once in each pass.
+   Each later brief carries what the person answered on the map and on earlier pages, as decisions for the whole model; a
+   question resting only on one is refused before its page is shown and goes back to a new product manager once (S23).
+   The page names no business intent: no "Serves" line (S30).
 At `go-on` every capability is written: go on with step 3.
 
 ## Step 3: Check (S13, S15, S16, S21)

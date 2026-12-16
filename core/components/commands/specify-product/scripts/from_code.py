@@ -16,6 +16,9 @@ next    what comes after handoff.py said go-on. It runs handoff.py next itself w
           - a map that passes its check and waits for the person: `ask`, with its page <W>/map/stop.md (S22);
           - each capability of the approved map in turn: start a new product manager on it (job `capability`), then
             `ask`, with the capability's page <W>/cap-<id>/stop.md (S23). After a correction, a new one puts it right;
+            the brief carries what the person answered on the map and on each earlier page (kept in state.json), as
+            decisions for the whole model. A question of the page whose 'Rests on' cites only an earlier answer is
+            refused before the page is shown and goes back to a new product manager once; a second time, the run stops;
           - every capability written: `go-on`.
         An agent that handed in `done` is never woken: each pass starts a new one (ADR 079). The check's one round of
         fixes counts again for each pass.
@@ -557,14 +560,15 @@ def open_ids(product):
 
 
 def summary_of(text):
-    """The capability page's own summary: its first lines of words under the title, without sources or what it serves."""
+    """The capability page's own summary: its first lines of words under the title, without sources or what it serves: the
+    page a person approves never names a business intent (S30)."""
     out = []
     for line in without_sources(text).splitlines()[1:]:
         if line.startswith(("#", "|")) or (out and not line.strip()):
             break
         if line.strip():
             out.append(line.strip())
-    return re.sub(r"\s*Serves [\w, -]+\.?", "", " ".join(out)).strip()
+    return re.sub(r"\s*\**Serves:?\**\s+[^.]*\.?", "", " ".join(out)).strip()
 
 
 def recommendations_of(product, cid):
@@ -638,7 +642,7 @@ def load(run):
                                                                  if d.startswith("cap-")] if os.path.isdir(os.path.join(run.root, run.work)) else []:
             shutil.rmtree(old, ignore_errors=True)
         state = {"mode": MODE, "started": run.data.get("started"), "stage": "map", "approved": None, "said": None, "left": [],
-                 "order": [], "current": None, "caps": {}, "done": []}
+                 "order": [], "current": None, "caps": {}, "done": [], "decisions": []}
         write_json(state_file(run), state)
     return state
 
@@ -686,8 +690,9 @@ def map_job(run, said=None, check=None):
     return begin_pass(run, "map", "\n".join(say), more)
 
 
-def capability_job(run, data, cid):
+def capability_job(run, data, cid, state=None):
     entry = next(c for c in data["capabilities"] if c["id"] == cid)
+    earlier = decisions_file(run, state)
     say = ["Write the product model of one capability of the approved map, and only that one: %s %s. Its entry in the map:" % (cid, entry["name"]), "",
            "```json", json.dumps(entry, ensure_ascii=False), "```", "",
            "Write as the from-code mode of your skill says: its intents, its capability page with its Actions table and `map: %s` in "
@@ -703,7 +708,87 @@ def capability_job(run, data, cid):
            "Every point the person must settle about this capability goes in QUESTIONS.md, each with the answer you propose: they are asked "
            "once, on this capability's own page, with its recommendations. Hand in `done` with `decisions`, `notes`, and `product`, "
            "`approve` and `assumptions` for the last page, written for the whole model as it stands."]
-    return begin_pass(run, "capability", "\n".join(say), [("the approved map", map_file(run.dir, run.root))])
+    more = [("the approved map", map_file(run.dir, run.root))]
+    if earlier:
+        say[1:1] = ["", EARLIER]
+        more.append(("what the person answered on earlier pages", earlier))
+    return begin_pass(run, "capability", "\n".join(say), more)
+
+
+EARLIER = ("The person's answers on the earlier pages (the map and each capability before this one) are in the file named below, "
+           "under \"what the person answered on earlier pages\". Each is a decision for the whole model, not only for the page it "
+           "was given on: apply each one to this capability wherever it touches it, cite it as `person: Q<n>`, and never ask a "
+           "question that an earlier answer settles. A question whose only ground is an earlier answer is refused before its page "
+           "is shown.")
+
+
+def decisions_file(run, state):
+    """The file a later brief carries: what the person answered on the map and on each capability's page so far, each a decision
+    for the whole model (S23). state.json keeps them; None when nothing was answered yet."""
+    if not state or not state.get("decisions"):
+        return None
+    return handoff.hand_over(run, handoff.read(run), {
+        "earlier answers": [d["line"] for d in state["decisions"]],
+        "how to use them": "Each is a decision for the whole model. Apply it wherever it touches the work, and never ask again what it settles."},
+        "the person")
+
+
+def settled_lines(product, ids):
+    """{Q<n>: its one line under Settled in QUESTIONS.md} of the questions named."""
+    text = "\n".join(lines_of(os.path.join(product, "QUESTIONS.md")) or [])
+    out = {}
+    for line in text.partition("\n## Settled")[2].splitlines():
+        m = re.match(r"\s*[-*]\s+\**(Q\d+)\**\s*[\u2014\u2013:-]\s*(.+)$", line)
+        if m and m[1] in ids:
+            out[m[1]] = m[2].strip()
+    return out
+
+
+def keep_decisions(run, state, on, words, ids=(), leave=()):
+    """Keep what the person answered on a page as decisions for every later capability (S23)."""
+    product = os.path.join(run.root, places.path("product", run.root))
+    found = settled_lines(product, set(ids))
+    state.setdefault("decisions", [])
+    if on == "map":
+        state["decisions"].append({"on": "map", "q": None, "line": "On the map: \"%s\"%s." % (
+            words, "; left out %s" % ", ".join(leave) if leave else "")})
+    for q in ids:
+        if q in found:
+            state["decisions"].append({"on": on, "q": q, "line": "%s, on the page of %s: %s" % (q, on, found[q])})
+
+
+def repeated(product, asked, earlier):
+    """{Q<n>: [the earlier questions]} of each question asked on a capability's page whose 'Rests on' cites only answers the
+    person already gave on an earlier page (S23): that answer settles it, so it is never asked again."""
+    text = "\n".join(lines_of(os.path.join(product, "QUESTIONS.md")) or []).split("\n## Settled", 1)[0]
+    out = {}
+    for block in re.split(r"(?m)^(?=#{2,4}\s+Q\d+\b)", text):
+        head = re.match(r"#{2,4}\s+(Q\d+)\b", block)
+        if not head or head[1] not in asked:
+            continue
+        rests = stop_page.part(block, r"rests on") or ""
+        named = [q for q in dict.fromkeys(re.findall(r"\bQ\d+\b", rests)) if q != head[1]]
+        if not named or not set(named) <= set(earlier):
+            continue
+        rest = re.sub(r"(?i)\b(?:person:\s*)?Q\d+\b", "", rests)
+        if SOURCE.search(rest) or re.search(r"\bA\d+\b|[\w.-]+\.[A-Za-z]{1,5}:\d+", rest):
+            continue  # it rests on a line of its own besides the earlier answer
+        out[head[1]] = named
+    return out
+
+
+def repeat_job(run, cid, again, state):
+    """The page of a capability whose questions an earlier answer settles goes back to a new product manager, once (S23)."""
+    told = {d["q"]: d["line"] for d in state["decisions"] if d.get("q")}
+    why = ["%s rests only on the person's earlier answer to %s, which settles it: %s" % (q, ", ".join(qs), "; ".join(told[x] for x in qs))
+           for q, qs in sorted(again.items())]
+    path = handoff.hand_over(run, handoff.read(run), {"capability": cid, "page_check": why}, "the page check")
+    say = ("The page of %s could not be shown to the person: the page check refused it, for the reason in `%s`. Each question it names "
+           "rests only on what the person already answered on an earlier page, and an earlier answer is a decision for the whole model. "
+           "Apply that answer to this capability's pages, citing it as `person: Q<n>`, take each such question out of QUESTIONS.md "
+           "and out of every page that names it, and change nothing else. Hand in `done` with only what this round adds." % (cid, path))
+    return begin_pass(run, handoff.FIX, say, [("why the page could not be shown", path),
+                                              ("what the person answered on earlier pages", decisions_file(run, state))])
 
 
 def history_line(run):
@@ -781,6 +866,15 @@ def next_step(run):
         if len(st["forms"]) <= c["forms"]:
             raise Wrong("the product manager of %s handed nothing in yet; start it again with the same line" % cur)
         if c["state"] == "writing":
+            product = os.path.join(run.root, places.path("product", run.root))
+            again = repeated(product, open_ids(product), [d["q"] for d in state.get("decisions") or [] if d.get("q")])
+            if again:
+                if c.get("repeat_fixed"):
+                    raise Wrong("the page of %s still asks what the person already answered: %s. Say so, and stop." % (
+                        cur, "; ".join("%s rests only on %s" % (q, ", ".join(qs)) for q, qs in sorted(again.items()))))
+                c.update(repeat_fixed=True, forms=len(st["forms"]))  # once: like the map's page, it goes back to a product manager
+                write_json(state_file(run), state)
+                return repeat_job(run, cur, again, state)
             text, asked, recs = capability_page(run, state, cur, next(x for x in data["capabilities"] if x["id"] == cur))
             c.update(state="asking", asked=asked, recommended=recs)
             write_json(state_file(run), state)
@@ -798,7 +892,7 @@ def next_step(run):
     cur = state["current"] = todo[0]
     state["caps"][cur] = {"state": "writing", "forms": len(st["forms"]), "before": open_ids(os.path.join(run.root, places.path("product", run.root)))}
     write_json(state_file(run), state)
-    return capability_job(run, data, cur)
+    return capability_job(run, data, cur, state)
 
 
 def record(run, folder, words):
@@ -882,6 +976,7 @@ def answer(run, words, changes=None, leave=(), said=None, recommend=None):
         if unknown:
             raise Wrong("the map has no %s" % ", ".join(unknown))
         state.update(stage="capabilities", approved=words, left=list(leave), order=[c for c in known if c not in leave])
+        keep_decisions(run, state, "map", words, leave=leave)
         write_json(state_file(run), state)
         return next_step(run)
     cur = state.get("current")
@@ -895,6 +990,7 @@ def answer(run, words, changes=None, leave=(), said=None, recommend=None):
     record(run, "cap-" + cur, words)
     settled = settle(run, state["caps"][cur]["asked"], changes)
     approved = decide_recommendations(run, cur, decided) if decided else []  # a plain yes leaves each recommendation undecided
+    keep_decisions(run, state, cur, words, settled)  # each answer holds for every later capability (S23)
     if changes or said or approved:
         state["caps"][cur].update(state="fixing", forms=len(handoff.read(run)["forms"]))
         write_json(state_file(run), state)
