@@ -222,8 +222,9 @@ question is one line under `## Settled`, at most 40 words, and its block goes (g
 The input is code, tests and documents. Read `reference/from-code.md` beside this skill once, and follow it: the map
 first, as its own job; then one capability at a time, each line citing its source by kind (a test, the code or a document
 with file and line, or the person), each page recording the commit it was checked against, every disagreement between
-the code and a document sent to the person, a suspected defect written as the code behaves, and a note on each
-acceptance criterion saying whether a test proves it.
+the code and a document sent to the person, what only a document lists (or was built and dropped) written as a
+recommendation in `RECOMMENDATIONS.md` and never as a page before the person approves it, a suspected defect written as
+the code behaves, and a note on each acceptance criterion saying whether a test proves it.
 
 ### Fix mode
 

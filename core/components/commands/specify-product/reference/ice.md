@@ -8,8 +8,7 @@
   - It writes what the product must do and for whom, never how to build it, and only the features a source asks for or a stated need requires.
   - Every rule, number and limit cites the source line that says it (a line of a document, of the code or of a test, or the person's answer) or carries an assumption tag.
   - A decision the person states is applied, not held open; what it replaces becomes a stub.
-  - It asks once, all questions together, except in interview mode, refine mode, and from code (once for each capability).
-  - From code, what the code does and what a document asked for are never mixed up: every disagreement goes to the person.
+  - It asks once, all questions together, except in interview mode, refine mode, and from code (once for each capability). From code, what the code does and what a document asked for are never mixed up: every disagreement goes to the person.
   - What a person has to read stays short: one page at each stop, and size limits on the pages behind it.
   - A proposed answer names what it rests on; with nothing behind it there is no proposal. It confirms nothing without the person's explicit yes.
 - **Fails if:**
@@ -18,8 +17,7 @@
   - a line only a document says is stated as built, or a suspected defect is written as fixed rather than as the code behaves;
   - a live page still states a rule that a stated decision replaced, or a feature no source asks for is a page;
   - the reviewer sees the author's reasoning, the product manager sees the conversation, or a part is marked confirmed without the person's explicit yes;
-  - an assumption narrows, widens, adds an exception to, or puts a time limit on a rule a source states;
-  - a live feature page has acceptance criteria that shape-work and build-work cannot read.
+  - an assumption narrows, widens, adds an exception to, or puts a time limit on a rule a source states, or a live feature page has acceptance criteria that shape-work and build-work cannot read.
 
 ## Context
 
@@ -53,8 +51,10 @@
 - Scenario: S22 — with --from-code, the product manager first maps what a user or another system can reach (screens, routes, interfaces, events, timed jobs, commands, public functions, pipeline inputs, by the kind of project), followed through the calls and events behind it across every service and repository named; a capability that spans services is one entry citing each, and a call between services is evidence, never a capability; a script checks the map and the person approves its page before any feature page is written; how to find entry points comes from the context, never from the command
 - Scenario: S23 — after the map, each approved capability is its own pass: a new product manager writes its pages, its questions are asked once on its own short page that a script checked, and an agent that handed in done is never woken
 - Scenario: S24 — every claim of a page from code cites its sources by kind in the page's Sources, a test, the code or a document with file and line, or the person, and the text names no technology; a source that is not there, or a line past its end, fails the check
-- Scenario: S25 — code and a document agree: the page cites both; only the code: the capability's question asks "feature or accident?"; only a document: a line under "Asked for, not built" in README, open work, never stated as built on a page; they disagree: a question with today's code as its proposed answer; code that looks wrong: written as it behaves and listed as a suspected defect, never fixed in the model; unclear: left out and asked, never guessed
+- Scenario: S25 — code and a document agree: the page cites both; only the code: the capability's question asks "feature or accident?"; only a document, or built and dropped (shown by code, a test or history): no page, but a recommendation on the capability's page citing the document and that evidence, which the person approves (then a feature, stage proposed, marked recommended) or rejects (kept as one line with its date and why, never recommended again), and a plain yes leaves undecided; they disagree: a question with today's code as its proposed answer; code that looks wrong: written as it behaves and listed as a suspected defect, never fixed in the model; unclear: left out and asked, never guessed
 - Scenario: S26 — from code, the fresh-eyes reviewer also gets the cited lines, read only, and checks that each claim says what its line says; still never the author's reasoning
 - Scenario: S27 — each page from code records, for each repository it cites, the commit it was checked against, and a script names every page whose cited lines changed since that commit
 - Scenario: S28 — each acceptance criterion from code notes "proven by" a test source or "not proven by a test", and the map counts the tests of each capability; a note only: no check fails, no stop waits and nothing is owed for a missing test
 - Scenario: S29 — the model is written in its product's own folder, `.garura/product/product/<name>/`: the product named (the first word, or --product for a new one), else the one kept for the issue, else the repository's only one; with no product yet the person is asked for its name, the repository's folder name by default; with several and none named, the run stops and names them
+- Scenario: S30 — a capability's page says first what the capability does today, in words that still hold later (its name, who it is for, its own summary and how it is reached), never leading with counts of pages, features or cited lines; a count stays lower down as a plain note, and the map's page likewise
+- Scenario: S31 — the search of the whole commit history for features built and dropped runs only at the deep depth, by the product manager's brief; at light and standard only the code as it is now and its own notes are read

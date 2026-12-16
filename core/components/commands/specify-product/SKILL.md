@@ -57,7 +57,7 @@ working folder, `<I>/context/specify-product/`, and `<product>` and the other pl
 What the model must hold is the product manager's job and its skills': a source line or a tag for every rule (S1, S12), a
 superseded stub for what a decision replaced (S4), no technology (S6), and only what was asked for (S8).
 
-## Step 2, from code: the map, then one capability at a time (S22, S23, S24, S25, S27, S28)
+## Step 2, from code: the map, then one capability at a time (S22, S23, S24, S25, S27, S28, S30, S31)
 
 With `--mode from-code`, `start` says `go-on`: nothing is written before the map. From then on, at every `go-on` of
 `handoff.py next`, run `python3 <C>/scripts/from_code.py next --issue-dir <I>` and follow the loop, until it says `go-on`.
@@ -65,13 +65,17 @@ With `--mode from-code`, `start` says `go-on`: nothing is written before the map
    events behind it across every service and repository named. How to find entry points for the stack, the product
    manager asks the context; the check holds the map to its shape (S22).
 2. At `ask` show the page exactly as it is: first the map, before any feature page (S22), then one short page for each
-   capability (S23). Record what the person says with `python3 <C>/scripts/from_code.py answer --issue-dir <I> --answer
-   "<their words, as typed>" [--leave C3 ...] [--change Q4="<their answer>" ...] [--say "<what is wrong, as typed>"]`:
-   `--leave` for a capability of the map they leave out, `--change` for a question they answer otherwise, `--say` when the
-   map or the pages are wrong. It prints what comes next.
+   capability (S23), which says first what it does today, never a count (S30). Record what the person says with `python3
+   <C>/scripts/from_code.py answer --issue-dir <I> --answer "<their words, as typed>" [--leave C3 ...] [--change Q4="<their
+   answer>" ...] [--recommend R1=approve --recommend R2="reject, <their why>" ...] [--say "<what is wrong, as typed>"]`:
+   `--leave` for a capability of the map they leave out, `--change` for a question they answer otherwise, `--recommend`
+   for each recommendation they approve or reject (a plain yes decides none; S25), `--say` when the map or the pages are
+   wrong. It prints what comes next.
 3. Each capability is its own pass: a new product manager writes its pages and its questions, citing each line's test,
    code or document with its file and line and the commit it was read at; whatever the code and a document disagree on goes to the person
-   (S24, S25, S27, S28). It is never woken after it handed in `done`, and the check's round of fixes counts once in each pass.
+   (S24, S25, S27, S28). What only a document lists, or what was built and dropped, is a recommendation on the capability's
+   page, never a page until the person approves it (S25); the whole commit history is searched for it only at the deep
+   depth, as the brief says (S31). It is never woken after it handed in `done`, and the check's round of fixes counts once in each pass.
 At `go-on` every capability is written: go on with step 3.
 
 ## Step 3: Check (S13, S15, S16, S21)
