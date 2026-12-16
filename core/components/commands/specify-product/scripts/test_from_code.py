@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""S22 to S28: /specify-product --from-code, on a made-up shop that exists (fixtures/brownfield): two services and a
-document that is out of date. The map, its page and its check; one capability at a time; sources by kind; how the code and
-a document are reconciled; the reviewer's cited lines; the commit each page records and the drift since; the note on tests.
+"""S22 to S31: /specify-product --from-code, on a made-up shop that exists (fixtures/brownfield): two services, a document
+that is out of date, and a history in which a feature was built and then taken out. The map, its page and its check; one
+capability at a time; sources by kind; how the code and a document are reconciled, and what only a document lists
+recommended to the person; the reviewer's cited lines; the commit each page records and the drift since; the note on
+tests; the wording of a capability's page; the search of the history only at the deep depth.
 
     python3 test_from_code.py
 """
@@ -38,7 +40,7 @@ A shopper places an order for what is in their basket [1].
 - Who: a shopper
 - Depends on: none
 - Read first: bi-1, the ordering capability rules
-- Out of scope: refunds, which are asked for and not built
+- Out of scope: refunds, which are recommended and not built
 
 ## Expectation
 - What the person sees and enters: the items of their basket [1]
@@ -112,9 +114,6 @@ README = """# The shop
 ## Not asked for, may be needed
 - None.
 
-## Asked for, not built
-- A shopper can ask for a refund within 14 days, document: shop:docs/ordering.md:5. Open work.
-
 ## Suspected defects
 - D1 — a payment that times out is tried again, so a shopper may pay twice; it looks wrong because the first try may have gone through. code: shop:payments/charge.py:7-11
 
@@ -132,6 +131,25 @@ QUESTIONS = """# Questions
 - Example: a shop caps a basket; a pharmacy caps a medicine; a ticket office caps seats
 - Blocking: no
 """
+
+RECOMMENDATIONS = """# Recommendations
+
+## Open
+- R1 (C1): a shopper can ask for a refund within 14 days. Found only in a document: document: shop:docs/ordering.md:5
+
+## Approved
+None.
+
+## Rejected
+None.
+"""
+
+GIFT_CARDS = '''"""Gift cards: a shopper pays an order with a gift card."""
+
+
+def pay_with_gift_card(order, card):
+    return {"paid": order, "by": card}
+'''
 
 INDEX = {
     "repositories": [{"name": "shop", "path": "shop"}],
@@ -155,12 +173,20 @@ def read(path):
 
 
 def lay_shop(at="shop"):
-    """The shop, as its own git repository with one commit; returns the commit."""
+    """The shop, as its own git repository: gift cards built in the first commit and taken out in the second, so only the
+    history shows them. Returns the last commit."""
     shutil.copytree(SHOP, at)
+    write(os.path.join(at, "orders", "gift_cards.py"), GIFT_CARDS)
     for args in (["init", "-q", "-b", "main"], ["config", "user.email", "t@example.com"], ["config", "user.name", "test"],
-                 ["add", "-A"], ["commit", "-q", "-m", "the shop"]):
+                 ["add", "-A"], ["commit", "-q", "-m", "the shop"], ["rm", "-q", "orders/gift_cards.py"],
+                 ["commit", "-q", "-m", "gift cards are retired"]):
         subprocess.run(["git", "-C", at] + args, check=True, capture_output=True)
     return subprocess.run(["git", "-C", at, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def built_then(at="shop"):
+    """The commit that still held the gift cards."""
+    return subprocess.run(["git", "-C", at, "rev-parse", "HEAD~1"], check=True, capture_output=True, text=True).stdout.strip()
 
 
 def lay_model(sha, base=PRODUCT):
@@ -168,7 +194,7 @@ def lay_model(sha, base=PRODUCT):
              "intents/bi-1.md": INTENT, "selling/domain.md": "# Domain: Selling\n\nThe shop sells goods. Source: statement.md:1\n",
              "selling/ordering/capability.md": CAPABILITY % {"sha": sha}, "selling/ordering/place-order.md": FEATURE % {"sha": sha},
              "README.md": README, "DATA.md": "# Data\n\n## Order\n- shopper, items, state\n- placed -> paid\n",
-             "ASSUMPTIONS.md": "# Assumptions\n", "QUESTIONS.md": QUESTIONS}
+             "ASSUMPTIONS.md": "# Assumptions\n", "QUESTIONS.md": QUESTIONS, "RECOMMENDATIONS.md": RECOMMENDATIONS}
     for rel, text in files.items():
         write(os.path.join(base, rel), text)
     write(os.path.join(base, "_index.yaml"), json.dumps(INDEX))
@@ -253,9 +279,51 @@ class Reconcile(InAShop):
         self.change("selling/ordering/place-order.md", "- [7] test:", "- [8] document: shop:docs/ordering.md:5\n- [7] test:")
         self.fails("[built-from-document]")
 
-    def test_S25_asked_for_not_built_cites_a_document_and_no_code(self):
-        self.change("README.md", "document: shop:docs/ordering.md:5. Open work.", "code: shop:orders/app.py:9. Open work.")
-        self.fails("[asked-not-built]")
+    def test_S25_a_feature_page_that_cites_no_code_or_test_is_no_page_of_the_model(self):
+        text = read(os.path.join(PRODUCT, "selling/ordering/place-order.md"))
+        text = re.sub(r"\[\d+(, \d+)?\]", "[3]", text.split("## Sources")[0]).replace("(proven by [3])", "(not proven by a test)")
+        write(os.path.join(PRODUCT, "selling/ordering/place-order.md"), text + "## Sources\n- [3] document: shop:docs/ordering.md:4\n")
+        self.fails("[built-from-document]")
+
+    def test_S25_a_recommendation_found_only_in_a_document_cites_a_document_and_no_code(self):
+        self.change("RECOMMENDATIONS.md", "document: shop:docs/ordering.md:5", "code: shop:orders/app.py:9")
+        self.assertTrue(any("cites no line of a document" in e for e in self.fails("[recommend]")["errors"]))
+        lay_model(self.sha)
+        self.change("RECOMMENDATIONS.md", "docs/ordering.md:5", "docs/ordering.md:5; code: shop:orders/app.py:9")
+        self.assertTrue(any("Built and dropped" in e for e in self.fails("[recommend]")["errors"]))
+
+    def test_S25_built_and_dropped_cites_what_shows_it_and_history_is_read_at_its_commit(self):
+        then = built_then()
+        line = "\n- R2 (C1): an order can be paid with a gift card. Built and dropped: document: shop:docs/ordering.md:6"
+        self.change("RECOMMENDATIONS.md", "docs/ordering.md:5\n", "docs/ordering.md:5" + line + "\n")
+        self.assertTrue(any("cites no code, test or history" in e for e in self.fails("[recommend]")["errors"]))
+        self.change("RECOMMENDATIONS.md", "ordering.md:6", "ordering.md:6; history: shop:%s:orders/gift_cards.py:4-5" % then)
+        found = self.check()
+        self.assertTrue(found["ok"], found["errors"])
+        self.change("RECOMMENDATIONS.md", "gift_cards.py:4-5", "gift_cards.py:4-50")
+        self.assertTrue(any("had 5 lines then" in e for e in self.fails("[sources-kind]")["errors"]))
+        self.change("RECOMMENDATIONS.md", "history: shop:%s:" % then, "history: shop:%s:" % self.sha)  # gone at the last commit
+        self.fails("[sources-kind]")
+
+    def test_S25_a_recommendation_gets_a_page_only_when_the_person_approved_it(self):
+        index = json.loads(read(os.path.join(PRODUCT, "_index.yaml")))
+        index["features"].append({"id": "fn-refund", "capability": "cap-ordering", "intents": ["bi-1"], "stage": "proposed",
+                                  "recommended": "R1", "page": "selling/ordering/refund.md"})
+        write(os.path.join(PRODUCT, "_index.yaml"), json.dumps(index))
+        page = FEATURE.replace("# Feature: Place an order", "# Feature: Ask for a refund\n\nRecommended: R1, from a document")
+        write(os.path.join(PRODUCT, "selling/ordering/refund.md"), page % {"sha": self.sha})
+        self.assertTrue(any("has not approved" in e for e in self.fails("[recommend]")["errors"]))
+        self.change("RECOMMENDATIONS.md", "## Open\n- R1", "## Open\nNone.\n\n## Approved\n- R1")
+        self.change("RECOMMENDATIONS.md", "ordering.md:5\n\n## Approved\nNone.\n", "ordering.md:5 Approved 2026-12-16.\n")
+        found = self.check()
+        self.assertEqual([e for e in found["errors"] if e.startswith("[recommend]")], [])
+
+    def test_S25_a_rejected_recommendation_says_when_and_why_and_is_never_recommended_again(self):
+        self.change("RECOMMENDATIONS.md", "## Rejected\nNone.", "## Rejected\n- R0 (C1): a shopper can ask for a refund. "
+                    "Found only in a document: document: shop:docs/ordering.md:5 Rejected 2026-12-01.")
+        errors = self.fails("[recommend]")["errors"]
+        self.assertTrue(any("R0 is rejected and does not say" in e for e in errors))
+        self.assertTrue(any("R1 recommends again" in e for e in errors))
 
     def test_S25_a_suspected_defect_fixed_in_the_model_fails(self):
         self.change("selling/ordering/place-order.md",
@@ -277,7 +345,7 @@ class Reconcile(InAShop):
         self.assertIn("20, as the product does today", read(os.path.join(PRODUCT, "QUESTIONS.md")))
         with open(os.path.join(HERE, "..", "..", "..", "skills", "author-product-spec", "reference", "from-code.md"), encoding="utf-8") as fh:
             practice = fh.read()
-        for case in ("features to keep, or accidents?", "Asked for, not built", "today's code", "suspected defect", "Never guess"):
+        for case in ("features to keep, or accidents?", "RECOMMENDATIONS.md", "Built and dropped", "today's code", "suspected defect", "Never guess"):
             self.assertIn(case, practice)
 
 
@@ -363,11 +431,13 @@ class TheMap(InAShop):
         self.assertFalse(self.lay(data)["ok"])
 
 
-class OneCapabilityAtATime(unittest.TestCase):
-    """A whole run from code, in a project the shared harness makes: the map, its page, one pass for each capability."""
+class FromCodeRun(unittest.TestCase):
+    """A whole run from code, in a project the shared harness makes, at the depth `level`."""
+
+    level = "standard"
 
     def setUp(self):
-        self.p = runs.ProductProject("specify-product", None, absent=runs.SpecifyProductRun.absent, level="standard",
+        self.p = runs.ProductProject("specify-product", None, absent=runs.SpecifyProductRun.absent, level=self.level,
                                      config="evidence: full\n", picks=runs.PICKS)
         self.addCleanup(self.p.close)
         self.sha = lay_shop()
@@ -405,6 +475,11 @@ class OneCapabilityAtATime(unittest.TestCase):
             "status": "done", "says": "From code: C1 is written.", "product": "the shop's ordering",
             "approve": "What the shop does today when a shopper places an order."})
 
+
+
+class OneCapabilityAtATime(FromCodeRun):
+    """The map, its page, one pass for each capability."""
+
     def test_S22_S23_the_map_is_approved_first_then_each_capability_is_a_new_pass_with_its_own_page(self):
         page = self.map_it()
         self.assertIn("C1 Place an order", page["show"])
@@ -421,11 +496,68 @@ class OneCapabilityAtATime(unittest.TestCase):
         self.assertEqual((page["next"], page["page"].split("/")[-2]), ("ask", "cap-C1"))
         self.assertIn("### Q1:", page["show"])  # its questions, asked once, on its own page
         self.assertIn("3 of the 4 acceptance criteria are proven by a test", page["show"])  # S28
+        self.assertIn("- **R1**: a shopper can ask for a refund within 14 days. Found only in a document", page["show"])  # S25
         self.p.show(page["page"])
         done = self.answer("yes, all of it")
         self.assertEqual(done["next"], "go-on")  # C2 was left out
         self.assertIn("- Q1", read(PRODUCT + "/QUESTIONS.md").split("## Settled")[1])
+        self.assertIn("- R1", read(PRODUCT + "/RECOMMENDATIONS.md").split("## Approved")[0])  # a plain yes decides no recommendation
         self.assertTrue(os.path.isfile(os.path.join(self.p.work, "cap-C1", "answer.json")))
+
+    def to_capability_page(self):
+        self.map_it()
+        out = self.answer("yes, leave out C2", "--leave", "C2")
+        self.write_capability(out)
+        page = self.next()
+        self.p.show(page["page"])
+        return page, out
+
+    def test_S30_a_capabilitys_page_says_first_what_it_does_today_and_never_leads_with_a_count(self):
+        page, _ = self.to_capability_page()
+        approve = page["show"].split("## What you approve\n", 1)[1].split("\n## ", 1)[0]
+        first = approve.splitlines()[0]
+        self.assertTrue(first.startswith("Place an order, for a shopper: For shoppers to place orders."), first)
+        self.assertIn("Reached by: the checkout sends the basket", first)
+        self.assertIsNone(re.search(r"(?<![A-Z])\d", first), first)  # no count up front, nor a file: only ids such as D1
+        self.assertNotRegex(approve, r"capability pages?|\d+ features?|cited lines?")
+        self.assertTrue(approve.splitlines()[-1].startswith("Note: 3 of the 4"))  # a count stays lower down, as a note
+
+    def test_S30_the_maps_page_leads_with_what_can_be_reached_not_a_count(self):
+        page = self.map_it()
+        approve = page["show"].split("## What you approve\n", 1)[1].split("\n", 1)[0]
+        self.assertTrue(approve.startswith("What a user or another system can reach in shop today"), approve)
+        self.assertIsNone(re.search(r"(?<![A-Z])\d", approve.split(". ")[0]), approve)
+        self.assertIn("C1 Place an order**, for a shopper: the checkout sends the basket.", page["show"])
+
+    def test_S25_the_person_approves_a_recommendation_and_a_new_product_manager_writes_it_as_proposed(self):
+        self.to_capability_page()
+        out = self.answer("R1: approve, the rest yes", "--recommend", "R1=approve")
+        self.assertEqual((out["next"], out["agent"], out["wake"]), ("start", "product-manager", False))
+        self.assertIn("R1", self.brief_of(out))
+        self.assertIn("stage proposed", self.brief_of(out))
+        recs = read(PRODUCT + "/RECOMMENDATIONS.md")
+        self.assertRegex(recs.split("## Approved")[1].split("## Rejected")[0], r"- R1 \(C1\): .* Approved \d{4}-\d{2}-\d{2}\.")
+        self.assertNotIn("- R1", recs.split("## Approved")[0])
+
+    def test_S25_a_rejected_recommendation_is_kept_with_why_and_gets_no_page(self):
+        self.to_capability_page()
+        out = self.answer("R1: reject", "--recommend", "R1=reject")
+        self.assertFalse(out["ok"])
+        self.assertIn("say why", out["plain"])
+        out = self.answer("R1: reject, refunds go through the till", "--recommend", "R1=reject, refunds go through the till")
+        self.assertEqual(out["next"], "go-on", out)  # nothing to write: no product manager starts
+        rejected = read(PRODUCT + "/RECOMMENDATIONS.md").split("## Rejected")[1]
+        self.assertRegex(rejected, r"- R1 \(C1\): .* Rejected \d{4}-\d{2}-\d{2}: refunds go through the till\.")
+        self.assertTrue(cpm.check(PRODUCT)["ok"], cpm.check(PRODUCT)["errors"])
+        self.assertNotIn("refund.md", read(PRODUCT + "/_index.yaml"))
+        out = self.answer("R9: approve", "--recommend", "R9=approve")
+        self.assertFalse(out["ok"])
+
+    def test_S31_at_standard_the_brief_reads_the_code_as_it_is_and_never_the_history(self):
+        self.map_it()
+        brief = self.brief_of(self.answer("yes, leave out C2", "--leave", "C2"))
+        self.assertIn("do not search the commit history", brief)
+        self.assertNotIn("whole commit history", brief)
 
     def test_S21_S22_a_map_whose_page_the_check_refuses_goes_back_to_the_product_manager_once(self):
         self.assertEqual(self.p.started["next"], "go-on")
@@ -504,6 +636,30 @@ class OneCapabilityAtATime(unittest.TestCase):
         code, said = call(agent_brief.main, ["--agent", "fresh-eyes-reviewer", "--job", "review", "--run", self.p.work, "--manifest", self.p.run.manifest_file,
                                              "--input", "the lines=" + out["lines"], "--input", "what was handed in=" + self.p.work + "/handed-in"])
         self.assertEqual(code, 1)  # still never the author's reasoning
+
+
+class AtTheDeepDepth(FromCodeRun):
+    """The same run at the deep depth: only here is the whole commit history searched for what was built and dropped (S31)."""
+    level = "deep"
+
+    def test_S31_at_deep_the_brief_searches_the_whole_history_and_a_dropped_feature_cites_it(self):
+        self.map_it()
+        out = self.answer("yes, leave out C2", "--leave", "C2")
+        self.assertIn("whole commit history", self.brief_of(out))
+        self.assertIn("history: <repository>:<commit>:<path>:<line>", self.brief_of(out))
+        lay_model(self.sha)
+        text = read(PRODUCT + "/RECOMMENDATIONS.md").replace("docs/ordering.md:5\n", "docs/ordering.md:5\n- R2 (C1): an order can be paid with a "
+                                                              "gift card. Built and dropped: document: shop:docs/ordering.md:6; history: "
+                                                              "shop:%s:orders/gift_cards.py:4-5\n" % built_then())
+        write(PRODUCT + "/RECOMMENDATIONS.md", text)
+        call_ = self.p.ask("product-manager", "How is a feature page written?", work="write the ordering of the shop")
+        went = self.p.work_of(out["prompt"], "product-manager", [call_], {
+            "status": "done", "says": "From code: C1 is written.", "product": "the shop's ordering",
+            "approve": "What the shop does today when a shopper places an order."})
+        self.assertEqual(went["next"], "go-on", went)
+        page = self.next()
+        self.assertIn("- **R2**: an order can be paid with a gift card. Built and dropped", page["show"])
+        self.assertIn("history: shop:%s:orders/gift_cards.py:4-5" % built_then(), page["show"])
 
 
 if __name__ == "__main__":

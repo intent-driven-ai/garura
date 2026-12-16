@@ -6,7 +6,7 @@ the answers. The product manager does the work, one job at a time: first the map
 Usage (from the project's root; <I> is the issue's folder, <W> its working folder <I>/context/specify-product):
     python3 from_code.py next   --issue-dir <I>
     python3 from_code.py answer --issue-dir <I> --answer "<their words>" [--change Q4="<their answer>" ...]
-                                [--leave C3 ...] [--say "<what is wrong>"]
+                                [--recommend R1=approve --recommend R2="reject, <why>" ...] [--leave C3 ...] [--say "<what is wrong>"]
     python3 from_code.py lines  --issue-dir <I>
     python3 from_code.py drift  [--product <product>]
 
@@ -20,9 +20,12 @@ next    what comes after handoff.py said go-on. It runs handoff.py next itself w
         An agent that handed in `done` is never woken: each pass starts a new one (ADR 079). The check's one round of
         fixes counts again for each pass.
 answer  the person's words at the page that waits. A plain yes approves the map, or settles the capability's questions as
-        proposed. --leave leaves a capability of the map out. --change answers a question otherwise; --say says what is
-        wrong. Both start a new product manager to put it right: the map is then shown again. Every answer goes into
-        <evidence>/approvals.md and <page folder>/answer.json.
+        proposed and leaves each recommendation undecided, never approved. --leave leaves a capability of the map out.
+        --change answers a question otherwise; --say says what is wrong. --recommend approves or rejects a recommendation
+        of the capability: a rejected one is kept in RECOMMENDATIONS.md with its date and why, so it is not recommended
+        again, and gets no page. --change, --say and an approved recommendation start a new product manager to put it
+        right (an approved one becomes a feature with stage proposed); the map is shown again after --say. Every answer
+        goes into <evidence>/approvals.md and <page folder>/answer.json.
 lines   writes <W>/cited-lines.md: every line the model's pages cite from code, tests and documents, as it read at the
         commit each page records, for the fresh-eyes reviewer, who checks each claim against its line (S26).
 drift   names every page whose cited lines changed since the commit it records (S27). Exit 1 when one did.
@@ -39,7 +42,17 @@ runs it while the map waits). The map is:
      "left_out": [{"what": "the message bus", "why": "how the services talk, not something anyone reaches"}]}
 
 A source is `<kind>: <where>`: `code: <repository>:<path>:<line>[-<line>]`, the same for `test:`, `document:` with or without
-the repository (else a path from the project's root, or a file of <product>/sources/), and `person: Q<n>`.
+the repository (else a path from the project's root, or a file of <product>/sources/), `history: <repository>:<commit>:<path>:<line>`
+for lines as they read at an earlier commit (a feature that was built and dropped), and `person: Q<n>`.
+
+<product>/RECOMMENDATIONS.md holds what a document lists and the code does not do today: never a page of the model until
+the person approves it on its capability's page (S25). One line each, under `## Open`, `## Approved` or `## Rejected`:
+
+    - R1 (C1): a shopper can ask for a refund within 14 days. Found only in a document: document: shop:docs/ordering.md:5
+    - R2 (C1): an order can be paid with a gift card. Built and dropped: document: shop:docs/ordering.md:6; history: shop:<commit>:orders/gift_cards.py:1-4
+
+An answer adds "Approved <date>." or "Rejected <date>: <why>." and moves the line. An approved one becomes a feature with stage
+proposed, `recommended: R1` in its entry of the index and "Recommended: R1, from a document" on its page.
 
 Python 3 with PyYAML.
 """
@@ -61,12 +74,13 @@ import handoff  # noqa: E402
 import places  # noqa: E402
 import run_check  # noqa: E402
 import stop_page  # noqa: E402
+import depth as depths  # noqa: E402
 
 COMMAND = "specify-product"
 MODE = "from-code"
 REACH = ("screen", "route", "interface", "event", "job", "command", "function", "pipeline")
-KINDS = ("code", "test", "document", "person")
-SOURCE = re.compile(r"\b(code|test|document|person):\s*((?:[^\s:,;()\[\]]+:)+\d+(?:-\d+)?|Q\d+)(?![\w-])")
+KINDS = ("code", "test", "document", "history", "person")
+SOURCE = re.compile(r"\b(code|test|document|history|person):\s*((?:[^\s:,;()\[\]]+:)+\d+(?:-\d+)?|Q\d+)(?![\w-])")
 SHA = re.compile(r"^[0-9a-f]{7,40}$")
 MAP_COVER = [
     "how to find what a user or another system can reach in a codebase of this kind: screens, routes, public interfaces, "
@@ -108,6 +122,8 @@ def locate(kind, where, repos, product, root="."):
     if kind == "person":
         return {"person": where} if re.fullmatch(r"Q\d+|[\w.-]+\.[A-Za-z]{1,5}:\d+(?:-\d+)?", where) else {
             "problem": "person: %s is neither a question (Q3) nor a line of what the person gave" % where}
+    if kind == "history":
+        return located_then(where, repos, root)
     m = re.fullmatch(r"(.+?):(\d+)(?:-(\d+))?", where)
     if not m:
         return {"problem": "%s: %s gives no line: write <path>:<line>" % (kind, where)}
@@ -128,6 +144,21 @@ def locate(kind, where, repos, product, root="."):
     if start < 1 or end < start or end > len(lines):
         return {"problem": "%s: %s cites line %d, and the file has %d lines" % (kind, where, end, len(lines))}
     return {"repo": repo, "path": path, "file": full, "start": start, "end": end}
+
+
+def located_then(where, repos, root="."):
+    """A `history:` source: lines as they read at an earlier commit of a repository of the index."""
+    m = re.fullmatch(r"([\w.-]+):([0-9a-f]{7,40}):(.+?):(\d+)(?:-(\d+))?", where)
+    if not m or m[1] not in repos:
+        return {"problem": "history: %s is not <repository>:<commit>:<path>:<line> of a repository of the index" % where}
+    repo, sha, path, start, end = m[1], m[2], m[3], int(m[4]), int(m[5] or m[4])
+    text = git(os.path.join(root, repos[repo]), "show", "%s:%s" % (sha, path))
+    if text is None:
+        return {"problem": "history: %s: the commit %s of %s holds no %s" % (where, sha, repo, path)}
+    lines = text.splitlines()
+    if start < 1 or end < start or end > len(lines):
+        return {"problem": "history: %s cites line %d, and the file had %d lines then" % (where, end, len(lines))}
+    return {"repo": repo, "path": path, "file": None, "start": start, "end": end, "commit": sha, "lines": lines}
 
 
 def repositories(idx, root="."):
@@ -159,7 +190,7 @@ def page_sources(text):
     """({n: (kind, where)}, {repo: commit}) of a page's Sources part."""
     marks, commits = {}, {}
     for line in part_of(text, "Sources"):
-        m = re.match(r"\s*[-*]\s+\[(\d+)\]\s+(code|test|document|person):\s*(\S+)", line)
+        m = re.match(r"\s*[-*]\s+\[(\d+)\]\s+(code|test|document|history|person):\s*(\S+)", line)
         if m:
             marks[m[1]] = (m[2], m[3].rstrip(".,;"))
         c = re.match(r"\s*[-*]\s+\**Checked against:?\**:?\s*(.*)$", line, re.I)
@@ -171,7 +202,7 @@ def page_sources(text):
 
 def without_sources(text):
     """The text with its source lines and every `<kind>: <where>` taken out: what a person reads as the product's words."""
-    keep = [ln for ln in text.splitlines() if not re.match(r"\s*[-*]\s+(\[\d+\]\s+(code|test|document|person):|\**Checked against)", ln, re.I)]
+    keep = [ln for ln in text.splitlines() if not re.match(r"\s*[-*]\s+(\[\d+\]\s+(code|test|document|history|person):|\**Checked against)", ln, re.I)]
     return SOURCE.sub("", "\n".join(keep))
 
 
@@ -212,9 +243,10 @@ def check_model(base, idx, texts, live_pages, root=".", errors=None, warnings=No
     repos, problems = repositories(idx, root)
     errors += ["[sources-kind] " + p for p in problems]
     readme = texts.get("README.md", "")
-    for section in ("Asked for, not built", "Suspected defects"):
-        if not re.search(r"(?mi)^#+\s+%s" % re.escape(section), readme):
-            errors.append("[readme] README.md has no '%s' section; write None. when there is nothing" % section)
+    if not re.search(r"(?mi)^#+\s+Suspected defects", readme):
+        errors.append("[readme] README.md has no 'Suspected defects' section; write None. when there is nothing")
+    recommended = {str(f.get("page")): str(f.get("recommended") or "") for f in idx.get("features") or []
+                   if isinstance(f, dict) and live_entry(f)}
     for rel, text in texts.items():
         marks, commits = page_sources(text)
         for n, (kind, where) in marks.items():
@@ -236,15 +268,19 @@ def check_model(base, idx, texts, live_pages, root=".", errors=None, warnings=No
                 errors.append("[commit] %s was checked against %s %s, which that repository does not hold" % (rel, repo, commits[repo]))
         if rel not in live_pages or not marks:
             continue
+        rec = recommended.get(rel)
+        if rel in recommended and not rec and not {k for k, _ in marks.values()} & {"code", "test"}:
+            errors.append("[built-from-document] %s cites no line of code or test, so nothing of it is built: what only a document "
+                          "lists is a recommendation in RECOMMENDATIONS.md, never a page, until the person approves it" % rel)
         for line, criterion in claims(text):
             said = re.sub(r"(?i)\(?\bproven by \[\d+\]\)?", "", line)  # the note on a test is no source of the claim
             used = [marks[n] for n in marks_in(said) if n in marks]
             if not marks_in(said) and not TAGGED.search(said):
                 errors.append("[claim] %s: \"%s\" cites no source; add the [n] of its line in Sources, or a tag" % (rel, line[:90]))
             kinds = {k for k, _ in used}
-            if kinds and kinds <= {"document"} and not TAGGED.search(line):
-                errors.append("[built-from-document] %s: \"%s\" rests on a document only, so it is asked for and not built: "
-                              "put it under 'Asked for, not built' in README" % (rel, line[:90]))
+            if not rec and kinds and kinds <= {"document"} and not TAGGED.search(line):
+                errors.append("[built-from-document] %s: \"%s\" rests on a document only, so it is not built: it is a "
+                              "recommendation in RECOMMENDATIONS.md, never stated as built" % (rel, line[:90]))
             if re.search(r"(?i)suspected defect|\bD\d+\b", line) and not kinds & {"code", "test"}:
                 errors.append("[defect] %s: \"%s\" names a suspected defect with no line of code or test: write it as the code behaves" % (rel, line[:90]))
             if criterion:
@@ -253,8 +289,82 @@ def check_model(base, idx, texts, live_pages, root=".", errors=None, warnings=No
                     errors.append("[proven] %s: \"%s\" says it is proven by [%s], which is no test" % (rel, line[:90], proven[1]))
                 elif not proven and not re.search(r"(?i)not proven by a test", line):
                     warnings.append("[proven] %s: \"%s\" says neither 'proven by [n]' nor 'not proven by a test'; a note only" % (rel, line[:90]))
-    check_readme(readme, texts, live_pages, repos, base, root, errors)
+    check_readme(readme, texts, live_pages, errors)
+    check_recommendations(texts, recommended, errors)
     return errors, warnings
+
+
+def live_entry(entry):
+    return str(entry.get("stage") or "").split()[:1] not in (["superseded"], ["dropped"])
+
+
+REC = re.compile(r"[-*]\s+\**(R\d+)\**\s+\((C\d+)\):\s*(.+?)\.\s+(Found only in a document|Built and dropped):\s*(.+)$", re.I)
+REC_PARTS = ("Open", "Approved", "Rejected")
+
+
+def recommendations(text):
+    """{"open"|"approved"|"rejected": [{"id", "cap", "what", "found", "line", "sources", "rejected"}]} of RECOMMENDATIONS.md,
+    and the lines that are not in its shape."""
+    out, wrong, part = {k.lower(): [] for k in REC_PARTS}, [], None
+    for line in text.splitlines():
+        if line.startswith("## "):
+            part = line[3:].strip().lower()
+            continue
+        if part not in out or not re.match(r"\s*[-*]\s+", line):
+            continue
+        m = REC.match(line.strip())
+        if not m:
+            wrong.append(line.strip())
+            continue
+        no = re.search(r"Rejected (\d{4}-\d{2}-\d{2}):\s*(\S.*)$", m[5])
+        out[part].append({"id": m[1], "cap": m[2], "what": m[3], "found": m[4].lower(), "line": line.strip(),
+                          "sources": SOURCE.findall(m[5]), "rejected": no and (no[1], no[2])})
+    return out, wrong
+
+
+def check_recommendations(texts, recommended, errors):
+    """What only a document lists is a recommendation the person approves or rejects, never a page until approved (S25)."""
+    if "RECOMMENDATIONS.md" not in texts:
+        errors.append("[recommend] RECOMMENDATIONS.md is missing: what a document lists and the code does not do goes there, "
+                      "under Open, Approved and Rejected; None. when there is nothing")
+        return
+    text = texts["RECOMMENDATIONS.md"]
+    for part in REC_PARTS:
+        if not re.search(r"(?m)^##\s+%s\s*$" % part, text):
+            errors.append("[recommend] RECOMMENDATIONS.md has no '## %s' part; write None. when there is nothing" % part)
+    recs, wrong = recommendations(text)
+    for line in wrong:
+        errors.append("[recommend] RECOMMENDATIONS.md: \"%s\" is not '- R<n> (C<n>): <what>. Found only in a document: <sources>' "
+                      "or '... Built and dropped: <sources>'" % line[:90])
+    every = [r for rs in recs.values() for r in rs]
+    for rid in sorted({r["id"] for r in every if [x["id"] for x in every].count(r["id"]) > 1}):
+        errors.append("[recommend] %s is in RECOMMENDATIONS.md more than once" % rid)
+    for r in every:
+        kinds = {k for k, _ in r["sources"]}
+        if "document" not in kinds:
+            errors.append("[recommend] %s cites no line of a document: a recommendation rests on what a document lists" % r["id"])
+        if r["found"].startswith("found only") and kinds & {"code", "test", "history"}:
+            errors.append("[recommend] %s says it is found only in a document and cites code: when the code shows it was built "
+                          "and dropped, say 'Built and dropped'; when it is built today, it is a feature of the code" % r["id"])
+        if r["found"].startswith("built") and not kinds & {"code", "test", "history"}:
+            errors.append("[recommend] %s says it was built and dropped and cites no code, test or history line that shows it" % r["id"])
+    for r in recs["rejected"]:
+        if not r["rejected"]:
+            errors.append("[recommend] %s is rejected and does not say 'Rejected <date>: <why>'" % r["id"])
+    gone = {w for r in recs["rejected"] for k, w in r["sources"] if k == "document"}
+    for r in recs["open"]:
+        again = [w for k, w in r["sources"] if k == "document" and w in gone]
+        if again:
+            errors.append("[recommend] %s recommends again what the person rejected (document: %s)" % (r["id"], again[0]))
+    approved = {r["id"] for r in recs["approved"]}
+    for page, rid in sorted(recommended.items()):
+        if not rid:
+            continue
+        if rid not in approved:
+            errors.append("[recommend] %s is the page of %s, which the person has not approved: a recommendation gets a page only "
+                          "on their yes" % (page, rid))
+        if not re.search(r"(?mi)^.*\bRecommended:\s*%s\b" % re.escape(rid), texts.get(page, "")):
+            errors.append("[recommend] %s does not say 'Recommended: %s, from a document' under its title" % (page, rid))
 
 
 def readme_part(readme, section):
@@ -272,15 +382,9 @@ def kinds_of_line(line, marks):
     return {k for k, _ in SOURCE.findall(line)} | {marks[n][0] for n in marks_in(line) if n in marks}
 
 
-def check_readme(readme, texts, live_pages, repos, base, root, errors):
-    """What a document asked for and the code does not do is open work; a suspected defect stays as the code behaves (S25)."""
+def check_readme(readme, texts, live_pages, errors):
+    """A suspected defect stays as the code behaves (S25)."""
     marks = page_sources(readme)[0]
-    for line in readme_part(readme, "Asked for, not built"):
-        kinds = kinds_of_line(line, marks)
-        if "document" not in kinds:
-            errors.append("[asked-not-built] README.md: \"%s\" cites no line of a document" % line[:90])
-        if kinds & {"code", "test"}:
-            errors.append("[asked-not-built] README.md: \"%s\" cites code or a test, so it is built: write it on its feature page" % line[:90])
     listed = {}
     for line in readme_part(readme, "Suspected defects"):
         d = re.match(r"[-*]\s+\**(D\d+)", line)
@@ -406,15 +510,15 @@ def map_page(run, data, state):
     rows = []
     for c in caps:
         places_ = sorted({SOURCE.fullmatch(e["source"])[2].split(":")[0] for e in c["reached_by"] + (c.get("through") or [])})
-        rows.append("- **%s %s**, for %s: reached in %d way%s, through %s; %d test%s reach it%s." % (
-            c["id"], c["name"], c.get("for") or "not said", len(c["reached_by"]), "" if len(c["reached_by"]) == 1 else "s",
+        rows.append("- **%s %s**, for %s: %s. Through %s; %d test%s reach it%s." % (
+            c["id"], c["name"], c.get("for") or "not said", "; ".join(e.get("what") or e["kind"] for e in c["reached_by"]),
             " and ".join(places_), len(c.get("tests") or []), "" if len(c.get("tests") or []) == 1 else "s",
             ", and a document speaks of it" if c.get("documents") else ""))
     said = state.get("said")
     head = ["# Approve: the map of what the product does today", "", "## What you approve",
-            "These %d capabilities are what a user or another system can reach today, read from %s. Each is written up next, "
-            "one at a time, with its own short page. To leave one out, type for example \"yes, leave out %s\". When the map is "
-            "wrong, say what is wrong." % (len(caps), " and ".join(repos_of(data)), caps[-1]["id"]), ""]
+            "What a user or another system can reach in %s today, one capability on each line below, each with what it does and "
+            "how it is reached. Each is written up next, one at a time, with its own short page. To leave one out, type for "
+            "example \"yes, leave out %s\". When the map is wrong, say what is wrong." % (" and ".join(repos_of(data)), caps[-1]["id"]), ""]
     tail = ["", "## What changed since last time", "You said: \"%s\". The map was drawn again." % said if said else "First time.",
             "", "## Assumptions that matter most", "None: the map says only what the code shows.", "", "## Open questions", "None.", "",
             "## Full files", "- [the whole map, with the file and line of each entry](%s/map.md)" % work]
@@ -452,6 +556,23 @@ def open_ids(product):
     return list(stop_page.open_questions(os.path.join(product, "QUESTIONS.md")))
 
 
+def summary_of(text):
+    """The capability page's own summary: its first lines of words under the title, without sources or what it serves."""
+    out = []
+    for line in without_sources(text).splitlines()[1:]:
+        if line.startswith(("#", "|")) or (out and not line.strip()):
+            break
+        if line.strip():
+            out.append(line.strip())
+    return re.sub(r"\s*Serves [\w, -]+\.?", "", " ".join(out)).strip()
+
+
+def recommendations_of(product, cid):
+    """The open recommendations of the map's capability `cid`."""
+    text = lines_of(os.path.join(product, "RECOMMENDATIONS.md"))
+    return [r for r in recommendations("\n".join(text or []))[0]["open"] if r["cap"] == cid]
+
+
 def capability_page(run, state, cid, entry):
     product = places.path("product", run.root)
     caps, feats = capability_parts(os.path.join(run.root, product), cid)
@@ -467,30 +588,41 @@ def capability_page(run, state, cid, entry):
     joined = "\n".join(texts.values())
     waits = open_ids(os.path.join(run.root, product))  # this pass's questions first; one left open before is asked again
     asked = [q for q in waits if q not in state["caps"][cid]["before"]] + [q for q in waits if q in state["caps"][cid]["before"]]
-    count = lambda n, what: "%d %s%s" % (n, what, "" if n == 1 else "s")  # noqa: E731
+    recs = recommendations_of(os.path.join(run.root, product), cid)
+    summary = " ".join(summary_of(texts[c["page"]]) for c in caps if c.get("page") in texts)
+    reached = "; ".join(e.get("what") or e["kind"] for e in entry.get("reached_by") or [])
+    defects = sorted(set(re.findall(r"\bD\d+\b", joined)), key=lambda d: int(d[1:]))
+    example = (asked[0] if asked else "Q1") + ": ..."
     lines = ["# Approve: %s %s, as the product does it today" % (cid, entry["name"]), "", "## What you approve",
-             "What %s does today, written as %s and %s. %s of the %s are proven by a test today; the others say they are not, "
-             "which is a note and nothing you owe. %s, and %s of the code that looks wrong, written as it behaves." % (
-                 entry["name"], count(len(caps), "capability page"), count(len(feats), "feature"), len(proven),
-                 count(len(crit), "acceptance criterion").replace("criterions", "criteria"),
-                 count(len(set(re.findall(r"\[\d+\]", joined))), "cited line"), count(len(set(re.findall(r"\bD\d+\b", joined))), "suspected defect")),
-             "A plain yes settles each question below as proposed. To answer one otherwise, type for example \"%s: ..., the rest yes\"."
-             % (asked[0] if asked else "Q1"), "", "## What changed since last time",
+             "%s, for %s: %s%s Reached by: %s. Each feature page says how it behaves today, from its code and tests; what "
+             "looks wrong is written as it behaves%s." % (
+                 entry["name"], entry.get("for") or "not said", summary or entry["name"], "" if summary.endswith(".") else ".",
+                 reached, " and named a suspected defect (%s)" % ", ".join(defects) if defects else ""),
+             "A plain yes settles each question below as proposed and leaves each recommendation undecided. To answer one "
+             "otherwise, type for example \"%s, the rest yes\"%s." % (
+                 example, "; to decide a recommendation, \"R1: approve\" or \"R1: reject, <why>\"" if recs else ""),
+             "Note: %d of the %d acceptance criteria are proven by a test today; the others say they are not, which is a note "
+             "and nothing you owe." % (len(proven), len(crit)) if crit else "Note: no acceptance criterion is proven by a test today.",
+             "", "## What changed since last time",
              "The map was approved. %s" % ("Done before this one: %s." % ", ".join(state["done"]) if state["done"] else "This is the first capability."),
              "", "## Assumptions that matter most", "None new." if not re.search(r"\(A\d+\)|\bA\d+\b", joined) else
              "The pages lean on %s; each is one line in the assumptions file." % ", ".join(sorted(set(re.findall(r"\bA\d+\b", joined)), key=lambda a: int(a[1:]))),
+             "", "## Recommendations, to approve or reject",
+             ("What a document lists and the code does not do today. Approved, it becomes a feature, proposed; rejected, it is "
+              "kept with your reason and not recommended again.\n" + "\n".join(
+                  "- **%s**: %s. %s (%s)." % (r["id"], r["what"], r["found"].capitalize(), "; ".join("%s: %s" % kw for kw in r["sources"]))
+                  for r in recs)) if recs else "None.",
              "", "## Open questions"]
     blocks = [b for q, b in handoff.written_questions(run) if q in asked]
     tail = ["", "## Full files"] + ["- [%s](%s)" % (p.get("id"), os.path.join(product, p["page"])) for p in caps + feats if p.get("page") in texts] + [
-        "- [every question in full](%s/QUESTIONS.md)" % product]
+        "- [every question in full](%s/QUESTIONS.md)" % product] + (["- [every recommendation](%s/RECOMMENDATIONS.md)" % product] if recs else [])
     shown = list(blocks)
     while True:
         also = [q for q in asked if q not in {re.match(r"### (Q\d+)", b)[1] for b in shown}]
         part = "\n\n".join(shown + (["Also open, each with its proposed answer in the file: " + ", ".join(also)] if also else [])) or "None."
         text = "\n".join(lines + [part] + tail) + "\n"
         if len(stop_page.LINK.sub(r"\1", text).split()) <= 600 or not shown:
-            return text, asked
-        shown.pop()
+            return text, asked, [r["id"] for r in recs]
 
 
 # --- the state of a run, and what comes next ----------------------------------------------------------
@@ -563,17 +695,37 @@ def capability_job(run, data, cid):
            "Every claim cites its sources by kind; each page records the commit of each repository it cites. Where code and a document "
            "disagree, or a line looks wrong, or nothing makes it clear, do as the skill says, and never guess." % cid, "",
            "What you need to know covers at least:", ""] + ["- " + c for c in PAGE_COVER] + ["",
+           "The pages say only what the code does today. What a document lists for this capability and the code does not do is "
+           "no page: write it as a recommendation `R<n> (%s)` under Open in RECOMMENDATIONS.md, one line with what it is and the "
+           "document line it rests on, marked \"Found only in a document\", or \"Built and dropped\" with the code, test or "
+           "history line that shows it was built and taken out. Never recommend again what is under Rejected there." % cid,
+           history_line(run), "",
            "Every point the person must settle about this capability goes in QUESTIONS.md, each with the answer you propose: they are asked "
-           "once, on this capability's own page. Hand in `done` with `decisions`, `notes`, and `product`, `approve` and `assumptions` "
-           "for the last page, written for the whole model as it stands."]
+           "once, on this capability's own page, with its recommendations. Hand in `done` with `decisions`, `notes`, and `product`, "
+           "`approve` and `assumptions` for the last page, written for the whole model as it stands."]
     return begin_pass(run, "capability", "\n".join(say), [("the approved map", map_file(run.dir, run.root))])
 
 
-def fix_job(run, cid, answers, said):
-    path = handoff.hand_over(run, handoff.read(run), {"capability": cid, "answers": answers, "said": said}, "the person")
+def history_line(run):
+    """How far back the search for what was built and dropped goes: the whole commit history only at the deep depth."""
+    if depths.decide(COMMAND, run.dir, run.data.get("depth"), run.root)["depth"] == "deep":
+        return ("The depth is deep: also search the whole commit history of each repository for what the documents list and "
+                "the code no longer has (files and lines taken out, commands removed), and cite each as `history: "
+                "<repository>:<commit>:<path>:<line>`, the lines as they read before they were taken out.")
+    return ("Read only the code as it is now and its own notes (a stub, a removed command, a \"retired\" or \"dropped\" "
+            "note) for what was built and dropped; do not search the commit history: that is done only at the deep depth.")
+
+
+def fix_job(run, cid, answers, said, approved=()):
+    path = handoff.hand_over(run, handoff.read(run), {"capability": cid, "answers": answers, "said": said,
+                                                      "approved recommendations": list(approved)}, "the person")
     say = ("The person answered the page of %s: `%s` holds what they decided, and it goes before everything else you know. Each answered "
            "question is settled in QUESTIONS.md already. Apply each answer, and what they said, to every page it touches, and change "
            "nothing else. Hand in `done` with only what this round adds." % (cid, path))
+    if approved:
+        say += (" Write each approved recommendation (%s, under Approved in RECOMMENDATIONS.md) as a feature with stage proposed: "
+                "`recommended: R<n>` in its entry of the index and \"Recommended: R<n>, from a document\" on its page under the "
+                "title; it is not built, so its lines cite the document and the evidence the recommendation names." % ", ".join(approved))
     return begin_pass(run, handoff.FIX, say, [("what the person decided", path)])
 
 
@@ -629,8 +781,8 @@ def next_step(run):
         if len(st["forms"]) <= c["forms"]:
             raise Wrong("the product manager of %s handed nothing in yet; start it again with the same line" % cur)
         if c["state"] == "writing":
-            text, asked = capability_page(run, state, cur, next(x for x in data["capabilities"] if x["id"] == cur))
-            c.update(state="asking", asked=asked)
+            text, asked, recs = capability_page(run, state, cur, next(x for x in data["capabilities"] if x["id"] == cur))
+            c.update(state="asking", asked=asked, recommended=recs)
             write_json(state_file(run), state)
             return ask(run, "cap-" + cur, text)
         if c["state"] == "asking":
@@ -668,7 +820,50 @@ def settle(run, ids, changes):
     return set_stage.settle(product, datetime.date.today().isoformat(), only=set(ids), answers=changes)
 
 
-def answer(run, words, changes=None, leave=(), said=None):
+def decide_recommendations(run, cid, decided):
+    """Move each recommendation the person decided to Approved or Rejected, with the date and, for a rejected one, why."""
+    path = os.path.join(run.root, places.path("product", run.root), "RECOMMENDATIONS.md")
+    text, today = "\n".join(lines_of(path) or []), datetime.date.today().isoformat()
+    moved = {"approved": [], "rejected": []}
+    keep = []
+    for line in text.splitlines():
+        m = REC.match(line.strip())
+        if m and m[1] in decided and m[2] == cid:
+            verdict, why = decided[m[1]]
+            moved[verdict].append(line.rstrip() + (" Approved %s." % today if verdict == "approved" else " Rejected %s: %s." % (today, why.rstrip("."))))
+            continue
+        keep.append(line)
+    out, part = [], None
+    for line in keep:
+        if line.startswith("## "):
+            part = line[3:].strip().lower()
+        elif part in moved and moved[part] and line.strip().lower() == "none.":
+            continue
+        out.append(line)
+        if line.startswith("## ") and part in moved and moved[part]:
+            out += moved[part]
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(out).rstrip("\n") + "\n")
+    return [i for i in decided if decided[i][0] == "approved"]
+
+
+def verdicts(recommend):
+    """{R1: ("approved", ""), R2: ("rejected", "<why>")} from the person's words, each `R1=approve` or `R2=reject, <why>`."""
+    out = {}
+    for rid, said in (recommend or {}).items():
+        m = re.match(r"\s*(approve|yes|reject|no)\w*\W*(.*)$", said, re.I | re.S)
+        if not m:
+            raise Wrong("%s: say approve, or reject and why" % rid)
+        if m[1].lower() in ("reject", "no"):
+            if not m[2].strip():
+                raise Wrong("%s is rejected: say why, so it is not recommended again" % rid)
+            out[rid] = ("rejected", m[2].strip())
+        else:
+            out[rid] = ("approved", "")
+    return out
+
+
+def answer(run, words, changes=None, leave=(), said=None, recommend=None):
     if not run_check.words_of(words) or run_check.words_of(words) in run_check.DECIDES_NOTHING:
         raise Wrong("that reply decides nothing; ask again with what each choice changes")
     state, changes = load(run), changes or {}
@@ -692,15 +887,18 @@ def answer(run, words, changes=None, leave=(), said=None):
     cur = state.get("current")
     if not cur or state["caps"][cur]["state"] != "asking":
         raise Wrong("no page waits for an answer; run from_code.py next")
-    unknown = [q for q in changes if q not in state["caps"][cur]["asked"]]
+    decided = verdicts(recommend)
+    unknown = [q for q in changes if q not in state["caps"][cur]["asked"]] + [
+        r for r in decided if r not in state["caps"][cur].get("recommended", [])]
     if unknown:
         raise Wrong("the page of %s has no %s" % (cur, ", ".join(unknown)))
     record(run, "cap-" + cur, words)
     settled = settle(run, state["caps"][cur]["asked"], changes)
-    if changes or said:
+    approved = decide_recommendations(run, cur, decided) if decided else []  # a plain yes leaves each recommendation undecided
+    if changes or said or approved:
         state["caps"][cur].update(state="fixing", forms=len(handoff.read(run)["forms"]))
         write_json(state_file(run), state)
-        return dict(fix_job(run, cur, [{"q": q, "answer": a} for q, a in changes.items()], said), settled=settled)
+        return dict(fix_job(run, cur, [{"q": q, "answer": a} for q, a in changes.items()], said, approved), settled=settled)
     state["caps"][cur]["state"] = "settled"
     write_json(state_file(run), state)
     return dict(next_step(run), settled=settled)
@@ -740,8 +938,11 @@ def write_lines(issue_dir, root="."):
         if rel != page:
             out += ["## %s" % rel, ""]
             page = rel
-        lines = at_commit(os.path.join(root, repos[found["repo"]]), commit, found["path"]) if found.get("repo") else None
-        lines = lines or lines_of(found["file"]) or []
+        if found.get("lines") is not None:  # history: the lines as they read before they were taken out
+            lines, commit = found["lines"], found["commit"]
+        else:
+            lines = at_commit(os.path.join(root, repos[found["repo"]]), commit, found["path"]) if found.get("repo") else None
+            lines = lines or lines_of(found["file"]) or []
         out += ["### [%s] %s: %s%s" % (n, kind, where, " (at %s)" % commit[:12] if commit and found.get("repo") else ""), "", "```"]
         out += ["%d: %s" % (i, lines[i - 1]) for i in range(found["start"], min(found["end"], len(lines)) + 1)] + ["```", ""]
     path = os.path.join(root, work_of(issue_dir, root), "cited-lines.md")
@@ -755,7 +956,7 @@ def drift(product, root="."):
     """The pages whose cited lines changed since the commit each records (S27)."""
     out = []
     for rel, n, kind, where, found, commit, repos in cited(product, root):
-        if kind == "person" or not found.get("repo"):
+        if kind in ("person", "history") or not found.get("repo"):  # a line of history never changes
             continue
         if "problem" in found:
             out.append({"page": rel, "source": "[%s] %s: %s" % (n, kind, where), "why": found["problem"]})
@@ -776,6 +977,7 @@ def main(argv=None):
     p.add_argument("--answer")
     p.add_argument("--change", action="append", default=[], help="Q4=what the person answered instead")
     p.add_argument("--leave", action="append", default=[], help="a capability of the map the person leaves out")
+    p.add_argument("--recommend", action="append", default=[], help="R1=approve, or R2=reject, <why>")
     p.add_argument("--say", help="what the person says is wrong")
     p.add_argument("--product")
     p.add_argument("--manifest")
@@ -794,7 +996,8 @@ def main(argv=None):
         if a.do == "next":
             out = next_step(run)
         else:
-            out = answer(run, a.answer, dict(c.split("=", 1) for c in a.change if "=" in c), a.leave, a.say)
+            out = answer(run, a.answer, dict(c.split("=", 1) for c in a.change if "=" in c), a.leave, a.say,
+                         dict(r.split("=", 1) for r in a.recommend if "=" in r))
     except (Wrong, handoff.Wrong) as exc:
         out = {"ok": False, "plain": str(exc)}
     print(json.dumps(out, ensure_ascii=False))
