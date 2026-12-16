@@ -266,6 +266,15 @@ class SourcesByKind(InAShop):
         self.change("selling/ordering/place-order.md", "[4] code: shop:orders/app.py:14", "[4] code: orders/app.py:14")
         self.fails("[sources-kind]")
 
+    def test_S23_a_question_that_rests_only_on_an_earlier_answer_is_found_and_one_with_a_line_of_its_own_is_not(self):
+        q2 = ("## Q2 — what the product keeps of an order\n- Question: Which day does an order keep?\n- Proposed answer: the day it was placed\n"
+              "- Rests on: %s\n- Why it matters: reports count by day\n- Example: a shop; a clinic; a library\n- Blocking: no\n")
+        for rests, refused in (("person: Q1, the answer on the page of C1", True), ("the earlier answer to Q1", True),
+                               ("person: Q1; code: shop:orders/app.py:11-12", False), ("person: Q1 and A3", False), ("person: Q7", False)):
+            write(os.path.join(PRODUCT, "QUESTIONS.md"), QUESTIONS + "\n" + q2 % rests)
+            found = from_code.repeated(PRODUCT, ["Q1", "Q2"], ["Q1"])
+            self.assertEqual(found, {"Q2": ["Q1"]} if refused else {}, rests)
+
     def test_S24_S6_the_file_and_line_stand_in_the_sources_and_the_words_still_name_no_technology(self):
         self.assertNotIn("orders/app.py", from_code.without_sources(read(os.path.join(PRODUCT, "selling/ordering/place-order.md"))))
         self.change("selling/ordering/place-order.md", "the items of their basket [1]", "a JSON list of the items [1]")
@@ -521,6 +530,72 @@ class OneCapabilityAtATime(FromCodeRun):
         self.assertIsNone(re.search(r"(?<![A-Z])\d", first), first)  # no count up front, nor a file: only ids such as D1
         self.assertNotRegex(approve, r"capability pages?|\d+ features?|cited lines?")
         self.assertTrue(approve.splitlines()[-1].startswith("Note: 3 of the 4"))  # a count stays lower down, as a note
+
+    def test_S30_the_page_the_person_approves_names_no_business_intent(self):
+        for serves in ("Serves bi-1.", "Serves: bi-4, bi-5.", "**Serves:** Shoppers order what is in their basket."):
+            with self.subTest(serves=serves):
+                self.setUp()
+                self.map_it()
+                out = self.answer("yes, leave out C2", "--leave", "C2")
+                self.write_capability(out)
+                self.change_capability("Serves bi-1.", serves)
+                page = self.next()
+                self.assertNotIn("Serves", page["show"])
+                self.assertNotRegex(page["show"], r"\bbi-\d|Shoppers order what is in their basket")
+                self.assertIn("bi-1", read(PRODUCT + "/_index.yaml"))  # the intents stay in the model
+
+    def change_capability(self, old, new):
+        path = PRODUCT + "/selling/ordering/capability.md"
+        write(path, read(path).replace(old, new))
+
+    def c2_written(self, rests_on):
+        """C1 answered on its page, then C2's pass, whose new question Q2 rests on `rests_on`. Returns C2's start and what came next."""
+        self.map_it()
+        out = self.answer("yes, all of it")
+        self.assertIn("never ask a question that an earlier answer settles", self.brief_of(out))  # the map's answer is one already
+        self.write_capability(out)
+        self.p.show(self.next()["page"])
+        out = self.answer("yes, all of it")
+        self.assertEqual((out["next"], out["agent"], out["wake"]), ("start", "product-manager", False))
+        brief = self.brief_of(out)
+        self.assertIn("Settle the day's payments", brief)
+        self.assertIn("never ask a question that an earlier answer settles", brief)
+        earlier = re.search(r"`([^`]*to-product-manager-\d+\.json)`", brief.split("what the person answered on earlier pages", 1)[1])
+        said = json.loads(read(earlier[1]))
+        self.assertIn("Q1, on the page of C1: the most items in an order: 20, as the product does today", " ".join(said["earlier answers"]))
+        text = read(PRODUCT + "/QUESTIONS.md")
+        write(PRODUCT + "/QUESTIONS.md", text.replace("\n## Settled", "\n## Q2 — the most items in a nightly settlement\n- Question: How many "
+              "items may one settled order hold?\n- Proposed answer: 20\n- Rests on: %s\n- Why it matters: settlements may be cut short\n"
+              "- Example: a shop; a pharmacy; a ticket office\n- Blocking: no\n\n## Settled" % rests_on, 1))
+        call_ = self.p.ask("product-manager", "How is a feature page written?", work="write the nightly settlement of the shop")
+        went = self.p.work_of(out["prompt"], "product-manager", [call_], {
+            "status": "done", "says": "From code: C2 is written.", "product": "the shop's payments", "approve": "What the shop does each night."})
+        self.assertEqual(went["next"], "go-on", went)
+        return self.next()
+
+    def test_S23_an_earlier_answer_reaches_every_later_brief_and_a_question_it_settles_goes_back_once(self):
+        again = self.c2_written("person: Q1, the answer on the page of C1")
+        self.assertEqual((again["next"], again["agent"], again["wake"]), ("start", "product-manager", False))
+        brief = self.brief_of(again)
+        self.assertIn("could not be shown to the person", brief)
+        why = json.loads(read(re.search(r"`([^`]*to-product-manager-\d+\.json)`", brief)[1]))
+        self.assertIn("Q2 rests only on the person's earlier answer to Q1", why["page_check"][0])
+        self.assertIn("the most items in an order", why["page_check"][0])  # names the earlier question
+        text = read(PRODUCT + "/QUESTIONS.md")
+        write(PRODUCT + "/QUESTIONS.md", re.sub(r"## Q2 .*?\n\n(?=## Settled)", "", text, flags=re.S))
+        self.p.work_of(again["prompt"], "product-manager", [self.p.ask("product-manager", work="apply Q1 to C2")],
+                       {"status": "done", "says": "Q1 applied to C2.", "product": "the shop's payments", "approve": "What the shop does each night."})
+        page = self.next()
+        self.assertEqual((page["next"], page["page"].split("/")[-2]), ("ask", "cap-C2"))
+        self.assertNotIn("Q2", page["show"])
+
+    def test_S23_a_page_that_still_asks_what_was_answered_after_its_one_round_stops(self):
+        again = self.c2_written("person: Q1")
+        self.p.work_of(again["prompt"], "product-manager", [self.p.ask("product-manager", work="apply Q1 to C2")],
+                       {"status": "done", "says": "Nothing to change.", "product": "the shop's payments", "approve": "What the shop does each night."})
+        out = self.next()
+        self.assertFalse(out["ok"])
+        self.assertIn("still asks what the person already answered: Q2 rests only on Q1", out["plain"])
 
     def test_S30_the_maps_page_leads_with_what_can_be_reached_not_a_count(self):
         page = self.map_it()

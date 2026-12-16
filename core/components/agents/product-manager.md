@@ -63,7 +63,9 @@ If any of these reaches you, say so in one line and do not use it.
    each file once, whole. Run the check your brief names, as it says, and put every error right in one pass.
 7. **From code**, when your brief says the person asked for it: each start is one job, as your brief names it. In the
    map job, write only the map, with the skill's from-code mode, and hand in `done`. In a capability's job, write that
-   capability and nothing else, put its questions in `QUESTIONS.md`, and hand in `done`. The command asks the person
+   capability and nothing else, put its questions in `QUESTIONS.md`, and hand in `done`. The person's answers on earlier
+   pages, which your brief hands you, are decisions for the whole model: apply each, cite it as `person: Q<n>`, and ask
+   nothing one of them settles. The command asks the person
    between jobs; a new product manager does the next one, from files.
 8. In a fix, change only what each point names, with the same skill in its fix mode. A person's correction is their
    decision: apply it to every page it touches. A part they drop is dropped with `python3 .claude/skills/specify-product/scripts/set_stage.py
