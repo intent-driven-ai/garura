@@ -71,7 +71,7 @@ With `--mode from-code`, `start` says `go-on`: nothing is written before the map
    answer>" ...] [--recommend R1=approve --recommend R2="reject, <their why>" ...] [--say "<what is wrong, as typed>"]`:
    `--leave` for a capability of the map they leave out, `--change` for a question they answer otherwise, `--recommend`
    for each recommendation they approve or reject (a plain yes decides none; S25), `--say` when the map or the pages are
-   wrong (then nothing is confirmed, and the page is asked again). It prints what comes next.
+   wrong (then nothing is confirmed, no question is settled but those `--change` answers, and the page is asked again).
 3. Once every capability's page is answered, the features, capability by capability in the map's order (S32),
    on pages of their own: each in one line, F1, F2 ..., with what it does today and
    whether a test proves it, each question about a feature under its label (S32). The person answers each by its label;
