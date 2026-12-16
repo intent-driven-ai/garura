@@ -42,6 +42,8 @@ Read `input` whole. Group the evidence by what it shows:
 - **Shipped** — what a user of the product can now do, or what changed for them, from the commit
   subjects, the tasks and the pull request titles.
 - **Drift** — a doc the collector marked stale or "can't tell".
+- **False alarms** — evidence of kind `false-alarm`: a finding a reviewer raised that a person dismissed as not a
+  problem, with the reason. Each one is a lesson, always (section 4a).
 
 A fact with no evidence item is not a fact here. Never add one from memory or from the web.
 
@@ -99,6 +101,21 @@ case words joined by `-`.
 The shelf is the project's own context, `core/context/<shelf>/<slug>.md`, written there on the person's yes. Never write
 a path in Garura's own components or in the global context: a lesson reaches Phoenix context only when a person submits
 it there later, on purpose.
+
+### 4a. A false alarm is a lesson for the reviewer that raised it
+
+A reviewer that raised it once raises it again unless its lookup finds why it is not a problem. So each `false-alarm`
+item gets a `context` lesson that cites it, whatever else you leave out:
+
+- `rule`: "When <the situation the finding was about>, <the finding, in a few words> is not a problem, because <the
+  person's reason>." For example: "When a test builds a booking with a fixed clock, the hard-coded date is not a problem,
+  because the clock is the test's own." Say the situation so that it matches the next case, not only this one file.
+- `shelf`: `knowledge/review`, the shelf reviewers ask for in their role.
+- `draft`: front matter `conditions` with `role:` the roles that raised it, as the evidence names them, on one line
+  joined by commas. `## Topic` says which reviewer raises what ("A finding the security auditor raises about ..."): a
+  lookup reads it first, as when the page applies. `## Conditions` starts "When the <code reviewer, security auditor,
+  fresh eyes ...> reviews ..." and says the situation. `## Recommendation` says not to raise it, and what would still
+  make it a real problem.
 
 ### 5. Reconcile with what the context already says
 

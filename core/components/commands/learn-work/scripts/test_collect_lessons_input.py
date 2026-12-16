@@ -188,6 +188,25 @@ class TestCollect(unittest.TestCase):
                                         "ships; the acceptance ended on 2020-01-01."])
         self.assertEqual([e["text"] for e in self.kinds(data)["owed"]], data["owed"])
 
+    def test_S19_each_false_alarm_is_collected_with_its_reason_and_is_not_owed(self):
+        """S19 — a finding a person dismissed as not a problem is evidence of its own, from the issue's record, and never owed."""
+        import false_alarms
+        found = false_alarms.entry("review-work", "security-auditor", "the test holds a password in clear text",
+                                   "it is a made-up password of the test's own fixture", "the owner", at="2026-12-14T09:00:00Z",
+                                   fid="F2", where="tests/test_login.py:12", pr=17)
+        false_alarms.write(os.path.join(self.root, ".garura/project/issues/42"), 42, [found])
+        accepted = dict(found, findings=[{"id": "F2", "severity": "Required", "what": found["what"]}], false_alarm=True)
+        pr = self.pr()
+        pr["comments"].append({"author": {"login": "x"}, "body": cli.rr.pack("accepted", accepted), "createdAt": "t",
+                               "authorAssociation": "MEMBER"})
+        _, data, _ = self.collect(Fake({"17": pr}), "--issue", "42")
+        said = [e["text"] for e in self.kinds(data)["false-alarm"]]
+        self.assertEqual(said, ["security-auditor raised in /review-work: the test holds a password in clear text "
+                                "(tests/test_login.py:12). the owner dismissed it as not a problem, because it is a made-up "
+                                "password of the test's own fixture."])
+        self.assertEqual(data["false_alarms"], said)
+        self.assertEqual(data["owed"], [])
+
     def test_a_range_of_pull_requests_leaves_out_the_unmerged(self):
         """S1 — a range of merged pull requests; one not merged is named and left out."""
         fake = Fake({"17": self.pr(), "18": self.pr(18, state="OPEN", merge=False)})

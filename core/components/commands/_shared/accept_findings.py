@@ -4,13 +4,18 @@
 Usage:
     python3 accept_findings.py --pr <n> --issue <n> --issue-dir <I> --out <W>/accept.json
         (--accept F1,F2|all --reason "<their words>" [--until 2027-01-31] | --from-stop <W>/run.json)
-        [--by "<who>"] [--repo .] [--config .garura/core/config.yaml] [--no-commit]
+        [--by "<who>"] [--repo .] [--config .garura/core/config.yaml] [--no-commit] [--not-a-problem]
 
 --accept     the ids of the newest review on the pull request, or `all` for every finding of it that
              must still be fixed. /review-work --accept uses it.
 --from-stop  the answer the person gave at merge-work's stop, as run_check.py recorded it. It must
              name what it accepts and why: "accept F1, F2 because the tests come next week", or
              "accept all because ... until 2027-01-31" (the day may come before "because" too). "approved" or "yes" alone accepts nothing.
+
+--not-a-problem  the person says the findings are false alarms, with the reason (review-work S17): any finding of the
+             newest review, not only one that must be fixed. They block no longer and are not raised again, like an
+             acceptance, but nothing is owed: the record goes to <review>/false-alarms.md (false_alarms.py), where
+             /learn-work finds it, and not to accepted.md. A weakened quality bar is never a false alarm, and is refused.
 
 Refused, with nothing written: an id the review does not hold or that need not be fixed, no reason, a
 reason that says nothing, and an end date that is not a date, is past or is more than a year away. A
@@ -34,6 +39,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import false_alarms  # noqa: E402
 import review_record as rr  # noqa: E402
 import secret_check  # noqa: E402
 import tracker  # noqa: E402
@@ -112,11 +118,11 @@ def check_until(until, weakened, on):
     return until
 
 
-def choose(review, accepted, pr, ids, on):
-    """(the findings to accept, the ids already accepted)."""
+def choose(review, accepted, pr, ids, on, any_finding=False):
+    """(the findings to accept, the ids already accepted). A false alarm may be any finding."""
     if not review or not review.get("data"):
         raise Refused("the pull request holds no review whose findings have ids; run /review-work first")
-    must = {f["id"]: f for f in rr.must_fix(review)}
+    must = {f["id"]: f for f in (review["data"]["findings"] if any_finding else rr.must_fix(review))}
     stands = rr.standing(accepted, pr, on)
     if ids == ["all"]:
         ids = list(must)
@@ -132,11 +138,27 @@ def choose(review, accepted, pr, ids, on):
 
 def body_of(entry):
     names = ", ".join(f["id"] for f in entry["findings"])
+    if entry.get("false_alarm"):
+        lines = ["## Not a problem: %s" % names, "", "- Who: %s" % entry["by"], "- When: %s" % entry["at"], "- Why: %s" % entry["why"], "",
+                 "These are false alarms: they no longer block the merge, later reviews do not raise them again, and nothing is "
+                 "owed. /learn-work turns each into a lesson for the project's context.", ""]
+        lines += ["- %s (%s), %s: %s" % (f["id"], f["severity"], rr.place(f), f["what"]) for f in entry["findings"]]
+        return "\n".join(lines + ["", rr.pack("accepted", entry), ""])
     lines = ["## Accepted: %s" % names, "", "- Who: %s" % entry["by"], "- When: %s" % entry["at"], "- Why: %s" % entry["why"],
              "- Until: %s" % (entry["until"] or "no end date"), "",
              "These no longer block the merge, and later reviews do not raise them again. They are still owed:", ""]
     lines += ["- %s (%s), %s: %s" % (f["id"], f["severity"], rr.place(f), f["what"]) for f in entry["findings"]]
     return "\n".join(lines + ["", rr.pack("accepted", entry), ""])
+
+
+RAISED_AS = {"second-reviewer": "code-reviewer", "mechanical-scan": "scan"}
+
+
+def dismissed(issue_dir, issue, entry):
+    """The issue's record of the false alarms (false_alarms.py), one section for each finding."""
+    return false_alarms.write(issue_dir, issue, [false_alarms.entry(
+        "review-work", [RAISED_AS.get(s, s) for s in f.get("sources") or ["code-reviewer"]], f["what"], entry["why"], entry["by"],
+        at=entry["at"], fid=f["id"], where=rr.place(f).strip("`"), pr=entry["pr"]) for f in entry["findings"]])
 
 
 def write_record(issue_dir, issue, body):
@@ -148,12 +170,12 @@ def write_record(issue_dir, issue, body):
     return path
 
 
-def commit(repo, path, issue, names, fork=False):
+def commit(repo, path, issue, names, fork=False, how="accepted, still owed"):
     path = os.path.relpath(os.path.realpath(path), os.path.realpath(repo))
     if secret_check.refusal(repo, [path]):
         return "The record in %s was not committed, because it looks like it holds a secret; look at it." % path
-    if git(repo, "add", "--", path)[0] or git(repo, "commit", "-q", "-m", "docs(runs): %s accepted, still owed for #%s"
-                                              % (", ".join(names), issue), "--", path)[0]:
+    if git(repo, "add", "--", path)[0] or git(repo, "commit", "-q", "-m", "docs(runs): %s %s for #%s"
+                                              % (", ".join(names), how, issue), "--", path)[0]:
         return "The record is written to %s but could not be committed; commit it." % path
     if "origin" not in git(repo, "remote")[1].split():
         return "There is no git remote, so the record was committed here and not pushed."
@@ -189,26 +211,36 @@ def accept(args, client):
                       % (branch, pr["head"]))
     review = rr.newest_review(pr.get("comments"))
     before = rr.acceptances(pr.get("comments"))  # what counts is on the pull request; the file is the record of it
-    chosen, already = choose(review, before, pr["number"], ids, on)
+    dismiss = bool(getattr(args, "not_a_problem", False))
+    if dismiss and args.from_stop:
+        raise Refused("a false alarm is named with --accept and --reason, never read from a stop's answer")
+    chosen, already = choose(review, before, pr["number"], ids, on, any_finding=dismiss)
     result = {"ok": True, "pr": pr["number"], "already": already, "words": words, "notes": []}
     if not chosen:
         result.update(accepted=[], left=[f["id"] for f in rr.not_accepted(review, before, pr["number"], on)],
                       plain="%s was already accepted; nothing new was recorded." % ", ".join(already))
         return result
-    until = check_until(until, [f["id"] for f in chosen if rr.needs_end_date(f)], on)
+    weakened = [f["id"] for f in chosen if rr.needs_end_date(f)]
+    if dismiss and weakened:
+        raise Refused("%s weakened the quality bar, which is never a false alarm: fix it, or accept it for a time with "
+                      "--accept and --until" % " and ".join(weakened))
+    until = None if dismiss else check_until(until, weakened, on)
     keep = ("id", "severity", "file", "line", "what", "criterion", "sources")
     entry = {"pr": pr["number"], "by": by, "at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
              "why": why, "until": until, "findings": [{k: f.get(k) for k in keep} for f in chosen]}
+    if dismiss:
+        entry["false_alarm"] = True
     body = body_of(entry)
     client.comment_pr(pr["number"], body)
-    path = write_record(args.issue_dir, args.issue, body)
+    path = dismissed(args.issue_dir, args.issue, entry) if dismiss else write_record(args.issue_dir, args.issue, body)
     names = [f["id"] for f in chosen]
     if not args.no_commit:
-        note = commit(args.repo, path, args.issue, names, pr.get("fork"))
+        note = commit(args.repo, path, args.issue, names, pr.get("fork"), "not a problem, a false alarm" if dismiss else "accepted, still owed")
         result["notes"] += [note] if note else []
     left = [f["id"] for f in rr.not_accepted(review, before + [entry], pr["number"], on)]
-    result.update(accepted=names, left=left, record=path, until=until, plain="%s accepted by %s, and still owed. %s" % (
-        ", ".join(names), by, "Still to fix or accept: %s." % ", ".join(left) if left
+    result.update(accepted=names, left=left, record=path, until=until, false_alarm=dismiss, plain="%s %s by %s%s. %s" % (
+        ", ".join(names), "dismissed as not a problem" if dismiss else "accepted", by,
+        ", and nothing is owed: /learn-work turns each into a lesson" if dismiss else ", and still owed", "Still to fix or accept: %s." % ", ".join(left) if left
         else "Nothing is left that blocks the merge in the review."))
     return result
 
@@ -225,11 +257,12 @@ def main(argv=None, client=None):
     ap.add_argument("--repo", default=".")
     ap.add_argument("--config", default=".garura/core/config.yaml")
     ap.add_argument("--no-commit", action="store_true")
+    ap.add_argument("--not-a-problem", action="store_true")
     args = ap.parse_args(argv)
     client = client or tracker.Tracker(tracker.read_config(args.config, root=args.repo))
     try:
         result, code = accept(args, client), 0
-    except Refused as exc:
+    except (Refused, false_alarms.Refused) as exc:
         result, code = {"ok": False, "accepted": [], "plain": "Nothing was accepted: %s." % str(exc).rstrip(".")}, 1
     except (tracker.HostError, tracker.Unsupported, ValueError, OSError) as exc:
         result, code = {"ok": False, "accepted": [], "cannot_run": str(exc)}, 2

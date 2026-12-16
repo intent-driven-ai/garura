@@ -47,6 +47,7 @@ If any of these reaches you, say so in one line and do not use it.
 ## Rules
 
 - Every lesson cites evidence the script collected; a lesson with none is dropped.
+- Each false alarm a person dismissed becomes a context lesson that names the reviewer that raised it; none is left out.
 - Never write a context file, never approve or apply a context update, and never write to Garura's own or the global context.
 - Never accept a decision record, and never change a line of the changelog.
 - What only a person can settle goes in `ask`, with the answer you propose.

@@ -80,6 +80,16 @@ area of architecture, with everything to decide in it, and never one product nam
   person is never asked to say yes twice because a page was wrong.
   After a correction, write the page again and show it again.
 
+## A finding the person calls a false alarm
+
+At a stop that shows what a reviewer found (fresh eyes on a document, a doubt of the approach to risky work), the person
+may say a finding is not a problem. Ask why when they give no reason. With the reason, record it before you go on, in
+their words as typed (`<S>` is `.claude/skills/_shared/`):
+`python3 <S>/false_alarms.py add --issue-dir <I> --command <this command> --raised-by fresh-eyes-reviewer --finding "<the
+finding, as the page showed it>" --reason "<their words>"`. It is kept in the issue's `<review>/false-alarms.md`, is not
+owed, and `/learn-work` turns it into a lesson for the project's context, so the next review does not raise it again.
+`/review-work --not-a-problem` and `/validate-work --not-a-problem` record it the same way.
+
 ## Read it back
 
 Read each question back with no context: not the issue, not the earlier questions, not the

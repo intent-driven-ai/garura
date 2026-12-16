@@ -28,7 +28,11 @@ check    every lesson cites evidence the collector found; a context or ADR lesso
          provenance learned:<issue>, and Topic, Conditions, Recommendation, Rationale, Evolve when,
          Provenance); nothing names Garura's own context (its components folder) or the global
          context (~/.phoenix) as a place to write; a lesson that supersedes a page of the project's
-         context names a page inside core/context (S2, S4).
+         context names a page inside core/context (S2, S4). Each false alarm the collector found (evidence of kind
+         false-alarm: a finding a person dismissed as not a problem, with the reason) is cited by a context lesson whose rule
+         reads "When <situation>, <the finding> is not a problem, because <reason>", on the shelf knowledge/review, and whose
+         ## Topic and ## Conditions name the reviewer that raises it: the context tool reads the first of them as when the page
+         applies, so that reviewer finds it when it asks the context in its role (S19).
 gate     the stop: with --stop on, only a plain yes passes; "sounds good" or "whatever you think"
          does not (S8). With --stop off, it passes and records the stop as skipped.
 propose  with --run, the run's file: nothing is proposed unless the answer run_check.py recorded there at
@@ -77,6 +81,9 @@ PLACE_NAMES = {"context": "To the project's context, written on your yes, where 
 DESTINATIONS = ("context", "adr", "changelog")
 SECTIONS = ("Added", "Changed", "Deprecated", "Removed", "Fixed", "Security")
 RULE = re.compile(r"^\s*When\b.+?,.+\bbecause\b.+\S", re.I | re.S)
+NOT_A_PROBLEM = re.compile(r"^\s*When\b.+?,.+\bis not a problem\b.*?\bbecause\b.+\S", re.I | re.S)
+REVIEW_SHELF = "knowledge/review"
+REVIEWER = re.compile(r"review|audit|fresh eyes", re.I)
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 SHELF = re.compile(r"^(knowledge|standards)(/[a-z0-9-]+)+$")
 ENTRY_HEADINGS = ("Topic", "Conditions", "Recommendation", "Rationale", "Evolve when", "Provenance")
@@ -184,6 +191,29 @@ def check(inp, data):
             text = str(c.get("text", ""))
             if not text.strip() or "\n" in text:
                 say("changelog.text must be one line")
+    return errors + false_alarm_errors(inp, lessons)
+
+
+def false_alarm_errors(inp, lessons):
+    """S19: each false alarm becomes a lesson a reviewer finds in its role."""
+    errors = []
+    for e in [e for e in inp.get("evidence") or [] if e.get("kind") == "false-alarm"]:
+        mine = [l for l in lessons if l.get("goes_to") == "context" and e["id"] in (l.get("evidence") or [])]
+        if not mine:
+            errors.append("[%s] the false alarm has no lesson for the project's context that cites it: write \"When <situation>, "
+                          "<the finding> is not a problem, because <reason>\" so the next review does not raise it again" % e["id"])
+        for l in mine:
+            say = lambda msg: errors.append("[%s] %s" % (l.get("id") or "?", msg))  # noqa: E731
+            if not NOT_A_PROBLEM.match(" ".join(str(l.get("rule", "")).split())):
+                say("the rule of a false alarm reads \"When <situation>, <the finding> is not a problem, because <reason>\"")
+            c = l.get("context") or {}
+            if not str(c.get("shelf", "")).startswith(REVIEW_SHELF):
+                say("a false alarm goes on the shelf %s, where a reviewer's lookup finds it" % REVIEW_SHELF)
+            for head in ("Topic", "Conditions"):
+                part = re.search(r"(?ms)^##\s+%s\b(.*?)(?=^##\s|\Z)" % head, str(c.get("draft", "")))
+                if part and not REVIEWER.search(part.group(1)):
+                    say("the ## %s of a false alarm names the reviewer that raises it (the code reviewer, the security "
+                        "auditor, fresh eyes ...), so that role finds the lesson" % head)
     return errors
 
 

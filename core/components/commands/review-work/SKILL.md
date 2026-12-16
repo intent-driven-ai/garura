@@ -1,9 +1,9 @@
 ---
 name: review-work
-description: Put an issue's finished, committed work up for review and give it a verdict - check the tree is clean, every task in its task list is ticked (or the person named the part to review) and the branch is ahead of its base; push the branch and open its one pull request (or update it) with a body built from the plan that closes the issue; then start one to four reviewers at once (three at standard) in fresh contexts - a code reviewer on five questions, a security auditor and a coverage reviewer for the promised criteria - each asking the context for what its role must know, plus the floor guard and the mechanical scan, whose matches are only hints; merge their findings, decide by rule (any Critical or Required, a floor-guard hit or an uncovered criterion that no person accepted means changes requested) and post one plain-words comment, worst first. A second review checks only the last findings and what changed since, or the whole change when it goes deeper. With --accept, records that a person accepts findings as they are, with the reason, and keeps them as owed. Never merges. GitHub or GitLab. Step 6 of doneness, reviewed. Use when someone types /review-work, says "review it" or "raise the PR", or build-work has finished the tasks.
+description: Put an issue's finished, committed work up for review and give it a verdict - check the tree is clean, every task in its task list is ticked (or the person named the part to review) and the branch is ahead of its base; push the branch and open its one pull request (or update it) with a body built from the plan that closes the issue; then start one to four reviewers at once (three at standard) in fresh contexts - a code reviewer on five questions, a security auditor and a coverage reviewer for the promised criteria - each asking the context for what its role must know, plus the floor guard and the mechanical scan, whose matches are only hints; merge their findings, decide by rule (any Critical or Required, a floor-guard hit or an uncovered criterion that no person accepted means changes requested) and post one plain-words comment, worst first. A second review checks only the last findings and what changed since, or the whole change when it goes deeper. With --accept, records that a person accepts findings as they are, with the reason, and keeps them as owed. With --not-a-problem, a finding the person calls a false alarm, with the reason, owes nothing and is kept for /learn-work to turn into a lesson. Never merges. GitHub or GitLab. Step 6 of doneness, reviewed. Use when someone types /review-work, says "review it" or "raise the PR", or build-work has finished the tasks.
 user-invocable: true
 model: sonnet
-argument-hint: "[<product>] [--depth light|standard|deep] [--rc] [#issue] [only <task ids>] | --accept <F1,F2|all> --reason \"<why>\" [--until <date>]"
+argument-hint: "[<product>] [--depth light|standard|deep] [--rc] [#issue] [only <task ids>] | --accept <F1,F2|all> --reason \"<why>\" [--until <date>] [--not-a-problem]"
 ---
 # /review-work
 
@@ -11,7 +11,7 @@ The work is built and committed. This command puts it up as one pull request and
 whether it may merge. It holds the workflow: which script runs, which reviewer starts, where it stops for the person.
 The reviewers review, each asking the context for what its role must know; scripts do the rest, and the verdict is
 decided by rule in a script. Read no page of the change, the product or the context yourself, and judge nothing. What
-it must do and never do is in `reference/ice.md`. With `--accept`, go to "Accept a finding" at the end.
+it must do and never do is in `reference/ice.md`. With `--accept` (or `--not-a-problem`), go to "Accept a finding".
 
 `<C>` is this command's folder (`.claude/skills/review-work/`), `<S>` is `.claude/skills/_shared/`, `<I>` the issue's
 folder, `<W>` the run's folder `<I>/context/review-work/`; `<specs>`, `<evidence>`, `<review>` and the other places are
@@ -131,17 +131,18 @@ pushes the branch. Not `ok`: say its `plain` line.
 Reply in plain words: the verdict and why, worst problem first, then the pull request's address. After an approval,
 `/merge-work` comes next. After changes requested, give the two ways on for each must-fix finding, by its id (S17): fix
 it (`/fix-work --finding <ids>`, then `/review-work`), or accept it as it is (`/review-work --accept <ids> --reason
-"<why>"`, with `--until <date>` for a weakened quality bar). The choice is theirs.
+"<why>"`, with `--until <date>` for a weakened quality bar), or call it no problem at all (add `--not-a-problem`). Theirs.
 
 ## Accept a finding (S17)
 
 This is the person's own decision. Never make it for them: with no reason, ask for one.
 1. `python3 <S>/run_check.py start --new --command review-work --issue-dir <I>`
 2. `python3 <S>/accept_findings.py --pr <the pull request> --issue <n> --issue-dir <I> --accept <ids|all> --reason
-   "<their words, as typed>" [--until <date>] --out <W>/accept.json`. It records who, when and why on the pull request
-   and in `<review>/accepted.md`. Exit 1: tell the person its `plain` line and stop; nothing was accepted.
-3. Close the run as in Step 9. Reply with what is accepted, that it stays owed (`/view-work` and the UAT sign-off show
-   it), and what comes next: the ids in `left`, else `/merge-work`.
+   "<their words, as typed>" [--until <date>] [--not-a-problem] --out <W>/accept.json`. It records who, when and why on the
+   pull request and in `<review>/accepted.md`; with `--not-a-problem` (a false alarm: any finding, never a weakened bar) in
+   `<review>/false-alarms.md` instead, not owed, for `/learn-work` to turn into a lesson. Exit 1: say its `plain`; stop.
+3. Close the run as in Step 9. Reply with what is accepted and that it stays owed (`/view-work` and the UAT sign-off show
+   it), or that a false alarm owes nothing, and what comes next: the ids in `left`, else `/merge-work`.
 
 ## Boundaries
 

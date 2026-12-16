@@ -116,6 +116,88 @@ class TestCheck(unittest.TestCase):
         self.assertIn("adr.alternatives", errors)
 
 
+FALSE_ALARM = """---
+id: review/fixture-password-in-a-test
+title: A password in a test's own fixture is not a leak
+conditions:
+  role: security-auditor, code-reviewer
+provenance: learned:42
+---
+
+# A password in a test's own fixture is not a leak
+
+## Topic
+A finding the security auditor raises about a password written in clear text in a test.
+
+## Conditions
+When the security auditor or the code reviewer reviews a test whose fixture builds a made-up account.
+
+## Recommendation
+Do not raise it. It is a real problem only when the password opens a real account or reaches the product's code.
+
+## Rationale
+The review of #42 raised it, and the owner dismissed it: the password is the test's own and opens nothing.
+
+## Evolve when
+The tests start to share accounts with a test environment.
+
+## Provenance
+learned from #42
+"""
+DISMISSED = dict(INPUT, evidence=INPUT["evidence"] + [
+    {"id": "E3", "kind": "false-alarm", "issue": 42, "source": ".garura/project/issues/42/review/false-alarms.md, 2026-12-14",
+     "text": "security-auditor raised in /review-work: the test holds a password in clear text (tests/test_login.py:12). "
+             "the owner dismissed it as not a problem, because it is a made-up password of the test's own fixture."}])
+NOT_A_PROBLEM = {"id": "L4", "issue": 42, "goes_to": "context", "evidence": ["E3"],
+                 "rule": "When a test's fixture builds a made-up account, a password in clear text there is not a problem, "
+                         "because it is the test's own and opens nothing.",
+                 "context": {"shelf": "knowledge/review", "slug": "fixture-password-in-a-test",
+                             "title": "A password in a test's own fixture is not a leak", "draft": FALSE_ALARM}}
+
+
+class TestFalseAlarms(unittest.TestCase):
+    """S19 — each false alarm becomes a context lesson a reviewer finds in its role."""
+
+    def lessons(self, **change):
+        out = copy.deepcopy(LESSONS)
+        lesson = copy.deepcopy(NOT_A_PROBLEM)
+        for key, value in change.items():
+            (lesson["context"] if key in ("shelf", "draft") else lesson)[key] = value
+        out["lessons"].append(lesson)
+        return out
+
+    def test_S19_a_false_alarm_drafted_as_a_lesson_for_its_reviewer_passes(self):
+        self.assertEqual(ls.check(DISMISSED, self.lessons()), [])
+
+    def test_S19_a_false_alarm_left_without_a_context_lesson_is_refused(self):
+        errors = "\n".join(ls.check(DISMISSED, LESSONS))
+        self.assertIn("[E3] the false alarm has no lesson for the project's context", errors)
+        errors = "\n".join(ls.check(DISMISSED, self.lessons(goes_to="changelog", changelog={"section": "Fixed", "text": "x", "ref": "#42"})))
+        self.assertIn("[E3] the false alarm has no lesson", errors)
+
+    def test_S19_its_rule_its_shelf_and_its_topic_are_checked(self):
+        errors = "\n".join(ls.check(DISMISSED, self.lessons(
+            rule="When a test holds a password, leave it, because it is the test's own.", shelf="knowledge/technology",
+            draft=FALSE_ALARM.replace("A finding the security auditor raises about a", "A"))))
+        self.assertIn("[L4] the rule of a false alarm reads", errors)
+        self.assertIn("[L4] a false alarm goes on the shelf knowledge/review", errors)
+        self.assertIn("[L4] the ## Topic of a false alarm names the reviewer", errors)
+
+    def test_S19_the_lesson_is_where_a_reviewer_asking_in_its_role_looks_and_says_it_applies_to_that_reviewer(self):
+        """The context tool reads the page's kind from its shelf and its Topic as when it applies; reviewers ask for that kind."""
+        sys.path.insert(0, os.path.dirname(TOOL))
+        import asking
+        import library
+        path = "knowledge/review/fixture-password-in-a-test.md"
+        self.assertTrue(library.is_page(path))
+        kind = library.kind_of(path)
+        for role in ("code-reviewer", "security-auditor", "coverage-reviewer", "fresh-eyes-reviewer", "accessibility-auditor"):
+            self.assertIn(kind, asking.usual(role), role)
+        said = library.describe(path, FALSE_ALARM)
+        self.assertIn("security auditor", said["applies"])
+        self.assertEqual(said["conditions"], {"role": "security-auditor, code-reviewer"})
+
+
 class TestGate(unittest.TestCase):
     def test_only_a_plain_yes_passes_the_stop(self):
         """S8 — with human.learn-work on, nothing is written before a plain yes; off records the skip."""

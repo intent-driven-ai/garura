@@ -83,6 +83,31 @@ class Accept(unittest.TestCase):
         one = rr.acceptances(self.host.comments, self.dir)
         self.assertEqual(len(one), 1)  # the comment and the record hold the same acceptance
 
+    def test_S17_a_finding_dismissed_as_not_a_problem_blocks_no_more_is_not_owed_and_waits_for_learn_work(self):
+        """review-work S17: --not-a-problem records a false alarm on the pull request and in <review>/false-alarms.md."""
+        import false_alarms
+        code, out = self.run_it("--accept", "F1,F3", "--reason", "the total is rounded on purpose, as the invoice shows", "--not-a-problem")
+        self.assertEqual((code, out["accepted"], out["left"], out["false_alarm"]), (0, ["F1", "F3"], ["F2"], True), out)
+        self.assertIn("dismissed as not a problem", out["plain"])
+        body = self.host.comments[-1]["body"]
+        self.assertIn("## Not a problem: F1, F3", body)
+        self.assertIn("nothing is owed", body)
+        self.assertFalse(os.path.exists(os.path.join(self.dir, "review", "accepted.md")))
+        kept = false_alarms.read(self.dir)
+        self.assertEqual([(e["id"], e["raised_by"], e["where"], e["pr"]) for e in kept],
+                         [("F1", ["code-reviewer"], "a.py:3", 7), ("F3", ["code-reviewer"], "b.py:9", 7)])
+        self.assertIn("not a problem, a false alarm for #12", self.git("log", "-1", "--format=%s"))
+        accepted = rr.acceptances(self.host.comments, self.dir)
+        self.assertEqual((sorted(rr.standing(accepted, 7)), rr.owed(accepted)), (["F1", "F3"], []))
+
+    def test_S17_a_weakened_bar_is_never_a_false_alarm_and_a_stops_answer_names_none(self):
+        code, out = self.run_it("--accept", "F2", "--reason", "the checker was wrong about it", "--not-a-problem")
+        self.assertEqual(code, 1)
+        self.assertIn("never a false alarm", out["plain"])
+        code, out = self.run_it("--accept", "F1", "--reason", "ok", "--not-a-problem")
+        self.assertEqual(code, 1)
+        self.assertEqual(len(self.host.comments), 1)
+
     def test_accepting_again_records_nothing_new(self):
         self.run_it("--accept", "F1", "--reason", "the report is gone next week")
         code, out = self.run_it("--accept", "F1", "--reason", "the report is gone next week")

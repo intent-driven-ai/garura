@@ -15,7 +15,8 @@ Anyone can write a comment, so both blocks count only from someone who may write
 starts with its mark. A verdict that names no commit is about no commit.
 
 An acceptance stands until its end date; one with no end date stands. An accepted finding no longer
-blocks the merge, and it is owed until the work is done. An id means one finding of one pull
+blocks the merge, and it is owed until the work is done. An acceptance marked "false_alarm" (review-work
+--not-a-problem) stands the same way, and nothing is owed for it: the person said it is no problem at all. An id means one finding of one pull
 request, in every later review too.
 
 fix-work names the finding it fixed in its commit's subject, "(F3, #12)"; fixed_since reads that.
@@ -123,15 +124,20 @@ def guard_off(comments=(), config=None):
     return GUARD_OFF if str(value).strip().lower() in ("off", "false", "no") else None
 
 
-def owed(accepted, on=None):
-    """One row for each accepted finding, the newest acceptance of it: what is still owed."""
-    rows = {}
+def rows(accepted, on=None):
+    """One row for each accepted finding, the newest acceptance of it, and whether that one called it a false alarm."""
+    found = {}
     for a in accepted:
         for f in a["findings"]:
-            rows[(a.get("pr"), f["id"])] = dict(
+            found[(a.get("pr"), f["id"])] = dict(
                 f, pr=a.get("pr"), by=a.get("by"), at=a.get("at"), why=a.get("why"), until=a.get("until"),
-                expired=bool(a.get("until")) and a["until"] < (on or today()))
-    return list(rows.values())
+                expired=bool(a.get("until")) and a["until"] < (on or today()), false_alarm=bool(a.get("false_alarm")))
+    return list(found.values())
+
+
+def owed(accepted, on=None):
+    """One row for each accepted finding: what is still owed. A false alarm is not."""
+    return [{k: v for k, v in r.items() if k != "false_alarm"} for r in rows(accepted, on) if not r["false_alarm"]]
 
 
 def must_fix(review):
@@ -141,7 +147,7 @@ def must_fix(review):
 
 def standing(accepted, pr, on=None):
     """{finding id: its row} for the acceptances of this pull request that still stand."""
-    return {r["id"]: r for r in owed(accepted, on) if str(r["pr"]) == str(pr) and not r["expired"]}
+    return {r["id"]: r for r in rows(accepted, on) if str(r["pr"]) == str(pr) and not r["expired"]}
 
 
 def not_accepted(review, accepted, pr, on=None):

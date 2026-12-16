@@ -22,7 +22,7 @@ paths `python3 <S>/places.py --issue <n>` and `start` print.
   `python3 <S>/handoff.py next --command learn-work --issue-dir <I>`.
 - `stop`: tell the person `plain`, and stop.
 
-## Step 1: Scope, and what happened (S1, S10, S11, S14)
+## Step 1: Scope, and what happened (S1, S10, S11, S14, S19)
 
 1. **Scope.** With `--promote-to-phx`, go to the section of that name and do nothing else. Else the `#n` typed, else
    `--prs` (a list or range of pull request numbers), else the number in the branch name (`feature/<n>-...`). On the
@@ -30,7 +30,8 @@ paths `python3 <S>/places.py --issue <n>` and `start` print.
 2. **Collect, by script:** `python3 <C>/scripts/collect_lessons_input.py (--issue <n> [--pr <p>] | --prs <list>) --issue-dir
    <I> --out <W>/lessons-input.json`. It numbers every fact as evidence (S1): the merged commits and their tasks, the
    verdicts, what the person approved, the run records when they are kept, the docs that drifted (S10), and in `owed` each
-   finding a person accepted instead of fixing and a quality guard that was off (S14). Show each `problems` line to the person.
+   finding a person accepted instead of fixing and a quality guard that was off (S14), and in `false_alarms` each finding a
+   person dismissed as not a problem, with the reason (S19). Show each `problems` line to the person.
 
 ## Step 2: Start (S9, S12)
 
@@ -40,11 +41,13 @@ settings come to (say that line), and the line that starts the lessons analyst. 
 its `plain` line and stop. When the collection said `empty: true`, start nobody: tell the person its `plain` sentence, close the
 run (Step 7) and stop (S11).
 
-## Step 3: The lessons analyst drafts the lessons (S2, S6, S15, S16)
+## Step 3: The lessons analyst drafts the lessons (S2, S6, S15, S16, S19)
 
 Follow the loop from the line start printed. The lessons analyst asks the context for what its role must know, drafts each
 lesson as a rule with its evidence (S2), sorts it into the context, a decision record or the changelog, gives a decision record
-its brief (S6), runs the lessons' check and hands its work in. `handoff.py next` runs that check each time; every problem goes
+its brief (S6), runs the lessons' check and hands its work in. Each false alarm becomes a context lesson "When <situation>,
+<the finding> is not a problem, because <reason>" that names the reviewer that raised it, so that reviewer finds it the next
+time it asks the context in its role, and the check refuses a false alarm left without one (S19). `handoff.py next` runs that check each time; every problem goes
 to one new lessons analyst, once in a run, and when it still fails the loop says `stop` with what fails (S16).
 
 ## Step 4: The sign-off words (S7)

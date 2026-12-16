@@ -19,6 +19,9 @@ merged pull request it collects:
     comments on the issue (validate-work posts there when no pull request is open);
   - each review finding a person accepted instead of fixing, as `owed`: what, who, why and until when,
     from the pull request and the issue's <review>/accepted.md (S14);
+  - each finding a person dismissed as a false alarm, with the reason, from the issue's <review>/false-alarms.md
+    (_shared/false_alarms.py), as evidence of kind `false-alarm` and in `false_alarms` (S19): the lessons analyst drafts
+    each as a lesson for the project's context, so a later review does not raise it again;
   - the issue's run records: every command's "Seen, left alone" and "Left open" lists, the
     verdict lines, and each fix-work run whole;
   - what the person approved at each stop, from the issue's <evidence>/approvals.md;
@@ -47,6 +50,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import approvals  # noqa: E402
+import false_alarms  # noqa: E402
 import gather  # noqa: E402
 import git_plain  # noqa: E402
 import places  # noqa: E402
@@ -250,6 +254,16 @@ class Collector:
             self.add("owed", issues[0] if issues else None, "the review's comment", self.unguarded)
         return lines
 
+    def false_alarms(self, issues):
+        """Each finding a person dismissed as not a problem, with the reason (S19)."""
+        lines = []
+        for i in issues:
+            rel = os.path.join(ISSUES, str(i), false_alarms.FILE)
+            for e in false_alarms.read(text=self.read(rel)):
+                lines.append(false_alarms.line(e))
+                self.add("false-alarm", i, "%s, %s" % (rel, e["at"][:10]), lines[-1], rel)
+        return lines
+
     def approved(self, issue):
         """What the person approved, and what the issue keeps no record of."""
         path = os.path.join(ISSUES, str(issue), approvals.FILE)
@@ -336,12 +350,13 @@ def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
                               "not here to learn from; the commits, the tasks, the verdicts and the approvals are." % i)
     first = issues[0] if issues else None
     owed = c.owed(issues)
+    dismissed = c.false_alarms(issues)
     c.to_set_up(first)
     c.drift(first, changed)
     changelog = c.read("CHANGELOG.md")
     merged = [p for p in pulls if p["state"] == "merged"]
     out = {"ok": True, "issues": issues, "pull_requests": pulls, "run_records": records,
-           "changed": changed, "owed": owed, "evidence": c.evidence, "problems": c.problems,
+           "changed": changed, "owed": owed, "false_alarms": dismissed, "evidence": c.evidence, "problems": c.problems,
            "changelog": {"exists": changelog is not None,
                          "unreleased": bool(changelog and re.search(r"(?m)^## \[Unreleased\]", changelog))}}
     if not merged and not any(records.values()):

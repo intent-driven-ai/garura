@@ -6,8 +6,7 @@ Goal: after work merges, write down what it taught, where the next person or age
 record the person's acceptance of the work. Steps 7 and 10 of doneness: knowledge updated, UAT signed off.
 
 Limits:
-- The command holds the workflow: the steps, the stops and the checks. The lessons analyst drafts the lessons and,
-  after the yes, the decision records; scripts collect, propose, append and post.
+- The command holds the workflow: the steps, the stops and the checks. The lessons analyst drafts the lessons and, after the yes, the decision records; scripts collect, propose, append and post.
 - What happened is collected by a script; a lesson cites the evidence it rests on.
 - Each lesson is a rule: "When X, do Y, because Z". It goes to one place: the project's context, an ADR, or the changelog.
 - A context lesson goes to the project's context, where every later issue finds it, only on the person's plain yes at
@@ -58,3 +57,4 @@ Fails if:
 - Scenario: S16 — a script says on which model and at which effort each agent starts; the lessons' check names every problem at once, all of them go to one new lessons analyst, once in a run, and when the check still fails the run stops and shows the person what fails
 - Scenario: S17 — with --promote-to-phx, lessons already in the project's context are shown as the rules they would be, the person is asked once which go, and on a plain yes each is submitted to Phoenix context's reviewer as a draft, by script
 - Scenario: S18 — a lesson that names the project, a client or a person is refused by script and never submitted; nothing is written into Phoenix context itself
+- Scenario: S19 — each finding a person dismissed as a false alarm, with the reason, is collected from the issue's record and drafted as a context lesson "When <situation>, <the finding> is not a problem, because <reason>" on the shelf knowledge/review, whose Conditions name the reviewer that raises it so that role finds it when it asks the context; it is written on the yes like every context lesson, and the check refuses a false alarm with no such lesson

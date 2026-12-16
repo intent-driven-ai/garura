@@ -33,8 +33,7 @@ Fails if:
 - What it reads: the hidden eval in `<evidence>/eval/` and the step library
   shape-work saved beside it; `<arch>/CONSTRAINTS.md`; `<arch>/DESIGN.md`; `<ux>`; `<product>`;
   the code; a running address when the person gives one; what the context gives each role.
-- What it writes: the verdict comment on the pull request or the issue, the run's status and run
-  record. Nothing else.
+- What it writes: the verdict comment on the pull request or the issue, the run's status and run record, and each finding the person dismissed as a false alarm, in `<review>/false-alarms.md`. Nothing else.
 - Who checks it: the eval runner (a script), the test engineer who maps the eval's names from the
   names alone, and the performance, accessibility and security auditors, each in a fresh context.
 
@@ -57,4 +56,5 @@ Fails if:
 - Scenario: S15 — with human.validate-work on, the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is
 - Scenario: S16 — one script decides the settings: with checks.hidden-tests off, as at light, also for what is risky, the functional lens is "not run: hidden tests are off at light"; where a person set must-never only the "Must never" scenarios run; the verdict says in plain words what was checked and what was not, and never reads pass for more than was checked
 - Scenario: S17 — no part of the command names a page of the context, no page is copied for it and no gatherer starts: each auditor, and the test engineer who maps the eval's names, asks the context for what its role must know and hands its work in as one thin form, the step library is found by the eval runner's script, and at summary and full the run proves that each asked and handed in
+- Scenario: S19 — with --not-a-problem, a finding of an auditor that the person says is a false alarm, with their reason, is recorded in the issue's <review>/false-alarms.md with who raised it, who dismissed it, when and why, for /learn-work to turn into a lesson; with no reason nothing is recorded, and the posted verdict is not changed
 - Scenario: S18 — with the hidden tests off, whatever other lens runs, the project's own test suite runs once on a fresh copy of the branch or the merged code; a failing suite fails the verdict, and a green one reads "the project's own tests, n passed", never the hidden check
