@@ -32,7 +32,8 @@ next    what comes after handoff.py said go-on. It runs handoff.py next itself w
 answer  the person's words at the page that waits. On the map a plain yes approves it; --leave leaves a capability out.
         On a capability's page a yes confirms that capability's page and nothing else (S32), settles its questions as
         proposed and leaves each recommendation undecided, never approved. --change answers a question otherwise; --say
-        says what is wrong, and then nothing is confirmed and the page is asked again once put right. --recommend
+        says what is wrong, and then nothing is confirmed, no question is settled but those --change answers, and the
+        page is asked again once put right. --recommend
         approves or rejects a recommendation of the capability: a rejected one is kept in RECOMMENDATIONS.md with its date
         and why, so it is not recommended again, and gets no page. --change, --say and an approved recommendation start a
         new product manager to put it right (an approved one becomes a feature with stage proposed, put to the person on
@@ -582,6 +583,17 @@ def summary_of(text):
     return re.sub(r"\s*\**Serves:?\**\s+[^.]*\.?", "", " ".join(out)).strip()
 
 
+def name_of(texts, caps, entry):
+    """The capability's name from its own page's title ("# Capability: <name>"), so a name the person corrected shows;
+    the map's name only when no page of it is there."""
+    names = []
+    for c in caps:
+        m = re.search(r"(?m)^#\s+(?:Capability\s*:\s*)?(.+)$", texts.get(c.get("page")) or "")
+        if m and m[1].strip() not in names:
+            names.append(m[1].strip())
+    return "; ".join(names) or entry["name"]
+
+
 def recommendations_of(product, cid):
     """The open recommendations of the map's capability `cid`."""
     text = lines_of(os.path.join(product, "RECOMMENDATIONS.md"))
@@ -610,10 +622,11 @@ def capability_page(run, state, cid, entry):
     reached = "; ".join(e.get("what") or e["kind"] for e in entry.get("reached_by") or [])
     defects = sorted(set(re.findall(r"\bD\d+\b", joined)), key=lambda d: int(d[1:]))
     example = (asked[0] if asked else "Q1") + ": ..."
-    lines = ["# Approve: %s %s, as the product does it today" % (cid, entry["name"]), "", "## What you approve",
+    name = name_of(texts, caps, entry)
+    lines = ["# Approve: %s %s, as the product does it today" % (cid, name), "", "## What you approve",
              "%s, for %s: %s%s Reached by: %s. Each feature page says how it behaves today, from its code and tests; what "
              "looks wrong is written as it behaves%s." % (
-                 entry["name"], entry.get("for") or "not said", summary or entry["name"], "" if summary.endswith(".") else ".",
+                 name, entry.get("for") or "not said", summary or name, "" if summary.endswith(".") else ".",
                  reached, " and named a suspected defect (%s)" % ", ".join(defects) if defects else ""),
              "A plain yes confirms this capability's page as it stands, settles each question below as proposed and leaves each "
              "recommendation undecided. It confirms none of its features: once every capability is answered, each comes by name, on a page of its own. To "
@@ -935,9 +948,11 @@ def features_round(run, state, data):
 def open_features(run, cid, data):
     """Once every capability's page is answered, the features of one are put to the person, each by name, on pages of their own (S32)."""
     entry = next(x for x in data["capabilities"] if x["id"] == cid)
-    caps, _ = capability_parts(os.path.join(run.root, places.path("product", run.root)), cid)
-    features.open_group(run, features.load(run), cid, "%s %s" % (cid, entry["name"]), [c.get("id") for c in caps],
-                        "You answered the page of every capability. The features of %s %s come now, each by name." % (cid, entry["name"]))
+    product = os.path.join(run.root, places.path("product", run.root))
+    caps, _ = capability_parts(product, cid)
+    name = "%s %s" % (cid, name_of({c.get("page"): "\n".join(lines_of(os.path.join(product, str(c.get("page")))) or []) for c in caps}, caps, entry))
+    features.open_group(run, features.load(run), cid, name, [c.get("id") for c in caps],
+                        "You answered the page of every capability. The features of %s come now, each by name." % name)
 
 
 def confirm_capability(run, cid):
@@ -1054,7 +1069,8 @@ def answer(run, words, changes=None, leave=(), said=None, recommend=None, named=
     if unknown:
         raise Wrong("the page of %s has no %s" % (cur, ", ".join(unknown)))
     record(run, "cap-" + cur, words)
-    settled = settle(run, state["caps"][cur]["asked"], changes)
+    # a reply that says the page is wrong settles only the questions it answers by name; only a yes settles the rest as proposed
+    settled = settle(run, list(changes) if said else state["caps"][cur]["asked"], changes)
     approved = decide_recommendations(run, cur, decided) if decided else []  # a plain yes leaves each recommendation undecided
     keep_decisions(run, state, cur, words, settled)  # each answer holds for every later capability (S23)
     if said:  # the page is wrong: nothing is confirmed, and it is asked again once put right

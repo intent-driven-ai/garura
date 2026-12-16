@@ -529,7 +529,7 @@ class OneCapabilityAtATime(FromCodeRun):
         page, _ = self.to_capability_page()
         approve = page["show"].split("## What you approve\n", 1)[1].split("\n## ", 1)[0]
         first = approve.splitlines()[0]
-        self.assertTrue(first.startswith("Place an order, for a shopper: For shoppers to place orders."), first)
+        self.assertTrue(first.startswith("Ordering, for a shopper: For shoppers to place orders."), first)  # its page's name
         self.assertIn("Reached by: the checkout sends the basket", first)
         self.assertIsNone(re.search(r"(?<![A-Z])\d", first), first)  # no count up front, nor a file: only ids such as D1
         self.assertNotRegex(approve, r"capability pages?|\d+ features?|cited lines?")
@@ -547,6 +547,42 @@ class OneCapabilityAtATime(FromCodeRun):
                 self.assertNotIn("Serves", page["show"])
                 self.assertNotRegex(page["show"], r"\bbi-\d|Shoppers order what is in their basket")
                 self.assertIn("bi-1", read(PRODUCT + "/_index.yaml"))  # the intents stay in the model
+
+    def test_S23_a_capability_renamed_on_its_page_is_shown_by_its_new_name_and_by_the_maps_only_without_a_page(self):
+        self.map_it()
+        out = self.answer("yes, leave out C2", "--leave", "C2")
+        self.write_capability(out)
+        self.change_capability("# Capability: Ordering", "# Capability: Take a shopper's order")
+        page = self.next()
+        self.assertTrue(page["show"].startswith("# Approve: C1 Take a shopper's order, as the product does it today"), page["show"][:80])
+        approve = page["show"].split("## What you approve\n", 1)[1]
+        self.assertTrue(approve.startswith("Take a shopper's order, for a shopper: For shoppers to place orders."), approve[:80])
+        self.assertNotIn("Place an order, for a shopper", page["show"])
+        self.p.show(page["page"])
+        out = self.answer("yes, all of it")
+        self.assertTrue(out["show"].startswith("# Approve: the features of C1 Take a shopper's order, each by name"), out["show"][:80])
+        caps = [{"page": "selling/ordering/capability.md"}]
+        self.assertEqual(from_code.name_of({}, caps, {"name": "Place an order"}), "Place an order")  # no page: the map's name
+
+    def test_S23_S32_a_reply_that_says_the_page_is_wrong_settles_and_confirms_nothing_but_keeps_the_recommendation_it_named(self):
+        self.to_capability_page()
+        out = self.answer("R1: approve. The page is wrong: orders also come by phone", "--recommend", "R1=approve",
+                          "--say", "orders also come by phone")
+        self.assertEqual((out["next"], out["agent"], out["wake"]), ("start", "product-manager", False))
+        self.assertEqual(out["settled"], [])
+        questions = read(PRODUCT + "/QUESTIONS.md")
+        self.assertIn("## Q1", questions.split("## Settled")[0])  # Q1 was not answered: it stays open
+        self.assertNotIn("- Q1", questions.split("## Settled")[1] if "## Settled" in questions else "")
+        self.assertNotIn("confirmed", read(PRODUCT + "/_index.yaml"))
+        self.assertRegex(read(PRODUCT + "/RECOMMENDATIONS.md").split("## Approved")[1].split("## Rejected")[0], r"- R1 \(C1\): .* Approved")
+        self.assertIn("orders also come by phone", self.brief_of(out) + read(re.search(r"`([^`]*to-product-manager-\d+\.json)`", self.brief_of(out))[1]))
+
+    def test_S23_a_reply_that_says_the_page_is_wrong_settles_only_the_question_it_answers(self):
+        self.to_capability_page()
+        out = self.answer("Q1: 50. The page is wrong: orders also come by phone", "--change", "Q1=50", "--say", "orders also come by phone")
+        self.assertEqual(out["settled"], ["Q1"])
+        self.assertIn("- Q1 \u2014 the most items in an order: 50.", read(PRODUCT + "/QUESTIONS.md"))
+        self.assertNotIn("confirmed", read(PRODUCT + "/_index.yaml"))
 
     def change_capability(self, old, new):
         path = PRODUCT + "/selling/ordering/capability.md"
@@ -765,7 +801,7 @@ class FeaturesByName(FromCodeRun):
         page = self.to_features()
         self.assertEqual(self.stages(), {"bi-1": "proposed", "cap-ordering": "confirmed", "fn-place-order": "proposed", "fn-track-order": "proposed"})
         show = page["show"]
-        self.assertTrue(show.startswith("# Approve: the features of C1 Place an order, each by name"), show[:80])
+        self.assertTrue(show.startswith("# Approve: the features of C1 Ordering, each by name"), show[:80])
         self.assertIn("- **F1 Place an order**: A shopper places an order for what is in their basket. Tests prove 3 of its 4 acceptance criteria.", show)
         self.assertIn("- **F2 Track an order**: A shopper sees where the order they placed is. Tests prove 3 of its 4 acceptance criteria. Asked about it: Q2.", show)
         self.assertIn("### Q2: about F2 Track an order: How long can a shopper see an order they placed?", show)
