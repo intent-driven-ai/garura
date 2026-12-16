@@ -21,9 +21,12 @@ next    what comes after handoff.py said go-on. It runs handoff.py next itself w
             on the map and on each earlier page (kept in state.json), as decisions for the whole model. A question of the
             page whose 'Rests on' cites only an earlier answer is refused before the page is shown and goes back to a new
             product manager once; a second time, the run stops;
-          - once the person confirmed the capability's page, its features, each by name, on pages of their own
-            (features.py, <W>/features-<id>-<n>/stop.md), each question about a feature under its label (S32);
-          - every capability written: `go-on`.
+          - once the person answered the page of every capability, the features, capability by capability in the map's
+            order, each by name, on pages of their own (features.py, <W>/features-<id>-<n>/stop.md), each question about
+            a feature under its label (S32). A capability answered before, whose features were never put to the person,
+            gets its pages here too; a page of features shown in an earlier run in the middle of the capabilities is put
+            again here, on a new page;
+          - every capability written and every feature put to the person: `go-on`.
         An agent that handed in `done` is never woken: each pass starts a new one (ADR 079). The check's one round of
         fixes counts again for each pass.
 answer  the person's words at the page that waits. On the map a plain yes approves it; --leave leaves a capability out.
@@ -613,7 +616,7 @@ def capability_page(run, state, cid, entry):
                  entry["name"], entry.get("for") or "not said", summary or entry["name"], "" if summary.endswith(".") else ".",
                  reached, " and named a suspected defect (%s)" % ", ".join(defects) if defects else ""),
              "A plain yes confirms this capability's page as it stands, settles each question below as proposed and leaves each "
-             "recommendation undecided. It confirms none of its features: each comes next, by name, on a page of its own. To "
+             "recommendation undecided. It confirms none of its features: once every capability is answered, each comes by name, on a page of its own. To "
              "answer a question otherwise, type for example \"%s, the rest yes\"%s." % (
                  example, "; to decide a recommendation, \"R1: approve\" or \"R1: reject, <why>\"" if recs else ""),
              "Note: %d of the %d acceptance criteria are proven by a test today; the others say they are not, which is a note "
@@ -872,6 +875,8 @@ def next_step(run):
             write_json(state_file(run), state)
             return map_job(run, check=str(wrong))
     data = read_json(os.path.join(run.root, map_file(run.dir, run.root)))
+    if state["stage"] == "features":
+        return features_round(run, state, data)
     cur = state["current"]
     if cur:
         c = state["caps"][cur]
@@ -895,33 +900,44 @@ def next_step(run):
             return ask(run, "cap-" + cur, text, [features.page_questions(run, "cap-" + cur, asked)])
         if c["state"] == "asking":
             return waiting(run, "cap-" + cur)
-        if c["state"] == "fixing":  # the person's answers on its page were applied: its features come next, each by name (S32)
-            open_features(run, state, cur, data)
-        out = features.step(run, features.load(run), cur)
-        if out is not None:
-            return out
-        state["done"].append(cur)
+        if c["state"] == "features":  # a run begun when its features came straight after its page: they wait for the second round (S32)
+            features.park(run, features.load(run), cur)
+        state["done"].append(cur)  # its page is answered; its features come once every capability's page is (S32)
         c["state"], state["current"] = "done", None
         write_json(state_file(run), state)
     todo = [x for x in state["order"] if x not in state["done"]]
-    if not todo:
-        state["stage"] = "written"
+    if todo:
+        cur = state["current"] = todo[0]
+        state["caps"][cur] = {"state": "writing", "forms": len(st["forms"]), "before": open_ids(os.path.join(run.root, places.path("product", run.root)))}
         write_json(state_file(run), state)
-        return {"ok": True, "next": "go-on", "plain": "Every capability of the map is written: %s." % ", ".join(state["done"])}
-    cur = state["current"] = todo[0]
-    state["caps"][cur] = {"state": "writing", "forms": len(st["forms"]), "before": open_ids(os.path.join(run.root, places.path("product", run.root)))}
+        return capability_job(run, data, cur, state)
+    state["stage"] = "features"
     write_json(state_file(run), state)
-    return capability_job(run, data, cur, state)
+    return features_round(run, state, data)
 
 
-def open_features(run, state, cid, data):
-    """After the person confirmed a capability's page, its features are put to them, each by name, on pages of their own (S32)."""
+def features_round(run, state, data):
+    """Once the person answered every capability's page: the features of each, in the map's order, each by name (S32)."""
+    fst = features.load(run)
+    for cid in state["order"]:
+        g = fst["groups"].get(cid)
+        if g is None or g["state"] == "parked":
+            open_features(run, cid, data)
+            fst = features.load(run)
+        out = features.step(run, fst, cid)
+        if out is not None:
+            return out
+    state["stage"] = "written"
+    write_json(state_file(run), state)
+    return {"ok": True, "next": "go-on", "plain": "Every capability of the map is written, and its features were put to the person: %s." % ", ".join(state["done"])}
+
+
+def open_features(run, cid, data):
+    """Once every capability's page is answered, the features of one are put to the person, each by name, on pages of their own (S32)."""
     entry = next(x for x in data["capabilities"] if x["id"] == cid)
     caps, _ = capability_parts(os.path.join(run.root, places.path("product", run.root)), cid)
     features.open_group(run, features.load(run), cid, "%s %s" % (cid, entry["name"]), [c.get("id") for c in caps],
-                        "You confirmed the page of %s %s. Its features come now, each by name." % (cid, entry["name"]))
-    state["caps"][cid]["state"] = "features"
-    write_json(state_file(run), state)
+                        "You answered the page of every capability. The features of %s %s come now, each by name." % (cid, entry["name"]))
 
 
 def confirm_capability(run, cid):
@@ -1003,10 +1019,11 @@ def answer(run, words, changes=None, leave=(), said=None, recommend=None, named=
         raise Wrong("that reply decides nothing; ask again with what each choice changes")
     state, changes = load(run), changes or {}
     cur = state.get("current")
-    if cur and state["caps"][cur]["state"] == "features":  # a page of its features waits: each is answered by its label (S32)
+    if state["stage"] == "features":  # a page of features waits: each is answered by its label (S32)
         fst = features.load(run)
+        key = features.current(fst)
         started = features.answer(run, fst, words, named, rest)
-        keep_decisions(run, state, cur, words, (fst["groups"].get(cur) or {}).get("settled") or [])
+        keep_decisions(run, state, key, words, (fst["groups"].get(key) or {}).get("settled") or [])
         write_json(state_file(run), state)
         return started or next_step(run)
     if named or rest:
@@ -1052,7 +1069,8 @@ def answer(run, words, changes=None, leave=(), said=None, recommend=None, named=
         state["caps"][cur].update(state="fixing", forms=len(handoff.read(run)["forms"]))
         write_json(state_file(run), state)
         return dict(fix_job(run, cur, [{"q": q, "answer": a} for q, a in changes.items()], said, approved), settled=settled, confirmed=confirmed)
-    open_features(run, state, cur, read_json(os.path.join(run.root, map_file(run.dir, run.root))))
+    state["caps"][cur]["state"] = "answered"
+    write_json(state_file(run), state)
     return dict(next_step(run), settled=settled, confirmed=confirmed)
 
 

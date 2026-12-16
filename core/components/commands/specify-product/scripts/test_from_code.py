@@ -559,8 +559,7 @@ class OneCapabilityAtATime(FromCodeRun):
         self.assertIn("never ask a question that an earlier answer settles", self.brief_of(out))  # the map's answer is one already
         self.write_capability(out)
         self.p.show(self.next()["page"])
-        self.p.show(self.answer("yes, all of it")["page"])  # C1's page, then its features
-        out = self.answer("yes")
+        out = self.answer("yes, all of it")  # C1's page; its features wait until every capability's page is answered (S32)
         self.assertEqual((out["next"], out["agent"], out["wake"]), ("start", "product-manager", False))
         brief = self.brief_of(out)
         self.assertIn("Settle the day's payments", brief)
@@ -854,6 +853,57 @@ class FeaturesByName(FromCodeRun):
         second = self.answer("yes")
         self.assertEqual(second["page"].split("/")[-2], "features-C1-2")
         self.assertEqual(re.findall(r"(?m)^- \*\*(F\d+) ", second["show"])[0], "F%d" % (len(shown) + 1))  # the labels hold across pages
+
+
+class CapabilitiesFirst(FeaturesByName):
+    """S23, S32: the page of every capability comes first, in the map's order; only then the features, capability by capability."""
+
+    def test_S23_S32_every_capabilitys_page_is_answered_before_any_features_page(self):
+        self.map_it()
+        self.write_two_features(self.answer("yes, all of it"))
+        self.p.show(self.next()["page"])
+        out = self.answer("yes, all of it")
+        self.assertEqual((out["next"], out["agent"]), ("start", "product-manager"))  # C2's pass, not C1's features
+        self.assertIn("Settle the day's payments", self.brief_of(out))
+        self.assertFalse(any(d.startswith("features-") for d in os.listdir(self.p.work)))
+        self.p.work_of(out["prompt"], "product-manager", [self.p.ask("product-manager", work="write the nightly settlement")],
+                       {"status": "done", "says": "From code: C2 is written.", "product": "the shop's payments", "approve": "What the shop does each night."})
+        page = self.next()
+        self.assertEqual(page["page"].split("/")[-2], "cap-C2")
+        self.p.show(page["page"])
+        out = self.answer("yes")
+        self.assertEqual((out["next"], out["page"].split("/")[-2]), ("ask", "features-C1-1"))  # now the features, in the map's order
+        self.assertIn("You answered the page of every capability", out["show"])
+        self.p.show(out["page"])
+        self.assertEqual(self.answer("yes")["next"], "go-on")  # C2 has no feature of its own
+        self.assertEqual(self.stages()["fn-track-order"], "confirmed")
+
+    def test_S32_a_run_that_showed_a_features_page_between_capabilities_goes_on_to_the_next_capability(self):
+        """A run begun before this order: C1 to C3 answered, and the features page of C3 shown but not answered."""
+        self.map_it()
+        self.write_two_features(self.answer("yes, all of it"))
+        data = json.loads(read(from_code.map_file(self.p.issue)))
+        data["capabilities"] += [dict(data["capabilities"][1], id="C3", name="Refund an order"),
+                                 dict(data["capabilities"][1], id="C4", name="Close the till")]
+        write(from_code.map_file(self.p.issue), json.dumps(data))
+        path = os.path.join(self.p.work, "map", "state.json")
+        state = json.loads(read(path))
+        state.update(order=["C1", "C2", "C3", "C4"], done=["C1", "C2"], current="C3")
+        state["caps"] = {c: {"state": "done", "forms": 0, "before": [], "asked": [], "recommended": []} for c in ("C1", "C2")}
+        state["caps"]["C3"] = {"state": "features", "forms": 0, "before": [], "asked": [], "recommended": []}
+        write(path, json.dumps(state))
+        write(os.path.join(self.p.work, "features-C3-1", "stop.md"), "# Approve: the features of C3 Refund an order, each by name\n")
+        write(os.path.join(self.p.work, "features", "state.json"), json.dumps({"started": state["started"], "order": ["C3"], "groups": {"C3": {
+            "name": "C3 Refund an order", "caps": ["cap-ordering"], "labels": {"F1": "fn-place-order", "F2": "fn-track-order"}, "todo": [],
+            "again": [], "state": "asking", "note": None, "forms": None, "pages": [{"folder": "features-C3-1", "labels": ["F1", "F2"], "asked": []}],
+            "coded": True}}}))
+        out = self.next()
+        self.assertEqual((out["next"], out["agent"], out["wake"]), ("start", "product-manager", False))  # C4's pass, not C3's features
+        self.assertIn("C4 Close the till", self.brief_of(out))
+        kept = json.loads(read(path))
+        self.assertEqual((kept["done"], kept["current"]), (["C1", "C2", "C3"], "C4"))
+        self.assertEqual(json.loads(read(os.path.join(self.p.work, "features", "state.json")))["groups"]["C3"]["state"], "parked")
+        self.assertFalse(os.path.exists(os.path.join(self.p.work, "features-C3-1", "answer.json")))  # nothing was confirmed
 
 
 class AtTheDeepDepth(FromCodeRun):
