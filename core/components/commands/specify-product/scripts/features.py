@@ -14,7 +14,7 @@ next    from a brief, once the person's yes to the last page confirmed the busin
         whether a test proves it; each question about a feature is asked under the label of that feature. It prints `ask`
         with the page, `start` for a new product manager after an answer that changes the model, and `go-on` when every
         capability's features were put to the person, with `plain` naming each part still not confirmed. From code,
-        from_code.py puts the same pages to the person after each capability's own page.
+        from_code.py puts the same pages to the person once the person answered every capability's own page.
 answer  the person's words at the feature page that waits, each feature by its label:
           --feature F1=yes            confirms it;
           --feature F3="no, <why>"    drops it, and its page keeps the reason; a no with no reason is refused, and
@@ -203,12 +203,21 @@ def open_group(run, st, key, name, cap_ids, note):
     product = os.path.join(run.root, places.path("product", run.root))
     feats = features_of(product, cap_ids)
     labels = {"F%d" % (n + 1): f["id"] for n, f in enumerate(feats)}
+    before = (st["groups"].get(key) or {}).get("pages") or []  # a parked group's pages keep their folders; the next page is a new one
     st["groups"][key] = {"name": name, "caps": list(cap_ids), "labels": labels, "todo": list(labels), "again": [], "state": "ready",
-                         "note": note, "forms": None, "pages": [], "coded": bool(from_code.index_of(product).get("repositories"))}
+                         "note": note, "forms": None, "pages": list(before), "coded": bool(from_code.index_of(product).get("repositories"))}
     if key not in st["order"]:
         st["order"].append(key)
     save(run, st)
     return st["groups"][key]
+
+
+def park(run, st, key):
+    """A capability's features shown before every capability's page was answered (a run begun before #1149): set aside, never
+    answered, and put to the person again, on a new page, in the round of features (S32)."""
+    if key in st["groups"]:
+        st["groups"][key]["state"] = "parked"
+        save(run, st)
 
 
 def current(st):
