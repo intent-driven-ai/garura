@@ -32,8 +32,8 @@ When the intent or the product model changes while work goes on, the work items 
 
 ## Sources
 - Checked against: garura 2c76a8c12f72305da4a7c860f47f53089bc6295c
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/turn-intents-into-work/capability.md:16
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/turn-intents-into-work/capability.md:17
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/turn-intents-into-work/capability.md:40
-- [4] document: garura:.garura/product/product-os/software-delivery-planning/turn-intents-into-work/capability.md:38
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/turn-intents-into-work/capability.md:16
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/turn-intents-into-work/capability.md:17
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/turn-intents-into-work/capability.md:40
+- [4] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/turn-intents-into-work/capability.md:38
 - [5] code: garura:core/components/plays/install-garura/scripts/rename-map.yaml:65

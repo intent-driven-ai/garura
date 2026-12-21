@@ -315,6 +315,14 @@ class Reconcile(InAShop):
         self.change("RECOMMENDATIONS.md", "history: shop:%s:" % then, "history: shop:%s:" % self.sha)  # gone at the last commit
         self.fails("[sources-kind]")
 
+    def test_S25_a_document_since_taken_out_is_cited_as_it_read_at_a_commit(self):
+        then = built_then()
+        self.change("RECOMMENDATIONS.md", "document: shop:docs/ordering.md:5", "document: shop:%s:docs/ordering.md:5" % then)
+        found = self.check()
+        self.assertTrue(found["ok"], found["errors"])
+        self.change("RECOMMENDATIONS.md", "docs/ordering.md:5", "docs/gone.md:5")
+        self.assertTrue(any("holds no docs/gone.md" in e for e in self.fails("[sources-kind]")["errors"]))
+
     def test_S25_a_recommendation_gets_a_page_only_when_the_person_approved_it(self):
         index = json.loads(read(os.path.join(PRODUCT, "_index.yaml")))
         index["features"].append({"id": "fn-refund", "capability": "cap-ordering", "intents": ["bi-1"], "stage": "proposed",

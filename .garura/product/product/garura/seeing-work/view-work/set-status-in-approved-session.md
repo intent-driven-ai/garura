@@ -33,14 +33,14 @@ A person sets each item's status and the plan's Status and Direction as the work
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:9
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:37
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:56
-- [4] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:8
-- [5] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:79
-- [6] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:73-74
-- [7] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:92
-- [8] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:91
-- [9] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:25
-- [10] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:82
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:9
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:37
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:56
+- [4] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:8
+- [5] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:79
+- [6] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:73-74
+- [7] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:92
+- [8] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:91
+- [9] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:25
+- [10] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:82
 - [11] code: garura:core/components/plays/install-garura/scripts/rename-map.yaml:65

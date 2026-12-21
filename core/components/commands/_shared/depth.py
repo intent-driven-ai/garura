@@ -3,7 +3,7 @@
 command and script asks this one, so no command decides a setting by its own reading.
 
 Usage (from the project's root; <I> is the issue's folder):
-    python3 depth.py --command <name> --issue-dir <I> [--depth light|standard|deep]
+    python3 depth.py --command <name> --issue-dir <I> [--depth light|standard|deep] [--rc]
 
 The depth is the one the person typed (`--depth <level>` after the command; run_check.py start keeps it
 in the run's file), else `depth:` in .garura/core/config.yaml, else standard. It is a preset: each
@@ -26,6 +26,8 @@ It writes <I>/context/<command>/depth.json and prints it as one line of JSON:
      "settings": {"checks.test-writer": {"value": "same", "from": "the depth", "now": "separate",
                                          "parts": {"2": "same", "3": "separate"}}, ...},
      "does": {"checks.test-writer": "..."}, "plain": "Depth: light, from the config. ..."}
+A release candidate (`--rc` after the command; run_check.py start keeps it in the run's file as `"rc": true`) runs
+the whole test suite: checks.test-scope is then `full`, from "the release candidate", whatever the config says.
 In a setting, `value` is for an ordinary part, `parts` for each part, and `now` is the most any part
 needs: a step done once for the whole run follows it. `from` says who decided: "you set it", "the depth"
 or "the default". `does` says in plain words what each setting this command uses comes to. Exit 0, or 2
@@ -103,16 +105,19 @@ DO = {
                      "wires": "one page that lists every screen and draws each one in text",
                      "wireframes": "wireframes of every screen that a person opens in a browser",
                      "designed": "designed pages of every screen, with the design system, that a person opens in a browser"},
+    "checks.test-scope": {"changed": "only the tests of what the work touched run, and the whole suite at a release candidate (--rc)",
+                          "full": "the whole test suite runs"},
 }
-THINKS, GUARD, DOUBT = "checks.reviewer-thinking", "checks.quality-guard", "checks.doubt-check"
+THINKS, GUARD, DOUBT, SCOPE = "checks.reviewer-thinking", "checks.quality-guard", "checks.doubt-check", "checks.test-scope"
+RC = "the release candidate"
 USES = {
     "specify-product": ("evidence", "screen-flows", "checks.fresh-review", THINKS),
     "design-ux": ("evidence", "screen-flows", "checks.fresh-review", THINKS),
     "design-tech": ("evidence", "checks.fresh-review", THINKS),
     "shape-work": ("evidence", "checks.hidden-tests", "checks.fresh-review", THINKS),
-    "build-work": ("evidence", "checks.test-writer", "checks.quality-bar", DOUBT, GUARD),
-    "fix-work": ("evidence", "checks.test-writer", DOUBT, GUARD),
-    "review-work": ("evidence", "checks.code-reviewers", THINKS, GUARD),
+    "build-work": ("evidence", "checks.test-writer", "checks.quality-bar", DOUBT, GUARD, SCOPE),
+    "fix-work": ("evidence", "checks.test-writer", DOUBT, GUARD, SCOPE),
+    "review-work": ("evidence", "checks.code-reviewers", THINKS, GUARD, SCOPE),
     "merge-work": ("evidence",),
     "validate-work": ("evidence", "checks.hidden-tests", THINKS),
     "learn-work": ("evidence",),
@@ -269,8 +274,10 @@ def resolve(name, given, asked, parts, risky):
     return {"value": value, "from": source, "now": now, "parts": each}
 
 
-def decide(command, issue_dir, typed=None, root="."):
+def decide(command, issue_dir, typed=None, root=".", rc=None):
+    """The decision; `rc` None reads whether the run is a release candidate from its file."""
     given = settings.read(root)
+    rc = rc_before(issue_dir, command, root) if rc is None else rc
     asked, source = (settings.level(typed, "The command"), "what the person typed") if typed else \
         (given["depth"], "the config") if given["depth"] else ("standard", "the default")
     risks = risks_of(command, issue_dir, root)
@@ -279,13 +286,16 @@ def decide(command, issue_dir, typed=None, root="."):
            "highest": max(list(parts.values()) or [asked], key=LEVELS.index), "parts": parts,
            "risky": {p: why for p, why in risks.items() if why},
            "settings": {name: resolve(name, given[name], asked, parts, risks) for name in settings.AUTO}}
-    uses = [n for n in USES.get(command, ()) if given[n] is None and n not in ("evidence", GUARD)]
+    if rc:
+        out["rc"] = True
+        out["settings"][SCOPE] = {"value": "full", "from": RC, "now": "full", "parts": dict.fromkeys(parts, "full")}
+    uses = [n for n in USES.get(command, ()) if given[n] is None and n not in ("evidence", GUARD, SCOPE)]
     out["raised"] = [{"part": part_name(command, p), "to": "standard", "why": why}
                      for p, why in out["risky"].items() if asked == "light" and uses]
     out["does"] = {name: in_effect(out, name) for name in USES.get(command, ())}
     if command in REVIEWED:
         out["does"]["rounds"] = ROUNDS[now(out, "checks.fresh-review")]
-    out["plain"] = in_words(out, [n for n in USES.get(command, ()) if given[n] is not None])
+    out["plain"] = in_words(out, [n for n in USES.get(command, ()) if given[n] is not None and not (rc and n == SCOPE)])
     return out
 
 
@@ -306,6 +316,8 @@ def in_words(out, yours):
     if yours:
         text += " You set %s%s." % (", ".join("%s: %s" % (n, out["settings"][n]["value"]) for n in yours),
                                     ", and it applies to what is risky too" if out["risky"] else "")
+    if out.get("rc") and SCOPE in USES.get(out["command"], ()):
+        text += " A release candidate (--rc): the whole test suite runs."
     if out["raised"]:
         text += " Raised to standard: %s." % "; ".join("%s (%s)" % (r["part"], r["why"]) for r in out["raised"])
     did = [v for k, v in out["does"].items() if k != "rounds"]
@@ -427,13 +439,18 @@ def file_of(issue_dir, command):
     return os.path.join(issue_dir, "context", command, "depth.json")
 
 
+def rc_before(issue_dir, command, root="."):
+    """True when run_check.py start kept this run as a release candidate (--rc)."""
+    return bool((read_json(os.path.join(root, issue_dir, "context", command, "run.json")) or {}).get("rc"))
+
+
 def typed_before(issue_dir, command, root="."):
     """The level the person typed for this run, as run_check.py start kept it."""
     return (read_json(os.path.join(root, issue_dir, "context", command, "run.json")) or {}).get("depth")
 
 
-def write(command, issue_dir, typed=None, root="."):
-    out = decide(command, issue_dir, typed or typed_before(issue_dir, command, root), root)
+def write(command, issue_dir, typed=None, root=".", rc=None):
+    out = decide(command, issue_dir, typed or typed_before(issue_dir, command, root), root, rc)
     path = os.path.join(root, file_of(issue_dir, command))
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
@@ -468,9 +485,10 @@ def main(argv=None):
     p.add_argument("--command", required=True)
     p.add_argument("--issue-dir", required=True)
     p.add_argument("--depth")
+    p.add_argument("--rc", action="store_true", help="a release candidate: the whole test suite runs")
     a = p.parse_args(argv)
     try:
-        out = write(a.command, a.issue_dir.rstrip("/"), a.depth)
+        out = write(a.command, a.issue_dir.rstrip("/"), a.depth, rc=True if a.rc else None)
     except BadDepth as exc:
         print(json.dumps({"ok": False, "cannot_run": str(exc)}))
         return 2

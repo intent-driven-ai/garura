@@ -33,7 +33,7 @@ The project's rubric says what counts as a pass and whether the verdict of the r
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
 - [1] document: statement-2026-12-17-c7.md:7
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/check-code-against-standards/capability.md:8
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/check-code-against-standards/fn-send-code-findings/feature.md:9
-- [4] document: garura:.garura/product/product-os/software-delivery-planning/check-code-against-standards/fn-send-code-findings/feature.md:10
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/check-code-against-standards/capability.md:8
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/check-code-against-standards/fn-send-code-findings/feature.md:9
+- [4] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/check-code-against-standards/fn-send-code-findings/feature.md:10
 - [5] code: garura:core/components/commands/review-work/SKILL.md:105-110

@@ -29,9 +29,9 @@ Before a pass is called, the checks read whether any build was given or read the
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/test-product-with-evals/capability.md:8
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-run-slice-eval/feature.md:10
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-run-slice-eval/feature.md:37
-- [4] document: garura:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-run-slice-eval/feature.md:52
-- [5] document: garura:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-run-slice-eval/feature.md:56
-- [6] document: garura:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-run-slice-eval/feature.md:19
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-product-with-evals/capability.md:8
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-run-slice-eval/feature.md:10
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-run-slice-eval/feature.md:37
+- [4] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-run-slice-eval/feature.md:52
+- [5] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-run-slice-eval/feature.md:56
+- [6] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-run-slice-eval/feature.md:19

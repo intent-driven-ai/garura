@@ -31,9 +31,9 @@ Each stop a team turned off leaves one record in the issue's own folder whenever
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/give-every-gate-a-way-past/capability.md:39
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/give-every-gate-a-way-past/capability.md:39
 - [2] document: garura:core/config.yaml:117
 - [3] document: garura:core/components/commands/learn-work/reference/ice.md:50
 - [4] code: garura:core/components/commands/_shared/run_check.py:938-946
-- [5] document: garura:.garura/product/product-os/software-delivery-planning/give-every-gate-a-way-past/capability.md:47
+- [5] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/give-every-gate-a-way-past/capability.md:47
 - [6] person: statement-2026-12-21-c20.md:1

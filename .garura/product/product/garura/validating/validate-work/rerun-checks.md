@@ -31,8 +31,8 @@ When the built product changes, the whole eval runs again after a fix, with the 
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/test-product-with-evals/capability.md:10
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-rerun-evals/feature.md:4-12
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-rerun-evals/feature.md:30-35
-- [4] document: garura:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-rerun-evals/feature.md:41-44
-- [5] document: garura:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-rerun-evals/feature.md:47-50
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-product-with-evals/capability.md:10
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-rerun-evals/feature.md:4-12
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-rerun-evals/feature.md:30-35
+- [4] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-rerun-evals/feature.md:41-44
+- [5] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-rerun-evals/feature.md:47-50

@@ -31,11 +31,12 @@ AT = {  # the table the product owner approved: auto at light, standard, deep
     "checks.quality-bar": ("basic", "checkpoint", "every-task"),
     "checks.quality-guard": ("on", "on", "on"),
     "checks.doubt-check": ("off", "once", "twice"),
+    "checks.test-scope": ("changed", "changed", "changed"),
     "screen-flows": ("wires", "wireframes", "designed"),
 }
 USED_BY = {"evidence": "learn-work", "checks.fresh-review": "design-tech", "checks.reviewer-thinking": "review-work",
            "checks.code-reviewers": "review-work", "checks.test-writer": "build-work", "checks.hidden-tests": "shape-work",
-           "checks.quality-bar": "build-work", "checks.quality-guard": "review-work", "checks.doubt-check": "build-work", "screen-flows": "design-ux"}
+           "checks.quality-bar": "build-work", "checks.quality-guard": "review-work", "checks.doubt-check": "build-work", "checks.test-scope": "fix-work", "screen-flows": "design-ux"}
 
 
 def line(name, value):
@@ -54,14 +55,14 @@ class Values(test_depth.Base):
         self.assertEqual(set(AT), set(settings.AUTO))
         for i, level in enumerate(settings.LEVELS):
             for name, wanted in AT.items():
-                for config in ("depth: %s\n" % level, "depth: %s\n%s" % (level, line(name, "auto" if name != "checks.quality-guard" else "on"))):
+                for config in ("depth: %s\n" % level, "depth: %s\n%s" % (level, line(name, "auto" if name not in settings.NO_AUTO else AT[name][1]))):
                     found = self.decide(USED_BY[name], config)["settings"][name]
                     self.assertEqual(found["value"], wanted[i], (name, level))
 
     def test_every_value_a_person_sets_wins_over_every_depth_also_for_risky_parts_and_the_run_says_so(self):
         for name, (values, _) in settings.AUTO.items():
             for value in values:
-                if name in settings.NO_AUTO and value == "on":
+                if name in settings.NO_AUTO and value == AT[name][1]:
                     continue  # its default: the config says it, and no one chose it
                 for level in settings.LEVELS:
                     with self.subTest(name=name, value=value, level=level):

@@ -33,12 +33,12 @@ Once a piece of work is built, the whole of it, not only one change's lines, is 
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/check-code-against-standards/capability.md:7
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/check-code-against-standards/fn-check-whole-built-work/feature.md:4-6
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/check-code-against-standards/capability.md:12
-- [4] document: garura:.garura/product/product-os/software-delivery-planning/check-code-against-standards/fn-check-whole-built-work/feature.md:29
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/check-code-against-standards/capability.md:7
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/check-code-against-standards/fn-check-whole-built-work/feature.md:4-6
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/check-code-against-standards/capability.md:12
+- [4] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/check-code-against-standards/fn-check-whole-built-work/feature.md:29
 - [5] document: statement-2026-12-17-c7.md:3
-- [6] document: garura:.garura/product/product-os/software-delivery-planning/check-code-against-standards/fn-check-whole-built-work/feature.md:8
-- [7] document: garura:.garura/product/product-os/software-delivery-planning/check-code-against-standards/capability.md:33
-- [8] document: garura:.garura/product/product-os/software-delivery-planning/check-code-against-standards/fn-check-whole-built-work/feature.md:10
+- [6] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/check-code-against-standards/fn-check-whole-built-work/feature.md:8
+- [7] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/check-code-against-standards/capability.md:33
+- [8] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/check-code-against-standards/fn-check-whole-built-work/feature.md:10
 - [9] document: statement-2026-12-17-c7.md:1

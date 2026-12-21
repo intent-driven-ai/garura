@@ -30,11 +30,11 @@ What agents decide from stays inside context: the coding tool's own memory for a
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/memory/capability.md:46
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/memory/fn-decide-inside-memory/feature.md:4
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/memory/fn-decide-inside-memory/feature.md:14
-- [4] document: garura:.garura/product/product-os/software-delivery-planning/memory/fn-decide-inside-memory/feature.md:47-51
-- [5] document: garura:.garura/product/product-os/software-delivery-planning/memory/fn-decide-inside-memory/feature.md:33
-- [6] document: garura:.garura/product/product-os/software-delivery-planning/memory/fn-decide-inside-memory/feature.md:7
-- [7] document: garura:.garura/product/product-os/software-delivery-planning/memory/fn-decide-inside-memory/feature.md:42-43
-- [8] document: garura:.garura/product/product-os/software-delivery-planning/memory/fn-decide-inside-memory/feature.md:17
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/memory/capability.md:46
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/memory/fn-decide-inside-memory/feature.md:4
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/memory/fn-decide-inside-memory/feature.md:14
+- [4] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/memory/fn-decide-inside-memory/feature.md:47-51
+- [5] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/memory/fn-decide-inside-memory/feature.md:33
+- [6] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/memory/fn-decide-inside-memory/feature.md:7
+- [7] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/memory/fn-decide-inside-memory/feature.md:42-43
+- [8] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/memory/fn-decide-inside-memory/feature.md:17

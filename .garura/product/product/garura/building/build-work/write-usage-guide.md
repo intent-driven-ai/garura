@@ -32,10 +32,10 @@ With the build, the builder writes how to reach the built work, so the hidden ev
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/build-work-test-first/capability.md:25
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-write-usage-guide/feature.md:4-5
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-write-usage-guide/feature.md:13
-- [4] document: garura:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-write-usage-guide/feature.md:7-10
-- [5] document: garura:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-write-usage-guide/feature.md:11-12
-- [6] document: garura:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-write-usage-guide/feature.md:25-29
-- [7] document: garura:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-write-usage-guide/feature.md:16
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-work-test-first/capability.md:25
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-write-usage-guide/feature.md:4-5
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-write-usage-guide/feature.md:13
+- [4] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-write-usage-guide/feature.md:7-10
+- [5] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-write-usage-guide/feature.md:11-12
+- [6] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-write-usage-guide/feature.md:25-29
+- [7] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-write-usage-guide/feature.md:16

@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Pick the tests a run runs, by the setting checks.test-scope: the tests of what the work touched, or the whole suite.
+
+Usage (from the project's root):
+    python3 pick_tests.py --depth-file <W>/depth.json --base <ref> [--test-command "<cmd>"] [--design <arch>/DESIGN.md]
+                          [--repo .] [--out <file>]
+
+The scope is what depth.py decided (`checks.test-scope`, "now"): `changed` by default, `full` when the person set it
+or typed --rc, a release candidate. With no depth file it is `changed`.
+
+At `changed` it names the tests of what the work touched since --base (its commits, what is not committed yet and new
+files, but nothing under .garura/): each test file it changed or added, and each test file named after another file it
+changed (test_<name>.py, <name>_test.go, <name>.test.ts, <name>.spec.js and the like). It appends them to the project's
+test command, as the design's "Test command:" line gives it (or --test-command), the way run_checks.py --focus does. It
+runs the whole suite instead, and says why in `why`, when it cannot narrow:
+  - the test command joins several commands (&&, ||, ;, |) or is a make target: paths cannot be appended to it;
+  - the work changed a file every test depends on: a dependency list or lock file, the test runner's settings, a
+    conftest.py, a build file;
+  - no test is named after any file the work changed.
+`untested` lists the files it changed that no test is named after, so a reader knows what the run did not reach.
+
+Prints one line of JSON, also kept in --out:
+    {"ok": true, "asked": "changed", "scope": "changed" | "full", "why": "...", "command": "<the command to run>",
+     "tests": [...], "changed": [...], "untested": [...], "plain": "..."}
+Exit 0, or 2 when no test command is known or git cannot be read ("ok": false, "plain" says why).
+
+Python 3, standard library only.
+"""
+import argparse
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import depth as depths  # noqa: E402
+import places  # noqa: E402
+
+NAME = "checks.test-scope"
+TEST_COMMAND = re.compile(r"(?i)test command\W*:?\W*`([^`]+)`")
+JOINED = re.compile(r"&&|\|\||;|\||^\s*make\b")
+EVERYTHING = re.compile(  # a change to one of these can change what every test does
+    r"(?:^|/)(?:package\.json|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|requirements[^/]*\.txt|pyproject\.toml|"
+    r"setup\.py|setup\.cfg|poetry\.lock|Pipfile(?:\.lock)?|tox\.ini|pytest\.ini|conftest\.py|go\.mod|go\.sum|Cargo\.toml|"
+    r"Cargo\.lock|pom\.xml|build\.gradle(?:\.kts)?|Gemfile(?:\.lock)?|Makefile|tsconfig[^/]*\.json|"
+    r"(?:jest|vitest|karma|babel|playwright)\.config\.[a-z]+)$")
+
+
+class CannotPick(Exception):
+    pass
+
+
+def is_test_file(path):
+    name = os.path.basename(path)
+    return bool(re.match(r"^(test_.*|.*_test\.[a-z]+|.*\.(test|spec)\.[a-z]+|.*_spec\.[a-z]+|.*Tests?\.[a-z]+)$", name))
+
+
+def subject(path):
+    """The name a test file is named after: test_booking.py, booking_test.go and booking.spec.ts give booking."""
+    return re.sub(r"(?i)(^test_?|_?tests?$|_?spec$)", "", os.path.basename(path).split(".")[0]).lower()
+
+
+def git(repo, *args):
+    p = subprocess.run(["git", "-C", repo] + list(args), capture_output=True, text=True)
+    if p.returncode != 0:
+        raise CannotPick("git %s: %s" % (" ".join(args), p.stderr.strip() or "failed"))
+    return [n for n in p.stdout.split("\0") if n]
+
+
+def changed(repo, base):
+    """Every file the work changed since base: committed, not yet committed, and new; never what is under .garura/."""
+    found = set(git(repo, "diff", "--name-only", "--no-renames", "-z", "%s...HEAD" % base))
+    found |= set(git(repo, "diff", "--name-only", "--no-renames", "-z", "HEAD"))
+    found |= set(git(repo, "ls-files", "-z", "--others", "--exclude-standard"))
+    return sorted(p for p in found if not p.startswith(".garura/"))
+
+
+def test_command(repo, design, given):
+    if given:
+        return given.strip()
+    try:
+        with open(os.path.join(repo, design), encoding="utf-8") as fh:
+            m = TEST_COMMAND.search(fh.read())
+    except OSError:
+        m = None
+    if not m:
+        raise CannotPick("no test command: %s has no line 'Test command: `...`'" % design)
+    return m.group(1).strip()
+
+
+def with_paths(command, paths):
+    sep = " -- " if re.match(r"^(npm|pnpm|yarn)\b", command) and " -- " not in command else " "
+    return "%s%s%s" % (command, sep, " ".join(shlex.quote(p) for p in paths))
+
+
+def asked_of(decision):
+    """The scope depth.py decided, and who decided it."""
+    if not decision:
+        return "changed", "the default"
+    found = depths.entry(decision, NAME)
+    return found["now"], found["from"]
+
+
+def pick(repo, base, decision=None, design=None, command=None):
+    asked, source = asked_of(decision)
+    cmd = test_command(repo, design or places.path("design", repo), command)
+    out = {"ok": True, "asked": asked, "from": source, "scope": "full", "command": cmd, "tests": [], "changed": [], "untested": []}
+    if asked == "full":
+        out["why"] = "this is a release candidate (--rc)" if source == depths.RC else "checks.test-scope is full"
+        return said(out)
+    files = out["changed"] = changed(repo, base)
+    whole = [p for p in files if EVERYTHING.search(p)]
+    tracked = git(repo, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+    every = [p for p in tracked if is_test_file(p)]
+    tests = {p for p in files if is_test_file(p) and os.path.isfile(os.path.join(repo, p))}
+    for p in files:
+        if is_test_file(p):
+            continue
+        mine = {t for t in every if subject(t) == subject(p)}
+        tests |= mine
+        if not mine and not p.endswith((".md", ".txt")):
+            out["untested"].append(p)
+    if JOINED.search(cmd):
+        out["why"] = "the test command runs more than one thing, so it cannot be held to some files"
+    elif whole:
+        out["why"] = "the work changed %s, which every test depends on" % ", ".join(whole)
+    elif not tests:
+        out["why"] = "no test is named after a file the work changed"
+    else:
+        out.update(scope="changed", tests=sorted(tests), command=with_paths(cmd, sorted(tests)),
+                   why="the tests of the %d files the work changed" % len(files))
+    return said(out)
+
+
+def said(out):
+    if out["scope"] == "changed":
+        text = "Tests: only those of what the work touched, %d test files." % len(out["tests"])
+        if out["untested"]:
+            text += " No test is named after %s." % ", ".join(out["untested"])
+    else:
+        text = "Tests: the whole suite, because %s." % out["why"]
+    out["plain"] = text
+    return out
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description="Pick the tests a run runs (checks.test-scope).")
+    p.add_argument("--depth-file")
+    p.add_argument("--base", required=True)
+    p.add_argument("--test-command")
+    p.add_argument("--design")
+    p.add_argument("--repo", default=".")
+    p.add_argument("--out")
+    a = p.parse_args(argv)
+    try:
+        out, code = pick(a.repo, a.base, depths.load(a.depth_file), a.design, a.test_command), 0
+    except (CannotPick, depths.BadDepth) as exc:
+        out, code = {"ok": False, "plain": "The tests cannot be picked: %s." % exc}, 2
+    if a.out:
+        os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+        with open(a.out, "w", encoding="utf-8") as fh:
+            json.dump(out, fh, indent=1)
+            fh.write("\n")
+    print(json.dumps(out))
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())

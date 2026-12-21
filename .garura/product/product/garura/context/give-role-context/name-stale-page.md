@@ -33,13 +33,13 @@ Before an agent uses a page of context, the page is named when it is out of date
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/memory/fn-check-memory/feature.md:4
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/memory/capability.md:45
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/memory/fn-check-memory/feature.md:42-43
-- [4] document: garura:.garura/product/product-os/software-delivery-planning/memory/fn-check-memory/feature.md:25
-- [5] document: garura:.garura/product/product-os/software-delivery-planning/memory/fn-check-memory/feature.md:31-32
-- [6] document: garura:.garura/product/product-os/software-delivery-planning/memory/fn-check-memory/feature.md:33-34
-- [7] document: garura:.garura/product/product-os/software-delivery-planning/memory/fn-check-memory/feature.md:8-12
-- [8] document: garura:.garura/product/product-os/software-delivery-planning/memory/fn-check-memory/feature.md:37-39
-- [9] document: garura:.garura/product/product-os/software-delivery-planning/memory/fn-check-memory/feature.md:15
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/memory/fn-check-memory/feature.md:4
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/memory/capability.md:45
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/memory/fn-check-memory/feature.md:42-43
+- [4] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/memory/fn-check-memory/feature.md:25
+- [5] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/memory/fn-check-memory/feature.md:31-32
+- [6] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/memory/fn-check-memory/feature.md:33-34
+- [7] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/memory/fn-check-memory/feature.md:8-12
+- [8] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/memory/fn-check-memory/feature.md:37-39
+- [9] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/memory/fn-check-memory/feature.md:15
 - [10] person: answers-c15-2026-12-17.md:1-2

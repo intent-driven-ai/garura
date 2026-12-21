@@ -169,6 +169,23 @@ class RunChecks(unittest.TestCase):
         self.assertEqual(out["scope"], "full")
         self.assertEqual(out["build"]["result"], "fail")
 
+    def test_S10_at_a_checkpoint_the_tests_checks_test_scope_picked_run_with_the_build(self):
+        """S10: at changed only the tests pick_tests.py named run, at full or --rc the whole suite; the build runs either way."""
+        cases = [{"name": "test_books_a_free_slot", "result": "pass"}]
+        self.write("scope.json", json.dumps({"ok": True, "scope": "changed", "tests": ["tests/test_booking.py"],
+                                             "why": "the tests of the 1 files the work changed"}))
+        code, out = self.run_check(cases, "--scope-file", os.path.join(self.dir, "scope.json"))
+        self.assertEqual((code, out["scope"], out["build"]["result"]), (0, "changed", "pass"), out)
+        self.assertTrue(out["test_command"].endswith("runner.py tests/test_booking.py"), out["test_command"])
+        self.write("scope.json", json.dumps({"ok": True, "scope": "full", "tests": [], "why": "this is a release candidate (--rc)"}))
+        code, out = self.run_check(cases, "--scope-file", os.path.join(self.dir, "scope.json"))
+        self.assertEqual((out["scope"], out["scope_why"]), ("full", "this is a release candidate (--rc)"))
+        self.assertTrue(out["test_command"].endswith("runner.py"), out["test_command"])
+        self.write("scope.json", json.dumps({"ok": False, "plain": "The tests cannot be picked: no test command."}))
+        code, out = self.run_check(cases, "--scope-file", os.path.join(self.dir, "scope.json"))
+        self.assertEqual(code, 2)
+        self.assertIn("no test command", out["plain"])
+
     def test_S7_green_says_stop_and_ask_on_the_last_try(self):
         """S7: a task that cannot pass in the tries stops and asks: stop_and_ask on the last round."""
         cases = [{"name": "test_fn_book_visit__never_1_no_double_booking", "result": "fail"}]

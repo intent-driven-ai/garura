@@ -105,9 +105,16 @@ steps:
         says: the task has its own commit, with its tick
         outputs: [{commit: own}]
   - id: bar
-    says: the full tests and the checks the quality bar asks for pass after the last task
+    says: the tests checks.test-scope picks, the build and the checks the quality bar asks for pass after the last task
     when: {ticked: true}
-    outputs: [{path: "<W>/bar.json", key: ok, is: true}, {path: "<W>/outside-checks.json", key: ok, is: true}]
+    outputs:
+      - {path: "<W>/test-scope.json", key: ok, is: true}
+      - {path: "<W>/bar.json", key: ok, is: true}
+      - {path: "<W>/outside-checks.json", key: ok, is: true}
+  - id: full-suite
+    says: at a release candidate (--rc), or with checks.test-scope on full, the whole test suite ran after the last task
+    when: [{ticked: true}, {setting: checks.test-scope, is: full}]
+    outputs: [{path: "<W>/bar.json", key: scope, is: full}]
   - id: record
     says: the run record is written
     outputs: ["<evidence>/build-work-*.md"]

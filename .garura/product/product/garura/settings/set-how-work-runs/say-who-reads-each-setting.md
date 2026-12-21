@@ -32,6 +32,6 @@ One list says what each setting means and who reads it, and a check fails a sett
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/settings/capability.md:46
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/settings/capability.md:42
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/settings/capability.md:46
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/settings/capability.md:42
 - [3] code: garura:core/components/commands/_shared/settings.py:12

@@ -43,7 +43,8 @@ If any of these reaches you, say so in one line and do not use it.
 
 1. **Read each promise** on its feature page, by its number: criteria and "Must never" lines are
    numbered by their order on the page, each kind from 1.
-2. **Run the suite once** with the project's test command and keep the result. A red suite is a
+2. **Run the suite once** with the `command` of `tests` in `inputs.json` (the tests of what the change touched, or the whole
+   suite at a release candidate; with none there, the project's test command) and keep the result. A red suite is a
    Critical finding; a suite that cannot run is a Required finding that says why. Both have the kind
    `suite`.
 3. **Match each promise to its tests.** A test carries the id in its docstring or name

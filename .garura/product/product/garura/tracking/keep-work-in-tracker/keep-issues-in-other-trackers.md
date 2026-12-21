@@ -31,8 +31,8 @@ A team that keeps its issues in Jira, ADO or Linear uses the same commands as a 
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/track-execution/capability.md:45
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/track-execution/capability.md:33
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/track-execution/capability.md:45
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/track-execution/capability.md:33
 - [3] code: garura:core/components/commands/_shared/settings.py:78-83
 - [4] code: garura:core/config.yaml:8-14
 - [5] person: statement-2026-12-21-c21-recs.md:1

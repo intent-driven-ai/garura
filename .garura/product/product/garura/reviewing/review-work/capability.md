@@ -37,7 +37,7 @@ Messages shortened from the code.
 - [1] code: garura:core/components/commands/review-work/SKILL.md:1-6
 - [2] document: garura:core/components/commands/review-work/reference/ice.md:34
 - [3] code: garura:core/components/commands/review-work/SKILL.md:131-134
-- [4] code: garura:core/components/commands/review-work/SKILL.md:146-150
+- [4] history: garura:a6d0b21f:core/components/commands/review-work/SKILL.md:146-150
 - [5] code: garura:core/components/commands/review-work/SKILL.md:74-75
 - [6] test: garura:core/components/commands/review-work/scripts/test_reviewer_inputs.py:92-102
 - [7] code: garura:core/components/commands/review-work/scripts/reviewer_inputs.py:83-94

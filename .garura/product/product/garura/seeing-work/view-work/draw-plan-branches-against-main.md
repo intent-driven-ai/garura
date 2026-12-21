@@ -30,13 +30,13 @@ A person sees each plan's branch against main, with the commits it is ahead and 
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:35
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:13-16
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:56
-- [4] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:10
-- [5] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:74
-- [6] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:67
-- [7] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:87
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:35
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:13-16
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:56
+- [4] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:10
+- [5] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:74
+- [6] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:67
+- [7] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:87
 - [8] code: garura:core/components/plays/install-garura/scripts/rename-map.yaml:88
 - [9] code: garura:core/components/plays/install-garura/scripts/rename-map.yaml:101
-- [10] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:81
+- [10] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:81

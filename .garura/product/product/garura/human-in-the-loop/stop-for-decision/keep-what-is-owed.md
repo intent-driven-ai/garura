@@ -32,9 +32,9 @@ Each stop names its way past, and what using it leaves owed is kept with the wor
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/give-every-gate-a-way-past/capability.md:37-38
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/give-every-gate-a-way-past/capability.md:4
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/give-every-gate-a-way-past/capability.md:52
-- [4] document: garura:.garura/product/product-os/software-delivery-planning/give-every-gate-a-way-past/capability.md:34
-- [5] document: garura:.garura/product/product-os/software-delivery-planning/give-every-gate-a-way-past/capability.md:27
-- [6] document: garura:.garura/product/product-os/software-delivery-planning/give-every-gate-a-way-past/capability.md:44-46
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/give-every-gate-a-way-past/capability.md:37-38
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/give-every-gate-a-way-past/capability.md:4
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/give-every-gate-a-way-past/capability.md:52
+- [4] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/give-every-gate-a-way-past/capability.md:34
+- [5] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/give-every-gate-a-way-past/capability.md:27
+- [6] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/give-every-gate-a-way-past/capability.md:44-46

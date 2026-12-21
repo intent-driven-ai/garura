@@ -125,6 +125,29 @@ class ReviewerInputs(unittest.TestCase):
         self.assertIsNone(self.collect()["risky"])
         self.assertFalse(os.path.exists(os.path.join(self.out, "risky")))  # an older one is taken away
 
+    def test_S12_the_reviewers_get_the_tests_checks_test_scope_picks(self):
+        """S12: the reviewers run the tests of what the change touched, or the whole suite at full or with --rc."""
+        self.write(".garura/product/arch/DESIGN.md", "Test command: `pytest -q`\n")
+        sh(self.repo, "add", "-A")
+        sh(self.repo, "commit", "-m", "design")
+        path = os.path.join(self.repo, "depth.json")
+        for settings, scope, command in (({}, "changed", "pytest -q tests/test_book.py"),
+                                         ({"checks.test-scope": {"value": "full", "from": "the release candidate", "now": "full", "parts": {}}},
+                                          "full", "pytest -q")):
+            self.write("depth.json", json.dumps({"depth": "standard", "highest": "standard", "parts": {}, "settings": settings}))
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                ri.main(["--merge-base", self.base, "--out-dir", self.out, "--depth-file", path, "--repo", self.repo])
+            said = json.loads(out.getvalue())
+            with open(said["inputs"]) as fh:
+                tests = json.load(fh)["tests"]
+            self.assertEqual((tests["scope"], tests["command"]), (scope, command), said)
+            self.assertEqual(said["tests"], tests["plain"])
+        self.assertIn("release candidate", tests["why"])
+        self.write(".garura/product/arch/DESIGN.md", "no command here\n")
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            ri.main(["--merge-base", self.base, "--out-dir", self.out, "--depth-file", path, "--repo", self.repo])
+        self.assertIn("run the project's own test command", json.loads(out.getvalue())["tests"])
+
     # S16 -------------------------------------------------------------------------------------
     F1 = {"id": "F1", "severity": "Required", "file": "src/book.py", "line": 1, "what": "two visits share a time", "criterion": None}
 

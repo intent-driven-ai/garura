@@ -34,10 +34,10 @@ Several ready issues land in one change, one branch, one pull request, one revie
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/ship-every-change/capability.md:19
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-land-several-issues/feature.md:4-11
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-land-several-issues/feature.md:23-25
-- [4] document: garura:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-land-several-issues/feature.md:28-31
-- [5] document: garura:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-land-several-issues/feature.md:35-37
-- [6] document: garura:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-land-several-issues/feature.md:40-42
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/ship-every-change/capability.md:19
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-land-several-issues/feature.md:4-11
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-land-several-issues/feature.md:23-25
+- [4] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-land-several-issues/feature.md:28-31
+- [5] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-land-several-issues/feature.md:35-37
+- [6] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-land-several-issues/feature.md:40-42
 - [7] code: garura:core/components/commands/merge-work/SKILL.md:3

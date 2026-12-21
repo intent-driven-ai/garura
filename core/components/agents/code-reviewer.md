@@ -64,8 +64,8 @@ If any of these reaches you, say so in one line and do not use it.
    label and `"scan": "<its id>"`; else say in `scan` why it is none.
 6. **Check every finding before you keep it.** Read the callers, the guards and the tests that lead to the line, and drop the finding if they rule it out. Say when a defect was already in the base and not
    brought in by this change. Zero findings is a valid result; never invent one.
-7. **Check how it was checked.** Run the project's test command and its build command once.
-   Say what ran, what passed, and any mutation that stayed green.
+7. **Check how it was checked.** Run once the `command` of `tests` in `inputs.json` (the tests of what the change touched,
+   or the whole suite at a release candidate; with none there, the project's) and the build command. Say what ran and passed.
 
 ## Labels
 

@@ -134,8 +134,12 @@ steps:
     unless: [*bar, {setting: checks.quality-guard, is: "off"}]
     outputs: [{path: "<W>/checks/floor.json", key: ok, is: true}]
   - id: suite
-    says: the full test suite passes
-    outputs: [{path: "<W>/checks/suite.json", key: ok, is: true}]
+    says: the tests checks.test-scope picks pass
+    outputs: [{path: "<W>/checks/test-scope.json", key: ok, is: true}, {path: "<W>/checks/suite.json", key: ok, is: true}]
+  - id: full-suite
+    says: at a release candidate (--rc), or with checks.test-scope on full, the whole test suite ran
+    when: {setting: checks.test-scope, is: full}
+    outputs: [{path: "<W>/checks/test-scope.json", key: scope, is: full}]
   - id: record
     says: the run record is written
     outputs: ["<evidence>/fix-work-*.md"]

@@ -33,11 +33,11 @@ When a test still fails after the tries allowed, the defect is understood again 
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/capability.md:12
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/fn-fix-defect-code/feature.md:16-19
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/fn-fix-defect-code/feature.md:57
-- [4] document: garura:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/fn-fix-defect-code/feature.md:69
-- [5] document: garura:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/capability.md:95
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/capability.md:12
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/fn-fix-defect-code/feature.md:16-19
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/fn-fix-defect-code/feature.md:57
+- [4] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/fn-fix-defect-code/feature.md:69
+- [5] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/capability.md:95
 - [6] code: garura:core/components/commands/fix-work/SKILL.md:95-101
 - [7] code: garura:core/components/commands/fix-work/SKILL.md:127-129
 - [8] person: Q8

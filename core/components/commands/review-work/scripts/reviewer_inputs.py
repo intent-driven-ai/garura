@@ -16,7 +16,10 @@ The three reviewers (code reviewer, security auditor, coverage reviewer) get the
     whose Actions table holds the message of every refusal; <arch>/DESIGN.md and <arch>/CONSTRAINTS.md when
     they exist;
   - the criteria ids to check;
-  - scan.json     the mechanical scan's matches, to confirm or dismiss (--hints, S14).
+  - scan.json     the mechanical scan's matches, to confirm or dismiss (--hints, S14);
+  - `tests` in inputs.json, with --depth-file: the test command the reviewers run, as _shared/pick_tests.py picks it by
+    checks.test-scope (S12): the tests of what the change touched since the merge base, or the whole suite at `full`,
+    with --rc or when it cannot narrow, and why. When no test command is known, `ok` is false and `plain` says so.
 
 A second review of the same pull request (S16). With --pr, the last verdict's commit and findings are
 read from its comment on the pull request, else from `last` in <checkpoint>/review-work.json. Then the
@@ -75,6 +78,7 @@ import depth as depths  # noqa: E402
 import garura_install  # noqa: E402
 import gather  # noqa: E402  (the context tool, which a command's script may ask)
 import git_plain  # noqa: E402
+import pick_tests  # noqa: E402
 import places  # noqa: E402
 import review_record as rr  # noqa: E402
 import tasks as tasklist  # noqa: E402
@@ -301,7 +305,7 @@ def for_the_risky(tasks, inputs, files, start, out_dir, product, repo="."):
 
 # --- what every reviewer receives -------------------------------------------------------------------
 
-def collect(merge_base, out_dir, criteria, product, repo=".", last=None, level=None, risky=()):
+def collect(merge_base, out_dir, criteria, product, repo=".", last=None, level=None, risky=(), tests=None):
     laid = garura_install.read(repo, merge_base)
     exclude = EXCLUDE + [":(exclude,literal)" + p for p in sorted(laid) if not left_out(p)]
 
@@ -339,6 +343,8 @@ def collect(merge_base, out_dir, criteria, product, repo=".", last=None, level=N
               "contract": [p for p in extra if p not in refused],
               "criteria": review.pop("criteria", criteria), "review": review,
               "merge_base": merge_base, "not_reviewed": not_reviewed, "never_receives": NEVER_RECEIVES}
+    if tests is not None:
+        inputs["tests"] = tests
     with open(os.path.join(out_dir, "inputs.json"), "w", encoding="utf-8") as fh:
         json.dump(inputs, fh, indent=2)
     ok = bool(diff.strip())
@@ -351,7 +357,15 @@ def collect(merge_base, out_dir, criteria, product, repo=".", last=None, level=N
     return {"ok": ok, "inputs": os.path.join(out_dir, "inputs.json"),
             "touched": len(touched), "feature_pages": inputs["feature_pages"],
             "missing_pages": missing, "refused": refused, "risky": apart, "not_reviewed": not_reviewed, "round": review["round"], "deeper": review.get("deeper"),
-            "nothing_new": bool(last) and not ok, "error": error}
+            "nothing_new": bool(last) and not ok, "error": error, "tests": (tests or {}).get("plain")}
+
+
+def tests_of(repo, merge_base, decided):
+    """The tests the reviewers run (S12), or why none can be picked."""
+    try:
+        return pick_tests.pick(repo, merge_base, decided)
+    except pick_tests.CannotPick as exc:
+        return {"ok": False, "plain": "The tests cannot be picked: %s; run the project's own test command." % exc}
 
 
 def main(argv=None, client=None):
@@ -386,7 +400,8 @@ def main(argv=None, client=None):
                 last = last_review(client, ns.pr, ns.issue_dir)
             decided = depths.load(ns.depth_file)
             level = depths.reviewed_at(decided) if decided else None
-            result = collect(ns.merge_base, ns.out_dir, criteria, ns.product, ns.repo, last, level, depths.risky_parts(decided))
+            result = collect(ns.merge_base, ns.out_dir, criteria, ns.product, ns.repo, last, level, depths.risky_parts(decided),
+                             tests_of(ns.repo, ns.merge_base, decided) if decided else None)
     except (RuntimeError, depths.BadDepth, OSError, ValueError, tracker.Unsupported) as exc:
         print(json.dumps({"ok": False, "error": str(exc)}))
         return 2

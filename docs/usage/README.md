@@ -342,6 +342,7 @@ mistake is expensive.
 | `checks.quality-bar` | when the checks of `.garura/product/arch/CONSTRAINTS.md` run | `auto`, `basic`, `checkpoint`, `every-task` | `auto` | basic / checkpoint / every-task |
 | `checks.quality-guard` | whether a script stops a change that weakens the quality bar | `on`, `off` | `on` | on at every depth |
 | `checks.doubt-check` | how often fresh eyes doubt the approach to risky work before its code is written, so that you say yes knowing what they found | `auto`, `off`, `once`, `twice` | `auto` | off / once / twice |
+| `checks.test-scope` | which tests `/build-work`'s checkpoints, `/fix-work` and `/review-work`'s reviewers run: those of what the work touched, or the whole suite. Type `--rc` after the command for a release candidate, and the whole suite runs whatever this says | `changed`, `full` | `changed` | changed at every depth |
 | `screen-flows` | how `/design-ux` shows you the screens: listed, drawn in text, as wireframes in your browser, or as designed pages there | `auto`, `off`, `wires`, `wireframes`, `designed` | `auto` | wires / wireframes / designed |
 | `human.<command>` | whether the command waits for your yes | `on`, `off` | see the config | |
 | `models.*` | which model does which job | a model's name | see the config | |
@@ -365,7 +366,7 @@ commands do not know stops the run and names the ones there are. A config from b
 health or identity records gets the `standard` values at light, for itself: for example, two more reviewers read only
 those tasks, and a risky feature gets its own flow as wireframes. Everything else stays light. The command says which part was raised and which word raised it. The settings
 about the whole run are not raised by a risky part: `evidence`, `checks.fresh-review`, `checks.hidden-tests`,
-`checks.doubt-check` and `checks.quality-guard`.
+`checks.doubt-check`, `checks.quality-guard` and `checks.test-scope`.
 
 **What each value of `evidence` leaves behind.**
 

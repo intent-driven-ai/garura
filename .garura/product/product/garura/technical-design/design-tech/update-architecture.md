@@ -30,5 +30,5 @@ When the project outgrows its architecture, a person confirms an update to the d
 
 ## Sources
 - Checked against: garura 9c45a0c0e03f24f7faf6215a27dd4cef09a76266
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/design-technology-architecture/capability.md:16
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/design-technology-architecture/capability.md:10
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/design-technology-architecture/capability.md:16
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/design-technology-architecture/capability.md:10

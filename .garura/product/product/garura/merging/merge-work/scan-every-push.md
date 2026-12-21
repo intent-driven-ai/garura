@@ -34,10 +34,10 @@ Every push is scanned first for client, company and personal references, and one
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/ship-every-change/capability.md:20
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-scan-every-push/feature.md:4-15
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-scan-every-push/feature.md:28-29
-- [4] document: garura:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-scan-every-push/feature.md:32-35
-- [5] document: garura:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-scan-every-push/feature.md:39-41
-- [6] document: garura:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-scan-every-push/feature.md:44-46
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/ship-every-change/capability.md:20
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-scan-every-push/feature.md:4-15
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-scan-every-push/feature.md:28-29
+- [4] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-scan-every-push/feature.md:32-35
+- [5] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-scan-every-push/feature.md:39-41
+- [6] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-scan-every-push/feature.md:44-46
 - [7] code: garura:core/components/commands/_shared/secret_check.py:2-20

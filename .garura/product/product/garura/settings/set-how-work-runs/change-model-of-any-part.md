@@ -31,7 +31,7 @@ A team changes the model of any part, each skill and each agent, in its settings
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/model-routing/capability.md:31
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/model-routing/capability.md:29
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/model-routing/capability.md:38
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/model-routing/capability.md:31
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/model-routing/capability.md:29
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/model-routing/capability.md:38
 - [4] code: garura:core/config.yaml:131-154

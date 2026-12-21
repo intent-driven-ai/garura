@@ -33,11 +33,11 @@ Garura chooses which piece of work is worked next, so a person no longer reads t
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:41
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:46
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:56
-- [4] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:79
-- [5] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:94
-- [6] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:90
-- [7] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:95
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:41
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:46
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:56
+- [4] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:79
+- [5] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:94
+- [6] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:90
+- [7] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:95
 - [8] person: statement-2026-12-17-q14.md:1

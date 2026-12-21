@@ -246,8 +246,9 @@ class LaysTheCommandsSkillsAndAgents(Installed):
         text, names = config_system.add_missing(self.OLD, self.source_config())
         self.assertTrue(text.startswith(self.OLD))
         self.assertEqual([n for n in names if "." not in n], ["places", "depth", "evidence", "screen-flows"])
-        self.assertEqual(len([n for n in names if n.startswith("checks.")]), 8)
+        self.assertEqual(len([n for n in names if n.startswith("checks.")]), 9)
         self.assertIn("\n  doubt-check: auto\n", text)
+        self.assertIn("\n  test-scope: changed\n", text)  # #1151: the tests of what the work touched, unless --rc
         self.assertIn("  # How many reviewers /review-work starts", text)
         self.assertIn("\n  code-reviewers: auto\n", text)
         self.assertIn("\n  quality-guard: on\n", text)

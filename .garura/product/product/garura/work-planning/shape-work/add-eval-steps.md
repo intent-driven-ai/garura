@@ -33,7 +33,7 @@ A kind of surface with no step library yet, such as a browser page or a mobile a
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/write-work-evals/capability.md:14
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/write-work-evals/fn-add-eval-steps/feature.md:5-9
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/write-work-evals/fn-add-eval-steps/feature.md:23-25
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/write-work-evals/capability.md:14
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/write-work-evals/fn-add-eval-steps/feature.md:5-9
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/write-work-evals/fn-add-eval-steps/feature.md:23-25
 - [4] code: garura:core/components/skills/author-hidden-eval/SKILL.md:44-46
