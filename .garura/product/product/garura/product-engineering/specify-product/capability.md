@@ -1,0 +1,42 @@
+# Capability: Specify the product
+
+Serves: bi-1, bi-2, bi-3
+
+**For:** a product owner. It turns a brief, plain words, a change of mind, or a product's code, tests and documents into the product model the later commands read [1] [2].
+**Out:** screens, technical design and the work plan, which later commands write [2].
+**Never:** names a technology; confirms a part without the owner's explicit yes [2].
+
+## Rules
+
+- Every rule, number and limit cites its line, or carries an assumption tag [2] [3].
+- A feature is written only when a source asks for it or a stated need requires it [2] [3].
+- The check's problems all go to one new author, once in a pass; then the run stops [4].
+
+## Actions
+
+| Action | Who | Gives | Gets back | Refused when (and the message) |
+|---|---|---|---|---|
+| Specify a product | product owner | a brief or plain words | the model, proposed | the check still fails after its one round of fixes: "The work still fails its check after one round of fixes, so it stops here for you." |
+| Change the model | product owner | the change | the pages it touches | the check still fails after its one round of fixes: as in Specify a product |
+| Name the product | product owner | a name, or none | its own folder | the name is not a product name: "<name> is not a product name: use lower-case letters, digits and hyphens, such as <a name>."; several products and none named: "This repository holds the products <names>: name the one the work is on, as the first word of the command, such as /design-tech <a product>."; the model sits directly in the product place: "This repository's product model sits directly in <the place>, not in a folder of its own: run the Garura install, which moves it into one." |
+| Answer a page | product owner | their words | questions settled | the reply decides nothing: no message, because Garura asks again, saying what each choice changes; a question that is not on the page: "the page of <capability> has no <question>"; a capability the map does not hold: "the map has no <capability>" |
+| Confirm the model | product owner | an explicit yes | parts confirmed | the reply decides nothing: no message, because Garura asks again, saying what each choice changes |
+| Correct the model | product owner | what is wrong | pages corrected | a part is dropped with no reason: no message, because the author passes on the owner's reason |
+| Map a product that exists | product owner | repositories, documents | the map | the check still fails after its one round of fixes: as in Specify a product |
+| Write a capability from code | the product | one mapped capability | its pages | the check still fails after its one round of fixes: as in Specify a product |
+| Review the model | the product | the model | findings | none |
+| Name drifted pages | product owner | the product | changed pages | none |
+
+Messages as the code words them [4] [5] [6] [7] [8] [9].
+
+## Sources
+- Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
+- [1] code: garura:core/components/commands/specify-product/SKILL.md:1-6
+- [2] document: garura:core/components/commands/specify-product/reference/ice.md:5-27
+- [3] code: garura:core/components/commands/specify-product/scripts/check_product_model.py:17-70
+- [4] code: garura:core/components/commands/_shared/handoff.py:1242-1260
+- [5] code: garura:core/components/commands/_shared/run_check.py:334-361
+- [6] code: garura:core/components/commands/_shared/places.py:176-181
+- [7] code: garura:core/components/commands/_shared/run_check.py:510-511
+- [8] code: garura:core/components/commands/specify-product/scripts/from_code.py:671-697
+- [9] code: garura:core/components/commands/specify-product/scripts/set_stage.py:65-66

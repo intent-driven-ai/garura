@@ -1,0 +1,13 @@
+# Assumptions
+
+- A1 — Where the architecture is silent, the work follows the code that is there, as the approved recommendation R7 words it. Basis: RECOMMENDATIONS.md, R7, approved 2026-12-16.
+- A2 — Anyone on the team is a person at a terminal in the repository, and the tracker is read with the access that terminal already has; the view asks for no sign-in of its own. Basis: document: garura:core/components/commands/view-work/reference/ice.md:29-33; code: garura:core/components/commands/view-work/scripts/view.py:500.
+- A3 — The person installs by running the one line at a terminal in the project, or by running the admin tool from a clone of Garura against the project. Basis: code: garura:installer/install.sh:5-9; code: garura:core/components/plays/install-garura/SKILL.md:9-11.
+- A4 — The person uninstalls at a terminal in a clone of Garura, with that machine's own access; the uninstall asks for no sign-in. Basis: code: garura:core/components/plays/uninstall-garura/SKILL.md:9-12.
+- A5 — An agent names its role in each request it makes to the context tool, and the run's check names an agent that asked in a role other than its own. Basis: code: garura:core/tools/context/context.py:18-20; code: garura:core/components/commands/_shared/handoff.py:1516-1518.
+- A6 — A person or a command's script looks up context by running the context tool's commands in the project. Basis: code: garura:core/tools/context/context.py:5-10.
+- A7 — The person who answers a stop types in the coding agent at the project, with no sign-in; who they are is the name the machine's git settings give. Basis: code: garura:core/components/commands/_shared/approvals.py:31-33.
+- A8 — The proof of a run reads the coding agent's own record of the session, which that agent writes on the same machine. Basis: code: garura:core/components/commands/_shared/session_reads.py:2-8.
+- A9 — A team lead changes these settings by editing the project's settings of Garura in the repository, with no sign-in; anyone who can change the repository can change them. Basis: code: garura:core/config.yaml:1-2; code: garura:core/components/commands/_shared/settings.py:4-6.
+- A10 — A developer types commands at the project; Garura reaches GitHub or GitLab through that machine's gh or glab tool, else keeps work in project files. Basis: code: garura:core/components/commands/_shared/tracker.py:2-3, 179-181.
+- A13 — A question or recommendation settled on a person's yes to its page stands, though sources/ holds no words of theirs: the stage script writes the settled line on that yes, which is its trace. Basis: code: garura:core/components/commands/specify-product/scripts/set_stage.py:15-17.
