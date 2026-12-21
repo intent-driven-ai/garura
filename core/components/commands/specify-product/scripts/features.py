@@ -27,9 +27,12 @@ answer  the person's words at the feature page that waits, each feature by its l
         kept in <page folder>/features.json; what was said in <page folder>/answer.json and <evidence>/approvals.md.
 named   what the last page holds under "What you approve" (handoff.py runs it, the lead's `names`), as JSON {"approve":
         [lines], "files": [{what, path}]}, and <W>/last-named.json with the ids its yes confirms: from a brief, each
-        proposed business intent and capability, by name; from code, none, and each part still not confirmed, by name.
-        From code it first confirms each business intent whose live capabilities are all confirmed, with their approvals
-        as the record (S5), so a run that reached its last page earlier lists only what truly waits.
+        proposed business intent and capability, by name; from code, each capability still proposed, by name, and the
+        page names with them each business intent whose capabilities are then all confirmed (set_stage.py confirms it
+        after the yes, with their approvals), and each part the yes leaves proposed. From code it first confirms each
+        business intent whose live capabilities are all confirmed, with their approvals as the record (S5), so a run
+        that reached its last page earlier lists only what truly waits. Its `assumptions` are the first three of
+        ASSUMPTIONS.md as it stands that name no dropped part, for the page's "Assumptions that matter most" (S18).
 
 A question is about a feature when its block in QUESTIONS.md names the feature's id, best on a line "- Feature: <id>".
 
@@ -461,6 +464,25 @@ def still_open(product):
 
 # --- the last page ---------------------------------------------------------------------------------------------
 
+def serves(every, intent, named):
+    """Is the intent served by live capabilities that are each confirmed or named by this yes (S5)?"""
+    mine = [c for c in every["capabilities"] if live(c) and intent.get("id") in (c.get("intents") or [])]
+    return bool(mine) and all(stage_word(c) == "confirmed" or str(c.get("id")) in named for c in mine)
+
+
+def assumptions(product, every):
+    """The assumptions that matter most, from ASSUMPTIONS.md as it stands: the first three that are not superseded and name no
+    part that was dropped or superseded (S18)."""
+    gone = {str(e.get("id")) for kind, _ in KINDS for e in every[kind] if not live(e)}
+    out = []
+    for line in read(os.path.join(product, "ASSUMPTIONS.md")).splitlines():
+        m = re.match(r"\s*[-*]\s+(\**A\d+.*)$", line)
+        if not m or "superseded" in line[:60].lower() or any(re.search(r"(?<![\w-])%s(?![\w-])" % re.escape(g), line) for g in gone):
+            continue
+        out.append("- " + m[1].strip())
+    return out[:3]
+
+
 def named(issue_dir, root="."):
     """The lines of the last page that name, part by part, what its yes confirms (S5, S32), and <W>/last-named.json."""
     product = os.path.join(root, places.path("product", root, issue_dir=issue_dir))
@@ -472,12 +494,22 @@ def named(issue_dir, root="."):
             set_stage.confirm_served(product, datetime.date.today().isoformat(), issue_dir, root)
         except set_stage.Refused as exc:
             raise Wrong("the business intents could not be confirmed: %s" % exc) from exc
-        left = unconfirmed(product)
-        lines = ["This yes confirms nothing new: each capability and each feature was confirmed or dropped by name on its own page, "
-                 "and each business intent with every capability that serves it."]
-        lines += ["Still not confirmed, each by name; it stays proposed until you name it:"] + [
-            "- the %s %s (%s)" % (w, t, i) for w, i, t in left[:MOST_NAMED]] if left else []
-        confirm, rest = [], left[MOST_NAMED:]
+        every = entries(product)
+        caps = [e for e in every["capabilities"] if live(e) and proposed(e, "capabilities")][:MOST_NAMED]
+        confirm = [str(e.get("id")) for e in caps]
+        follow = [e for e in every["intents"] if live(e) and proposed(e, "intents") and serves(every, e, confirm)]
+        shown = [("capability", e) for e in caps] + [("business intent", e) for e in follow]
+        lines = ["This yes confirms the parts below, each by name, and nothing else: each capability, and each business intent "
+                 "whose capabilities are all confirmed with it."] + [
+            "- the %s %s (%s)" % (w, title_of(product, e), e.get("id")) for w, e in shown] if shown else [
+            "This yes confirms nothing new: each capability and each feature was confirmed or dropped by name on its own page, "
+            "and each business intent with every capability that serves it."]
+        ids = {str(e.get("id")) for _, e in shown}
+        left = [x for x in unconfirmed(product) if str(x[1]) not in ids]
+        room = max(MOST_NAMED - len(shown), 0)
+        lines += ["Still not confirmed, each by name; this yes does not confirm it, and it stays proposed until you name it:"] + [
+            "- the %s %s (%s)" % (w, t, i) for w, i, t in left[:room]] if left[:room] else []
+        rest = left[room:]
     else:
         parts = [(word, e) for kind, word in KINDS[:2] for e in every[kind] if live(e) and proposed(e, kind)]
         shown = parts[:MOST_NAMED]
@@ -496,7 +528,7 @@ def named(issue_dir, root="."):
             fh.write("# Not confirmed by this yes\n\n" + "".join("- the %s %s (%s)\n" % (w, t, i) for w, i, t in rest))
         files.append({"what": "every part this yes does not confirm", "path": path})
     write_json(os.path.join(root, work, "last-named.json"), {"confirm": confirm})
-    return {"ok": True, "approve": lines, "files": files}
+    return {"ok": True, "approve": lines, "files": files, "assumptions": assumptions(product, every)}
 
 
 def main(argv=None):

@@ -24,7 +24,8 @@ by the role its `lead` block names, which collects its own context and uses its 
                                        place of the one made from what the lead handed in; the lead then hands in no `product` or `approve`
       approves: and its tasks          (may be left out) what the title of the last page says after the product; ", and how it is built"
       names: scripts/x.py named ...    (may be left out) the command's own script that names, part by part, what the last yes
-                                       confirms: JSON {"approve": [lines under "What you approve"], "files": [{what, path}]}
+                                       confirms: JSON {"approve": [lines under "What you approve"], "files": [{what, path}]}, and
+                                       when it gives "assumptions": [lines], those stand under "Assumptions that matter most"
 
 Usage (from the project's root; <I> is the issue's folder, <W> is <I>/context/<command>):
     python3 handoff.py hand-in --command <name> --issue-dir <I> --role <role>    an agent's JSON, on standard input
@@ -1103,7 +1104,8 @@ def last_page(run, state):
     if not head[-1]:
         head.pop()
     head += ["", "## What changed since last time", "You settled what it rests on: %s." % ", ".join(settled) if any(s["by"] == "person" for s in state["settled"]) else "First time.",
-             "", "## Assumptions that matter most"] + listed(form)
+             "", "## Assumptions that matter most"] + (
+        (["As they stand in the model now:"] + named["assumptions"] if named["assumptions"] else ["None."]) if named["assumptions"] is not None else listed(form))
     files = [(w, f) for w in lead["writes"] for f in sorted(glob.glob(os.path.join(run.root, w["path"])))
              if w.get("always") or os.path.getmtime(f) + 1 >= (run.data.get("started") or 0)]
     tail = ["", "## Full files"] + ["- [%s](%s)%s" % (w["what"], os.path.relpath(f, run.root), ": " + w["how"] if w.get("how") else "") for w, f in files] + [
@@ -1112,17 +1114,20 @@ def last_page(run, state):
 
 
 def names_of(run):
-    """What the command's own script (the lead's `names`) says the last yes confirms, part by part, or nothing."""
+    """What the command's own script (the lead's `names`) says the last yes confirms, part by part, or nothing; and the
+    assumptions that matter most when it reads them from the model as it stands (None: the lead's own, as it handed them in)."""
     done = script_of(run, "names")
     if done is None:
-        return {"approve": [], "files": []}
+        return {"approve": [], "files": [], "assumptions": None}
     try:
         said = json.loads(done.stdout) if done.returncode == 0 else None
     except ValueError:
         said = None
     if not isinstance(said, dict):
         raise Wrong("the command's own script could not name what the last page confirms: %s" % (done.stderr.strip() or done.stdout.strip())[-300:])
-    return {"approve": list(said.get("approve") or []), "files": list(said.get("files") or [])}
+    held = said.get("assumptions")
+    return {"approve": list(said.get("approve") or []), "files": list(said.get("files") or []),
+            "assumptions": [str(a) for a in held] if isinstance(held, list) else None}
 
 
 def entry_of(e, command, role, rests_on):

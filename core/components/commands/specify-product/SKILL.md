@@ -112,9 +112,9 @@ the loop: with findings, a new product manager puts them right.
 `python3 <S>/handoff.py page --command specify-product --issue-dir <I>`, then by the setting `human.specify-product` (S5, S32):
 
 - **`on`:** it makes the one page of at most 600 words, `<W>/stop.md`, checks it as `python3 <S>/stop_page.py --command
-  specify-product` does, and says `ask`: what the person approves, naming each part its yes confirms (from code nothing
-  new: it names each part still not confirmed), what changed, the assumptions that matter most, and every open question
-  of `<product>/QUESTIONS.md` with its proposed answer and what it rests on (S7, S18). Show it exactly as it is, and wait.
+  specify-product` does, and says `ask`: what the person approves, naming each part its yes confirms (from code each capability
+  still proposed) and each it leaves proposed, what changed, the assumptions that matter most as ASSUMPTIONS.md holds them now,
+  and every open question of `<product>/QUESTIONS.md` with its proposed answer and what it rests on (S7, S18). Show it exactly as it is, and wait.
 - **`off`:** nobody is asked, and nothing is confirmed: the stages stay proposed, and the reply says the stop was skipped and
   lists that questions are open (S10).
 

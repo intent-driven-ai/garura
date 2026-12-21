@@ -1058,6 +1058,45 @@ class IntentsWithTheirCapabilities(FeaturesByName):
         self.assertEqual(self.stage_of("bi-1"), "proposed")
 
 
+    def test_S5_S18_the_last_page_names_the_capabilities_still_proposed_and_its_yes_confirms_them_and_their_intent(self):
+        """A run begun before each capability had its page: two capabilities left proposed at the last page (#1175)."""
+        index = self.at_the_last_page_of_an_earlier_run()
+        index["capabilities"][0]["stage"] = "proposed"
+        index["capabilities"].append({"id": "cap-settling", "title": "Settling", "domain": "dom-selling", "intents": ["bi-1"],
+                                      "stage": "proposed", "page": "selling/ordering/capability.md", "map": "C2"})
+        index["capabilities"].append({"id": "cap-gift-cards", "title": "Gift cards", "domain": "dom-selling", "intents": ["bi-1"],
+                                      "stage": "dropped", "page": "selling/ordering/capability.md"})
+        write(PRODUCT + "/_index.yaml", json.dumps(index))
+        write(PRODUCT + "/ASSUMPTIONS.md", "# Assumptions\n\n- A1 — An order is kept as long as the shop keeps it. Basis: code: shop:orders/app.py:7-15\n"
+                                           "- A2 — A gift card pays a whole order (cap-gift-cards). Basis: code: shop:orders/app.py:7-15\n")
+        write(self.p.work + "/check.json", json.dumps(cpm.check(PRODUCT)))
+        self.p.review()
+        page = self.p.cli("page")[1]
+        approve = page["show"].split("## What you approve\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("This yes confirms the parts below, each by name, and nothing else", approve)
+        for line in ("- the capability Ordering (cap-ordering)", "- the capability Settling (cap-settling)", "- the business intent Shoppers order (bi-1)"):
+            self.assertIn(line, approve)
+        self.assertNotIn("confirms nothing new", approve)
+        self.assertEqual(json.loads(read(self.p.work + "/last-named.json"))["confirm"], ["cap-ordering", "cap-settling"])
+        held = page["show"].split("## Assumptions that matter most\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("A1 — An order is kept as long as the shop keeps it", held)  # ASSUMPTIONS.md as it stands
+        self.assertNotIn("A2", held)  # it names a dropped capability
+        self.assertEqual(self.stage_of("bi-1"), "proposed")
+        self.p.show(page["page"])
+        self.p.say("yes, approved")
+        self.assertTrue(from_code.run_check.record_stop(self.p.run, "yes, approved", projects=self.p.projects)["ok"])
+        self.assertEqual((self.stage_of("cap-ordering"), self.stage_of("cap-settling"), self.stage_of("bi-1")), ("confirmed",) * 3)
+        said = [e for e in features.set_stage.approvals.read(self.p.issue) if "bi-1" in e["by"]]
+        self.assertIn("confirmed with its capabilities cap-ordering, cap-settling", said[-1]["by"])
+
+    def test_S5_nothing_left_at_the_last_page_confirms_nothing_new(self):
+        self.at_the_last_page_of_an_earlier_run()
+        named = features.named(self.p.issue)
+        self.assertEqual(named["approve"][0].split(":")[0], "This yes confirms nothing new")
+        self.assertEqual(json.loads(read(self.p.work + "/last-named.json"))["confirm"], [])
+        self.assertEqual(named["assumptions"], [])  # ASSUMPTIONS.md holds none
+
+
 class AtTheDeepDepth(FromCodeRun):
     """The same run at the deep depth: only here is the whole commit history searched for what was built and dropped (S31)."""
     level = "deep"
