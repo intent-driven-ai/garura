@@ -85,6 +85,7 @@ With `--mode from-code`, `start` says `go-on`: nothing is written before the map
    depth, as the brief says (S31). It is never woken after it handed in `done`, and the check's round of fixes counts once in each pass.
    Each later brief carries what the person answered on the map and on earlier pages, as decisions for the whole model; a
    question resting only on one is refused before its page is shown and goes back to a new product manager once (S23).
+   A page the page check refuses goes back the same way once, with the check's reason, and only a kept page waits (S23).
    The page names no business intent: no "Serves" line (S30).
 At `go-on` every capability is written and its features were put to the person: go on with step 3.
 

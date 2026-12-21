@@ -696,6 +696,60 @@ class OneCapabilityAtATime(FromCodeRun):
         self.assertEqual((page["next"], page["page"].split("/")[-2]), ("ask", "map"))
         self.assertNotIn("git_plain", page["show"])
 
+    def refused_capability_page(self):
+        """C1's pages written with a file name in its title, so the page check refuses its page. Returns what came next."""
+        self.map_it()
+        out = self.answer("yes, leave out C2", "--leave", "C2")
+        self.write_capability(out)
+        self.change_capability("# Capability: Ordering", "# Capability: Ordering in orders.py")
+        return self.next()
+
+    def test_S23_a_capability_page_the_check_refuses_goes_back_once_with_the_checks_reason_and_is_shown_after(self):
+        again = self.refused_capability_page()
+        self.assertEqual((again["next"], again["agent"], again["wake"]), ("start", "product-manager", False))
+        brief = self.brief_of(again)
+        self.assertIn("could not be shown to the person", brief)
+        self.assertNotIn("The person answered", brief)  # the check speaks, never in the person's name
+        why = json.loads(read(re.search(r"`([^`]*to-product-manager-\d+\.json)`", brief)[1]))
+        self.assertIn("names the file orders.py", why["page_check"])
+        state = json.loads(read(os.path.join(self.p.work, "map", "state.json")))
+        self.assertEqual(state["caps"]["C1"]["state"], "writing")  # never 'asking' while no page is kept
+        self.change_capability("# Capability: Ordering in orders.py", "# Capability: Ordering")
+        self.p.work_of(again["prompt"], "product-manager", [self.p.ask("product-manager", work="correct the page of C1")],
+                       {"status": "done", "says": "The title names no file.", "product": "the shop's ordering", "approve": "What the shop does today."})
+        page = self.next()
+        self.assertEqual((page["next"], page["page"].split("/")[-2]), ("ask", "cap-C1"))
+        self.assertNotIn("orders.py", page["show"].split("## Full files")[0])
+
+    def test_S23_a_capability_page_refused_after_its_one_round_stops(self):
+        again = self.refused_capability_page()
+        self.p.work_of(again["prompt"], "product-manager", [self.p.ask("product-manager", work="correct the page of C1")],
+                       {"status": "done", "says": "Nothing to change.", "product": "the shop's ordering", "approve": "What the shop does today."})
+        out = self.next()
+        self.assertFalse(out["ok"])
+        self.assertIn("still cannot be shown", out["plain"])
+        self.assertIn("names the file orders.py", out["plain"])
+
+    def test_S23_a_run_left_asking_with_no_page_kept_draws_the_page_again(self):
+        page, _ = self.to_capability_page()
+        os.remove(page["page"])  # as a run stuck before #1170 left it: 'asking', and no page kept
+        state = json.loads(read(os.path.join(self.p.work, "map", "state.json")))
+        self.assertEqual(state["caps"]["C1"]["state"], "asking")
+        again = self.next()
+        self.assertEqual((again["next"], again["page"].split("/")[-2]), ("ask", "cap-C1"))
+        self.assertTrue(os.path.isfile(again["page"]))
+        self.p.show(again["page"])
+        self.assertTrue(self.answer("yes, all of it")["show"].startswith("# Approve: the features of C1"))
+
+    def test_S30_a_sentence_of_the_capabilitys_summary_that_names_a_file_is_left_off_the_page(self):
+        self.map_it()
+        self.write_capability(self.answer("yes, leave out C2", "--leave", "C2"))
+        self.change_capability("For shoppers to place orders.", "For shoppers to place orders. Its rules are in orders.py.")
+        page = self.next()
+        self.assertEqual((page["next"], page["page"].split("/")[-2]), ("ask", "cap-C1"))
+        self.assertIn("For shoppers to place orders.", page["show"])
+        self.assertNotIn("orders.py", page["show"].split("## Full files")[0])
+
     def test_S14_a_whole_run_from_code_closes_as_done_and_one_that_skipped_the_map_stop_does_not(self):
         for leave_out in (None, "map-stop"):
             with self.subTest(leave_out=leave_out):
