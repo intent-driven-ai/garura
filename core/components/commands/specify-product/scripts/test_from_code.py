@@ -852,8 +852,8 @@ class FeaturesByName(FromCodeRun):
         return {e["id"]: str(e.get("stage") or "").split()[0] if e.get("stage") else None for k in ("intents", "capabilities", "features") for e in idx[k]}
 
     def test_S32_the_yes_on_a_capabilitys_page_confirms_its_page_only_and_its_features_come_one_line_each(self):
-        page = self.to_features()
-        self.assertEqual(self.stages(), {"bi-1": "proposed", "cap-ordering": "confirmed", "fn-place-order": "proposed", "fn-track-order": "proposed"})
+        page = self.to_features()  # bi-1 is served by cap-ordering alone, so it is confirmed with it (S5)
+        self.assertEqual(self.stages(), {"bi-1": "confirmed", "cap-ordering": "confirmed", "fn-place-order": "proposed", "fn-track-order": "proposed"})
         show = page["show"]
         self.assertTrue(show.startswith("# Approve: the features of C1 Ordering, each by name"), show[:80])
         self.assertIn("- **F1 Place an order**: A shopper places an order for what is in their basket. Tests prove 3 of its 4 acceptance criteria.", show)
@@ -883,7 +883,7 @@ class FeaturesByName(FromCodeRun):
         words = "F1: no, the till takes orders now; yes to the rest"
         out = self.answer(words, "--feature", "F1=no, the till takes orders now", "--rest", "yes")
         self.assertEqual((out["next"], out["agent"], out["wake"]), ("start", "product-manager", False))  # a drop changes the model
-        self.assertEqual(self.stages(), {"bi-1": "proposed", "cap-ordering": "confirmed", "fn-place-order": "dropped", "fn-track-order": "confirmed"})
+        self.assertEqual(self.stages(), {"bi-1": "confirmed", "cap-ordering": "confirmed", "fn-place-order": "dropped", "fn-track-order": "confirmed"})
         self.assertIn("> Dropped on ", read(PRODUCT + "/selling/ordering/place-order.md"))
         self.assertIn(": the till takes orders now", read(PRODUCT + "/selling/ordering/place-order.md"))
         self.assertIn("- Q2 — how long a shopper sees an order: as long as the shop keeps it", read(PRODUCT + "/QUESTIONS.md").split("## Settled")[1])
@@ -897,12 +897,12 @@ class FeaturesByName(FromCodeRun):
         page = self.p.cli("page")[1]
         approve = page["show"].split("## What you approve\n", 1)[1].split("\n## ", 1)[0]
         self.assertIn("This yes confirms nothing new", approve)
-        self.assertIn("- the business intent Shoppers order (bi-1)", approve)  # still not confirmed, by name
-        self.assertNotRegex(approve, r"\((cap-ordering|fn-track-order|fn-place-order)\)")  # no capability or feature is left
+        self.assertNotIn("Still not confirmed", approve)  # bi-1 was confirmed with its capability: nothing truly waits (S5)
+        self.assertNotRegex(approve, r"\((bi-1|cap-ordering|fn-track-order|fn-place-order)\)")
         self.p.show(page["page"])
         self.p.say("yes, approved")
         self.assertTrue(from_code.run_check.record_stop(self.p.run, "yes, approved", projects=self.p.projects)["ok"])
-        self.assertEqual(self.stages()["bi-1"], "proposed")  # the last yes confirmed nothing new
+        self.assertEqual(self.stages()["bi-1"], "confirmed")  # by its capability's yes, never by the last page
         write(self.p.issue + "/evidence/specify-product-20261216-1200.md", "# The run\n")
         code, said = self.p.check()
         self.assertTrue(said["ok"], said["plain"])
@@ -994,6 +994,68 @@ class CapabilitiesFirst(FeaturesByName):
         self.assertEqual((kept["done"], kept["current"]), (["C1", "C2", "C3"], "C4"))
         self.assertEqual(json.loads(read(os.path.join(self.p.work, "features", "state.json")))["groups"]["C3"]["state"], "parked")
         self.assertFalse(os.path.exists(os.path.join(self.p.work, "features-C3-1", "answer.json")))  # nothing was confirmed
+
+
+class IntentsWithTheirCapabilities(FeaturesByName):
+    """S5: from code, a business intent is confirmed once every live capability that serves it is confirmed on its own page, and
+    recorded with those approvals; a run already at its last page gets it when the page is drawn again."""
+
+    def stage_of(self, i):
+        return self.stages()[i]
+
+    def test_S5_two_capabilities_serve_bi_1_one_yes_leaves_it_proposed_and_the_second_confirms_it(self):
+        self.map_it()
+        self.write_two_features(self.answer("yes, all of it"))
+        index = from_code.index_of(PRODUCT)
+        index["capabilities"].append({"id": "cap-settling", "domain": "dom-selling", "intents": ["bi-1"],
+                                      "page": "selling/ordering/capability.md", "map": "C2"})
+        write(PRODUCT + "/_index.yaml", json.dumps(index))
+        self.p.show(self.next()["page"])
+        out = self.answer("yes, all of it")
+        self.assertEqual((self.stage_of("cap-ordering"), self.stage_of("cap-settling"), self.stage_of("bi-1")), ("confirmed", None, "proposed"))
+        self.assertEqual(out["confirmed"], ["cap-ordering"])
+        self.p.work_of(out["prompt"], "product-manager", [self.p.ask("product-manager", work="write the nightly settlement")],
+                       {"status": "done", "says": "From code: C2 is written.", "product": "the shop's payments", "approve": "What the shop does each night."})
+        page = self.next()
+        self.assertEqual(page["page"].split("/")[-2], "cap-C2")
+        self.p.show(page["page"])
+        out = self.answer("yes, settling is right")
+        self.assertEqual(out["confirmed"], ["cap-settling", "bi-1"])
+        self.assertEqual(self.stage_of("bi-1"), "confirmed")
+        said = [e for e in features.set_stage.approvals.read(self.p.issue) if "bi-1" in e["by"]]
+        self.assertEqual(len(said), 1, said)
+        self.assertIn("confirmed with its capabilities cap-ordering, cap-settling", said[0]["by"])
+        self.assertEqual(said[0]["words"], "cap-ordering: yes, all of it; cap-settling: yes, settling is right")
+
+    def at_the_last_page_of_an_earlier_run(self):
+        """Every capability and feature answered, and bi-1 still proposed, as a run left it before this rule."""
+        self.to_features()
+        self.assertEqual(self.answer("yes")["next"], "go-on")
+        index = from_code.index_of(PRODUCT)
+        index["intents"][0]["stage"] = "proposed"
+        write(PRODUCT + "/_index.yaml", json.dumps(index))
+        write(PRODUCT + "/intents/bi-1.md", re.sub(r"\*\*Stage:\*\* confirmed - \S+", "**Stage:** proposed", read(PRODUCT + "/intents/bi-1.md")))
+        self.assertEqual(self.stage_of("bi-1"), "proposed")
+        return index
+
+    def test_S5_a_run_at_its_last_page_gets_its_intents_confirmed_when_the_page_is_drawn_again(self):
+        self.at_the_last_page_of_an_earlier_run()
+        write(self.p.work + "/check.json", json.dumps(cpm.check(PRODUCT)))
+        self.p.review()
+        page = self.p.cli("page")[1]
+        approve = page["show"].split("## What you approve\n", 1)[1].split("\n## ", 1)[0]
+        self.assertNotIn("(bi-1)", approve)  # only what truly waits is listed
+        self.assertEqual(self.stage_of("bi-1"), "confirmed")
+        said = [e for e in features.set_stage.approvals.read(self.p.issue) if "bi-1" in e["by"]]
+        self.assertEqual([e["words"] for e in said], ["cap-ordering: yes, all of it"])  # its capability's yes is the record
+
+    def test_S5_an_intent_whose_only_capability_was_dropped_stays_proposed(self):
+        index = self.at_the_last_page_of_an_earlier_run()
+        index["capabilities"][0]["stage"] = "dropped"
+        write(PRODUCT + "/_index.yaml", json.dumps(index))
+        named = features.named(self.p.issue)
+        self.assertIn("- the business intent Shoppers order (bi-1)", named["approve"])
+        self.assertEqual(self.stage_of("bi-1"), "proposed")
 
 
 class AtTheDeepDepth(FromCodeRun):

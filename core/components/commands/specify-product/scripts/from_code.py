@@ -30,7 +30,8 @@ next    what comes after handoff.py said go-on. It runs handoff.py next itself w
         An agent that handed in `done` is never woken: each pass starts a new one (ADR 079). The check's one round of
         fixes counts again for each pass.
 answer  the person's words at the page that waits. On the map a plain yes approves it; --leave leaves a capability out.
-        On a capability's page a yes confirms that capability's page and nothing else (S32), settles its questions as
+        On a capability's page a yes confirms that capability's page and none of its features (S32), with each business
+        intent whose live capabilities are then all confirmed (S5), settles its questions as
         proposed and leaves each recommendation undecided, never approved. --change answers a question otherwise; --say
         says what is wrong, and then nothing is confirmed, no question is settled but those --change answers, and the
         page is asked again once put right. --recommend
@@ -982,13 +983,16 @@ def open_features(run, cid, data):
 
 
 def confirm_capability(run, cid):
-    """The person's yes on a capability's page confirms that capability's page, and nothing else (S32)."""
+    """The person's yes on a capability's page confirms that capability's page and none of its features (S32), and each business
+    intent whose live capabilities are now all confirmed, recorded with their approvals (S5)."""
     import set_stage
     product = os.path.join(run.root, places.path("product", run.root))
     caps, _ = capability_parts(product, cid)
     ids = [c.get("id") for c in caps if features.live(c) and features.proposed(c, "capabilities")]
+    today = datetime.date.today().isoformat()
     try:
-        return set_stage.apply(product, "confirmed", datetime.date.today().isoformat(), ids) if ids else []
+        done = set_stage.apply(product, "confirmed", today, ids) if ids else []
+        return done + set_stage.confirm_served(product, today, run.dir, run.root)
     except set_stage.Refused as exc:
         raise Wrong("the capability could not be confirmed: %s" % exc) from exc
 

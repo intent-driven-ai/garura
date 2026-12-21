@@ -66,15 +66,15 @@ With `--mode from-code`, `start` says `go-on`: nothing is written before the map
    manager asks the context; the check holds the map to its shape (S22).
 2. At `ask` show the page exactly as it is: first the map, before any feature page (S22), then one short page for each
    capability (S23), which says first what it does today, never a count (S30), and whose yes confirms that capability's
-   page and none of its features; the next capability's pass follows. Record what the person says with `python3
-   <C>/scripts/from_code.py answer --issue-dir <I> --answer "<their words, as typed>" [--leave C3 ...] [--change Q4="<their
-   answer>" ...] [--recommend R1=approve --recommend R2="reject, <their why>" ...] [--say "<what is wrong, as typed>"]`:
+   page, none of its features, and each business intent whose capabilities are then all confirmed (S5); the next
+   capability's pass follows. Record what the person says with `python3 <C>/scripts/from_code.py answer --issue-dir <I>
+   --answer "<their words, as typed>" [--leave C3 ...] [--change Q4="<their answer>" ...] [--recommend R1=approve
+   --recommend R2="reject, <their why>" ...] [--say "<what is wrong, as typed>"]`:
    `--leave` for a capability of the map they leave out, `--change` for a question they answer otherwise, `--recommend`
    for each recommendation they approve or reject (a plain yes decides none; S25), `--say` when the map or the pages are
    wrong (then nothing is confirmed, no question is settled but those `--change` answers, and the page is asked again).
-3. Once every capability's page is answered, the features, capability by capability in the map's order (S32),
-   on pages of their own: each in one line, F1, F2 ..., with what it does today and
-   whether a test proves it, each question about a feature under its label (S32). The person answers each by its label;
+3. Once every capability's page is answered, the features, capability by capability in the map's order (S32), on pages
+   of their own: each in one line, F1, F2 ..., with what it does today and whether a test proves it, each question about a feature under its label (S32). The person answers each by its label;
    record it with the same `answer`, one `--feature` for each label they named, as they said it: `F1=yes`, `F3="no,
    <their why>"`, `F2="<their answer to its question>"`, and `--rest yes` when they said yes to every feature they did not
    name. A no with no reason is refused: ask why. Only a feature they said yes to is confirmed.
@@ -119,10 +119,11 @@ the loop: with findings, a new product manager puts them right.
   lists that questions are open (S10).
 
 On an explicit yes: `python3 <S>/run_check.py stop --command specify-product --issue-dir <I> --answer "<their words, as
-typed>"`. It keeps the yes in `<evidence>/approvals.md`, and a script confirms only the parts the page named, settles each
-open question as proposed and runs the check only, with no agent (S5). Not `ok`: do what `plain` says. When they correct or
-drop something instead: `python3 <S>/handoff.py fix --command specify-product --issue-dir <I> --say "<their words, as
-typed>"`, the loop, and this step again, without a new review. Never confirm without the person's explicit yes.
+typed>"`. It keeps the yes in `<evidence>/approvals.md`, and a script confirms only the parts the page named and each business
+intent whose capabilities are all confirmed, settles each open question as proposed and runs the check only, with no
+agent (S5). Not `ok`: do what `plain` says. When they correct or drop something instead: `python3 <S>/handoff.py fix
+--command specify-product --issue-dir <I> --say "<their words, as typed>"`, the loop, and this step again, without a new
+review. Never confirm without the person's explicit yes.
 
 Not from code, after the yes: `python3 <C>/scripts/features.py next --issue-dir <I>`, and follow the loop, running it again
 at each `go-on` of `handoff.py next`, until it says `go-on` itself. At each `ask` show the page of a capability's features exactly as it is, and record the answer with `python3
