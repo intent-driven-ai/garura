@@ -28,6 +28,8 @@ answer  the person's words at the feature page that waits, each feature by its l
 named   what the last page holds under "What you approve" (handoff.py runs it, the lead's `names`), as JSON {"approve":
         [lines], "files": [{what, path}]}, and <W>/last-named.json with the ids its yes confirms: from a brief, each
         proposed business intent and capability, by name; from code, none, and each part still not confirmed, by name.
+        From code it first confirms each business intent whose live capabilities are all confirmed, with their approvals
+        as the record (S5), so a run that reached its last page earlier lists only what truly waits.
 
 A question is about a feature when its block in QUESTIONS.md names the feature's id, best on a line "- Feature: <id>".
 
@@ -466,8 +468,13 @@ def named(issue_dir, root="."):
     coded = from_code.stage(issue_dir, root) is not None
     every = entries(product)
     if coded:
+        try:  # a run that reached its last page before this rule: each intent of confirmed capabilities is confirmed now (S5)
+            set_stage.confirm_served(product, datetime.date.today().isoformat(), issue_dir, root)
+        except set_stage.Refused as exc:
+            raise Wrong("the business intents could not be confirmed: %s" % exc) from exc
         left = unconfirmed(product)
-        lines = ["This yes confirms nothing new: each capability and each feature was confirmed or dropped by name on its own page."]
+        lines = ["This yes confirms nothing new: each capability and each feature was confirmed or dropped by name on its own page, "
+                 "and each business intent with every capability that serves it."]
         lines += ["Still not confirmed, each by name; it stays proposed until you name it:"] + [
             "- the %s %s (%s)" % (w, t, i) for w, i, t in left[:MOST_NAMED]] if left else []
         confirm, rest = [], left[MOST_NAMED:]
@@ -502,7 +509,11 @@ def main(argv=None):
     p.add_argument("--manifest")
     a = p.parse_args(argv)
     if a.do == "named":
-        print(json.dumps(named(a.issue_dir.rstrip("/")), ensure_ascii=False))
+        try:
+            print(json.dumps(named(a.issue_dir.rstrip("/")), ensure_ascii=False))
+        except Wrong as exc:
+            print(json.dumps({"ok": False, "plain": str(exc)}))
+            return 1
         return 0
     run = run_check.Run(COMMAND, a.issue_dir, manifest=a.manifest)
     try:
