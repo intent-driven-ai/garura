@@ -571,6 +571,13 @@ def open_ids(product):
     return list(stop_page.open_questions(os.path.join(product, "QUESTIONS.md")))
 
 
+def plain(text):
+    """`text` without each sentence that names a file: a file name is no word for a person, and the files are linked
+    under Full files."""
+    keep = [s for s in re.split(r"(?<=\.)\s+", text) if not stop_page.FILE_NAME.search(stop_page.A_TECHNOLOGY.sub("", s))]
+    return " ".join(keep).strip()
+
+
 def summary_of(text):
     """The capability page's own summary: its first lines of words under the title, without sources or what it serves: the
     page a person approves never names a business intent (S30)."""
@@ -580,7 +587,7 @@ def summary_of(text):
             break
         if line.strip():
             out.append(line.strip())
-    return re.sub(r"\s*\**Serves:?\**\s+[^.]*\.?", "", " ".join(out)).strip()
+    return plain(re.sub(r"\s*\**Serves:?\**\s+[^.]*\.?", "", " ".join(out)).strip())
 
 
 def name_of(texts, caps, entry):
@@ -619,7 +626,7 @@ def capability_page(run, state, cid, entry):
     asked = [q for q in waits if q not in state["caps"][cid]["before"]] + [q for q in waits if q in state["caps"][cid]["before"]]
     recs = recommendations_of(os.path.join(run.root, product), cid)
     summary = " ".join(summary_of(texts[c["page"]]) for c in caps if c.get("page") in texts)
-    reached = "; ".join(e.get("what") or e["kind"] for e in entry.get("reached_by") or [])
+    reached = "; ".join(plain(e.get("what") or "") or e["kind"] for e in entry.get("reached_by") or [])
     defects = sorted(set(re.findall(r"\bD\d+\b", joined)), key=lambda d: int(d[1:]))
     example = (asked[0] if asked else "Q1") + ": ..."
     name = name_of(texts, caps, entry)
@@ -819,6 +826,15 @@ def repeat_job(run, cid, again, state):
                                               ("what the person answered on earlier pages", decisions_file(run, state))])
 
 
+def page_job(run, cid, check):
+    """The page of a capability that the page check refused goes back to a new product manager, once, with the check's
+    reason: the check speaks, never the person (S23)."""
+    path = handoff.hand_over(run, handoff.read(run), {"capability": cid, "page_check": check}, "the page check")
+    say = ("The page of %s could not be shown to the person: the page check refused it, for the reason in `%s`. Correct the "
+           "pages of %s so its page passes, and change nothing else. Hand in `done` with only what this round adds." % (cid, path, cid))
+    return begin_pass(run, handoff.FIX, say, [("why the page could not be shown", path)])
+
+
 def history_line(run):
     """How far back the search for what was built and dropped goes: the whole commit history only at the deep depth."""
     if depths.decide(COMMAND, run.dir, run.data.get("depth"), run.root)["depth"] == "deep":
@@ -895,6 +911,8 @@ def next_step(run):
         c = state["caps"][cur]
         if c["state"] in ("writing", "fixing", "refixing") and len(st["forms"]) <= c["forms"]:
             raise Wrong("the product manager of %s handed nothing in yet; start it again with the same line" % cur)
+        if c["state"] == "asking" and not os.path.isfile(os.path.join(run.root, run.work, "cap-" + cur, "stop.md")):
+            c["state"] = "writing"  # a page that was never kept waits for no answer: it is drawn again (S23)
         if c["state"] == "refixing":  # the person said the page was wrong: it is drawn again, and asked again
             c["state"] = "writing"
         if c["state"] == "writing":
@@ -908,9 +926,17 @@ def next_step(run):
                 write_json(state_file(run), state)
                 return repeat_job(run, cur, again, state)
             text, asked, recs = capability_page(run, state, cur, next(x for x in data["capabilities"] if x["id"] == cur))
-            c.update(state="asking", asked=asked, recommended=recs)
+            try:
+                shown = ask(run, "cap-" + cur, text, [features.page_questions(run, "cap-" + cur, asked)])
+            except Wrong as wrong:
+                if c.get("page_fixed"):
+                    raise Wrong("the page of %s still cannot be shown after its one round: %s. Say so, and stop." % (cur, wrong))
+                c.update(page_fixed=True, forms=len(st["forms"]))  # once: like the map's page, it goes back to a product manager (S23)
+                write_json(state_file(run), state)
+                return page_job(run, cur, str(wrong))
+            c.update(state="asking", asked=asked, recommended=recs)  # it waits for an answer only once its page is kept (S23)
             write_json(state_file(run), state)
-            return ask(run, "cap-" + cur, text, [features.page_questions(run, "cap-" + cur, asked)])
+            return shown
         if c["state"] == "asking":
             return waiting(run, "cap-" + cur)
         if c["state"] == "features":  # a run begun when its features came straight after its page: they wait for the second round (S32)
