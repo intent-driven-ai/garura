@@ -57,8 +57,9 @@ runs it while the map waits). The map is:
      "left_out": [{"what": "the message bus", "why": "how the services talk, not something anyone reaches"}]}
 
 A source is `<kind>: <where>`: `code: <repository>:<path>:<line>[-<line>]`, the same for `test:`, `document:` with or without
-the repository (else a path from the project's root, or a file of <product>/sources/), `history: <repository>:<commit>:<path>:<line>`
-for lines as they read at an earlier commit (a feature that was built and dropped), and `person: Q<n>`.
+the repository (else a path from the project's root, or a file of <product>/sources/), or as `<repository>:<commit>:<path>:<line>`
+for a document since taken out, `history: <repository>:<commit>:<path>:<line>` for lines as they read at an earlier commit (a
+feature that was built and dropped), and `person: Q<n>`.
 
 <product>/RECOMMENDATIONS.md holds what a document lists and the code does not do today: never a page of the model until
 the person approves it on its capability's page (S25). One line each, under `## Open`, `## Approved` or `## Rejected`:
@@ -138,8 +139,9 @@ def locate(kind, where, repos, product, root="."):
     if kind == "person":
         return {"person": where} if re.fullmatch(r"Q\d+|[\w.-]+\.[A-Za-z]{1,5}:\d+(?:-\d+)?", where) else {
             "problem": "person: %s is neither a question (Q3) nor a line of what the person gave" % where}
-    if kind == "history":
-        return located_then(where, repos, root)
+    if kind == "history" or (kind == "document" and re.fullmatch(r"[\w.-]+:[0-9a-f]{7,40}:.+:\d+(?:-\d+)?", where)
+                             and where.partition(":")[0] in repos):
+        return located_then(where, repos, root, kind)  # a document taken out is cited as it read at a commit
     m = re.fullmatch(r"(.+?):(\d+)(?:-(\d+))?", where)
     if not m:
         return {"problem": "%s: %s gives no line: write <path>:<line>" % (kind, where)}
@@ -162,18 +164,18 @@ def locate(kind, where, repos, product, root="."):
     return {"repo": repo, "path": path, "file": full, "start": start, "end": end}
 
 
-def located_then(where, repos, root="."):
-    """A `history:` source: lines as they read at an earlier commit of a repository of the index."""
+def located_then(where, repos, root=".", kind="history"):
+    """A `history:` source, or a document taken out: lines as they read at an earlier commit of a repository of the index."""
     m = re.fullmatch(r"([\w.-]+):([0-9a-f]{7,40}):(.+?):(\d+)(?:-(\d+))?", where)
     if not m or m[1] not in repos:
-        return {"problem": "history: %s is not <repository>:<commit>:<path>:<line> of a repository of the index" % where}
+        return {"problem": "%s: %s is not <repository>:<commit>:<path>:<line> of a repository of the index" % (kind, where)}
     repo, sha, path, start, end = m[1], m[2], m[3], int(m[4]), int(m[5] or m[4])
     text = git(os.path.join(root, repos[repo]), "show", "%s:%s" % (sha, path))
     if text is None:
-        return {"problem": "history: %s: the commit %s of %s holds no %s" % (where, sha, repo, path)}
+        return {"problem": "%s: %s: the commit %s of %s holds no %s" % (kind, where, sha, repo, path)}
     lines = text.splitlines()
     if start < 1 or end < start or end > len(lines):
-        return {"problem": "history: %s cites line %d, and the file had %d lines then" % (where, end, len(lines))}
+        return {"problem": "%s: %s cites line %d, and the file had %d lines then" % (kind, where, end, len(lines))}
     return {"repo": repo, "path": path, "file": None, "start": start, "end": end, "commit": sha, "lines": lines}
 
 
@@ -1172,7 +1174,7 @@ def drift(product, root="."):
     """The pages whose cited lines changed since the commit each records (S27)."""
     out = []
     for rel, n, kind, where, found, commit, repos in cited(product, root):
-        if kind in ("person", "history") or not found.get("repo"):  # a line of history never changes
+        if kind in ("person", "history") or found.get("lines") is not None or not found.get("repo"):  # a line of history never changes
             continue
         if "problem" in found:
             out.append({"page": rel, "source": "[%s] %s: %s" % (n, kind, where), "why": found["problem"]})
