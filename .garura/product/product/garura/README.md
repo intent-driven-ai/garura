@@ -1,0 +1,415 @@
+# Garura: the product model
+
+Garura gives a coding agent commands that take software from a written need to merged, checked and accepted code [1]. This model is written from Garura's code, tests and documents, one capability of the approved map at a time [2].
+
+## Intents
+
+- bi-1 A brief becomes a model its owner trusts. Proof: judges rank it first as a record of what was asked and to build from.
+- bi-2 A change of mind reaches every page. Proof: no live page holds a replaced rule's words after the change.
+- bi-3 A product that exists gets its model from its code. Proof: every claim cites a line that is there at its page's commit.
+- bi-4 A person sees each screen before saying yes. Proof: every live feature is on a flow or a row of the page of screens.
+- bi-5 A builder builds each screen without asking. Proof: every screen has its four states and names each refusal by its row.
+- bi-6 A builder starts from the design without asking. Proof: every live action has an interface and every refusal one error code.
+- bi-7 A hard-to-undo choice holds only on a person's yes. Proof: every accepted record names who accepted it and when.
+- bi-8 Good enough to ship is a check, not a wish. Proof: every enforced row of the quality bar names its command.
+- bi-9 A builder takes one small task at a time. Proof: every live line of the planned features is covered by a task of one session.
+- bi-10 A pass is judged by checks no builder saw. Proof: every planned line has a scenario or a reason, kept outside the plan.
+- bi-11 Code is built to what was asked, not to its tests. Proof: every committed task has a red result before its code and a green one after.
+- bi-12 Each task can be taken back on its own. Proof: no task's commit holds a file changed before it or one nobody placed.
+- bi-13 Work git cannot undo waits for a person's yes. Proof: no risky task is committed without a yes or a reason on record.
+- bi-14 A defect is fixed at its cause, proved by a test that failed first. Proof: every fix commit holds a test red before it and green after, and no file outside its scope.
+- bi-15 A review finding is fixed where it was found. Proof: every finding's commit names it, and the next review counts it fixed.
+- bi-16 A change is judged by reviewers who did not write it. Proof: no verdict approves while a must-fix finding, a weakened bar or an untested promise stands unaccepted.
+- bi-17 A finding a person accepts stays owed. Proof: every acceptance is on the pull request and in the issue's record, with who, when and why.
+- bi-18 Only ready, reviewed work lands, on one yes. Proof: no pull request is merged with a blocker the ready check names, or a must-fix finding no person accepted.
+- bi-19 Every merge can be taken back from its plan. Proof: every merge leaves its rollback plan, naming the real merge commit, in the issue's records and on the pull request.
+- bi-20 Nothing of the work stays behind, and no secret lands. Proof: the tree is clean at the end of every run, apart from what the person left out.
+- bi-21 The team knows whether the built work does what was promised. Proof: no verdict reads pass while a scenario failed or did not run, or for more than was checked.
+- bi-22 Speed, accessibility and security are measured, never guessed. Proof: every number in a verdict was measured by a tool the quality bar names.
+- bi-23 What merged work taught reaches the next issue. Proof: every lesson cites what happened, and no page of the project's context is written without a plain yes.
+- bi-24 The person's acceptance of the work is on record. Proof: no sign-off is recorded on a reply that is not an explicit yes, or without what was checked.
+- bi-25 Anyone knows where the work stands and what comes next. Proof: the next command shown is always the fixed table's for the facts shown, and no run changes a file, a branch or the tracker.
+- bi-26 A team puts Garura in its project in one step. Proof: an install ends well only when the context tool reaches the project and every tool loads.
+- bi-27 An upgrade keeps everything the team made. Proof: every line a person set in the settings is still there after an upgrade.
+- bi-28 A team takes Garura out and keeps its own work. Proof: after an uninstall nothing the install record names is left, and every file of the team's own is where it was.
+- bi-29 Each role decides from what its work needs. Proof: every section a role is given names its tier and version, and no lookup answers from another issue, a waiting draft or another role's answers.
+- bi-30 What the work learns reaches the right context, with guardrails. Proof: no role is given a draft, an answer that waits or one that was refused, and an approved answer only in its own issue until it is kept; no rule reaches Phoenix context's reviewer while it names the project, a person or a client.
+- bi-31 A person sees what each decision rested on. Proof: no decision is recorded on a source that is gone or changed, and the check names every step whose source changed or went.
+- bi-32 A person decides each stop on one short page. Proof: no answer is recorded without a checked page of this run, and every yes is kept with who, when and the words as typed.
+- bi-33 A person can trust what a run says it did. Proof: no run closes as done with a step missing or out of order, a leak, or a stop not answered, and every run says what it used [147].
+- bi-34 A team chooses how much each run checks, and what it costs. Proof: every run says its depth, where it came from and what each setting comes to, and no setting or value Garura does not know is run as a default [150].
+- bi-35 A team keeps its work where it already tracks it. Proof: one piece of work goes from its issue to its lesson with no tracker and no remote, and no command calls a host; nothing guesses the host from the git remote [158] [159].
+
+## Tree
+
+- Product engineering
+  - Specify the product (C1): write the model from a brief; interview the owner; refine an idea; apply a change of mind; check the model; review it with fresh eyes; confirm it on one page; correct it at the last page; name the product a run writes; map what an existing product does; write one capability from its code; name the pages whose cited lines changed.
+- Product design
+  - Design the screens and flows (C2): decide whether the product has a screen; design a flow for every live feature; show each refusal where it happens; state the accessibility floor of each flow; write the design system the screens follow; draw screens a person clicks through; show the screens in the product's own look; draw the screens in text; review the screens with fresh eyes; approve the screens on one page; count a flow written before as words.
+- Technical design
+  - Choose the technical design, the quality bar and the hard-to-undo decisions (C3): choose the stack; give every action an interface; store every thing the product keeps; say how the running product is watched; name the test and build commands; set the quality bar; record each hard-to-undo choice; accept a record only on a person's yes; check the design; review it with fresh eyes; approve it on one page; recommended, not built: update the architecture as the project changes (R3); keep decision records to how the product is built (R6); go on past a missing architecture choice, designing from what the context gives back (R7).
+- Work planning
+  - Turn the features a person wants to work on into one issue and its plan (C4): find or open the work's one issue; put the work on its own branch; commit what the earlier commands left; never overwrite an open plan of other work; cover every promised line with a task; keep each task small; order the tasks riskiest first; write the plan in the shape every command reads; review the plan with fresh eyes; write the hidden eval of each planned feature; keep the eval from everyone who builds; approve the plan on one page; link the plan on the issue; recommended, not built: cut the work into vertical slices, one story per feature (R8); keep the work items in step with the model (R9); add a step library for a kind of surface (R10); split every task until it is an execution unit (R15).
+- Building
+  - Build the tasks of the branch's issue test first, one commit per task (C5): pick the next open task; build the tasks of the branch's issue in turn; write the failing tests first; build the code from what still fails; write the tests and the code in one session; tidy the code of a task; check the whole change at each checkpoint; stop a task that weakens the quality bar; doubt the approach to risky work before its code; name what a revert leaves behind; end each task in a commit of its own; go on after a stop; build a set-up task by its own check; ask before building an unclear task; recommended, not built: write the usage guide the hidden eval reaches the work by (R11); hold a feature fixed once its build has started (R12); send the writing and running of tests to another service (R13); write every test of the work before any of its code (R14).
+- Fixing
+  - Fix a reported defect, or a review finding, with a test that fails first (C6): start a fix from a reported defect; find the root cause of a defect; stop and ask before a fix that cannot go on; show the defect with a test that fails first; fix the cause inside the named scope; write the defect's test and the fix in one session; doubt the approach to a risky fix before its test; commit the test and the fix together; pick the review findings to fix; prove a missing test by breaking the line it guards; put a lowered quality bar back from git; recommended, not built: find the tests a defect already has, and why they pass (R16); understand the defect again when the tries run out (R17); send the writing and running of a fix's tests to another service (R18).
+- Reviewing
+  - Review the committed work and give it a verdict by rule, without merging (C7): check the work is ready before anything is pushed; open the work's one pull request; hand each reviewer only what it may see; scan the change for places worth a look; find a weakened quality bar in the change; start as many reviewers as the depth asks; review the change in fresh contexts, apart; report a problem found twice once; make a missing test must-fix only for a promised criterion; decide the verdict by rule; review again only what changed since the last verdict; show the verdict to the person before it is posted; post the verdict once, and never merge; accept a finding as it is, kept as owed; recommended, not built: check the whole built work against its standards (R19); send each finding to whoever can fix it (R20); check the whole work again as the product changes (R21); send a finding that keeps coming back to a person (R22); let the project's rubric say when a verdict stands without a person (R23).
+- Merging
+  - Merge finished work to its base with one yes and a rollback plan (C8): commit the work left uncommitted; ask once about each file nobody can place; give back the files a person left out; stop on a file that looks like a secret; review a head that has no verdict; check by script that the change is ready; bring a branch that is behind up to date; land nothing when the review asks for changes; accept findings by name at the merge; approve the merge on one page; write the plan to roll the merge back; merge only the commit that was checked; tidy up after the merge; keep the merge on record; recommended, not built: show that every commit was reviewed when a plan's branch lands (R24); land several ready issues in one change (R25); scan every push for client, company and personal references (R26); keep the docs and command pages in step with each change (R27).
+- Validating
+  - Check by script and by auditors whether the built work does what was promised (C9): plan which lenses run; skip a lens it cannot check, with its reason; name what the eval acts on, from the names alone; run the hidden eval by script; list what the eval could not run, never as a pass; run the project's own tests when the hidden tests are off; measure speed against the quality bar's numbers; check accessibility against WCAG 2.2 AA; check security on the code or the running product; keep each auditor apart from the eval and the others; give one verdict per lens and overall, by script; say what was checked and what was not; name each failure and point it to /fix-work; approve the verdict before it is posted; post the verdict as one comment; leave the work as it was found; keep the run on record as the evidence setting says; recommended, not built: send each failure back as a symptom and a way back (R28); run the checks again as the product changes (R29); trust a pass only when no build read the hidden eval (R30); measure speed under the load the quality bar names (R31); walk the work with a keyboard alone and with a screen reader (R32).
+- Learning
+  - Learn from merged work, append the changelog and record the UAT sign-off (C10): collect what happened in the merged work; name the docs that drifted from the changed code; say plainly when there is nothing to learn from; show what is still owed; draft each lesson as a rule with its evidence; check the lessons by script; approve the lessons on one page; write the approved lessons to the project's context; append the changelog, never rewrite it; draft a decision record for a hard-to-undo choice; record the sign-off only on an explicit yes; sign off despite the QA verdict; keep the learning run on record as the evidence setting says; recommended, not built: move an approved answer up to the project's context on a person's yes (R33).
+- Seeing the work
+  - See where an issue's work stands and which command comes next (C11): pick the issue the view shows; show the task list with its ticks; show the last run of each command; show the open questions of the work; show where the pull request stands; show the QA verdict; show what a person approved; list what is still owed; name the next command from the fixed table; list every open issue with a branch or a plan; list the open work of one product; say plainly when there is nothing to show; print the view by script, the same every time; change nothing while showing the work; show the view from the files when the tracker is down; recommended, not built: set the status of each item and of its plan in one approved session (R34); show one plan as a tree (R35); draw each plan's branch against main (R36); choose which piece of work is worked next (R37).
+- Installing
+  - Install or upgrade Garura in a project (C12): install with one line in the project's folder; install from a clone with the admin tool; lay the commands, skills and agents; keep the person's own instructions, agents and skills beside Garura's; keep the person's settings and add only what they lack; name where issues live from the project's remote; lay the context tool and its guide; check that it runs and reaches the project; lay the tools, and stop when one does not load; record what the install laid; take out the parts the version dropped or renamed; move aside the parts of a Garura before the 11 commands; move earlier work into Garura's folder; keep each run's own files out of the project's history; bring a copy of Phoenix context up to its source; prepare Phoenix context in the background; approved and proposed, not built: one install engine behind both ways in (R44); choose a kind of install (R38); lay guardrails with the install (R39); show what an upgrade changes and wait for a yes (R40); cut each release with notes on what it changes (R41); keep a person's edits to an installed part (R42); move the model's shape on a yes (R43); follow a renamed part in the settings (R46).
+  - Remove exactly what an install placed (C13): take out only the parts the install record names; take out the context tool with its guide; give the person back what the install kept beside; keep what the team made; show what an uninstall would remove, changing nothing; remove the coding tool's machine-wide settings only when asked; reverse a record an older install wrote; approved and proposed, not built: show what goes and what stays, and remove on a yes (R47); take Garura out through the one line, with no clone (R48).
+- Context
+  - Give each role the practice and project knowledge its work needs (C14): ask for what the role's work needs; answer a request again from what the role was given; see what the context offers; choose how the finder searches; mark what the project has not decided; keep apart what roles must not share; find and search the tiers in order; read exact lines of one tier; read only the issue's own short-term context; read the project's context and the model of the product the work is on; download Phoenix context the first time it is needed; read Phoenix context only at its approved version; copy a run's practice pages once at its start; say plainly when a tier or the finder cannot be reached; approved and proposed, not built: name a page that is out of date before an agent uses it (R50); hold the coding tool's own memory for a project to a written rule (R52).
+  - Learn while the work runs, into the right context, with guardrails (C15): hand over an answer from the web or the model; hand over what a person says is right; decide an answer from outside on the person's word; give an approved answer only in its own issue; keep an approved answer for the project; raise a context update when no tier answers; list the context updates by state; decide a context update once; write an approved update to its place; approved and proposed, not built: decide each waiting update in a review tool (R53).
+  - Keep the trace of each decision and name the ones whose source changed (C16): record a decision with its trace; name the person's approval a decision rests on; list an issue's decisions with their traces; name the decisions whose source changed; say where a section a role was given came from; record a run's decisions at its end; count what each role really used; approved and proposed, not built: see every decision with its trace in a review tool (R55).
+  - Offer a lesson of the project to the shared Phoenix context (C17): show the project's lessons as the rules they would be; submit the chosen lessons on one plain yes; word an approved answer as a rule; draft what a worker learned as a rule; refuse a rule that names the project, a person or a client; submit a rule to Phoenix context's reviewer; see what became of each rule.
+- Human in the loop
+  - Decide what matters on one short page, and choose which stops the project needs (C18): set whether a command stops for a person; check the page before the person sees it; refuse a reply that decides nothing; record the answer in the person's own words; go on past a stop that is turned off; move the approvals given before the work had an issue; approved and proposed, not built: record every stop turned off, whenever evidence is on (R56); keep what each way past a stop leaves owed, as one list (R57); see the yeses no setting turns off (R58); answer a stop's page as cards in a review tool (R59).
+- Proving the work
+  - Trust that each run did every step, and that each agent saw only what it may (C19): start each run on record; give each agent one brief that holds nothing it must never receive; take an agent's work only as one thin form that fits; prove every step left its result, in this run and in order; find each agent that was told or opened what it may not; prove the person was shown the page and typed the answer; prove the run worked at the depth its settings or the person gave; prove each role asked what it must know and handed its work in; close the run as done or incomplete, in plain words, and never as done when the agents were not checked; write the run record the evidence setting asks for; say plainly what could not be checked; keep what each start of an agent used and cost.
+- Settings
+  - Set how deep the commands work, which model does each job and how many tries a builder gets (C20): set how deep the commands work; pick another depth for one run; set one check on its own beside the depth; give a risky part the standard checks at light; refuse a setting or a value Garura does not know; say in one line what the run's settings come to; set which model does each job; give each agent the effort its job needs; set how many tries a builder gets; set when an agent that stopped is woken again; set how finished work lands on its base; decided, not built: keep all of a run's evidence, or none, by one switch; approved and proposed, not built: say who reads each setting, and fail one nobody reads (R61); keep every other settings file in one folder (R62); change the model of any part (R63); move a part's model on the record of its runs (R64); choose each step's model when it runs (R65).
+- Tracking
+  - Keep issues and pull requests on GitHub, GitLab or as plain files in the repository (C21): choose where issues and pull requests are kept; read the tracker an older settings file names; stop plainly on a tracker that is not built yet; read an issue, the open issues, or those that match words; open an issue with its kind; keep an issue up to date as the work moves; open the one pull request of a branch; keep a pull request up to date; see where a pull request stands; count an approval only on the commit that is the head now; find every pull request of an issue or a branch; merge only the head that was checked; merge on this machine without touching the person's files; read the checks of a pull request; keep the local tracker's files out of git, which the person wants committed (D30); number local issues and pull requests; rename a place inside its own part of Garura's folder; find the folder of the issue the work is on; read every changed file's name from git as it is; recommended, approved: keep issues in Jira, ADO or Linear; let a plan item's status follow its own issue; land each approved tracker write once; see the issues worth attention now; file a defect under the story that brought it in; link each piece of work to its intent across trackers; say what each kind of work item means.
+
+## Who uses it
+
+- A product owner, or someone acting for one, who types the commands in the repository [3].
+- A designer, who looks at the screens before saying yes [11].
+- A tech lead or a developer, who chooses how the product is built, approves its design and approves the plan of the work [17] [24].
+- A builder, who starts from the model without asking again [4].
+- A developer or a tech lead, who has Garura build the planned tasks [42].
+- A developer or a tester, who has a reported defect, or a finding of a review, fixed [60].
+- A developer or a tech lead, who has the committed work reviewed, and may accept a finding as it is [65].
+- A developer or a tech lead, who lands the finished work on its base with one yes [77].
+- A tester, a tech lead or a developer, who has the built work checked by checks its builder never saw [83].
+- A product owner, a tech lead or a developer, who has what merged work taught written down, and signs the work off [92].
+- Anyone on the team, who sees at any time where an issue's work stands and which command to type next [95].
+- A team setting up a project, who installs Garura and upgrades it; a person who builds Garura installs it from a clone [99].
+- A team leaving Garura, who takes it out of the project with the admin tool, run from a clone [113].
+- An agent at work, which asks in its own role for the practice and project knowledge its work needs; a person at a terminal, who looks up context or sees whether each tier can be reached [116] [117].
+- An agent that may research, which hands over an answer from outside; the person who approves or refuses it at a command's page; a person at a terminal, who keeps an approved answer for the project [122] [123] [124].
+- An agent at work, whose decisions a command's script records with their trace; a person who checks what each decision rested on, at a terminal [131] [132].
+- A tech lead, who offers the project's lessons to Phoenix context with /learn-work; an agent that drafts a rule of what it learned; a person at a terminal, who submits a rule and sees what became of it; Phoenix context's reviewer, who accepts or refuses it [133] [134] [135].
+- A person who approves at a command's stop, on one page; a team that sets which commands stop [140] [141].
+- A person who relies on the work, who reads at each command's close whether the run did every step and whether each agent saw only what it may [147].
+- A team lead, who sets how deep the commands work, which model does each job, how many tries a builder gets and how work lands; a person who types a command with a depth for one run [150].
+- A team lead, who sets where the issues and pull requests are kept and may rename a place of Garura's work; a developer, whose commands read and write them on GitHub, on GitLab or as files [158] [159].
+
+## Rules for the whole product
+
+- No page of a product model names a technology or says how to build [4].
+- Nothing is confirmed without the person's explicit yes [4].
+
+## Decisions
+
+- 2026-12-14: the product model takes the shape with Intent, Context and Expectation inside each feature page, and the old written map of a model's kinds is not part of it [5].
+- 2026-12-16: this model is written from the code; the old model of the plays is background only [2].
+- Q1 — How a settled question reads: Keep only the topic, the date and what the product does; the whole question is not stored. Decided 2026-12-16
+- Q2 — Behaviours only the code holds: features, kept as they behave; a feature only a document lists is suggested; one a document lists that the code or its history shows was dropped is suggested and tracked. Decided 2026-12-16
+- Q3 — How a settled question of the screens reads: Yes, as already decided for Q1: a settled question keeps only its topic, what the product does and the date. This is the approach for every capability. Decided 2026-12-16
+- Q4 — Where the screens are kept: The code is right: the screens sit in the product's own folder of screens, one for each product. The README, the commands and the skills follow the code. Decided 2026-12-16
+- 2026-12-16: the roles that design the screens and the technical design read context from the project and from the organisation (Phoenix context), through the context tool, as the code does today [23].
+- 2026-12-16: the recommendations R3, R6 and R7 are approved and written as proposed features of C3; R4 is rejected [23].
+- 2026-12-16: C4 is what happens to a feature a person wants to work on: it becomes an issue, which is planned and then built, and the design is used while building; neither the model nor the design is turned into the issue [34].
+- 2026-12-16: the recommendations R8 and R9 are approved and written as proposed features of C4; a split of the work is always along a vertical slice [35].
+- 2026-12-16: the recommendation R10 is approved and written as a proposed feature of C4 [41].
+- Q5 — A missing architecture choice: nothing stops; the design is made from what the context tool gives back, and needs the person's approval only when it rests on Phoenix context or beyond. Decided 2026-12-16 [38]
+- 2026-12-17: C5 builds the tasks /shape-work made for the issue of the current branch, one at a time, committing each, with no stop for the person between tasks; it never builds all open tasks [47] [48].
+- Q7 — Whether a build stops for the person: it never builds all open tasks; it builds the tasks /shape-work made for the current branch's issue, one at a time, committing each, with no stop after each task. Decided 2026-12-17 [48]
+- 2026-12-17: the doubt check off, as at light, is a setting, not a defect: a risky task then ends with no yes asked [47] [44] [45] [46].
+- 2026-12-17: the recommendation R15 is approved and written as a proposed feature of C4: an execution unit is a task that passes every test at once, and /shape-work splits every task until it is one [52].
+- 2026-12-17: the recommendations R11, R12, R13 and R14 are approved and written as proposed features of C5; R12 as the owner words it: once the build has started a feature never changes, and the design can change, with the tests and the eval updated [47].
+- 2026-12-17: the recommendations R16, R17 and R18 are approved and written as proposed features of C6; a fix's tests go to another service through the same setting as a task's [63] [64].
+- Q6 — The decision records when the design needs no approval: yes, every record still waits for a person's yes; when the design needs no approval, the last page asks only about the records waiting. Decided 2026-12-17 [74]
+- Q8 — How often a fix goes back to be understood again: twice at most; after the second time, the run stops and shows the person what was tried. Decided 2026-12-17 [75] [76]
+- 2026-12-17: C7 reviews the work against the engineering standards, security, performance, accessibility when the product has a web screen, and the technical design, each as the project's context says [69].
+- 2026-12-17: the recommendations R19 to R23 are approved and written as proposed features of C7; R19 also checks the decision records and the documents, R21 checks the whole work once every task is finished and never after each task, and R23 rests on the project's rubric [70] [71] [72].
+- Q9 — Whether a project may turn off the yes before a merge: Yes, as proposed: the yes is asked unless the project turns it off; with it off the work lands with no yes, and a file nobody can place is left out, never committed. Decided 2026-12-17 [78]
+- 2026-12-17: the recommendations R24, R25, R26 and R27 are approved and written as proposed features of C8 [79] [80] [81] [82].
+- 2026-12-17: the recommendations R28, R29, R30, R31 and R32 are approved and written as proposed features of C9 [87] [88] [89] [90] [91].
+- 2026-12-17: C10 runs no tests; it reads the code and the tests of the merged work, and learns the design, the UX and the ways of working [93].
+- 2026-12-17: the recommendation R33 is approved and written as a proposed feature of C10 [94].
+- 2026-12-17: the recommendations R34, R35, R36 and R37 are approved and written as proposed features of C11; the view itself still writes nothing [98].
+- Q10 — The project's own tests when the person names other lenses: No, as Garura does today: only the lenses the person names run, and the project's own tests run when the functional lens is in the run. Decided 2026-12-17
+- Q11 — A sign-off when QA never ran: Yes, as Garura does today: it is recorded only when the person says they sign off despite having no verdict, and the comment says QA has not run on this work. Decided 2026-12-17
+- Q12 — Whether a changelog line must be a rule: No, as Garura does today: a changelog line is one line a user of the product understands; only lessons for the project's context and decision records are rules. Decided 2026-12-17
+- Q13 — The list of all open work when the tracker is down: Yes, as Garura does today: every issue with a branch or a plan is listed, with the note. Decided 2026-12-17 [100]
+- 2026-12-17: a person installs or upgrades Garura by running a prompt they are given in their coding agent, and the agents manage the rest; today the person runs the installer or the admin tool themselves [107].
+- 2026-12-17: the recommendation R44 is approved and written as a proposed feature of C12 [109].
+- 2026-12-17: the recommendations R38, R39, R40, R41, R42, R43 and R46 are approved and written as proposed features of C12; R38 is a choice Garura had once and dropped [110] [111] [112].
+- Q14 — What Garura's choice of the next piece of work rests on: the issue's priority first, then who reported it, or any other field that says how important the issue is; not the plan alone. Decided 2026-12-17 [108]
+- Q15 — Whether the install may bring Phoenix context on the machine up to date: Yes, as Garura does today: the install brings that copy up to date, and the admin tool's words are put right. Decided 2026-12-17
+- Q16 — Where a person gets the prompt that installs or upgrades Garura: One prompt for both, shown where the one line is shown today; it names the version, and the agents treat it as an upgrade when the project already has Garura's settings. Decided 2026-12-17
+- Q17 — What the purge of an uninstall may take away: As Garura does today: only the coding tool's settings outside the project that the record names, never the team's work or any context; the tool's words are put right. Decided 2026-12-17
+- Q18 — What makes a page of context out of date: Agreed: a page is out of date when the source it was written from changed after it was written, or an index lists a page that is gone; age is not a reason for a page to be stale. Decided 2026-12-17
+- Q19 — Whether an agent still reads a page that is named: Yes: the agent still reads it, with the warning beside it, and nothing waits; only a person changes the page. Decided 2026-12-17
+- Q20 — Whether a lesson may skip the project on its way to Phoenix context: Yes, as proposed: a rule may go to Phoenix context's reviewer straight from the issue; the reviewer's merge is the person's step. Decided 2026-12-17
+- Q21 — Which waits a switch turns off: Yes, as proposed: the yes to risky work and an answer from the web or a model are asked whatever the switch says; the README is corrected. Decided 2026-12-18 [145] [146]
+- 2026-12-18: the recommendations R56, R57, R58 and R59 are approved and written as proposed features of C18 [144] [140].
+- 2026-12-21: evidence is one switch for the whole project: on keeps all evidence, a skipped stop included; off keeps none. Today's three levels, set by the depth, stand as how Garura behaves until it is built [157].
+- Q22 — When what the agents opened cannot be checked: the run closes as incomplete, never as done, and says the agents were not checked. Decided 2026-12-21 [157]
+- Q23 — Which models the settings name: as Garura works today, a model for each step of each role that thinks, and one each for the test writer, the builder and the reviewers; nothing reads a "thinking" model; Garura's README is corrected. Decided 2026-12-21 [157]
+- 2026-12-21: the recommendations R61, R62, R63, R64 and R65 are approved and written as proposed features of C20; R66 is rejected [157].
+- Q24 — An issue's kind where the tracker has no types: Yes, as proposed: the type field where GitHub has types, else a label; on GitLab always a label. Decided 2026-12-21 [172]
+- Q25 — Who sees the issues when there is no tracker: the issues and pull requests are committed, or no one else finds them; Garura's README stands, and the code that keeps them out of commits is suspected defect D30. Decided 2026-12-21 [172]
+- 2026-12-21: the recommendations R67 to R73 are approved and written as proposed features of C21 [173].
+- Q26 — Which branch carries a local issue's comments: Yes, on the branch of the work it belongs to; the merge checks the work's own last change, so a comment alone never makes it refuse "the head moved". Decided 2026-12-21
+- Q27 — What the evidence switch keeps when it is off: Yes, as proposed: off keeps nothing, a person's answers, the verdicts and the accepted findings included. Decided 2026-12-21 [175]
+
+## Not asked for, may be needed
+
+None.
+
+## Asked for, not built
+
+- Understand a product from a video or a prototype, not only from words, documents or code [6]. Open work.
+- One agreed map of what a product is made of, changed only on purpose [7]. Open work; the decision of 2026-12-14 removed it from the model's shape [5].
+- The model as the source of what to try next [8]. Open work.
+- A feature a document lists that the code, or its history, shows was built and dropped, or hints was dropped, is suggested and tracked; the deeper run searches the whole commit history for it [10]. Open work.
+- What only a document asks of the screens or of the technical design is recommended, not built: see RECOMMENDATIONS.md. R3, R6 and R7 are approved and stand as proposed features of C3; R8, R9, R10 and R15 of C4.
+- A settled question of the screens keeps only its topic, what the product does and the date, as in the product model [13]; today the code keeps the whole question [14]. Open work.
+- Garura's README, commands and skills say the screens sit in the product's own folder of screens, one for each product, as the code keeps them [15]; the README names another place today [16]. Open work.
+- Garura's README says where the technical design, the quality bar and the records sit as the code keeps them, in the product's own folder of designs, one for each product [19]; the README names other places today [18]. Under Q4 the code is right [15]. Open work.
+- Garura's README says where the plan and the task list sit as the code keeps them, in the issue's own folder [25]; the README names another place today [26]. Under Q4 the code is right [15]. Open work.
+
+- The description line of /shape-work, and the goal in its intent file, say it turns the product model and the technical design into one issue; the code turns the features a person wants to work on into the issue and its plan [36] [37] [34]. Open work.
+- A missing architecture choice stops nothing: the design is made from what the context tool gives back, and needs the person's approval only when it rests on Phoenix context or beyond [38]; today a page asks the architect before the design is written, and every design waits for the person's yes [39] [40]. Open work.
+- Under Q5 a missing test command stops no build either [38]; today a design with no test command stops the check of every task [43]. Open work.
+- What only a document asks of building is recommended, not built: R11, R12, R13 and R14 are approved and stand as proposed features of C5.
+- What only a document asks of fixing is recommended, not built: R16, R17 and R18 are approved and stand as proposed features of C6.
+- What only a document asks of reviewing is recommended, not built: R19, R20, R21, R22 and R23 are approved and stand as proposed features of C7.
+- The review checks accessibility when the product has a web screen [69]; today no reviewer of /review-work checks it [73]. Open work.
+- What only a document asks of merging is recommended, not built: R24, R25, R26 and R27 are approved and stand as proposed features of C8.
+- What only a document asks of validating is recommended, not built: R28, R29, R30, R31 and R32 are approved and stand as proposed features of C9.
+- What only a document asks of learning is recommended, not built: R33 is approved and stands as a proposed feature of C10.
+- What only a document asks of seeing the work is recommended, not built: R34, R35, R36 and R37 are approved and stand as proposed features of C11.
+- What only a document asks of installing and upgrading is recommended, not built: R38, R39, R40, R41, R42, R43, R44 and R46 are approved and stand as proposed features of C12; R45 is rejected.
+- What only a document asks of taking Garura out is recommended, not built: R47 and R48 are approved and stand as proposed features of C13.
+- What only a document asks of giving each role its context is recommended, not built: R50 and R52 are approved and stand as proposed features of C14; R49 and R51 are rejected.
+- Two decision records say each command lists the practice pages it reads and only one gathering agent calls the context tool [118] [119]; the code and a later record have each role ask the context tool for what it needs, and no command lists a page [120] [121]. Under Q4 the code is right [15]. Open work.
+- A build goes through every task of the branch's issue with no stop for the person between tasks [48]; today /build-work stops after one task unless it is typed with auto, and its description line says auto builds them all [49] [50] [51]. Open work.
+- What only a document asks of learning while the work runs is recommended, not built: R53 is approved and stands as a proposed feature of C15; R54 is rejected: a blocking update is marked and listed for the person, and the work goes on.
+- What only a document asks of keeping the trace of decisions is recommended, not built: R55 is approved and stands as a proposed feature of C16.
+- What only a document asks of stopping for a person is recommended, not built: R56, R57, R58 and R59 are approved and stand as proposed features of C18.
+- Garura's README says each place a command waits is a switch [145]; under Q21 the yes to risky work and an answer from the web or a model are asked whatever the switch says, as the code does [146], and the README is corrected to say so. Open work.
+- What only a document asks of proving a run is recommended, not built: R60 is open.
+- An approved answer moves up to the project's context only on a person's yes, as its own step (R33, approved). Keeping an approved answer (C15) moves it up, so a later issue has it, but falls short of R33: it asks no yes of its own and keeps no record of who moved it or their words, only who approved the answer in its issue; a no is never recorded; nothing shows the approved answers that wait to move up, and no command offers them; a script may keep one as well as a person [125] [126] [127]. Open work.
+- What only a document asks of the settings is recommended, not built: R61, R62, R63, R64 and R65 are approved and stand as proposed features of C20; R66 is rejected.
+- Evidence is one switch for the whole project, on or off [157]; today it has three levels, off, summary and full, set by the depth, and only full records a skipped stop [150]. Open work.
+- Under Q22 a run whose agents could not be checked closes as incomplete [157]; today it closes as done when nothing else is missing. Open work.
+- Garura's README names a model for "thinking" and the tech lead's steps only [155]; Garura takes one model for each step of each role that thinks and one each for the test writer, the builder and the reviewers, and reads no "thinking" model [154] [156]. Under Q23 the code is right, and Garura's README is corrected to say so [157]. Open work.
+- What only a document asks of tracking the work is recommended, not built: R67 to R73 are approved and stand as proposed features of C21 [162] [173].
+- Under Q25 the issues and pull requests of a project with no tracker are committed, or no one else finds them, as Garura's README says [161] [172]; today they stay on one machine, in the repository's own ignore list [160], suspected defect D30. Open work.
+- A team builds its own commands, skills and agents in its own project and checks them against the same standard, naming rules included (R79, open) [174]. Open work.
+
+## Suspected defects
+
+- D1 — Naming the pages whose cited lines changed says nothing of a page whose cited file is gone, or now ends before the cited line; looks wrong because such a page no longer says what the product does [9].
+- D2 — When no feature gets a flow, the check of the screens does not read their open questions; looks wrong because every open question must carry a proposed answer and what it rests on [12].
+- D3 — The check counts only the decision records the design links, so a run that writes a fifth record and does not link it passes, and that record is accepted on the yes; looks wrong because the command's intent says such a run fails [20] [21] [22].
+- D4 — When the person types words for the work and no open issue matches, the run passes no summary, so no issue is created and the run stops; looks wrong because the command's intent says one is created [27] [28] [29].
+- D5 — In a repository of several products, a run started on the default branch looks for the model outside the product named and refuses as if there were none; looks wrong because the person named a product that has a model [30] [31].
+- D6 — When no step library is copied beside the hidden eval, its check tests no step against a library; looks wrong because every step must be a sentence of the step library [32] [33].
+- D8 — The work is split once, issue into features into tasks, and nothing splits a task again until it is small enough: the plan's check runs, one round of fixes follows, and the run stops; looks wrong because every task must be small enough to build at once [52] [53] [54].
+- D9 — Nothing defines an execution unit: a task holds a size and a list of files, never the hours it takes; looks wrong because a task too large for one session goes to a builder [52] [55].
+- D10 — A task of size L, or of more than five files, passes with a warning only, a task that covers many criteria of one feature passes with none, and warnings never stop the run; looks wrong because such a task is too large to build at once [52] [56] [57].
+- D11 — The size letter of a task is never compared with the files it lists, so an S task of seven files passes; looks wrong because the size then says nothing [52] [56].
+- D12 — The sizing rule says an L task touches 5 to 8 files, while its own checklist and the plan's check say a task touches about five at most; looks wrong because one rule gives two limits [52] [56].
+- D13 — When the issue typed differs from the issue of the current branch, the typed issue's tasks are built and committed on that branch, and nothing checks the two match; looks wrong because a branch holds one issue's work [52] [58] [59].
+- D14 — A fix reads an issue number only when it is the first thing typed, so one typed after the product or the depth, as the command's own order puts it, is missed, and on a branch with no number a new issue is filed; looks wrong because the person named the issue [61] [62].
+- D15 — A change to the project's own settings of Garura, such as turning the quality guard off, reaches no reviewer, no scan and no guard, because everything under Garura's own folder but the product model, the screens and the design is left out; looks wrong because the install itself counts those settings as the project's, not Garura's [66] [67] [68].
+- D16 — An accessibility or security lens is judged on its findings alone: the areas its auditor says it did not check reach neither the verdict nor the comment, so the lens can read pass for areas nobody checked; looks wrong because a verdict must never read pass for more than was checked [84] [85] [86].
+- D17 — A QA verdict that is incomplete, because an auditor's answer could not be read or the planned check of the promised behaviour was skipped, sends the person to /fix-work; looks wrong because nothing failed that a fix could put right [96] [97].
+- D18 — On an upgrade, the public installer deletes a rules file under the old guide's name whether or not an earlier install recorded it; looks wrong because a rules file a person wrote under that name is never to be touched, and the admin tool keeps it [101] [102] [103].
+- D19 — When a tool does not load, the public installer stops at once, before it writes the installed version and the install record, so uninstall cannot see what it laid; looks wrong because the admin tool writes its record first and then fails, as the installer itself does after a failed check [104] [105] [106].
+- D20 — Uninstall follows the names a first-form install record gives its parts without checking that they stay inside the project, so a name that climbs out of the coding tool's folder is removed there; looks wrong because the tool says nothing outside the project is touched, whatever the record says [114] [115].
+- D21 — An answer from outside whose approval was cut off before it was written shows as waiting, yet refusing it fails as decided already; looks wrong because a waiting answer can be approved or refused [128] [129] [130].
+- D22 — A rule's request tells the reviewer a person approved it, even for a worker's finding nobody approved [136]. The person decided the request need not say who sent the rule or who approved it, because Phoenix context's owner reviews every rule; the request drops that claim [139].
+- D23 — A lesson already submitted is shown as ready to go, then refused on the yes [137] [138]. The person confirmed it is a real problem: a lesson the person says yes to must not be refused [139].
+- D24 — The first /shape-work run on a numbered issue moves into it every approval kept while work had no number, whichever work or product it was given for; looks wrong because an approval belongs to the work it approved [142] [143].
+- D25 — An agent that is none of Garura's roles, started by the command with no brief, is not named at all: neither its words nor what it opened is checked, and the close can still say no agent read what it may not see; looks wrong because every agent of a run is to be given and to open only what it may [148] [149].
+- D26 — The test writer and the builder may be set to the same model, and nothing refuses it: only the reviewers are checked against the builder's model; looks wrong because the settings and the README say the two never run on the same model [151] [152] [153].
+- D30 — With no tracker, the issue file, the comments file and the pull request file of every issue are written to the repository's own ignore list, so they never reach a commit and a teammate's clone holds none of them; looks wrong because the person decided they must be committed, or no one else finds them (Q25) [160] [172].
+
+## Open questions
+
+None open; Q1 to Q27 are settled in QUESTIONS.md.
+
+## Sources
+- Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
+- [1] document: garura:README.md:3-5
+- [2] document: statement-2026-12-16.md:1
+- [3] document: garura:core/components/commands/specify-product/reference/ice.md:26
+- [4] document: garura:core/components/commands/specify-product/reference/ice.md:5-16
+- [5] document: garura:docs/adr/075-the-product-model-takes-the-idsd-v4-shape-with-ice-inside-each-feature-page.md:54
+- [6] document: garura:.garura/product/product-os/software-delivery-planning/specify-product/capability.md:4
+- [7] document: garura:.garura/product/product-os/software-delivery-planning/define-product/capability.md:4
+- [8] document: garura:.garura/product/product-os/software-delivery-planning/manage-model/capability.md:4
+- [9] code: garura:core/components/commands/specify-product/scripts/from_code.py:757-762
+- [10] document: answers-c1-2026-12-16.md:2
+- [11] document: garura:core/components/commands/design-ux/reference/ice.md:31
+- [12] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:636-638
+- [13] person: Q3
+- [14] code: garura:core/components/commands/design-ux/scripts/check_ux_design.py:740-770
+- [15] person: Q4
+- [16] document: garura:README.md:141
+- [17] document: garura:core/components/commands/design-tech/reference/ice.md:28
+- [18] document: garura:README.md:142
+- [19] code: garura:core/components/commands/_shared/places.py:6-8
+- [20] code: garura:core/components/commands/design-tech/scripts/check_tech_design.py:463-473
+- [21] document: garura:core/components/commands/design-tech/reference/ice.md:24
+- [22] code: garura:core/components/commands/_shared/handoff.py:1425-1430
+- [23] document: answers-c3-2026-12-16.md:1
+- [24] document: garura:core/components/commands/shape-work/reference/ice.md:29
+- [25] code: garura:core/components/commands/_shared/places.py:10-11
+- [26] document: garura:README.md:143
+- [27] code: garura:core/components/commands/shape-work/SKILL.md:32-37
+- [28] code: garura:core/components/commands/shape-work/scripts/resolve_issue.py:141-167
+- [29] document: garura:core/components/commands/shape-work/reference/ice.md:37
+- [30] code: garura:core/components/commands/shape-work/scripts/check_task_plan.py:624-632
+- [31] code: garura:core/components/commands/_shared/places.py:202-215
+- [32] code: garura:core/components/commands/shape-work/scripts/check_task_plan.py:473-476
+- [33] document: garura:core/components/commands/shape-work/reference/ice.md:44
+- [34] document: answers-c4-2026-12-16.md:1
+- [35] document: answers-c4-2026-12-16.md:2-3
+- [36] code: garura:core/components/commands/shape-work/SKILL.md:3
+- [37] document: garura:core/components/commands/shape-work/reference/ice.md:5
+- [38] document: answers-c4-q5-2026-12-16.md:1
+- [39] code: garura:core/components/commands/design-tech/SKILL.md:43-53
+- [40] code: garura:core/components/commands/design-tech/SKILL.md:75-88
+- [41] document: garura:.garura/product/product-os/software-delivery-planning/write-work-evals/capability.md:14
+- [42] document: garura:core/components/commands/build-work/reference/ice.md:30-31
+- [43] code: garura:core/components/commands/build-work/scripts/run_checks.py:324-325
+- [44] code: garura:core/components/commands/build-work/scripts/task_step.py:19-20
+- [45] code: garura:core/components/commands/_shared/doubt.py:172
+- [46] test: garura:core/components/commands/build-work/scripts/test_task_step.py:284-296
+- [47] document: answers-c5-2026-12-17.md:1
+- [48] document: answers-c5-2026-12-17.md:2
+- [49] code: garura:core/components/commands/build-work/SKILL.md:3
+- [50] code: garura:core/components/commands/build-work/SKILL.md:21
+- [51] document: garura:core/components/commands/build-work/reference/ice.md:42-43
+- [52] document: answers-c4-c5-2026-12-17.md:1
+- [53] code: garura:core/components/commands/shape-work/SKILL.md:63-72
+- [54] code: garura:core/components/commands/shape-work/scripts/check_task_plan.py:599
+- [55] code: garura:core/components/skills/author-task-plan/SKILL.md:78-89
+- [56] code: garura:core/components/commands/shape-work/scripts/check_task_plan.py:288-306
+- [57] code: garura:core/components/commands/shape-work/scripts/check_task_plan.py:658
+- [58] code: garura:core/components/commands/_shared/places.py:105-110
+- [59] code: garura:core/components/commands/build-work/SKILL.md:22-24
+- [60] document: garura:core/components/commands/fix-work/reference/ice.md:30
+- [61] code: garura:core/components/commands/fix-work/SKILL.md:6
+- [62] code: garura:core/components/commands/fix-work/scripts/fix_run.py:61-73
+- [63] document: garura:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/capability.md:7
+- [64] document: garura:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/capability.md:12-15
+- [65] document: garura:core/components/commands/review-work/reference/ice.md:34
+- [66] code: garura:core/components/commands/review-work/scripts/reviewer_inputs.py:83-86
+- [67] code: garura:core/components/commands/_shared/floor_guard.py:60
+- [68] code: garura:core/components/commands/_shared/garura_install.py:10
+- [69] document: statement-2026-12-17-c7.md:1
+- [70] document: statement-2026-12-17-c7.md:3
+- [71] document: statement-2026-12-17-c7.md:5
+- [72] document: statement-2026-12-17-c7.md:7
+- [73] code: garura:core/components/commands/review-work/SKILL.md:76-78
+- [74] person: Q6
+- [75] person: Q8
+- [76] document: statement-2026-12-17-q8.md:1
+- [77] document: garura:core/components/commands/merge-work/reference/ice.md:33
+- [78] person: Q9
+- [79] document: garura:.garura/product/product-os/software-delivery-planning/ship-every-change/capability.md:18
+- [80] document: garura:.garura/product/product-os/software-delivery-planning/ship-every-change/capability.md:19
+- [81] document: garura:.garura/product/product-os/software-delivery-planning/ship-every-change/capability.md:20
+- [82] document: garura:.garura/product/product-os/software-delivery-planning/ship-every-change/capability.md:21
+- [83] document: garura:core/components/commands/validate-work/reference/ice.md:31-32
+- [84] code: garura:core/components/commands/validate-work/scripts/verdict.py:102-104
+- [85] code: garura:core/components/commands/validate-work/scripts/verdict.py:206-208
+- [86] document: garura:core/components/commands/validate-work/reference/ice.md:58
+- [87] document: garura:.garura/product/product-os/software-delivery-planning/test-product-with-evals/capability.md:9
+- [88] document: garura:.garura/product/product-os/software-delivery-planning/test-product-with-evals/capability.md:10
+- [89] document: garura:.garura/product/product-os/software-delivery-planning/test-product-with-evals/capability.md:8
+- [90] document: garura:.garura/product/product-os/software-delivery-planning/test-performance/capability.md:7
+- [91] document: garura:.garura/product/product-os/software-delivery-planning/test-accessibility/capability.md:7
+- [92] document: garura:core/components/commands/learn-work/reference/ice.md:32-33
+- [93] person: statement-2026-12-17-c10.md:1
+- [94] document: garura:.garura/product/product-os/software-delivery-planning/memory/fn-promote-page/feature.md:41
+- [95] document: garura:core/components/commands/view-work/reference/ice.md:29
+- [96] code: garura:core/components/commands/view-work/scripts/view.py:95-96
+- [97] code: garura:core/components/commands/validate-work/scripts/verdict.py:22-23
+- [98] document: garura:.garura/product/product-os/software-delivery-planning/orchestrate-agent-work/capability.md:13-23
+- [99] document: garura:.garura/product/product-os/software-delivery-planning/install-into-project/capability.md:4
+- [100] person: statement-2026-12-17-q13.md:1
+- [101] code: garura:installer/install.sh:319-322
+- [102] test: garura:core/components/plays/install-garura/scripts/test_install.py:1707-1716
+- [103] code: garura:core/components/plays/install-garura/SKILL.md:109-112
+- [104] code: garura:installer/install.sh:346-353
+- [105] code: garura:core/components/plays/install-garura/scripts/install.py:490-498
+- [106] code: garura:installer/install.sh:376-383
+- [107] person: statement-2026-12-17-c12.md:1
+- [108] person: statement-2026-12-17-q14.md:1
+- [109] document: garura:.garura/product/product-os/software-delivery-planning/install-into-project/capability.md:9
+- [110] document: garura:.garura/product/product-os/software-delivery-planning/install-into-project/capability.md:28
+- [111] code: garura:core/components/plays/install-garura/SKILL.md:160-161
+- [112] document: garura:.garura/product/product-os/software-delivery-planning/upgrade-project/capability.md:26-31
+- [113] code: garura:core/components/plays/uninstall-garura/SKILL.md:9-12
+- [114] code: garura:core/components/plays/uninstall-garura/scripts/uninstall.py:174-181
+- [115] code: garura:core/components/plays/uninstall-garura/SKILL.md:38-39
+- [116] code: garura:core/tools/context/asking.py:6-8
+- [117] code: garura:core/tools/context/context.py:5-10
+- [118] document: garura:docs/adr/076-memory-is-renamed-context-and-is-still-read-only-through-its-tool.md:27
+- [119] document: garura:docs/adr/077-engineering-practice-is-kept-as-context-pages-in-garuras-own-words.md:22-23
+- [120] document: garura:docs/adr/079-a-command-holds-the-workflow-and-a-sub-agent-does-the-work-of-its-role.md:29
+- [121] code: garura:core/components/commands/specify-product/reference/run.yaml:1-2
+- [122] code: garura:core/tools/context/learning.py:5-8
+- [123] code: garura:core/tools/context/learning.py:9-10
+- [124] code: garura:core/tools/context/learning.py:11
+- [125] document: garura:docs/adr/039-memory-writes-go-to-short-term-memory-plays-read-no-memory.md:38
+- [126] code: garura:core/tools/context/learning.py:124-129
+- [127] document: garura:core/tools/context/README.md:357
+- [128] code: garura:core/tools/context/learning.py:35
+- [129] code: garura:core/tools/context/learning.py:88-89
+- [130] code: garura:core/tools/context/updates.py:144-146
+- [131] code: garura:core/tools/context/citations.py:177-182
+- [132] code: garura:core/tools/context/asking.py:16
+- [133] code: garura:core/components/commands/learn-work/SKILL.md:118-127
+- [134] code: garura:core/tools/context/learning.py:12-16
+- [135] code: garura:core/tools/context/context.py:28-31
+- [136] code: garura:core/tools/context/learning.py:224
+- [137] code: garura:core/components/commands/learn-work/scripts/lessons.py:414-436
+- [138] code: garura:core/tools/context/learning.py:202-203
+- [139] person: statement-2026-12-17-c17.md:1
+- [140] document: garura:README.md:112-113
+- [141] code: garura:core/config.yaml:116-129
+- [142] code: garura:core/components/commands/_shared/approvals.py:59-68
+- [143] code: garura:core/components/commands/_shared/run_check.py:404-405
+- [144] document: garura:.garura/product/product-os/software-delivery-planning/give-every-gate-a-way-past/capability.md:37-41
+- [145] document: garura:README.md:117-118
+- [146] code: garura:core/components/commands/_shared/run_check.py:39-41
+- [147] document: garura:README.md:56-61
+- [148] code: garura:core/components/commands/_shared/run_check.py:863-869
+- [149] code: garura:core/components/commands/_shared/run_check.py:1126-1129
+- [150] code: garura:core/config.yaml:48-57
+- [151] code: garura:core/config.yaml:131
+- [152] document: garura:README.md:246
+- [153] code: garura:core/components/commands/review-work/scripts/merge_findings.py:843-853
+- [154] code: garura:core/config.yaml:131-154
+- [155] document: garura:README.md:243-247
+- [156] code: garura:core/components/plays/install-garura/scripts/config_system.py:15-16
+- [157] person: statement-2026-12-21-c20.md:1
+- [158] document: garura:README.md:127-130
+- [159] code: garura:core/config.yaml:8-14
+- [160] code: garura:core/components/commands/_shared/local_tracker.py:19-22
+- [161] document: garura:README.md:128-133
+- [162] document: garura:.garura/product/product-os/software-delivery-planning/track-execution/capability.md:6-35
+- [172] person: statement-2026-12-21-c21.md:1-2
+- [173] person: statement-2026-12-21-c21-recs.md:1
+- [174] document: garura:.garura/product/product-os/software-delivery-planning/build-your-own-harness/capability.md:39-40
+- [175] person: statement-2026-12-21-last.md:2

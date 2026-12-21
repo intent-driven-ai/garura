@@ -58,7 +58,6 @@
     "config": ".garura/core/config.yaml",
     "global_files": [],
     "tools": [
-      ".garura/core/tools/argus",
       ".garura/core/tools/lint-components"
     ],
     "kept": [],

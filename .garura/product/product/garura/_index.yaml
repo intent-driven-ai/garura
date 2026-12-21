@@ -1,0 +1,2453 @@
+repositories:
+- name: garura
+  path: .
+intents:
+- id: bi-1
+  title: A brief becomes a model its owner trusts
+  stage: confirmed
+  page: intents/bi-1.md
+- id: bi-2
+  title: A change of mind reaches every page
+  stage: confirmed
+  page: intents/bi-2.md
+- id: bi-3
+  title: A product that exists gets its model from its code
+  stage: confirmed
+  page: intents/bi-3.md
+- id: bi-4
+  title: A person sees each screen before saying yes
+  stage: confirmed
+  page: intents/bi-4.md
+- id: bi-5
+  title: A builder builds each screen without asking
+  stage: confirmed
+  page: intents/bi-5.md
+- id: bi-6
+  title: A builder starts from the design without asking
+  stage: confirmed
+  page: intents/bi-6.md
+- id: bi-7
+  title: A hard-to-undo choice holds only on a person's yes
+  stage: confirmed
+  page: intents/bi-7.md
+- id: bi-8
+  title: Good enough to ship is a check not a wish
+  stage: confirmed
+  page: intents/bi-8.md
+- id: bi-9
+  title: A builder takes one small task at a time
+  stage: confirmed
+  page: intents/bi-9.md
+- id: bi-10
+  title: A pass is judged by checks no builder saw
+  stage: confirmed
+  page: intents/bi-10.md
+- id: bi-11
+  title: Code is built to what was asked not to its tests
+  stage: confirmed
+  page: intents/bi-11.md
+- id: bi-12
+  title: Each task can be taken back on its own
+  stage: confirmed
+  page: intents/bi-12.md
+- id: bi-13
+  title: Work git cannot undo waits for a person's yes
+  stage: confirmed
+  page: intents/bi-13.md
+- id: bi-14
+  title: A defect is fixed at its cause proved by a test that failed first
+  stage: confirmed
+  page: intents/bi-14.md
+- id: bi-15
+  title: A review finding is fixed where it was found
+  stage: confirmed
+  page: intents/bi-15.md
+- id: bi-16
+  title: A change is judged by reviewers who did not write it
+  stage: confirmed
+  page: intents/bi-16.md
+- id: bi-17
+  title: A finding a person accepts stays owed
+  stage: confirmed
+  page: intents/bi-17.md
+- id: bi-18
+  title: Only ready reviewed work lands on one yes
+  stage: confirmed
+  page: intents/bi-18.md
+- id: bi-19
+  title: Every merge can be taken back from its plan
+  stage: confirmed
+  page: intents/bi-19.md
+- id: bi-20
+  title: Nothing of the work stays behind and no secret lands
+  stage: confirmed
+  page: intents/bi-20.md
+- id: bi-21
+  title: The team knows whether the built work does what was promised
+  stage: confirmed
+  page: intents/bi-21.md
+- id: bi-22
+  title: Speed, accessibility and security are measured, never guessed
+  stage: confirmed
+  page: intents/bi-22.md
+- id: bi-23
+  title: What merged work taught reaches the next issue
+  stage: confirmed
+  page: intents/bi-23.md
+- id: bi-24
+  title: The person's acceptance of the work is on record
+  stage: confirmed
+  page: intents/bi-24.md
+- id: bi-25
+  title: Anyone knows where the work stands and what comes next
+  stage: confirmed
+  page: intents/bi-25.md
+- id: bi-26
+  title: A team puts Garura in its project in one step
+  stage: confirmed
+  page: intents/bi-26.md
+- id: bi-27
+  title: An upgrade keeps everything the team made
+  stage: confirmed
+  page: intents/bi-27.md
+- id: bi-28
+  title: A team takes Garura out and keeps its own work
+  stage: confirmed
+  page: intents/bi-28.md
+- id: bi-29
+  title: Each role decides from what its work needs
+  stage: confirmed
+  page: intents/bi-29.md
+- id: bi-30
+  title: What the work learns reaches the right context, with guardrails
+  stage: confirmed
+  page: intents/bi-30.md
+- id: bi-31
+  title: A person sees what each decision rested on
+  stage: confirmed
+  page: intents/bi-31.md
+- id: bi-32
+  title: A person decides each stop on one short page
+  stage: confirmed
+  page: intents/bi-32.md
+- id: bi-33
+  title: A person can trust what a run says it did
+  stage: confirmed
+  page: intents/bi-33.md
+- id: bi-34
+  title: A team chooses how much each run checks and what it costs
+  stage: confirmed
+  page: intents/bi-34.md
+- id: bi-35
+  title: A team keeps its work where it already tracks it
+  stage: confirmed
+  page: intents/bi-35.md
+domains:
+- id: dom-product-engineering
+  intents:
+  - bi-1
+  - bi-2
+  - bi-3
+  page: product-engineering/domain.md
+- id: dom-product-design
+  intents:
+  - bi-4
+  - bi-5
+  page: product-design/domain.md
+- id: dom-technical-design
+  intents:
+  - bi-6
+  - bi-7
+  - bi-8
+  page: technical-design/domain.md
+- id: dom-work-planning
+  intents:
+  - bi-9
+  - bi-10
+  page: work-planning/domain.md
+- id: dom-building
+  intents:
+  - bi-8
+  - bi-9
+  - bi-10
+  - bi-11
+  - bi-12
+  - bi-13
+  page: building/domain.md
+- id: dom-fixing
+  intents:
+  - bi-8
+  - bi-11
+  - bi-13
+  - bi-14
+  - bi-15
+  page: fixing/domain.md
+- id: dom-reviewing
+  intents:
+  - bi-8
+  - bi-15
+  - bi-16
+  - bi-17
+  page: reviewing/domain.md
+- id: dom-merging
+  intents:
+  - bi-12
+  - bi-16
+  - bi-17
+  - bi-18
+  - bi-19
+  - bi-20
+  page: merging/domain.md
+- id: dom-validating
+  intents:
+  - bi-10
+  - bi-21
+  - bi-22
+  page: validating/domain.md
+- id: dom-learning
+  intents:
+  - bi-23
+  - bi-24
+  page: learning/domain.md
+- id: dom-seeing-work
+  intents:
+  - bi-25
+  page: seeing-work/domain.md
+- id: dom-installing
+  intents:
+  - bi-26
+  - bi-27
+  - bi-28
+  page: installing/domain.md
+- id: dom-context
+  intents:
+  - bi-29
+  - bi-30
+  - bi-31
+  page: context/domain.md
+- id: dom-human-in-the-loop
+  intents:
+  - bi-32
+  page: human-in-the-loop/domain.md
+- id: dom-proving-work
+  intents:
+  - bi-10
+  - bi-11
+  - bi-33
+  page: proving-work/domain.md
+- id: dom-settings
+  intents:
+  - bi-34
+  page: settings/domain.md
+- id: dom-tracking
+  intents:
+  - bi-35
+  page: tracking/domain.md
+capabilities:
+- id: cap-specify-product
+  domain: dom-product-engineering
+  intents:
+  - bi-1
+  - bi-2
+  - bi-3
+  page: product-engineering/specify-product/capability.md
+  map: C1
+  stage: confirmed - 2026-12-21
+- id: cap-design-ux
+  domain: dom-product-design
+  intents:
+  - bi-4
+  - bi-5
+  page: product-design/design-ux/capability.md
+  map: C2
+  stage: confirmed - 2026-12-21
+- id: cap-design-tech
+  domain: dom-technical-design
+  intents:
+  - bi-6
+  - bi-7
+  - bi-8
+  page: technical-design/design-tech/capability.md
+  map: C3
+  stage: confirmed - 2026-12-21
+- id: cap-shape-work
+  domain: dom-work-planning
+  intents:
+  - bi-9
+  - bi-10
+  page: work-planning/shape-work/capability.md
+  map: C4
+  stage: confirmed - 2026-12-16
+- id: cap-build-work
+  domain: dom-building
+  intents:
+  - bi-8
+  - bi-9
+  - bi-10
+  - bi-11
+  - bi-12
+  - bi-13
+  page: building/build-work/capability.md
+  map: C5
+  stage: confirmed - 2026-12-17
+- id: cap-fix-work
+  domain: dom-fixing
+  intents:
+  - bi-8
+  - bi-11
+  - bi-13
+  - bi-14
+  - bi-15
+  page: fixing/fix-work/capability.md
+  map: C6
+  stage: confirmed - 2026-12-17
+- id: cap-review-work
+  domain: dom-reviewing
+  intents:
+  - bi-8
+  - bi-15
+  - bi-16
+  - bi-17
+  page: reviewing/review-work/capability.md
+  map: C7
+  stage: confirmed - 2026-12-17
+- id: cap-merge-work
+  domain: dom-merging
+  intents:
+  - bi-12
+  - bi-16
+  - bi-17
+  - bi-18
+  - bi-19
+  - bi-20
+  page: merging/merge-work/capability.md
+  map: C8
+  stage: confirmed - 2026-12-17
+- id: cap-validate-work
+  domain: dom-validating
+  intents:
+  - bi-10
+  - bi-21
+  - bi-22
+  page: validating/validate-work/capability.md
+  map: C9
+  stage: confirmed - 2026-12-17
+- id: cap-learn-work
+  domain: dom-learning
+  intents:
+  - bi-23
+  - bi-24
+  page: learning/learn-work/capability.md
+  map: C10
+  stage: confirmed - 2026-12-17
+- id: cap-view-work
+  domain: dom-seeing-work
+  intents:
+  - bi-25
+  page: seeing-work/view-work/capability.md
+  map: C11
+  stage: confirmed - 2026-12-17
+- id: cap-install-garura
+  domain: dom-installing
+  intents:
+  - bi-26
+  - bi-27
+  page: installing/install-garura/capability.md
+  map: C12
+  stage: confirmed - 2026-12-17
+- id: cap-uninstall-garura
+  domain: dom-installing
+  intents:
+  - bi-28
+  page: installing/uninstall-garura/capability.md
+  map: C13
+  stage: confirmed - 2026-12-17
+- id: cap-give-role-context
+  domain: dom-context
+  intents:
+  - bi-29
+  page: context/give-role-context/capability.md
+  map: C14
+  stage: confirmed - 2026-12-17
+- id: cap-keep-outside-answer
+  domain: dom-context
+  intents:
+  - bi-30
+  page: context/keep-outside-answer/capability.md
+  map: C15
+  stage: confirmed - 2026-12-17
+- id: cap-keep-decision-trace
+  domain: dom-context
+  intents:
+  - bi-31
+  page: context/keep-decision-trace/capability.md
+  map: C16
+  stage: confirmed - 2026-12-17
+- id: cap-offer-lesson-to-phoenix
+  domain: dom-context
+  intents:
+  - bi-30
+  page: context/offer-lesson-to-phoenix/capability.md
+  map: C17
+  stage: confirmed - 2026-12-17
+- id: cap-stop-for-decision
+  domain: dom-human-in-the-loop
+  intents:
+  - bi-32
+  page: human-in-the-loop/stop-for-decision/capability.md
+  map: C18
+  stage: confirmed - 2026-12-18
+- id: cap-prove-run
+  domain: dom-proving-work
+  intents:
+  - bi-33
+  - bi-10
+  - bi-11
+  page: proving-work/prove-run/capability.md
+  map: C19
+  stage: confirmed - 2026-12-18
+- id: cap-set-how-work-runs
+  domain: dom-settings
+  intents:
+  - bi-34
+  page: settings/set-how-work-runs/capability.md
+  map: C20
+  stage: confirmed - 2026-12-21
+- id: cap-keep-work-in-tracker
+  domain: dom-tracking
+  intents:
+  - bi-35
+  page: tracking/keep-work-in-tracker/capability.md
+  map: C21
+  stage: confirmed - 2026-12-21
+features:
+- id: fn-write-model-from-brief
+  capability: cap-specify-product
+  intents:
+  - bi-1
+  stage: confirmed
+  page: product-engineering/specify-product/write-model-from-brief.md
+- id: fn-interview-owner
+  capability: cap-specify-product
+  intents:
+  - bi-1
+  stage: confirmed
+  page: product-engineering/specify-product/interview-owner.md
+- id: fn-refine-idea
+  capability: cap-specify-product
+  intents:
+  - bi-1
+  stage: confirmed
+  page: product-engineering/specify-product/refine-idea.md
+- id: fn-apply-change-of-mind
+  capability: cap-specify-product
+  intents:
+  - bi-2
+  stage: confirmed
+  page: product-engineering/specify-product/apply-change-of-mind.md
+- id: fn-check-model
+  capability: cap-specify-product
+  intents:
+  - bi-1
+  - bi-2
+  - bi-3
+  stage: confirmed
+  page: product-engineering/specify-product/check-model.md
+- id: fn-review-with-fresh-eyes
+  capability: cap-specify-product
+  intents:
+  - bi-1
+  - bi-3
+  stage: confirmed
+  page: product-engineering/specify-product/review-with-fresh-eyes.md
+- id: fn-confirm-model
+  capability: cap-specify-product
+  intents:
+  - bi-1
+  stage: confirmed
+  page: product-engineering/specify-product/confirm-model.md
+- id: fn-correct-at-last-page
+  capability: cap-specify-product
+  intents:
+  - bi-1
+  - bi-2
+  stage: confirmed
+  page: product-engineering/specify-product/correct-at-last-page.md
+- id: fn-name-product
+  capability: cap-specify-product
+  intents:
+  - bi-1
+  stage: confirmed
+  page: product-engineering/specify-product/name-product.md
+- id: fn-map-existing-product
+  capability: cap-specify-product
+  intents:
+  - bi-3
+  stage: confirmed
+  page: product-engineering/specify-product/map-existing-product.md
+- id: fn-write-capability-from-code
+  capability: cap-specify-product
+  intents:
+  - bi-3
+  stage: confirmed
+  page: product-engineering/specify-product/write-capability-from-code.md
+- id: fn-name-drifted-pages
+  capability: cap-specify-product
+  intents:
+  - bi-3
+  stage: confirmed
+  page: product-engineering/specify-product/name-drifted-pages.md
+- id: fn-decide-screen-surface
+  capability: cap-design-ux
+  intents:
+  - bi-4
+  stage: confirmed
+  page: product-design/design-ux/decide-screen-surface.md
+- id: fn-design-flows
+  capability: cap-design-ux
+  intents:
+  - bi-4
+  - bi-5
+  stage: confirmed
+  page: product-design/design-ux/design-flows.md
+- id: fn-show-refusals-on-screens
+  capability: cap-design-ux
+  intents:
+  - bi-5
+  stage: confirmed
+  page: product-design/design-ux/show-refusals-on-screens.md
+- id: fn-state-accessibility-floor
+  capability: cap-design-ux
+  intents:
+  - bi-5
+  stage: confirmed
+  page: product-design/design-ux/state-accessibility-floor.md
+- id: fn-write-design-system
+  capability: cap-design-ux
+  intents:
+  - bi-5
+  stage: confirmed
+  page: product-design/design-ux/write-design-system.md
+- id: fn-draw-clickable-screens
+  capability: cap-design-ux
+  intents:
+  - bi-4
+  stage: confirmed
+  page: product-design/design-ux/draw-clickable-screens.md
+- id: fn-show-designed-pages
+  capability: cap-design-ux
+  intents:
+  - bi-4
+  stage: confirmed
+  page: product-design/design-ux/show-designed-pages.md
+- id: fn-draw-screens-in-text
+  capability: cap-design-ux
+  intents:
+  - bi-4
+  stage: confirmed
+  page: product-design/design-ux/draw-screens-in-text.md
+- id: fn-review-screens-fresh-eyes
+  capability: cap-design-ux
+  intents:
+  - bi-5
+  stage: confirmed
+  page: product-design/design-ux/review-screens-fresh-eyes.md
+- id: fn-approve-screens
+  capability: cap-design-ux
+  intents:
+  - bi-4
+  stage: confirmed
+  page: product-design/design-ux/approve-screens.md
+- id: fn-keep-older-flows
+  capability: cap-design-ux
+  intents:
+  - bi-4
+  stage: confirmed
+  page: product-design/design-ux/keep-older-flows.md
+- id: fn-settle-open-architecture
+  capability: cap-design-tech
+  intents:
+  - bi-6
+  - bi-7
+  stage: superseded
+  replaced_by: fn-go-on-past-open-choice
+  old_words:
+  - settle the open areas
+  - first page
+  page: technical-design/design-tech/settle-open-architecture.md
+- id: fn-choose-stack
+  capability: cap-design-tech
+  intents:
+  - bi-6
+  stage: confirmed
+  page: technical-design/design-tech/choose-stack.md
+- id: fn-give-actions-interfaces
+  capability: cap-design-tech
+  intents:
+  - bi-6
+  stage: confirmed
+  page: technical-design/design-tech/give-actions-interfaces.md
+- id: fn-map-data-to-storage
+  capability: cap-design-tech
+  intents:
+  - bi-6
+  stage: confirmed
+  page: technical-design/design-tech/map-data-to-storage.md
+- id: fn-say-how-watched
+  capability: cap-design-tech
+  intents:
+  - bi-6
+  stage: confirmed
+  page: technical-design/design-tech/say-how-watched.md
+- id: fn-name-test-and-build
+  capability: cap-design-tech
+  intents:
+  - bi-6
+  stage: confirmed
+  page: technical-design/design-tech/name-test-and-build.md
+- id: fn-set-quality-bar
+  capability: cap-design-tech
+  intents:
+  - bi-8
+  stage: confirmed
+  page: technical-design/design-tech/set-quality-bar.md
+- id: fn-record-hard-choices
+  capability: cap-design-tech
+  intents:
+  - bi-7
+  stage: confirmed
+  page: technical-design/design-tech/record-hard-choices.md
+- id: fn-accept-records-on-yes
+  capability: cap-design-tech
+  intents:
+  - bi-7
+  stage: confirmed
+  page: technical-design/design-tech/accept-records-on-yes.md
+- id: fn-check-design
+  capability: cap-design-tech
+  intents:
+  - bi-6
+  - bi-7
+  - bi-8
+  stage: confirmed
+  page: technical-design/design-tech/check-design.md
+- id: fn-review-design-fresh-eyes
+  capability: cap-design-tech
+  intents:
+  - bi-6
+  stage: confirmed
+  page: technical-design/design-tech/review-design-fresh-eyes.md
+- id: fn-approve-design
+  capability: cap-design-tech
+  intents:
+  - bi-6
+  - bi-7
+  - bi-8
+  stage: confirmed
+  page: technical-design/design-tech/approve-design.md
+- id: fn-update-architecture
+  capability: cap-design-tech
+  intents:
+  - bi-6
+  - bi-7
+  stage: confirmed
+  recommended: R3
+  page: technical-design/design-tech/update-architecture.md
+- id: fn-review-decision-records
+  capability: cap-design-tech
+  intents:
+  - bi-7
+  stage: confirmed
+  recommended: R6
+  page: technical-design/design-tech/review-decision-records.md
+- id: fn-go-on-past-open-choice
+  capability: cap-design-tech
+  intents:
+  - bi-6
+  stage: confirmed
+  recommended: R7
+  page: technical-design/design-tech/go-on-past-open-choice.md
+- id: fn-find-or-open-issue
+  capability: cap-shape-work
+  intents:
+  - bi-9
+  stage: confirmed
+  page: work-planning/shape-work/find-or-open-issue.md
+- id: fn-put-work-on-branch
+  capability: cap-shape-work
+  intents:
+  - bi-9
+  stage: confirmed
+  page: work-planning/shape-work/put-work-on-branch.md
+- id: fn-commit-model-and-design
+  capability: cap-shape-work
+  intents:
+  - bi-9
+  stage: confirmed
+  page: work-planning/shape-work/commit-model-and-design.md
+- id: fn-guard-open-plan
+  capability: cap-shape-work
+  intents:
+  - bi-9
+  stage: confirmed
+  page: work-planning/shape-work/guard-open-plan.md
+- id: fn-cover-every-criterion
+  capability: cap-shape-work
+  intents:
+  - bi-9
+  stage: confirmed
+  page: work-planning/shape-work/cover-every-criterion.md
+- id: fn-keep-tasks-small
+  capability: cap-shape-work
+  intents:
+  - bi-9
+  stage: confirmed
+  page: work-planning/shape-work/keep-tasks-small.md
+- id: fn-order-tasks-riskiest-first
+  capability: cap-shape-work
+  intents:
+  - bi-9
+  stage: confirmed
+  page: work-planning/shape-work/order-tasks-riskiest-first.md
+- id: fn-write-plan-every-command-reads
+  capability: cap-shape-work
+  intents:
+  - bi-9
+  stage: confirmed
+  page: work-planning/shape-work/write-plan-every-command-reads.md
+- id: fn-review-plan-fresh-eyes
+  capability: cap-shape-work
+  intents:
+  - bi-9
+  stage: confirmed
+  page: work-planning/shape-work/review-plan-fresh-eyes.md
+- id: fn-write-hidden-eval
+  capability: cap-shape-work
+  intents:
+  - bi-10
+  stage: confirmed
+  page: work-planning/shape-work/write-hidden-eval.md
+- id: fn-keep-eval-from-builders
+  capability: cap-shape-work
+  intents:
+  - bi-10
+  stage: confirmed
+  page: work-planning/shape-work/keep-eval-from-builders.md
+- id: fn-approve-plan
+  capability: cap-shape-work
+  intents:
+  - bi-9
+  - bi-10
+  stage: confirmed
+  page: work-planning/shape-work/approve-plan.md
+- id: fn-link-plan-on-issue
+  capability: cap-shape-work
+  intents:
+  - bi-9
+  stage: confirmed
+  page: work-planning/shape-work/link-plan-on-issue.md
+- id: fn-cut-work-into-slices
+  capability: cap-shape-work
+  intents:
+  - bi-9
+  stage: confirmed
+  recommended: R8
+  page: work-planning/shape-work/cut-work-into-slices.md
+- id: fn-keep-work-items-in-step
+  capability: cap-shape-work
+  intents:
+  - bi-9
+  stage: confirmed
+  recommended: R9
+  page: work-planning/shape-work/keep-work-items-in-step.md
+- id: fn-add-eval-steps
+  capability: cap-shape-work
+  intents:
+  - bi-10
+  stage: confirmed
+  recommended: R10
+  page: work-planning/shape-work/add-eval-steps.md
+- id: fn-split-tasks-into-execution-units
+  capability: cap-shape-work
+  intents:
+  - bi-9
+  stage: confirmed
+  recommended: R15
+  page: work-planning/shape-work/split-tasks-into-execution-units.md
+- id: fn-pick-next-task
+  capability: cap-build-work
+  intents:
+  - bi-9
+  stage: confirmed
+  page: building/build-work/pick-next-task.md
+- id: fn-build-every-open-task
+  capability: cap-build-work
+  intents:
+  - bi-9
+  stage: superseded
+  replaced_by: fn-build-issue-tasks-in-turn
+  old_words:
+  - every open task
+  - auto run
+  page: building/build-work/build-every-open-task.md
+- id: fn-build-issue-tasks-in-turn
+  capability: cap-build-work
+  intents:
+  - bi-9
+  stage: confirmed
+  page: building/build-work/build-issue-tasks-in-turn.md
+- id: fn-write-failing-tests-first
+  capability: cap-build-work
+  intents:
+  - bi-11
+  stage: confirmed
+  page: building/build-work/write-failing-tests-first.md
+- id: fn-build-code-from-what-fails
+  capability: cap-build-work
+  intents:
+  - bi-11
+  stage: confirmed
+  page: building/build-work/build-code-from-what-fails.md
+- id: fn-write-tests-and-code-in-one-session
+  capability: cap-build-work
+  intents:
+  - bi-11
+  stage: confirmed
+  page: building/build-work/write-tests-and-code-in-one-session.md
+- id: fn-tidy-task-code
+  capability: cap-build-work
+  intents:
+  - bi-11
+  stage: confirmed
+  page: building/build-work/tidy-task-code.md
+- id: fn-check-at-checkpoint
+  capability: cap-build-work
+  intents:
+  - bi-8
+  - bi-11
+  stage: confirmed
+  page: building/build-work/check-at-checkpoint.md
+- id: fn-guard-quality-floor
+  capability: cap-build-work
+  intents:
+  - bi-8
+  stage: confirmed
+  page: building/build-work/guard-quality-floor.md
+- id: fn-doubt-risky-approach
+  capability: cap-build-work
+  intents:
+  - bi-13
+  stage: confirmed
+  page: building/build-work/doubt-risky-approach.md
+- id: fn-name-revert-leftovers
+  capability: cap-build-work
+  intents:
+  - bi-13
+  stage: confirmed
+  page: building/build-work/name-revert-leftovers.md
+- id: fn-commit-each-task
+  capability: cap-build-work
+  intents:
+  - bi-12
+  stage: confirmed
+  page: building/build-work/commit-each-task.md
+- id: fn-resume-after-stop
+  capability: cap-build-work
+  intents:
+  - bi-9
+  - bi-12
+  stage: confirmed
+  page: building/build-work/resume-after-stop.md
+- id: fn-build-setup-task
+  capability: cap-build-work
+  intents:
+  - bi-9
+  stage: confirmed
+  page: building/build-work/build-setup-task.md
+- id: fn-ask-before-unclear-task
+  capability: cap-build-work
+  intents:
+  - bi-11
+  stage: confirmed
+  page: building/build-work/ask-before-unclear-task.md
+- id: fn-write-usage-guide
+  capability: cap-build-work
+  intents:
+  - bi-10
+  stage: confirmed
+  recommended: R11
+  page: building/build-work/write-usage-guide.md
+- id: fn-hold-feature-fixed-during-build
+  capability: cap-build-work
+  intents:
+  - bi-11
+  stage: confirmed
+  recommended: R12
+  page: building/build-work/hold-feature-fixed-during-build.md
+- id: fn-send-tests-to-another-service
+  capability: cap-build-work
+  intents:
+  - bi-11
+  stage: confirmed
+  recommended: R13
+  page: building/build-work/send-tests-to-another-service.md
+- id: fn-write-all-tests-before-code
+  capability: cap-build-work
+  intents:
+  - bi-11
+  stage: confirmed
+  recommended: R14
+  page: building/build-work/write-all-tests-before-code.md
+- id: fn-start-fix-from-report
+  capability: cap-fix-work
+  intents:
+  - bi-14
+  stage: confirmed
+  page: fixing/fix-work/start-fix-from-report.md
+- id: fn-find-defect-cause
+  capability: cap-fix-work
+  intents:
+  - bi-14
+  stage: confirmed
+  page: fixing/fix-work/find-defect-cause.md
+- id: fn-stop-before-fix
+  capability: cap-fix-work
+  intents:
+  - bi-14
+  stage: confirmed
+  page: fixing/fix-work/stop-before-fix.md
+- id: fn-show-defect-first
+  capability: cap-fix-work
+  intents:
+  - bi-14
+  - bi-11
+  stage: confirmed
+  page: fixing/fix-work/show-defect-first.md
+- id: fn-fix-cause-in-scope
+  capability: cap-fix-work
+  intents:
+  - bi-14
+  - bi-11
+  - bi-8
+  stage: confirmed
+  page: fixing/fix-work/fix-cause-in-scope.md
+- id: fn-write-defect-test-and-fix-in-one-session
+  capability: cap-fix-work
+  intents:
+  - bi-11
+  stage: confirmed
+  page: fixing/fix-work/write-defect-test-and-fix-in-one-session.md
+- id: fn-doubt-risky-fix
+  capability: cap-fix-work
+  intents:
+  - bi-13
+  stage: confirmed
+  page: fixing/fix-work/doubt-risky-fix.md
+- id: fn-commit-test-with-fix
+  capability: cap-fix-work
+  intents:
+  - bi-14
+  stage: confirmed
+  page: fixing/fix-work/commit-test-with-fix.md
+- id: fn-pick-review-findings
+  capability: cap-fix-work
+  intents:
+  - bi-15
+  stage: confirmed
+  page: fixing/fix-work/pick-review-findings.md
+- id: fn-prove-missing-test
+  capability: cap-fix-work
+  intents:
+  - bi-15
+  stage: confirmed
+  page: fixing/fix-work/prove-missing-test.md
+- id: fn-restore-lowered-bar
+  capability: cap-fix-work
+  intents:
+  - bi-15
+  - bi-8
+  stage: confirmed
+  page: fixing/fix-work/restore-lowered-bar.md
+- id: fn-find-tests-defect-has
+  capability: cap-fix-work
+  intents:
+  - bi-14
+  stage: confirmed
+  recommended: R16
+  page: fixing/fix-work/find-tests-defect-has.md
+- id: fn-understand-defect-again
+  capability: cap-fix-work
+  intents:
+  - bi-14
+  - bi-11
+  stage: confirmed
+  recommended: R17
+  page: fixing/fix-work/understand-defect-again.md
+- id: fn-send-fix-tests-to-another-service
+  capability: cap-fix-work
+  intents:
+  - bi-11
+  - bi-14
+  stage: confirmed
+  recommended: R18
+  page: fixing/fix-work/send-fix-tests-to-another-service.md
+- id: fn-check-work-before-review
+  capability: cap-review-work
+  intents:
+  - bi-16
+  stage: confirmed
+  page: reviewing/review-work/check-work-before-review.md
+- id: fn-open-one-pull-request
+  capability: cap-review-work
+  intents:
+  - bi-16
+  stage: confirmed
+  page: reviewing/review-work/open-one-pull-request.md
+- id: fn-hand-reviewers-the-change
+  capability: cap-review-work
+  intents:
+  - bi-16
+  stage: confirmed
+  page: reviewing/review-work/hand-reviewers-the-change.md
+- id: fn-scan-change-for-hints
+  capability: cap-review-work
+  intents:
+  - bi-16
+  stage: confirmed
+  page: reviewing/review-work/scan-change-for-hints.md
+- id: fn-find-weakened-bar
+  capability: cap-review-work
+  intents:
+  - bi-8
+  - bi-16
+  stage: confirmed
+  page: reviewing/review-work/find-weakened-bar.md
+- id: fn-choose-reviewers-by-depth
+  capability: cap-review-work
+  intents:
+  - bi-16
+  stage: confirmed
+  page: reviewing/review-work/choose-reviewers-by-depth.md
+- id: fn-review-change-apart
+  capability: cap-review-work
+  intents:
+  - bi-16
+  stage: confirmed
+  page: reviewing/review-work/review-change-apart.md
+- id: fn-join-same-problem
+  capability: cap-review-work
+  intents:
+  - bi-16
+  stage: confirmed
+  page: reviewing/review-work/join-same-problem.md
+- id: fn-weigh-test-findings
+  capability: cap-review-work
+  intents:
+  - bi-16
+  stage: confirmed
+  page: reviewing/review-work/weigh-test-findings.md
+- id: fn-decide-verdict-by-rule
+  capability: cap-review-work
+  intents:
+  - bi-16
+  stage: confirmed
+  page: reviewing/review-work/decide-verdict-by-rule.md
+- id: fn-review-again-since-last
+  capability: cap-review-work
+  intents:
+  - bi-15
+  - bi-16
+  stage: confirmed
+  page: reviewing/review-work/review-again-since-last.md
+- id: fn-show-verdict-before-posting
+  capability: cap-review-work
+  intents:
+  - bi-16
+  stage: confirmed
+  page: reviewing/review-work/show-verdict-before-posting.md
+- id: fn-post-verdict-once
+  capability: cap-review-work
+  intents:
+  - bi-16
+  stage: confirmed
+  page: reviewing/review-work/post-verdict-once.md
+- id: fn-accept-finding-as-owed
+  capability: cap-review-work
+  intents:
+  - bi-17
+  stage: confirmed
+  page: reviewing/review-work/accept-finding-as-owed.md
+- id: fn-check-whole-built-work
+  capability: cap-review-work
+  intents:
+  - bi-16
+  - bi-8
+  stage: confirmed
+  recommended: R19
+  page: reviewing/review-work/check-whole-built-work.md
+- id: fn-send-finding-to-who-can-fix
+  capability: cap-review-work
+  intents:
+  - bi-15
+  - bi-16
+  stage: confirmed
+  recommended: R20
+  page: reviewing/review-work/send-finding-to-who-can-fix.md
+- id: fn-check-whole-work-again
+  capability: cap-review-work
+  intents:
+  - bi-16
+  - bi-8
+  stage: confirmed
+  recommended: R21
+  page: reviewing/review-work/check-whole-work-again.md
+- id: fn-send-recurring-finding-to-person
+  capability: cap-review-work
+  intents:
+  - bi-16
+  - bi-15
+  stage: confirmed
+  recommended: R22
+  page: reviewing/review-work/send-recurring-finding-to-person.md
+- id: fn-let-rubric-decide-who-decides
+  capability: cap-review-work
+  intents:
+  - bi-16
+  stage: confirmed
+  recommended: R23
+  page: reviewing/review-work/let-rubric-decide-who-decides.md
+- id: fn-commit-work-left-behind
+  capability: cap-merge-work
+  intents:
+  - bi-20
+  - bi-12
+  stage: confirmed
+  page: merging/merge-work/commit-work-left-behind.md
+- id: fn-ask-about-unplaced-files
+  capability: cap-merge-work
+  intents:
+  - bi-20
+  stage: confirmed
+  page: merging/merge-work/ask-about-unplaced-files.md
+- id: fn-give-back-left-out-files
+  capability: cap-merge-work
+  intents:
+  - bi-20
+  stage: confirmed
+  page: merging/merge-work/give-back-left-out-files.md
+- id: fn-stop-on-secret
+  capability: cap-merge-work
+  intents:
+  - bi-20
+  stage: confirmed
+  page: merging/merge-work/stop-on-secret.md
+- id: fn-review-unreviewed-head
+  capability: cap-merge-work
+  intents:
+  - bi-16
+  - bi-18
+  stage: confirmed
+  page: merging/merge-work/review-unreviewed-head.md
+- id: fn-check-ready-to-merge
+  capability: cap-merge-work
+  intents:
+  - bi-18
+  stage: confirmed
+  page: merging/merge-work/check-ready-to-merge.md
+- id: fn-bring-branch-up-to-date
+  capability: cap-merge-work
+  intents:
+  - bi-18
+  stage: confirmed
+  page: merging/merge-work/bring-branch-up-to-date.md
+- id: fn-stop-on-requested-changes
+  capability: cap-merge-work
+  intents:
+  - bi-18
+  stage: confirmed
+  page: merging/merge-work/stop-on-requested-changes.md
+- id: fn-accept-findings-at-merge
+  capability: cap-merge-work
+  intents:
+  - bi-17
+  stage: confirmed
+  page: merging/merge-work/accept-findings-at-merge.md
+- id: fn-approve-merge-on-one-page
+  capability: cap-merge-work
+  intents:
+  - bi-18
+  - bi-19
+  stage: confirmed
+  page: merging/merge-work/approve-merge-on-one-page.md
+- id: fn-write-rollback-plan
+  capability: cap-merge-work
+  intents:
+  - bi-19
+  stage: confirmed
+  page: merging/merge-work/write-rollback-plan.md
+- id: fn-merge-checked-commit
+  capability: cap-merge-work
+  intents:
+  - bi-18
+  - bi-19
+  stage: confirmed
+  page: merging/merge-work/merge-checked-commit.md
+- id: fn-tidy-up-after-merge
+  capability: cap-merge-work
+  intents:
+  - bi-18
+  stage: confirmed
+  page: merging/merge-work/tidy-up-after-merge.md
+- id: fn-keep-merge-on-record
+  capability: cap-merge-work
+  intents:
+  - bi-18
+  stage: confirmed
+  page: merging/merge-work/keep-merge-on-record.md
+- id: fn-land-plan-with-evidence
+  capability: cap-merge-work
+  intents:
+  - bi-18
+  - bi-16
+  stage: confirmed
+  recommended: R24
+  page: merging/merge-work/land-plan-with-evidence.md
+- id: fn-land-several-issues
+  capability: cap-merge-work
+  intents:
+  - bi-18
+  stage: confirmed
+  recommended: R25
+  page: merging/merge-work/land-several-issues.md
+- id: fn-scan-every-push
+  capability: cap-merge-work
+  intents:
+  - bi-20
+  stage: confirmed
+  recommended: R26
+  page: merging/merge-work/scan-every-push.md
+- id: fn-keep-docs-in-step
+  capability: cap-merge-work
+  intents:
+  - bi-18
+  stage: confirmed
+  recommended: R27
+  page: merging/merge-work/keep-docs-in-step.md
+- id: fn-plan-qa-lenses
+  capability: cap-validate-work
+  intents:
+  - bi-21
+  - bi-22
+  stage: confirmed
+  page: validating/validate-work/plan-lenses.md
+- id: fn-skip-lens-with-reason
+  capability: cap-validate-work
+  intents:
+  - bi-22
+  stage: confirmed
+  page: validating/validate-work/skip-lens-with-reason.md
+- id: fn-name-eval-values
+  capability: cap-validate-work
+  intents:
+  - bi-10
+  stage: confirmed
+  page: validating/validate-work/name-eval-values.md
+- id: fn-run-hidden-eval-by-script
+  capability: cap-validate-work
+  intents:
+  - bi-10
+  - bi-21
+  stage: confirmed
+  page: validating/validate-work/run-hidden-eval.md
+- id: fn-list-untestable-lines
+  capability: cap-validate-work
+  intents:
+  - bi-10
+  - bi-21
+  stage: confirmed
+  page: validating/validate-work/list-untestable-lines.md
+- id: fn-run-own-tests
+  capability: cap-validate-work
+  intents:
+  - bi-21
+  stage: confirmed
+  page: validating/validate-work/run-own-tests.md
+- id: fn-measure-performance
+  capability: cap-validate-work
+  intents:
+  - bi-22
+  stage: confirmed
+  page: validating/validate-work/measure-performance.md
+- id: fn-check-accessibility
+  capability: cap-validate-work
+  intents:
+  - bi-22
+  stage: confirmed
+  page: validating/validate-work/check-accessibility.md
+- id: fn-check-security
+  capability: cap-validate-work
+  intents:
+  - bi-22
+  stage: confirmed
+  page: validating/validate-work/check-security.md
+- id: fn-keep-auditors-apart
+  capability: cap-validate-work
+  intents:
+  - bi-10
+  - bi-22
+  stage: confirmed
+  page: validating/validate-work/keep-auditors-apart.md
+- id: fn-give-qa-verdict-by-rule
+  capability: cap-validate-work
+  intents:
+  - bi-21
+  stage: confirmed
+  page: validating/validate-work/give-verdict-by-rule.md
+- id: fn-say-what-was-checked
+  capability: cap-validate-work
+  intents:
+  - bi-21
+  stage: confirmed
+  page: validating/validate-work/say-what-was-checked.md
+- id: fn-point-failures-to-fix
+  capability: cap-validate-work
+  intents:
+  - bi-21
+  stage: confirmed
+  page: validating/validate-work/point-failures-to-fix.md
+- id: fn-approve-qa-verdict
+  capability: cap-validate-work
+  intents:
+  - bi-21
+  stage: confirmed
+  page: validating/validate-work/approve-verdict.md
+- id: fn-post-qa-verdict
+  capability: cap-validate-work
+  intents:
+  - bi-21
+  stage: confirmed
+  page: validating/validate-work/post-qa-verdict.md
+- id: fn-leave-work-as-found
+  capability: cap-validate-work
+  intents:
+  - bi-21
+  stage: confirmed
+  page: validating/validate-work/change-nothing.md
+- id: fn-keep-qa-run-on-record
+  capability: cap-validate-work
+  intents:
+  - bi-21
+  stage: confirmed
+  page: validating/validate-work/keep-run-on-record.md
+- id: fn-send-way-back-of-failure
+  capability: cap-validate-work
+  intents:
+  - bi-21
+  - bi-10
+  stage: confirmed
+  recommended: R28
+  page: validating/validate-work/send-way-back.md
+- id: fn-rerun-checks-as-product-changes
+  capability: cap-validate-work
+  intents:
+  - bi-21
+  stage: confirmed
+  recommended: R29
+  page: validating/validate-work/rerun-checks.md
+- id: fn-trust-pass-only-unseen
+  capability: cap-validate-work
+  intents:
+  - bi-10
+  - bi-21
+  stage: confirmed
+  recommended: R30
+  page: validating/validate-work/trust-pass-only-unseen.md
+- id: fn-measure-under-load
+  capability: cap-validate-work
+  intents:
+  - bi-22
+  stage: confirmed
+  recommended: R31
+  page: validating/validate-work/measure-under-load.md
+- id: fn-walk-with-keyboard-and-screen-reader
+  capability: cap-validate-work
+  intents:
+  - bi-22
+  stage: confirmed
+  recommended: R32
+  page: validating/validate-work/walk-with-keyboard-and-screen-reader.md
+- id: fn-collect-what-happened
+  capability: cap-learn-work
+  intents:
+  - bi-23
+  stage: confirmed
+  page: learning/learn-work/collect-what-happened.md
+- id: fn-name-stale-docs
+  capability: cap-learn-work
+  intents:
+  - bi-23
+  stage: confirmed
+  page: learning/learn-work/name-stale-docs.md
+- id: fn-say-nothing-to-learn
+  capability: cap-learn-work
+  intents:
+  - bi-23
+  stage: confirmed
+  page: learning/learn-work/say-nothing-to-learn.md
+- id: fn-show-what-is-owed
+  capability: cap-learn-work
+  intents:
+  - bi-23
+  - bi-24
+  stage: confirmed
+  page: learning/learn-work/collect-what-is-owed.md
+- id: fn-draft-lessons-as-rules
+  capability: cap-learn-work
+  intents:
+  - bi-23
+  stage: confirmed
+  page: learning/learn-work/draft-lessons-as-rules.md
+- id: fn-check-lessons
+  capability: cap-learn-work
+  intents:
+  - bi-23
+  stage: confirmed
+  page: learning/learn-work/check-lessons.md
+- id: fn-approve-lessons-on-one-page
+  capability: cap-learn-work
+  intents:
+  - bi-23
+  - bi-24
+  stage: confirmed
+  page: learning/learn-work/approve-lessons.md
+- id: fn-write-lessons-to-project-context
+  capability: cap-learn-work
+  intents:
+  - bi-23
+  stage: confirmed
+  page: learning/learn-work/write-lessons-to-project-context.md
+- id: fn-append-changelog
+  capability: cap-learn-work
+  intents:
+  - bi-23
+  stage: confirmed
+  page: learning/learn-work/append-changelog.md
+- id: fn-draft-decision-records
+  capability: cap-learn-work
+  intents:
+  - bi-23
+  stage: confirmed
+  page: learning/learn-work/draft-decision-records.md
+- id: fn-record-sign-off
+  capability: cap-learn-work
+  intents:
+  - bi-24
+  stage: confirmed
+  page: learning/learn-work/record-sign-off.md
+- id: fn-sign-off-despite-verdict
+  capability: cap-learn-work
+  intents:
+  - bi-24
+  stage: confirmed
+  page: learning/learn-work/sign-off-despite-verdict.md
+- id: fn-keep-learn-run-on-record
+  capability: cap-learn-work
+  intents:
+  - bi-23
+  stage: confirmed
+  page: learning/learn-work/keep-learn-run-on-record.md
+- id: fn-move-approved-answer-up
+  capability: cap-learn-work
+  intents:
+  - bi-23
+  stage: confirmed
+  recommended: R33
+  page: learning/learn-work/move-approved-answer-up.md
+- id: fn-pick-issue-to-view
+  capability: cap-view-work
+  intents:
+  - bi-25
+  stage: confirmed
+  page: seeing-work/view-work/pick-issue-to-view.md
+- id: fn-show-task-list-with-ticks
+  capability: cap-view-work
+  intents:
+  - bi-25
+  stage: confirmed
+  page: seeing-work/view-work/show-task-list-with-ticks.md
+- id: fn-show-last-run-of-each-command
+  capability: cap-view-work
+  intents:
+  - bi-25
+  stage: confirmed
+  page: seeing-work/view-work/show-last-run-of-each-command.md
+- id: fn-show-open-questions
+  capability: cap-view-work
+  intents:
+  - bi-25
+  stage: confirmed
+  page: seeing-work/view-work/show-open-questions.md
+- id: fn-show-pull-request-state
+  capability: cap-view-work
+  intents:
+  - bi-25
+  stage: confirmed
+  page: seeing-work/view-work/show-pull-request-state.md
+- id: fn-show-qa-verdict
+  capability: cap-view-work
+  intents:
+  - bi-25
+  stage: confirmed
+  page: seeing-work/view-work/show-qa-verdict.md
+- id: fn-show-what-person-approved
+  capability: cap-view-work
+  intents:
+  - bi-25
+  stage: confirmed
+  page: seeing-work/view-work/show-what-person-approved.md
+- id: fn-list-what-is-owed
+  capability: cap-view-work
+  intents:
+  - bi-25
+  stage: confirmed
+  page: seeing-work/view-work/list-what-is-owed.md
+- id: fn-name-next-command
+  capability: cap-view-work
+  intents:
+  - bi-25
+  stage: confirmed
+  page: seeing-work/view-work/name-next-command.md
+- id: fn-list-all-open-work
+  capability: cap-view-work
+  intents:
+  - bi-25
+  stage: confirmed
+  page: seeing-work/view-work/list-all-open-work.md
+- id: fn-list-one-products-work
+  capability: cap-view-work
+  intents:
+  - bi-25
+  stage: confirmed
+  page: seeing-work/view-work/list-one-products-work.md
+- id: fn-say-nothing-to-show
+  capability: cap-view-work
+  intents:
+  - bi-25
+  stage: confirmed
+  page: seeing-work/view-work/say-nothing-to-show.md
+- id: fn-print-same-view
+  capability: cap-view-work
+  intents:
+  - bi-25
+  stage: confirmed
+  page: seeing-work/view-work/print-same-view.md
+- id: fn-change-nothing
+  capability: cap-view-work
+  intents:
+  - bi-25
+  stage: confirmed
+  page: seeing-work/view-work/change-nothing.md
+- id: fn-show-view-when-tracker-down
+  capability: cap-view-work
+  intents:
+  - bi-25
+  stage: confirmed
+  page: seeing-work/view-work/show-view-when-tracker-down.md
+- id: fn-set-status-in-approved-session
+  capability: cap-view-work
+  intents:
+  - bi-25
+  stage: confirmed
+  recommended: R34
+  page: seeing-work/view-work/set-status-in-approved-session.md
+- id: fn-show-plan-as-tree
+  capability: cap-view-work
+  intents:
+  - bi-25
+  stage: confirmed
+  recommended: R35
+  page: seeing-work/view-work/show-plan-as-tree.md
+- id: fn-draw-plan-branches-against-main
+  capability: cap-view-work
+  intents:
+  - bi-25
+  stage: confirmed
+  recommended: R36
+  page: seeing-work/view-work/draw-plan-branches-against-main.md
+- id: fn-choose-next-work
+  capability: cap-view-work
+  intents:
+  - bi-25
+  stage: confirmed
+  recommended: R37
+  page: seeing-work/view-work/choose-next-work.md
+- id: fn-install-with-one-line
+  capability: cap-install-garura
+  intents:
+  - bi-26
+  stage: confirmed
+  page: installing/install-garura/install-with-one-line.md
+- id: fn-install-from-clone
+  capability: cap-install-garura
+  intents:
+  - bi-26
+  stage: confirmed
+  page: installing/install-garura/install-from-clone.md
+- id: fn-lay-commands-skills-agents
+  capability: cap-install-garura
+  intents:
+  - bi-26
+  stage: confirmed
+  page: installing/install-garura/lay-commands-skills-agents.md
+- id: fn-keep-persons-own-parts
+  capability: cap-install-garura
+  intents:
+  - bi-26
+  - bi-27
+  stage: confirmed
+  page: installing/install-garura/keep-persons-own-parts.md
+- id: fn-keep-settings-add-missing
+  capability: cap-install-garura
+  intents:
+  - bi-27
+  stage: confirmed
+  page: installing/install-garura/keep-settings-add-missing.md
+- id: fn-name-code-host-from-remote
+  capability: cap-install-garura
+  intents:
+  - bi-26
+  stage: confirmed
+  page: installing/install-garura/name-code-host-from-remote.md
+- id: fn-lay-context-system
+  capability: cap-install-garura
+  intents:
+  - bi-26
+  stage: confirmed
+  page: installing/install-garura/lay-context-system.md
+- id: fn-check-install-runs
+  capability: cap-install-garura
+  intents:
+  - bi-26
+  stage: confirmed
+  page: installing/install-garura/check-install-runs.md
+- id: fn-lay-tools-that-load
+  capability: cap-install-garura
+  intents:
+  - bi-26
+  stage: confirmed
+  page: installing/install-garura/lay-tools-that-load.md
+- id: fn-record-what-was-laid
+  capability: cap-install-garura
+  intents:
+  - bi-26
+  stage: confirmed
+  page: installing/install-garura/record-what-was-laid.md
+- id: fn-retire-dropped-parts
+  capability: cap-install-garura
+  intents:
+  - bi-27
+  stage: confirmed
+  page: installing/install-garura/retire-dropped-parts.md
+- id: fn-move-earlier-parts-away
+  capability: cap-install-garura
+  intents:
+  - bi-27
+  stage: confirmed
+  page: installing/install-garura/move-earlier-parts-away.md
+- id: fn-move-earlier-work-into-layout
+  capability: cap-install-garura
+  intents:
+  - bi-27
+  stage: confirmed
+  page: installing/install-garura/move-earlier-work-into-layout.md
+- id: fn-ignore-run-files
+  capability: cap-install-garura
+  intents:
+  - bi-26
+  stage: confirmed
+  page: installing/install-garura/ignore-run-files.md
+- id: fn-refresh-phoenix-copy
+  capability: cap-install-garura
+  intents:
+  - bi-26
+  stage: confirmed
+  page: installing/install-garura/refresh-phoenix-copy.md
+- id: fn-prepare-phoenix-in-background
+  capability: cap-install-garura
+  intents:
+  - bi-26
+  stage: confirmed
+  page: installing/install-garura/prepare-phoenix-in-background.md
+- id: fn-one-install-engine
+  capability: cap-install-garura
+  intents:
+  - bi-26
+  - bi-27
+  stage: confirmed
+  recommended: R44
+  page: installing/install-garura/one-install-engine.md
+- id: fn-choose-kind-of-install
+  capability: cap-install-garura
+  intents:
+  - bi-26
+  stage: confirmed
+  recommended: R38
+  page: installing/install-garura/choose-kind-of-install.md
+- id: fn-lay-guardrails
+  capability: cap-install-garura
+  intents:
+  - bi-26
+  stage: confirmed
+  recommended: R39
+  page: installing/install-garura/lay-guardrails.md
+- id: fn-show-upgrade-first
+  capability: cap-install-garura
+  intents:
+  - bi-27
+  stage: confirmed
+  recommended: R40
+  page: installing/install-garura/show-upgrade-first.md
+- id: fn-cut-release-with-notes
+  capability: cap-install-garura
+  intents:
+  - bi-27
+  stage: confirmed
+  recommended: R41
+  page: installing/install-garura/cut-release-with-notes.md
+- id: fn-keep-persons-edits
+  capability: cap-install-garura
+  intents:
+  - bi-27
+  stage: confirmed
+  recommended: R42
+  page: installing/install-garura/keep-persons-edits.md
+- id: fn-move-model-shape
+  capability: cap-install-garura
+  intents:
+  - bi-27
+  stage: confirmed
+  recommended: R43
+  page: installing/install-garura/move-model-shape.md
+- id: fn-follow-renamed-setting
+  capability: cap-install-garura
+  intents:
+  - bi-27
+  stage: confirmed
+  recommended: R46
+  page: installing/install-garura/follow-renamed-setting.md
+- id: fn-remove-recorded-parts
+  capability: cap-uninstall-garura
+  intents:
+  - bi-28
+  stage: confirmed
+  page: installing/uninstall-garura/remove-recorded-parts.md
+- id: fn-remove-context-tool-and-guide
+  capability: cap-uninstall-garura
+  intents:
+  - bi-28
+  stage: confirmed
+  page: installing/uninstall-garura/remove-context-tool-and-guide.md
+- id: fn-put-back-persons-parts
+  capability: cap-uninstall-garura
+  intents:
+  - bi-28
+  stage: confirmed
+  page: installing/uninstall-garura/put-back-persons-parts.md
+- id: fn-keep-team-work
+  capability: cap-uninstall-garura
+  intents:
+  - bi-28
+  stage: confirmed
+  page: installing/uninstall-garura/keep-team-work.md
+- id: fn-show-removal-first
+  capability: cap-uninstall-garura
+  intents:
+  - bi-28
+  stage: confirmed
+  page: installing/uninstall-garura/show-removal-first.md
+- id: fn-purge-host-settings
+  capability: cap-uninstall-garura
+  intents:
+  - bi-28
+  stage: confirmed
+  page: installing/uninstall-garura/purge-host-settings.md
+- id: fn-reverse-older-record
+  capability: cap-uninstall-garura
+  intents:
+  - bi-28
+  stage: confirmed
+  page: installing/uninstall-garura/reverse-older-record.md
+- id: fn-remove-on-yes
+  capability: cap-uninstall-garura
+  intents:
+  - bi-28
+  stage: confirmed
+  recommended: R47
+  page: installing/uninstall-garura/remove-on-yes.md
+- id: fn-take-out-through-one-line
+  capability: cap-uninstall-garura
+  intents:
+  - bi-28
+  stage: confirmed
+  recommended: R48
+  page: installing/uninstall-garura/take-out-through-one-line.md
+- id: fn-ask-for-role-context
+  capability: cap-give-role-context
+  intents:
+  - bi-29
+  stage: confirmed
+  page: context/give-role-context/ask-for-role-context.md
+- id: fn-answer-again-from-kept
+  capability: cap-give-role-context
+  intents:
+  - bi-29
+  stage: confirmed
+  page: context/give-role-context/answer-again-from-kept.md
+- id: fn-see-what-context-offers
+  capability: cap-give-role-context
+  intents:
+  - bi-29
+  stage: confirmed
+  page: context/give-role-context/see-what-context-offers.md
+- id: fn-choose-how-to-search
+  capability: cap-give-role-context
+  intents:
+  - bi-29
+  stage: confirmed
+  page: context/give-role-context/choose-how-to-search.md
+- id: fn-mark-new-decisions
+  capability: cap-give-role-context
+  intents:
+  - bi-29
+  stage: confirmed
+  page: context/give-role-context/mark-new-decisions.md
+- id: fn-keep-roles-apart
+  capability: cap-give-role-context
+  intents:
+  - bi-29
+  stage: confirmed
+  page: context/give-role-context/keep-roles-apart.md
+- id: fn-look-up-tiers-in-order
+  capability: cap-give-role-context
+  intents:
+  - bi-29
+  stage: confirmed
+  page: context/give-role-context/look-up-tiers-in-order.md
+- id: fn-read-exact-lines
+  capability: cap-give-role-context
+  intents:
+  - bi-29
+  stage: confirmed
+  page: context/give-role-context/read-exact-lines.md
+- id: fn-read-only-own-issue
+  capability: cap-give-role-context
+  intents:
+  - bi-29
+  stage: confirmed
+  page: context/give-role-context/read-only-own-issue.md
+- id: fn-read-model-of-the-work
+  capability: cap-give-role-context
+  intents:
+  - bi-29
+  stage: confirmed
+  page: context/give-role-context/read-model-of-the-work.md
+- id: fn-download-phoenix-on-first-use
+  capability: cap-give-role-context
+  intents:
+  - bi-29
+  stage: confirmed
+  page: context/give-role-context/download-phoenix-on-first-use.md
+- id: fn-read-approved-phoenix
+  capability: cap-give-role-context
+  intents:
+  - bi-29
+  stage: confirmed
+  page: context/give-role-context/read-approved-phoenix.md
+- id: fn-copy-run-pages-once
+  capability: cap-give-role-context
+  intents:
+  - bi-29
+  stage: confirmed
+  page: context/give-role-context/copy-run-pages-once.md
+- id: fn-say-when-out-of-reach
+  capability: cap-give-role-context
+  intents:
+  - bi-29
+  stage: confirmed
+  page: context/give-role-context/say-when-out-of-reach.md
+- id: fn-name-stale-page
+  capability: cap-give-role-context
+  intents:
+  - bi-29
+  stage: confirmed
+  recommended: R50
+  page: context/give-role-context/name-stale-page.md
+- id: fn-hold-tool-memory-to-rule
+  capability: cap-give-role-context
+  intents:
+  - bi-29
+  stage: confirmed
+  recommended: R52
+  page: context/give-role-context/hold-tool-memory-to-rule.md
+- id: fn-hand-over-outside-answer
+  capability: cap-keep-outside-answer
+  intents:
+  - bi-30
+  stage: confirmed
+  page: context/keep-outside-answer/hand-over-outside-answer.md
+- id: fn-hand-over-correction
+  capability: cap-keep-outside-answer
+  intents:
+  - bi-30
+  stage: confirmed
+  page: context/keep-outside-answer/hand-over-correction.md
+- id: fn-decide-outside-answer
+  capability: cap-keep-outside-answer
+  intents:
+  - bi-30
+  stage: confirmed
+  page: context/keep-outside-answer/decide-outside-answer.md
+- id: fn-give-approved-answer-in-issue
+  capability: cap-keep-outside-answer
+  intents:
+  - bi-30
+  stage: confirmed
+  page: context/keep-outside-answer/give-approved-answer-in-issue.md
+- id: fn-keep-answer-for-project
+  capability: cap-keep-outside-answer
+  intents:
+  - bi-30
+  stage: confirmed
+  page: context/keep-outside-answer/keep-answer-for-project.md
+- id: fn-raise-context-update
+  capability: cap-keep-outside-answer
+  intents:
+  - bi-30
+  stage: confirmed
+  page: context/keep-outside-answer/raise-context-update.md
+- id: fn-list-context-updates
+  capability: cap-keep-outside-answer
+  intents:
+  - bi-30
+  stage: confirmed
+  page: context/keep-outside-answer/list-context-updates.md
+- id: fn-decide-context-update
+  capability: cap-keep-outside-answer
+  intents:
+  - bi-30
+  stage: confirmed
+  page: context/keep-outside-answer/decide-context-update.md
+- id: fn-write-approved-update
+  capability: cap-keep-outside-answer
+  intents:
+  - bi-30
+  stage: confirmed
+  page: context/keep-outside-answer/write-approved-update.md
+- id: fn-decide-in-review-tool
+  capability: cap-keep-outside-answer
+  intents:
+  - bi-30
+  stage: confirmed
+  recommended: R53
+  page: context/keep-outside-answer/decide-in-review-tool.md
+- id: fn-record-decision-trace
+  capability: cap-keep-decision-trace
+  intents:
+  - bi-31
+  stage: confirmed
+  page: context/keep-decision-trace/record-decision-trace.md
+- id: fn-name-approval-behind-decision
+  capability: cap-keep-decision-trace
+  intents:
+  - bi-31
+  stage: confirmed
+  page: context/keep-decision-trace/name-approval-behind-decision.md
+- id: fn-list-decisions
+  capability: cap-keep-decision-trace
+  intents:
+  - bi-31
+  stage: confirmed
+  page: context/keep-decision-trace/list-decisions.md
+- id: fn-name-changed-decision-sources
+  capability: cap-keep-decision-trace
+  intents:
+  - bi-31
+  stage: confirmed
+  page: context/keep-decision-trace/name-changed-decision-sources.md
+- id: fn-trace-given-section
+  capability: cap-keep-decision-trace
+  intents:
+  - bi-31
+  stage: confirmed
+  page: context/keep-decision-trace/trace-given-section.md
+- id: fn-record-run-decisions
+  capability: cap-keep-decision-trace
+  intents:
+  - bi-31
+  stage: confirmed
+  page: context/keep-decision-trace/record-run-decisions.md
+- id: fn-count-used-sections
+  capability: cap-keep-decision-trace
+  intents:
+  - bi-31
+  stage: confirmed
+  page: context/keep-decision-trace/count-used-sections.md
+- id: fn-see-decisions-in-review-tool
+  capability: cap-keep-decision-trace
+  intents:
+  - bi-31
+  stage: confirmed
+  recommended: R55
+  page: context/keep-decision-trace/see-decisions-in-review-tool.md
+- id: fn-show-lessons-as-rules
+  capability: cap-offer-lesson-to-phoenix
+  intents:
+  - bi-30
+  stage: confirmed
+  page: context/offer-lesson-to-phoenix/show-lessons-as-rules.md
+- id: fn-submit-chosen-lessons
+  capability: cap-offer-lesson-to-phoenix
+  intents:
+  - bi-30
+  stage: confirmed
+  page: context/offer-lesson-to-phoenix/submit-chosen-lessons.md
+- id: fn-word-answer-as-rule
+  capability: cap-offer-lesson-to-phoenix
+  intents:
+  - bi-30
+  stage: confirmed
+  page: context/offer-lesson-to-phoenix/word-answer-as-rule.md
+- id: fn-draft-what-worker-learned
+  capability: cap-offer-lesson-to-phoenix
+  intents:
+  - bi-30
+  stage: confirmed
+  page: context/offer-lesson-to-phoenix/draft-what-worker-learned.md
+- id: fn-refuse-rule-that-names
+  capability: cap-offer-lesson-to-phoenix
+  intents:
+  - bi-30
+  stage: confirmed
+  page: context/offer-lesson-to-phoenix/refuse-rule-that-names.md
+- id: fn-submit-rule-for-review
+  capability: cap-offer-lesson-to-phoenix
+  intents:
+  - bi-30
+  stage: confirmed
+  page: context/offer-lesson-to-phoenix/submit-rule-for-review.md
+- id: fn-follow-rule-state
+  capability: cap-offer-lesson-to-phoenix
+  intents:
+  - bi-30
+  stage: confirmed
+  page: context/offer-lesson-to-phoenix/follow-rule-state.md
+- id: fn-set-command-stop
+  capability: cap-stop-for-decision
+  intents:
+  - bi-32
+  stage: confirmed
+  page: human-in-the-loop/stop-for-decision/set-command-stop.md
+- id: fn-check-stop-page
+  capability: cap-stop-for-decision
+  intents:
+  - bi-32
+  stage: confirmed
+  page: human-in-the-loop/stop-for-decision/check-stop-page.md
+- id: fn-refuse-reply-that-decides-nothing
+  capability: cap-stop-for-decision
+  intents:
+  - bi-32
+  stage: confirmed
+  page: human-in-the-loop/stop-for-decision/refuse-reply-that-decides-nothing.md
+- id: fn-record-answer-in-own-words
+  capability: cap-stop-for-decision
+  intents:
+  - bi-32
+  stage: confirmed
+  page: human-in-the-loop/stop-for-decision/record-answer-in-own-words.md
+- id: fn-go-on-past-skipped-stop
+  capability: cap-stop-for-decision
+  intents:
+  - bi-32
+  stage: confirmed
+  page: human-in-the-loop/stop-for-decision/go-on-past-skipped-stop.md
+- id: fn-move-early-approvals
+  capability: cap-stop-for-decision
+  intents:
+  - bi-32
+  stage: confirmed
+  page: human-in-the-loop/stop-for-decision/move-early-approvals.md
+- id: fn-record-every-skipped-stop
+  capability: cap-stop-for-decision
+  intents:
+  - bi-32
+  stage: confirmed
+  recommended: R56
+  page: human-in-the-loop/stop-for-decision/record-every-skipped-stop.md
+- id: fn-keep-what-is-owed
+  capability: cap-stop-for-decision
+  intents:
+  - bi-32
+  stage: confirmed
+  recommended: R57
+  page: human-in-the-loop/stop-for-decision/keep-what-is-owed.md
+- id: fn-list-yeses-always-asked
+  capability: cap-stop-for-decision
+  intents:
+  - bi-32
+  stage: confirmed
+  recommended: R58
+  page: human-in-the-loop/stop-for-decision/list-yeses-always-asked.md
+- id: fn-answer-stop-in-review-tool
+  capability: cap-stop-for-decision
+  intents:
+  - bi-32
+  stage: confirmed
+  recommended: R59
+  page: human-in-the-loop/stop-for-decision/answer-stop-in-review-tool.md
+- id: fn-start-run-on-record
+  capability: cap-prove-run
+  intents:
+  - bi-33
+  stage: confirmed
+  page: proving-work/prove-run/start-run-on-record.md
+- id: fn-write-agent-brief
+  capability: cap-prove-run
+  intents:
+  - bi-33
+  - bi-10
+  - bi-11
+  stage: confirmed
+  page: proving-work/prove-run/write-agent-brief.md
+- id: fn-take-agent-form
+  capability: cap-prove-run
+  intents:
+  - bi-33
+  stage: confirmed
+  page: proving-work/prove-run/take-agent-form.md
+- id: fn-prove-steps-in-order
+  capability: cap-prove-run
+  intents:
+  - bi-33
+  stage: confirmed
+  page: proving-work/prove-run/prove-steps-in-order.md
+- id: fn-find-agent-leaks
+  capability: cap-prove-run
+  intents:
+  - bi-33
+  - bi-10
+  - bi-11
+  stage: confirmed
+  page: proving-work/prove-run/find-agent-leaks.md
+- id: fn-prove-stop-answered
+  capability: cap-prove-run
+  intents:
+  - bi-33
+  stage: confirmed
+  page: proving-work/prove-run/prove-stop-answered.md
+- id: fn-prove-depth-kept
+  capability: cap-prove-run
+  intents:
+  - bi-33
+  stage: confirmed
+  page: proving-work/prove-run/prove-depth-kept.md
+- id: fn-prove-roles-asked-and-handed-in
+  capability: cap-prove-run
+  intents:
+  - bi-33
+  stage: confirmed
+  page: proving-work/prove-run/prove-roles-asked-and-handed-in.md
+- id: fn-close-run
+  capability: cap-prove-run
+  intents:
+  - bi-33
+  stage: confirmed
+  page: proving-work/prove-run/close-run.md
+- id: fn-write-run-record
+  capability: cap-prove-run
+  intents:
+  - bi-33
+  stage: confirmed
+  page: proving-work/prove-run/write-run-record.md
+- id: fn-say-what-was-not-checked
+  capability: cap-prove-run
+  intents:
+  - bi-33
+  stage: confirmed
+  page: proving-work/prove-run/say-what-was-not-checked.md
+- id: fn-keep-what-run-used
+  capability: cap-prove-run
+  intents:
+  - bi-33
+  stage: confirmed
+  page: proving-work/prove-run/keep-what-run-used.md
+- id: fn-set-depth
+  capability: cap-set-how-work-runs
+  intents:
+  - bi-34
+  stage: confirmed
+  page: settings/set-how-work-runs/set-depth.md
+- id: fn-pick-depth-for-one-run
+  capability: cap-set-how-work-runs
+  intents:
+  - bi-34
+  stage: confirmed
+  page: settings/set-how-work-runs/pick-depth-for-one-run.md
+- id: fn-set-one-check
+  capability: cap-set-how-work-runs
+  intents:
+  - bi-34
+  stage: confirmed
+  page: settings/set-how-work-runs/set-one-check.md
+- id: fn-raise-risky-part
+  capability: cap-set-how-work-runs
+  intents:
+  - bi-34
+  stage: confirmed
+  page: settings/set-how-work-runs/raise-risky-part.md
+- id: fn-refuse-unknown-setting
+  capability: cap-set-how-work-runs
+  intents:
+  - bi-34
+  stage: confirmed
+  page: settings/set-how-work-runs/refuse-unknown-setting.md
+- id: fn-say-what-settings-do
+  capability: cap-set-how-work-runs
+  intents:
+  - bi-34
+  stage: confirmed
+  page: settings/set-how-work-runs/say-what-settings-do.md
+- id: fn-set-model-per-job
+  capability: cap-set-how-work-runs
+  intents:
+  - bi-34
+  stage: confirmed
+  page: settings/set-how-work-runs/set-model-per-job.md
+- id: fn-give-agent-effort
+  capability: cap-set-how-work-runs
+  intents:
+  - bi-34
+  stage: confirmed
+  page: settings/set-how-work-runs/give-agent-effort.md
+- id: fn-set-builder-tries
+  capability: cap-set-how-work-runs
+  intents:
+  - bi-34
+  stage: confirmed
+  page: settings/set-how-work-runs/set-builder-tries.md
+- id: fn-set-wake-at
+  capability: cap-set-how-work-runs
+  intents:
+  - bi-34
+  stage: confirmed
+  page: settings/set-how-work-runs/set-wake-at.md
+- id: fn-set-merge-style
+  capability: cap-set-how-work-runs
+  intents:
+  - bi-34
+  stage: confirmed
+  page: settings/set-how-work-runs/set-merge-style.md
+- id: fn-keep-evidence-by-one-switch
+  capability: cap-set-how-work-runs
+  intents:
+  - bi-34
+  stage: confirmed
+  page: settings/set-how-work-runs/keep-evidence-by-one-switch.md
+- id: fn-say-who-reads-each-setting
+  capability: cap-set-how-work-runs
+  intents:
+  - bi-34
+  stage: confirmed
+  recommended: R61
+  page: settings/set-how-work-runs/say-who-reads-each-setting.md
+- id: fn-keep-settings-files-in-one-folder
+  capability: cap-set-how-work-runs
+  intents:
+  - bi-34
+  stage: confirmed
+  recommended: R62
+  page: settings/set-how-work-runs/keep-settings-files-in-one-folder.md
+- id: fn-change-model-of-any-part
+  capability: cap-set-how-work-runs
+  intents:
+  - bi-34
+  stage: confirmed
+  recommended: R63
+  page: settings/set-how-work-runs/change-model-of-any-part.md
+- id: fn-move-part-model-on-record
+  capability: cap-set-how-work-runs
+  intents:
+  - bi-34
+  stage: confirmed
+  recommended: R64
+  page: settings/set-how-work-runs/move-part-model-on-record.md
+- id: fn-choose-model-when-run
+  capability: cap-set-how-work-runs
+  intents:
+  - bi-34
+  stage: confirmed
+  recommended: R65
+  page: settings/set-how-work-runs/choose-model-when-run.md
+- id: fn-choose-where-work-is-kept
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  page: tracking/keep-work-in-tracker/choose-where-work-is-kept.md
+- id: fn-read-older-tracker-setting
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  page: tracking/keep-work-in-tracker/read-older-tracker-setting.md
+- id: fn-stop-on-tracker-not-built
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  page: tracking/keep-work-in-tracker/stop-on-tracker-not-built.md
+- id: fn-read-issues
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  page: tracking/keep-work-in-tracker/read-issues.md
+- id: fn-open-issue-with-kind
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  page: tracking/keep-work-in-tracker/open-issue-with-kind.md
+- id: fn-keep-issue-current
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  page: tracking/keep-work-in-tracker/keep-issue-current.md
+- id: fn-open-branch-pull-request
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  page: tracking/keep-work-in-tracker/open-branch-pull-request.md
+- id: fn-keep-pull-request-current
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  page: tracking/keep-work-in-tracker/keep-pull-request-current.md
+- id: fn-see-pull-request-state
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  page: tracking/keep-work-in-tracker/see-pull-request-state.md
+- id: fn-count-approval-on-head
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  page: tracking/keep-work-in-tracker/count-approval-on-head.md
+- id: fn-find-issue-pull-requests
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  page: tracking/keep-work-in-tracker/find-issue-pull-requests.md
+- id: fn-merge-checked-head
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  page: tracking/keep-work-in-tracker/merge-checked-head.md
+- id: fn-merge-on-this-machine
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  page: tracking/keep-work-in-tracker/merge-on-this-machine.md
+- id: fn-read-pull-request-checks
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  page: tracking/keep-work-in-tracker/read-pull-request-checks.md
+- id: fn-keep-local-tracker-out-of-git
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  page: tracking/keep-work-in-tracker/keep-local-tracker-out-of-git.md
+- id: fn-number-local-issues
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  page: tracking/keep-work-in-tracker/number-local-issues.md
+- id: fn-rename-place-in-its-part
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  page: tracking/keep-work-in-tracker/rename-place-in-its-part.md
+- id: fn-find-issue-folder
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  page: tracking/keep-work-in-tracker/find-issue-folder.md
+- id: fn-read-git-names-as-they-are
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  page: tracking/keep-work-in-tracker/read-git-names-as-they-are.md
+- id: fn-keep-issues-in-other-trackers
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  recommended: R67
+  page: tracking/keep-work-in-tracker/keep-issues-in-other-trackers.md
+- id: fn-status-follows-own-issue
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  recommended: R68
+  page: tracking/keep-work-in-tracker/status-follows-own-issue.md
+- id: fn-land-tracker-writes-once
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  recommended: R69
+  page: tracking/keep-work-in-tracker/land-tracker-writes-once.md
+- id: fn-see-issues-worth-attention
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  recommended: R70
+  page: tracking/keep-work-in-tracker/see-issues-worth-attention.md
+- id: fn-file-defect-under-story
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  recommended: R71
+  page: tracking/keep-work-in-tracker/file-defect-under-story.md
+- id: fn-link-work-across-trackers
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  recommended: R72
+  page: tracking/keep-work-in-tracker/link-work-across-trackers.md
+- id: fn-say-what-each-kind-means
+  capability: cap-keep-work-in-tracker
+  intents:
+  - bi-35
+  stage: confirmed
+  recommended: R73
+  page: tracking/keep-work-in-tracker/say-what-each-kind-means.md

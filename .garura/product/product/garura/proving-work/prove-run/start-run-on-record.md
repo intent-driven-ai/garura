@@ -1,0 +1,41 @@
+# Feature: Start each run on record
+
+Serves: bi-33   ·   Stage: confirmed - 2026-12-21
+
+## Intent
+Each run of a command begins with one call that notes when it began, so the close can tell what this run made from what an earlier run left.
+
+## Context
+- Who: the command, at its first step, for the person who typed it [1].
+- Depends on: A8.
+- Read first: bi-33; the capability's rules.
+- Out of scope: which product the run is on (C1); the depth (C20); copying practice pages (C14).
+
+## Expectation
+- What the person sees and enters: the command they typed, and a depth when they typed one [1].
+- When it is refused:
+- What the product keeps: a run of a command, as DATA.md names it [2].
+- What it sends: nothing.
+- Rules:
+  - A run that never closed is gone on with at the next start, unless a new one is asked for; at evidence off only a run that waits for the person is gone on with [3].
+  - A new run takes away the page and the answers of the run before [4].
+  - A result counts only when it is not older than the start; what the command makes just before it starts counts from the end of the run before [5].
+- Acceptance criteria:
+  - Given a run that never closed, when the command starts again, then that run goes on [3] (proven by [6])
+  - Given a run that closed, when the command starts again, then a new run begins [3] (proven by [6])
+  - Given a file left by an earlier run, when the run is checked, then it does not count [5] (proven by [7])
+  - Must never: an answer given in an earlier run counts in a new one [4] (proven by [8])
+  - Must never: a run starts unrecorded at any evidence setting [1] (proven by [9])
+- Example: the tech lead types /design-tech at 09:00; it stops for a question, and at 09:20 /design-tech goes on with the same run.
+
+## Sources
+- Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
+- [1] code: garura:core/components/commands/_shared/run_check.py:16-25
+- [2] code: garura:core/components/commands/_shared/run_check.py:386-388
+- [3] code: garura:core/components/commands/_shared/run_check.py:381-385
+- [4] code: garura:core/components/commands/_shared/run_check.py:389-395
+- [5] code: garura:core/components/commands/_shared/run_check.py:685-692
+- [6] test: garura:core/components/commands/_shared/test_run_check.py:175-179
+- [7] test: garura:core/components/commands/_shared/test_run_check.py:146-151
+- [8] test: garura:core/components/commands/_shared/test_run_check.py:234-237
+- [9] test: garura:core/components/commands/_shared/test_count_calls.py:104-111
