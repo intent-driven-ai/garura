@@ -6,4 +6,4 @@ Built and committed work is put up as one pull request and judged by reviewers w
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
 - [1] document: garura:core/components/commands/review-work/reference/ice.md:5-7
 - [2] document: garura:core/components/commands/review-work/reference/ice.md:19
-- [3] code: garura:core/components/commands/review-work/SKILL.md:146-150
+- [3] history: garura:a6d0b21f:core/components/commands/review-work/SKILL.md:146-150

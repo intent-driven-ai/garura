@@ -43,5 +43,5 @@ The verdict goes on the pull request as one comment for each commit, so readers 
 - [9] test: garura:core/components/commands/review-work/scripts/test_merge_findings.py:605-610
 - [10] code: garura:core/components/commands/review-work/scripts/review_run.py:21-23
 - [11] test: garura:core/components/commands/review-work/scripts/test_review_run.py:121-137
-- [12] code: garura:core/components/commands/review-work/SKILL.md:146-150
+- [12] history: garura:a6d0b21f:core/components/commands/review-work/SKILL.md:146-150
 - [13] test: garura:core/components/commands/review-work/scripts/test_merge_findings.py:611-620
