@@ -12,7 +12,10 @@ Nothing is confirmed that the person did not name (S5, S32): there is no way to 
 --approve is the person's yes to the last page (handoff.py runs it). It confirms exactly the parts that page named, as
 features.py kept them in <W>/last-named.json when it made the page: from a brief, the business intents and capabilities
 (their features come next, each by name, on a page of their own); from code, nothing new, since each capability and each
-feature was confirmed by name on its own page. Every open question of QUESTIONS.md that has a proposed answer, all of
+feature was confirmed by name on its own page. Then each business intent whose live capabilities in _index.yaml (its
+`intents:`) are all confirmed is confirmed with them, and recorded in <evidence>/approvals.md with the approvals of those
+capabilities (S5): from code, the person's yes on each capability's page; from a brief, the yes to the last page. An intent
+that no live capability serves, such as one served by a dropped capability alone, stays proposed. Every open question of QUESTIONS.md that has a proposed answer, all of
 which the page shows, is settled as proposed: its block goes, and it becomes one line under "## Settled", "- Q3 — <topic>:
 <the answer>. Decided <date>", and one line under the Decisions of README.md. A question with no proposed answer stays
 open. The date is today when none is given. Then the model's check runs, and only the check: the answer is not ok when it
@@ -37,6 +40,7 @@ import yaml
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "_shared"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import approvals  # noqa: E402
 import places  # noqa: E402
 
 KINDS = ("intents", "capabilities", "features")
@@ -107,6 +111,62 @@ def apply(product, stage, date, ids, why=""):
     return list(ids)
 
 
+def stage_word(entry):
+    return (str(entry.get("stage") or "").split() or [""])[0].lower()
+
+
+def served(product):
+    """{intent id: [capability entries]}: each proposed business intent that live capabilities serve (their `intents:` in the
+    index), every one of them confirmed. An intent no live capability serves (a dropped capability alone) is not in it."""
+    try:
+        with open(os.path.join(product, "_index.yaml"), encoding="utf-8") as fh:
+            idx = yaml.safe_load(fh) or {}
+    except (OSError, yaml.YAMLError):
+        return {}
+    caps = [c for c in idx.get("capabilities") or [] if isinstance(c, dict) and stage_word(c) not in ("superseded", "dropped")]
+    out = {}
+    for i in idx.get("intents") or []:
+        if not isinstance(i, dict) or stage_word(i) != "proposed":
+            continue
+        mine = [c for c in caps if i.get("id") in (c.get("intents") or [])]
+        if mine and all(stage_word(c) == "confirmed" for c in mine):
+            out[i["id"]] = mine
+    return out
+
+
+def approval_of(issue_dir, cap, root="."):
+    """The approval that confirmed a capability: from code, the person's yes on its own page (cap-<map>/answer.json); else the
+    last approval of /specify-product, which is the yes to the last page."""
+    work = os.path.join(root, places.path("context", root, issue_dir=issue_dir.rstrip("/")), "specify-product")
+    try:
+        with open(os.path.join(work, "cap-%s" % cap.get("map"), "answer.json"), encoding="utf-8") as fh:
+            said = json.load(fh)
+        return {"at": said["on"], "by": said["by"], "words": said["words"]}
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    given = [e for e in approvals.read(os.path.join(root, issue_dir)) if e["command"] == "specify-product"]
+    return {"at": given[-1]["at"], "by": given[-1]["by"].split(", for ")[0], "words": given[-1]["words"]} if given else None
+
+
+def confirm_served(product, date, issue_dir, root="."):
+    """Confirm each business intent whose live capabilities are all confirmed, and record it with their approvals (S5, S32).
+    Returns the intents confirmed."""
+    ready = served(product)
+    if not ready:
+        return []
+    apply(product, "confirmed", date, list(ready))
+    for bi, caps in ready.items():
+        given = [(c.get("id"), approval_of(issue_dir, c, root)) for c in caps]
+        given = [(c, g) for c, g in given if g]
+        if not given:
+            continue
+        approvals.add(os.path.join(root, issue_dir), {
+            "at": max(g["at"] for _, g in given), "command": "specify-product",
+            "by": "%s, for business intent %s, confirmed with its capabilities %s" % (given[-1][1]["by"], bi, ", ".join(c for c, _ in given)),
+            "words": "; ".join("%s: %s" % (c, g["words"]) for c, g in given)})
+    return list(ready)
+
+
 def named_on_last_page(issue_dir):
     """The ids the last page named for the yes to confirm, as features.py kept them when it made the page."""
     path = os.path.join(places.path("context", issue_dir=issue_dir.rstrip("/")), "specify-product", "last-named.json")
@@ -140,6 +200,11 @@ def main(argv):
     except Refused as exc:
         return refuse(str(exc))
     out = {"ok": True, "changed": changed}
+    if a.approve and a.issue_dir:  # each intent whose capabilities are now all confirmed is confirmed with them
+        try:
+            out["intents"] = confirm_served(a.product, a.date, a.issue_dir)
+        except Refused as exc:
+            return refuse(str(exc))
     if a.approve:  # the check alone runs after the yes: no agent, and no second review (S5)
         import check_product_model
         out["settled"] = settle(a.product, a.date)

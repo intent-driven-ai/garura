@@ -11,6 +11,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import check_product_model as cpm  # noqa: E402
+import set_stage  # noqa: E402
 import yaml  # noqa: E402
 from test_check_product_model import valid_model  # noqa: E402
 
@@ -99,6 +100,87 @@ class SetStage(unittest.TestCase):
     def test_bad_date(self):
         code, _ = run(self.base, "--stage", "confirmed", "--date", "12/12/2026", "--ids", "bi-1")
         self.assertEqual(code, 1)
+
+
+class IntentsWithTheirCapabilities(unittest.TestCase):
+    """S5: a business intent is confirmed once every live capability that serves it is, recorded with those approvals; one that
+    no live capability serves stays proposed."""
+
+    def setUp(self):
+        self.base = valid_model()
+        self.issue = tempfile.mkdtemp(prefix="issue-")
+        self.addCleanup(shutil.rmtree, self.base, True)
+        self.addCleanup(shutil.rmtree, self.issue, True)
+        idx = self.index()
+        idx["capabilities"][0]["map"] = "C1"
+        idx["capabilities"].append({"id": "cap-reminding", "domain": "dom-care", "intents": ["bi-1"], "page": "care/booking/capability.md", "map": "C2"})
+        self.save(idx)
+        for cid, words in (("C1", "yes, booking is right"), ("C2", "yes")):
+            folder = os.path.join(self.issue, "context", "specify-product", "cap-" + cid)
+            os.makedirs(folder)
+            with open(os.path.join(folder, "answer.json"), "w") as fh:
+                json.dump({"words": words, "on": "2026-12-2%sT10:00:00Z" % cid[1], "by": "a product owner"}, fh)
+
+    def index(self):
+        with open(os.path.join(self.base, "_index.yaml")) as fh:
+            return yaml.safe_load(fh)
+
+    def save(self, idx):
+        with open(os.path.join(self.base, "_index.yaml"), "w") as fh:
+            yaml.safe_dump(idx, fh)
+
+    def stage(self, i):
+        return {e["id"]: str(e.get("stage") or "").split(" ")[0] for k in ("intents", "capabilities") for e in self.index()[k]}[i]
+
+    def approvals(self):
+        try:
+            with open(os.path.join(self.issue, "evidence", "approvals.md")) as fh:
+                return fh.read()
+        except OSError:
+            return ""
+
+    def test_S5_one_of_two_capabilities_confirmed_leaves_the_intent_proposed_and_both_confirm_it_with_their_approvals(self):
+        set_stage.apply(self.base, "confirmed", "2026-12-21", ["cap-booking"])
+        self.assertEqual(set_stage.confirm_served(self.base, "2026-12-21", self.issue), [])
+        self.assertEqual(self.stage("bi-1"), "proposed")
+        set_stage.apply(self.base, "confirmed", "2026-12-21", ["cap-reminding"])
+        self.assertEqual(set_stage.confirm_served(self.base, "2026-12-21", self.issue), ["bi-1"])
+        self.assertEqual(self.stage("bi-1"), "confirmed")
+        with open(os.path.join(self.base, "intents/bi-1.md")) as fh:
+            self.assertIn("Stage:** confirmed - 2026-12-21", fh.read())
+        said = self.approvals()
+        self.assertIn("for business intent bi-1, confirmed with its capabilities cap-booking, cap-reminding", said)
+        self.assertIn('"cap-booking: yes, booking is right; cap-reminding: yes"', said)
+
+    def test_S5_an_intent_served_by_a_dropped_capability_alone_stays_proposed(self):
+        idx = self.index()
+        idx["capabilities"] = [dict(idx["capabilities"][0], stage="dropped")]
+        self.save(idx)
+        self.assertEqual(set_stage.confirm_served(self.base, "2026-12-21", self.issue), [])
+        self.assertEqual(self.stage("bi-1"), "proposed")
+        self.assertEqual(self.approvals(), "")
+
+    def test_S5_a_dropped_capability_beside_a_confirmed_one_does_not_hold_the_intent_back(self):
+        set_stage.apply(self.base, "confirmed", "2026-12-21", ["cap-booking"])
+        idx = self.index()
+        idx["capabilities"][1]["stage"] = "dropped"
+        self.save(idx)
+        self.assertEqual(set_stage.confirm_served(self.base, "2026-12-21", self.issue), ["bi-1"])
+
+    def test_S5_from_a_brief_the_yes_to_the_last_page_is_the_record(self):
+        os.makedirs(os.path.join(self.issue, "evidence"))
+        with open(os.path.join(self.issue, "evidence", "approvals.md"), "w") as fh:
+            fh.write('# Approvals: #1\n\n- 2026-12-21T09:00:00Z, /specify-product, a product owner: "yes, approved"\n')
+        shutil.rmtree(os.path.join(self.issue, "context"))
+        idx = self.index()
+        idx["capabilities"] = idx["capabilities"][:1]
+        self.save(idx)
+        os.makedirs(os.path.join(self.issue, "context", "specify-product"))
+        with open(os.path.join(self.issue, "context", "specify-product", "last-named.json"), "w") as fh:
+            json.dump({"confirm": ["cap-booking"]}, fh)
+        code, out = run(self.base, "--approve", "--date", "2026-12-21", "--issue-dir", self.issue)
+        self.assertEqual((code, out["changed"], out["intents"]), (0, ["cap-booking"], ["bi-1"]), out)
+        self.assertIn('a product owner, for business intent bi-1, confirmed with its capabilities cap-booking: "cap-booking: yes, approved"', self.approvals())
 
 
 if __name__ == "__main__":
