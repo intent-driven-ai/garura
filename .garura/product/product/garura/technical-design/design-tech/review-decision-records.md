@@ -30,4 +30,4 @@ Every decision record is reviewed, and what it says about what the product model
 
 ## Sources
 - Checked against: garura 9c45a0c0e03f24f7faf6215a27dd4cef09a76266
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/manage-adrs/capability.md:34
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/manage-adrs/capability.md:34

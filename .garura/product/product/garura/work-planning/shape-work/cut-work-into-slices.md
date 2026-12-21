@@ -33,10 +33,10 @@ The work is cut into an epic in the tracker for each vertical slice, with a stor
 
 ## Sources
 - Checked against: garura 2c76a8c12f72305da4a7c860f47f53089bc6295c
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/turn-intents-into-work/capability.md:9
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/turn-intents-into-work/capability.md:10
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/turn-intents-into-work/capability.md:40
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/turn-intents-into-work/capability.md:9
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/turn-intents-into-work/capability.md:10
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/turn-intents-into-work/capability.md:40
 - [4] document: answers-c4-2026-12-16.md:2
-- [5] document: garura:.garura/product/product-os/software-delivery-planning/turn-intents-into-work/capability.md:14
+- [5] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/turn-intents-into-work/capability.md:14
 - [6] code: garura:core/components/plays/install-garura/scripts/rename-map.yaml:93
 - [7] document: answers-c4-2026-12-16.md:1

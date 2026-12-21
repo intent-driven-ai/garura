@@ -39,7 +39,7 @@ Messages shortened from the code.
 - [1] code: garura:core/components/plays/install-garura/SKILL.md:9-17
 - [2] code: garura:core/components/plays/install-garura/SKILL.md:35-51
 - [3] code: garura:installer/install.sh:531-599
-- [4] document: garura:.garura/product/product-os/software-delivery-planning/install-into-project/capability.md:4
+- [4] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/install-into-project/capability.md:4
 - [5] code: garura:core/components/plays/install-garura/SKILL.md:105
 - [6] code: garura:core/components/plays/install-garura/SKILL.md:185-192
 - [7] code: garura:core/components/plays/install-garura/scripts/config_system.py:7-8

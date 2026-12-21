@@ -31,8 +31,8 @@ All the tests of a whole item of the plan are written and seen to fail before an
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/build-work-test-first/capability.md:10
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-write-failing-tests/feature.md:9
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-write-failing-tests/feature.md:13
-- [4] document: garura:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-write-failing-tests/feature.md:36
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-work-test-first/capability.md:10
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-write-failing-tests/feature.md:9
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-write-failing-tests/feature.md:13
+- [4] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-write-failing-tests/feature.md:36
 - [5] document: garura:core/components/commands/build-work/reference/ice.md:11

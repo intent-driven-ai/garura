@@ -31,8 +31,8 @@ What a tool cannot check, a person who is not the builder checks by walking the 
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/test-accessibility/capability.md:7
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/test-accessibility/fn-walk-with-keyboard-and-screen-reader/feature.md:4-14
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/test-accessibility/fn-walk-with-keyboard-and-screen-reader/feature.md:33-40
-- [4] document: garura:.garura/product/product-os/software-delivery-planning/test-accessibility/fn-walk-with-keyboard-and-screen-reader/feature.md:46-51
-- [5] document: garura:.garura/product/product-os/software-delivery-planning/test-accessibility/fn-walk-with-keyboard-and-screen-reader/feature.md:54-57
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-accessibility/capability.md:7
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-accessibility/fn-walk-with-keyboard-and-screen-reader/feature.md:4-14
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-accessibility/fn-walk-with-keyboard-and-screen-reader/feature.md:33-40
+- [4] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-accessibility/fn-walk-with-keyboard-and-screen-reader/feature.md:46-51
+- [5] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-accessibility/fn-walk-with-keyboard-and-screen-reader/feature.md:54-57

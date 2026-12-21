@@ -31,7 +31,7 @@ A project names one tracker for its business intents and another for its work, a
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/track-execution/capability.md:6
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/track-execution/capability.md:34
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/track-execution/capability.md:6
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/track-execution/capability.md:34
 - [3] code: garura:core/components/commands/_shared/settings.py:91-94
 - [4] person: statement-2026-12-21-c21-recs.md:1

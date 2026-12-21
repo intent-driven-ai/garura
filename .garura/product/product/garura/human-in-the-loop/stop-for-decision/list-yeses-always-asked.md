@@ -31,6 +31,6 @@ One list names every yes that no setting turns off, each with why it is kept and
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/give-every-gate-a-way-past/capability.md:41
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/give-every-gate-a-way-past/capability.md:58
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/give-every-gate-a-way-past/capability.md:41
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/give-every-gate-a-way-past/capability.md:58
 - [3] code: garura:core/components/commands/_shared/run_check.py:39-41

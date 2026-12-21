@@ -32,9 +32,9 @@ The writing and the running of a fix's tests can go to another model or service,
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/capability.md:15
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/fn-fix-defect-code/feature.md:10
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/fn-write-defect-tests/feature.md:11
-- [4] document: garura:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/capability.md:92
-- [5] document: garura:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/capability.md:14
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/capability.md:15
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/fn-fix-defect-code/feature.md:10
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/fn-write-defect-tests/feature.md:11
+- [4] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/capability.md:92
+- [5] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/fix-defects-test-first/capability.md:14
 - [6] code: garura:core/components/commands/fix-work/SKILL.md:22-25

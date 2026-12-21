@@ -35,9 +35,9 @@ When a plan's branch lands, the person sees before the merge that every commit o
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/ship-every-change/capability.md:18
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-land-plan-with-evidence/feature.md:4-10
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-land-plan-with-evidence/feature.md:24-25
-- [4] document: garura:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-land-plan-with-evidence/feature.md:28-31
-- [5] document: garura:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-land-plan-with-evidence/feature.md:35-37
-- [6] document: garura:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-land-plan-with-evidence/feature.md:40-42
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/ship-every-change/capability.md:18
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-land-plan-with-evidence/feature.md:4-10
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-land-plan-with-evidence/feature.md:24-25
+- [4] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-land-plan-with-evidence/feature.md:28-31
+- [5] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-land-plan-with-evidence/feature.md:35-37
+- [6] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/ship-every-change/fn-land-plan-with-evidence/feature.md:40-42

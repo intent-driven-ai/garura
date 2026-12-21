@@ -30,8 +30,8 @@ When the quality bar names a load, such as a number of people at once, that load
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/test-performance/capability.md:7
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/test-performance/fn-test-under-load/feature.md:4-13
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/test-performance/fn-test-under-load/feature.md:33-39
-- [4] document: garura:.garura/product/product-os/software-delivery-planning/test-performance/fn-test-under-load/feature.md:45-49
-- [5] document: garura:.garura/product/product-os/software-delivery-planning/test-performance/fn-test-under-load/feature.md:52-55
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-performance/capability.md:7
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-performance/fn-test-under-load/feature.md:4-13
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-performance/fn-test-under-load/feature.md:33-39
+- [4] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-performance/fn-test-under-load/feature.md:45-49
+- [5] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-performance/fn-test-under-load/feature.md:52-55

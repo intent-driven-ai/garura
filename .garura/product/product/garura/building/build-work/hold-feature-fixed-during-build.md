@@ -34,8 +34,8 @@ Once the build has started, a feature never changes: a changed feature abandons 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
 - [1] document: answers-c5-2026-12-17.md:1
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/build-work-test-first/capability.md:26
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-update-tests-and-code/feature.md:4-6
-- [4] document: garura:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-update-tests-and-code/feature.md:31-33
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-work-test-first/capability.md:26
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-update-tests-and-code/feature.md:4-6
+- [4] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-update-tests-and-code/feature.md:31-33
 - [5] code: garura:core/components/skills/author-hidden-eval/SKILL.md:118
-- [6] document: garura:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-update-tests-and-code/feature.md:34
+- [6] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-update-tests-and-code/feature.md:34

@@ -32,10 +32,10 @@ Each failure goes back as a symptom and a way back, never as the failing check, 
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/test-product-with-evals/capability.md:9
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-send-handoff-plan/feature.md:4-10
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-send-handoff-plan/feature.md:24-25
-- [4] document: garura:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-send-handoff-plan/feature.md:28-35
-- [5] document: garura:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-send-handoff-plan/feature.md:49-53
-- [6] document: garura:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-send-handoff-plan/feature.md:41-46
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-product-with-evals/capability.md:9
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-send-handoff-plan/feature.md:4-10
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-send-handoff-plan/feature.md:24-25
+- [4] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-send-handoff-plan/feature.md:28-35
+- [5] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-send-handoff-plan/feature.md:49-53
+- [6] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/test-product-with-evals/fn-send-handoff-plan/feature.md:41-46
 - [7] code: garura:core/components/commands/validate-work/scripts/verdict.py:177-180

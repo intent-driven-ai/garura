@@ -32,5 +32,5 @@ A choice of the architecture that nobody has made yet never stops the work: the 
 
 ## Sources
 - Checked against: garura 9c45a0c0e03f24f7faf6215a27dd4cef09a76266
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/design-technology-architecture/capability.md:4
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/design-technology-architecture/capability.md:4
 - [2] document: answers-c4-q5-2026-12-16.md:1

@@ -31,8 +31,8 @@ A setting sends the writing and the running of a project's tests to another mode
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
-- [1] document: garura:.garura/product/product-os/software-delivery-planning/build-work-test-first/capability.md:14
-- [2] document: garura:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-write-failing-tests/feature.md:11
-- [3] document: garura:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-build-code-to-pass/feature.md:10
-- [4] document: garura:.garura/product/product-os/software-delivery-planning/build-work-test-first/capability.md:13
-- [5] document: garura:.garura/product/product-os/software-delivery-planning/build-work-test-first/capability.md:15
+- [1] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-work-test-first/capability.md:14
+- [2] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-write-failing-tests/feature.md:11
+- [3] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-work-test-first/fn-build-code-to-pass/feature.md:10
+- [4] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-work-test-first/capability.md:13
+- [5] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-work-test-first/capability.md:15
