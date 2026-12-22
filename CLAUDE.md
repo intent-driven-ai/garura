@@ -120,11 +120,16 @@ draft, and letting it in is the reviewer's act.
 
 Run each from the repository root unless it says otherwise.
 
+**Run the test files in parallel, adding one only while the machine has room** (#1187). Never run
+them one after another, and never start them all at once. Start one file. Every few seconds read the
+1-minute load (`sysctl -n vm.loadavg`) and the free memory (`memory_pressure`), and start one more
+only while the load is under 70% of the cores and at least 30% of memory is free. Never stop a running
+file to make room. A file that fails only beside others is run again on its own before it counts as
+a failure. macOS has no `timeout` command.
+
 ```bash
-# every Python test: each file runs on its own
-for f in $(find core installer -name 'test_*.py' -not -path '*/node_modules/*' -not -path '*/fixtures/*'); do
-  python3 "$f" || echo "FAILED: $f"
-done
+# every Python test, each file its own process: the list the runner works through
+find core installer -name 'test_*.py' -not -path '*/node_modules/*' -not -path '*/fixtures/*'
 
 # one command's intent coverage
 python3 core/components/commands/_shared/check_command.py core/components/commands/<command>
