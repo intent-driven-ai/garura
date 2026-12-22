@@ -15,36 +15,40 @@ const contextPages = require('./lib/rules/context-pages');
 const command = require('./lib/rules/command');
 const reporter = require('./lib/reporter');
 
+const OPTIONS = ['--target', '--layout', '--naming', '--output'];
+
+function refuse(message) {
+  process.stderr.write(`lint-components: ${message}\n`);
+  process.exit(2);
+}
+
+// Every option takes a value, as `--name value` or `--name=value`. An unknown option, or one with no
+// value, is refused with exit 2: a run that ignored it would report 0 errors for a check it never made.
 function parseArgs(argv) {
   const args = {
     target: 'core/components',
     layout: 'source',
     naming: null,
     output: 'json',
-    validateTemplates: false,
   };
 
   for (let i = 2; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === '--target' && argv[i + 1]) {
-      args.target = argv[++i];
-    } else if (arg.startsWith('--target=')) {
-      args.target = arg.slice('--target='.length);
-    } else if (arg === '--output' && argv[i + 1]) {
-      args.output = argv[++i];
-    } else if (arg.startsWith('--output=')) {
-      args.output = arg.slice('--output='.length);
-    } else if (arg === '--layout' && argv[i + 1]) {
-      args.layout = argv[++i];
-    } else if (arg.startsWith('--layout=')) {
-      args.layout = arg.slice('--layout='.length);
-    } else if (arg === '--naming' && argv[i + 1]) {
-      args.naming = argv[++i];
-    } else if (arg.startsWith('--naming=')) {
-      args.naming = arg.slice('--naming='.length);
-    } else if (arg === '--validate-templates') {
-      args.validateTemplates = true;
+    const eq = arg.indexOf('=');
+    const name = arg.startsWith('--') && eq > 0 ? arg.slice(0, eq) : arg;
+    if (!OPTIONS.includes(name)) {
+      refuse(`unknown option ${name}. Known: ${OPTIONS.join(', ')}.`);
     }
+    let value;
+    if (eq > 0 && name !== arg) {
+      value = arg.slice(eq + 1);
+    } else {
+      value = argv[i + 1];
+      if (value === undefined || value.startsWith('--')) value = '';
+      else i++;
+    }
+    if (!value) refuse(`${name} needs a value.`);
+    args[name.slice(2)] = value;
   }
 
   return args;
@@ -64,6 +68,10 @@ async function main() {
   // agents/, and plays/ for the two admin tools); the installed layout is .claude or .agents
   // (skills/<name>/SKILL.md for commands and skills, and agents/*.md).
   const components = discover(targetDir, args.layout);
+  const parts = ['commands', 'skills', 'agents', 'admin'].reduce((n, k) => n + (components[k] || []).length, 0);
+  if (!fs.existsSync(targetDir) || parts === 0) {
+    refuse(`no part found at ${args.target}. Run it from the repository root with --target core/components.`);
+  }
   const notes = [];
   const namingFile = naming.standardFile(targetDir, { layout: args.layout, naming: args.naming });
   if (!namingFile) {
@@ -94,6 +102,7 @@ async function main() {
     errors: violations.filter((v) => v.severity === 'error').length,
     warnings: violations.filter((v) => v.severity === 'warning').length,
     infos: violations.filter((v) => v.severity === 'info').length,
+    parts,
   };
 
   // Step 6: Report, with every path relative to where the linter ran: a report is often

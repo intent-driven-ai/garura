@@ -56,6 +56,10 @@ With --files it is no page: it is merge-work's question about uncommitted files 
 is, what is proposed and why, and what to type ("commit it", "leave it out" or "ignore it"), in at most 60 words
 a file.
 
+Under "Assumptions that matter most" the script itself adds one line for each ask of this run (in <I>/context/asked/, kept after the
+run's start) that the finder did not answer itself: one the plain word search answered (degraded), or one nothing answered
+(unanswered_because). It adds them after the check, so they never stop a run, and says how many in "context_notes".
+
 It writes <W>/stop.md and <W>/stop.json ({"ok", "words", "sha256", "questions"}) and prints one line
 of JSON. With a problem it writes no page and takes away an older one, so a person never approves a
 page that was not checked: {"ok": false, "errors": [...]}, exit 1. Exit 2: the draft cannot be read.
@@ -67,6 +71,7 @@ script: it shows the draft, and run_check.py stop checks and keeps it when the a
 Python 3 with PyYAML.
 """
 import argparse
+import datetime
 import hashlib
 import json
 import os
@@ -257,6 +262,60 @@ def screens_problem(text, root="."):
     return None
 
 
+def finder_failed(reason):
+    return "the finder reached its spending cap" if "budget cap" in reason else "the finder could not run (%s)" % reason.rstrip(".")
+
+
+def asks_of_run(issue_dir, command, root="."):
+    """[(role, kept ask)] of each ask of this run that the finder did not answer itself: degraded, or with unanswered_because."""
+    try:
+        started = json.loads(read(os.path.join(root, folder_of(command, issue_dir), "run.json"))).get("started") or 0
+    except (OSError, ValueError, AttributeError):
+        started = 0
+    folder = os.path.join(root, places.path("asked", root, issue_dir=issue_dir))
+    out = []
+    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        try:
+            records = json.loads(read(os.path.join(folder, name)))["asked"] if name.endswith(".json") else []
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        for r in records if isinstance(records, list) else []:
+            try:
+                at = datetime.datetime.strptime(r["at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc).timestamp()
+            except (KeyError, TypeError, ValueError):
+                continue
+            if at + 1 >= started and (r.get("degraded") or r.get("unanswered_because")):
+                out.append((name[:-5], r))
+    return out
+
+
+def context_notes(issue_dir, command, root="."):
+    """One line for each ask of this run that the finder did not answer itself."""
+    lines = []
+    for role, r in asks_of_run(issue_dir, command, root):
+        who = "The " + role.replace("-", " ")
+        if r.get("degraded"):
+            lines.append('- %s\'s ask for "%s" was answered by the plain word search, not the finder: %s. Check the guidance it rests on.'
+                         % (who, r.get("work"), finder_failed(str(r["degraded"].get("reason") or ""))))
+        else:
+            lines.append('- %s could not get the guidance for "%s": %s The work went on without it.' % (who, r.get("work"), r["unanswered_because"]))
+    return lines
+
+
+def with_notes(text, lines):
+    """The page with the lines at the end of "Assumptions that matter most"; "None." there gives way to them."""
+    if not lines:
+        return text
+    m = re.search(r"(?m)^## Assumptions that matter most[ \t]*\n", text)
+    if not m:
+        return text
+    end = re.search(r"(?m)^## ", text[m.end():])
+    stop = m.end() + end.start() if end else len(text)
+    body = text[m.end():stop].strip()
+    part = "\n".join(([body] if body.lower() not in ("", "none.", "none") else []) + lines) + "\n"
+    return text[:m.end()] + part + ("\n" + text[stop:] if end else "")
+
+
 def digest(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -305,12 +364,15 @@ def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=
     shows = screens_problem(text, root) if command == "design-ux" and not doubt and not files and not beside else None
     result["errors"] += [shows] if shows else []
     result["ok"] = not result["errors"]
+    notes = [] if files else context_notes(issue_dir, command, root)
+    result["context_notes"] = len(notes) if result["ok"] else 0
     if not result["ok"]:
         for path in (page, kept):
             if os.path.exists(path):
                 os.remove(path)
         return result
     os.makedirs(work, exist_ok=True)
+    text = with_notes(text, notes)
     with open(page, "w", encoding="utf-8") as fh:
         fh.write(text)
     result.update(page=os.path.join(place, "stop.md"), sha256=digest(text))

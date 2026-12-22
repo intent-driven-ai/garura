@@ -11,7 +11,7 @@ then carries about 12,000 tokens more, so those variables are left out (clean_en
 logged in stay.
 
 A model that cannot be run is never "nothing found": every failure is a Refusal, finder_unavailable, with the
-reason in plain words. Standard library only.
+reason in plain words. The finder then answers from the plain word search (local_finder.py) and says so. Standard library only.
 """
 
 import json
@@ -30,8 +30,11 @@ EFFORT = "low"  # how long the model thinks; a caller that wants none says so in
 
 
 def unavailable(why):
-    return Refusal("finder_unavailable", f"The finder could not be run, so nobody looked: {why} This does not mean that "
-                   "nothing was found.")
+    """The refusal of a model that cannot be run; `why` keeps the reason alone, for the note of an answer the plain search gave instead."""
+    refusal = Refusal("finder_unavailable", f"The finder could not be run, so nobody looked: {why} This does not mean that "
+                      "nothing was found.")
+    refusal.why = why
+    return refusal
 
 
 def clean_env(env=None):

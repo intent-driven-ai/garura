@@ -1,0 +1,62 @@
+{
+  "command": "ask",
+  "request": {
+    "issue": 12,
+    "role": "product-manager",
+    "work": "write capability C14",
+    "project": "a booking service in Java 21, to run on Google Cloud",
+    "want": [
+      "domain-knowledge"
+    ],
+    "questions": [
+      "How is a capability page laid out?"
+    ],
+    "search": "full"
+  },
+  "response": {
+    "ok": true,
+    "contract_version": "6",
+    "command": "ask",
+    "issue": 12,
+    "role": "product-manager",
+    "sections": [
+      {
+        "id": "c12-3f0a9c1d2e4b",
+        "subject": "Capability pages",
+        "heading": "Capability pages: the Actions table",
+        "text": "Each capability page has one Actions table, one row for each thing a person does.",
+        "kind": "domain-knowledge",
+        "from": "phoenix",
+        "version": "4f1c2e9a7b3d",
+        "new_decision": false,
+        "follows": null,
+        "only_if": null,
+        "disputed": [],
+        "led_by": []
+      }
+    ],
+    "choices": [],
+    "conflicts": [],
+    "unanswered": [],
+    "missing_facts": [],
+    "notes": [
+      "No model looked at this.",
+      "The finder could not run (the run reached its budget cap), so the plain word search answered."
+    ],
+    "cost": {
+      "model": "sonnet",
+      "model_calls": 0,
+      "usd": 0,
+      "seconds": 0.034,
+      "tokens_in": 0,
+      "tokens_out": 0
+    },
+    "rules": [],
+    "search": "full",
+    "judged": false,
+    "degraded": {
+      "from": "full",
+      "reason": "the run reached its budget cap."
+    }
+  }
+}

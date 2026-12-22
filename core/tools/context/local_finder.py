@@ -8,6 +8,11 @@ which rules of two pages cannot both be followed, and which question a page is a
 
 A request says which search it wants (SEARCHES). With `full` the model reads an outline of everything. With `shortlist` the search by words (search.py) makes a list of some thirty
 pages first, and the model reads the outline of those only. With `quick` no model runs: a script takes the best sections of that list (by_script).
+When the model of `full` or `shortlist` cannot be run (its budget cap, the time limit, no login), the `quick` search answers instead, and the answer says
+so (`degraded`). Only when that search fails too is the request refused with finder_unavailable.
+
+Of this project's pages the model reads the title and the names of the sections only (nearer_lines), because that part of the outline changes from
+request to request and is never read from the model's cache; past `finder_nearer_most` of them, the word search keeps the best ones and a note names the rest.
 
 With a model, it runs once. It reads the request and an outline, which is the title of everything held, when it applies and
 the headings of its sections, and it answers with the names of the sections that fit. It does not match on labels or on words.
@@ -48,6 +53,7 @@ from model import ask_model, unavailable
 from prepare import PREPARE_EFFORT, PREPARE_SECONDS, QUESTIONS, Facts, names_of, question_of, takeable
 from pull import Refusal
 
+NEARER_MOST = 40  # of this project's pages, the most the model is shown at once (the setting finder_nearer_most)
 MOST_GOVERNING = 2
 MOST_SECTIONS = 12
 MOST_OF_A_PAGE = 2
@@ -250,24 +256,54 @@ class LocalFinder:
         out += " | a structure" if e["path"] in self.structures else ""
         for label, value in (("holds for", held), ("applies", e["applies"][:260]), ("not", e["not_when"][:260])):
             out += f" | {label}: {value}" if value else ""
-        return (out + " | sections: " + "; ".join(f"{name}.{m} {s['heading'] or 'The page in short'}" for m, s in enumerate(e["sections"], 1))).replace("<", "‹")
+        return (out + self.sections_of(name, e)).replace("<", "‹")
+
+    @staticmethod
+    def sections_of(name, e):
+        return " | sections: " + "; ".join(f"{name}.{m} {s['heading'] or 'The page in short'}" for m, s in enumerate(e["sections"], 1))
+
+    def nearer_lines(self, request, entries):
+        """(the lines of the <nearer> part of the outline, the titles of this project's pages left out of it). A page of this project goes by its title and the
+        names of its sections only; past finder_nearer_most of them, the word search keeps the ones whose words fit the request best. This issue's notes and the
+        decisions keep their whole line, because they bind the work whatever its words are."""
+        called = names(entries)
+        own = [n for n, e in enumerate(entries) if e["tier"] == "project" and not e.get("name")]
+        most = int(self.s.get("finder_nearer_most") or NEARER_MOST)
+        kept = set(own)
+        if len(own) > most:
+            words = set(search.stems(" ".join([request["work"], *request.get("questions", []), *(request.get("topics") or [])])))
+            fit = lambda n: len(words & set(search.stems(" ".join([entries[n]["title"], entries[n]["applies"], *(s["heading"] for s in entries[n]["sections"])]))))  # noqa: E731
+            kept = set(sorted(own, key=lambda n: (-fit(n), n))[:most])
+        lines, left = [], []
+        for n, (name, e) in enumerate(zip(called, entries)):
+            if e["tier"] == "phoenix":
+                continue
+            if n not in own:
+                lines.append(self.line(name, e))
+            elif n in kept:
+                lines.append(f"[{name}] {FROM[e['tier']]} | {e['title']}{self.sections_of(name, e)}".replace("<", "‹"))
+            else:
+                left.append(e["title"])
+        return lines, left
 
     def rule_line(self, r, called):
         held = "; ".join(f"{k.replace('_', ' ')}: {v}" for k, v in r["when"].items()) or "any project"
         points = "".join(f" | {label}: {', '.join(values)}" for label, values in (("says what to decide", r["decides"]), ("points to", [called[p] for p in r["points_to"] if p in called])) if values)
         return f"[{r['name']}] {FROM[r['tier']]} | {r['title']} | holds when: {held} | do: {library.plain(r['do'], 600)} | because: {library.plain(r['because'], 300)}{points}".replace("<", "‹")
 
-    def pick(self, request, entries, all_of_it=True):
+    def pick(self, request, entries, all_of_it=True, notes=None):
         """What the model picked, as numbers that exist: {governs, options, settled: [page], sections: [(page, section)], answers: {question: [(page, section)]}}."""
         called = names(entries)
         told = "\n".join(self.rule_line(r, {e["path"]: n for e, n in zip(entries, called) if e["tier"] == "phoenix"}) for r in self.rules)
         told = f"\n\n{RULES}\n\n<rules>\n{told}\n</rules>" if told else ""
         at = {name: n for n, name in enumerate(called, 1)}
-        lines = [self.line(name, e) for name, e in zip(called, entries)]
         far = sum(e["tier"] == "phoenix" for e in entries)
-        outline = "<outline>\n" + "\n".join(lines[:far]) + "\n</outline>"
+        outline = "<outline>\n" + "\n".join(self.line(name, e) for name, e in zip(called[:far], entries[:far])) + "\n</outline>"
         system = f"{PICK}\n\n{outline}{told}"  # of everything it is the same from request to request, so the model's cache holds it. A short list is another one each time
-        prompt = ("<nearer>\n" + "\n".join(lines[far:]) + "\n</nearer>\n\n" if far < len(lines) else "") + self.told(request)
+        nearer, left = self.nearer_lines(request, entries)
+        if left and notes is not None:
+            notes.append(f"Left out of the finder's view by the word search: {'; '.join(left)}.")
+        prompt = ("<nearer>\n" + "\n".join(nearer) + "\n</nearer>\n\n" if nearer else "") + self.told(request)
         said, cost = self.ask(system, prompt, self.s["finder_model"], self.s["finder_seconds"], self.s["finder_budget"], os.path.join(self.s["finder_cache"], "empty"), **({} if all_of_it else {"again": False}))
         if not all(isinstance(said.get(k), list) for k in ("governs", "sections", "open")) or not {"answers", "technology"} <= set(said):  # also one that stops half way
             raise unavailable("the model gave an answer that does not have the shape asked for.")
@@ -312,17 +348,36 @@ class LocalFinder:
         ways, clashes, labels, read = self.facts.for_pages([e for e in entries if e["tier"] == "phoenix"])
         if not read:
             notes.append("The context was not prepared for this version, so two rules that clash are only reported where a page says so itself, and the rules of a structure the project took on are not looked for.")
+        found, degraded, asked = None, None, request
         if how != "full":
             found, entries = self.short_list(request, entries, ways, labels)
         request = {**request, "project": library.with_facts(request)}
-        picked, cost = self.by_script(request, entries, found, ways, notes) if how == "quick" else self.pick(request, entries, how == "full")
-        if how != "full" and found["left_out"]:
+        if how == "quick":
+            picked, cost = self.by_script(request, entries, found, ways, notes)
+        else:
+            try:
+                picked, cost = self.pick(request, entries, how == "full", notes)
+            except Refusal as failed:
+                if failed.code != "finder_unavailable":
+                    raise
+                why = getattr(failed, "why", None) or failed.message
+                try:
+                    if found is None:
+                        found, entries = self.short_list(asked, entries, ways, labels)
+                    picked, cost = self.by_script(request, entries, found, ways, notes)
+                except Exception as also:  # the plain search failed too: nobody looked
+                    failed.unanswered_because = f"{finder_failed(why)}, and the plain search {search_failed(also)}."
+                    raise failed from also
+                degraded = {"from": how, "reason": why}
+                notes.append(f"The finder could not run ({why.rstrip('.')}), so the plain word search answered.")
+        if found and found["left_out"]:
             notes.append("Left out by the search: " + "; ".join(f"{x['title']} ({x['because']})" for x in found["left_out"]) + ".")
         if picked["set_aside"]:
             notes.append(f"Rules that hold for this project and that this work does not seem to need: {'; '.join(picked['set_aside'])}.")
         answer = self.build(request, entries, picked, ways, clashes, labels, notes)
         missing = [] if picked["technology"] else ["The technology the product is built with (its language or its framework). Only what holds for any technology is given."]
-        return {**answer, "missing_facts": missing, "notes": notes, "cost": self.cost([cost] if cost else [], round(time.time() - began, 3 if how == "quick" else 1))}
+        return {**answer, "missing_facts": missing, "notes": notes, "cost": self.cost([cost] if cost else [], round(time.time() - began, 3 if how == "quick" else 1)),
+                **({"degraded": degraded} if degraded else {})}
 
     def short_list(self, request, entries, ways, labels):
         """(what the search found, the entries on its list: farthest first, and the best first in each tier). The rules that stand are cut down to its list too."""
@@ -520,13 +575,25 @@ class LocalFinder:
         return {"sections": [{k: v for k, v in s.items() if k != "page"} for s in out], "conflicts": conflicts, "choices": choices, "rules": given_rules, "unanswered": unanswered}
 
 
+def finder_failed(why):
+    """Why the finder did not answer, as a line on a person's page says it."""
+    return "the finder reached its spending cap" if "budget cap" in why else f"the finder could not run ({why.rstrip('.')})"
+
+
+def search_failed(error):
+    """Why the plain search did not answer either."""
+    if isinstance(error, Refusal) and error.code == "tier_missing":
+        return "could not read Phoenix context"
+    return f"failed too ({str(getattr(error, 'message', None) or error).rstrip('.') or type(error).__name__})"
+
+
 def settings_problem(settings):
     """Refuse settings the finder cannot run with."""
     if settings["finder_search"] not in SEARCHES:
         raise Refusal("settings_missing", f"The setting `finder_search` is {settings['finder_search']!r}: it is full, shortlist or quick.")
     if settings["finder_prepare"] not in ("auto", "off"):
         raise Refusal("settings_missing", f"The setting `finder_prepare` is {settings['finder_prepare']!r}: it is auto or off.")
-    for key in ("finder_seconds", "finder_budget"):
+    for key in ("finder_seconds", "finder_budget", "finder_nearer_most"):
         try:
             settings[key] = float(settings[key]) if key == "finder_budget" else int(settings[key])
             if settings[key] <= 0:

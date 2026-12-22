@@ -2,7 +2,7 @@
 // The rules the command standard adds (docs/standards/command-standard.md): command/missing-ice,
 // command/too-long, command/missing-check, command/missing-run-manifest, agent/missing-never-receives.
 // The tree is test/fixtures/command-standard/:
-//   commands/build-work   meets every rule
+//   commands/build-work   meets every rule; scripts/fixtures/sample.py has no test, and is no script
 //   commands/shape-work   no reference/ice.md; no reference/run.yaml; a script with no test
 //   commands/_shared      agent_limits.yaml, with the limits of code-reviewer only
 //   commands/fix-work     its run.yaml starts test-reviewer, which has no limits; 151 lines; ice.md has no ## Expectation, no Scenario line, and 61 lines
@@ -12,6 +12,8 @@
 //   agents/spec-reviewer  has no Never receives list
 //   agents/test-reviewer  121 lines, with a bold "Never receives:" line
 const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const discover = require('../lib/discover');
@@ -50,6 +52,24 @@ t('countLines counts a last line with or without a newline the same',
 t('missing-check: a command with scripts and no test_*.py fails; one with a test, or no scripts, passes',
   where('command/missing-check'), ['commands/shape-work/SKILL.md:error']);
 
+t('missing-check: a file under scripts/fixtures/ is no script and needs no test',
+  command.checkScriptsTested(parts.commands.find((c) => c.name === 'build-work')), []);
+const two = fs.mkdtempSync(path.join(os.tmpdir(), 'lint-scripts-'));
+fs.mkdirSync(path.join(two, 'scripts'));
+fs.writeFileSync(path.join(two, 'SKILL.md'), '# x\n');
+fs.writeFileSync(path.join(two, 'scripts', 'run.py'), 'print(1)\n');
+fs.writeFileSync(path.join(two, 'scripts', 'plan.py'), 'print(2)\n');
+fs.writeFileSync(path.join(two, 'scripts', 'cut.py'), 'print(3)\n');
+fs.writeFileSync(path.join(two, 'scripts', 'test_run.py'), 'import os\nimport run  # noqa\nPATH = "cut.py"\n');
+const flagged = command.checkScriptsTested({ name: 'shape-work', type: 'command', dir: two, file: path.join(two, 'SKILL.md') });
+t('missing-check: a command with scripts and one test is flagged for each script no test imports or names, naming it',
+  flagged.map((x) => x.message), ['The command shape-work has the script plan.py with no test_*.py beside it that imports or names it: ' +
+    'every script has its own test']);
+t('missing-check: a test that imports a module among others, or from it, names it',
+  [command.testNames('import json, plan\n', 'plan.py'), command.testNames('from plan import x\n', 'plan.py'),
+    command.testNames('import planner\n', 'plan.py')], [true, true, false]);
+fs.rmSync(two, { recursive: true, force: true });
+
 // command/missing-run-manifest
 t('missing-run-manifest: no run.yaml fails, and so does an agent with no limits; a manifest whose agent has limits passes',
   where('command/missing-run-manifest'), ['commands/fix-work/SKILL.md:error', 'commands/shape-work/SKILL.md:error']);
@@ -87,5 +107,24 @@ try {
 }
 t('an installed tree with no --naming has no naming standard, and the output says so',
   (installed.notes || []).some((n) => n.startsWith('naming rules skipped')), true);
+
+// The command line refuses what it cannot check, and says how many parts it read.
+function exits(args) {
+  try {
+    return [0, execFileSync('node', [index, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })];
+  } catch (err) {
+    return [err.status, String(err.stderr) || String(err.stdout)];
+  }
+}
+t('an unknown option exits 2 and names it',
+  exits(['--target', tree, '--bogus']), [2, 'lint-components: unknown option --bogus. Known: --target, --layout, --naming, --output.\n']);
+t('an option with no value exits 2', exits(['--target']), [2, 'lint-components: --target needs a value.\n']);
+const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'lint-empty-'));
+t('an empty folder exits 2 and says where to run it', exits(['--target', empty]),
+  [2, `lint-components: no part found at ${empty}. Run it from the repository root with --target core/components.\n`]);
+fs.rmSync(empty, { recursive: true, force: true });
+t('the summary counts the parts read', out.summary.parts, 8);
+const text = exits(['--target', tree, '--output', 'text'])[1];
+t('the text summary says how many parts were read', /\d+ errors, \d+ warnings, \d+ infos, 8 parts read\n$/.test(text), true);
 
 console.log(`\n${passed} passed, 0 failed`);

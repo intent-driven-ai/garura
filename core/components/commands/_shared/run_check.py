@@ -1090,6 +1090,8 @@ class Check:
         out = {"ok": ok, "missing": self.missing, "out_of_order": self.out_of_order, "leaks": leaks,
                "warnings": self.warnings, "stops": self.stops, "skipped": self.skipped, "depth": self.depth["plain"],
                "pages": pages, "evidence": self.evidence, "turned_off": depths.turned_off(self.depth)}
+        asks = [r for _, r in stop_page.asks_of_run(self.run.dir, self.run.command, self.run.root)]
+        out["asks"] = {"plain_search": sum(bool(r.get("degraded")) for r in asks), "not_answered": sum(not r.get("degraded") for r in asks)}
         out["plain"] = in_words(out)
         return out
 
@@ -1134,6 +1136,9 @@ def in_words(out):
         text += " Turned off by you, so not asked for: %s." % ", ".join(out["turned_off"])
     if out["skipped"]:
         text += " Left out: " + "; ".join("%s (%s)" % (s["step"], s["why"]) for s in out["skipped"]) + "."
+    asks = out.get("asks") or {}
+    if asks.get("plain_search") or asks.get("not_answered"):
+        text += " Asks answered by the plain search: %d; not answered: %d." % (asks["plain_search"], asks["not_answered"])
     return text
 
 

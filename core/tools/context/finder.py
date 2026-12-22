@@ -12,7 +12,8 @@ Both answer the same questions, and nothing above this file knows which one answ
 
   offers()              the kinds of context held and the subjects of each
   find(request)         request: {issue, role, work, project, want: [kind], questions: [text], search: full, shortlist or quick, topics: [text], facts: {technology, industry, region, size}}
-                        answer: {rules, sections, conflicts, choices, unanswered, missing_facts, notes, cost}
+                        answer: {rules, sections, conflicts, choices, unanswered, missing_facts, notes, cost}, and degraded: {from, reason} when the model
+                        could not run and the quick search answered instead
                         a rule: {rule, when, do, because, how, decides, points_to, source}, a rule that says what to decide first for a role that plans; `led_by` of a section or an option holds the places in this
                         list of the rules that led to it
                         a section: {subject, heading, text, kind, source, follows, only_if, disputed, led_by}; its text is as it was written

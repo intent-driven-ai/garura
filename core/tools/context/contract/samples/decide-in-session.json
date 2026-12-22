@@ -9,7 +9,7 @@
   },
   "response": {
     "ok": true,
-    "contract_version": "5",
+    "contract_version": "6",
     "command": "decide",
     "update": {
       "id": "mu-20261018-001",

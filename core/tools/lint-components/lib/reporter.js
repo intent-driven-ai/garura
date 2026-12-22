@@ -18,7 +18,7 @@ function report(result, format) {
       );
     }
     process.stdout.write(
-      `${result.summary.errors} errors, ${result.summary.warnings} warnings, ${result.summary.infos} infos\n`
+      `${result.summary.errors} errors, ${result.summary.warnings} warnings, ${result.summary.infos} infos, ${result.summary.parts} parts read\n`
     );
   } else {
     // Default: json

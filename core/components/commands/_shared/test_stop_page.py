@@ -98,6 +98,38 @@ class Page(unittest.TestCase):
         self.put(self.work + "/stop.md", PAGE + "more\n")
         self.assertIn("changed after", stop_page.standing(self.work)[0])
 
+    def asked(self, record, at="2026-12-17T10:42:03Z", started=1700000000):
+        self.put(self.work + "/run.json", json.dumps({"command": "specify-product", "started": started}))
+        base = {"work": "write capability C14", "project": "Garura", "want": ["domain-knowledge"], "questions": [], "search": "quick", "judged": False,
+                "at": at, "sections": []}
+        self.put(".garura/project/issues/9/context/asked/product-manager.json", json.dumps({"issue": 9, "role": "product-manager", "asked": [{**base, **record}]}))
+
+    def assumptions(self):
+        return dict(stop_page.sections(stop_page.read(self.work + "/stop.md"), "##"))["Assumptions that matter most"]
+
+    def test_a_degraded_ask_adds_a_line(self):
+        self.asked({"degraded": {"from": "full", "reason": "the run reached its budget cap."}})
+        code, out = self.run_page()
+        self.assertEqual((code, out["context_notes"]), (0, 1), out)
+        self.assertEqual(self.assumptions(), "- A patient gets in with a code by text (A2).\n"
+                         "- The product manager's ask for \"write capability C14\" was answered by the plain word search, not the finder: "
+                         "the finder reached its spending cap. Check the guidance it rests on.")
+        self.assertEqual(stop_page.standing(self.work)[0], None)
+
+    def test_an_unanswered_ask_adds_a_line(self):
+        self.asked({"unanswered_because": "the finder reached its spending cap, and the plain search could not read Phoenix context."})
+        code, out = self.run_page(PAGE.replace("- A patient gets in with a code by text (A2).", "None."))
+        self.assertEqual((code, out["context_notes"]), (0, 1), out)
+        self.assertEqual(self.assumptions(), "- The product manager could not get the guidance for \"write capability C14\": the finder reached its spending cap, "
+                         "and the plain search could not read Phoenix context. The work went on without it.")
+
+    def test_an_ask_before_the_run_or_one_the_finder_answered_adds_no_line(self):
+        self.asked({"degraded": {"from": "full", "reason": "the run reached its budget cap."}}, started=1900000000)
+        self.assertEqual(self.run_page()[1]["context_notes"], 0)
+        self.asked({"judged": True, "search": "full"})
+        code, out = self.run_page()
+        self.assertEqual((out["context_notes"], stop_page.standing(self.work)), (0, (None, PAGE)))
+
     def test_over_600_words_is_refused_and_takes_the_older_page_away(self):
         self.run_page()
         self.refused(PAGE.replace("First time.", "word " * 600), "at most 600")

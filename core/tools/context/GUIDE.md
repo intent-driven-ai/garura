@@ -11,6 +11,8 @@ notes of the issue at hand. In a run of a Garura command it reaches you in one w
 - The tool gives back sections in the words they were written in, never a page or a place, and you look for
   none. What nothing answers and your work needs, you research or hand back as a question, as that page says;
   an answer from the model or the web waits for a person's yes.
+- When the finder cannot run, `ask` answers from the plain word search and says `degraded`: judge those sections yourself. `finder_unavailable`
+  means both searches failed; say so, and go on without that guidance.
 - The files the command hands you for this run (the brief, the plan, the feature pages) are not context.
   Read them directly.
 

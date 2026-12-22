@@ -4,6 +4,8 @@ command's own manifest is tested beside the command (scripts/test_run_manifest.p
 
     python3 test_run_check.py
 """
+import datetime
+import json
 import os
 import sys
 import time
@@ -11,6 +13,7 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import places  # noqa: E402
 import run_check  # noqa: E402
 import session_reads  # noqa: E402
 from test_manifest_support import Project, call, write  # noqa: E402
@@ -82,6 +85,21 @@ class Runs(unittest.TestCase):
         self.assertEqual(out["skipped"], [{"step": "extra", "why": "nobody asked"}])
         self.assertTrue(out["stops"][0]["in_session"])
         self.assertEqual(self.p.closed_as()["step"], "done")
+
+    def test_the_summary_counts_the_asks_the_finder_did_not_answer(self):
+        path, at = self.until_agent()
+        self.p.agent("code-builder", "Read %s and do what it says." % path, (), at)
+        self.rest()
+        stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        one = {"work": "w", "at": stamp, "sections": []}
+        asked = places.path("asked", issue_dir=self.p.run.dir)
+        os.makedirs(asked, exist_ok=True)
+        with open(os.path.join(asked, "code-builder.json"), "w", encoding="utf-8") as fh:
+            json.dump({"asked": [dict(one, degraded={"from": "full", "reason": "the run reached its budget cap."}), dict(one, degraded={"from": "full", "reason": "x."}),
+                                 dict(one, unanswered_because="the finder reached its spending cap, and the plain search could not read Phoenix context."), one]}, fh)
+        code, out = self.p.check()
+        self.assertEqual(out["asks"], {"plain_search": 2, "not_answered": 1}, out)
+        self.assertIn("Asks answered by the plain search: 2; not answered: 1.", out["plain"])
 
     def test_the_run_record_gets_the_result_once(self):
         self.whole()
