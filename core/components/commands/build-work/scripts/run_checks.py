@@ -51,6 +51,14 @@ runs the tests that answer names (the tests of what the work touched since the l
 --rc or when it could not narrow, the full suite; the build runs either way. The answer says which it was in
 "scope" (task, changed or full) and why in "scope_why".
 
+Where the design says `Test files run apart: yes` and the test command takes paths (_shared/pick_tests.py run_apart, or
+the scope file's "apart"), the test files (those named, else every test file of the project) run apart through
+_shared/ramp_tests.py: one at a time, one more only while the load is under 70% of the cores and 30% of the memory is
+free; a file that fails beside others runs again alone, and when it passes alone it counts as passed and is listed in
+"run" under "fails_only_beside_others". Their outputs are joined, so each test's criterion id is found as before. With
+`no — <why>`, no such line, a make target or joined commands, or a --junit path the files would each write over, the
+tests run in one call, and "run" says why.
+
 The answer is one line of JSON. Its "plain" field is the check result the builder receives: which
 criteria still fail, the criterion's own words from the feature page (with --product), and the
 failure message, with file paths, line numbers and the word "assert" taken out. It never holds
@@ -71,7 +79,9 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "_shared"))
+import pick_tests  # noqa: E402
 import places  # noqa: E402
+import ramp_tests  # noqa: E402
 
 DOC_ID = re.compile(r"(?<![A-Za-z0-9_-])(fn-[a-z0-9]+(?:-[a-z0-9]+)*)[ /](criterion|never)-(\d+)(?![0-9])")
 NAME_ID = re.compile(r"(?<![A-Za-z0-9])(fn(?:_[a-z0-9]+)+)__(criterion|never)_(\d+)(?![0-9])")
@@ -267,6 +277,11 @@ def plain_result(r):
     t = r["tests"]
     build = {"pass": "passes", "fail": "breaks", "none": "has no build command", "skipped": "was not run"}
     lines.append("Tests: %d ran, %d fail. Build %s." % (t["ran"], t["failed"], build[r["build"]["result"]]))
+    how = r.get("run") or {}
+    if how.get("apart"):
+        lines.append("Test files: %s" % how["plain"])
+    elif how.get("why"):
+        lines.append("Test files: run in one call: %s." % how["why"])
     if r["build"]["result"] == "fail" and r["build"]["message"]:
         lines.append("The build said: %s" % r["build"]["message"])
     failing = [c for c in r["criteria"] if c["result"] != "pass"]
@@ -316,7 +331,7 @@ def check(a):
     repo = os.path.abspath(a.repo)
     design_test, design_build = commands_from_design(os.path.join(repo, a.design) if a.design else None)
     test_cmd = a.test_command or design_test
-    scope, scope_why = None, None
+    scope, scope_why, picked = None, None, None
     if a.scope_file:
         try:
             with open(a.scope_file, encoding="utf-8") as fh:
@@ -338,6 +353,18 @@ def check(a):
     build_cmd = a.build_command or design_build
     if not test_cmd:
         raise CannotRun("no test command: %s has no line 'Test command: `...`'" % a.design)
+    base_cmd = a.test_command or design_test
+    if picked:
+        apart, apart_why = picked.get("apart", False), picked.get("apart_why")
+    else:
+        apart, apart_why = pick_tests.run_apart(repo, a.design, base_cmd)
+    if apart and a.junit:
+        apart, apart_why = False, "a JUnit report path is given, which each file would write over"
+    if apart:
+        files = a.focus or (picked or {}).get("files") or pick_tests.every_test(repo)
+        if files:
+            return finish(a, repo, shown_cmd, build_cmd, scope, scope_why, *run_apart_files(a, repo, base_cmd, files))
+        apart, apart_why = False, "no test file was found to run apart"
 
     junit, tmp = a.junit, None
     if not junit and re.search(r"\bpytest\b", test_cmd) and "--junitxml" not in test_cmd:
@@ -354,6 +381,39 @@ def check(a):
     cases = parse_junit(junit_abs) if junit_abs and os.path.isfile(junit_abs) else parse_output(out)
     if tmp and os.path.isfile(junit):
         os.remove(junit)
+    return finish(a, repo, shown_cmd, build_cmd, scope, scope_why, code, out, cases, {"apart": False, "why": apart_why})
+
+
+def run_apart_files(a, repo, base_cmd, files):
+    """(exit, joined output, cases, what the run was) of the test files run apart, a JUnit report each for pytest."""
+    reports, folder = {}, tempfile.mkdtemp(prefix="run-checks-")
+    pytest = re.search(r"\bpytest\b", base_cmd) and "--junitxml" not in base_cmd
+
+    def command_for(f):
+        cmd = pick_tests.with_paths(base_cmd, [f])
+        if pytest:
+            reports.setdefault(f, os.path.join(folder, "%d.xml" % len(reports)))
+            cmd = "%s --junitxml=%s" % (cmd, reports[f])
+        return cmd
+    try:
+        ran = ramp_tests.run_files(files, command_for, cwd=repo, timeout=a.timeout)
+        cases = []
+        for e in ran["files"]:
+            if e["exit"] is None:
+                raise CannotRun("the test file %s ran past %d seconds" % (e["file"], a.timeout))
+            report = reports.get(e["file"])
+            cases += parse_junit(report) if report and os.path.isfile(report) else parse_output(e["output"])
+    finally:
+        import shutil
+        shutil.rmtree(folder, ignore_errors=True)
+    code = next((e["exit"] for e in ran["files"] if e["exit"]), 0)
+    out = "\n".join(e["output"] for e in ran["files"])
+    how = {"apart": True, "files": len(files), "most": ran["most"], "seconds": ran["seconds"],
+           "one_at_a_time": ran["one_at_a_time"], "fails_only_beside_others": ran["only_beside"], "plain": ran["plain"]}
+    return code, out, cases, how
+
+
+def finish(a, repo, shown_cmd, build_cmd, scope, scope_why, code, out, cases, how):
     if not cases and no_tests_ran(code, out):
         raise CannotRun("the test command ran no test")
     if not cases and code != 0:
@@ -456,7 +516,7 @@ def check(a):
             problems.append("%s changed after it was seen to fail; undo that and change the code" % f)
 
     result = {"ok": ok, "expect": a.expect, "test_command": shown_cmd,
-              "scope": scope or ("task" if a.focus or a.skip_build else "full"), "scope_why": scope_why,
+              "scope": scope or ("task" if a.focus or a.skip_build else "full"), "scope_why": scope_why, "run": how,
               "tests": tests, "build": build, "criteria": criteria, "other_failures": others,
               "problems": problems, "warnings": warnings}
     if a.expect == "red":

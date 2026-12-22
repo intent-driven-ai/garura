@@ -120,16 +120,15 @@ draft, and letting it in is the reviewer's act.
 
 Run each from the repository root unless it says otherwise.
 
-**Run the test files in parallel, adding one only while the machine has room** (#1187). Never run
-them one after another, and never start them all at once. Start one file. Every few seconds read the
-1-minute load (`sysctl -n vm.loadavg`) and the free memory (`memory_pressure`), and start one more
-only while the load is under 70% of the cores and at least 30% of memory is free. Never stop a running
+**Run the test files in parallel, adding one only while the machine has room** (#1187), with the
+same runner the commands use. It starts one file, and every 5 seconds starts one more only while the
+1-minute load is under 70% of the cores and at least 30% of memory is free. It never stops a running
 file to make room. A file that fails only beside others is run again on its own before it counts as
 a failure. macOS has no `timeout` command.
 
 ```bash
-# every Python test, each file its own process: the list the runner works through
-find core installer -name 'test_*.py' -not -path '*/node_modules/*' -not -path '*/fixtures/*'
+# every Python test under core/ and installer/, each file its own process (or name the files)
+python3 core/components/commands/_shared/ramp_tests.py --log /tmp/garura-tests.log
 
 # one command's intent coverage
 python3 core/components/commands/_shared/check_command.py core/components/commands/<command>

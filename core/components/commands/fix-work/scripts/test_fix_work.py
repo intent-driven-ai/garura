@@ -352,6 +352,31 @@ class ProveItTest(Repo):
         self.assertEqual(self.run_tests("python3 -m unittest tests.test_twice", "pass")[0], 0)
         self.assertEqual(self.run_tests("python3 -m unittest discover -s tests -t .", "pass")[0], 0)
 
+    def test_s6_where_the_design_says_so_the_picked_files_run_apart(self):
+        """S6 (#1187): with a scope file whose files run apart, they run apart while the (fake) machine has room; a real
+        failure fails the run; with the design's no, --cmd runs in one call and the answer says why."""
+        import ramp_tests
+        saved = ramp_tests.load_now, ramp_tests.free_now, ramp_tests.STEP
+        ramp_tests.load_now, ramp_tests.free_now, ramp_tests.STEP = (lambda: 0.1), (lambda: 90), 0.05
+        self.addCleanup(lambda: setattr(ramp_tests, "load_now", saved[0]) or setattr(ramp_tests, "free_now", saved[1])
+                        or setattr(ramp_tests, "STEP", saved[2]))
+        write(self.repo, "tests/test_twice.py", NEW_TEST)
+        scope = os.path.join(self.work, "checks/test-scope.json")
+        write(self.work, "checks/test-scope.json", json.dumps({"ok": True, "apart": True, "base_command": "python3 -m unittest",
+                                                               "files": ["tests/test_twice.py", "tests/test_discounts.py"]}))
+        code, out = quiet(run_tests.main, ["--cmd", "unused", "--expect", "pass", "--repo", self.repo, "--scope-file", scope,
+                                           "--log", os.path.join(self.work, "checks/x.log")])
+        self.assertEqual((code, out["result"], out["run"]["apart"], out["run"]["files"]), (1, "failed", True, 2), out)
+        write(self.repo, "src/discounts.py", FIXED_CODE)
+        code, out = quiet(run_tests.main, ["--cmd", "unused", "--expect", "pass", "--repo", self.repo, "--scope-file", scope,
+                                           "--log", os.path.join(self.work, "checks/x.log")])
+        self.assertEqual((code, out["result"], out["run"]["fails_only_beside_others"]), (0, "passed", 0), out)
+        write(self.work, "checks/test-scope.json", json.dumps({"ok": True, "apart": False, "files": [],
+                                                               "apart_why": "the design says they share one database"}))
+        code, out = quiet(run_tests.main, ["--cmd", "python3 -m unittest tests.test_twice", "--expect", "pass", "--repo", self.repo,
+                                           "--scope-file", scope, "--log", os.path.join(self.work, "checks/x.log")])
+        self.assertEqual((code, out["run"]), (0, {"apart": False, "why": "the design says they share one database"}), out)
+
     def test_s6_zero_tests_is_not_a_pass(self):
         """S6: a suite that ran no test did not pass."""
         os.makedirs(os.path.join(self.repo, "empty"))

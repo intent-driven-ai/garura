@@ -722,6 +722,7 @@ None yet.
 ## Tests
 Test command: `mvn test`
 Build command: `mvn package`
+Test files run apart: yes
 
 ## Watching it run
 Nothing to watch: nothing runs yet here.

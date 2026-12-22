@@ -24,9 +24,15 @@ runs the whole suite instead, and says why in `why`, when it cannot narrow:
   - no test is named after any file the work changed.
 `untested` lists the files it changed that no test is named after, so a reader knows what the run did not reach.
 
+Whether the test files run apart (ramp_tests.py starts one and adds one only while the machine has room) is the design's
+line "Test files run apart: yes" or "Test files run apart: no — <why>", read by run_apart(). They run apart only on a
+yes and a test command that takes paths; `apart` says which, `apart_why` why not, and `files` names the files to run
+apart (at `full`, every test file of the project). With no, or with no such line, the tests run in one call, as before.
+
 Prints one line of JSON, also kept in --out:
     {"ok": true, "asked": "checkpoint", "at": "checkpoint", "from": "4f2a9c1...", "scope": "changed" | "full", "why": "...",
-     "command": "<the command to run>", "tests": [...], "changed": [...], "untested": [...], "plain": "..."}
+     "command": "<the command to run>", "tests": [...], "changed": [...], "untested": [...], "base_command": "<the design's>",
+     "apart": true | false, "apart_why": "...", "files": [...], "plain": "..."}
 Exit 0, or 2 when no test command is known or git cannot be read ("ok": false, "plain" says why).
 
 Python 3, standard library only.
@@ -55,6 +61,12 @@ EVERYTHING = re.compile(  # a change to one of these can change what every test 
     r"(?:jest|vitest|karma|babel|playwright)\.config\.[a-z]+)$")
 
 
+APART = re.compile(r"(?im)^\W*test files run apart\W*:?\W*(yes|no)\b[ \t\-\u2014\u2013:]*(.*)$")
+CODE = (".py", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".go", ".rb", ".java", ".kt", ".rs", ".cs", ".php", ".swift",
+        ".scala", ".ex", ".exs")
+NOT_TESTS = re.compile(r"(?:^|/)(?:node_modules|fixtures|vendor|\.garura|\.git)/")
+
+
 class CannotPick(Exception):
     pass
 
@@ -62,6 +74,39 @@ class CannotPick(Exception):
 def is_test_file(path):
     name = os.path.basename(path)
     return bool(re.match(r"^(test_.*|.*_test\.[a-z]+|.*\.(test|spec)\.[a-z]+|.*_spec\.[a-z]+|.*Tests?\.[a-z]+)$", name))
+
+
+def runnable(path):
+    """A test file a test command can be given on its own: a test file of code, outside fixtures and vendored code."""
+    return is_test_file(path) and path.endswith(CODE) and not NOT_TESTS.search(path.replace(os.sep, "/"))
+
+
+def every_test(repo):
+    """Every test file of the project the command could be given, by git, else by walking the folders."""
+    try:
+        listed = git(repo, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+    except CannotPick:
+        listed = []
+        for d, dirs, names in os.walk(repo):
+            dirs[:] = [x for x in dirs if not x.startswith(".") and x not in ("node_modules", "fixtures", "vendor")]
+            listed += [os.path.relpath(os.path.join(d, n), repo) for n in names]
+    return sorted(p for p in listed if runnable(p))
+
+
+def run_apart(repo, design, command):
+    """(True, "") when the design says the test files run apart and the command takes paths, else (False, why)."""
+    try:
+        with open(os.path.join(repo, design or places.path("design", repo)), encoding="utf-8") as fh:
+            m = APART.search(fh.read())
+    except OSError:
+        m = None
+    if not m:
+        return False, "the design does not say the test files can run apart"
+    if m.group(1).lower() == "no":
+        return False, "the design says %s" % (m.group(2).strip().rstrip(".") or "they cannot run apart")
+    if not command or JOINED.search(command):
+        return False, "the test command runs more than one thing, so it cannot be given one file at a time"
+    return True, ""
 
 
 def subject(path):
@@ -129,10 +174,11 @@ def pick(repo, base, decision=None, design=None, command=None, at="end"):
     asked, source = asked_of(decision)
     cmd = test_command(repo, design or places.path("design", repo), command)
     out = {"ok": True, "asked": asked, "decided_by": source, "at": at, "scope": "full", "command": cmd, "tests": [], "changed": [],
-           "untested": []}
+           "untested": [], "base_command": cmd, "files": []}
+    out["apart"], out["apart_why"] = run_apart(repo, design, cmd)
     if asked == "full":
         out["why"] = "this is a release candidate (--rc)" if source == depths.RC else "checks.test-scope is full"
-        return said(out)
+        return said(out, repo)
     start, checkpoint = start_of(repo, base, asked, at)
     out["from"], out["since_checkpoint"] = start, checkpoint
     files = out["changed"] = changed(repo, start)
@@ -156,10 +202,12 @@ def pick(repo, base, decision=None, design=None, command=None, at="end"):
     else:
         out.update(scope="changed", tests=sorted(tests), command=with_paths(cmd, sorted(tests)),
                    why="the tests of the %d files the work changed" % len(files))
-    return said(out)
+    return said(out, repo)
 
 
-def said(out):
+def said(out, repo="."):
+    if out.get("apart"):
+        out["files"] = out["tests"] if out["scope"] == "changed" else every_test(repo)
     if out["scope"] == "changed":
         if out.get("since_checkpoint"):
             text = "Tests of what changed since the last checkpoint (%s): %d files." % (out["since_checkpoint"][:7], len(out["tests"]))
@@ -169,6 +217,10 @@ def said(out):
             text += " No test is named after %s." % ", ".join(out["untested"])
     else:
         text = "Tests: the whole suite, because %s." % out["why"]
+    if out.get("apart"):
+        text += " The %d test files run apart, one more only while the machine has room." % len(out["files"])
+    elif "apart_why" in out:
+        text += " They run in one call: %s." % out["apart_why"]
     out["plain"] = text
     return out
 

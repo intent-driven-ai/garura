@@ -61,8 +61,8 @@ Do 3a to 3e for the task `first.next` names; its `checks.test-writer` says who b
 "The checkpoint check", ended as in 3e when it passes (`chore(tasks): checkpoint <n> passes`).
 
 **Check cadence (S10).** Per task, only its new tests, those of the files it touched and the floor guard run; 3c's green
-check is the proof, never the builder's run. The picked tests and the build run at each checkpoint and the end, the outside
-checks as `checks.quality-bar` says; at `every-task` also after 3d: `python3 <C>/scripts/outside_checks.py --depth-file
+check is the proof, never the builder's run. Where `<arch>/DESIGN.md` says `Test files run apart: yes`, run_checks.py runs the test files apart, one more only while the machine has room, and a file failing only beside others again alone; its `plain` says how.
+The picked tests and the build run at each checkpoint and the end, the outside checks as `checks.quality-bar` says; at `every-task` also after 3d: `python3 <C>/scripts/outside_checks.py --depth-file
 <W>/depth.json --base <base branch> --at task --task <id> --out <T>/outside.json --log <T>/outside.txt` (S14).
 
 The inputs of a task, for every agent but the reviewer: the feature pages the task names and the `capability.md` beside

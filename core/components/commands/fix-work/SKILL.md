@@ -108,7 +108,7 @@ In this order, all must pass:
    `python3 .claude/skills/_shared/floor_guard.py --start-head <start_head> --bar fixed --out <W>/checks/floor.json`; exit 2 is no pass.
 4. The tests `checks.test-scope` picks (S6): `python3 <S>/pick_tests.py --depth-file <W>/depth.json --base <start_head> --test-command
    "<full-suite command>" --out <W>/checks/test-scope.json` gives those of what the fix touched, or the whole suite at `full`, with
-   `--rc` or when it cannot narrow (say its `plain`); then `run_tests.py --cmd "<its command>" --expect pass --log <W>/checks/suite.log --out <W>/checks/suite.json`.
+   `--rc` or when it cannot narrow (say its `plain`); then `run_tests.py --cmd "<its command>" --scope-file <W>/checks/test-scope.json --expect pass --log <W>/checks/suite.log --out <W>/checks/suite.json`: where the design says the test files run apart, they run apart while the machine has room.
 A problem in the builder's files goes back to it as the next round, one in a test file to the test writer. When all pass,
 the builder may tidy the fix's files once (job `tidy`; at `same` a next `tests-and-code` brief), then the guard runs again.
 

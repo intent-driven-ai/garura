@@ -48,6 +48,7 @@ import depth as depths  # noqa: E402
 import places  # noqa: E402
 from constraints import COMMAND, enforced_rows  # noqa: E402
 from local_tracker import TEST_COMMAND  # noqa: E402
+import pick_tests  # noqa: E402
 
 LENSES = ("functional", "performance", "accessibility", "security")
 AUDITOR = {"performance": "performance-auditor", "accessibility": "accessibility-auditor",
@@ -100,6 +101,8 @@ def own_tests(design):
     out = {"lens": "own-tests", "run": bool(found), "agent": None, "mode": "script, no agent", "command": found.group(1).strip() if found else None,
            "reason": "" if found else "the technical design names no test command, so the project's own tests could not be run",
            "gives": ["the project at the branch head"], "never": []}
+    if found:  # whether its test files run apart, by the design's "Test files run apart:" line (#1187)
+        out["apart"], out["apart_why"] = pick_tests.run_apart(".", design, out["command"])
     return out
 
 
