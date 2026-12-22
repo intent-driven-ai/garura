@@ -261,6 +261,19 @@ class SpecifyProductRun(RoleCase, unittest.TestCase):
             p.close()
         self.assertIn("one script decides the settings", self.ice("S17"))
 
+    def test_the_input_step_counts_its_first_output(self):
+        """#1133: a correction kept under input/ after the review leaves the run in order: the input counts by its first file."""
+        with open(os.path.join(HERE, "..", "reference", "run.yaml"), encoding="utf-8") as fh:
+            step = next(s for s in yaml.safe_load(fh)["steps"] if s["id"] == "input")
+        self.assertEqual(step["counts"], "first")
+        p = self.project()
+        p.whole()
+        later = os.path.join(p.run.work, "input", "correction.md")
+        write(later, "The refund limit is 30 days.\n")
+        os.utime(later, (p.now(),) * 2)
+        code, out = p.check()
+        self.assertEqual((code, out["out_of_order"]), (0, []), out["plain"])
+
     def test_S14_a_run_that_skipped_a_step_is_named_in_the_ice(self):
         self.assertIn("cannot close as done", self.ice("S14"))
 

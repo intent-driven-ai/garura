@@ -449,9 +449,23 @@ def last_page_words(run):
             "answer you propose), and `notes` for whoever comes next.")
 
 
+def strings_of(value):
+    if isinstance(value, dict):
+        return [t for v in value.values() for t in strings_of(v)]
+    return [t for v in value for t in strings_of(v)] if isinstance(value, list) else [str(value)] if value is not None else []
+
+
 def hand_over(run, state, what, who):
-    """Write the file an agent is started with, and return its path."""
+    """Write the file an agent is started with, and return its path. Words that name a file the lead may not open are refused:
+    the agent would open it (Wrong)."""
+    import agent_brief
     role = lead_of(run.manifest())["role"]
+    limits = agent_brief.Limits(role, agent_brief.read_limits(), run.root)
+    refused = agent_brief.refusals(limits, [], strings_of(what))
+    if refused:
+        path = refused[0]["what"]
+        raise Wrong("Nothing was handed over: the words name %s, and %s never receives %s. Hand over the words, never the file."
+                    % (path, role, limits.why(path)))
     path = os.path.join(run.work, "to-%s-%d.json" % (role, 1 + len(glob.glob(os.path.join(run.root, run.work, "to-%s-[0-9]*.json" % role)))))
     write_json(os.path.join(run.root, path), dict({"from": who}, **what))
     return path
@@ -1419,7 +1433,7 @@ def as_asked(form):
 
 def ask_again(run, say):
     """The person says that the questions are wrong. Nothing is settled; their words go to the context, and the lead asks again by them."""
-    state, who, at = read(run), approvals.who(run.root), time.time()
+    state, who, at = read(run), approvals.who(run.root, run.dir, run.command), time.time()
     form, page = last_form(state), open_page(run)
     uid = correction(run, form, about_the_questions(form), HOW_TO_ASK + say, as_asked(form), who)
     for q in form["shown"]:

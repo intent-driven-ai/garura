@@ -10,8 +10,9 @@
 #         and more `may_open`, in place of the agent's own (the builder that writes the tests too).
 #
 # The practice pages of a run are working files too: an agent opens only the ones its own brief lists.
-# Every agent may open the files this run wrote for it alone, <context>/<command>/to-<agent>-*.json, and the handoff its own role
-# left, <context>/<command>/<agent>/handoff.md (handoff.py).
+# Every agent may open the files this run wrote for it alone, <context>/<command>/to-<agent>-*.json, the handoff its own role
+# left, <context>/<command>/<agent>/handoff.md (handoff.py), and each file its own brief, or a `to-<agent>-*.json` it was
+# handed, names.
 #
 # A path names Garura's places by the words of places.py: <issues> is the folder of the issues, and an issue's word after
 # <issues>/*/ is its folder inside the issue (<eval> is evidence/eval). agent_brief.py fills them in from the config.

@@ -29,7 +29,9 @@ A skill runs it as a command, one verb at a time, and reads one line of JSON bac
     python3 .claude/skills/_shared/tracker.py merge-pr --number 7 --style squash --sha <head>
 
 Verbs: view-issue, list-issues, find-issues, create-issue, comment-issue, edit-issue-body,
-close-issue, open-pr, update-pr, view-pr, find-prs, comment-pr, merge-pr, pr-checks.
+close-issue, open-pr, update-pr, view-pr, find-prs, comment-pr, merge-pr, pr-checks, and me (the username
+of the person signed in to the host: {"ok": true, "me": "dwhitfield"}, or null on local or when the host
+cannot say).
 
 Every call to a CLI goes through `run`, which is injected: tests pass their own and never reach
 `gh` or `glab`. Answers are normalised, so a caller never reads a platform's own field names:
@@ -694,6 +696,31 @@ class Tracker:
             return "pending"
         return "pass"
 
+    # -- who is signed in
+    def me(self):
+        """The username of the person signed in to the host: GitHub's login, GitLab's username. None on the local
+        tracker, on a tracker not built yet, or when the host cannot say (not signed in, not installed)."""
+        import settings  # settings imports this file, so it is read here
+        if self.code == "local" or self.code in settings.NOT_BUILT:
+            return None
+        try:
+            if self.code == "gitlab":
+                found = (self._json(self._gl_api("user"), "me") or {}).get("username")
+            else:
+                found = self._call(["gh", "api", "user", "--jq", ".login"], "me").strip()
+        except (HostError, AttributeError):
+            return None
+        return (str(found).strip() or None) if found else None
+
+
+def me(root=".", run=None):
+    """The username of the person signed in to the project's host, or None (Tracker.me)."""
+    try:
+        config = read_config(os.path.join(root, ".garura", "core", "config.yaml"), root)
+    except ValueError:
+        return None
+    return Tracker(config, run=run or default_run).me()
+
 
 # --- the command line, for skills ---------------------------------------------------------------
 
@@ -744,6 +771,7 @@ def main(argv=None, run=default_run):
     s.add_argument("--sha")
     s = sub.add_parser("pr-checks")
     s.add_argument("--number", required=True)
+    sub.add_parser("me")
     a = ap.parse_args(argv)
 
     try:
@@ -784,6 +812,8 @@ def main(argv=None, run=default_run):
         elif a.verb == "comment-pr":
             t.comment_pr(a.number, a.body)
             result = {"ok": True}
+        elif a.verb == "me":
+            result = {"ok": True, "me": t.me()}
         elif a.verb == "merge-pr":
             result = dict(t.merge_pr(a.number, a.style or config["merge_style"], a.sha) or {}, ok=True)
         else:

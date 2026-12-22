@@ -328,7 +328,7 @@ def record(run, folder, words, decided):
     problem, text = stop_page.standing(os.path.join(run.root, run.work, folder))
     if problem:
         raise Wrong("no answer was recorded: %s. Show the page and ask again." % problem)
-    at, who = time.time(), approvals.who(run.root)
+    at, who = time.time(), approvals.who(run.root, run.dir, COMMAND)
     entry = {"words": words, "at": at, "on": run_check.stamp(at)[:19] + "Z", "by": who, "page": stop_page.digest(text), "decided": decided}
     write_json(os.path.join(run.root, run.work, folder, "answer.json"), entry)
     approvals.add(os.path.join(run.root, run.dir), {"at": entry["on"], "command": COMMAND, "words": words,

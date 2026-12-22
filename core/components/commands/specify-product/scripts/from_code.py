@@ -744,7 +744,7 @@ def capability_job(run, data, cid, state=None):
            "```json", json.dumps(entry, ensure_ascii=False), "```", "",
            "Write as the from-code mode of your skill says: its intents, its capability page with its Actions table and `map: %s` in "
            "its entry of the index, its features, what DATA.md needs for it, and its lines of README, ASSUMPTIONS.md and QUESTIONS.md. "
-           "Every claim cites its sources by kind; each page records the commit of each repository it cites. Where code and a document "
+           "Every claim cites its sources by kind; each page records the commit of each repository it cites (`git rev-parse HEAD` in it). Where code and a document "
            "disagree, or a line looks wrong, or nothing makes it clear, do as the skill says, and never guess." % cid, "",
            "What you need to know covers at least:", ""] + ["- " + c for c in PAGE_COVER] + ["",
            "The pages say only what the code does today. What a document lists for this capability and the code does not do is "
@@ -850,7 +850,8 @@ def history_line(run):
     if depths.decide(COMMAND, run.dir, run.data.get("depth"), run.root)["depth"] == "deep":
         return ("The depth is deep: also search the whole commit history of each repository for what the documents list and "
                 "the code no longer has (files and lines taken out, commands removed), and cite each as `history: "
-                "<repository>:<commit>:<path>:<line>`, the lines as they read before they were taken out.")
+                "<repository>:<commit>:<path>:<line>`, the lines as they read before they were taken out. Search the history only with "
+                "`git log --format=%H -S '<words>' -- <path>` and `git show <commit>:<path>`: other git commands show the authors' messages.")
     return ("Read only the code as it is now and its own notes (a stub, a removed command, a \"retired\" or \"dropped\" "
             "note) for what was built and dropped; do not search the commit history: that is done only at the deep depth.")
 
@@ -1011,7 +1012,7 @@ def record(run, folder, words):
     if problem:
         raise Wrong("no answer was recorded: %s. Show the page and ask again." % problem)
     at = time.time()
-    who = approvals.who(run.root)
+    who = approvals.who(run.root, run.dir, COMMAND)
     entry = {"words": words, "at": at, "on": run_check.stamp(at)[:19] + "Z", "by": who, "page": stop_page.digest(text)}
     write_json(os.path.join(run.root, run.work, folder, "answer.json"), entry)
     approvals.add(os.path.join(run.root, run.dir), {"at": entry["on"], "command": COMMAND, "words": words,

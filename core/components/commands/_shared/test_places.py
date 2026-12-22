@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -145,6 +146,15 @@ class Places(unittest.TestCase):
         self.assertEqual(places.name_of("My Shop_2"), "my-shop-2")
         self.assertTrue(places.is_name("argus"))
         self.assertFalse(places.is_name("_unfiled"))
+
+    def test_shown_makes_project_paths_relative_and_home_paths_start_with_tilde(self):
+        home, project = "/Users/dana", "/Users/dana/work/shop"
+        with unittest.mock.patch.dict(os.environ, {"HOME": home}):
+            said = places.shown("git -C %s log -5; cat %s/src/a.py %s/notes/x.md %s/work/shopping/y /opt/tools/z" % (project, project, home, home), project)
+            self.assertEqual(said, "git -C . log -5; cat src/a.py ~/notes/x.md ~/work/shopping/y /opt/tools/z")
+            folder = "~/.claude/projects/-Users-dana-work-shop/1.jsonl"  # a session-record folder spells the home with dashes: no path
+            self.assertEqual(places.shown(folder, project), folder)
+            self.assertEqual(places.shown(home, project), "~")
 
     def test_the_command_line_prints_every_word(self):
         with contextlib.redirect_stdout(io.StringIO()) as out:
