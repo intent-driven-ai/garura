@@ -3,25 +3,36 @@
 the setting checks.quality-bar asks for.
 
 Usage (from the project's root; <W> is the command's working folder):
-    python3 outside_checks.py --depth-file <W>/depth.json --base <base branch>
+    python3 outside_checks.py --depth-file <W>/depth.json --base <base branch> [--at task|checkpoint|end]
                               [--task <id>] [--constraints <arch>/CONSTRAINTS.md] [--design <arch>/DESIGN.md]
                               [--set name=value ...] --out <file.json> --log <file.txt>
 
 Each row of the "## Enforced" table is one check: the command in its "Checked by" cell. The test and
 build commands of <arch>/DESIGN.md are left out, because run_checks.py runs them at the same checkpoint.
 
-Which rows run (S14), by what depth.py decided for checks.quality-bar:
-  basic                    the rows about types and secrets, at a checkpoint
-  checkpoint, every-task   every row
-A checkpoint follows the tasks finished since the last one: when depth.py raised one of them, every
-row runs. With --task, the checks run for that task alone; only `every-task` asks for it.
+--at is the moment: `task` (after a task, with --task, the default then), `checkpoint` (a checkpoint in the middle of
+the run, the default otherwise) or `end` (the plan's last checkpoint, or the run closing). Which moments run anything
+(S14), by what depth.py decided for checks.quality-bar:
+  end          the end only
+  checkpoint   each checkpoint and the end
+  every-task   after every task, each checkpoint and the end
+  basic        each checkpoint and the end, the rows about types and secrets only
+A checkpoint follows the tasks finished since the last one: the most one of them asks for wins, so a task depth.py
+raised gets its own value. With --task, the checks follow that task alone.
+
+In a moment that runs, a row whose "Runs at" cell names one cadence for the depth (`every task`, `checkpoint`, `run end`,
+`review` or `CI`; per depth as "light: run end; standard: checkpoint; deep: every task", or one word for every depth)
+runs only when it is due: at `task` its `every task` rows, at `checkpoint` those and the `checkpoint` rows, at `end`
+all three. A `review` or `CI` row is left out, with why. An older cell (two cadences, or words it does not know) runs
+whenever the bar calls, as before. `due_at` names the cadence of each row that has one.
 
 `<base>` in a command becomes --base, and --set fills any other `<name>` in it (an address). A row
 with a name left unfilled, or whose tool is not installed, did not run, and that is never a pass.
 
 It writes every result to --out and the full output to --log, and prints one line of JSON:
-    {"ok": false, "covers": "full", "rows": [{"dimension", "command", "result": "pass|fail|not run",
-     "why"}], "left_out": ["Build"], "plain": "..."}
+    {"ok": false, "at": "checkpoint", "covers": "full" | "types and secrets" | "none", "rows": [{"dimension", "command",
+     "result": "pass|fail|not run", "why", "due_at"}], "due_at": {"Secrets": "run end"},
+     "left_out": [{"dimension": "Accessibility", "why": "it runs in CI"}], "plain": "..."}
 Exit 0 when every row that ran passed and none was left without an answer, 1 when not, 2 when there
 is no CONSTRAINTS.md or no depth to work by.
 
@@ -45,6 +56,11 @@ from constraints import command_of, enforced_rows  # noqa: E402
 
 BASIC = re.compile(r"\btypes?\b|type[- ]?check|\btsc\b|\bmypy\b|\bpyright\b|secret|gitleaks|trufflehog|credential", re.I)
 BLANK = re.compile(r"<([\w -]+)>")
+CADENCES = {"every task": "every task", "checkpoint": "checkpoint", "run end": "run end", "review": "review", "ci": "CI"}
+MOMENTS = {"basic": ("checkpoint", "end"), "end": ("end",), "checkpoint": ("checkpoint", "end"),
+           "every-task": ("task", "checkpoint", "end")}
+DUE = {"task": ("every task",), "checkpoint": ("every task", "checkpoint"), "end": ("every task", "checkpoint", "run end")}
+SAID = {"task": "after this task", "checkpoint": "at this checkpoint", "end": "before the run ends"}
 
 
 def since_checkpoint(todo_path=None):
@@ -70,6 +86,22 @@ def bar_of(decided, task=None):
         return depths.value(decided, name, task)
     found = [depths.value(decided, name, t) for t in since_checkpoint()]
     return depths.settings.more(name, found) if found else depths.now(decided, name)
+
+
+def level_now(decided, task=None):
+    """The depth whose cadence a row follows now: the task's, else the deepest of the tasks since the last checkpoint."""
+    parts = decided.get("parts") or {}
+    found = [parts.get(str(t), decided["depth"]) for t in ([task] if task else since_checkpoint())]
+    return max(found or [decided["depth"]], key=depths.LEVELS.index)
+
+
+def cadence_of(row, level):
+    """The one cadence a row's "Runs at" cell names for the depth, or None for an older cell, which runs whenever called."""
+    cell = re.sub(r"\s+", " ", row.get("runs at", "").strip().lower())
+    labelled = dict(re.findall(r"\b(light|standard|deep)\s*:\s*([^;]+)", cell))
+    if labelled:
+        cell = labelled.get(level, "").strip()
+    return CADENCES.get(cell.strip(" ."))
 
 
 def run_row(row, base, names, timeout):
@@ -100,32 +132,56 @@ def check(a):
     if rows is None:
         raise depths.BadDepth("there is no %s, so there is no quality bar to check" % a.constraints)
     decided = depths.load(a.depth_file)
-    basic = bar_of(decided, a.task) == "basic"
+    at = a.at or ("task" if a.task else "checkpoint")
+    bar = bar_of(decided, a.task)
+    basic = bar == "basic"
+    os.makedirs(os.path.dirname(os.path.abspath(a.log)), exist_ok=True)
+    if at not in MOMENTS[bar]:
+        with open(a.log, "w", encoding="utf-8") as fh:
+            fh.write("")
+        when = {"end": "once before the run ends", "checkpoint": "at each checkpoint and before the run ends"}.get(bar, "")
+        plain = "No check outside the tests is due %s: checks.quality-bar is %s, so they run %s." % (SAID[at], bar, when)
+        return {"ok": True, "at": at, "covers": "none", "rows": [], "due_at": {}, "left_out": [], "plain": plain}
+    level = level_now(decided, a.task)
     done = {c for c in run_checks.commands_from_design(a.design) if c}
     names = dict(pair.split("=", 1) for pair in a.set or [])
-    results, left_out, log = [], [], []
+    results, left_out, later, due_at, log = [], [], [], {}, []
     for row in rows:
         name = row.get("dimension") or row.get("rule") or "a row"
         if command_of(row) in done:
             continue
         if basic and not BASIC.search("%s %s" % (name, row.get("checked by", ""))):
-            left_out.append(name)
+            left_out.append({"dimension": name, "why": "checks.quality-bar is basic"})
+            continue
+        cadence = cadence_of(row, level)
+        if cadence:
+            due_at[name] = cadence
+        if cadence in ("review", "CI"):
+            left_out.append({"dimension": name, "why": "it runs %s" % ("in CI" if cadence == "CI" else "at review")})
+            continue
+        if cadence and cadence not in DUE[at]:
+            later.append(name)
             continue
         result, text = run_row(row, a.base, names, a.timeout)
-        results.append(result)
+        results.append(dict(result, due_at=cadence) if cadence else result)
         log.append("## %s: %s %s\n$ %s\n%s" % (name, result["result"], result["why"], result["command"], text))
     bad = [r for r in results if r["result"] != "pass"]
     plain = "%d checks outside the tests ran%s; %s." % (
         len(results), " (types and secrets, because checks.quality-bar is basic)" if basic else "",
         "; ".join("%s: %s%s" % (r["dimension"], r["result"], " (%s)" % r["why"] if r["why"] else "") for r in bad)
         if bad else "all passed")
-    if left_out:
-        plain += " Left out, because checks.quality-bar is basic: %s." % ", ".join(left_out)
-    os.makedirs(os.path.dirname(os.path.abspath(a.log)), exist_ok=True)
+    if later:
+        plain += " Not due yet: %s." % ", ".join("%s (%s)" % (n, due_at[n]) for n in later)
+    by_bar = [o["dimension"] for o in left_out if o["why"] == "checks.quality-bar is basic"]
+    if by_bar:
+        plain += " Left out, because checks.quality-bar is basic: %s." % ", ".join(by_bar)
+    for out in left_out:
+        if out["dimension"] not in by_bar:
+            plain += " Left out: %s, which %s." % (out["dimension"], out["why"].replace("it runs", "runs"))
     with open(a.log, "w", encoding="utf-8") as fh:
         fh.write("\n".join(log) + "\n")
-    return {"ok": not bad, "covers": "types and secrets" if basic else "full", "rows": results,
-            "left_out": left_out, "plain": plain}
+    return {"ok": not bad, "at": at, "covers": "types and secrets" if basic else "full", "rows": results,
+            "due_at": due_at, "left_out": left_out, "plain": plain}
 
 
 def main(argv=None):
@@ -133,6 +189,7 @@ def main(argv=None):
     p.add_argument("--depth-file", required=True)
     p.add_argument("--base", required=True)
     p.add_argument("--task")
+    p.add_argument("--at", choices=tuple(DUE), help="the moment: after a task, a checkpoint, or the run's end")
     p.add_argument("--constraints")
     p.add_argument("--design")
     p.add_argument("--set", action="append")

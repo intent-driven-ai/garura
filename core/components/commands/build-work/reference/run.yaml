@@ -105,7 +105,7 @@ steps:
         says: the task has its own commit, with its tick
         outputs: [{commit: own}]
   - id: bar
-    says: the tests checks.test-scope picks, the build and the checks the quality bar asks for pass after the last task
+    says: at the run's end, the tests checks.test-scope picks since the base branch, the build and every check of the quality bar due then pass after the last task
     when: {ticked: true}
     outputs:
       - {path: "<W>/test-scope.json", key: ok, is: true}

@@ -60,10 +60,10 @@ explicit yes ("go", "approved", "yes"; S15); "looks reasonable" is none. Record 
 Do 3a to 3e for the task `first.next` names; its `checks.test-writer` says who builds it. A checkpoint item instead runs
 "The checkpoint check", ended as in 3e when it passes (`chore(tasks): checkpoint <n> passes`).
 
-**Check cadence (S10).** Per task, run only the task's own new tests, the tests of the files it touched, and the floor
-guard. The tests `checks.test-scope` picks, the build and the outside checks run at each checkpoint and at the end. Only with
-`checks.quality-bar` on `every-task` do they also run for each task, after 3d: `python3 <C>/scripts/outside_checks.py
---depth-file <W>/depth.json --base <base branch> --task <id> --out <T>/outside.json --log <T>/outside.txt` (S14).
+**Check cadence (S10).** Per task, only its new tests, those of the files it touched and the floor guard run; 3c's green
+check is the proof, never the builder's run. The picked tests and the build run at each checkpoint and the end, the outside
+checks as `checks.quality-bar` says; at `every-task` also after 3d: `python3 <C>/scripts/outside_checks.py --depth-file
+<W>/depth.json --base <base branch> --at task --task <id> --out <T>/outside.json --log <T>/outside.txt` (S14).
 
 The inputs of a task, for every agent but the reviewer: the feature pages the task names and the `capability.md` beside
 each (the refusal messages), `<arch>/DESIGN.md`, `<arch>/CONSTRAINTS.md`, and for a screen its source
@@ -113,12 +113,12 @@ mode, stop here (S1). In auto mode, go back to 3a with the next task and new age
 
 ## The checkpoint check: at a checkpoint, and once more before the run ends (S10)
 
-1. `python3 <C>/scripts/outside_checks.py --depth-file <W>/depth.json --base <base branch> --out <W>/outside-checks.json
-   --log <W>/outside-checks.txt`: the Enforced table of `<arch>/CONSTRAINTS.md`, on the change since the base branch (S14).
-2. `python3 <S>/pick_tests.py --depth-file <W>/depth.json --base <base branch> --out <W>/test-scope.json` picks by `checks.test-scope`
-   the tests of what the work touched, or the whole suite at `full`, with `--rc` or when it cannot narrow; say its `plain` line.
-   Then `python3 <C>/scripts/run_checks.py --product <product> --test-file <every test file> --scope-file <W>/test-scope.json
-   --round 1 --tries <tries> --out <W>/bar.json`, and `--skip-build` only when the first answer says `"covers": "types and secrets"`.
+`<at>` is `end` when the checkpoint is the last open item (`open_left` is 1) or the run closes (Step 5), else `checkpoint`.
+1. `python3 <C>/scripts/outside_checks.py --depth-file <W>/depth.json --base <base branch> --at <at> --out
+   <W>/outside-checks.json --log <W>/outside-checks.txt`: the rows of `<arch>/CONSTRAINTS.md` due now, on the change (S14).
+2. `python3 <S>/pick_tests.py --depth-file <W>/depth.json --base <base branch> --at <at> --out <W>/test-scope.json` picks
+   by `checks.test-scope` (say its `plain` line), then `python3 <C>/scripts/run_checks.py --product <product> --test-file
+   <every test file> --scope-file <W>/test-scope.json --round 1 --tries <tries> --out <W>/bar.json`.
 3. A failure goes to a `code-builder`, job `checkpoint`, with `--plain` of the answer that failed, as a round of 3c, and
    stops after the tries (S7).
 

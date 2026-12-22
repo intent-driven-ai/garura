@@ -93,6 +93,7 @@ DO = {
                             "must-never": "the hidden tests cover each \"Must never\" line only",
                             "all": "the hidden tests cover every criterion and \"Must never\" line"},
     "checks.quality-bar": {"basic": "tests, types and secrets at each checkpoint",
+                           "end": "the quality bar's checks once, before the run ends",
                            "checkpoint": "the full quality bar at each checkpoint",
                            "every-task": "the full quality bar after every task"},
     "checks.quality-guard": {"on": "the quality guard reads every change",
@@ -105,17 +106,24 @@ DO = {
                      "wires": "one page that lists every screen and draws each one in text",
                      "wireframes": "wireframes of every screen that a person opens in a browser",
                      "designed": "designed pages of every screen, with the design system, that a person opens in a browser"},
-    "checks.test-scope": {"changed": "only the tests of what the work touched run, and the whole suite at a release candidate (--rc)",
+    "checks.test-scope": {"checkpoint": "a checkpoint runs the tests of what changed since the last one, and the end those of the "
+                                        "whole branch; the whole suite at a release candidate (--rc)",
+                          "branch": "each checkpoint runs the tests of what the branch touched since it began; the whole suite at a "
+                                    "release candidate (--rc)",
                           "full": "the whole test suite runs"},
+    "checks.test-level": {"unit": "tests call the smallest piece of code the design names, and Must-never tests go through the "
+                                  "product's interface",
+                          "interface": "every test goes through the product's interface"},
 }
 THINKS, GUARD, DOUBT, SCOPE = "checks.reviewer-thinking", "checks.quality-guard", "checks.doubt-check", "checks.test-scope"
+LEVEL = "checks.test-level"
 RC = "the release candidate"
 USES = {
     "specify-product": ("evidence", "screen-flows", "checks.fresh-review", THINKS),
     "design-ux": ("evidence", "screen-flows", "checks.fresh-review", THINKS),
     "design-tech": ("evidence", "checks.fresh-review", THINKS),
     "shape-work": ("evidence", "checks.hidden-tests", "checks.fresh-review", THINKS),
-    "build-work": ("evidence", "checks.test-writer", "checks.quality-bar", DOUBT, GUARD, SCOPE),
+    "build-work": ("evidence", "checks.test-writer", "checks.quality-bar", LEVEL, DOUBT, GUARD, SCOPE),
     "fix-work": ("evidence", "checks.test-writer", DOUBT, GUARD, SCOPE),
     "review-work": ("evidence", "checks.code-reviewers", THINKS, GUARD, SCOPE),
     "merge-work": ("evidence",),
