@@ -143,6 +143,18 @@ class TheForm(Case):
         self.assertTrue(p.cli("hand-in", "--role", "tech-lead", "--form", path)[1]["ok"])
         self.assertEqual(handoff.hand_over(p.run, {}, {}, "x"), p.work + "/to-tech-lead-1.json")
 
+    def test_hand_over_refuses_words_that_name_a_file_the_agent_may_not_open(self):
+        """#1178: what the person says is handed over as words, never as a working file the lead would then open."""
+        p = self.project()
+        earlier = p.work + "/cap-C1/answer.json"
+        with self.assertRaises(handoff.Wrong) as said:
+            handoff.hand_over(p.run, {}, {"problems": ["Read %s again: the refund limit is 30 days." % earlier]}, "the person")
+        self.assertEqual(str(said.exception), "Nothing was handed over: the words name %s, and tech-lead never receives the command's working "
+                                              "files (notes, drafts, analysis, briefs and answers of other agents). Hand over the words, never the file." % earlier)
+        self.assertEqual(glob.glob(p.work + "/to-tech-lead-*.json"), [])
+        self.assertEqual(handoff.hand_over(p.run, {}, {"problems": ["The refund limit is 30 days; see .garura/product/product/README.md."]}, "the person"),
+                         p.work + "/to-tech-lead-1.json")
+
     def test_an_open_choice_is_asked_or_left_and_never_passed_over(self):
         p = self.project()
         p.ask("tech-lead", "What is the back end built with?")
@@ -216,7 +228,7 @@ class WhatAPersonSettles(Case):
         self.assertIn("to-tech-lead-1.json", read(out["prompt"].split()[1]))
         self.assertEqual((given["answers"][0]["decided"], given["answers"][0]["rejected"][0]["name"]), ({"language": "Java 21", "API style": "REST"}, "Node"))
         (u,) = self.tool("updates")["updates"]
-        self.assertEqual((u["status"], u["decided_by"], u["reply"]), ("applied", "test", "yes, all of it"))
+        self.assertEqual((u["status"], u["decided_by"], u["reply"]), ("applied", "the product owner", "yes, all of it"))
         self.assertEqual(stop_page.open_questions(p.issue + "/context/grounding-questions.md"), {})
         self.assertIn('"yes, all of it"', read(p.issue + "/evidence/approvals.md"))
         again = call(run_check.main, ["stop", "--command", "design-tech", "--issue-dir", p.issue, "--choices", "--answer", "yes"])[1]
@@ -301,7 +313,7 @@ class HowItAsksAnArchitect(Case):
         out = p.choices("yes, and ask for the release cadence next time", "--remark", "ask for the release cadence")[1]
         self.assertEqual(out["next"], "start")
         (said,) = self.tool("updates")["updates"]
-        self.assertEqual((said["draft_source"], said["status"], said["decided_by"]), ("person", "applied", "test"))
+        self.assertEqual((said["draft_source"], said["status"], said["decided_by"]), ("person", "applied", "the product owner"))
         self.assertIn("ask for the release cadence", said["draft"])
         self.assertIn("It takes the place of: Back end: language, API style", said["draft"])
 
@@ -493,7 +505,7 @@ class FromTheWorkToTheYes(Case):
         p.work_of(prompt, "tech-lead", [call_], form)
         out = p.cli("page")[1]
         self.assertEqual(out["accepted"], [".garura/product/arch/adr/001-java.md"])
-        self.assertIn("**Decided by:** test, who accepted the proposal", read(".garura/product/arch/adr/001-java.md"))
+        self.assertIn("**Decided by:** the product owner, who accepted the proposal", read(".garura/product/arch/adr/001-java.md"))
         self.assertIn("**Status:** Proposed", read(".garura/product/arch/adr/002-sign-in.md"))
         page = read(out["page"])
         for part in ("[the technical design](.garura/product/arch/DESIGN.md)", "[a decision record](.garura/product/arch/adr/002-sign-in.md)",

@@ -1160,6 +1160,18 @@ class AtTheDeepDepth(FromCodeRun):
     """The same run at the deep depth: only here is the whole commit history searched for what was built and dropped (S31)."""
     level = "deep"
 
+    def test_S31_the_brief_names_rev_parse_and_at_deep_only_log_format_and_show(self):
+        """#1178: the brief names only the git commands the product manager's limits let through."""
+        self.map_it()
+        brief = self.brief_of(self.answer("yes, leave out C2", "--leave", "C2"))
+        self.assertIn("`git rev-parse HEAD` in it", brief)
+        self.assertIn("`git log --format=%H -S '<words>' -- <path>` and `git show <commit>:<path>`", brief)
+        limits = agent_brief.Limits("product-manager", agent_brief.read_limits(), self.p.root)
+        for command in ("git -C shop rev-parse HEAD", "git -C shop log --format=%H -S 'gift card' -- orders/gift_cards.py",
+                        "git -C shop show abc123:orders/gift_cards.py"):
+            self.assertIsNone(limits.why_command(command), command)
+        self.assertIn("the author's words", limits.why_command("git -C shop log -1"))
+
     def test_S31_at_deep_the_brief_searches_the_whole_history_and_a_dropped_feature_cites_it(self):
         self.map_it()
         out = self.answer("yes, leave out C2", "--leave", "C2")

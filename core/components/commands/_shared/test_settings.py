@@ -320,7 +320,7 @@ class Evidence(unittest.TestCase):
             else:
                 self.answer(p, "yes, \"as it is\"\nand now")
             found = approvals.read(p.issue)
-            self.assertEqual([(e["command"], e["by"], e["words"]) for e in found], [("demo", "test", "yes, \"as it is\" and now")])
+            self.assertEqual([(e["command"], e["by"], e["words"]) for e in found], [("demo", "the product owner", "yes, \"as it is\" and now")])
             self.assertRegex(found[0]["at"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
             p.close()
 

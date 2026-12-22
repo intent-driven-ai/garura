@@ -32,6 +32,7 @@ steps:
   - id: input
     says: what the person gave is copied as it is
     outputs: ["<W>/input/*"]
+    counts: first
   - id: model
     says: the product manager wrote the product model
     unless: {status: mode, is: from-code}

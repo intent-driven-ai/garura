@@ -120,7 +120,8 @@ A step holds one or more of:
   after     the id of the one step it must follow (of a list, the one this run did); without it,
             the step before it in the list
   order     "free": later steps may change its outputs, so they are only checked to be of this run
-  counts    "last": the next step must follow this step's last brief, not its first
+  counts    "last": the next step must follow this step's last brief, not its first; "first": the step's time is its
+            earliest output of this run, so a file added to its outputs later (a correction) moves nothing out of order
 {for_each: task, steps: [...]} repeats its steps for each task this run ticked, wrote a brief for, or
 left a result for in <W>/task-<id>/; its briefs are those written with --task <id>.
 
@@ -271,6 +272,7 @@ class Run:
         return tracker.human_stop(config, name, default or "on")
 
 
+COUNTS = ("first", "last")
 STEP_KEYS = {"id", "says", "outputs", "agent", "text", "stop", "default", "when", "unless", "optional", "order", "counts", "after",
              "page", "briefs", "job"}
 
@@ -305,6 +307,8 @@ def manifest_problems(data, command=None):
             name = cond.get("setting", "human.") if isinstance(cond, dict) else ""
             if not name.startswith("human.") and name not in depths.settings.AUTO:
                 out.append("the step %s waits for a setting that does not exist" % step["id"])
+        if "counts" in step and step["counts"] not in COUNTS:
+            out.append('the step %s counts "%s"; counts is first or last' % (step["id"], step["counts"]))
         for other in as_list(step.get("after")):
             if other not in {s.get("id") for s in all_steps(data) if isinstance(s, dict)}:
                 out.append("the step %s follows %s, which is not a step" % (step["id"], other))
@@ -410,6 +414,8 @@ def start(run, projects=None, new=False, level=None, mode=None, rc=False):
         for place in ("", "task-*", "files"):
             for old in glob.glob(os.path.join(run.root, run.work, place, "answer.json")):
                 os.remove(old)
+    if not run.data.get("approver"):  # who approves in this run, kept once (approvals.who)
+        run.data["approver"] = approvals.who(run.root)
     if level:
         run.data["depth"] = depths.settings.level(level, "The command")
     if rc:
@@ -545,7 +551,7 @@ def record_stop(run, answer=None, skipped=False, questions=None, projects=None):
         entry["page"] = stop_page.digest(text)
     entry.update({"skipped": True} if skipped else {"answer": answer})
     if not skipped:
-        entry.update(by=approvals.who(run.root), on=stamp(entry["at"])[:19] + "Z")
+        entry.update(by=approvals.who(run.root, run.dir, run.command), on=stamp(entry["at"])[:19] + "Z")
         if run.command != "merge-work":  # the yes to a merge goes to the branch it lands on (merge_run.py)
             approvals.add(os.path.join(run.root, run.dir), approval_of(run.command, entry))
     run.data["stops"].append(entry)
@@ -576,7 +582,7 @@ def record_beside(run, answer, task=None, files=False):
     if problem:
         return {"ok": False, "plain": "No answer was recorded: %s. Write the page, show it and ask again." % problem}
     at = time.time()
-    entry = {"words": answer, "at": at, "on": stamp(at)[:19] + "Z", "by": approvals.who(run.root), "task": task,
+    entry = {"words": answer, "at": at, "on": stamp(at)[:19] + "Z", "by": approvals.who(run.root, run.dir, run.command), "task": task,
              "page": stop_page.digest(text)}
     approvals.add(os.path.join(run.root, run.dir), {"at": entry["on"], "command": run.command, "words": answer,
                                                     "by": "%s, for %s" % (entry["by"], "task %s" % task if task else "files left uncommitted" if files else "a risky fix")})
@@ -598,7 +604,7 @@ def record_choices(run, answer, changes=None, refused=(), remark=None):
     problem, text = stop_page.standing(os.path.join(run.root, place))
     if problem:
         return {"ok": False, "plain": "No answer was recorded: %s. Write the page, show it and ask again." % problem}
-    who, at = approvals.who(run.root), time.time()
+    who, at = approvals.who(run.root, run.dir, run.command), time.time()
     try:
         out = handoff.answer(run, answer, changes, refused, who, remark)
     except handoff.Wrong as exc:
@@ -769,7 +775,10 @@ class Check:
         if not files:
             self.lack(step, name, task)
             return None
-        at = max(os.path.getmtime(f) for f in files)
+        times = [os.path.getmtime(f) for f in files]
+        at = max(times)
+        if step.get("counts") == "first":  # its earliest output of this run
+            at = min([t for t in times if t + SLACK >= self.began(spec["path"])] or [at])
         if not spec.get("predates") and at + SLACK < self.began(spec["path"]):
             self.lack(step, "%s was not made in this run; it is from an earlier one" % name, task)
             return None
@@ -909,7 +918,7 @@ class Check:
         limits = brief["limits"]
         if not limits:
             return
-        own = {os.path.realpath(p) for b in self.briefs if self.told_of(agent, b) for p in (b["path"], agent_brief.label_of(b["path"]))}
+        own, folders = self.own_files([b for b in self.briefs if self.told_of(agent, b)])
         data = gather.read_list(self.run.work, self.run.root) or {"pages": []}
         shared = {os.path.realpath(os.path.join(self.run.root, gather.copy_of(self.run.work, p["page"]))) for p in data["pages"]}
         for path, cwd, tool, listed in agent.opened:
@@ -917,7 +926,7 @@ class Check:
                 self.held_by_a_variable(agent, limits, path, cwd, tool, listed, leak, note, shared)
                 continue
             full = os.path.realpath(os.path.join(cwd or self.run.root, os.path.expanduser(path)))
-            reason = None if full in own else limits.why(path, cwd)
+            reason = None if full in own or full.startswith(folders) else limits.why(path, cwd)
             if reason and listed:
                 note(self.warnings, "it listed names, and read no text, in %s (%s)" % (reason, tool), limits.relative(path, cwd))
             elif reason and full in shared:  # general practice, the same for every project: it holds nothing of this work
@@ -928,6 +937,33 @@ class Check:
             reason = limits.why_command(command)
             if reason:
                 leak("it read %s" % reason, command[:160])
+
+    def own_files(self, briefs):
+        """(files, folders) an agent may open whatever its limits say: each brief it was started from and its label, each input the
+        label lists (a folder's files too, never the whole project), and each path a `to-*.json` it was handed names."""
+        root = os.path.realpath(self.run.root)
+        files, folders = set(), set()
+
+        def add(path):
+            full = os.path.realpath(os.path.join(self.run.root, path))
+            if os.path.isdir(full):
+                if full != root:
+                    folders.add(full + os.sep)
+            else:
+                files.add(full)
+            return full
+        for b in briefs:
+            add(b["path"])
+            add(agent_brief.label_of(b["path"]))
+            for item in b.get("inputs") or []:
+                full = add(item.get("path") or "")
+                if re.match(r"to-[\w-]+\.json$", os.path.basename(full)) and os.path.isfile(full):
+                    with open(full, encoding="utf-8") as fh:
+                        named = agent_brief.paths_in(fh.read())
+                    for path in named:
+                        if os.path.exists(os.path.join(self.run.root, path)):
+                            add(path)
+        return files, tuple(folders)
 
     def held_by_a_variable(self, agent, limits, path, cwd, tool, listed, leak, note, shared):
         """A path that still holds a shell variable names no file, so it cannot be judged by its name. Every
@@ -1102,13 +1138,16 @@ class Check:
             leaks = {"checked": "not checked", "why": "; ".join(self.unseen), "found": self.leaks}
         else:
             leaks = {"checked": True, "found": self.leaks}
+        for entry in self.leaks + self.warnings:  # no record quotes a path as the machine holds it
+            if entry.get("path"):
+                entry["path"] = places.shown(entry["path"], self.run.root)
         ok = not (self.missing or self.out_of_order or self.leaks or any(not s["ok"] for s in self.stops))
         out = {"ok": ok, "missing": self.missing, "out_of_order": self.out_of_order, "leaks": leaks,
                "warnings": self.warnings, "stops": self.stops, "skipped": self.skipped, "depth": self.depth["plain"],
                "pages": pages, "evidence": self.evidence, "turned_off": depths.turned_off(self.depth)}
         asks = [r for _, r in stop_page.asks_of_run(self.run.dir, self.run.command, self.run.root)]
         out["asks"] = {"plain_search": sum(bool(r.get("degraded")) for r in asks), "not_answered": sum(not r.get("degraded") for r in asks)}
-        out["plain"] = in_words(out)
+        out["plain"] = places.shown(in_words(out), self.run.root)
         return out
 
 
@@ -1162,7 +1201,7 @@ def close(run, result, record=None):
     status = read_json(run.status_file) or {}
     status["step"] = "done" if result["ok"] else "incomplete"
     status["updated"] = datetime.datetime.now().isoformat(timespec="seconds")
-    status["run_check"] = result["plain"]
+    status["run_check"] = places.shown(result["plain"], run.root)
     write_json(run.status_file, status)
     # A run with a step missing can still do it and be checked again. A leak cannot be undone, so
     # that run ends here and the next start begins another.
@@ -1178,7 +1217,7 @@ def close(run, result, record=None):
             text += "\n\n## %s\n\n%s" % (result["pages"].get("title", "Practice pages"), result["pages"]["plain"])
             text += "".join("\n%s- %s" % ("" if i else "\n", d) for i, d in enumerate(result["pages"]["cited"]))
         with open(record, "w", encoding="utf-8") as fh:
-            fh.write("%s\n\n## Run check\n\n%s\n" % (text, result["plain"]))
+            fh.write(places.shown("%s\n\n## Run check\n\n%s\n" % (text, result["plain"]), run.root))
 
 
 def summary_file(run):
@@ -1207,7 +1246,7 @@ def write_summary(run, words, result, decided):
     path = os.path.join(run.root, summary_file(run))
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
-        fh.write("\n\n".join(k for k in kept if k.strip(" .")) + "\n")
+        fh.write(places.shown("\n\n".join(k for k in kept if k.strip(" .")) + "\n", run.root))
     return summary_file(run)
 
 

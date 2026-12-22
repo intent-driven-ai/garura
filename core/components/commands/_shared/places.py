@@ -59,6 +59,9 @@ The words, and what each one is:
     in_issue(word, root=".")                           an issue's word inside the issue's folder: evidence/eval
     pattern(text, root=".")                            a glob such as "<issues>/*/<eval>/**", filled in: the
                                                        project's words as paths, an issue's words by in_issue
+    shown(text, root=".")                              the text as a record may quote it: the project's own path
+                                                       relative to it ("." alone), any other path in the home
+                                                       folder starting with ~/
 
     python3 places.py [--issue <n> | --issue-dir <I>] [--product <name>]   prints the words and their paths as JSON
 
@@ -266,6 +269,24 @@ def pattern(text, root="."):
             return in_issue(word, root)
         return path(word, root)
     return TOKEN.sub(one, text or "")
+
+
+def _spellings(path):
+    """The ways one folder may be written: as given and with its links followed (/var and /private/var)."""
+    return sorted({p for p in (os.path.abspath(path), os.path.realpath(path)) if p != os.sep}, key=len, reverse=True)
+
+
+def shown(text, root="."):
+    """The text with no path as the machine holds it: a path inside the project is relative to it, the project itself is
+    ".", and any other path in the home folder starts with ~/. A name that only spells a path with dashes is left alone."""
+    if not isinstance(text, str) or not text:
+        return text
+    for folder in _spellings(root):
+        text = re.sub(r"(?<![\w.-])%s(?:/(?=[^\s/])|(?![\w./-]))" % re.escape(folder),
+                      lambda m: "" if m.group(0).endswith("/") else ".", text)
+    for home in _spellings(os.path.expanduser("~")):
+        text = re.sub(r"(?<![\w.-])%s(?=/|(?![\w.-]))" % re.escape(home), "~", text)
+    return text
 
 
 def main(argv=None):

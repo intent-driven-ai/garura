@@ -29,7 +29,8 @@ working folder, `<I>/context/specify-product/`, and `<product>` and the other pl
 
 1. `<I>` is the folder of the issue: `#<n>` in the arguments, else the number in the branch's name (`<prefix>/<n>-...`), else
    `.garura/project/issues/_unfiled` (S11).
-2. Copy what the person gave into `<W>/input/` as it is: words typed in chat go in `statement-<date>.md`, word for word.
+2. Copy what the person gave at the start into `<W>/input/` as it is (words typed in chat in `statement-<date>.md`, word for
+   word). A later correction goes through `handoff.py fix --say` or `from_code.py answer --say`, never into `input/`.
 3. `python3 <S>/run_check.py start --command specify-product --issue-dir <I> --first-word <the first word typed> [--product
    <the name after --product>] [--depth <the level typed>] [--mode interview]`, with `--mode interview` only when the person
    typed `--interview`, `--mode from-code` only when they typed `--from-code` (then the input names the repositories and
@@ -111,23 +112,22 @@ the loop: with findings, a new product manager puts them right.
 
 `python3 <S>/handoff.py page --command specify-product --issue-dir <I>`, then by the setting `human.specify-product` (S5, S32):
 
-- **`on`:** it makes the one page of at most 600 words, `<W>/stop.md`, checks it as `python3 <S>/stop_page.py --command
-  specify-product` does, and says `ask`: what the person approves, in README's summary as it stands, naming each part its yes confirms (from code each capability
-  still proposed) and each it leaves proposed, what changed with each correction in their words, the assumptions that matter most as ASSUMPTIONS.md holds them now,
-  and every open question of `<product>/QUESTIONS.md` with its proposed answer and what it rests on (S7, S18). Show it exactly as it is, and wait.
+- **`on`:** it makes the one page of at most 600 words, `<W>/stop.md`, checks it as `python3 <S>/stop_page.py --command specify-product` does,
+  and says `ask`: what the person approves, in README's summary as it stands, naming each part its yes confirms (from code each capability still
+  proposed) and each it leaves proposed, what changed with each correction in their words, the assumptions that matter most as ASSUMPTIONS.md holds
+  them now, and every open question of `<product>/QUESTIONS.md` with its proposed answer and what it rests on (S7, S18). Show it exactly as it is, and wait.
 - **`off`:** nobody is asked, and nothing is confirmed: the stages stay proposed, and the reply says the stop was skipped and
   lists that questions are open (S10).
 
-On an explicit yes: `python3 <S>/run_check.py stop --command specify-product --issue-dir <I> --answer "<their words, as
-typed>"`. It keeps the yes in `<evidence>/approvals.md`, and a script confirms only the parts the page named and each business
-intent whose capabilities are all confirmed, settles each open question as proposed and runs the check only, with no
-agent (S5). Not `ok`: do what `plain` says. When they correct or drop something instead: `python3 <S>/handoff.py fix
---command specify-product --issue-dir <I> --say "<their words, as typed>"`, the loop, and this step again, without a new
-review. Never confirm without the person's explicit yes.
+On an explicit yes: `python3 <S>/run_check.py stop --command specify-product --issue-dir <I> --answer "<their words, as typed>"`. It
+keeps the yes in `<evidence>/approvals.md`, and a script confirms only the parts the page named and each business intent whose capabilities
+are all confirmed, settles each open question as proposed and runs the check only, with no agent (S5). Not `ok`: do what `plain` says.
+When they correct or drop something instead: `python3 <S>/handoff.py fix --command specify-product --issue-dir <I> --say "<their words,
+as typed>"`, the loop, and this step again, without a new review. Never confirm without the person's explicit yes.
 
-Not from code, after the yes: `python3 <C>/scripts/features.py next --issue-dir <I>`, and follow the loop, running it again
-at each `go-on` of `handoff.py next`, until it says `go-on` itself. At each `ask` show the page of a capability's features exactly as it is, and record the answer with `python3
-<C>/scripts/features.py answer --issue-dir <I> --answer "<their words, as typed>" [--feature F3="no, <their why>" ...]
+Not from code, after the yes: `python3 <C>/scripts/features.py next --issue-dir <I>`, and follow the loop, running it again at each `go-on`
+of `handoff.py next`, until it says `go-on` itself. At each `ask` show the page of a capability's features exactly as it is, and record the
+answer with `python3 <C>/scripts/features.py answer --issue-dir <I> --answer "<their words, as typed>" [--feature F3="no, <their why>" ...]
 [--rest yes]`, by label as in step 2 from code (S32). Its `plain` at `go-on` names each part still not confirmed: say it.
 
 ## Step 6: Close the run (S11, S14)

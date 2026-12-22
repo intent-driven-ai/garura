@@ -259,7 +259,7 @@ class RiskyTaskRun(unittest.TestCase):
         code, out = p.check()
         self.assertEqual((code, self.doubted(p)), (0, 1), out)
         with open(p.issue + "/evidence/approvals.md", encoding="utf-8") as fh:
-            self.assertIn('/build-work, test, for task 2: "yes, approved"', fh.read())
+            self.assertIn('/build-work, the product owner, for task 2: "yes, approved"', fh.read())
 
     def test_S17_without_the_doubt_no_yes_is_recorded_and_without_the_yes_the_run_is_incomplete(self):
         p = self.project()

@@ -10,9 +10,11 @@ import os
 import sys
 import time
 import unittest
+import unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import approvals  # noqa: E402
 import places  # noqa: E402
 import run_check  # noqa: E402
 import session_reads  # noqa: E402
@@ -42,6 +44,10 @@ steps:
     says: the record is written
     outputs: ["<I>/evidence/demo-*.md"]
 """
+# the input counts by its first file: what is added to it later (a correction) moves no step out of order (#1133)
+FIRST = MANIFEST.replace('    outputs: ["<W>/input.md"]\n', '    outputs: ["<W>/input/*"]\n    counts: first\n')
+# the product manager's run, in which the person corrects the model once (#1178)
+PRODUCT_MANAGER = MANIFEST.replace("code-builder", "product-manager")
 
 
 class Runs(unittest.TestCase):
@@ -180,6 +186,29 @@ class Runs(unittest.TestCase):
         self.p.run.save()
         _, out = self.p.check()
         self.assertEqual([m["step"] for m in out["missing"]], ["extra"])
+
+    def test_input_kept_after_the_review_leaves_the_review_in_order(self):
+        """#1133: a correction kept under input/ after the review used to put the review out of order."""
+        for counts, wanted in (("first", []), ("last", ["build"])):
+            with self.subTest(counts=counts):
+                self.p = self.project()
+                write("run.yaml", FIRST.replace("counts: first", "counts: " + counts))
+                self.p.put(self.p.work + "/input/statement.md")
+                path, at = self.p.brief("code-builder", "build", "--input", "the design=.garura/product/arch/DESIGN.md")
+                self.p.agent("code-builder", "Read %s and do what it says." % path, (), at)
+                self.rest()
+                self.p.put(self.p.work + "/input/correction.md")
+                code, out = self.p.check()
+                self.assertEqual([o["step"] for o in out["out_of_order"]], wanted, out)
+                if counts == "first":
+                    self.assertEqual(code, 0, out)
+                    self.assertTrue(out["plain"].startswith("Every step of the run was done, in order."), out["plain"])
+
+    def test_counts_is_first_or_last(self):
+        write("run.yaml", FIRST.replace("counts: first", "counts: newest"))
+        code, out = self.p.check()
+        self.assertEqual(code, 2)
+        self.assertIn('the step read counts "newest"; counts is first or last', out["plain"])
 
     def test_only_an_optional_step_can_be_skipped(self):
         self.assertFalse(run_check.record_skip(self.p.run, "build", "no time")["ok"])
@@ -483,6 +512,87 @@ class Runs(unittest.TestCase):
         self.p = self.project()
         self.p.check()
         self.assertIsNone(run_check.read_json(self.p.run.file).get("closed"))
+
+    # what a product manager is handed in a correction round, and what it may open (#1178)
+
+    def correction_round(self, calls):
+        """A run of the product manager after the person corrected the model once: its brief hands over the person's words in a
+        to-product-manager-*.json, beside what was decided, which names the earlier answers of its role."""
+        write("run.yaml", PRODUCT_MANAGER)
+        self.p.put(self.p.work + "/input.md")
+        said = self.p.work + "/to-product-manager-1.json"
+        decided = self.p.work + "/to-product-manager-decided.json"
+        earlier = self.p.work + "/handed-in/product-manager-1.json"
+        self.p.put(said, {"from": "the person", "problems": ["The refund limit is 30 days, not 14."]})
+        self.p.put(earlier, {"status": "done", "says": "The model is written."})
+        self.p.put(decided, {"answers": [], "handed_in": ["%s holds what the first product manager handed in" % earlier]})
+        path, at = self.p.brief("product-manager", "build", "--input", "what is wrong=" + said, "--input", "what was decided=" + decided,
+                                "--input", "the model=.garura/product/product")
+        self.p.agent("product-manager", "Read %s and do what it says." % path, [("Read", {"file_path": path})] + calls, at)
+        self.rest()
+        return self.p.check()
+
+    def test_S14_a_correction_round_passes_the_persons_words_and_counts_no_leak(self):
+        work = self.p.work
+        code, out = self.correction_round([("Read", {"file_path": work + "/to-product-manager-1.json"}),
+                                           ("Read", {"file_path": work + "/to-product-manager-decided.json"}),
+                                           ("Bash", {"command": "cat %s/%s/handed-in/product-manager-1.json" % (self.p.root, work)}),
+                                           ("Read", {"file_path": ".garura/product/product/README.md"})])
+        self.assertEqual(out["leaks"]["found"], [], out)
+        self.assertEqual(code, 0, out)
+
+    def test_an_agent_that_opens_an_earlier_answer_is_a_leak_named_by_a_relative_path(self):
+        root, work = self.p.root, self.p.work
+        _, out = self.correction_round([("Read", {"file_path": "%s/%s/cap-C1/answer.json" % (root, work)}),
+                                        ("Bash", {"command": "git -C %s log -5" % root})])
+        self.assertEqual([f["path"] for f in out["leaks"]["found"]], [work + "/cap-C1/answer.json", "git -C . log -5"], out)
+        self.assertNotIn(root, out["plain"])
+        self.assertNotIn(root, json.dumps(self.p.closed_as()))
+
+    # who approved, and the paths a record quotes (#1132)
+
+    def test_S11_the_approver_is_the_username_else_the_product_owner_never_the_git_name(self):
+        self.whole()
+        self.assertEqual(approvals.read(self.p.issue)[0]["by"], "the product owner")  # the local tracker knows no username; git says "test"
+        self.assertEqual(run_check.read_json(self.p.run.file)["approver"], "the product owner")
+        with unittest.mock.patch.object(approvals.tracker, "me", return_value="dwhitfield") as me:
+            self.p = self.project()
+            self.whole()
+            self.assertEqual(approvals.read(self.p.issue)[0]["by"], "dwhitfield")
+            self.assertEqual(run_check.read_json(self.p.run.file)["approver"], "dwhitfield")
+            self.assertEqual(me.call_count, 1)  # asked once, at the start, and kept for the run
+
+    def manager(self, calls):
+        """A whole run of the product manager, who makes the calls named."""
+        write("run.yaml", PRODUCT_MANAGER)
+        self.p.put(self.p.work + "/input.md")
+        path, at = self.p.brief("product-manager", "build", "--input", "the model=.garura/product/product")
+        self.p.agent("product-manager", "Read %s and do what it says." % path, calls, at)
+        self.rest()
+
+    def test_S11_no_run_record_quotes_a_home_path(self):
+        home = os.path.dirname(self.p.root)
+        elsewhere = os.path.join(home, "notes", "refunds.md")
+        leak = lambda: [("Bash", {"command": "git -C %s log -5" % self.p.root})]  # noqa: E731
+        with unittest.mock.patch.dict(os.environ, {"HOME": home}):
+            self.manager(leak())
+            record = self.p.issue + "/evidence/demo-1.md"
+            self.p.check("--record", record)
+            with open(record, encoding="utf-8") as fh:
+                full = fh.read()
+            self.p = Project("demo", text="run.yaml", config="evidence: summary\n")
+            self.addCleanup(self.p.close)
+            write("run.yaml", MANIFEST)
+            self.p.run.manifest_file = os.path.abspath("run.yaml")
+            self.p.start()
+            self.manager(leak())
+            _, out = self.p.check("--summary", "Read %s and %s/src/book.py; the refund limit stays open." % (elsewhere, self.p.root))
+            with open(out["record"], encoding="utf-8") as fh:
+                summary = fh.read()
+        for text in (full, summary):
+            self.assertIn("git -C . log -5", text)
+            self.assertNotIn(home, text)
+        self.assertIn("Read ~/notes/refunds.md and src/book.py;", summary)
 
     def test_a_reviewer_that_read_the_commit_messages_is_found(self):
         write("run.yaml", MANIFEST.replace("code-builder", "code-reviewer"))

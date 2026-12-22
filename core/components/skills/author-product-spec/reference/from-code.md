@@ -81,7 +81,8 @@ its own.
 
   "Built and dropped" cites what shows it: a stub, a removed command or a "retired" or "dropped" note in the code as it
   is (`code:`), or, only when your brief says the depth is deep, the lines in the commit history before they were taken
-  out (`history:`; find them with `git log -S` or `git log --diff-filter=D`). Never recommend again what is under
+  out (`history:`; search the history only with `git log --format=%H -S '<words>' -- <path>` and `git show <commit>:<path>`:
+  other git commands show the authors' messages). Never recommend again what is under
   Rejected. A script moves a line to Approved or Rejected with the person's answer; for an approved one, write a feature
   with stage proposed, `recommended: R1` in its entry of the index and `Recommended: R1, from a document` under its title,
   its lines citing the document and the evidence.

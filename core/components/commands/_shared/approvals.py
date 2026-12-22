@@ -2,6 +2,9 @@
 """What a person approved at each stop: who, when and their own words, in one file of the issue,
 <evidence>/approvals.md, which is committed. It is kept at every value of `evidence`.
 
+    who(root, issue_dir, command)   who approves: the run's `approver` in <I>/context/<command>/run.json; when it has none,
+                              the tracker's username of the person signed in (tracker.me), kept there, else
+                              "the product owner". Never the git name
     add(issue_dir, entry)     one line for one approval; the same approval is written once
     read(issue_dir, text)     [{"at", "command", "by", "words"}], oldest first
     carry(issue_dir)          take over what was approved before the issue had a number (_unfiled)
@@ -11,26 +14,43 @@ branch the change landed on. merge-work, view-work and learn-work read it.
 
 Python 3, standard library only. Not run on its own.
 """
+import json
 import os
 import re
-import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import places  # noqa: E402
+import tracker  # noqa: E402
 
 FILE = os.path.join(places.in_issue("evidence"), "approvals.md")
 HEAD = "# Approvals: #%s\n\nWho approved what at each stop, when, and their own words.\n\n"
 LINE = re.compile(r'^- (\S+), /([\w-]+), (.+?): "(.*)"$')
+NOBODY_KNOWN = "the product owner"
 
 
 def line_of(entry):
     return '- %s, /%s, %s: "%s"' % (entry["at"], entry["command"], entry["by"], " ".join(str(entry["words"]).split()))
 
 
-def who(root="."):
-    p = subprocess.run(["git", "-C", root, "config", "user.name"], capture_output=True, text=True)
-    return p.stdout.strip().replace(":", " ") or "the person at the keyboard"
+def who(root=".", issue_dir=None, command=None):
+    """Who approves in this run: run.json's `approver`; when it has none, the tracker's username, asked once and kept
+    there; else "the product owner". Never `git config user.name`."""
+    run = os.path.join(root, places.path("context", root, issue_dir=issue_dir), command, "run.json") if issue_dir and command else None
+    try:
+        with open(run, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, TypeError, ValueError):
+        data = None
+    if isinstance(data, dict) and data.get("approver"):
+        return data["approver"]
+    name = " ".join(str(tracker.me(root) or "").replace(":", " ").split()) or NOBODY_KNOWN
+    if isinstance(data, dict):
+        data["approver"] = name
+        with open(run, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, indent=1)
+            fh.write("\n")
+    return name
 
 
 def read(issue_dir=None, text=None):

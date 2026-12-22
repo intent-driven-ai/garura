@@ -749,5 +749,42 @@ class CommandLine(unittest.TestCase):
         self.assertIn("HTTP 404", out["error"])
 
 
+
+class Me(unittest.TestCase):
+    """#1132: who approves is the username of the person signed in to the host, never the git name. A fake runner stands in."""
+
+    def test_me_is_the_username_on_github_and_gitlab_and_none_on_local(self):
+        run, seen = runner([ok("dwhitfield\n")])
+        self.assertEqual(tracker.Tracker(GITHUB, run=run).me(), "dwhitfield")
+        self.assertEqual(seen, [["gh", "api", "user", "--jq", ".login"]])
+        run, seen = runner([ok({"id": 4, "username": "dwhitfield", "name": "Dana Whitfield"})])
+        self.assertEqual(tracker.Tracker(GITLAB, run=run).me(), "dwhitfield")
+        self.assertEqual(seen[0][:3], ["glab", "api", "user"])
+        never = lambda argv: self.fail("no call: %s" % argv)  # noqa: E731
+        for platform in ("local", "jira"):
+            self.assertIsNone(tracker.Tracker({"platform": platform, "root": "."}, run=never).me())
+        run, _ = runner([(1, "", "gh: To get started with GitHub CLI, please run:  gh auth login")])
+        self.assertIsNone(tracker.Tracker(GITHUB, run=run).me())  # not signed in
+        run, _ = runner([(127, "", "gh is not installed")])
+        self.assertIsNone(tracker.Tracker(GITHUB, run=run).me())
+
+    def test_the_command_line_prints_me_or_null(self):
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root, ignore_errors=True)
+        config = os.path.join(root, ".garura", "core", "config.yaml")
+        os.makedirs(os.path.dirname(config))
+        with open(config, "w", encoding="utf-8") as fh:
+            fh.write("tracker:\n  platform: github\ngithub:\n  owner: acme\n  name: clinic\n")
+        run, _ = runner([ok("dwhitfield\n")])
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(tracker.main(["--config", config, "me"], run=run), 0)
+        self.assertEqual(json.loads(out.getvalue()), {"ok": True, "me": "dwhitfield"})
+        with open(config, "w", encoding="utf-8") as fh:
+            fh.write("tracker:\n  platform: local\n")
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            tracker.main(["--config", config, "me"], run=lambda argv: self.fail("no call"))
+        self.assertEqual(json.loads(out.getvalue()), {"ok": True, "me": None})
+
+
 if __name__ == "__main__":
     unittest.main()
