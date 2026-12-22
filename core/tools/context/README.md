@@ -2,7 +2,7 @@
 
 The one way context is found and updated. Today it works on folders. Later it calls a
 server in Griffin. What calls it does not change when that happens, because it only ever talks to this tool, through the
-contract in `contract/v5.json`. In a run of a command, only the context-gatherer agent and the commands'
+contract in `contract/v6.json`. In a run of a command, only the context-gatherer agent and the commands'
 scripts call it; every other part reads the copies it makes (ADR 039, section 3).
 
 This folder holds the contract (version 5), sample answers, the check that keeps them in
@@ -249,8 +249,12 @@ A new page is found with nothing else to do, when it says at its top when it app
 - A structure counts as taken on when an accepted decision says so, in its own words, or when the request does. The model names the decision and the script checks that it is accepted.
   Nothing is given from a page about a structure nobody took on, and `notes` says so. This needs `prepare` to have run for this version.
 - With no technology named in `project`, only what holds for any technology is given, and `missing_facts` says so.
-- A model that cannot be run (no `claude` command, no login, the time limit, the budget cap) is the error `finder_unavailable`. It never
-  looks like "nothing found".
+- When the model cannot be run (no `claude` command, no login, the time limit, the budget cap), the `quick` search answers instead. The
+  answer says `degraded`, with the search asked for and the reason, and a note says the plain word search answered; it is kept as a quick
+  answer nobody judged, so a later full ask tries the finder again. Only when that search fails too is the ask refused with `finder_unavailable`,
+  and the ask is kept with no sections and `unanswered_because`. A command's stop page names each such ask. It never looks like "nothing found".
+- Of this project's pages the model sees the title and the names of the sections only. Past `finder_nearer_most` of them (40), the word
+  search keeps the ones that fit best and a note names the rest.
 
 **What is kept.** Each answer is kept in `<issue>/context/asked/<role>.json` with the source of each section. The same role that asks the same
 thing again is answered from there and no model runs; when it asks one more question, only that question is looked up. When a person accepts a
@@ -468,7 +472,7 @@ The check holds every sample to these, beyond its shape:
 | `not_approved` | `apply` on an update no person approved: it is waiting or was rejected. |
 | `wrong_state` | `decide` on an update that is not waiting, or `apply` on one already applied. |
 | `changed` | The target changed after the update was proposed, or a source `cite` was given no longer says what its fingerprint says. |
-| `finder_unavailable` | The model of the finder could not be run, so nobody looked. The message says why. |
+| `finder_unavailable` | The model of the finder could not be run, and the quick search that answers in its place failed too, so nobody looked. The message says why. |
 | `finder_not_built` | The setting `finder` names the address of an API, which is not built yet. |
 | `not_a_rule` | A draft of a rule lacks a part, or holds the name of the project, a person or a client. The message says which. |
 | `not_submitted` | The repository of Phoenix context did not take a submission, or could not be reached. When the branch was made and the pull request could not be opened, the branch is taken back. |
@@ -492,7 +496,8 @@ The check holds every sample to these, beyond its shape:
 - The contract changes only by a new version. A minor version (5.1) only adds — a new allowed
   value or an optional field — keeps `contract_version` and every 5.0 request and answer valid;
   anything else is a new `vN.json`. Version 5.4 (#1108) adds `offers`, `ask`, `have`, `gaps`, `prepare` and `trace`, then `answer`, `approve`, `refuse`, `keep`,
-  `rule-draft`, `rule-submit` and `rule-status`, and the errors of the finder and of the rules. Version 5.6 (#1108) lets `answer` take the words of a person, and lets a rule say what must be decided (`decides`), point to several
+  `rule-draft`, `rule-submit` and `rule-status`, and the errors of the finder and of the rules. Version 6 (#1166, `contract/v6.json`) has
+  `ask` answer from the quick search when the finder cannot run, and say `degraded`; `finder_unavailable` now means both searches failed. Version 5.6 (#1108) lets `answer` take the words of a person, and lets a rule say what must be decided (`decides`), point to several
   subjects and be drafted by a worker. Version 5.1 (#662) adds `decided_in: session` and lets `cite`
   name the applied update a decision rests on. Version 5 is `contract/v5.json` (#661, ADR 039:
   the tool never copies a Phoenix file — `read` writes nothing, and `pull` and `pulled` are

@@ -16,7 +16,9 @@ asking.py — what a worker asks the context tool for, and what it is given (#11
   trace    for a person or a check: where a section, a side of a conflict or an option came from. The only command here that names a place.
 
 Every answer is kept in the issue's short-term context, in <issue>/context/asked/<role>.json, with the version of each
-source. A lookup never reads that file, and the finder never does either: what one role was told is not a source for
+source. An answer the quick search gave because the finder could not run is kept with `degraded` (what was asked for and why), as a quick one
+that nobody judged, so a later full ask tries the finder again. When that search failed too, the ask is kept with no sections and
+`unanswered_because`, and the refusal goes on to the caller; a command's stop page names both kinds. A lookup never reads that file, and the finder never does either: what one role was told is not a source for
 another.
 
 A new decision or not: something that would make the project take on something it has not chosen is a new decision,
@@ -179,7 +181,7 @@ def ask(engine, request):
     records = kept.records(issue, role)
     state = near_state(engine, issue, role)
     about = [r for r in records if same(r["work"]) == same(request["work"]) and same(r["project"]) == same(request["project"]) and r["near"] == state
-             and (asked_how(r)["search"], asked_how(r)["facts"]) == (how, facts)]
+             and (asked_how(r)["search"], asked_how(r)["facts"]) == (how, facts) and not r.get("unanswered_because")]  # an ask nothing answered is asked again
     # only what was not asked before is asked now: a kind for this work, or a question or a topic over kinds already asked for. A full search looks over everything, so a topic is nothing new to it
     known = {k for r in about for k in r["want"]}
     put = {same(q) for r in about for q in r["questions"]}
@@ -191,13 +193,25 @@ def ask(engine, request):
         asked = {"issue": issue, "role": role, "work": request["work"], "project": request["project"],
                  "want": want if new_questions or new_topics else new_kinds, "questions": new_questions,
                  "search": how, "topics": topics if new_kinds else new_topics, "facts": facts}
-        answer = make(engine).find(asked, may_renew=not kept.roles(issue))
-        record = {**{k: asked[k] for k in ("work", "project", "want", "questions", "search", "topics", "facts")}, "judged": how != "quick", "at": now(), "near": state,
-                  **with_ids(asked, answer, accepted(engine, issue, role))}
+        asks = {k: asked[k] for k in ("work", "project", "want", "questions", "search", "topics", "facts")}
+        try:
+            answer = make(engine).find(asked, may_renew=not kept.roles(issue))
+        except Refusal as failed:
+            if failed.code == "finder_unavailable" and getattr(failed, "unanswered_because", None):
+                empty = {"rules": [], "sections": [], "conflicts": [], "choices": [], "unanswered": [], "missing_facts": [], "notes": [], "cost": cost}
+                kept.save(issue, role, kept.records(issue, role) + [{**asks, "search": "quick", "judged": False, "at": now(), "near": state, **empty,
+                                                                       "unanswered_because": failed.unanswered_because}])
+            raise
+        degraded = answer.pop("degraded", None)
+        record = {**asks, "judged": how != "quick" and not degraded, "at": now(), "near": state,
+                  **({"search": "quick", "degraded": degraded} if degraded else {}), **with_ids(asked, answer, accepted(engine, issue, role))}
         cost = record["cost"]
         kept.save(issue, role, kept.records(issue, role) + [record])
         about.append(record)
-    return {"issue": issue, "role": role, "search": how, "judged": how != "quick", **joined([shown(r) for r in about]), "cost": cost}
+    else:
+        degraded = None
+    return {"issue": issue, "role": role, "search": how, "judged": how != "quick" and not degraded, **({"degraded": degraded} if degraded else {}),
+            **joined([shown(r) for r in about]), "cost": cost}
 
 
 def have(engine, request):

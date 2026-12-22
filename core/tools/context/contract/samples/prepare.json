@@ -3,7 +3,7 @@
   "request": {},
   "response": {
     "ok": true,
-    "contract_version": "5",
+    "contract_version": "6",
     "command": "prepare",
     "version": "4f1c2e9a7b3d",
     "pages": 98,

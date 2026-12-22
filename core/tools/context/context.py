@@ -32,7 +32,7 @@ context.py — the context tool: the one way context is found (contract version 
     python3 context.py <command> --request '{"issue": 657, ...}'
 
 Each request field is a flag, or the whole request is one JSON object (--request). Every
-answer is one JSON object per line, in the contract's shapes (contract/v5.json). A request
+answer is one JSON object per line, in the contract's shapes (contract/v6.json). A request
 that does not match the contract is refused with bad_request.
 
 Lookups go short-term -> project -> phoenix and stop at the first tier that answers.
@@ -100,7 +100,10 @@ Relative places in a file are relative to the file.
     finder_search    CONTEXT_FINDER_SEARCH      the search ask uses when the caller names none: full (default), shortlist or quick;
                                                `offers` says what each does
     finder_seconds   CONTEXT_FINDER_SECONDS     how long one request may take (default 60)
-    finder_budget    CONTEXT_FINDER_BUDGET      the most one run of it may cost, in US dollars (default 0.25)
+    finder_budget    CONTEXT_FINDER_BUDGET      the most one run of it may cost, in US dollars (default 0.25). When the
+                                               model cannot run, the quick search answers and says so (degraded)
+    finder_nearer_most CONTEXT_FINDER_NEARER_MOST  the most pages of this project the model is shown, by title and section names
+                                               (default 40); the word search keeps the best ones and a note names the rest
     finder_cache     CONTEXT_FINDER_CACHE       where the list of what Phoenix context holds is kept on
                                                this machine (default: beside Phoenix context)
     rules_to         CONTEXT_RULES_TO           the repository a rule is submitted to (default: phoenix_source,
@@ -135,7 +138,7 @@ from gathered import Gathered, is_copy  # noqa: E402
 from local_finder import settings_problem  # noqa: E402
 from updates import UpdateStore  # noqa: E402
 
-CONTRACT = check_contract.load(os.path.join(HERE, "contract", "v5.json"))
+CONTRACT = check_contract.load(os.path.join(HERE, "contract", "v6.json"))
 ORDER = CONTRACT["lookup_order"]
 KEYS = {"engine": "CONTEXT_ENGINE", "short-term": "CONTEXT_SHORT_TERM_ROOT",
         "project": "CONTEXT_PROJECT_ROOT", "phoenix": "CONTEXT_PHOENIX_ROOT",
@@ -144,8 +147,8 @@ KEYS = {"engine": "CONTEXT_ENGINE", "short-term": "CONTEXT_SHORT_TERM_ROOT",
         "updates_dir": "CONTEXT_UPDATES_DIR", "citations_file": "CONTEXT_CITATIONS_FILE", "decisions": "CONTEXT_DECISIONS_ROOT",
         "product_file": "CONTEXT_PRODUCT_FILE",
         "finder": "CONTEXT_FINDER", "finder_model": "CONTEXT_FINDER_MODEL", "finder_prepare_model": "CONTEXT_FINDER_PREPARE_MODEL", "finder_prepare": "CONTEXT_FINDER_PREPARE", "finder_search": "CONTEXT_FINDER_SEARCH", "finder_seconds": "CONTEXT_FINDER_SECONDS",
-        "finder_budget": "CONTEXT_FINDER_BUDGET", "finder_cache": "CONTEXT_FINDER_CACHE", "rules_to": "CONTEXT_RULES_TO", "project_names": "CONTEXT_PROJECT_NAMES"}
-FINDER = {"finder": "local", "finder_model": "sonnet", "finder_prepare_model": "haiku", "finder_prepare": "auto", "finder_search": "full", "finder_seconds": 60, "finder_budget": 0.25}
+        "finder_budget": "CONTEXT_FINDER_BUDGET", "finder_nearer_most": "CONTEXT_FINDER_NEARER_MOST", "finder_cache": "CONTEXT_FINDER_CACHE", "rules_to": "CONTEXT_RULES_TO", "project_names": "CONTEXT_PROJECT_NAMES"}
+FINDER = {"finder": "local", "finder_model": "sonnet", "finder_prepare_model": "haiku", "finder_prepare": "auto", "finder_search": "full", "finder_seconds": 60, "finder_budget": 0.25, "finder_nearer_most": 40}
 PLACES = ("decisions", "finder_cache")  # the settings beside the tiers that name a place
 # The old names: an earlier install called context memory. They are still read when the new name is not set.
 OLD_KEYS = {"CONTEXT_PROJECT_ROOT": "MEMORY_GARURA_ROOT", "CONTEXT_PROJECT_FOLDERS": "MEMORY_GARURA_FOLDERS"}

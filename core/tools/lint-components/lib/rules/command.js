@@ -7,7 +7,9 @@
 //                                    "Scenario:" line (rule 1)
 //   command/too-long                 a command's SKILL.md is over 150 lines, a skill's over 250, an
 //                                    agent's over 120 (errors); an ice.md over 60 (a warning)
-//   command/missing-check            a command has scripts but no test_*.py among them (rule 2)
+//   command/missing-check            a command has scripts but no test_*.py among them, or a .py script
+//                                    (not a test, not under fixtures/) with no test_*.py in its folder that
+//                                    imports it or names <script>.py (rule 2)
 //   command/missing-run-manifest     a command other than view-work, which only reads, has no
 //                                    reference/run.yaml, or it cannot be read or holds no steps; or
 //                                    an agent the command uses has no entry in
@@ -81,13 +83,37 @@ function filesIn(dir) {
   return out;
 }
 
+function escape(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// True when a test imports the module (import x, from x import, import a, x) or names its file.
+function testNames(testText, script) {
+  const mod = escape(path.basename(script, '.py'));
+  return testText.includes(path.basename(script)) ||
+    new RegExp(`^\\s*(?:from\\s+${mod}\\s+import\\b|import\\s+(?:[\\w.]+\\s*,\\s*)*${mod}\\b)`, 'm').test(testText);
+}
+
 function checkScriptsTested(part) {
   const scripts = path.join(part.dir || path.dirname(part.file), 'scripts');
   const files = filesIn(scripts);
   if (!files.length) return [];
-  if (files.some((f) => isTest(path.basename(f)))) return [];
-  return [v(part.file, 'command/missing-check',
-    `The ${part.type} ${part.name} has scripts but no test_*.py beside them: every script has a test`)];
+  if (!files.some((f) => isTest(path.basename(f)))) {
+    return [v(part.file, 'command/missing-check',
+      `The ${part.type} ${part.name} has scripts but no test_*.py beside them: every script has a test`)];
+  }
+  const out = [];
+  for (const f of files) {
+    const rel = path.relative(scripts, f);
+    if (!f.endsWith('.py') || isTest(path.basename(f)) || rel.split(path.sep).includes('fixtures')) continue;
+    const tests = fs.readdirSync(path.dirname(f)).filter(isTest)
+      .map((t) => fs.readFileSync(path.join(path.dirname(f), t), 'utf8'));
+    if (!tests.some((t) => testNames(t, f))) {
+      out.push(v(part.file, 'command/missing-check',
+        `The ${part.type} ${part.name} has the script ${rel} with no test_*.py beside it that imports or names it: every script has its own test`));
+    }
+  }
+  return out;
 }
 
 // The agents that have limits: agent_limits.yaml in the _shared/ folder beside the command.
@@ -164,4 +190,4 @@ function check(components) {
   return out;
 }
 
-module.exports = { check, checkIce, checkLength, checkScriptsTested, checkRunManifest, checkNeverReceives, countLines, LIMITS, ICE_LIMIT };
+module.exports = { check, checkIce, checkLength, checkScriptsTested, testNames, checkRunManifest, checkNeverReceives, countLines, LIMITS, ICE_LIMIT };

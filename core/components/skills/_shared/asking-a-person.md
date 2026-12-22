@@ -44,6 +44,7 @@ shape, at most 600 words, in the words the person would use:
 
 ## Assumptions that matter most
 - <the few that would change the work if they are wrong, each with its tag, or "None.">
+- The page script adds one line for each ask of this run that the finder did not answer itself (degraded) or that nothing answered. Never remove it.
 
 ## Open questions
 ### Q3: <the one thing to decide>

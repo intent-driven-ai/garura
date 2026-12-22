@@ -2,7 +2,7 @@
 """Tests for context.py. Run from the tool's folder: python3 test_context.py
 
 Every answer the tool gives is also put through the contract check (shape and answer
-rules), so the tool cannot drift from contract/v5.json.
+rules), so the tool cannot drift from contract/v6.json.
 """
 
 import contextlib

@@ -235,11 +235,12 @@ class WhatComesBack(Asking):
         a = self.put(Model(), role="builder")
         self.assertEqual((self.texts(a), a["unanswered"]), ([SPRING], ["let people sign in"]))
 
-    def test_an_answer_that_stops_half_way_is_an_error(self):
-        for key in ("answers", "technology", "open"):
+    def test_an_answer_that_stops_half_way_is_not_used_and_the_plain_search_answers(self):
+        for n, key in enumerate(("answers", "technology", "open")):
             fake = Model(sections=["claims.1"])
             del fake.said[key]
-            self.assertEqual(self.put(fake)["error"]["code"], "finder_unavailable", key)
+            a = self.put(fake, issue=20 + n)
+            self.assertIn("shape", a["degraded"]["reason"], key)
 
     def test_twelve_in_all_with_what_the_project_itself_holds(self):
         write(self.records, "003-java.md", ADR)
@@ -248,10 +249,12 @@ class WhatComesBack(Asking):
         a = self.put(Model(governs=["many"], sections=[f"many.{n}" for n in range(1, 30)] + ["003-java.1"]))
         self.assertEqual((len(a["sections"]), a["sections"][0]["from"]), (12, "this-project"))
 
-    def test_an_answer_of_another_shape_is_an_error_and_not_an_empty_answer(self):
+    def test_an_answer_of_another_shape_is_not_used_and_the_plain_search_answers(self):
         fake = Model()
         fake.said = {"governs": "claims"}
-        self.assertEqual(self.put(fake)["error"]["code"], "finder_unavailable")
+        a = self.put(fake)
+        self.assertEqual((a["degraded"]["from"], a["judged"]), ("full", False))
+        self.assertIn("shape", a["degraded"]["reason"])
 
 
 class Conflicts(Asking):
@@ -655,7 +658,7 @@ class WhereTheFinderIs(Asking):
 
 
 class TheModel(Asking):
-    """A model that cannot be run is an error, never an empty answer, and nothing is kept of it."""
+    """A model that cannot be run never gives an empty answer: the plain word search answers instead, and the answer says so (#1166)."""
 
     def claude(self, script):
         folder = scratch(self)
@@ -666,10 +669,10 @@ class TheModel(Asking):
 
     def refused(self, says):
         a = self.ask("ask", self.request())
-        self.assertEqual(a["error"]["code"], "finder_unavailable")
-        self.assertIn(says, a["error"]["message"])
-        self.assertIn("does not mean that nothing was found", a["error"]["message"])
-        self.assertEqual(self.ask("have", {"issue": 7, "role": "test-engineer"})["held"], [])
+        self.assertEqual((a["ok"], a["search"], a["judged"], a["degraded"]["from"]), (True, "full", False, "full"), a)
+        self.assertIn(says, a["degraded"]["reason"])
+        self.assertTrue(any(n.startswith("The finder could not run (") and n.endswith("so the plain word search answered.") for n in a["notes"]), a["notes"])
+        self.assertEqual([h["search"] for h in self.ask("have", {"issue": 7, "role": "test-engineer"})["held"]], ["quick"])
 
     def test_no_claude_command(self):
         with mock.patch.object(model, "PROGRAM", "no-such-claude-command"):
@@ -698,10 +701,10 @@ class TheModel(Asking):
         self.assertEqual(model.first_object('Sure:\n```json\n{"a": [1]}\n```'), {"a": [1]})
         self.assertIsNone(model.first_object("[1]"))
 
-    def test_the_command_line_exits_1(self):
+    def test_the_command_line_exits_0_with_the_plain_search(self):
         run = subprocess.run([sys.executable, os.path.join(HERE, "context.py"), "ask", "--request", json.dumps(self.request())],
                              capture_output=True, text=True, env={**self.env, "PATH": os.path.dirname(subprocess.check_output(["which", "git"], text=True).strip())})
-        self.assertEqual((run.returncode, json.loads(run.stdout)["error"]["code"]), (1, "finder_unavailable"), run.stdout + run.stderr)
+        self.assertEqual((run.returncode, "no claude command" in json.loads(run.stdout)["degraded"]["reason"]), (0, True), run.stdout + run.stderr)
 
     def test_it_starts_with_nothing_loaded_and_without_this_sessions_variables(self):
         args = model.command("haiku", 0.25, "s.txt")
@@ -711,6 +714,47 @@ class TheModel(Asking):
             self.assertIn(flag, args)
         kept = model.clean_env({"CLAUDECODE": "1", "CLAUDE_CODE_SESSION_ID": "x", "CLAUDE_CONFIG_DIR": "/c", "ANTHROPIC_API_KEY": "k", "PATH": "/b"})
         self.assertEqual(sorted(kept), ["ANTHROPIC_API_KEY", "CLAUDE_CONFIG_DIR", "PATH"])
+
+
+class AtTheCap(Asking):
+    """The finder at its budget cap: the plain word search answers, and only when it fails too is the ask refused (#1166)."""
+
+    @staticmethod
+    def capped(*_, **__):
+        raise model.unavailable(model.reason({"subtype": "error_max_budget_usd"}, ""))
+
+    def test_at_the_cap_the_quick_search_answers(self):
+        a = self.put(self.capped)
+        self.assertTrue(a["sections"])
+        self.assertEqual((a["degraded"], a["judged"], a["cost"]["model_calls"]), ({"from": "full", "reason": "the run reached its budget cap."}, False, 0))
+        self.assertIn("The finder could not run (the run reached its budget cap), so the plain word search answered.", a["notes"])
+        with open(os.path.join(self.short, "7/context/asked/test-engineer.json"), encoding="utf-8") as fh:
+            (kept,) = json.load(fh)["asked"]
+        self.assertEqual((kept["search"], kept["judged"], kept["degraded"]["from"]), ("quick", False, "full"))
+
+    def test_both_searches_fail_is_unavailable(self):
+        def lost(*_, **__):
+            raise local_finder.Refusal("tier_missing", "Phoenix context cannot be reached.", "phoenix")
+        with mock.patch.object(local_finder.search.Search, "short_list", lost):
+            a = self.put(self.capped)
+        self.assertEqual(a["error"]["code"], "finder_unavailable")
+        with open(os.path.join(self.short, "7/context/asked/test-engineer.json"), encoding="utf-8") as fh:
+            (kept,) = json.load(fh)["asked"]
+        self.assertEqual((kept["sections"], kept["unanswered_because"]),
+                         ([], "the finder reached its spending cap, and the plain search could not read Phoenix context."))
+        fake = Model(sections=["claims.1"])
+        self.assertEqual((len(self.put(fake)["sections"]), len(fake.calls)), (1, 1))  # an ask nothing answered is asked again
+
+    def test_nearer_sends_titles_and_sections_only(self):
+        for n in range(45):
+            write(self.garura, f"product/product/fn-{n:02}.md", f"# Feature {n:02}\n\n## When this applies\nAPPLIES-{n:02} words.\n\n## Rules\n- A rule of feature {n:02}.\n")
+        fake = Model()
+        a = self.put(fake, want=["domain-knowledge"])
+        prompt = fake.calls[0][1]
+        self.assertNotIn("APPLIES-", prompt)
+        self.assertIn("Feature 00 | sections:", prompt)
+        self.assertEqual(sum(line.startswith("[fn-") for line in prompt.split("\n")), 40)
+        self.assertTrue(any(n.startswith("Left out of the finder's view by the word search: Feature ") for n in a["notes"]), a["notes"])
 
 
 class TheCommandLine(Asking):

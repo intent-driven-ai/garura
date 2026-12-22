@@ -2,7 +2,7 @@
 """
 check_contract.py — keep the context tool's contract, its samples and its folder in step.
 
-    python3 contract/check_contract.py [--contract contract/v5.json]
+    python3 contract/check_contract.py [--contract contract/v6.json]
 
 Four checks, all from this folder alone (standard library only, Python 3.10 or newer):
   1. every sample in samples/ matches the contract: its request against the
@@ -298,8 +298,10 @@ def check_asked(request, response):
                      if i["follows"] and i["new_decision"]]
         problems += ["both sides of a conflict are the same statement" for pair in sides if len({s["id"] for s in pair}) < len(pair)]
     for given in answers:
-        if given["judged"] == (given["search"] == "quick"):
+        if given["judged"] == (given["search"] == "quick" or bool(given.get("degraded"))):
             problems.append(f"an answer of the search {given['search']} says judged {given['judged']}")
+        if given.get("degraded") and given["degraded"]["from"] != given["search"]:
+            problems.append("a degraded answer names another search than the one asked for")
         known = {r["id"] for r in given["rules"]}
         problems += [f"{i.get('subject') or i['option']} was led by a rule that is not in the answer" for i in given["sections"] + [o for c in given["choices"] for o in c["options"]]
                      if set(i["led_by"]) - known]
@@ -525,7 +527,7 @@ def check_boundary(root=TOOL):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[1])
-    ap.add_argument("--contract", default=os.path.join(HERE, "v5.json"))
+    ap.add_argument("--contract", default=os.path.join(HERE, "v6.json"))
     ns = ap.parse_args(argv)
     try:
         contract = load(ns.contract)

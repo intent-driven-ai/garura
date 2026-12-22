@@ -1,0 +1,3460 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Context tool contract",
+  "version": "6.0.0",
+  "contract_version": "6",
+  "description": "The one agreement between agents and the context tool: the commands to find context and to update it, what each takes and gives back, and how each fails. A request is a JSON object; on the command line its fields are the flags, and on a server they are the request body. A response is always a JSON object with ok, contract_version and command. Plain-words guide: ../README.md. Version 2 (#657): a lookup of Garura or Phoenix context works without an issue; a glob never steps outside its tier; Phoenix context is read only at its approved version; a file read from Phoenix context is saved into project context. Version 3 (#658): every context update lands in an issue's short-term context — moving context up is the /learn-context and /promote-context plays, not this tool; an update says whether it blocks the work; a person decides each update in the review tool; a used file is never saved over a different Garura file. Version 4 (#659): every decision is recorded with the context it rests on — cite records the question, the answer, who decided, the play, and each source's tier, file, lines and fingerprint (or the approved context update it came from); citations lists an issue's decision records and checks that each source still exists and still says the same thing; a waiting draft is never found by a lookup. Version 5 (#661, ADR 039): the tool never copies a Phoenix file — read writes nothing, and pull and pulled are gone; project context is its folders in order, core/context then the product model, product (part of project context), and nothing else in its root; every write the tool makes goes to the issue's short-term context, and moving context up is a promotion a person makes. Version 5.1 (#662, additive — no request or answer valid in 5.0 stops being valid): decided_in may be session, a person typing the decision in a Claude Code session that records their exact reply, until the review tool's context section is built (#664); cite names the applied update a decision rests on itself when a step's source is that update's written file. A minor version adds to a contract and keeps its contract_version; anything else is a new vN.json. Version 5.2 (#1084): gather copies the pages one run of a command needs into the issue's short-term context, with a list of what was copied from where and what no tier holds; a lookup never answers from such a copy. Version 5.3 (#1084): the pages an install laid on the machine stand in for Phoenix context when it cannot be reached, and for a page it lacks once it is up to date; such a page has the tier phoenix and a version that starts with 'shipped-', and health says it in note. Version 5.4 (#1108): a worker asks for what its role needs to know for a piece of work and is given the sections that fit, in the words they were written in, never a page or a place: offers says which kinds of context are held, ask finds what fits and keeps it in the issue's short-term context, have gives back what a role already has, gaps says what is offered and not held, and trace, for a person or a check, says where one of them came from. Nothing that was there changed. The same version lets Phoenix context learn. ask gives the rules for choosing that hold for the project and says for each section and option which rule led to it; answer, approve, refuse, keep, rule-draft, rule-submit and rule-status take what a project found out from a waiting answer to a rule of Phoenix context. Version 5.5 (#1108): work that has no issue yet asks with no issue and is kept under _unfiled; an approved answer from outside is not given to a role that must never see what the other role learned; prepare takes if_new. Version 5.6 (#1108): answer takes the words of a person too, with who said them and what was asked or proposed before; they count at once in their project. A rule may say what must be decided or asked (decides) and may point to several subjects; for a role that plans it comes first, with the options that are held. A worker may draft a rule itself from what it learned while it worked; nobody is given a draft. Version 5.7 (#1108): ask takes which search it is to use, and the topics and the facts it goes by; offers names the searches; a command's script says with used what a role really used. Version 5.8 (#1108): Phoenix context is the only home of practice pages; the pages an install laid no longer stand in for it, so Phoenix context out of reach is tier_missing again and health gives no note. No request or answer that was valid stops being valid. Version 5.9 (learn-work promotes lessons): a context update may target project context (target_tier project), to a page inside core/context; it is written only after a person approved it, and its draft comes from the context or from a person. Phoenix context is never a target. No request or answer that was valid stops being valid. Version 5.10 (#1137): one repository may hold the models of several products; a lookup (find, search, read, gather, ask, have, gaps) may name the product the work is on (product), and without it the tool takes the product the issue's run kept, else the repository's one product. Project context is then core/context and that product's model, never another product's. No request or answer that was valid stops being valid. Version 6 (#1166): when the finder's model cannot be run (the budget cap, the time limit, no login), ask answers from the quick search and says degraded, with the search asked for and the reason; it refuses with finder_unavailable only when that search fails too. A degraded answer is not judged by a model, so a later full ask tries the finder again.",
+  "tiers": {
+    "short-term": "One issue's own context: the plans, specs and context of the work on that issue. Root: the folder that holds one folder per issue. A lookup that names an issue reads short-term context only in that issue's folder ('<issue>/'), never in another issue's; otherwise another issue's notes would answer first, and Garura and Phoenix context would never be reached. A lookup with no issue has no short-term context. Every context update is kept here, and lands here unless it targets project context (version 5.9).",
+    "project": "Project context: the project's own context. Its root is the project's Garura folder, and only its folders are read, in order: core/context (project_folders' first entry), then the product model of the product the work is on, product/<product> (version 5.10) — part of Project context, not all of it. Nothing else in that root is Project context. It is built from only the part of Phoenix context the project needs (by initialize) and from what people promote; it never holds a copy the tool made (ADR 039). Since version 5.9 a context update a person approved may write a page inside core/context (/learn-work's lessons).",
+    "phoenix": "Phoenix context: the global context and the superset. Its own git repository until Griffin serves it. Read only at its approved version: the commit the setting phoenix_ref names. A change reaches it when a person approves it outside Garura; until then (on a branch, or edited on disk) the tool does not read it. It is the only home of practice pages: when it cannot be reached, a lookup that needs it is tier_missing, and nothing stands in for it."
+  },
+  "lookup_order": [
+    "short-term",
+    "project",
+    "phoenix"
+  ],
+  "lookup_rule": "find and search look in lookup_order and stop at the first tier with at least one result. tier asks one tier only. every_tier looks in all three and does not stop. A lookup never skips a tier: one that reaches a tier with no setting, or one it cannot reach, fails with tier_missing. 'Never blocks a play' (ADR 035 §3) means a piece project context does not hold is found a level up, not that a tier may be skipped. Short-term context is only the request's issue: the tool looks in '<issue>/' under its root and nowhere else. A request that names no issue has no short-term context: its lookup order is garura then phoenix, and asking for tier short-term without an issue is bad_request.",
+  "request_rules": {
+    "issue": "find, search and read name the issue the work is on when there is one. Short-term context is read only in that issue's folder: a read of a short-term path outside it is bad_request. Without an issue, short-term context is not part of the lookup (work can look things up before its issue exists); tier short-term without an issue is bad_request.",
+    "glob": "Shell-style: * matches within one folder, ** matches any depth, ? matches one character. A glob is a path pattern inside its tier: it never starts with a slash and never contains '..' (so '../613/**' is refused). In short-term context it is matched inside the issue's folder.",
+    "pattern": "An extended regular expression, as grep -E reads it, unless fixed is true; then it is plain text.",
+    "tier_and_every_tier": "Asking for tier and every_tier together is bad_request.",
+    "read_lines": "start defaults to 1 and end to the last line. end before start is bad_request. Lines outside the file are out_of_range.",
+    "every_tier_answered_by": "With every_tier, answered_by is the first tier in lookup_order that has a result."
+  },
+  "answer_rules": {
+    "looked_in": "looked_in lists the tiers looked in, in the request's lookup order: lookup_order, without short-term when the request names no issue.",
+    "nothing_found": "answered_by null (nothing found) is allowed only after every tier of the request's lookup order was looked in, or just the asked tier when tier is given. Anything else is a silent skip.",
+    "first_answer_stops": "Without every_tier, answered_by is the last tier in looked_in.",
+    "results_from_looked_in": "Every hit and match comes from a tier in looked_in; without every_tier, only from answered_by.",
+    "fingerprint_is_the_text": "A fingerprint is the sha256 of the exact text it travels with: read.text, a hit's text.",
+    "short_term_is_this_issue": "Every short-term path in an answer (a match, a hit, a read, a trace step's source, where a cite is stored) starts with '<issue>/', the request's issue.",
+    "update_matches_its_status": "waiting: no decision yet (decided_by, reply, decided_at, decided_in and applied_version are null). approved or rejected: decided_by, reply, decided_at and decided_in are set; applied_version is null. applied: the decision is set and applied_version is the version written (null for a folder).",
+    "short_term_update_names_its_issue": "An update to short-term context names its issue, and its target_path starts with '<issue>/', or with '_unfiled/' for an answer from outside to work that has no issue yet.",
+    "propose_waits": "propose answers status waiting, with the request's issue, missing, target_tier, target_path, draft, draft_source, sources and requested_by as given, and blocking as given (false when not given).",
+    "decide_records_the_person": "decide answers approve as approved and reject as rejected, for the update named, with decided_by, reply and decided_in exactly as given. A person decides each update on its own: in the review tool (decided_in review-tool), or, until it is built, by typing the decision in a session that records it (decided_in session); an agent never decides one.",
+    "apply_writes_only_approved": "apply answers ok only with status applied, for the update named. written.tier and written.path are the update's target_tier and target_path, and applied_version is written.version. Any update a person has not approved is not_approved.",
+    "updates_filter": "With status, updates lists only updates with that status.",
+    "answered_by_has_a_result": "answered_by names a tier only when that tier has at least one result, and it is null only when there are no results.",
+    "every_tier_looks_everywhere": "With every_tier, looked_in is the request's whole lookup order, and answered_by is the first tier in it that has a result.",
+    "read_answers_what_was_asked": "read answers the tier and path asked, the start and end asked (start 1 and the last line when not given), and end is never before start.",
+    "refusals": "A request the contract refuses is answered with that error, never with ok: tier with every_tier, a read with end before start, and a read of a short-term path outside the issue are bad_request. So are, since version 2: tier short-term without an issue, and a glob or path that steps outside its tier.",
+    "researched_goes_to_short_term": "Every context update targets the issue's short-term context, whatever drafted it. Moving context up — to project context (/learn-context) or Phoenix context (/promote-context) — is done by those plays, not by this tool.",
+    "blocking": "An update with blocking false lets the rest of the work go on while it waits; only the work that needs the answer waits. An update with blocking true stops the work until a person decides (the product owner, 2026-10-18).",
+    "waiting_drafts_are_hidden": "A lookup (find, search, read) never returns a context update that waits for a person, however its path is spelled (the tool decides on the file a path reaches, and a path has one spelling): updates are kept apart in the issue's short-term context, and only an applied update's written file can be found. Otherwise a draft from the web or the model would drive the work with no person in between (ADR 036). Decision records are not context either: a lookup never returns them, so an agent never decides from its own earlier decision.",
+    "cite_reads_its_sources": "cite records nothing unless every step's source exists in its tier and the text of its lines still has its fingerprint.",
+    "citations_problems": "Without check, problems is empty. With check, each record with no trace is no_source (step and source null); each step whose source file or lines are gone is source_missing; each step whose source text no longer matches its fingerprint is source_changed. A problem's step is the step's number in the trace, from 1. Every record and problem is of the request's issue. A problem's now is the text those lines hold now, and now_around the lines around them now; both are null when the lines are gone.",
+    "cited_text_is_its_fingerprint": "In a decision record, each step's source fingerprint is the sha256 of its text — the exact lines the agent read when it decided.",
+    "around_holds_the_text": "In a decision record, each source's around starts at most 3 lines before the source and ends at most 3 after it, and the source's own lines inside it are its text.",
+    "gather_names_every_page": "gather answers for every page asked: it is in pages, with the tier it came from and its copy at '<issue>/context/<for_command>/pages/<page>' ('_unfiled' when the request names no issue), or it is in missing. complete is false exactly when a page asked for with must is missing.",
+    "gathered_copies_are_hidden": "A lookup never answers from a gathered copy: find, search and read leave out '<issue>/context/<command>/pages/' and its gather.json, so a page is always found at its source.",
+    "an_answer_names_no_place": "offers, ask, have and gaps never name a page or a place of the context: no field holds one, and no text does.",
+    "given_ids_name_their_issue": "Every id in an answer of ask, have and trace starts with c<issue>-, or with c0- for work that has no issue yet, and the two sides of a conflict have different ids.",
+    "follows_is_not_new": "A section or a choice with follows set has new_decision false: it follows from a decision a person accepted.",
+    "answered_from_what_is_kept": "With model_calls 0, ask cost nothing: the answer came from the issue's short-term context, or the search was quick.",
+    "what_was_given_is_hidden": "A lookup never answers from what another agent was given: find, search and read leave out '<issue>/context/asked/'.",
+    "led_by_names_a_rule": "Every id in led_by, of a section or an option, is the id of a rule in the same answer.",
+    "outside_waits_for_a_person": "answer gives the state waiting, with nobody and no time, for what the model or the web said. The words of a person come with who said them and are approved at once. approve gives approved and refuse refused, with the person, exactly as given, and the time. An answer from the web has at least one address.",
+    "passed_on_rules": "rule-draft gives a rule that is drafted and has no link, with when, do and because; rule-submit gives the rule asked for as submitted. Only a refused rule has a reason.",
+    "roles_kept_apart": "An answer from outside that a person approved is not given to a role that must never see what the role that found it learned: the test writer and the builder, the reviewers and auditors among each other, and the fresh-eyes reviewer, who gets no note of the issue but its ticket.",
+    "judged_by_a_model": "judged is false exactly when search is quick or the answer is degraded, and a quick search runs no model. A degraded answer names the search asked for (degraded.from is search) and ran no model that answered.",
+    "finder_falls_back": "When the finder cannot run, ask answers from the quick search and says `degraded`; it refuses with `finder_unavailable` only when that search fails too."
+  },
+  "settings": "The tool reads where each tier lives from its settings (environment variables or a settings file), never from a fixed path. A tier with no setting, or one that cannot be reached, is the error tier_missing. The settings name each tier's place, Phoenix context's approved version (phoenix_ref: the version a person approved outside Garura; a folder engine reads the commit it names), and which folders inside project context's root are project context, in lookup order (project_folders; default core/context, then the model of the product the work is on, product/product/{product}). Phoenix context out of reach is tier_missing, like any other tier.",
+  "paths": "Every path in a request or response is relative to its tier's root, uses forward slashes, never starts or ends with a slash, and never contains '..', a '.' segment, an empty segment, or a control character. So a path has one spelling, and the tool decides what a lookup hides (find, search and read alike) on the file a path reaches, not on how it is written.",
+  "fingerprint": "sha256 of the exact text returned or cited, as 'sha256:' and 64 lowercase hex characters. A citation whose fingerprint no longer matches the file has gone stale.",
+  "every_result": "Every piece of text the tool returns carries its tier, file, lines and fingerprint (read, search hits, each trace step's source). A file list (find) carries tier, file and version.",
+  "commands": {
+    "health": {
+      "summary": "Report each tier: can it be reached, is it a folder or a server, and which version it is at. The install check calls this.",
+      "request": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "6"
+              },
+              "command": {
+                "const": "health"
+              },
+              "tiers": {
+                "type": "array",
+                "minItems": 3,
+                "items": {
+                  "$ref": "#/$defs/tier_health"
+                }
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "tiers"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "find": {
+      "summary": "Find files by name pattern, in lookup order. Short-term context is the request's issue only.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/$defs/issue"
+          },
+          "glob": {
+            "$ref": "#/$defs/glob"
+          },
+          "tier": {
+            "$ref": "#/$defs/tier"
+          },
+          "every_tier": {
+            "type": "boolean"
+          },
+          "product": {
+            "$ref": "#/$defs/product_name"
+          }
+        },
+        "required": [
+          "glob"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "6"
+              },
+              "command": {
+                "const": "find"
+              },
+              "looked_in": {
+                "$ref": "#/$defs/tier_list"
+              },
+              "answered_by": {
+                "$ref": "#/$defs/tier_or_null"
+              },
+              "matches": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/match"
+                }
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "looked_in",
+              "answered_by",
+              "matches"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "search": {
+      "summary": "Search the text of files, in lookup order. Short-term context is the request's issue only. An empty answer (answered_by null, no hits) means no tier holds it: that is the cue for a context update.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/$defs/issue"
+          },
+          "pattern": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fixed": {
+            "type": "boolean"
+          },
+          "ignore_case": {
+            "type": "boolean"
+          },
+          "glob": {
+            "$ref": "#/$defs/glob"
+          },
+          "tier": {
+            "$ref": "#/$defs/tier"
+          },
+          "every_tier": {
+            "type": "boolean"
+          },
+          "max": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "product": {
+            "$ref": "#/$defs/product_name"
+          }
+        },
+        "required": [
+          "pattern"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "6"
+              },
+              "command": {
+                "const": "search"
+              },
+              "looked_in": {
+                "$ref": "#/$defs/tier_list"
+              },
+              "answered_by": {
+                "$ref": "#/$defs/tier_or_null"
+              },
+              "hits": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/hit"
+                }
+              },
+              "truncated": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "looked_in",
+              "answered_by",
+              "hits",
+              "truncated"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "read": {
+      "summary": "Read exact lines of one file in one tier, with the fingerprint of the text returned. A short-term path must be in the request's issue.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/$defs/issue"
+          },
+          "tier": {
+            "$ref": "#/$defs/tier"
+          },
+          "path": {
+            "$ref": "#/$defs/path"
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "product": {
+            "$ref": "#/$defs/product_name"
+          }
+        },
+        "required": [
+          "tier",
+          "path"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "6"
+              },
+              "command": {
+                "const": "read"
+              },
+              "tier": {
+                "$ref": "#/$defs/tier"
+              },
+              "path": {
+                "$ref": "#/$defs/path"
+              },
+              "start": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "end": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "text": {
+                "type": "string"
+              },
+              "fingerprint": {
+                "$ref": "#/$defs/fingerprint"
+              },
+              "version": {
+                "$ref": "#/$defs/version"
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "tier",
+              "path",
+              "start",
+              "end",
+              "text",
+              "fingerprint",
+              "version"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "cite": {
+      "summary": "Record a decision and the trace of context it rests on, in the issue's short-term context (ADR 035 §6, ADR 037, ADR 034 §4): the question, the answer, who decided, the play, and the trace — the steps the agent took, in order. Each step says what the agent looked for, what it found, and the context lines that said so: a tier, file, lines and the fingerprint of that text. A sign-in decision, for example, reads the product's profile (who the users are, the security level, the compliance regimes), then the knowledge file whose rules those values select. When the answer came from an approved context update, from_update names it, and the update's written file is the source of a step; when the agent leaves from_update out but a step's source is an applied update's written file, the tool names that update itself. Before it records anything, the tool reads each source: one that no longer exists is not_found, one whose text changed is changed. No source from the model or the web. The record keeps, for each step, the exact text the agent read, the version of context it read it from, and the lines around it, so a person auditing the decision sees each step in its place.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/$defs/issue"
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1
+          },
+          "answer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "decided_by": {
+            "type": "string",
+            "minLength": 1
+          },
+          "trace": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/trace_step"
+            }
+          },
+          "play": {
+            "type": "string",
+            "minLength": 1
+          },
+          "from_update": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "issue",
+          "question",
+          "answer",
+          "decided_by",
+          "trace"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "6"
+              },
+              "command": {
+                "const": "cite"
+              },
+              "citation_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "stored": {
+                "type": "object",
+                "properties": {
+                  "tier": {
+                    "const": "short-term"
+                  },
+                  "path": {
+                    "$ref": "#/$defs/path"
+                  }
+                },
+                "required": [
+                  "tier",
+                  "path"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "citation_id",
+              "stored"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "propose": {
+      "summary": "Raise a context update when no tier answers (ADR 035 §5): what is missing, the issue it belongs to, a drafted entry, where the draft came from, and whether it blocks the work. Research may draft it (the web, the model). Nothing in it is used until a person approves it. An update lands in the issue's own short-term context, or, since version 5.9, in project context: /learn-work raises one for each lesson of merged work, with target_tier project and a page inside core/context as target_path, drawn from the context (draft_source context or person, never research a person has not seen). No update targets Phoenix context.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/$defs/issue"
+          },
+          "missing": {
+            "type": "string",
+            "minLength": 1
+          },
+          "target_tier": {
+            "$ref": "#/$defs/update_tier"
+          },
+          "target_path": {
+            "$ref": "#/$defs/path"
+          },
+          "draft": {
+            "type": "string",
+            "minLength": 1
+          },
+          "draft_source": {
+            "$ref": "#/$defs/draft_source"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/source"
+            }
+          },
+          "requested_by": {
+            "type": "string",
+            "minLength": 1
+          },
+          "blocking": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "missing",
+          "target_tier",
+          "target_path",
+          "draft",
+          "draft_source",
+          "sources",
+          "requested_by",
+          "issue"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "6"
+              },
+              "command": {
+                "const": "propose"
+              },
+              "update": {
+                "$ref": "#/$defs/update"
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "update"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "updates": {
+      "summary": "List context updates, optionally only those with one status.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/$defs/update_status"
+          }
+        },
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "6"
+              },
+              "command": {
+                "const": "updates"
+              },
+              "updates": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/update"
+                }
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "updates"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "decide": {
+      "summary": "Record a person's word on one waiting context update: approve or reject, who, their exact reply, and where they decided: review-tool, or session — the person typed it in a Claude Code session that records their exact reply, until the review tool's context section is built (#664). Only a person decides, one update at a time. An update that is not waiting is the error wrong_state.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verdict": {
+            "enum": [
+              "approve",
+              "reject"
+            ]
+          },
+          "by": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reply": {
+            "type": "string",
+            "minLength": 1
+          },
+          "decided_in": {
+            "enum": [
+              "review-tool",
+              "session"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "verdict",
+          "by",
+          "reply",
+          "decided_in"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "6"
+              },
+              "command": {
+                "const": "decide"
+              },
+              "update": {
+                "$ref": "#/$defs/update"
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "update"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "apply": {
+      "summary": "Write an approved context update to its target: the issue's short-term context, or a page inside project context's core/context for an update whose target_tier is project. An update a person has not approved is the error not_approved; one already applied is wrong_state; a target that changed since the update was raised is changed.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "6"
+              },
+              "command": {
+                "const": "apply"
+              },
+              "update": {
+                "$ref": "#/$defs/update"
+              },
+              "written": {
+                "type": "object",
+                "properties": {
+                  "tier": {
+                    "$ref": "#/$defs/update_tier"
+                  },
+                  "path": {
+                    "$ref": "#/$defs/path"
+                  },
+                  "version": {
+                    "$ref": "#/$defs/version"
+                  },
+                  "fingerprint": {
+                    "$ref": "#/$defs/fingerprint"
+                  }
+                },
+                "required": [
+                  "tier",
+                  "path",
+                  "version",
+                  "fingerprint"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "update",
+              "written"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "citations": {
+      "summary": "List the decision records of one issue (optionally of one play), each with its trace. With check, read every step's source again: a record with no trace, a source whose file or lines are gone, and a source whose text no longer matches its fingerprint are each a problem, named by its step. A loop's review shows these records, so the person sees each step a decision rested on.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/$defs/issue"
+          },
+          "play": {
+            "type": "string",
+            "minLength": 1
+          },
+          "check": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "issue"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "6"
+              },
+              "command": {
+                "const": "citations"
+              },
+              "records": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/decision_record"
+                }
+              },
+              "problems": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/citation_problem"
+                }
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "records",
+              "problems"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "gather": {
+      "summary": "Copy the pages one run of a command needs into the issue's short-term context (ADR 039 section 3). Each page is looked for in the lookup order, as the same path in each tier: in short-term context '<issue>/<page>', then '<issue>/context/<page>'; in project context each of its folders in order; in Phoenix context '<page>'. The first that holds it is copied to '<issue>/context/<for_command>/pages/<page>', and gather.json beside the pages folder lists each copy with its source and who it is for, and each page no tier holds. A page whose source did not change keeps its copy; a changed source gives a fresh one. fresh begins a new list and takes away the copies it no longer names; without it the pages are added to the list. A page in no tier is never an error of its own: it is in missing, and the command line exits 1 when a page asked for with must is missing.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/$defs/issue"
+          },
+          "for_command": {
+            "$ref": "#/$defs/command_name"
+          },
+          "pages": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/page_request"
+            }
+          },
+          "fresh": {
+            "type": "boolean"
+          },
+          "product": {
+            "$ref": "#/$defs/product_name"
+          }
+        },
+        "required": [
+          "for_command",
+          "pages"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "6"
+              },
+              "command": {
+                "const": "gather"
+              },
+              "list": {
+                "$ref": "#/$defs/path"
+              },
+              "complete": {
+                "type": "boolean"
+              },
+              "pages": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/gathered_page"
+                }
+              },
+              "missing": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/missing_page"
+                }
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "list",
+              "complete",
+              "pages",
+              "missing"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "offers": {
+      "summary": "Say which kinds of context the tool holds and the subjects of each, and never a page or a place. It is read from a list kept on the machine, which is renewed at most once a day and never while an issue's work is under way; the project's own subjects and decisions come from the project. searches says which searches ask has, what each is good for and which one is used when the caller names none. With a role, the kinds that role usually needs come first.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "$ref": "#/$defs/role"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "6"
+              },
+              "command": {
+                "const": "offers"
+              },
+              "kinds": {
+                "type": "array",
+                "minItems": 5,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "$ref": "#/$defs/kind"
+                    },
+                    "about": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "subjects": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/subject"
+                      }
+                    },
+                    "usual_for_this_role": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "about",
+                    "subjects"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "version": {
+                "type": "string",
+                "minLength": 1
+              },
+              "listed_at": {
+                "type": "string",
+                "minLength": 1
+              },
+              "notes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "searches": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "search": {
+                      "$ref": "#/$defs/search_name"
+                    },
+                    "about": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "default": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "search",
+                    "about",
+                    "default"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "kinds",
+              "version",
+              "listed_at",
+              "notes",
+              "searches"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "ask": {
+      "summary": "Give a role what it needs to know for a piece of work: the sections that fit, in the words they were written in, and never a page. The caller says which search it wants (search), else the project's setting does: full, a model looks over everything; shortlist, a search by words makes a short list and a model picks from it; quick, the first sections of that list, the best first, with no model. judged is false for quick: nobody judged whether a section holds or answers a question, so each question comes back under unanswered, only a rule whose every condition a script can see is given, and notes says so. topics are what the work touches, one to three words each; the short list is made from them too. facts say what the project is, as if they stood in project: technology, industry, region and size. The same request with another search is asked anew. A model writes none of what comes back. The finder looks near first: this issue, then this project, then Phoenix context. conflicts are two statements that cannot both be followed, with when each side holds in the words of its page; disputed names such a statement in the section that holds it. choices are what a person has to choose, one for each thing to decide, with two options or more: each option that is held, with when it fits and when it does not; the tool never chooses, and new_decision is false only when every option follows from an accepted decision. unanswered are the questions nothing answered, then what the work itself asks for and nothing held rules on. rules are the rules for choosing that hold; one with decides says what must be decided or asked, and comes first for a role that plans. missing_facts are the facts about the project that were not given and that matter; with no technology named, only what holds for any technology is given. follows names the accepted decision a section follows from; new_decision is true when that decision is not there or not accepted. only_if is the way a section holds for, when a person still has to choose between two. The answer is kept in the issue's short-term context, and what was already asked of the same search is answered from there with no run of a model. Nothing in an answer names a page or a place.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/$defs/issue"
+          },
+          "role": {
+            "$ref": "#/$defs/role"
+          },
+          "work": {
+            "type": "string",
+            "minLength": 1
+          },
+          "project": {
+            "type": "string",
+            "minLength": 1
+          },
+          "want": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/kind"
+            }
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "search": {
+            "$ref": "#/$defs/search_name"
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "facts": {
+            "$ref": "#/$defs/facts"
+          },
+          "product": {
+            "$ref": "#/$defs/product_name"
+          }
+        },
+        "required": [
+          "role",
+          "work",
+          "project",
+          "want"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "6"
+              },
+              "command": {
+                "const": "ask"
+              },
+              "issue": {
+                "$ref": "#/$defs/issue_or_none"
+              },
+              "role": {
+                "$ref": "#/$defs/role"
+              },
+              "sections": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/section"
+                }
+              },
+              "conflicts": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/conflict"
+                }
+              },
+              "choices": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/choice"
+                }
+              },
+              "unanswered": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "missing_facts": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "notes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "cost": {
+                "$ref": "#/$defs/finder_cost"
+              },
+              "rules": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/held_rule"
+                }
+              },
+              "search": {
+                "$ref": "#/$defs/search_name"
+              },
+              "judged": {
+                "type": "boolean"
+              },
+              "degraded": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "$ref": "#/$defs/search_name"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "from",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "issue",
+              "role",
+              "sections",
+              "conflicts",
+              "choices",
+              "unanswered",
+              "missing_facts",
+              "notes",
+              "cost",
+              "rules",
+              "search",
+              "judged"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "have": {
+      "summary": "Give back what a role was already given in this issue, one entry for each request, oldest first. No model runs.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/$defs/issue"
+          },
+          "role": {
+            "$ref": "#/$defs/role"
+          },
+          "product": {
+            "$ref": "#/$defs/product_name"
+          }
+        },
+        "required": [
+          "role"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "6"
+              },
+              "command": {
+                "const": "have"
+              },
+              "issue": {
+                "$ref": "#/$defs/issue_or_none"
+              },
+              "role": {
+                "$ref": "#/$defs/role"
+              },
+              "held": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/held_answer"
+                }
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "issue",
+              "role",
+              "held"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "gaps": {
+      "summary": "Say, by script and with no model, which subjects are offered for this kind of role and project and are not yet held by this role in this issue, and which questions stayed without an answer. Whether what the role has is enough is for the one who does the work to judge.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/$defs/issue"
+          },
+          "role": {
+            "$ref": "#/$defs/role"
+          },
+          "work": {
+            "type": "string",
+            "minLength": 1
+          },
+          "project": {
+            "type": "string",
+            "minLength": 1
+          },
+          "product": {
+            "$ref": "#/$defs/product_name"
+          }
+        },
+        "required": [
+          "role",
+          "work",
+          "project"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "6"
+              },
+              "command": {
+                "const": "gaps"
+              },
+              "issue": {
+                "$ref": "#/$defs/issue_or_none"
+              },
+              "role": {
+                "$ref": "#/$defs/role"
+              },
+              "kinds": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "$ref": "#/$defs/kind"
+                    },
+                    "asked_for_this_work": {
+                      "type": "boolean"
+                    },
+                    "held": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "not_held": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "asked_for_this_work",
+                    "held",
+                    "not_held"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "unanswered": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "issue",
+              "role",
+              "kinds",
+              "unanswered"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "trace": {
+      "summary": "For a person or a check, never for the one who does the work: where one statement of an answer came from, and whether its source still says it. The only command of the five that names a place. text is what those lines hold now, null when they are gone.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/given_id"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "6"
+              },
+              "command": {
+                "const": "trace"
+              },
+              "id": {
+                "$ref": "#/$defs/given_id"
+              },
+              "role": {
+                "$ref": "#/$defs/role"
+              },
+              "says": {
+                "type": "string",
+                "minLength": 1
+              },
+              "at": {
+                "type": "string",
+                "minLength": 1
+              },
+              "source": {
+                "type": "object",
+                "properties": {
+                  "tier": {
+                    "$ref": "#/$defs/tier"
+                  },
+                  "path": {
+                    "$ref": "#/$defs/path"
+                  },
+                  "version": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "start": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "end": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "quote": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "text": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "tier",
+                  "path",
+                  "version",
+                  "start",
+                  "end",
+                  "quote",
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              "still_there": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "id",
+              "role",
+              "says",
+              "at",
+              "source",
+              "still_there"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "used": {
+      "summary": "For a command's script, when a piece of work is finished, never for the one who does the work: which of the statements a role was given it really used, by their ids. Only those are counted, and only as a number for each role, in one file of the project. A later shortlist or quick search brings what this role used in at least two finished pieces of work. The same work of the same command counts once. counted is how many subjects were counted now. No model runs.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/$defs/issue"
+          },
+          "role": {
+            "$ref": "#/$defs/role"
+          },
+          "for_command": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9-]*$"
+          },
+          "ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/given_id"
+            }
+          }
+        },
+        "required": [
+          "role",
+          "for_command",
+          "ids"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "6"
+              },
+              "command": {
+                "const": "used"
+              },
+              "issue": {
+                "$ref": "#/$defs/issue_or_none"
+              },
+              "role": {
+                "$ref": "#/$defs/role"
+              },
+              "counted": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "issue",
+              "role",
+              "counted"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "prepare": {
+      "summary": "Work out, once for each version of Phoenix context, what a request needs and the pages do not say: which pages are different ways to do the same, which rules of two pages cannot both be followed, and which question a page is an answer to. It also has a model give each page and rule a line of search words, once for each text. It runs a model over all rules and may take a minute, so it is run when nobody waits for it. An ask without it still answers, and says so in notes. With if_new it does nothing when this version was prepared already, when another run of it is under way, or when the setting finder_prepare is off; state says which: made, there, under-way or off.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "if_new": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "6"
+              },
+              "command": {
+                "const": "prepare"
+              },
+              "version": {
+                "type": "string",
+                "minLength": 1
+              },
+              "pages": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sections": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "rules": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "ways": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "clashes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "cost": {
+                "$ref": "#/$defs/finder_cost"
+              },
+              "state": {
+                "enum": [
+                  "made",
+                  "there",
+                  "under-way",
+                  "off"
+                ]
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "version",
+              "pages",
+              "sections",
+              "rules",
+              "ways",
+              "clashes",
+              "cost"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "answer": {
+      "summary": "Hand over an answer the worker found with the model or on the web, for a question that came back unanswered. It is kept as waiting and no answer of ask or have holds it. links are the pages that were opened and read; an answer from the web has at least one, and one without any says in its text that no source was opened. With the source person it is what a person said: by names them, and instead_of holds what was asked or proposed before, when their words correct it. It is approved at once, because a person's own words need no further yes in their project. Only the command that heard the person hands it over, never a worker.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "issue": {
+            "$ref": "#/$defs/issue"
+          },
+          "role": {
+            "$ref": "#/$defs/role"
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1
+          },
+          "answer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "enum": [
+              "web",
+              "model",
+              "person"
+            ]
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/web_address"
+            }
+          },
+          "by": {
+            "type": "string",
+            "minLength": 1
+          },
+          "instead_of": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "role",
+          "question",
+          "answer",
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "6"
+              },
+              "command": {
+                "const": "answer"
+              },
+              "answer": {
+                "$ref": "#/$defs/outside_answer"
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "answer"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "approve": {
+      "summary": "Record that a person said yes to a waiting answer, who and when. From then on it counts in its issue. The tool cannot know that a person really said it: only the command that asked the person calls this, and no setting skips it.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/update_id"
+          },
+          "by": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "by"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "6"
+              },
+              "command": {
+                "const": "approve"
+              },
+              "answer": {
+                "$ref": "#/$defs/outside_answer"
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "answer"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "refuse": {
+      "summary": "Record that a person said no to a waiting answer, who, when and why. It is never given to anybody.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/update_id"
+          },
+          "by": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "by"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "6"
+              },
+              "command": {
+                "const": "refuse"
+              },
+              "answer": {
+                "$ref": "#/$defs/outside_answer"
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "answer"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "keep": {
+      "summary": "Put an approved answer in the project's long-term context, so that a later issue gets it with no research and no new yes. written says which file that is.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/update_id"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "6"
+              },
+              "command": {
+                "const": "keep"
+              },
+              "answer": {
+                "$ref": "#/$defs/outside_answer"
+              },
+              "written": {
+                "type": "object",
+                "properties": {
+                  "tier": {
+                    "const": "project"
+                  },
+                  "path": {
+                    "$ref": "#/$defs/path"
+                  }
+                },
+                "required": [
+                  "tier",
+                  "path"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "answer",
+              "written"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "rule-draft": {
+      "summary": "Write a rule for choosing that other projects can use: from an approved answer (id), or in the words of a worker that learned something while it worked (role, title, when, do, because, source and rests_on). A model words an approved answer, unless title, when, do and because are all given. A draft that names the project, a person or a client, or that does not say when, what to do or because of what, is refused as not_a_rule. points_to are the subjects of Phoenix context the rule points to. decides are the areas about which the rule says what must be decided or asked, and not what the right answer is.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/update_id"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "when": {
+            "$ref": "#/$defs/when"
+          },
+          "do": {
+            "type": "string",
+            "minLength": 1
+          },
+          "because": {
+            "type": "string",
+            "minLength": 1
+          },
+          "points_to": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "decides": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "role": {
+            "$ref": "#/$defs/role"
+          },
+          "source": {
+            "enum": [
+              "finding",
+              "web",
+              "model"
+            ]
+          },
+          "rests_on": {
+            "type": "string",
+            "minLength": 1
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/web_address"
+            }
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "6"
+              },
+              "command": {
+                "const": "rule-draft"
+              },
+              "rule": {
+                "$ref": "#/$defs/passed_on_rule"
+              },
+              "cost": {
+                "$ref": "#/$defs/finder_cost"
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "rule",
+              "cost"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "rule-submit": {
+      "summary": "Hand a drafted rule to the reviewer of Phoenix context: a branch and, on a code host, one pull request. The main branch is never written and nothing is merged. A rule a worker drafted from the web or from what a model knew needs a person's yes first: by names who said it, and without it the answer is not_approved.",
+      "request": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/rule_id"
+          },
+          "by": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "6"
+              },
+              "command": {
+                "const": "rule-submit"
+              },
+              "rule": {
+                "$ref": "#/$defs/passed_on_rule"
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "rule"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    },
+    "rule-status": {
+      "summary": "List every rule this project wants to pass on with its state: drafted, submitted, approved or refused, with the reviewer's reason. The state of a submitted one is read back from where it was submitted; when that place gives no answer, notes says so and the last known state stays.",
+      "request": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ok": {
+                "const": true
+              },
+              "contract_version": {
+                "const": "6"
+              },
+              "command": {
+                "const": "rule-status"
+              },
+              "rules": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/passed_on_rule"
+                }
+              },
+              "notes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "required": [
+              "ok",
+              "contract_version",
+              "command",
+              "rules",
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "$ref": "#/$defs/error"
+          }
+        ]
+      }
+    }
+  },
+  "errors": {
+    "settings_missing": "The tool has no settings at all.",
+    "tier_missing": "A tier has no setting, or cannot be reached. Never reported as 'nothing found'.",
+    "bad_request": "The request does not match this contract, or reads a short-term path outside its issue.",
+    "not_found": "The file or update named does not exist in the tier asked.",
+    "out_of_range": "The lines asked for are outside the file.",
+    "not_approved": "apply on an update no person approved: it is waiting or was rejected. Also: keep or rule-draft on an answer from outside that no person approved.",
+    "changed": "The target changed after the update was proposed; propose again from the current text.",
+    "wrong_state": "decide on an update that is not waiting, or apply on an update already applied. Also: approve or refuse on an answer that was decided, rule-draft or rule-submit on a rule that is submitted or approved, and rule-submit of a rule Phoenix context already holds.",
+    "unreadable": "A record file in the issue's short-term context holds a line that is not a whole record (a write cut off, or a hand edit). The answer names the file and the line; nothing is read past it or written. Other issues are not stopped.",
+    "finder_unavailable": "The model of the finder could not be run (no claude command, no login, the time limit, the budget cap, an answer of another shape), and the quick search that answers in its place failed too. Nobody looked, so it never means that nothing was found.",
+    "finder_not_built": "The setting finder names the address of an API, and that home of the finder is not built yet.",
+    "not_a_rule": "A draft of a rule lacks a part, or names the project, a person or a client. The message says which.",
+    "not_submitted": "The repository of Phoenix context did not take a submission or could not be reached. When the branch was made and the pull request could not be opened, the branch is taken back."
+  },
+  "$defs": {
+    "tier": {
+      "enum": [
+        "short-term",
+        "project",
+        "phoenix"
+      ]
+    },
+    "tier_or_null": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/tier"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tier_list": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/tier"
+      }
+    },
+    "issue": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "update_tier": {
+      "enum": [
+        "short-term",
+        "project"
+      ]
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?![\\s\\S]*[\\x00-\\x1f\\x7f\\ud800-\\udfff])(?!/)(?!.*\\.\\.)(?!.*//)(?!.*/$)(?!(?:.*/)?\\.(?:/|$))[^\\\\]+$"
+    },
+    "fingerprint": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "draft_source": {
+      "enum": [
+        "person",
+        "web",
+        "model",
+        "context"
+      ]
+    },
+    "update_status": {
+      "enum": [
+        "waiting",
+        "approved",
+        "rejected",
+        "applied"
+      ]
+    },
+    "tier_health": {
+      "type": "object",
+      "properties": {
+        "tier": {
+          "$ref": "#/$defs/tier"
+        },
+        "reachable": {
+          "type": "boolean"
+        },
+        "kind": {
+          "enum": [
+            "folder",
+            "server"
+          ]
+        },
+        "version": {
+          "$ref": "#/$defs/version"
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "tier",
+        "reachable",
+        "kind",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "match": {
+      "type": "object",
+      "properties": {
+        "tier": {
+          "$ref": "#/$defs/tier"
+        },
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "version": {
+          "$ref": "#/$defs/version"
+        }
+      },
+      "required": [
+        "tier",
+        "path",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "hit": {
+      "type": "object",
+      "properties": {
+        "tier": {
+          "$ref": "#/$defs/tier"
+        },
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "text": {
+          "type": "string"
+        },
+        "fingerprint": {
+          "$ref": "#/$defs/fingerprint"
+        }
+      },
+      "required": [
+        "tier",
+        "path",
+        "line",
+        "text",
+        "fingerprint"
+      ],
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "tier": {
+          "$ref": "#/$defs/tier"
+        },
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fingerprint": {
+          "$ref": "#/$defs/fingerprint"
+        }
+      },
+      "required": [
+        "tier",
+        "path",
+        "start",
+        "end",
+        "fingerprint"
+      ],
+      "additionalProperties": false
+    },
+    "update": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "$ref": "#/$defs/update_status"
+        },
+        "issue": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "missing": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_tier": {
+          "$ref": "#/$defs/update_tier"
+        },
+        "target_path": {
+          "$ref": "#/$defs/path"
+        },
+        "draft": {
+          "type": "string",
+          "minLength": 1
+        },
+        "draft_source": {
+          "$ref": "#/$defs/draft_source"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/source"
+          }
+        },
+        "requested_by": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requested_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "decided_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reply": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "decided_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "applied_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "blocking": {
+          "type": "boolean"
+        },
+        "decided_in": {
+          "oneOf": [
+            {
+              "enum": [
+                "review-tool",
+                "session"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "issue",
+        "missing",
+        "target_tier",
+        "target_path",
+        "draft",
+        "draft_source",
+        "sources",
+        "requested_by",
+        "requested_at",
+        "decided_by",
+        "reply",
+        "decided_at",
+        "applied_version",
+        "blocking",
+        "decided_in"
+      ],
+      "additionalProperties": false
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "contract_version": {
+          "const": "6"
+        },
+        "command": {
+          "enum": [
+            "health",
+            "find",
+            "search",
+            "read",
+            "cite",
+            "propose",
+            "updates",
+            "decide",
+            "apply",
+            "citations",
+            "gather",
+            "offers",
+            "ask",
+            "have",
+            "gaps",
+            "trace",
+            "prepare",
+            "answer",
+            "approve",
+            "refuse",
+            "keep",
+            "rule-draft",
+            "rule-submit",
+            "rule-status",
+            "used"
+          ]
+        },
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "enum": [
+                "settings_missing",
+                "tier_missing",
+                "bad_request",
+                "not_found",
+                "out_of_range",
+                "not_approved",
+                "changed",
+                "wrong_state",
+                "unreadable",
+                "finder_unavailable",
+                "finder_not_built",
+                "not_a_rule",
+                "not_submitted"
+              ]
+            },
+            "message": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tier": {
+              "$ref": "#/$defs/tier_or_null"
+            }
+          },
+          "required": [
+            "code",
+            "message",
+            "tier"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "ok",
+        "contract_version",
+        "command",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "glob": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*\\.\\.)[^\\\\\\n\\r]+$"
+    },
+    "decision_record": {
+      "type": "object",
+      "properties": {
+        "citation_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "issue": {
+          "$ref": "#/$defs/issue"
+        },
+        "play": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1
+        },
+        "answer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "decided_by": {
+          "type": "string",
+          "minLength": 1
+        },
+        "decided_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "trace": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/traced_step"
+          }
+        },
+        "from_update": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "citation_id",
+        "issue",
+        "play",
+        "question",
+        "answer",
+        "decided_by",
+        "decided_at",
+        "trace",
+        "from_update"
+      ],
+      "additionalProperties": false
+    },
+    "citation_problem": {
+      "type": "object",
+      "properties": {
+        "citation_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "problem": {
+          "enum": [
+            "no_source",
+            "source_missing",
+            "source_changed"
+          ]
+        },
+        "step": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "source": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/cited_source"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1
+        },
+        "now": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "now_around": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/around"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "citation_id",
+        "problem",
+        "step",
+        "source",
+        "detail",
+        "now",
+        "now_around"
+      ],
+      "additionalProperties": false
+    },
+    "cited_source": {
+      "type": "object",
+      "properties": {
+        "tier": {
+          "$ref": "#/$defs/tier"
+        },
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fingerprint": {
+          "$ref": "#/$defs/fingerprint"
+        },
+        "text": {
+          "type": "string"
+        },
+        "version": {
+          "$ref": "#/$defs/version"
+        },
+        "around": {
+          "$ref": "#/$defs/around"
+        }
+      },
+      "required": [
+        "tier",
+        "path",
+        "start",
+        "end",
+        "fingerprint",
+        "text",
+        "version",
+        "around"
+      ],
+      "additionalProperties": false
+    },
+    "around": {
+      "description": "The lines around a source, as one piece of text: up to 3 lines before its first line and 3 after its last, within the file. The source's own lines sit inside it, so a person sees what the agent read in its place, with that part marked.",
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "start",
+        "end",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "trace_step": {
+      "description": "One step of a decision's trace, as the agent asks for it to be recorded: what it looked for, what it found, and the context lines that said so.",
+      "type": "object",
+      "properties": {
+        "asked": {
+          "type": "string",
+          "minLength": 1
+        },
+        "found": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        }
+      },
+      "required": [
+        "asked",
+        "found",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "traced_step": {
+      "description": "One step of a recorded trace: what the agent looked for, what it found, and the context it read — with the exact text, the version, and the lines around it.",
+      "type": "object",
+      "properties": {
+        "asked": {
+          "type": "string",
+          "minLength": 1
+        },
+        "found": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "$ref": "#/$defs/cited_source"
+        }
+      },
+      "required": [
+        "asked",
+        "found",
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "command_name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "page_request": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "$ref": "#/$defs/path"
+        },
+        "for": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "why": {
+          "type": "string",
+          "minLength": 1
+        },
+        "must": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "page",
+        "for",
+        "why"
+      ],
+      "additionalProperties": false
+    },
+    "gathered_page": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "$ref": "#/$defs/path"
+        },
+        "tier": {
+          "$ref": "#/$defs/tier"
+        },
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "version": {
+          "$ref": "#/$defs/version"
+        },
+        "fingerprint": {
+          "$ref": "#/$defs/fingerprint"
+        },
+        "copy": {
+          "$ref": "#/$defs/path"
+        },
+        "for": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "why": {
+          "type": "string"
+        },
+        "must": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "page",
+        "tier",
+        "path",
+        "version",
+        "fingerprint",
+        "copy",
+        "for",
+        "why",
+        "must"
+      ],
+      "additionalProperties": false
+    },
+    "missing_page": {
+      "type": "object",
+      "properties": {
+        "page": {
+          "$ref": "#/$defs/path"
+        },
+        "for": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "why": {
+          "type": "string"
+        },
+        "must": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "page",
+        "for",
+        "why",
+        "must"
+      ],
+      "additionalProperties": false
+    },
+    "kind": {
+      "enum": [
+        "engineering-practices",
+        "technical-standards",
+        "domain-knowledge",
+        "templates",
+        "project-decisions"
+      ]
+    },
+    "role": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "came_from": {
+      "enum": [
+        "this-issue",
+        "this-project",
+        "phoenix"
+      ]
+    },
+    "given_id": {
+      "type": "string",
+      "pattern": "^c(0|[1-9][0-9]*)-[0-9a-f]{12}$"
+    },
+    "subject": {
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string",
+          "minLength": 1
+        },
+        "from": {
+          "$ref": "#/$defs/came_from"
+        }
+      },
+      "required": [
+        "subject",
+        "from"
+      ],
+      "additionalProperties": false
+    },
+    "conflict": {
+      "type": "object",
+      "properties": {
+        "about": {
+          "type": "string",
+          "minLength": 1
+        },
+        "separates": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sides": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/given_id"
+              },
+              "says": {
+                "type": "string",
+                "minLength": 1
+              },
+              "subject": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "$ref": "#/$defs/kind"
+              },
+              "from": {
+                "$ref": "#/$defs/came_from"
+              },
+              "version": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "says",
+              "subject",
+              "kind",
+              "from",
+              "version"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "about",
+        "separates",
+        "sides"
+      ],
+      "additionalProperties": false
+    },
+    "finder_cost": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model_calls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "usd": {
+          "type": "number"
+        },
+        "seconds": {
+          "type": "number"
+        },
+        "tokens_in": {
+          "type": "integer"
+        },
+        "tokens_out": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "model",
+        "model_calls",
+        "usd",
+        "seconds",
+        "tokens_in",
+        "tokens_out"
+      ],
+      "additionalProperties": false
+    },
+    "held_answer": {
+      "type": "object",
+      "properties": {
+        "work": {
+          "type": "string",
+          "minLength": 1
+        },
+        "project": {
+          "type": "string",
+          "minLength": 1
+        },
+        "want": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/kind"
+          }
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/section"
+          }
+        },
+        "conflicts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/conflict"
+          }
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/choice"
+          }
+        },
+        "unanswered": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "missing_facts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/held_rule"
+          }
+        },
+        "search": {
+          "$ref": "#/$defs/search_name"
+        },
+        "judged": {
+          "type": "boolean"
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "facts": {
+          "$ref": "#/$defs/facts"
+        }
+      },
+      "required": [
+        "work",
+        "project",
+        "want",
+        "questions",
+        "at",
+        "sections",
+        "conflicts",
+        "choices",
+        "unanswered",
+        "missing_facts",
+        "notes",
+        "rules",
+        "search",
+        "judged",
+        "topics",
+        "facts"
+      ],
+      "additionalProperties": false
+    },
+    "choice": {
+      "type": "object",
+      "properties": {
+        "about": {
+          "type": "string",
+          "minLength": 1
+        },
+        "decides": {
+          "enum": [
+            "back end",
+            "front end",
+            "structure",
+            "where it runs"
+          ]
+        },
+        "new_decision": {
+          "type": "boolean"
+        },
+        "follows": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/given_id"
+              },
+              "option": {
+                "type": "string",
+                "minLength": 1
+              },
+              "fits": {
+                "type": "string"
+              },
+              "does_not_fit": {
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/$defs/kind"
+              },
+              "from": {
+                "$ref": "#/$defs/came_from"
+              },
+              "version": {
+                "type": "string",
+                "minLength": 1
+              },
+              "led_by": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/given_id"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "option",
+              "fits",
+              "does_not_fit",
+              "kind",
+              "from",
+              "version",
+              "led_by"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "about",
+        "decides",
+        "new_decision",
+        "follows",
+        "options"
+      ],
+      "additionalProperties": false
+    },
+    "section": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/given_id"
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1
+        },
+        "heading": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "from": {
+          "$ref": "#/$defs/came_from"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "new_decision": {
+          "type": "boolean"
+        },
+        "follows": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "only_if": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "disputed": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "led_by": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/given_id"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "subject",
+        "heading",
+        "text",
+        "kind",
+        "from",
+        "version",
+        "new_decision",
+        "follows",
+        "only_if",
+        "disputed",
+        "led_by"
+      ],
+      "additionalProperties": false
+    },
+    "update_id": {
+      "type": "string",
+      "pattern": "^mu-[0-9]{8}-[0-9]{3,}$"
+    },
+    "web_address": {
+      "type": "string",
+      "pattern": "^https?://[^\\s]+$"
+    },
+    "rule_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "when": {
+      "type": "object"
+    },
+    "held_rule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/given_id"
+        },
+        "rule": {
+          "type": "string",
+          "minLength": 1
+        },
+        "when": {
+          "$ref": "#/$defs/when"
+        },
+        "do": {
+          "type": "string",
+          "minLength": 1
+        },
+        "because": {
+          "type": "string"
+        },
+        "points_to": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "how": {
+          "type": "string"
+        },
+        "from": {
+          "$ref": "#/$defs/came_from"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "decides": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "id",
+        "rule",
+        "when",
+        "do",
+        "because",
+        "points_to",
+        "how",
+        "from",
+        "version",
+        "decides"
+      ],
+      "additionalProperties": false
+    },
+    "outside_answer": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/update_id"
+        },
+        "issue": {
+          "$ref": "#/$defs/issue_or_none"
+        },
+        "role": {
+          "$ref": "#/$defs/role"
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1
+        },
+        "answer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "enum": [
+            "web",
+            "model",
+            "person"
+          ]
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/web_address"
+          }
+        },
+        "state": {
+          "enum": [
+            "waiting",
+            "approved",
+            "refused"
+          ]
+        },
+        "by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "decided_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "instead_of": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "issue",
+        "role",
+        "question",
+        "answer",
+        "source",
+        "links",
+        "state",
+        "by",
+        "decided_at",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "passed_on_rule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/rule_id"
+        },
+        "rule": {
+          "type": "string",
+          "minLength": 1
+        },
+        "when": {
+          "$ref": "#/$defs/when"
+        },
+        "do": {
+          "type": "string",
+          "minLength": 1
+        },
+        "because": {
+          "type": "string",
+          "minLength": 1
+        },
+        "points_to": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "how": {
+          "type": "string",
+          "minLength": 1
+        },
+        "answer": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/update_id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "enum": [
+            "drafted",
+            "submitted",
+            "approved",
+            "refused"
+          ]
+        },
+        "link": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "decides": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "id",
+        "rule",
+        "when",
+        "do",
+        "because",
+        "points_to",
+        "how",
+        "answer",
+        "state",
+        "link",
+        "reason",
+        "decides"
+      ],
+      "additionalProperties": false
+    },
+    "issue_or_none": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/issue"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "search_name": {
+      "enum": [
+        "full",
+        "shortlist",
+        "quick"
+      ]
+    },
+    "facts": {
+      "type": "object",
+      "properties": {
+        "technology": {
+          "type": "string",
+          "minLength": 1
+        },
+        "industry": {
+          "type": "string",
+          "minLength": 1
+        },
+        "region": {
+          "type": "string",
+          "minLength": 1
+        },
+        "size": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "product_name": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+      "description": "The product the work is on: the name of its folder under the product model's folder (#1137)."
+    }
+  },
+  "saving": "Nothing is copied (ADR 039): a read of Phoenix context writes nothing, and no command writes Phoenix context. Writes go to the issue's short-term context: context updates (propose, decide, apply), answers from outside (answer, approve, refuse) and decision records (cite). Since version 5.4 three commands write the project's own long-term context: keep, rule-draft and rule-submit (with rule-status, which keeps the state it read). Since version 5.7 used writes one file of counts beside them, which no lookup reads. A rule reaches Phoenix context only as a submission its reviewer merges. Moving context up to Garura or Phoenix context is a promotion a person makes, outside this tool. A project's project context is built from only the part of Phoenix context it needs, by initialize and by promotion. Since version 5.9 a context update a person approved may also be written to project context, to a page inside core/context: that is how /learn-work keeps a lesson of merged work after the person's yes. Phoenix context is still never written."
+}

@@ -3,7 +3,7 @@
   "request": {},
   "response": {
     "ok": true,
-    "contract_version": "5",
+    "contract_version": "6",
     "command": "rule-status",
     "rules": [
       {

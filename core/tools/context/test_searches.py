@@ -100,6 +100,17 @@ class WhichSearch(Searching):
         self.assertEqual(self.ask("have", {"issue": 7, "role": "test-engineer"})["held"][0]["search"], "full")
 
 
+class ADegradedAnswer(Searching):
+    def test_degraded_record_is_not_reused_by_a_full_ask(self):
+        def capped(*_, **__):
+            raise model.unavailable(model.reason({"subtype": "error_max_budget_usd"}, ""))
+        self.assertEqual(self.put(capped)["degraded"]["from"], "full")
+        fake = Model(sections=["claims.1"])
+        a = self.put(fake)
+        self.assertEqual((len(fake.calls), a["judged"], "degraded" in a), (1, True, False))
+        self.assertEqual([h["search"] for h in self.ask("have", {"issue": 7, "role": "test-engineer"})["held"]], ["quick", "full"])
+
+
 class AShortlist(Searching):
     def test_the_model_sees_the_list_and_not_the_rest(self):
         fake = Model(sections=["claims.1", "pools.1"])
@@ -116,7 +127,7 @@ class AShortlist(Searching):
             os.chmod(os.path.join(folder, "claude"), 0o755)
             with mock.patch.dict(os.environ), mock.patch.object(model, "PROGRAM", os.path.join(folder, "claude")):
                 os.environ.pop("DISABLE_PROMPT_CACHING", None)
-                self.assertIn(f"cache {again}", self.ask("ask", self.request(search=how))["error"]["message"], how)
+                self.assertIn(f"cache {again}", self.ask("ask", self.request(search=how))["degraded"]["reason"], how)
 
     def test_what_the_search_left_out_is_said(self):
         a = self.put(Model(sections=["claims.1"]), search="shortlist")

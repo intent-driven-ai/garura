@@ -29,7 +29,7 @@ import subprocess
 import sys
 import tempfile
 
-CONTRACT_VERSION = "5"
+CONTRACT_VERSION = "6"
 SAFE_PATH = re.compile(r"^(?!/)(?!.*\.\.)[^\\\n\r]+\Z")
 DOWNLOAD_SECONDS = 600  # the longest a first-use download may take
 REFRESH_SECONDS = 30  # how long an update of a copy already here may take

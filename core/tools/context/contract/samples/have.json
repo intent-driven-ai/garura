@@ -6,7 +6,7 @@
   },
   "response": {
     "ok": true,
-    "contract_version": "5",
+    "contract_version": "6",
     "command": "have",
     "issue": 12,
     "role": "tech-lead",
