@@ -210,6 +210,16 @@ class HiddenTestsOff(Base):
         self.assertNotIn("own-tests", [l["lens"] for l in self.light("--lens", "security", design=design)["lenses"]])  # the person named one lens
         self.assertNotIn("own-tests", [l["lens"] for l in lp.plan(self.issue, None, self.constraints, self.ux, design=design)["lenses"]])
 
+    def test_S18_the_own_tests_lens_says_whether_the_files_run_apart(self):
+        """S18 (#1187): the design's `Test files run apart:` line decides; no line or a no is one call, with why."""
+        design = os.path.join(self.tmp, "DESIGN.md")
+        for line, apart, why in (("Test files run apart: yes\n", True, ""), ("", False, "the design does not say the test files can run apart"),
+                                 ("Test files run apart: no \u2014 they share one database\n", False, "the design says they share one database")):
+            with open(design, "w") as fh:
+                fh.write("## Tests\n\nTest command: `npm test`\n" + line)
+            lens = self.light(design=design)["lenses"][1]
+            self.assertEqual((lens["apart"], lens["apart_why"]), (apart, why), line)
+
     def test_S18_with_nothing_else_to_run_the_projects_own_tests_are_planned(self):
         design = os.path.join(self.tmp, "DESIGN.md")
         with open(design, "w") as fh:

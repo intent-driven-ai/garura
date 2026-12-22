@@ -93,6 +93,34 @@ class Picks(test_depth.Base):
             self.assertEqual((out["scope"], out["command"]), ("full", joined), joined)
             self.assertIn("cannot be held to some files", out["why"])
 
+    def test_S10_the_files_run_apart_only_where_the_design_says_so(self):
+        """build-work S10, fix-work S6, validate-work S18 (#1187): `Test files run apart: yes` and a command that takes
+        paths, the files run apart; `no — <why>` or no line, one call, with the reason."""
+        self.commit("src/booking.py")
+        out = self.pick()
+        self.assertEqual((out["apart"], out["files"]), (False, []))
+        self.assertIn("They run in one call: the design does not say the test files can run apart.", out["plain"])
+        self.put(DESIGN, "Test command: `pytest -q`\nTest files run apart: no \u2014 they share one database\n")
+        out = self.pick()
+        self.assertFalse(out["apart"])
+        self.assertIn("They run in one call: the design says they share one database.", out["plain"])
+        self.put(DESIGN, "Test command: `pytest -q`\nTest files run apart: yes\n")
+        out = self.pick()
+        self.assertEqual((out["apart"], out["files"], out["base_command"]), (True, ["tests/test_booking.py"], "pytest -q"))
+        self.assertIn("The 1 test files run apart, one more only while the machine has room.", out["plain"])
+        self.put("tests/fixtures/test_data.py", "x = 1\n")
+        self.put("tests/test_notes.json", "{}\n")
+        out = self.pick("fix-work", "--rc")
+        self.assertEqual((out["scope"], out["files"]), ("full", ["tests/test_booking.py", "tests/test_prices.py"]))
+
+    def test_a_make_target_runs_in_one_call_with_its_reason(self):
+        self.put(DESIGN, "Test command: `make test`\nTest files run apart: yes\n")
+        self.commit("src/booking.py")
+        out = self.pick()
+        self.assertFalse(out["apart"])
+        self.assertIn("cannot be given one file at a time", out["apart_why"])
+        self.assertIn("They run in one call:", out["plain"])
+
     def test_an_npm_command_gets_its_paths_after_two_dashes(self):
         self.commit("src/booking.py")
         out = self.pick(test_command="npm test")

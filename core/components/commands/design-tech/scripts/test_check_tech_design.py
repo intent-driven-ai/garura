@@ -113,6 +113,7 @@ Body: `{error: {code, message}}`.
 
 Test command: `npm test`
 Build command: `npm run build`
+Test files run apart: yes
 
 ## Watching it run
 
@@ -365,6 +366,18 @@ class TestDataAndDecisions(Fixture):
         self.assertTrue(any("build command" in p for p in self.problems(self.run_check(), "DESIGN")))
         self.edit(path, "Build command: none", "Build command: none \u2014 a script project, nothing to compile")
         self.assertFalse(self.problems(self.run_check(), "DESIGN"))
+
+
+    def test_S24_the_tests_section_says_whether_the_test_files_run_apart(self):
+        """S24 (#1187): the check refuses a Tests section without the line, and a no without its why."""
+        path = os.path.join(self.design, "DESIGN.md")
+        self.assertEqual(self.problems(self.run_check(), "S24"), [])
+        self.edit(path, "Test files run apart: yes\n", "")
+        self.assertTrue(any("run apart" in p for p in self.problems(self.run_check(), "S24")))
+        self.edit(path, "Build command: `npm run build`\n", "Build command: `npm run build`\nTest files run apart: no\n")
+        self.assertTrue(self.problems(self.run_check(), "S24"))
+        self.edit(path, "Test files run apart: no\n", "Test files run apart: no \u2014 they share one database\n")
+        self.assertEqual(self.problems(self.run_check(), "S24"), [])
 
 
 class TestCompactInterfaces(Fixture):

@@ -186,6 +186,60 @@ class RunChecks(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("no test command", out["plain"])
 
+    def run_apart(self, *args):
+        """run_checks in this process, with a fake load and free memory that always leave room (#1187)."""
+        import contextlib
+        import io
+        sys.path.insert(0, HERE)
+        import run_checks
+        import ramp_tests
+        saved = ramp_tests.load_now, ramp_tests.free_now, ramp_tests.STEP
+        ramp_tests.load_now, ramp_tests.free_now, ramp_tests.STEP = (lambda: 0.1), (lambda: 90), 0.05
+        try:
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                code = run_checks.main(["--repo", self.dir, "--product", ".garura/product/product"] + list(args))
+        finally:
+            ramp_tests.load_now, ramp_tests.free_now, ramp_tests.STEP = saved
+        return code, json.loads(out.getvalue())
+
+    def apart_project(self, apart="yes"):
+        self.write(".garura/product/arch/DESIGN.md", "## Tests\nTest command: `%s`\nTest files run apart: %s\n"
+                   "Build command: none \u2014 a script project\n" % (sys.executable, apart))
+        busy = os.path.join(self.dir, "busy")
+        self.write("tests/test_booking.py", "import sys, time\ntime.sleep(0.3)\n"
+                   "print('FAILED tests/test_booking.py::test_fn_book_visit__criterion_2_refuses_the_past - the past was booked')\n"
+                   "sys.exit(1)\n")
+        self.write("tests/test_slots.py", "import os, time\nopen(%r, 'w').close()\ntime.sleep(1.0)\nos.remove(%r)\n" % (busy, busy))
+        self.write("tests/test_prices.py", "import os, sys, time\ntime.sleep(0.4)\n"
+                   "print('FAILED tests/test_prices.py::test_fn_book_visit__never_2_for_someone_else - busy') if os.path.exists(%r) else None\n"
+                   "sys.exit(1 if os.path.exists(%r) else 0)\n" % (busy, busy))
+        return ["--focus", "tests/test_slots.py", "--focus", "tests/test_booking.py", "--focus", "tests/test_prices.py"]
+
+    def test_S10_where_the_design_says_so_the_files_run_apart_and_the_joined_output_names_each_criterion(self):
+        """S10 (#1187): `Test files run apart: yes`, the files run apart while the (fake) machine has room; the joined
+        output still names the criterion that fails; a file that fails only beside others passes alone and is listed."""
+        code, out = self.run_apart(*self.apart_project())
+        self.assertEqual(code, 1, out)
+        self.assertTrue(out["run"]["apart"], out["run"])
+        self.assertEqual(out["run"]["files"], 3)
+        self.assertGreaterEqual(out["run"]["most"], 2)
+        self.assertEqual(out["run"]["fails_only_beside_others"], ["tests/test_prices.py"])
+        failing = [(c["criterion"], c["result"]) for c in out["criteria"] if c["result"] != "pass"]
+        self.assertEqual(failing, [("criterion-2", "fail")])
+        self.assertIn("at a time while the machine had room", out["plain"])
+        self.assertIn("1 failed only beside others and passed alone", out["plain"])
+        self.assertNotIn("tests/test_prices.py", out["plain"])
+
+    def test_S10_run_apart_no_or_a_missing_line_means_one_call_as_before(self):
+        """S10 (#1187): `no — <why>`, or no line at all, the tests run in one call and the answer says why."""
+        focus = self.apart_project("no \u2014 they share one database")
+        code, out = self.run_apart(*focus)
+        self.assertFalse(out["run"]["apart"])
+        self.assertIn("Test files: run in one call: the design says they share one database.", out["plain"])
+        self.write(".garura/product/arch/DESIGN.md", "Test command: `%s`\n" % sys.executable)
+        code, out = self.run_apart(*focus)
+        self.assertEqual(out["run"], {"apart": False, "why": "the design does not say the test files can run apart"})
+
     def test_S7_green_says_stop_and_ask_on_the_last_try(self):
         """S7: a task that cannot pass in the tries stops and asks: stop_and_ask on the last round."""
         cases = [{"name": "test_fn_book_visit__never_1_no_double_booking", "result": "fail"}]

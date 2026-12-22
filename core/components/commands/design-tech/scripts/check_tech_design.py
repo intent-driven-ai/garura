@@ -455,6 +455,10 @@ def check(product, design_dir, constraints=None, snapshot=None, repo=None):
     elif not re.search(r"(?im)^\W*build command\W*:?\W*(?:`[^`]+`|none\s*[-\u2014\u2013:]+\s*\S+)", tests):
         err("DESIGN", "## Tests does not name the build command (Build command: `...`, or "
                     "Build command: none - <why>)")
+    # S24: whether the test files can run apart, and why not when they cannot (#1187)
+    if tests is not None and not re.search(r"(?im)^\W*test files run apart\W*:?\W*(?:yes\b|no[ \t]*[-\u2014\u2013:]+[ \t]*\S+)", tests):
+        err("S24", "## Tests does not say whether the test files can run apart (Test files run apart: yes, or "
+                   "Test files run apart: no - <why>)")
 
     # S17: what someone running the product will ask, and what answers it
     for problem in watching_problems(section(design, "Watching it run")):

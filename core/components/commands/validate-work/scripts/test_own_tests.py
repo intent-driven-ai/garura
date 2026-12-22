@@ -59,6 +59,32 @@ class OwnTests(unittest.TestCase):
         for command, more in (("echo 'collected 0 items'", ()), ("no-such-command-here", ()), ("sleep 5", ("--timeout", "1"))):
             self.assertEqual(self.run_it(command, *more)[1]["verdict"], "incomplete", command)
 
+    def run_apart(self, files):
+        """The lens with apart on, every file of the copy run apart while the (fake) machine has room (#1187)."""
+        import ramp_tests
+        saved = ramp_tests.load_now, ramp_tests.free_now, ramp_tests.STEP
+        ramp_tests.load_now, ramp_tests.free_now, ramp_tests.STEP = (lambda: 0.1), (lambda: 90), 0.05
+        try:
+            for name, body in files.items():
+                with open(os.path.join(self.project, name), "w") as fh:
+                    fh.write(body)
+            plan = os.path.join(self.root, "plan.json")
+            with open(plan, "w") as fh:
+                json.dump({"lenses": [{"lens": "own-tests", "run": True, "command": sys.executable, "apart": True}]}, fh)
+            with redirect_stdout(io.StringIO()) as said:
+                code = own_tests.main(["--plan", plan, "--out", self.out, "--project", self.project])
+            return code, json.loads(said.getvalue())
+        finally:
+            ramp_tests.load_now, ramp_tests.free_now, ramp_tests.STEP = saved
+
+    def test_S18_where_the_design_says_so_every_test_file_runs_apart_and_the_counts_add_up(self):
+        ok = "import time\ntime.sleep(0.3)\nprint('2 passed')\n"
+        code, out = self.run_apart({"test_a.py": ok, "test_b.py": ok})
+        self.assertEqual((code, out["verdict"], out["passed"], out["run"]["apart"], out["run"]["files"]), (0, "pass", 4, True, 2), out)
+        self.assertIn("the project's own tests, 4 passed", out["reason"])
+        code, out = self.run_apart({"test_c.py": "import sys\nprint('1 failed: books twice')\nsys.exit(1)\n"})
+        self.assertEqual((code, out["verdict"]), (1, "fail"), out)
+
     def test_it_runs_nothing_the_plan_did_not_ask_for(self):
         self.assertEqual(self.run_it("echo x", run=False)[0], 2)
 

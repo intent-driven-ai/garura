@@ -53,13 +53,13 @@ repository already uses, which the tech lead follows (S3). Not `ok`: tell the pe
    It goes on with the loop: the tech lead starts again with the answers, collects what follows from them, and writes.
 
 What the work must hold is the tech lead's job and its skills': an interface for each action and one code for each refusal
-(S1), a source or UNVERIFIED for each choice (S2), storage for each thing kept (S8), a Retry for each interface (S9), and
-what someone running it will ask (S17).
+(S1), a source or UNVERIFIED for each choice (S2), storage for each thing kept (S8), a Retry for each interface (S9), what
+someone running it will ask (S17), and whether the test files can run apart, or why not (S24).
 
 ## Step 3: Check
 
 `handoff.py next` runs the command's check, `check_tech_design.py`, each time an agent's work is done (S1, S2, S4, S5, S6, S8,
-S9, S11, S12, S17, S20). It names every problem at once, and all of them go to one new tech lead through the loop, once in a
+S9, S11, S12, S17, S20, S24). It names every problem at once, and all of them go to one new tech lead through the loop, once in a
 run; when the check still fails after that, it says `stop` with what fails (S22). So at `go-on` the check passed: never run it
 again yourself.
 

@@ -59,7 +59,8 @@ Only this lens reads the eval. No agent runs it and nothing in it is scored.
    never counted as a pass (S3). The lens passes only when every scenario passes (S1).
 
 **The project's own tests (S18).** When the plan runs `own-tests`: `python3 <C>/scripts/own_tests.py --plan
-<W>/lens-plan.json --out <W>/own-tests.json`. A failing suite fails the whole verdict. Say "the project's own tests, n
+<W>/lens-plan.json --out <W>/own-tests.json`; where the design says the test files run apart, they run apart while the
+machine has room (S18). A failing suite fails the whole verdict. Say "the project's own tests, n
 passed" everywhere, never that a hidden check passed.
 
 ## Step 4: The auditors, at once (S7, S11, S17)
