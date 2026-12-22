@@ -21,7 +21,7 @@ back.
 | Field | Required | Meaning |
 |-------|----------|---------|
 | `issue` | yes | The issue the run works on |
-| `input` | yes | `lessons-input.json`, from `collect_lessons_input.py`: the issues, the pull requests, the changed files and the numbered `evidence` (each with `id`, `kind`, `issue`, `source`, `text`) |
+| `input` | yes | `lessons-input.json`, from `collect_lessons_input.py`: the issues, the pull requests, the changed files and the numbered `evidence` (each with `id`, `kind`, `issue`, `source`, `text`, and for a commit `body`, the message under its title) |
 | `out` | yes | Where to write `lessons.json` |
 | `fix` | no | The errors `lessons.py check` gave, for fix mode |
 | `person` | no | The person's corrections, in their words, for fix mode |
@@ -34,6 +34,10 @@ Read `input` whole. Group the evidence by what it shows:
 
 - **Repeats** — the same review finding, QA failure or fix on more than one task or pull request.
 - **Causes** — a fix-work run's cause, the test that proved it, and why it was not caught earlier.
+- **Reasons** — the `body` of a commit, where the reason for a change usually stands: what went wrong before it, and what
+  was chosen. Read each one whole; a title alone seldom teaches anything.
+- **Asked and corrected** — a question with its answer (`question`, `answer`), one that nothing answered (`unanswered`), and
+  what a person said was wrong (`correction`): what the next run should know, or do, without being told.
 - **Set-up** — a "To set up" item of `<arch>/CONSTRAINTS.md`, and whether the first task installed it.
 - **Left alone** — the "Seen, left alone" and "Left open" lines: work someone saw and did
   not do.
@@ -41,7 +45,7 @@ Read `input` whole. Group the evidence by what it shows:
   a data shape, a sign-in method, an interface style, a host) made in this work.
 - **Shipped** — what a user of the product can now do, or what changed for them, from the commit
   subjects, the tasks and the pull request titles.
-- **Drift** — a doc the collector marked stale or "can't tell".
+- **Drift** — a doc the collector marked stale or "can't tell". All of these together make at most one lesson.
 
 A fact with no evidence item is not a fact here. Never add one from memory or from the web.
 

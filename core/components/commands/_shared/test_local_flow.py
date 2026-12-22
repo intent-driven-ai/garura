@@ -127,7 +127,8 @@ class LocalFlow(unittest.TestCase):
         self.script("learn-work/scripts/collect_lessons_input.py", "--issue", "1", "--out", lessons)
         with open(lessons) as fh:
             got = json.load(fh)
-        self.assertEqual(got["problems"], [])
+        self.assertEqual(len(got["problems"]), 1, got["problems"])  # the merge is read; only the questions and corrections were not kept
+        self.assertIn("No short-term context was kept for #1", got["problems"][0])
         self.assertLessEqual({"commit", "task", "review", "qa"}, {e["kind"] for e in got["evidence"]})
         uat = self.script("learn-work/scripts/record_uat.py", "--issue", "1", "--issue-dir",
                           ".garura/project/issues/1", "--words", "Signed off: I booked a visit", "--by", "Dev",

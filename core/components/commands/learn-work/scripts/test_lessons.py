@@ -84,6 +84,17 @@ class TestCheck(unittest.TestCase):
         self.assertIn("[L2] cites no evidence", errors)
         self.assertIn("[L3] cites E9", errors)
 
+    def test_S10_out_of_date_documents_together_make_at_most_one_lesson(self):
+        inp = copy.deepcopy(INPUT)
+        inp["evidence"] += [{"id": i, "kind": "drift", "issue": 42, "text": "x", "source": "docs/a.md:1"} for i in ("E8", "E9")]
+        data = copy.deepcopy(LESSONS)
+        data["lessons"][0]["evidence"] = ["E8", "E9"]
+        self.assertEqual(ls.check(inp, data), [])
+        data["lessons"][2]["evidence"] = ["E9"]
+        self.assertTrue(any(e.startswith("[L1, L3]") and "at most one lesson" in e for e in ls.check(inp, data)))
+        data["lessons"][2]["evidence"] = ["E9", "E1"]
+        self.assertEqual(ls.check(inp, data), [])
+
     def test_a_context_draft_is_a_shelf_entry(self):
         bad = copy.deepcopy(LESSONS)
         bad["lessons"][0]["context"]["draft"] = "just text"

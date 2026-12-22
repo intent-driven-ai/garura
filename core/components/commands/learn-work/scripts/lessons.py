@@ -28,7 +28,8 @@ check    every lesson cites evidence the collector found; a context or ADR lesso
          provenance learned:<issue>, and Topic, Conditions, Recommendation, Rationale, Evolve when,
          Provenance); nothing names Garura's own context (its components folder) or the global
          context (~/.phoenix) as a place to write; a lesson that supersedes a page of the project's
-         context names a page inside core/context (S2, S4).
+         context names a page inside core/context; lessons that rest only on out-of-date documents are
+         at most one (S2, S4, S10).
 gate     the stop: with --stop on, only a plain yes passes; "sounds good" or "whatever you think"
          does not (S8). With --stop off, it passes and records the stop as skipped.
 propose  with --run, the run's file: nothing is proposed unless the answer run_check.py recorded there at
@@ -184,6 +185,10 @@ def check(inp, data):
             text = str(c.get("text", ""))
             if not text.strip() or "\n" in text:
                 say("changelog.text must be one line")
+    drift = {i for i, e in known.items() if e.get("kind") == "drift"}
+    only = [l.get("id") or "?" for l in lessons if l.get("evidence") and set(l["evidence"]) <= drift]
+    if len(only) > 1:
+        errors.append("[%s] these rest only on out-of-date documents: together those make at most one lesson" % ", ".join(only))
     return errors
 
 
@@ -469,7 +474,7 @@ def record(a):
              "Stop: human.learn-work %s (%s)." % (a.stop, "skipped" if a.stop == "off" else
                                                   "the person replied: \"%s\"" % (a.reply or "")), "",
              "## What it read", "",
-             "%d evidence items from the merged commits, the tasks, the verdict comments, the run records, "
+             "%d evidence items from the merged commits, the tasks, the issue's short-term context, the verdict comments, the run records, "
              "the quality bar and the docs." % len(known)]
     lines += ["- %s" % p for p in inp.get("problems") or []]
     lines += ["", "## Lessons", ""]
