@@ -252,6 +252,10 @@ checks:
   # says why). full: the whole suite. Typing --rc after the command, for a release candidate, runs the whole suite
   # whatever this says. The build and the quality bar's checks run either way.
   test-scope: changed
+  # What a test of an acceptance criterion calls: auto, unit (the smallest piece of code the design names for it, or the
+  # product's interface when it names none) or interface (the product's interface). A "Must never" test goes through the
+  # interface at every level. auto: unit at light and standard, interface at deep.
+  test-level: auto
 
 # A page for each flow of screens, written by /design-ux: auto, on or off. auto: off at light, where the
 # feature pages say what a person sees, and on at standard and deep.
