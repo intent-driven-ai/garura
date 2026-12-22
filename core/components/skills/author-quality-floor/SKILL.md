@@ -84,15 +84,25 @@ Keep at least one outside check in the Enforced table (an accessibility engine, 
 database, a real browser's measurements): a bar made only of the project's own tests is
 circular.
 
-### 6. Place each check by its cost
+### 6. Place each check by its cost and the depth
 
-| Runs at | What | Budget |
-|---------|------|--------|
-| every edit | types, lint, secrets, the floor, on the changed files | a few seconds |
-| task end | the task's own tests, the tests of the files it touched, the floor guard | about 90 s |
-| checkpoint and run end | the full suite, the build, every outside check on the change | minutes |
-| review | everything, plus the guard | minutes |
-| CI and validation | the slow and outside checks, against a running build | as needed |
+The tests and the floor guard run per task, and the build at every checkpoint, at every depth. Each other check runs
+at the moment its kind and the depth give it:
+
+| What | light | standard | deep |
+|---|---|---|---|
+| types, lint, secrets, on the change | run end | checkpoint | every task |
+| security scan, coverage of new code | run end | checkpoint | every task |
+| against a running build (accessibility, performance) | CI | CI | every task |
+
+Write the moment in the row's "Runs at" cell, one per depth, from `every task`, `checkpoint`, `run end`, `review` and
+`CI`: `light: run end; standard: checkpoint; deep: every task`. A cell with no depth labels (`CI`) holds at every
+depth. /build-work runs a row only when its moment is due, and leaves a `review` or `CI` row out and names it.
+
+```markdown
+| Secrets | none in the change | a leaked key costs a rotation | `gitleaks git --log-opts="<base>..HEAD" --redact` | light: run end; standard: checkpoint; deep: every task |
+| Accessibility | 0 serious axe findings | WCAG 2.2 AA | `npx pa11y-ci` | CI |
+```
 
 Scope every outside check to the change since the base branch, never to the whole history. Write
 each command so it reads only the branch's work: for a secret scanner, the branch's commits
@@ -162,7 +172,8 @@ Rules for the content:
 ```yaml
 constraints: <arch>/CONSTRAINTS.md
 found: [<the two lines of step 3>]
-enforced: [{dimension: <name>, command: <command>, runs_at: <stage>, outside: true | false}]
+enforced: [{dimension: <name>, command: <command>, runs_at: {light: run end, standard: checkpoint, deep: every task},
+           outside: true | false}]
 to_set_up: [{tool: <name>, install: <command>}]
 dropped: [{dimension: <name>, why: <for example no running address>}]
 questions:                        # at most four

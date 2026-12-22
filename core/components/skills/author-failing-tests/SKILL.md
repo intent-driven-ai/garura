@@ -23,6 +23,7 @@ Your brief hands these over. Read nothing else apart from the project's code and
 | `feature_pages` | yes | The paths of the feature pages the task names (in `defect`: the one page the defect breaks), and the `capability.md` beside each: its Actions table holds the exact message of every refusal a page names as `<action> > <case>` |
 | `design` | in `task` | `<arch>/DESIGN.md`: the interfaces, the error codes, the test command, where tests live; for a screen, the source of its flow, whose states say what a person sees |
 | `constraints` | no | `<arch>/CONSTRAINTS.md`, for what the floor forbids in a test (skips, suppressions) |
+| `test_level` | in `task` | `unit` or `interface`, as your brief says (checks.test-level): what a test of an acceptance criterion calls |
 | `defect` | in `defect`, `guard` | `parts/tests.md`: the steps that reproduce the defect, the wrong result and the right result; in `guard`, what to do and the right result. Nothing more |
 | `sent_back` | in `sent_back` | Each test the check named, with its result (`pass`, `error`, `no test`) and message |
 
@@ -37,7 +38,8 @@ Your brief hands these over. Read nothing else apart from the project's code and
 
 **Where checks.test-writer is `same`** one builder writes the tests by this skill and then the code by `author-code`.
 It has seen the code of the earlier tasks, and for a defect the cause; the test still checks what the feature page says,
-through the product's own interface, and fails before any of this task's code exists. The eval stays closed.
+at the test level its brief names (a "Must never" test and a defect test through the product's own interface), and fails
+before any of this task's code exists. The eval stays closed.
 
 ## Process
 
@@ -77,7 +79,11 @@ write nothing and return `missing: ["the test command"]`.
   `it("fn-book-visit criterion-2: refuses a booking in the past", ...)`. A defect test with no
   criterion carries `defect`. The command's check reads this
   id to tell the builder which criterion still fails.
-- **Call the code by the design's names:** its functions, endpoints, messages and error codes.
+- **Call the code by the design's names, at the test level:** its functions, endpoints, messages and error codes.
+  At `unit`, a test of an acceptance criterion calls the smallest piece DESIGN.md names for the criterion (a function,
+  a module, a class); where it names none, the test goes through the interface, and `notes` says so ("fn-book-visit
+  criterion-2: the design names no smaller piece, so this test goes through the booking endpoint."). At `interface`,
+  every test goes through the interface. A "Must never" test and a defect test always go through the interface.
   The code does not exist yet, so the test fails because the behaviour is missing. Never invent a
   name the design does not give; when the design names no interface for a criterion, put it under
   `missing` with "the design names no interface for it".
@@ -145,12 +151,13 @@ Write the tests in the project's test folders, and return this JSON to the agent
             "criterion": "fn-book-visit criterion-2", "failed_with": "booking module has no book_visit"}],
  "untestable": [{"criterion": "fn-book-visit criterion-4", "why": "seen only on the screen; no code-level test can see it"}],
  "counts": {"tests": 2, "criteria": 2},
- "already_passes": [], "corrected": [], "missing": [], "refused_inputs": [], "rests_on": []}
+ "already_passes": [], "corrected": [], "missing": [], "refused_inputs": [], "rests_on": [], "notes": []}
 ```
 
 `counts` reports the new tests against the criteria: `{"tests": <n>, "criteria": <m>}`; the command's
 red check warns when `tests` is more than three times `criteria`.
-`rests_on` holds each choice that rests on a part you were given to know, by its id.
+`rests_on` holds each choice that rests on a part you were given to know, by its id. `notes` names each test of a
+criterion that goes through the interface at `unit` because the design names no smaller piece.
 `test_command` is the focused command that runs these tests; `full_suite_command` runs them all.
 `criterion` uses the id the command's check reads (`fn-<feature> criterion-<n>`, `never-<n>` or `defect`).
 

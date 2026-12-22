@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Which tests a run runs (checks.test-scope, #1151): the tests of what the work touched by default, the whole suite at
-`full` or at a release candidate (--rc), and the whole suite, said so, when the tests cannot be narrowed. build-work
-S10, fix-work S6 and review-work S12 rest on it.
+"""Which tests a run runs (checks.test-scope, #1151, #1167): the tests of what the work touched by default (at a checkpoint
+in the middle of a run at `checkpoint`, those of what changed since the last one), the whole suite at `full` or at a
+release candidate (--rc), and the whole suite, said so, when the tests cannot be narrowed. build-work S10, fix-work S6
+and review-work S12 rest on it.
 
     python3 test_pick_tests.py
 """
@@ -44,15 +45,16 @@ class Picks(test_depth.Base):
     def git(self, *args):
         return subprocess.run(["git"] + list(args), capture_output=True, text=True, check=True).stdout
 
-    def commit(self, *paths):
+    def commit(self, *paths, message="work"):
         for path in paths:
             self.put(path, "x = 2\n")
         self.git("add", "-A")
-        self.git("-c", "user.email=a@b.c", "-c", "user.name=A", "commit", "-q", "-m", "work")
+        self.git("-c", "user.email=a@b.c", "-c", "user.name=A", "commit", "-q", "--allow-empty", "-m", message)
+        return self.git("rev-parse", "HEAD").strip()
 
-    def pick(self, command="build-work", *more, test_command=None):
+    def pick(self, command="build-work", *more, test_command=None, at="end"):
         decision = depth.write(command, self.issue, rc=True if "--rc" in more else None)
-        return pick_tests.pick(".", self.base, decision, command=test_command)
+        return pick_tests.pick(".", self.base, decision, command=test_command, at=at)
 
     def main(self, *args):
         with contextlib.redirect_stdout(io.StringIO()) as out:
@@ -60,14 +62,14 @@ class Picks(test_depth.Base):
         return code, json.loads(out.getvalue())
 
     def test_changed_runs_only_the_tests_named_after_what_the_work_touched_committed_or_not(self):
-        """build-work S10, fix-work S6, review-work S12: at changed, the default, the tests of what the work touched."""
+        """build-work S10, fix-work S6, review-work S12: by default, the tests of what the work touched."""
         self.commit("src/booking.py")
         self.put("tests/test_cancel.py", "x = 1\n")  # a new test, not committed yet
         out = self.pick()
-        self.assertEqual((out["asked"], out["scope"]), ("changed", "changed"))
+        self.assertEqual((out["asked"], out["scope"]), ("checkpoint", "changed"))
         self.assertEqual(out["tests"], ["tests/test_booking.py", "tests/test_cancel.py"])
         self.assertEqual(out["command"], "pytest -q tests/test_booking.py tests/test_cancel.py")
-        self.assertIn("only those of what the work touched", out["plain"])
+        self.assertIn("Tests of what the branch touched since it began: 2 files.", out["plain"])
 
     def test_a_file_no_test_is_named_after_is_said(self):
         self.commit("src/booking.py", "src/notes.py", "README.md")
@@ -102,7 +104,7 @@ class Picks(test_depth.Base):
         for level in settings.LEVELS:
             self.config("depth: %s\nchecks:\n  test-scope: full\n" % level)
             out = self.pick("fix-work")
-            self.assertEqual((out["asked"], out["scope"], out["command"], out["from"]), ("full", "full", "pytest -q", "you set it"))
+            self.assertEqual((out["asked"], out["scope"], out["command"], out["decided_by"]), ("full", "full", "pytest -q", "you set it"))
             self.assertIn("checks.test-scope is full", out["plain"])
 
     def test_a_release_candidate_runs_the_whole_suite_whatever_the_config_says(self):
@@ -110,7 +112,7 @@ class Picks(test_depth.Base):
         self.commit("src/booking.py")
         for command in ("build-work", "fix-work", "review-work"):
             out = self.pick(command, "--rc")
-            self.assertEqual((out["scope"], out["from"]), ("full", depth.RC), command)
+            self.assertEqual((out["scope"], out["decided_by"]), ("full", depth.RC), command)
             self.assertIn("this is a release candidate (--rc)", out["plain"])
             decided = load(depth.file_of(self.issue, command))
             self.assertTrue(decided["rc"])
@@ -124,8 +126,8 @@ class Picks(test_depth.Base):
         self.assertEqual(depth.now(depth.decide("fix-work", self.issue), "checks.test-scope"), "full")
         self.put(os.path.join(work, "run.json"), json.dumps({}))
         decided = depth.decide("fix-work", self.issue)
-        self.assertEqual((depth.now(decided, "checks.test-scope"), decided["does"]["checks.test-scope"][:13]),
-                         ("changed", "only the test"))
+        self.assertEqual((depth.now(decided, "checks.test-scope"), decided["does"]["checks.test-scope"][:14]),
+                         ("checkpoint", "a checkpoint r"))
         import gather
         import run_check
         try:
@@ -135,13 +137,53 @@ class Picks(test_depth.Base):
         self.assertTrue(load(os.path.join(work, "run.json"))["rc"])
         self.assertTrue(load(depth.file_of(self.issue, "fix-work"))["rc"])
 
-    def test_the_setting_takes_changed_or_full_and_nothing_else(self):
-        for value, ok in (("changed", True), ("full", True), ("auto", False), ("some", False)):
+    def test_the_setting_takes_auto_checkpoint_branch_or_full_and_nothing_else(self):
+        for value, ok in (("checkpoint", True), ("branch", True), ("full", True), ("auto", True), ("changed", True), ("some", False)):
             self.config("checks:\n  test-scope: %s\n" % value)
             code, out = self.ask("review-work")
             self.assertEqual(code == 0, ok, value)
             if not ok:
-                self.assertIn("it can be changed or full", out["cannot_run"])
+                self.assertIn("it can be auto, checkpoint, branch or full", out["cannot_run"])
+
+    def test_S10_a_mid_run_checkpoint_picks_since_the_last_checkpoint(self):
+        """build-work S10: at checkpoint (light and standard) a checkpoint in the middle of the run picks the tests of what
+        changed since the last ticked checkpoint."""
+        self.commit("src/booking.py")
+        mark = self.commit("todo.md", message="chore(tasks): checkpoint 1 passes")
+        self.commit("src/prices.py")
+        for level in ("light", "standard"):
+            self.config("depth: %s\n" % level)
+            out = self.pick(at="checkpoint")
+            self.assertEqual((out["from"], out["tests"]), (mark, ["tests/test_prices.py"]), level)
+            self.assertIn("Tests of what changed since the last checkpoint (%s): 1 files." % mark[:7], out["plain"])
+
+    def test_S10_the_end_picks_since_the_base_at_light(self):
+        """build-work S10: at the plan's last checkpoint the tests of what changed since the base branch, at every depth."""
+        self.commit("src/booking.py")
+        self.commit("todo.md", message="chore(tasks): checkpoint 1 passes")
+        self.commit("src/prices.py")
+        self.config("depth: light\n")
+        out = self.pick(at="end")
+        self.assertEqual((out["from"], out["tests"]), (self.base, ["tests/test_booking.py", "tests/test_prices.py"]))
+        self.assertIn("Tests of what the branch touched since it began: 2 files.", out["plain"])
+
+    def test_S10_with_no_ticked_checkpoint_it_picks_since_the_base(self):
+        """build-work S10: the first checkpoint of a run has no earlier one, so it picks since the base branch."""
+        self.commit("src/booking.py")
+        self.config("depth: light\n")
+        out = self.pick(at="checkpoint")
+        self.assertEqual((out["from"], out["tests"]), (self.base, ["tests/test_booking.py"]))
+
+    def test_S10_branch_picks_since_the_base_at_every_checkpoint(self):
+        """build-work S10: at branch (deep) every checkpoint picks the tests of what changed since the base branch."""
+        self.commit("src/booking.py")
+        self.commit("todo.md", message="chore(tasks): checkpoint 1 passes")
+        self.commit("src/prices.py")
+        self.config("depth: deep\n")
+        for at in ("checkpoint", "end"):
+            out = self.pick(at=at)
+            self.assertEqual((out["asked"], out["from"]), ("branch", self.base), at)
+            self.assertEqual(out["tests"], ["tests/test_booking.py", "tests/test_prices.py"], at)
 
     def test_the_script_writes_its_answer_and_says_when_no_test_command_is_known(self):
         self.commit("src/prices.py")

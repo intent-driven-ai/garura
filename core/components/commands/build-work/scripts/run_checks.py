@@ -46,8 +46,8 @@ Cadence (S10). After each task's builder round, run only what the task can have 
 --focus names the task's own test files and the tests of the files it touched
 (--since-start <checkpoint>/build-work-task.json finds them, by what changed since the task began), and the script appends them to the project's test command;
 --skip-build leaves the build for the checkpoint. At a checkpoint and before the run ends, run
-with neither and with --scope-file, the answer of _shared/pick_tests.py: at checks.test-scope `changed` it
-runs the tests that answer names (the tests of what the work touched since the base branch), at `full`, with
+with neither and with --scope-file, the answer of _shared/pick_tests.py: when its scope is `changed` it
+runs the tests that answer names (the tests of what the work touched since the last checkpoint or the base), at `full`, with
 --rc or when it could not narrow, the full suite; the build runs either way. The answer says which it was in
 "scope" (task, changed or full) and why in "scope_why".
 

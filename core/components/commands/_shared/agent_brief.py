@@ -48,6 +48,9 @@ that is off. A job can have limits of its own in agent_limits.yaml (`jobs`), and
 files of those features and what they touch, and adds the words that say so. The fresh-eyes reviewer gets the sources
 of the screens, never the HTML a script drew from them.
 
+The brief of the job that writes a task's tests (`test-engineer` job `tests`, `code-builder` job `tests-and-code`) carries
+`test_level`, checks.test-level for the task from depth.json, in its label and in its words (build-work S11).
+
 It also prints `effort`, how hard the agent thinks, and the command passes it as the Agent tool's `effort`: for a
 reviewer or an auditor it follows checks.reviewer-thinking, for every other agent it is the `effort:` of its own file. The environment variable
 CLAUDE_CODE_EFFORT_LEVEL wins over it in Claude Code, and `note` says so when it is set.
@@ -294,6 +297,21 @@ def not_for_an_agent(job, decided, args):
     return "%s is %s for this run" % (name, found)
 
 
+TESTS_JOBS = {("test-engineer", "tests"), ("code-builder", "tests-and-code")}  # the jobs that write a task's tests
+LEVEL_SAYS = {"unit": "Test level: unit. A test of an acceptance criterion calls the smallest piece of code DESIGN.md names "
+                      "for it (a function, a module, a class); where it names none, the test goes through the product's "
+                      "interface and your notes say so. A \"Must never\" test goes through the interface.",
+              "interface": "Test level: interface. Every test goes through the product's interface."}
+
+
+def test_level_of(decided, args):
+    """checks.test-level for the task, or None for a job that writes no task's tests."""
+    if (args.agent, args.job) not in TESTS_JOBS:
+        return None
+    name = "checks.test-level"
+    return depths.value(decided, name, args.task) if args.task else depths.now(decided, name)
+
+
 def level_of(decided, task=None):
     """The depth a part is worked at: its own, else the run's."""
     if not decided:
@@ -397,6 +415,9 @@ def write_brief(args, root="."):
         inputs += [(label.strip(), p) for p in paths]
     texts = [(t, tasklist.read(t)) for t in args.text or []]
     words = [text for _, text in texts] + list(args.say or []) + ([depths.say_only(decided)] if only_risky else [])
+    test_level = test_level_of(decided, args)
+    if test_level:
+        words.append(LEVEL_SAYS[test_level])
     if args.plain:
         with open(args.plain, encoding="utf-8") as fh:
             words.append("What the check says now:\n\n" + str(json.load(fh)["plain"]))
@@ -416,6 +437,8 @@ def write_brief(args, root="."):
              "depth": level_of(decided, args.task), "inputs": [{"is": what, "path": p} for what, p in inputs],
              "texts": [{"path": t, "hash": text_hash(text)} for t, text in texts], "pages": [{"path": p, "why": why} for p, why in pages],
              "kept_back": limits.denied}
+    if test_level:
+        label["test_level"] = test_level
     if job["collects"]:
         import run_check
         context, command = os.path.split(os.path.normpath(args.run))

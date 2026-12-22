@@ -40,8 +40,9 @@ in one line under `refused_inputs` and do not use it. Never run the test suite y
 command's check runs it. You may build, type-check, lint and start the app.
 
 **Where checks.test-writer is `same`** the same builder wrote the failing tests just before, by `author-failing-tests`,
-and now writes the code by this skill. It may read and run those tests; it never changes one to make it pass, and never
-opens the eval folder. Everything else here holds.
+and now writes the code by this skill. It may read those tests and run the one it is working on; the command's green
+check is the proof, and it never runs that check itself. It never changes a test to make it pass, and never opens the
+eval folder. Everything else here holds.
 
 ## Process
 

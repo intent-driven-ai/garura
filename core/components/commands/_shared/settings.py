@@ -11,9 +11,15 @@ file to decide each setting for each part of a run, and every command and script
 
 An unknown value or an unknown key is an error that names what is allowed, never a default.
 
-`checks.test-scope` says which tests /build-work's checkpoints, /fix-work and /review-work's reviewers run: `changed`
-(the default, at every depth) the tests of what the work touched, `full` the whole suite. A run typed with `--rc`, a
-release candidate, runs the whole suite whatever it says (depth.py); pick_tests.py picks the tests.
+`checks.test-scope` says which tests /build-work's checkpoints, /fix-work and /review-work's reviewers run: `checkpoint`
+(light and standard) at a checkpoint in the middle of a run the tests of what changed since the last one, `branch` (deep)
+those of what changed since the base branch, `full` the whole suite. The end of a run, /fix-work and /review-work read
+`checkpoint` and `branch` alike: what changed since their base. An older config's `changed` is read as auto. A run typed
+with `--rc`, a release candidate, runs the whole suite whatever it says (depth.py); pick_tests.py picks the tests.
+
+`checks.test-level` says what a test of an acceptance criterion calls: `unit` (light and standard) the smallest piece of
+code the design names for it, `interface` (deep) the product's interface. A "Must never" test goes through the interface
+at every level.
 
 `tracker.platform` says where issues and pull requests are kept: local, github, gitlab, jira, ado or
 linear, and local when nothing is set. An older config's `none` is read as local. tracker_platform(data) reads it; nothing guesses it from the git
@@ -42,15 +48,16 @@ AUTO = {
     "checks.code-reviewers": (("1", "3", "4"), ("1", "3", "4")),
     "checks.test-writer": (("same", "separate"), ("same", "separate", "separate")),
     "checks.hidden-tests": (("off", "must-never", "all"), ("off", "all", "all")),
-    "checks.quality-bar": (("basic", "checkpoint", "every-task"), ("basic", "checkpoint", "every-task")),
+    "checks.quality-bar": (("basic", "end", "checkpoint", "every-task"), ("end", "checkpoint", "every-task")),
     "checks.quality-guard": (("off", "on"), ("on", "on", "on")),
     "checks.doubt-check": (("off", "once", "twice"), ("off", "once", "twice")),
-    "checks.test-scope": (("changed", "full"), ("changed", "changed", "changed")),
+    "checks.test-scope": (("checkpoint", "branch", "full"), ("checkpoint", "checkpoint", "branch")),
+    "checks.test-level": (("unit", "interface"), ("unit", "unit", "interface")),
     "screen-flows": (("off", "wires", "wireframes", "designed"), ("wires", "wireframes", "designed")),
 }
 # what a value of an older config means now
-BEFORE = {("checks.doubt-check", "on"): "once", ("screen-flows", "on"): "wireframes"}
-NO_AUTO = ("checks.quality-guard", "checks.test-scope")  # the same at every depth
+BEFORE = {("checks.doubt-check", "on"): "once", ("screen-flows", "on"): "wireframes", ("checks.test-scope", "changed"): "auto"}
+NO_AUTO = ("checks.quality-guard",)  # the same at every depth
 # about the whole run, or with a scope of its own: a risky part never changes them
 WHOLE_RUN = ("evidence", "checks.quality-guard", "checks.fresh-review", "checks.hidden-tests", "checks.doubt-check",
              "checks.test-scope")

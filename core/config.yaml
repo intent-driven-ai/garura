@@ -88,9 +88,10 @@ checks:
   # /validate-work says that nobody ran them, and runs the project's own tests when it has nothing else to check.
   hidden-tests: auto
 
-  # When the quality bar (CONSTRAINTS.md in .garura/product/arch/<product>/) is checked: auto, basic (tests, types and secrets at each
-  # checkpoint), checkpoint (everything at each checkpoint) or every-task (everything after every task).
-  # auto: basic at light, checkpoint at standard, every-task at deep.
+  # When the checks of the quality bar (CONSTRAINTS.md in .garura/product/arch/<product>/) outside the tests run: auto,
+  # basic (the types and secrets rows at each checkpoint), end (once, before the run ends), checkpoint (at each
+  # checkpoint) or every-task (after every task too). A row whose "Runs at" names a moment for the depth runs only then,
+  # and a row that runs at review or in CI is left out and named. auto: end at light, checkpoint at standard, every-task at deep.
   quality-bar: auto
 
   # The script that stops a change that weakens the quality bar (a skipped test, a silenced check, a
@@ -105,11 +106,19 @@ checks:
   # and twice at deep. An older config that says on gets one look.
   doubt-check: auto
 
-  # Which tests /build-work's checkpoints, /fix-work and /review-work's reviewers run: changed or full, the same at
-  # every depth. changed: the tests of what the work touched (the whole suite when they cannot be picked, and the run
-  # says why). full: the whole suite. Typing --rc after the command, for a release candidate, runs the whole suite
-  # whatever this says. The build and the quality bar's checks run either way.
-  test-scope: changed
+  # Which tests /build-work's checkpoints, /fix-work and /review-work's reviewers run: auto, checkpoint, branch or full.
+  # checkpoint: at a checkpoint in the middle of a run, the tests of what changed since the last one; branch: the tests of
+  # what changed since the base branch; full: the whole suite. The end of a run, /fix-work and /review-work run the tests
+  # of what changed since their base at checkpoint and branch alike (the whole suite when they cannot be picked, and the
+  # run says why). Typing --rc after the command, for a release candidate, runs the whole suite whatever this says. The
+  # build runs at every checkpoint. auto: checkpoint at light and standard, branch at deep. An older config that says
+  # changed gets auto.
+  test-scope: auto
+
+  # What a test of an acceptance criterion calls: auto, unit (the smallest piece of code the design names for it, or the
+  # product's interface when it names none) or interface (the product's interface). A "Must never" test goes through the
+  # interface at every level. auto: unit at light and standard, interface at deep.
+  test-level: auto
 
 # How /design-ux shows you the screens before you say yes: auto, off, wires, wireframes or designed.
 # auto: wires at light, wireframes at standard, designed at deep. An older config that says on gets wireframes.

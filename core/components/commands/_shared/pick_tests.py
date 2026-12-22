@@ -2,13 +2,18 @@
 """Pick the tests a run runs, by the setting checks.test-scope: the tests of what the work touched, or the whole suite.
 
 Usage (from the project's root):
-    python3 pick_tests.py --depth-file <W>/depth.json --base <ref> [--test-command "<cmd>"] [--design <arch>/DESIGN.md]
-                          [--repo .] [--out <file>]
+    python3 pick_tests.py --depth-file <W>/depth.json --base <ref> [--at checkpoint|end] [--test-command "<cmd>"]
+                          [--design <arch>/DESIGN.md] [--repo .] [--out <file>]
 
-The scope is what depth.py decided (`checks.test-scope`, "now"): `changed` by default, `full` when the person set it
-or typed --rc, a release candidate. With no depth file it is `changed`.
+The scope is what depth.py decided (`checks.test-scope`, "now"): `checkpoint` at light and standard, `branch` at deep,
+`full` when the person set it or typed --rc, a release candidate. With no depth file it is `checkpoint`.
 
-At `changed` it names the tests of what the work touched since --base (its commits, what is not committed yet and new
+Where the work is measured from (S10), kept in `from`: with --at checkpoint (a checkpoint in the middle of a run) and the
+scope `checkpoint`, the newest `chore(tasks): checkpoint` commit on the branch, else --base when there is none yet; at
+--at end (the run's last checkpoint, and the default, as /fix-work and /review-work use it), or at the scope `branch`,
+--base itself.
+
+It names the tests of what the work touched since there (its commits, what is not committed yet and new
 files, but nothing under .garura/): each test file it changed or added, and each test file named after another file it
 changed (test_<name>.py, <name>_test.go, <name>.test.ts, <name>.spec.js and the like). It appends them to the project's
 test command, as the design's "Test command:" line gives it (or --test-command), the way run_checks.py --focus does. It
@@ -20,8 +25,8 @@ runs the whole suite instead, and says why in `why`, when it cannot narrow:
 `untested` lists the files it changed that no test is named after, so a reader knows what the run did not reach.
 
 Prints one line of JSON, also kept in --out:
-    {"ok": true, "asked": "changed", "scope": "changed" | "full", "why": "...", "command": "<the command to run>",
-     "tests": [...], "changed": [...], "untested": [...], "plain": "..."}
+    {"ok": true, "asked": "checkpoint", "at": "checkpoint", "from": "4f2a9c1...", "scope": "changed" | "full", "why": "...",
+     "command": "<the command to run>", "tests": [...], "changed": [...], "untested": [...], "plain": "..."}
 Exit 0, or 2 when no test command is known or git cannot be read ("ok": false, "plain" says why).
 
 Python 3, standard library only.
@@ -40,6 +45,7 @@ import depth as depths  # noqa: E402
 import places  # noqa: E402
 
 NAME = "checks.test-scope"
+CHECKPOINT = "^chore(tasks): checkpoint"  # the message a ticked checkpoint is committed with
 TEST_COMMAND = re.compile(r"(?i)test command\W*:?\W*`([^`]+)`")
 JOINED = re.compile(r"&&|\|\||;|\||^\s*make\b")
 EVERYTHING = re.compile(  # a change to one of these can change what every test does
@@ -99,19 +105,37 @@ def with_paths(command, paths):
 def asked_of(decision):
     """The scope depth.py decided, and who decided it."""
     if not decision:
-        return "changed", "the default"
+        return "checkpoint", "the default"
     found = depths.entry(decision, NAME)
     return found["now"], found["from"]
 
 
-def pick(repo, base, decision=None, design=None, command=None):
+def last_checkpoint(repo, base):
+    """The newest ticked checkpoint's commit on the branch since base, or None."""
+    found = git(repo, "log", "-z", "-1", "--format=%H", "--grep", CHECKPOINT, "%s..HEAD" % base)
+    return found[0].strip() if found else None
+
+
+def start_of(repo, base, asked, at):
+    """(the commit the work is measured from, the checkpoint commit it is or None)."""
+    if at == "checkpoint" and asked == "checkpoint":
+        found = last_checkpoint(repo, base)
+        if found:
+            return found, found
+    return base, None
+
+
+def pick(repo, base, decision=None, design=None, command=None, at="end"):
     asked, source = asked_of(decision)
     cmd = test_command(repo, design or places.path("design", repo), command)
-    out = {"ok": True, "asked": asked, "from": source, "scope": "full", "command": cmd, "tests": [], "changed": [], "untested": []}
+    out = {"ok": True, "asked": asked, "decided_by": source, "at": at, "scope": "full", "command": cmd, "tests": [], "changed": [],
+           "untested": []}
     if asked == "full":
         out["why"] = "this is a release candidate (--rc)" if source == depths.RC else "checks.test-scope is full"
         return said(out)
-    files = out["changed"] = changed(repo, base)
+    start, checkpoint = start_of(repo, base, asked, at)
+    out["from"], out["since_checkpoint"] = start, checkpoint
+    files = out["changed"] = changed(repo, start)
     whole = [p for p in files if EVERYTHING.search(p)]
     tracked = git(repo, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
     every = [p for p in tracked if is_test_file(p)]
@@ -137,7 +161,10 @@ def pick(repo, base, decision=None, design=None, command=None):
 
 def said(out):
     if out["scope"] == "changed":
-        text = "Tests: only those of what the work touched, %d test files." % len(out["tests"])
+        if out.get("since_checkpoint"):
+            text = "Tests of what changed since the last checkpoint (%s): %d files." % (out["since_checkpoint"][:7], len(out["tests"]))
+        else:
+            text = "Tests of what the branch touched since it began: %d files." % len(out["tests"])
         if out["untested"]:
             text += " No test is named after %s." % ", ".join(out["untested"])
     else:
@@ -150,13 +177,15 @@ def main(argv=None):
     p = argparse.ArgumentParser(description="Pick the tests a run runs (checks.test-scope).")
     p.add_argument("--depth-file")
     p.add_argument("--base", required=True)
+    p.add_argument("--at", choices=("checkpoint", "end"), default="end",
+                   help="a checkpoint in the middle of a run, or the run's end (the default)")
     p.add_argument("--test-command")
     p.add_argument("--design")
     p.add_argument("--repo", default=".")
     p.add_argument("--out")
     a = p.parse_args(argv)
     try:
-        out, code = pick(a.repo, a.base, depths.load(a.depth_file), a.design, a.test_command), 0
+        out, code = pick(a.repo, a.base, depths.load(a.depth_file), a.design, a.test_command, a.at), 0
     except (CannotPick, depths.BadDepth) as exc:
         out, code = {"ok": False, "plain": "The tests cannot be picked: %s." % exc}, 2
     if a.out:

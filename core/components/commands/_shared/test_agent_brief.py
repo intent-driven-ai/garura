@@ -177,6 +177,19 @@ class Briefs(unittest.TestCase):
         self.assertIn("[a test file]", texts["code-builder"])
         self.assertIn("tests/test_book.py", texts["test-engineer"])
 
+    def test_S11_the_test_writer_brief_carries_the_test_level(self):
+        """build-work S11: the brief of the job that writes a task's tests carries checks.test-level for the task."""
+        for level, wanted, agent, job in (("standard", "unit", "test-engineer", "tests"), ("deep", "interface", "test-engineer", "tests"),
+                                          ("light", "unit", "code-builder", "tests-and-code")):
+            write(self.w + "/depth.json", {"command": "build-work", "depth": level, "highest": level, "parts": {"2": level}})
+            code, out = self.brief(agent, "--job", job, "--task", "2")
+            self.assertEqual(code, 0, out)
+            self.assertEqual(self.label(out)["test_level"], wanted, level)
+            with open(out["brief"], encoding="utf-8") as fh:
+                self.assertIn("Test level: %s." % wanted, fh.read())
+        write(self.w + "/depth.json", {"command": "build-work", "depth": "standard", "highest": "standard", "parts": {"2": "standard"}})
+        self.assertNotIn("test_level", self.label(self.brief("code-builder", "--job", "code", "--task", "2")[1]))
+
     def test_the_plain_line_of_a_check_goes_in(self):
         write(self.w + "/red.json", {"ok": True, "plain": "Still failing: book a visit."})
         code, out = self.brief("code-builder", "--plain", self.w + "/red.json")

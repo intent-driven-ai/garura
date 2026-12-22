@@ -64,7 +64,8 @@ when the task adds an endpoint, a job or a call to an outside service, what some
 
 **The job `tests-and-code`** (one builder for the tests and the code): first the failing tests, with the skill
 `author-failing-tests`, one for each criterion and "Must never" line; run the red check your brief names until it passes,
-and never change a test after it. Then the code, as above.
+and never change a test after it. Then the code, as above: run the one test you are working on; the command's green check
+is the proof, and you never run that check yourself.
 
 **The approach of a risky task** (job `approach`): write the approach and, after the doubt, the page, as your brief says.
 When the task does not really touch what its words name, hand in a `says` that starts "Not risky:" with why.

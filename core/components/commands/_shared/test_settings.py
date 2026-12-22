@@ -28,15 +28,16 @@ AT = {  # the table the product owner approved: auto at light, standard, deep
     "checks.code-reviewers": ("1", "3", "4"),
     "checks.test-writer": ("same", "separate", "separate"),
     "checks.hidden-tests": ("off", "all", "all"),
-    "checks.quality-bar": ("basic", "checkpoint", "every-task"),
+    "checks.quality-bar": ("end", "checkpoint", "every-task"),
     "checks.quality-guard": ("on", "on", "on"),
     "checks.doubt-check": ("off", "once", "twice"),
-    "checks.test-scope": ("changed", "changed", "changed"),
+    "checks.test-scope": ("checkpoint", "checkpoint", "branch"),
+    "checks.test-level": ("unit", "unit", "interface"),
     "screen-flows": ("wires", "wireframes", "designed"),
 }
 USED_BY = {"evidence": "learn-work", "checks.fresh-review": "design-tech", "checks.reviewer-thinking": "review-work",
            "checks.code-reviewers": "review-work", "checks.test-writer": "build-work", "checks.hidden-tests": "shape-work",
-           "checks.quality-bar": "build-work", "checks.quality-guard": "review-work", "checks.doubt-check": "build-work", "checks.test-scope": "fix-work", "screen-flows": "design-ux"}
+           "checks.quality-bar": "build-work", "checks.quality-guard": "review-work", "checks.doubt-check": "build-work", "checks.test-scope": "fix-work", "checks.test-level": "build-work", "screen-flows": "design-ux"}
 
 
 def line(name, value):
@@ -83,7 +84,7 @@ class Values(test_depth.Base):
     def test_at_light_a_risky_part_gets_the_standard_values_and_the_rest_stays_light(self):
         for command, name, ordinary, risky, light_value, raised in (
                 ("build-work", "checks.test-writer", "2", "4", "same", "separate"),
-                ("build-work", "checks.quality-bar", "2", "4", "basic", "checkpoint"),
+                ("build-work", "checks.quality-bar", "2", "4", "end", "checkpoint"),
                 ("review-work", "checks.code-reviewers", "2", "4", "1", "3"),
                 ("design-ux", "screen-flows", "fn-days", "fn-number", "wires", "wireframes"),
                 ("design-ux", "checks.reviewer-thinking", "fn-days", "fn-number", "low", "medium")):
@@ -134,6 +135,27 @@ class Values(test_depth.Base):
             self.assertEqual((off["value"], off["from"]), ("off", "you set it"))
             self.config(line(name, "maybe"))
             self.assertNotRegex(self.ask("build-work")[1]["cannot_run"].split("it can be")[1], r"\bon\b")  # an old word is read, and no longer offered
+
+    def test_test_level_is_unit_unit_interface(self):
+        """#1167, choice F: tests call the smallest piece of code at light and standard, the interface at deep."""
+        for level, wanted in zip(settings.LEVELS, ("unit", "unit", "interface")):
+            out = self.decide("build-work", "depth: %s\n" % level)
+            self.assertEqual(out["settings"]["checks.test-level"]["value"], wanted, level)
+        self.assertIn("tests call the smallest piece of code the design names", self.decide("build-work", "depth: standard\n")["plain"])
+
+    def test_quality_bar_is_end_checkpoint_every_task(self):
+        """#1167, choice G: the checks outside the tests once at the end at light, at each checkpoint at standard, after
+        every task at deep."""
+        for level, wanted in zip(settings.LEVELS, ("end", "checkpoint", "every-task")):
+            self.assertEqual(self.decide("build-work", "depth: %s\n" % level)["settings"]["checks.quality-bar"]["value"], wanted)
+        self.assertIn("the quality bar's checks once, before the run ends", depth.DO["checks.quality-bar"]["end"])
+        self.assertEqual(self.decide("build-work", "depth: deep\nchecks:\n  quality-bar: basic\n")["settings"]["checks.quality-bar"]["value"], "basic")
+
+    def test_an_older_changed_reads_as_auto(self):
+        """An older config's checks.test-scope `changed` is nobody's choice, so it follows the depth."""
+        for level, wanted in zip(settings.LEVELS, ("checkpoint", "checkpoint", "branch")):
+            found = self.decide("fix-work", "depth: %s\nchecks:\n  test-scope: changed\n" % level)["settings"]["checks.test-scope"]
+            self.assertEqual((found["value"], found["from"]), (wanted, "the depth"), level)
 
     def test_a_person_can_have_every_screen_designed_at_light_and_no_agent_is_added(self):
         out = self.decide("design-ux", "depth: light\nscreen-flows: designed\n")
