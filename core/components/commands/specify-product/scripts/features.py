@@ -131,13 +131,7 @@ def proof_of(text):
 
 def question_blocks(product):
     """{Q<n>: its block in QUESTIONS.md} of each open question."""
-    path = os.path.join(product, "QUESTIONS.md")
-    waiting, out = stop_page.open_questions(path), {}
-    for block in re.split(r"(?m)^(?=#{2,4}\s+Q\d+\b)", read(path).split("\n## Settled", 1)[0]):
-        head = re.match(r"#{2,4}\s+(Q\d+)\b", block)
-        if head and head[1] in waiting:
-            out[head[1]] = block.rstrip() + "\n"
-    return out
+    return stop_page.question_blocks(os.path.join(product, "QUESTIONS.md"))
 
 
 def about(blocks, features):

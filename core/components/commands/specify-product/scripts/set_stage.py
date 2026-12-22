@@ -42,6 +42,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import approvals  # noqa: E402
 import places  # noqa: E402
+import stop_page  # noqa: E402
 
 KINDS = ("intents", "capabilities", "features")
 STAGE_LINE = re.compile(r"(\**Stage:\**\s*)[a-z]+(?:\s+-\s+\d{4}-\d{2}-\d{2})?", re.I)
@@ -214,36 +215,38 @@ def main(argv):
     return 0 if out["ok"] else 1
 
 
-OPEN = re.compile(r"(?m)^(?=#{2,4}\s+Q\d+\b)")
-
-
 def settle(product, date, only=None, answers=None):
-    """Each open question with a proposed answer, settled as proposed: one line under Settled, and one under README's Decisions.
-    `only` limits it to those questions; `answers` ({Q4: the person's words}) settles a question as the person answered it."""
+    """Each open question with a proposed answer, settled as proposed: one line at the top of Settled, and one under README's
+    Decisions. A question's block goes from wherever it stands, above or below Settled. `only` limits it to those questions;
+    `answers` ({Q4: the person's words}) settles a question as the person answered it."""
     answers = answers or {}
     path, readme = os.path.join(product, "QUESTIONS.md"), os.path.join(product, "README.md")
     if not os.path.isfile(path):
         return []
     with open(path, encoding="utf-8") as fh:
         text = fh.read()
-    body, mark, settled = text.partition("\n## Settled")
-    keep, lines, done = [], [], []
-    for block in OPEN.split(body):
-        head = re.match(r"#{2,4}\s+(Q\d+)\b\s*[:\u2014\u2013-]?\s*(.*)", block)
+    cut, lines, done = [], [], []
+    for qid, start, end in stop_page.question_spans(text):
+        block = text[start:end]
+        head = stop_page.HEAD.match(block)
         answer = re.search(r"(?mi)^\s*[-*]\s+(?:\*\*)?proposed answer(?:\*\*)?\s*:(?:\*\*)?[ \t]*(.*)$", block)
-        said = answers.get(head[1]) if head else None
-        if not head or (only is not None and head[1] not in only) or not said and (
+        said = answers.get(qid)
+        if (only is not None and qid not in only) or not said and (
                 not answer or not answer[1].strip() or answer[1].strip().lower().startswith("none")):
-            keep.append(block)
             continue
-        done.append(head[1])
-        lines.append("- %s \u2014 %s: %s. Decided %s" % (head[1], head[2].strip().rstrip("."), (said or answer[1]).strip().rstrip("."), date))
+        done.append(qid)
+        cut.append((start, end))
+        lines.append("- %s \u2014 %s: %s. Decided %s" % (qid, head[2].strip().rstrip("."), (said or answer[1]).strip().rstrip("."), date))
     if not done:
         return []
-    rest = settled.lstrip("\n") if mark else ""
-    text = "".join(keep).rstrip("\n") + "\n\n## Settled\n" + "".join(line + "\n" for line in lines) + rest
+    for start, end in reversed(cut):
+        text = text[:start] + text[end:]
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    body, mark, rest = text.partition("\n## Settled")
+    rest = rest.split("\n", 1)[1].lstrip("\n") if mark and "\n" in rest else ""
+    text = body.rstrip("\n") + "\n\n## Settled\n" + "".join(line + "\n" for line in lines) + rest
     with open(path, "w", encoding="utf-8") as fh:
-        fh.write(text)
+        fh.write(text.rstrip("\n") + "\n")
     if os.path.isfile(readme):
         with open(readme, encoding="utf-8") as fh:
             words = fh.read()

@@ -527,6 +527,27 @@ class OneCapabilityAtATime(FromCodeRun):
         done = self.answer("yes")
         self.assertEqual(done["next"], "go-on")  # C2 was left out
 
+    def test_S5_S7_a_question_from_a_correction_round_is_shown_in_full_and_settled_by_the_yes(self):
+        """#1160: a correction round wrote Q6 below '## Settled'; the page shows it in full, and the yes settles it."""
+        self.map_it()
+        self.write_capability(self.answer("yes, leave out C2", "--leave", "C2"))
+        write(PRODUCT + "/QUESTIONS.md", "# Questions\n\n## Settled\n- Q1 \u2014 the most items in an order: 20. Decided 2026-12-16\n"
+              "## Q6 \u2014 the most items in a nightly settlement\n- Question: How many orders does one nightly settlement hold?\n"
+              "- Proposed answer: as many as the day had, as the code does today\n- Rests on: code: shop:orders/app.py:7-15\n"
+              "- Why it matters: a settlement that stops early leaves orders unpaid\n"
+              "- Example: a shop settles nightly; a pharmacy weekly; a ticket office after each show\n- Blocking: no\n")
+        page = self.next()
+        self.assertEqual(page["page"].split("/")[-2], "cap-C1")
+        self.assertIn("### Q6: How many orders does one nightly settlement hold?", page["show"])
+        self.assertIn("- Answer (proposed): as many as the day had, as the code does today", page["show"])
+        self.assertNotIn("Also open", page["show"])
+        self.p.show(page["page"])
+        out = self.answer("yes")
+        self.assertEqual(out["settled"], ["Q6"])
+        questions = read(PRODUCT + "/QUESTIONS.md")
+        self.assertNotIn("## Q6", questions)
+        self.assertTrue(questions.split("## Settled\n")[1].startswith("- Q6 \u2014 the most items in a nightly settlement: as many as"))
+
     def to_capability_page(self):
         self.map_it()
         out = self.answer("yes, leave out C2", "--leave", "C2")
@@ -922,6 +943,13 @@ class FeaturesByName(FromCodeRun):
         self.assertLessEqual(len(stop_page.LINK.sub(r"\1", show).split()), 600)
         kept = json.loads(read(os.path.join(self.p.work, "features-C1-1", "features.json")))
         self.assertEqual(kept["labels"], {"F1": "fn-place-order", "F2": "fn-track-order"})
+
+    def test_S32_a_feature_question_below_settled_is_asked_beside_its_feature(self):
+        """#1160: Q2 stands below '## Settled'; it is still asked on the features page, beside F2, never on the capability's."""
+        self.Q2 = "## Settled\n- Q5 \u2014 the shop's name: not shown. Decided 2026-12-16\n" + FeaturesByName.Q2
+        page = self.to_features()  # it also holds that Q2 is not on the capability's page
+        self.assertIn("### Q2: about F2 Track an order: How long can a shopper see an order they placed?", page["show"])
+        self.assertIn("Asked about it: Q2.", page["show"])
 
     def test_S32_a_no_without_its_reason_is_refused_and_nothing_is_recorded(self):
         self.to_features()

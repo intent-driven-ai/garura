@@ -498,6 +498,17 @@ class Questions(Base):
                 "- Proposed answer: no fee at all\n- Rests on: brief.md:6")
         self.assertEqual(self.errors(), [])
 
+    def test_an_open_question_below_settled_is_a_warning_and_no_error(self):
+        """#1160: an open question below '## Settled' is still read; the check names where it stands, as a warning."""
+        with open(os.path.join(self.base, "QUESTIONS.md"), "a") as fh:
+            fh.write("\n## Settled\n- Q5 — the clinic's name: not shown. Decided 2026-12-16\n"
+                     "## Q6 — reminders\n- Question: Is a reminder sent?\n- Proposed answer: yes\n- Rests on: brief.md:6\n")
+        found = cpm.check(self.base)
+        self.assertEqual(found["errors"], [])
+        self.assertIn("[question-place] QUESTIONS.md: Q6 is open and stands below '## Settled'; move it above, where open questions "
+                      "stand. It is still asked and settled where it is.", found["warnings"])
+        self.assertNotIn("Q1 is open", " ".join(found["warnings"]))
+
     def test_S7_proposal_with_nothing_behind_it_fails(self):
         replace(self.base, "QUESTIONS.md", "- Proposed answer: none: no source backs a number",
                 "- Proposed answer: 20 euros")

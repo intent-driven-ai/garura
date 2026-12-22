@@ -1001,19 +1001,17 @@ def written_questions(run):
     path = os.path.join(run.root, kept or "")
     if not kept or not os.path.isfile(path):
         return []
-    waiting, out = stop_page.open_questions(path), []
-    for block in re.split(r"(?m)^(?=#{2,4}\s+Q\d+\b)", read_text(path).split("\n## Settled", 1)[0]):
-        head = re.match(r"#{2,4}\s+(Q\d+)\b\s*[:\u2014\u2013-]?\s*(.*)", block)
-        if not head or head[1] not in waiting:
-            continue
+    out = []
+    for qid, block in stop_page.question_blocks(path).items():
+        head = stop_page.HEAD.match(block)
         line = lambda name: (stop_page.part(block, name) or "").strip()  # noqa: E731
         answer = line("proposed answer")
-        lines = ["### %s: %s" % (head[1], line("question") or head[2].strip())]
+        lines = ["### %s: %s" % (qid, line("question") or head[2].strip())]
         if not answer or answer.lower().startswith("none"):
             lines.append("- Answer: none proposed, because %s" % (re.sub(r"(?i)^none\W*(?:proposed\W*)?(?:because\s+)?", "", answer) or "nothing backs one"))
         else:
             lines += ["- Answer (proposed): %s" % answer, "- Rests on: %s" % line("rests on")]
-        out.append((head[1], "\n".join(lines + ["- Why it matters: %s" % line("why it matters"), "- Example: %s" % line("examples?")])))
+        out.append((qid, "\n".join(lines + ["- Why it matters: %s" % line("why it matters"), "- Example: %s" % line("examples?")])))
     return out
 
 

@@ -73,6 +73,21 @@ class SetStage(unittest.TestCase):
         self.assertEqual((code, out["changed"], out["settled"]), (0, [], []), out)
         self.assertIn("Stage: proposed", self.page("care/booking/book-visit.md"))
 
+    def test_settle_moves_an_open_block_from_below_settled_into_settled(self):
+        """#1160: a question a correction round wrote below '## Settled' is settled where it stands, and its line goes first."""
+        with open(os.path.join(self.base, "QUESTIONS.md"), "a") as fh:
+            fh.write("\n## Settled\n- Q5 — the clinic's name: not shown. Decided 2026-12-16\n"
+                     "## Q6 — reminders\n- Question: Is a reminder sent before a visit?\n- Proposed answer: yes, a day before\n"
+                     "- Rests on: README.md, not asked for\n- Why it matters: patients forget\n- Example: a salon; a garage; a gym\n")
+        self.assertEqual(set_stage.settle(self.base, "2026-12-22"), ["Q6"])
+        questions = self.page("QUESTIONS.md")
+        self.assertNotIn("## Q6", questions)
+        self.assertNotIn("Is a reminder sent", questions)
+        self.assertIn("## Q1 — fee", questions.split("## Settled")[0])  # no proposed answer: it stays open, above
+        self.assertIn("## Settled\n- Q6 — reminders: yes, a day before. Decided 2026-12-22\n- Q5 — the clinic's name", questions)
+        self.assertEqual(questions.count("## Settled"), 1)
+        self.assertIn("- Q6 — reminders: yes, a day before. Decided 2026-12-22", self.page("README.md").split("## Decisions")[1])
+
     def test_confirm_named_ids_only(self):
         code, out = run(self.base, "--stage", "confirmed", "--date", "2026-12-12", "--ids", "bi-1")
         self.assertEqual(code, 0)

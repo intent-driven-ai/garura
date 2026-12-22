@@ -234,5 +234,84 @@ class AboutFiles(unittest.TestCase):
             self.assertIn(words, " ".join(out["errors"]))
 
 
+# A correction round wrote Q6, Q7 and Q8 below '## Settled' (#1160).
+BELOW = """# Open questions
+
+## Q1 — Late moves
+- Question: Is a late move counted?
+- Proposed answer: No.
+- Rests on: change.md:6
+- Why it matters: a patient could move a visit late
+- Example: a clinic; a salon; a gym
+
+## Settled
+- Q5 — The name of the clinic: not shown. Decided 2026-12-16
+## Q6 — The decision records
+- Question: Does each decision record still wait for a yes?
+- Proposed answer: yes.
+- Rests on: code: handoff.py:1089
+- Why it matters: a record accepted with no yes binds the build
+- Example: a shop's payment provider; a clinic's sign-in method
+- Q4 — Texts or email: texts. Decided 2026-12-15
+### Q7: The fee
+- Question: How large is the fee?
+- Proposed answer: none: no source gives a number
+#### Q8 - Reminders
+- Question: When do reminders go out?
+- Proposed answer: The day before.
+- Rests on: brief.md:10
+"""
+
+
+class QuestionsWherever(unittest.TestCase):
+    """Every reader of QUESTIONS.md names the same open questions, above and below '## Settled' (#1160)."""
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.root, True)
+        self.product = os.path.join(self.root, "product")
+        os.makedirs(self.product)
+        self.path = os.path.join(self.product, "QUESTIONS.md")
+        with open(self.path, "w", encoding="utf-8") as fh:
+            fh.write(BELOW)
+
+    def test_question_blocks_reads_every_heading_form_above_and_below_settled(self):
+        blocks = stop_page.question_blocks(self.path)
+        self.assertEqual(list(blocks), ["Q1", "Q6", "Q7", "Q8"])
+        self.assertTrue(blocks["Q6"].startswith("## Q6 — The decision records\n"))
+        self.assertTrue(blocks["Q7"].startswith("### Q7: The fee\n"))
+        self.assertTrue(blocks["Q8"].startswith("#### Q8 - Reminders\n"))
+        self.assertTrue(all(b.endswith("\n") and not b.endswith("\n\n") for b in blocks.values()))
+        self.assertNotIn("Settled", blocks["Q1"])
+        self.assertEqual(stop_page.below_settled(self.path), ["Q6", "Q7", "Q8"])
+        self.assertEqual(stop_page.open_questions(self.path), {"Q1": True, "Q6": True, "Q7": False, "Q8": True})
+        self.assertEqual(stop_page.question_blocks(os.path.join(self.root, "none.md")), {})
+        with open(self.path, "w", encoding="utf-8") as fh:
+            fh.write("# Questions\n\n## **Q2** The fee\n- Question: How large?\n\n## Q-fee: The other fee\n- Question: Which?\n")
+        self.assertEqual(list(stop_page.question_blocks(self.path)), ["Q2", "Q-fee"])
+
+    def test_a_settled_line_after_an_open_block_does_not_close_it(self):
+        blocks = stop_page.question_blocks(self.path)
+        self.assertNotIn("Q4", blocks["Q6"])  # the settled line of Q4 ends Q6's block
+        self.assertNotIn("Q4", blocks)
+        self.assertIn("Q6", stop_page.open_questions(self.path))  # its "Decided" is Q4's, not Q6's
+
+    def test_every_reader_names_the_same_open_questions(self):
+        import types
+        sys.path.insert(0, os.path.join(HERE, "..", "specify-product", "scripts"))
+        import features
+        import from_code
+        import handoff
+        run = types.SimpleNamespace(root=self.root, manifest=lambda: {"lead": {"questions": "product/QUESTIONS.md"}})
+        ids = ["Q1", "Q6", "Q7", "Q8"]
+        self.assertEqual(list(stop_page.open_questions(self.path)), ids)
+        self.assertEqual([q for q, _ in handoff.written_questions(run)], ids)
+        self.assertEqual(list(features.question_blocks(self.product)), ids)
+        self.assertIn("### Q6: Does each decision record still wait for a yes?", dict(handoff.written_questions(run))["Q6"])
+        with open(self.path, "a", encoding="utf-8") as fh:
+            fh.write("\n## Q9 — Again\n- Question: Again?\n- Proposed answer: yes\n- Rests on: person: Q8\n")
+        self.assertEqual(from_code.repeated(self.product, ids + ["Q9"], ["Q8"]), {"Q9": ["Q8"]})
+
+
 if __name__ == "__main__":
     unittest.main()
