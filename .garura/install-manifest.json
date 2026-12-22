@@ -107,7 +107,7 @@
       ".claude/skills/view-work": "command"
     },
     "config_added": [
-      "checks.test-scope"
+      "checks.test-level"
     ],
     "layout": {
       "moved": [],
@@ -136,7 +136,7 @@
         "messages": [
           "Short-term context: reached.",
           "Project context: reached.",
-          "Phoenix context: on this machine, at version fde9bd020bff."
+          "Phoenix context: on this machine, at version 2e23448706b1."
         ],
         "missing_pages": []
       }
