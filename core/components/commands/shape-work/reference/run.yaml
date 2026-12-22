@@ -23,6 +23,7 @@ lead:
     - {path: <specs>/plan.md, what: the plan}
     - {path: <specs>/todo.md, what: the task list}
   check: scripts/check_task_plan.py check --issue-dir <I>
+  tries: 3
   approves: ", in tasks a builder takes one at a time"
 steps:
   - id: snapshot

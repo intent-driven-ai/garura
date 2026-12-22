@@ -40,8 +40,10 @@ If any of these reaches you, say so in one line and do not use it.
 
 1. Read your brief and the work it names, once: live pages with Read, several in one turn, skipping what is superseded or
    dropped. Calls that wait for nothing go in one turn.
-2. Collect what you must know, as your brief says: how big a task is and when to split it, how a task leaves the system
-   working, how the project's tests are run, and, when stored data changes or the release goes in steps, how that is ordered.
+2. Collect what you must know, as your brief says: how big a task is and when to split it, so that every task is an
+   execution unit (size M or smaller, at most five files, about two hours of agent work or less, no "and" in its title, at
+   most three acceptance criteria, one part only), how a task leaves the system working, how the project's tests are run,
+   and, when stored data changes or the release goes in steps, how that is ordered.
 3. Write the plan and the task list with the `author-task-plan` skill, loaded once. Write each file once, whole.
 4. Run the check your brief names, as it says; put every error right in one pass. A warning is fixed, or named under Risks.
 5. Hand in, and stop.

@@ -413,6 +413,33 @@ class FromTheWorkToTheYes(Case):
         self.assertEqual(p.write_it((p.collect(p.started), p.choices()[1])[1]["prompt"])["next"], "go-on")
         self.assertTrue(json.loads(read(p.work + "/check.json"))["ok"])
 
+    def rounds(self, manifest, failures):
+        """What `checked` says after each of `failures` failed checks, for a command with this manifest."""
+        run = unittest.mock.Mock(manifest=lambda: manifest)
+        failed = subprocess.CompletedProcess([], 1, stdout=json.dumps({"ok": False, "errors": ["[size] Task 3 is L"]}), stderr="")
+        state, out = {}, []
+        with unittest.mock.patch.object(handoff, "script_of", return_value=failed), \
+                unittest.mock.patch.object(handoff, "start_to_fix", return_value={"ok": True, "next": "start"}):
+            for _ in range(failures):
+                out.append(handoff.checked(run, state))
+        return out
+
+    def test_S22_shape_work_gets_three_rounds_then_stops(self):
+        manifest = handoff.yaml.safe_load(read(os.path.join(HERE, "..", "shape-work", "reference", "run.yaml")))
+        self.assertEqual(handoff.tries_of(manifest), 3)
+        out = self.rounds(manifest, 4)
+        self.assertEqual([o["next"] for o in out], ["start", "start", "start", "stop"])
+        self.assertIn("after 3 rounds of fixes", out[-1]["plain"])
+        self.assertIn("[size] Task 3 is L", out[-1]["plain"])
+
+    def test_other_commands_keep_one_round(self):
+        lead = {"role": "tech-lead", "job": "design", "work": ["x"], "task": "x", "cover": ["x"], "writes": [{"path": "x", "what": "x"}]}
+        self.assertEqual(handoff.tries_of({"lead": lead}), 1)
+        self.assertEqual(handoff.lead_problems({"lead": dict(lead, tries=3)}), [])
+        out = self.rounds({"lead": lead}, 2)
+        self.assertEqual([o["next"] for o in out], ["start", "stop"])
+        self.assertIn("after one round of fixes", out[-1]["plain"])
+
     def test_findings_go_to_the_lead_and_nothing_else_of_the_reviewer_does(self):
         p = self.project()
         p.write_it((p.collect(p.started), p.choices()[1])[1]["prompt"])

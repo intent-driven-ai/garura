@@ -93,7 +93,7 @@ PLAN_TAIL = """
 """
 
 
-def task(n, title, covers, size="S", risk="medium", depends="none", criteria=0, check=True, files="src/a.py"):
+def task(n, title, covers, size="S", risk="medium", depends="none", criteria=0, check=True, files="src/a.py", estimate="1h"):
     acs = "\n**Acceptance criteria:**\n%s\n" % "\n".join(
         "- [ ] condition %d" % i for i in range(1, criteria + 1)) if criteria else ""
     chk = "- [ ] Tests pass: `pytest -q`\n- [ ] Build succeeds: `make`" if check else ""
@@ -110,8 +110,9 @@ def task(n, title, covers, size="S", risk="medium", depends="none", criteria=0, 
 
 **Depends on:** {depends}
 **Size:** {size}
-**Risk:** {risk}: a reason
-""".format(n=n, title=title, covers=covers, acs=acs, chk=chk, depends=depends, files=files, size=size, risk=risk)
+{est}**Risk:** {risk}: a reason
+""".format(n=n, title=title, covers=covers, acs=acs, chk=chk, depends=depends, files=files, size=size, risk=risk,
+           est="**Estimate:** %s\n" % estimate if estimate else "")
 
 
 CHECKPOINT = "## Checkpoint: after the tasks above\n- [ ] The tests pass\n"
@@ -329,11 +330,43 @@ class TestCoverage(Fixture):
 
 
 class TestSize(Fixture):
-    def test_S5_an_xl_task_fails_and_an_l_task_warns(self):
-        result = self.with_todo(task(1, "Set up the linter", "setup", risk="low", size="XL"), CHECKPOINT)
-        self.assertFinding(result, "size", "Task 1 is XL")
-        result = self.with_todo(task(1, "Set up the linter", "setup", risk="low", size="L"), CHECKPOINT)
-        self.assertTrue(any("[size] Task 1 is L" in w for w in result["warnings"]))
+    def test_S5_an_l_task_fails_like_an_xl(self):
+        for size in ("XL", "L"):
+            result = self.with_todo(task(1, "Set up the linter", "setup", risk="low", size=size), CHECKPOINT)
+            self.assertFinding(result, "size", "Task 1 is %s; split it: a task is M or smaller" % size)
+        result = self.with_todo(task(1, "Set up the linter", "setup", risk="low", size="XXL"), CHECKPOINT)
+        self.assertFinding(result, "size", "is not one of XS, S, M")
+
+    def test_S5_a_task_with_no_estimate_fails(self):
+        result = self.with_todo(task(1, "Set up the linter", "setup", risk="low", estimate=None), CHECKPOINT)
+        self.assertFinding(result, "estimate", "Task 1 has no **Estimate:** line")
+        self.assertFalse(any("[task-parts]" in e for e in result["errors"]), result["errors"])
+
+    def test_S5_an_estimate_over_two_hours_fails(self):
+        result = self.with_todo(task(1, "Set up the linter", "setup", risk="low", estimate="2.5h"), CHECKPOINT)
+        self.assertFinding(result, "estimate", "Task 1 is estimated at 2.5h; split it")
+
+    def test_S5_two_hours_passes(self):
+        result = self.with_todo(task(1, "Set up the linter", "setup", risk="low", estimate="2h"), CHECKPOINT)
+        self.assertFalse(any("[estimate]" in e for e in result["errors"]), result["errors"])
+
+    def test_S5_a_letter_smaller_than_its_files_fails(self):
+        result = self.with_todo(task(1, "Set up the linter", "setup", risk="low", files="a, b, c, d"), CHECKPOINT)
+        self.assertFinding(result, "size-files", "Task 1 is S but touches 4 files; S is at most two files, so the task is M at least")
+
+    def test_S5_a_letter_larger_than_its_files_passes(self):
+        result = self.with_todo(task(1, "Set up the linter", "setup", risk="low", size="M", files="a"), CHECKPOINT)
+        self.assertFalse(any("[size" in e for e in result["errors"]), result["errors"])
+
+    def test_S5_four_criteria_of_one_feature_fail(self):
+        page = BOOK.replace("  - Must never: two", "  - Given a slot, when it is booked, then it shows\n"
+                            "  - Given a slot, when it is held, then it waits\n  - Must never: two")
+        write(self.product, "booking/book.md", page)
+        result = self.with_todo(task(1, "Set up the linter", "setup", risk="low"),
+                                task(2, "A patient books a free slot",
+                                     "fn-book/criterion-1, fn-book/criterion-2, fn-book/criterion-3, fn-book/criterion-4",
+                                     risk="high", depends="1"), CHECKPOINT)
+        self.assertFinding(result, "criteria", "Task 2 covers 4 acceptance criteria; split it (at most three)")
 
     def test_S5_a_title_with_and_fails(self):
         result = self.with_todo(task(1, "Book and cancel a visit", "setup", risk="low"), CHECKPOINT)
@@ -358,9 +391,9 @@ class TestSize(Fixture):
         block = task(1, "Set up the linter", "setup", risk="low").replace("**Risk:** low: a reason\n", "")
         self.assertFinding(self.with_todo(block, CHECKPOINT), "task-parts", "no **Risk:** line")
 
-    def test_more_than_five_files_warns(self):
-        result = self.with_todo(task(1, "Set up the linter", "setup", risk="low", files="a, b, c, d, e, f"), CHECKPOINT)
-        self.assertTrue(any("[files] Task 1 touches 6 files" in w for w in result["warnings"]))
+    def test_S5_more_than_five_files_fails(self):
+        result = self.with_todo(task(1, "Set up the linter", "setup", risk="low", size="M", files="a, b, c, d, e, f"), CHECKPOINT)
+        self.assertFinding(result, "files", "Task 1 touches 6 files; split it: a task touches at most five")
 
 
 class TestOrder(Fixture):

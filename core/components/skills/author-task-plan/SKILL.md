@@ -1,6 +1,6 @@
 ---
 name: author-task-plan
-description: 'Write the plan (plan.md) and the task list (todo.md) of one issue, in its specs folder, from the product model, the technical design (with the screens when they exist) and the quality bar (CONSTRAINTS.md) - the dependency graph, vertical slices, and small tasks, each a block in the plan (what it delivers, the acceptance criteria and "Must never" ids it covers, the files it likely touches, its check, what it depends on, its size XS to L and its risk), riskiest first, about one task per feature (S and M tasks, XS tasks on the same files joined), a checkpoint block after every three tasks, a first task that installs what the quality bar lists under "To set up", and the task list as the checklist only, one line per task and checkpoint in the same order. Plans in read-only mode and writes no code. Fix mode changes only what a check or a review named. Never asks a person and never changes the product model or the design.'
+description: 'Write the plan (plan.md) and the task list (todo.md) of one issue, in its specs folder, from the product model, the technical design (with the screens when they exist) and the quality bar (CONSTRAINTS.md) - the dependency graph, vertical slices, and small tasks, each a block in the plan (what it delivers, the acceptance criteria and "Must never" ids it covers, the files it likely touches, its check, what it depends on, its size XS to M, its estimate of at most two hours and its risk), riskiest first, about one task per feature (S and M tasks, XS tasks on the same files joined), a checkpoint block after every three tasks, a first task that installs what the quality bar lists under "To set up", and the task list as the checklist only, one line per task and checkpoint in the same order. Plans in read-only mode and writes no code. Fix mode changes only what a check or a review named. Never asks a person and never changes the product model or the design.'
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
@@ -84,7 +84,8 @@ screen, which one: `<ux>/screens/<flow>.md`, <screen>>
 - [ ] Build succeeds: <the project's build command>
 - [ ] By hand: <what a person would look at, if anything; a screen beside its page, `<ux>/screens/<flow>.html`>
 **Depends on:** <task numbers, or none>
-**Size:** <XS | S | M | L>
+**Size:** <XS | S | M>
+**Estimate:** <hours of agent work, at most 2>h
 **Risk:** <high | medium | low>: <why, in one line>
 ```
 
@@ -100,16 +101,17 @@ The rules each task must meet:
 - **Covers** names every criterion and "Must never" id the task makes true, by its exact id from
   `criteria`. Together the tasks cover every id of the planned features. A task that covers no
   id changes something no feature asks for: drop it, or write a question.
-- **Size** XS, S, M or L, never XL. Prefer S and M. Split an L where you can.
+- **Size** XS, S or M, and never a letter smaller than the files (XS one, S two, M five).
+- **Estimate** the hours of agent work the task takes, such as `1.5h`: two at most.
 - **About one task per feature.** A feature too big for an M is split into more tasks; a small
   one is a single task. Join XS tasks that touch the same files into one task. The check warns
   when the plan holds more than twice as many tasks as features, and when two XS tasks share files.
 - **No task that only tests.** A task whose files are only tests, for ids earlier tasks already
   cover, is never planned: that check belongs to the checkpoint after those tasks (put it in
   the checkpoint's boxes). The check fails such a task as `[test-only]`.
-- **Split** a task when its title needs "and", when it covers more than three ids of different
-  features, when it touches two parts
-  that do not depend on each other, or when it cannot be done inside a single focused session.
+- **Split** a task until it is an execution unit: size M or smaller (at most five files), about two
+  hours of agent work or less, no "and" in its title, at most three acceptance criteria (counted
+  across features; "Must never" lines are not counted), one part only. Any one reason splits it.
 - **Check** names the project's own commands, found as the test-first rule says, never assumed. A
   check that cannot fail is not a check.
 - **A task that builds a screen names it** in Delivers: its flow's source and the screen, or its row of

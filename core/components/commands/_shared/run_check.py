@@ -329,6 +329,22 @@ def issue_dir(issue=None, root="."):
     return places.issue_dir(issue, root)
 
 
+def other_issue(command, issue, root="."):
+    """None, or the refusal of a /build-work run whose typed #n is not the issue in the branch's name. On the default branch, or a
+    branch whose name holds no number, the typed issue is used (S19 of build-work)."""
+    typed = str(issue or "").lstrip("#")
+    if command != "build-work" or not typed.isdigit():
+        return None
+    branch = places._git_branch(root)
+    m = places.BRANCH_ISSUE.match(branch)
+    if not m or int(m.group(1)) == int(typed):
+        return None
+    held = int(m.group(1))
+    return {"ok": False, "next": "stop", "typed": int(typed), "branch_issue": held, "plain": (
+        "You typed #%s, but this branch, %s, holds the work of #%d. Switch to #%s's branch, or type /build-work without a number "
+        "to build #%d." % (typed, branch, held, typed, held))}
+
+
 CREATES_PRODUCT = "specify-product"
 
 
@@ -1255,6 +1271,9 @@ def main(argv=None):
     a = p.parse_args(argv)
     if not a.issue_dir and a.do != "start":
         p.error("--issue-dir is needed; start prints it as issue_dir")
+    refused = other_issue(a.command, a.issue) if a.do == "start" else None
+    if refused:
+        return emit(refused)
     run = Run(a.command, a.issue_dir or issue_dir(a.issue), manifest=a.manifest)
     try:
         if a.do == "start":

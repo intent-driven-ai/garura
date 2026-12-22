@@ -68,8 +68,8 @@ plan must hold is its job: every live criterion and "Must never" line covered (S
 S19), riskiest first with checkpoints and the set-up task (S6), and the plan's first lines (S7).
 
 `handoff.py next` runs the plan's check, `check_task_plan.py check`, each time the work is handed in. It names every problem at
-once, all of them go to one new delivery lead through the loop, once in a run; when the check still fails after that, it says
-`stop` with what fails (S22). So at `go-on` the check passed: never run it again yourself.
+once, all of them go to one new delivery lead through the loop, up to three rounds in a run; when the check still fails after
+the third, it says `stop` with what fails (S22). So at `go-on` the check passed: never run it again yourself.
 
 ## Step 5: Fresh eyes (S9, S18)
 

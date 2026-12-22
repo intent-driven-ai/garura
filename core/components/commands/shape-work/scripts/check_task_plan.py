@@ -32,16 +32,19 @@ The checks of `check`:
                  "- [ ] Task <n>: <title>" or "- [ ] Checkpoint: <name>", in the same order
   [scope]        every feature named on the plan's "Features:" line is a live feature
   [task-parts]   each task block in <specs>/plan.md has Delivers, Covers, Files likely touched,
-                 Check, Depends on, Size and Risk; a Check with no checkbox fails          (S5)
+                 Check, Depends on, Size, Estimate and Risk; a Check with no checkbox fails (S5)
   [coverage]     every criterion and Must-never id of the planned features is covered by a task,
                  and no task covers an id the product does not have                        (S4)
-  [size]         no task is XL; an L is a warning                                           (S5)
+  [size]         every task is XS, S or M: an L or an XL is split                           (S5)
+  [size-files]   no size letter is smaller than the task's files: XS one, S two, M five     (S5)
+  [estimate]     every task has an **Estimate:** of at most two hours of agent work         (S5)
   [title-and]    no task title holds "and"                                                  (S5)
-  [criteria]     no task covers more than three ids that belong to different features, and a
-                 task that lists its own acceptance criteria lists at most three            (S5)
+  [criteria]     no task covers more than three acceptance criteria, counted across features
+                 ("Must never" ids are not counted), and a task that lists its own
+                 acceptance criteria lists at most three                                    (S5)
   [task-size]    a task block is at most 110 words, the set-up task left out: a warning over it, an
                  error over 1.25 times it                                                 (S19)
-  [files]        (warning) a task touches more than five files
+  [files]        no task touches more than five files                                       (S5)
   [task-count]   (warning) the plan holds more than twice as many tasks as planned features, the
                  set-up task left out: aim for about one task per feature                 (S13)
   [xs-join]      (warning) a task of size XS shares a file with another XS task: join them (S13)
@@ -86,9 +89,12 @@ import tasks as tasklist  # noqa: E402
 import word_limits  # noqa: E402
 
 LIVE_OFF = ("superseded", "dropped")
-SIZES = ("XS", "S", "M", "L", "XL")
+SIZES = ("XS", "S", "M")
+FILES_FOR = {"XS": 1, "S": 2, "M": 5}  # the most files each size letter holds
+MOST_HOURS = 2
+HOURS = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*h", re.I)
 RISK = {"low": 1, "medium": 2, "high": 3}
-TASK_PARTS = ("delivers", "covers", "files likely touched", "check", "depends on", "size", "risk")
+TASK_PARTS = ("delivers", "covers", "files likely touched", "check", "depends on", "size", "estimate", "risk")
 BOX = re.compile(r"^\s*[-*]\s+\[([ xX])\]\s*(.*)$")
 BULLET = re.compile(r"^(\s*)[-*]\s+(.*)$")
 AND_TITLE = re.compile(r"\band\b|&", re.I)
@@ -273,7 +279,10 @@ def check_tasks(tasks, items, wanted, known_ids, tools, errors, warnings, featur
                           "every id it covers is covered already; move the check to the checkpoint after "
                           "them and drop the task" % name)
         for part in TASK_PARTS:
-            if part not in t["fields"]:
+            if part not in t["fields"] and part == "estimate":
+                errors.append("[estimate] %s has no **Estimate:** line; give the hours of agent work, such as "
+                              "**Estimate:** 1.5h" % name)
+            elif part not in t["fields"]:
                 errors.append("[task-parts] %s has no **%s:** line" % (name, part.capitalize()))
         boxes = [i for i in (t["fields"].get("check") or {}).get("items", []) if BOX.match(i)]
         if "check" in t["fields"] and not boxes:
@@ -285,17 +294,29 @@ def check_tasks(tasks, items, wanted, known_ids, tools, errors, warnings, featur
             errors.append("[title-and] %s: '%s' holds 'and'; that is two tasks" % (name, t["title"]))
         size = (field_value(t, "size") or "").split()[0:1]
         size = size[0].strip("*`").upper() if size else ""
-        if size and size not in SIZES:
-            errors.append("[size] %s: size %r is not one of XS, S, M, L" % (name, size))
-        elif size == "XL":
-            errors.append("[size] %s is XL; split it" % name)
-        elif size == "L":
-            warnings.append("[size] %s is L; split it where you can" % name)
+        if size in ("L", "XL"):
+            errors.append("[size] %s is %s; split it: a task is M or smaller" % (name, size))
+        elif size and size not in SIZES:
+            errors.append("[size] %s: size %r is not one of XS, S, M" % (name, size))
         if not t["setup"]:
             word_limits.judge("task", name, t["section"], errors, warnings, "[task-size] ")
         files = t["files"]
-        if len(files) > 5:
-            warnings.append("[files] %s touches %d files; a task touches about five at most" % (name, len(files)))
+        if len(files) > FILES_FOR["M"]:
+            errors.append("[files] %s touches %d files; split it: a task touches at most five" % (name, len(files)))
+        elif size in FILES_FOR and len(files) > FILES_FOR[size]:
+            bigger = next(s for s in SIZES if FILES_FOR[s] >= len(files))
+            errors.append("[size-files] %s is %s but touches %d files; %s is at most %s, so the task is %s at least"
+                          % (name, size, len(files), size, "one file" if FILES_FOR[size] == 1 else
+                             "%s files" % {2: "two", 5: "five"}[FILES_FOR[size]], bigger))
+        estimate = field_value(t, "estimate")
+        if "estimate" in t["fields"]:
+            hours = HOURS.match((estimate or "").strip("*` "))
+            if not hours:
+                errors.append("[estimate] %s: estimate %r is not hours; give the hours of agent work, such as "
+                              "**Estimate:** 1.5h" % (name, (estimate or "").strip()))
+            elif float(hours.group(1)) > MOST_HOURS:
+                errors.append("[estimate] %s is estimated at %sh; split it: a task is about two hours of agent "
+                              "work or less" % (name, hours.group(1)))
         risk = (field_value(t, "risk") or "").split(":")[0].split()[0:1]
         t["risk"] = RISK.get(risk[0].lower().strip("*`")) if risk else None
         if "risk" in t["fields"] and t["risk"] is None:
@@ -306,7 +327,11 @@ def check_tasks(tasks, items, wanted, known_ids, tools, errors, warnings, featur
                 errors.append("[coverage] %s covers %s, which no live feature page has" % (name, i))
         covered.update(ids)
         features = {i.split("/")[0] for i in ids}
-        if len(ids) > 3 and len(features) > 1:
+        criteria_ids = [i for i in ids if re.search(r"/criterion-\d+$", i)]
+        if len(criteria_ids) > 3:
+            errors.append("[criteria] %s covers %d acceptance criteria; split it (at most three)"
+                          % (name, len(criteria_ids)))
+        elif len(ids) > 3 and len(features) > 1:
             errors.append("[criteria] %s covers %d criteria of %d features; split it by feature"
                           % (name, len(ids), len(features)))
         if not ids and not t["setup"] and "covers" in t["fields"]:
