@@ -49,6 +49,7 @@ The checks:
   [assumption]       every assumption tag (A7) is named in ASSUMPTIONS.md
   [question]         every question tag (Q3) is named in QUESTIONS.md, open or settled
   [unbacked]         a question with a proposed answer says what the proposal rests on
+  [question-place]   (warning) an open question stands above "## Settled"; one below it is still asked and settled
   [rule-change]      (warning) an assumption that cites a source line and holds a word that limits
                      or reshapes a rule (expires, after, only if, except, unless, until, within) may
                      be changing a rule the source states: it is a question, not an assumption
@@ -95,6 +96,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import actions as actions_table  # noqa: E402
 import places  # noqa: E402
+import stop_page  # noqa: E402
 import depth as depths  # noqa: E402
 import word_limits  # noqa: E402
 sys.path.insert(0, HERE)
@@ -465,6 +467,11 @@ def check(base):
             basis = re.search(r"Rests on:\**\s*(.*)", block, re.I)
             if not basis or not basis.group(1).strip():
                 errors.append("[unbacked] QUESTIONS.md %s proposes an answer but says nothing it rests on" % head.group(1))
+
+    # [question-place] (warning) an open question stands above "## Settled"
+    for qid in stop_page.below_settled(os.path.join(base, "QUESTIONS.md")):
+        warnings.append("[question-place] QUESTIONS.md: %s is open and stands below '## Settled'; move it above, where open "
+                        "questions stand. It is still asked and settled where it is." % qid)
 
     # [rule-change] (warning) an assumption may fill a gap; it must never narrow, widen, add an
     # exception to, or put a time limit on a rule a source states

@@ -807,20 +807,18 @@ def keep_decisions(run, state, on, words, ids=(), leave=()):
 def repeated(product, asked, earlier):
     """{Q<n>: [the earlier questions]} of each question asked on a capability's page whose 'Rests on' cites only answers the
     person already gave on an earlier page (S23): that answer settles it, so it is never asked again."""
-    text = "\n".join(lines_of(os.path.join(product, "QUESTIONS.md")) or []).split("\n## Settled", 1)[0]
     out = {}
-    for block in re.split(r"(?m)^(?=#{2,4}\s+Q\d+\b)", text):
-        head = re.match(r"#{2,4}\s+(Q\d+)\b", block)
-        if not head or head[1] not in asked:
+    for qid, block in stop_page.question_blocks(os.path.join(product, "QUESTIONS.md")).items():
+        if qid not in asked:
             continue
         rests = stop_page.part(block, r"rests on") or ""
-        named = [q for q in dict.fromkeys(re.findall(r"\bQ\d+\b", rests)) if q != head[1]]
+        named = [q for q in dict.fromkeys(re.findall(r"\bQ\d+\b", rests)) if q != qid]
         if not named or not set(named) <= set(earlier):
             continue
         rest = re.sub(r"(?i)\b(?:person:\s*)?Q\d+\b", "", rests)
         if SOURCE.search(rest) or re.search(r"\bA\d+\b|[\w.-]+\.[A-Za-z]{1,5}:\d+", rest):
             continue  # it rests on a line of its own besides the earlier answer
-        out[head[1]] = named
+        out[qid] = named
     return out
 
 

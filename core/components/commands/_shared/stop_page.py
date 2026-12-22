@@ -130,6 +130,46 @@ def default_questions(command, issue_dir):
         command, os.path.join(places.path("context", issue_dir=issue_dir), "grounding-questions.md"))
 
 
+# A question's block starts at a heading of level 2 to 4 that names its id ("## Q6 — ...", "### Q7: ...", "## **Q6** ...")
+# and runs to the next heading of level 1 to 4, a settled line ("- Q4 — ..."), or the end of the file, wherever it stands.
+HEAD = re.compile(r"#{2,4}[ \t]+\**(%s)\**(?![\w-])[ \t]*[:—–-]?[ \t]*(.*)" % QID)
+_ENDS = re.compile(r"(?m)^(?:#{1,4}[ \t]|[ \t]*[-*][ \t]+\**%s\**(?![\w-])[ \t]*[—–:-])" % QID)
+_SETTLED = re.compile(r"(?m)^##[ \t]+Settled\b")
+_DONE = re.compile(r"^\s*(?:>\s*|[-*]\s+)?\**(?:Decided|Superseded|Settled|Answer \((?!proposed))", re.I | re.M)
+
+
+def question_spans(text):
+    """[(id, start, end)] of each open question's block in `text`, in file order, from above and below '## Settled'."""
+    out = []
+    for m in re.finditer(r"(?m)^(?=#{2,4}[ \t])", text):
+        head = HEAD.match(text, m.start())
+        if not head:
+            continue
+        line_end = text.find("\n", m.start())
+        nxt = _ENDS.search(text, line_end + 1) if line_end >= 0 else None
+        end = nxt.start() if nxt else len(text)
+        if not _DONE.search(text[m.start():end]):
+            out.append((head.group(1), m.start(), end))
+    return out
+
+
+def question_blocks(path):
+    """{question id: its block, with a trailing newline} of each open question of a file, in file order."""
+    if not os.path.isfile(path):
+        return {}
+    text = read(path)
+    return {q: text[start:end].rstrip() + "\n" for q, start, end in question_spans(text)}
+
+
+def below_settled(path):
+    """[question id] of each open question whose block stands below '## Settled'."""
+    if not os.path.isfile(path):
+        return []
+    text = read(path)
+    mark = _SETTLED.search(text)
+    return [q for q, start, _ in question_spans(text) if mark and start > mark.start()]
+
+
 def open_questions(path):
     """{question id: is it backed}, for each question of a file that waits for an answer. Backed: it
     has a proposed answer and says what the answer rests on."""
@@ -137,15 +177,9 @@ def open_questions(path):
         return {}
     text = read(path)
     out = {}
-    for block in re.split(r"(?m)^(?=#{2,4}\s+%s\b)" % QID, text):
-        head = re.match(r"#{2,4}\s+(%s)\b" % QID, block)
-        if not head:
-            continue
-        body = block.split("\n## Settled", 1)[0]
-        if re.search(r"^\s*(?:>\s*|[-*]\s+)?\**(?:Decided|Superseded|Settled|Answer \((?!proposed))", body, re.I | re.M):
-            continue
+    for qid, body in question_blocks(path).items():
         answer = part(body, r"proposed answer") or ""
-        out[head.group(1)] = bool(answer and not answer.lower().startswith("none") and part(body, r"rests on"))
+        out[qid] = bool(answer and not answer.lower().startswith("none") and part(body, r"rests on"))
     for block in [text] + re.findall(r"```ya?ml\n(.*?)```", text, re.S):
         try:
             data = yaml.safe_load(block)

@@ -193,8 +193,8 @@ what you write. Each question, by the shared rule for asking a person:
 - Blocking: yes | no
 ```
 
-A proposed answer with nothing behind it is not written: write `none` and why. Once it is settled, a
-question is one line under `## Settled`, at most 40 words, and its block goes (git keeps it):
+A proposed answer with nothing behind it is not written: write `none` and why. An open question stands above
+`## Settled`. Once it is settled, it is one line under `## Settled`, at most 40 words, and its block goes (git keeps it):
 `- Q<n> — <the question>: <the answer>. Decided <date> (A<n>)`.
 
 ### Change mode: when the person changes something
