@@ -106,9 +106,7 @@
       ".claude/skills/validate-work": "command",
       ".claude/skills/view-work": "command"
     },
-    "config_added": [
-      "checks.test-level"
-    ],
+    "config_added": [],
     "layout": {
       "moved": [],
       "left": [
