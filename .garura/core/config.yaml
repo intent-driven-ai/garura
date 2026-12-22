@@ -247,6 +247,11 @@ checks:
   # says what the doubt found and what changed because of it. auto: off at light, also for risky work, and on
   # at standard and deep.
   doubt-check: auto
+  # Which tests /build-work's checkpoints, /fix-work and /review-work's reviewers run: changed or full, the same at
+  # every depth. changed: the tests of what the work touched (the whole suite when they cannot be picked, and the run
+  # says why). full: the whole suite. Typing --rc after the command, for a release candidate, runs the whole suite
+  # whatever this says. The build and the quality bar's checks run either way.
+  test-scope: changed
 
 # A page for each flow of screens, written by /design-ux: auto, on or off. auto: off at light, where the
 # feature pages say what a person sees, and on at standard and deep.
