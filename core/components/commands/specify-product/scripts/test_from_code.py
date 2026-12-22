@@ -97,6 +97,8 @@ INTENT = """# Shoppers order what is in their basket
 
 README = """# The shop
 
+Shoppers order what is in their basket, and the shop takes the money for each order.
+
 ## Intents
 - bi-1: shoppers order what is in their basket
 
@@ -591,6 +593,55 @@ class OneCapabilityAtATime(FromCodeRun):
         self.assertEqual(out["settled"], ["Q1"])
         self.assertIn("- Q1 \u2014 the most items in an order: 50.", read(PRODUCT + "/QUESTIONS.md"))
         self.assertNotIn("confirmed", read(PRODUCT + "/_index.yaml"))
+
+    def test_S30_a_page_whose_name_and_summary_differ_shows_the_summary(self):
+        self.map_it()
+        self.write_capability(self.answer("yes, leave out C2", "--leave", "C2"))
+        self.change_capability("For shoppers to place orders. Serves bi-1.", "Serves: bi-1\n\nA shopper's basket becomes an order the shop then charges for.")
+        page = self.next()
+        first = page["show"].split("## What you approve\n", 1)[1].splitlines()[0]
+        self.assertTrue(first.startswith("Ordering, for a shopper: A shopper's basket becomes an order the shop then charges for. Reached by:"), first)
+        self.assertEqual(first.count("Ordering"), 1)  # the name once, never again as its summary
+        self.assertNotIn("bi-1", first)
+
+    def test_S30_the_summary_skips_serves_for_out_and_never_and_falls_back_to_does_never_the_name(self):
+        page = ("# Capability: Build the tasks\n\nServes: bi-8, bi-9\n\n**Stage:** proposed\n\nThe tasks become tested code one at a time [15] [16].\n\n"
+                "**For:** a developer [2].\n**Out:** planning [2].\n**Never:** opens the hidden eval [3].\n\n## Rules\n")
+        self.assertEqual(from_code.summary_of(page), "The tasks become tested code one at a time.")
+        self.assertEqual(from_code.summary_of("# Capability: Build the tasks\n\nServes: bi-8\n**For:** a developer.\nRecommended: R1, from a document\n\n## Rules\n"), "")
+        for does, says in (("Turns a basket into an order.", "Ordering, for a shopper: Turns a basket into an order. Reached by:"),
+                           (None, "Ordering, for a shopper: its page does not say yet what it does. Reached by:")):
+            with self.subTest(does=does):
+                self.setUp()
+                self.map_it()
+                self.write_capability(self.answer("yes, leave out C2", "--leave", "C2"))
+                self.change_capability("For shoppers to place orders. Serves bi-1.", "Serves: bi-1\n\n**For:** shoppers.")
+                if does:
+                    path = from_code.map_file(self.p.issue)
+                    data = json.loads(read(path))
+                    data["capabilities"][0]["does"] = does
+                    write(path, json.dumps(data))
+                first = self.next()["show"].split("## What you approve\n", 1)[1].splitlines()[0]
+                self.assertTrue(first.startswith(says), first)
+
+    def test_S18_a_page_shown_again_after_say_lists_only_its_own_corrections(self):
+        import handoff
+        self.to_capability_page()
+        handoff.note_correction(self.p.run, "said on the last page, not on this one")
+        handoff.note_correction(self.p.run, "said on the page of another capability", on="C2")
+        out = self.answer("The page is wrong: orders also come by phone", "--say", "orders also come by phone")
+        self.assertEqual((out["next"], out["agent"]), ("start", "product-manager"))
+        call_ = self.p.ask("product-manager", work="put the ordering of the shop right")
+        self.p.work_of(out["prompt"], "product-manager", [call_], {"status": "done", "says": "Phone orders added.", "product": "the shop's ordering",
+                                                                   "approve": "What the shop does today when a shopper places an order."})
+        page = self.next()
+        self.assertEqual((page["next"], page["page"].split("/")[-2]), ("ask", "cap-C1"))
+        changed = page["show"].split("## What changed since last time\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("The map was approved.", changed)
+        self.assertIn('You corrected this page, in your words:\n- "orders also come by phone"', changed)
+        self.assertNotIn("last page", changed)
+        self.assertNotIn("another capability", changed)
+        self.assertIn('on the page of C1: "orders also come by phone"', read(os.path.join(self.p.work, "corrections.md")))
 
     def change_capability(self, old, new):
         path = PRODUCT + "/selling/ordering/capability.md"
