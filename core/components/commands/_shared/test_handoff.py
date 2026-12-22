@@ -945,6 +945,72 @@ class WhatARunUsed(Case):
         self.assertTrue(all(s["seconds"] < 300 for s in starts[1:]), starts)
 
 
+class TheLastPageAsItStands(unittest.TestCase):
+    """S18 of /specify-product: the last page says what the model holds now, and every correction the person gave, in their own words."""
+
+    def project(self):
+        sys.path.insert(0, os.path.join(HERE, "..", "specify-product", "scripts"))
+        import test_run_manifest as runs
+        p = runs.ProductProject("specify-product", None, absent=runs.SpecifyProductRun.absent, level="standard", config="evidence: full\n", picks=runs.PICKS)
+        self.addCleanup(p.close)
+        p.started = p.start()
+        p.collect(p.started)
+        p.write_it(p.choices()[1]["prompt"])
+        return p, runs.PRODUCT
+
+    def correct(self, p, words):
+        out = p.cli("fix", "--say", words)[1]
+        self.assertEqual(out["next"], "start", out)
+        return p.fixed(out["prompt"])
+
+    def test_S18_two_corrections_show_in_the_persons_words_and_no_replaced_assumption(self):
+        p, product = self.project()
+        first = "Patients don't book on their phone. The front desk books for them, on the clinic's screen."
+        self.correct(p, first)
+        write(product + "/README.md", read(product + "/README.md").replace(
+            "Patients of a physiotherapy clinic book their own visits, so the front desk stops taking the calls for it.",
+            "Clinic visits lets the front desk book, move or cancel a patient's visit on the clinic's own screen."))
+        write(product + "/ASSUMPTIONS.md", read(product + "/ASSUMPTIONS.md").replace("- A2 \u2014 a code", "- A2 \u2014 superseded: a code"))
+        second = "Drop the code by email, the front desk knows each patient."
+        self.correct(p, second)
+        page = p.cli("page")[1]["show"]
+        approve = page.split("## What you approve\n", 1)[1].split("\n## ", 1)[0]
+        self.assertTrue(approve.startswith("Clinic visits lets the front desk book, move or cancel a patient's visit on the clinic's own screen.\n"), approve)
+        self.assertNotIn("Patients book their own visits online", page)  # the first round's words, no longer what the model says
+        changed = page.split("## What changed since last time\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn('You corrected the model 2 times, in your words:\n- "%s"\n- "%s"\nEach stands in full under Full files.' % (first, second), changed)
+        self.assertNotIn("First time.", changed)
+        assumptions = page.split("## Assumptions that matter most\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("A1", assumptions)
+        self.assertNotIn("A2", assumptions)  # replaced, so left out
+        self.assertIn("- [what you said, in full](%s/corrections.md)" % p.run.work, page)
+
+    def test_S18_a_long_correction_is_cut_on_the_page_and_whole_in_its_file(self):
+        p, _ = self.project()
+        said = " ".join("word%d" % n for n in range(1, 41))
+        self.correct(p, said)
+        page = p.cli("page")[1]["show"]
+        self.assertIn('- "%s ..."' % " ".join("word%d" % n for n in range(1, 26)), page)
+        self.assertNotIn("word26", page)
+        kept = read(os.path.join(p.run.work, "corrections.md"))
+        self.assertTrue(kept.startswith("# What you said, in full\n\n- "), kept)
+        self.assertIn(', on the last page: "%s"' % said, kept)
+        self.assertEqual([c["said"] for c in handoff.read(p.run)["corrections"]], [said])
+
+
+class ALeadWithNoNamesScript(Case):
+    def test_a_lead_with_no_names_script_keeps_its_own_approve(self):
+        p = self.project()
+        p.write_it((p.collect(p.started), p.choices()[1])[1]["prompt"])
+        p.cli("fix", "--say", "use two databases")
+        self.assertIsNone(handoff.lead_of(p.run.manifest()).get("names"))
+        self.assertEqual(handoff.names_of(p.run)["summary"], "")
+        page, _ = handoff.last_page(p.run, handoff.read(p.run))
+        approve = page.split("## What you approve\n", 1)[1]
+        self.assertTrue(approve.startswith("It is one service in Java that keeps its visits in one database."), approve[:120])
+        self.assertIn('- "use two databases"', page)
+
+
 if __name__ == "__main__":
     assert PICKS  # the made-up finder's answers are in test_manifest_support.py
     unittest.main()

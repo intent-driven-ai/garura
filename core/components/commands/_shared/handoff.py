@@ -26,7 +26,8 @@ by the role its `lead` block names, which collects its own context and uses its 
       approves: and its tasks          (may be left out) what the title of the last page says after the product; ", and how it is built"
       names: scripts/x.py named ...    (may be left out) the command's own script that names, part by part, what the last yes
                                        confirms: JSON {"approve": [lines under "What you approve"], "files": [{what, path}]}, and
-                                       when it gives "assumptions": [lines], those stand under "Assumptions that matter most"
+                                       when it gives "assumptions": [lines], those stand under "Assumptions that matter most",
+                                       and when it gives "summary", that stands first under "What you approve", in place of `approve`
 
 Usage (from the project's root; <I> is the issue's folder, <W> is <I>/context/<command>):
     python3 handoff.py hand-in --command <name> --issue-dir <I> --role <role>    an agent's JSON, on standard input
@@ -1093,7 +1094,7 @@ def last_page(run, state):
     settled = {s["q"]: s for s in state["settled"]}
     named = names_of(run)
     head = ["# Approve: %s%s" % (form.get("product", "the product").rstrip("."), lead.get("approves", ", and how it is built" if lead["role"] == "tech-lead" else "")), "",
-            "## What you approve", form.get("approve", "")] + ([""] + named["approve"] if named["approve"] else []) + [""]
+            "## What you approve", named["summary"] or form.get("approve", "")] + ([""] + named["approve"] if named["approve"] else []) + [""]
     for d in form.get("decisions") or []:
         yes = d.get("settles") in settled and settled[d["settles"]]["by"] == "person"
         if yes:
@@ -1104,14 +1105,51 @@ def last_page(run, state):
             head.append("- %s Its record waits for this yes (%s)." % (d["decision"].rstrip(".") + ".", adr_name(d["record"])))
     if not head[-1]:
         head.pop()
-    head += ["", "## What changed since last time", "You settled what it rests on: %s." % ", ".join(settled) if any(s["by"] == "person" for s in state["settled"]) else "First time.",
-             "", "## Assumptions that matter most"] + (
+    said = changed_lines(state)
+    head += ["", "## What changed since last time"] + (["You settled what it rests on: %s." % ", ".join(settled)] if any(s["by"] == "person" for s in state["settled"]) else []) + (
+        ["You corrected the model %d time%s, in your words:" % (len(said), "" if len(said) == 1 else "s")] + said + ["Each stands in full under Full files."] if said else [])
+    if head[-1] == "## What changed since last time":
+        head.append("First time.")
+    head += ["", "## Assumptions that matter most"] + (
         (["As they stand in the model now:"] + named["assumptions"] if named["assumptions"] else ["None."]) if named["assumptions"] is not None else listed(form))
     files = [(w, f) for w in lead["writes"] for f in sorted(glob.glob(os.path.join(run.root, w["path"])))
              if w.get("always") or os.path.getmtime(f) + 1 >= (run.data.get("started") or 0)]
     tail = ["", "## Full files"] + ["- [%s](%s)%s" % (w["what"], os.path.relpath(f, run.root), ": " + w["how"] if w.get("how") else "") for w, f in files] + [
-        "- [%s](%s)" % (f["what"], f["path"]) for f in named["files"]] + ["- [every question in full](%s)" % questions]
+        "- [%s](%s)" % (f["what"], f["path"]) for f in named["files"]] + (
+        ["- [what you said, in full](%s)" % corrections_file(run)] if said else []) + ["- [every question in full](%s)" % questions]
     return fitted(run, form, head, [], [e for e in open_asks(state) if e.get("q")], tail, question_files(run), written_questions(run))
+
+
+SAID_WORDS = 25  # a correction on a page is cut to this many words; its file holds it whole
+
+
+def corrections_file(run):
+    return os.path.join(run.work, "corrections.md")
+
+
+def note_correction(run, said, on=None):
+    """Keep what the person said is wrong, as typed: in the run's state, for the page that is shown next, and whole in
+    <W>/corrections.md. `on` is the capability whose page it was said on (from code); none for the last page (S18)."""
+    state = read(run)
+    state.setdefault("corrections", []).append({"said": str(said).strip(), "at": time.time(), **({"on": on} if on else {})})
+    save(run, state)
+    lines = ["# What you said, in full", ""] + ['- %s, on %s: "%s"' % (
+        time.strftime("%Y-%m-%d %H:%M", time.localtime(c["at"])), "the page of %s" % c["on"] if c.get("on") else "the last page", c["said"])
+        for c in state["corrections"]]
+    with open(os.path.join(run.root, corrections_file(run)), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+    return corrections_file(run)
+
+
+def changed_lines(state, on=None):
+    """One line for each correction said on this page (`on`: a capability; none: the last page), in the person's words, cut
+    to SAID_WORDS words with " ..." when it is longer."""
+    out = []
+    for c in state.get("corrections") or []:
+        if c.get("on") == on:
+            words = text_of(c["said"]).split()
+            out.append('- "%s"' % (" ".join(words[:SAID_WORDS]) + (" ..." if len(words) > SAID_WORDS else "")))
+    return out
 
 
 def names_of(run):
@@ -1119,7 +1157,7 @@ def names_of(run):
     assumptions that matter most when it reads them from the model as it stands (None: the lead's own, as it handed them in)."""
     done = script_of(run, "names")
     if done is None:
-        return {"approve": [], "files": [], "assumptions": None}
+        return {"summary": "", "approve": [], "files": [], "assumptions": None}
     try:
         said = json.loads(done.stdout) if done.returncode == 0 else None
     except ValueError:
@@ -1127,7 +1165,7 @@ def names_of(run):
     if not isinstance(said, dict):
         raise Wrong("the command's own script could not name what the last page confirms: %s" % (done.stderr.strip() or done.stdout.strip())[-300:])
     held = said.get("assumptions")
-    return {"approve": list(said.get("approve") or []), "files": list(said.get("files") or []),
+    return {"summary": text_of(said.get("summary")), "approve": list(said.get("approve") or []), "files": list(said.get("files") or []),
             "assumptions": [str(a) for a in held] if isinstance(held, list) else None}
 
 
@@ -1401,6 +1439,8 @@ def ask_again(run, say):
 
 
 def fix(run, check=None, say=None):
+    if not check and text_of(say):
+        note_correction(run, say)  # in their words, before anything else, so the last page shows it whichever way it goes (S18)
     state = read(run)
     if check:
         with open(check, encoding="utf-8") as fh:

@@ -79,6 +79,8 @@ For patients to book visits. Serves bi-1.
 
 README = """# Clinic booking
 
+Patients of a physiotherapy clinic book their own visits, so the front desk stops taking the calls for it.
+
 ## Intents
 - bi-1: patients book their own visits; proof: under an hour a day on the phone (A1)
 
@@ -245,6 +247,11 @@ class IndexAndFiles(Base):
         """S8: a feature nobody asked for has its place in README, and README must hold it."""
         replace(self.base, "README.md", "## Not asked for, may be needed", "## Extras")
         self.assertFails("[readme]")
+
+    def test_a_readme_with_no_summary_fails_readme(self):
+        """S18: the last page says what the person approves in README's summary, so README must open with one."""
+        replace(self.base, "README.md", "Patients of a physiotherapy clinic book their own visits, so the front desk stops taking the calls for it.\n\n", "")
+        self.assertIn("[readme] README.md has no summary under its title: one paragraph that says what the product does and for whom", self.errors())
 
 
 class Served(Base):

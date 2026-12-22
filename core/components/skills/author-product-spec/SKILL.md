@@ -171,10 +171,10 @@ features:     [{id: fn-<slug>, capability: cap-<slug>, intents: [bi-1], stage: p
 
 Stages: `proposed`, `confirmed`, `superseded` (with `replaced_by:` and `old_words:`), `dropped`.
 
-`README.md` holds, in this order, each under its own heading: Intents (one line each: outcome
-and proof), Tree (domains, capabilities, features), Who uses it, Rules for the whole product,
-Decisions (each with its date and source), Not asked for, may be needed, Open questions
-(pointing to `QUESTIONS.md`). Keep it to one page for every six intents.
+`README.md` opens, under its title, with one paragraph that says what the product does and for whom, as it stands now;
+then, in this order, each under its own heading: Intents (one line each: outcome and proof), Tree (domains, capabilities,
+features), Who uses it, Rules for the whole product, Decisions (each with its date and source), Not asked for, may be
+needed, Open questions (pointing to `QUESTIONS.md`). Keep it to one page for every six intents.
 
 `ASSUMPTIONS.md`: one line each, at most 35 words, `- A<n> — <the assumption>. Basis: <what it rests on>`.
 Two assumptions are two lines.

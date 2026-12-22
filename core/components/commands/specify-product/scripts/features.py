@@ -32,7 +32,8 @@ named   what the last page holds under "What you approve" (handoff.py runs it, t
         after the yes, with their approvals), and each part the yes leaves proposed. From code it first confirms each
         business intent whose live capabilities are all confirmed, with their approvals as the record (S5), so a run
         that reached its last page earlier lists only what truly waits. Its `assumptions` are the first three of
-        ASSUMPTIONS.md as it stands that name no dropped part, for the page's "Assumptions that matter most" (S18).
+        ASSUMPTIONS.md as it stands that name no dropped part, for the page's "Assumptions that matter most", and its
+        `summary` is README's summary paragraph as it stands, which the page puts under "What you approve" (S18).
 
 A question is about a feature when its block in QUESTIONS.md names the feature's id, best on a line "- Feature: <id>".
 
@@ -528,7 +529,8 @@ def named(issue_dir, root="."):
             fh.write("# Not confirmed by this yes\n\n" + "".join("- the %s %s (%s)\n" % (w, t, i) for w, i, t in rest))
         files.append({"what": "every part this yes does not confirm", "path": path})
     write_json(os.path.join(root, work, "last-named.json"), {"confirm": confirm})
-    return {"ok": True, "approve": lines, "files": files, "assumptions": assumptions(product, every)}
+    summary = from_code.summary_of(read(os.path.join(product, "README.md")))  # what the product does, as README says it now (S18)
+    return {"ok": True, "summary": summary, "approve": lines, "files": files, "assumptions": assumptions(product, every)}
 
 
 def main(argv=None):

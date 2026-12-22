@@ -19,8 +19,8 @@ The checks:
                      is proposed, confirmed, superseded or dropped
   [sources]          sources/ is there and holds at least one file
   [files]            README.md and DATA.md are there
-  [readme]           README.md holds its sections (who uses it, rules for the whole product,
-                     decisions, not asked for, open questions)
+  [readme]           README.md opens with a summary under its title (what the product does and for whom) and holds
+                     its sections (who uses it, rules for the whole product, decisions, not asked for, open questions)
   [served]           every live intent is served by a live feature
   [serves-replaced]  no live feature or capability serves only intents that were replaced
   [superseded]       a replaced part names what replaced it (replaced_by), says "Superseded" at
@@ -313,6 +313,8 @@ def check(base):
             errors.append("[files] %s is missing" % name)
     readme = texts.get("README.md", "")
     if readme:
+        if not from_code.summary_of(readme):  # what the last page says the person approves (S18)
+            errors.append("[readme] README.md has no summary under its title: one paragraph that says what the product does and for whom")
         for section in README_SECTIONS:
             if not re.search(r"^#+\s+%s" % re.escape(section), readme, re.M | re.I):
                 errors.append("[readme] README.md has no '%s' section" % section)

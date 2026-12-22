@@ -1,5 +1,7 @@
 # Argus: answer what Garura asks, and see its agents at work
 
+Argus lets a product owner answer Garura's stops from a phone or a laptop, and lets an orchestrator see the agents of every developer at work and assign them tracker issues. Garura does the work: Argus shows what Garura prepared, takes the person's answers and the orchestrator's assignments, and hands each answer back to the command that asked.
+
 ## Intents
 - bi-1 — Answer Garura's stops away from the terminal: a product owner answers every product model card and decision record card from a phone or a laptop, without opening a file (statement-2026-12-15-i.md:3), a stop in under five minutes (A8).
 - bi-2 — Every answer reaches the command that asked: the command asks Argus for the answers and reads them like a typed reply, with who and when, and never an answer to an older card.

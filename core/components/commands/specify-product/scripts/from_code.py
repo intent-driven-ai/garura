@@ -581,16 +581,21 @@ def plain(text):
     return " ".join(keep).strip()
 
 
+META = re.compile(r"\**(?:Serves\b|(?:Stage|For|Out|Never|Recommended)\**:)")  # lines under a title that say no summary
+
+
 def summary_of(text):
-    """The capability page's own summary: its first lines of words under the title, without sources or what it serves: the
-    page a person approves never names a business intent (S30)."""
+    """The page's own summary: the first paragraph of prose under its title, without the lines that say what it serves, its
+    stage, who it is for, what is out, what it never does or what is recommended, without [n] marks and each sentence that
+    names a file; "" when there is none. The page a person approves never names a business intent (S30)."""
     out = []
     for line in without_sources(text).splitlines()[1:]:
         if line.startswith(("#", "|")) or (out and not line.strip()):
             break
-        if line.strip():
+        if line.strip() and not META.match(line.strip()):
             out.append(line.strip())
-    return plain(re.sub(r"\s*\**Serves:?\**\s+[^.]*\.?", "", " ".join(out)).strip())
+    said = re.sub(r"\s*\[\d+\](?!\()", "", " ".join(out))
+    return plain(re.sub(r"\s*\**Serves:?\**\s+[^.]*\.?", "", said).strip())
 
 
 def name_of(texts, caps, entry):
@@ -628,15 +633,18 @@ def capability_page(run, state, cid, entry):
     waits = [q for q in open_ids(os.path.join(run.root, product)) if q not in later]  # this pass's questions first; one left open before is asked again
     asked = [q for q in waits if q not in state["caps"][cid]["before"]] + [q for q in waits if q in state["caps"][cid]["before"]]
     recs = recommendations_of(os.path.join(run.root, product), cid)
-    summary = " ".join(summary_of(texts[c["page"]]) for c in caps if c.get("page") in texts)
+    summary = " ".join(s for s in (summary_of(texts[c["page"]]) for c in caps if c.get("page") in texts) if s) or plain(
+        entry.get("does") or "") or "its page does not say yet what it does"
     reached = "; ".join(plain(e.get("what") or "") or e["kind"] for e in entry.get("reached_by") or [])
     defects = sorted(set(re.findall(r"\bD\d+\b", joined)), key=lambda d: int(d[1:]))
     example = (asked[0] if asked else "Q1") + ": ..."
     name = name_of(texts, caps, entry)
+    said = handoff.changed_lines(handoff.read(run), cid)  # what the person said of this page with --say, in their words (S18)
+    corrected = ["You corrected this page, in your words:"] + said if said else []
     lines = ["# Approve: %s %s, as the product does it today" % (cid, name), "", "## What you approve",
              "%s, for %s: %s%s Reached by: %s. Each feature page says how it behaves today, from its code and tests; what "
              "looks wrong is written as it behaves%s." % (
-                 name, entry.get("for") or "not said", summary or name, "" if summary.endswith(".") else ".",
+                 name, entry.get("for") or "not said", summary, "" if summary.endswith(".") else ".",
                  reached, " and named a suspected defect (%s)" % ", ".join(defects) if defects else ""),
              "A plain yes confirms this capability's page as it stands, settles each question below as proposed and leaves each "
              "recommendation undecided. It confirms none of its features: once every capability is answered, each comes by name, on a page of its own. To "
@@ -646,6 +654,7 @@ def capability_page(run, state, cid, entry):
              "and nothing you owe." % (len(proven), len(crit)) if crit else "Note: no acceptance criterion is proven by a test today.",
              "", "## What changed since last time",
              "The map was approved. %s" % ("Done before this one: %s." % ", ".join(state["done"]) if state["done"] else "This is the first capability."),
+             ] + corrected + [
              "", "## Assumptions that matter most", "None new." if not re.search(r"\(A\d+\)|\bA\d+\b", joined) else
              "The pages lean on %s; each is one line in the assumptions file." % ", ".join(sorted(set(re.findall(r"\bA\d+\b", joined)), key=lambda a: int(a[1:]))),
              "", "## Recommendations, to approve or reject",
@@ -1106,6 +1115,7 @@ def answer(run, words, changes=None, leave=(), said=None, recommend=None, named=
     approved = decide_recommendations(run, cur, decided) if decided else []  # a plain yes leaves each recommendation undecided
     keep_decisions(run, state, cur, words, settled)  # each answer holds for every later capability (S23)
     if said:  # the page is wrong: nothing is confirmed, and it is asked again once put right
+        handoff.note_correction(run, said, on=cur)  # kept in their words, for this page when it is shown again (S18)
         for name in ("stop.md", "stop.json", "answer.json"):
             here = os.path.join(run.root, run.work, "cap-" + cur, name)
             os.path.exists(here) and os.replace(here, os.path.join(os.path.dirname(here), "earlier-" + name))
