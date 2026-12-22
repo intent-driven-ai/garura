@@ -165,3 +165,6 @@ badge-cache/
 # The rule now lives in .garura/.gitignore (**/status/, **/_status/), covering the
 # whole tree — issue, realize, shaping, and product _status (#434, ADR 021).
 .claude/hooks/
+
+# Git worktrees that Claude Code makes for isolated work: each is a whole checkout, never part of a change.
+.claude/worktrees/
