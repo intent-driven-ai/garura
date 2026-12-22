@@ -6,7 +6,10 @@ are the shared ones of _shared/test_manifest_support.py, run on this command's r
 """
 import glob
 import os
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 import unittest.mock
 
@@ -314,6 +317,36 @@ class RiskyTaskRun(unittest.TestCase):
         self.assertTrue(os.path.exists(p.work + "/task-2/answer.json"))
         run_check.start(p.run, p.projects, new=True)
         self.assertFalse(os.path.exists(p.work + "/task-2/answer.json"))
+
+
+class TheTypedIssue(unittest.TestCase):
+    """S19: a typed #n that differs from the issue in the branch's name stops the run before anything is read or written."""
+
+    def repo(self, branch):
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root, True)
+        subprocess.run(["git", "init", "-q", "-b", branch, root], check=True)
+        return root
+
+    def test_S19_a_typed_issue_that_differs_from_the_branch_stops(self):
+        root, before = self.repo("feature/1163-split-tasks"), os.getcwd()
+        os.chdir(root)
+        try:  # the run's folders are never opened
+            with unittest.mock.patch.object(run_check, "Run", side_effect=AssertionError("the run was read")):
+                code, out = call(run_check.main, ["start", "--command", "build-work", "--issue", "1167"])
+        finally:
+            os.chdir(before)
+        self.assertEqual(code, 1)
+        self.assertEqual((out["ok"], out["next"], out["typed"], out["branch_issue"]), (False, "stop", 1167, 1163))
+        self.assertIn("You typed #1167, but this branch, feature/1163-split-tasks, holds the work of #1163.", out["plain"])
+        self.assertEqual(os.listdir(root), [".git"])  # nothing written
+
+    def test_S19_on_the_default_branch_a_typed_issue_is_used(self):
+        self.assertIsNone(run_check.other_issue("build-work", "1167", self.repo("main")))
+
+    def test_S19_on_a_branch_with_no_number_a_typed_issue_is_used(self):
+        self.assertIsNone(run_check.other_issue("build-work", "#1167", self.repo("spike/faster-search")))
+        self.assertIsNone(run_check.other_issue("build-work", "1163", self.repo("feature/1163-split-tasks")))
 
 
 if __name__ == "__main__":

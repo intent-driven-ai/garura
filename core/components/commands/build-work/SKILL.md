@@ -23,7 +23,7 @@ hand in. Only you speak to the person. What it must do and never do is in `refer
    typed>] [--product <the product typed first>] [--depth <the level typed>] [--rc, when typed]`. It prints the issue's folder as `issue_dir`
    (the number typed, else the branch's), `product` (the one typed, else the issue's, else the only one), `stop`, `tries`,
    `models`, the settings with the risky tasks, and in `depth` what they come to: say that line, and never decide a setting
-   yourself (S14). Not `ok`: tell the person its `plain` line and stop. No gatherer starts: each agent asks for its context (S16).
+   yourself (S14). Not `ok` (also a typed #n another issue's branch holds, S19): tell its `plain` line and stop. No gatherer starts (S16).
 3. `first`, which start printed, is the next open item with its plan block (`section`), `risk_words`, `revert_flags` and
    `start_head`; in auto mode with every open item in `order`. A run left mid-way goes on from the next open task (S8). Not
    `ok`: tell the person its `plain` line (no task list yet: `/shape-work` comes first) and stop. `"all_done": true`: say

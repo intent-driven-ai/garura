@@ -10,7 +10,7 @@ Limits:
   writes the hidden eval; scripts find the issue, cut the branch and commit.
 - One issue for the work, found or created with a short body. The detail lives in `<specs>/plan.md` and `<specs>/todo.md`.
 - It reads `<product>`, `<ux>` and `<arch>` and never changes them. It writes no code.
-- Every task is small enough for one focused session, delivers one vertical path, and says how it is checked.
+- Every task is an execution unit: size M or smaller (at most five files), about two hours of agent work or less, no "and" in its title, at most three acceptance criteria, one part only; it delivers one vertical path and says how it is checked.
 - It never overwrites a plan that still has open tasks for other work.
 - The hidden eval is written from the feature pages and the design only. The planner, a reviewer and a builder never see it,
   and its writer never sees the plan.
@@ -18,7 +18,7 @@ Limits:
 
 Fails if:
 - a live acceptance criterion or "Must never" line of a planned feature is covered by no task;
-- a task is XL, has "and" in its title or has no check, or the tasks depend on each other in a cycle;
+- a task is not an execution unit or has no check, or the tasks depend on each other in a cycle;
 - a file under `<specs>` holds or points to the hidden eval, or the delivery lead was given or opened it;
 - a file under `<product>`, `<ux>` or `<arch>` is different after the run;
 - a plan with open tasks for other work was overwritten;
@@ -38,7 +38,7 @@ Fails if:
 - Scenario: S2 — the branch feature/<n>-<slug> is cut from the default branch by a script, unless the run is already on the issue's branch
 - Scenario: S3 — never overwrites a <specs>/plan.md or <specs>/todo.md that still has open tasks for other work: it stops and asks
 - Scenario: S4 — every live acceptance criterion and Must-never line of the planned features is covered by a task, and no task covers what no feature asks for
-- Scenario: S5 — no XL task, no "and" in a title, no task with more than three criteria or covering more than three of different features, and every task has a check
+- Scenario: S5 — no task of size L or XL, none touching more than five files, none whose size letter is smaller than its files (XS one, S two, M five), none without an estimate or estimated over two hours, no "and" in a title, no task covering more than three acceptance criteria, and every task has a check; a letter larger than its files passes
 - Scenario: S6 — riskiest first, a checkpoint after every three tasks, no dependency cycle, and the first task installs what <arch>/CONSTRAINTS.md lists under To set up
 - Scenario: S7 — <specs>/plan.md starts with "Source spec: <product>/" and "Issue: #n"
 - Scenario: S8 — the hidden eval has one scenario per criterion and Must-never line, only per Must-never line where checks.hidden-tests is must-never, or an Untestable line with its reason, uses only step-library sentences, and lives in <evidence>/eval/; it is written by the eval engineer, who never sees <specs>; with checks.hidden-tests off, as at light, no eval engineer starts, risky features included, and the reply says so
@@ -55,5 +55,5 @@ Fails if:
 - Scenario: S19 — a task block is about 110 words, the set-up task left out: the check warns over that and fails over 1.25 times it
 - Scenario: S20 — the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is, with every open question, the eval engineer's among them, the assumptions that matter most and links to the full files
 - Scenario: S21 — the delivery lead, the eval engineer and the reviewer each ask the context for what their role must know, no part of the command names a page of the context, and at summary and full the run proves who asked and what came back from which tier
-- Scenario: S22 — a script says on which model and at which effort each agent starts; the plan's check and the eval's check each name every problem at once, all of them go to one new agent of that role, once in a run, and when the check still fails after that round the run stops and shows the person what fails
+- Scenario: S22 — a script says on which model and at which effort each agent starts; the plan's check and the eval's check each name every problem at once, and all of them go to one new agent of that role; the plan's check gets up to three such rounds and the eval's check one, and when the check still fails after the last round the run stops and shows the person what fails
 - Scenario: S23 — the plan rests on the model, the screens and the design of the product the work is on, which the issue keeps for every later command: the product named, else the one kept for the issue, else the only one; with several and none named, the run stops and names them

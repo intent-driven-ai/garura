@@ -51,6 +51,7 @@ stored visits -> the booking interface
 - [ ] Tests pass: `pytest -q`
 **Depends on:** none
 **Size:** S
+**Estimate:** 1h
 **Risk:** high: the first slice
 
 ## Checkpoint: after task 1

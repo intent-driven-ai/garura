@@ -13,6 +13,7 @@ by the role its `lead` block names, which collects its own context and uses its 
       cover: [...]                     in plain words, what the work needs to know about. Never a page
       writes: [{path, what}]           the files it leaves, named for the person
       check: scripts/x.py check ...    (may be left out) the command's own check of the work; next runs it each time
+      tries: 3                         (may be left out) the rounds of fixes the check gets in a run; one when left out (TRIES)
       approved: scripts/x.py approve   (may be left out) the command's own script that marks the files after the last yes
       asks: reference/asking.md        (may be left out) how the lead asks a person, a file beside the manifest, in place of the
                                        tech lead's way of asking an architect; `never`: it asks nobody before the last page
@@ -54,7 +55,7 @@ next      the command runs it when an agent ended, and does what `next` says:
           hands in `done`, and an agent that did is never woken. When the end of the job is the command's to know (the
           person's yes, the task's commit), `end` finishes it.
           When an agent's work is done, the lead's check runs first. It names every problem at once, and all of them go to one new
-          lead, once in a run (TRIES); when the check still fails after that, the command stops and shows what fails.
+          lead, once in a run unless the lead block's `tries` says more rounds (TRIES); when the check still fails after that, the command stops and shows what fails.
           The lead's model is a setting for each step of its job, models.<role>-<step> (STEPS); a step with none runs on opus.
           With the person's stop off (human.<command>) what Phoenix context proposes is taken and nobody is asked. An
           answer from the model or the web is still asked for, and `why` says so.
@@ -139,9 +140,9 @@ def lead_problems(manifest):
         return []
     if "context" in manifest:
         return ["it has a context list and a lead: a command works one way or the other"]
-    need, known = {"role", "job", "work", "task", "cover", "writes"}, {"approved", "check", "asks", "questions", "page", "approves", "names"}
+    need, known = {"role", "job", "work", "task", "cover", "writes"}, {"approved", "check", "tries", "asks", "questions", "page", "approves", "names"}
     if not isinstance(said, dict) or set(said) - need - known or not all(said.get(k) for k in need):
-        return ["its lead needs %s, with approved, check, asks, questions, page, approves and names beside them, and nothing else" % ", ".join(sorted(need))]
+        return ["its lead needs %s, with approved, check, tries, asks, questions, page, approves and names beside them, and nothing else" % ", ".join(sorted(need))]
     return []
 
 
@@ -336,8 +337,8 @@ def words(run, agent, job):
                 "You may be woken for the next step." % handoff_file(run, agent)] if mid_step(run, step_job) else
                ["- This step ends your job: hand in `done`. Nobody wakes you after it."] if not lead_or_none(run) and step_job in jobs_of(run) else []),
              *(["- Before you hand in `done`, run `%s`: it names every problem at once. Put all of them right in one pass, keeping every heading and table "
-                "row it reads, and run it again. What still fails after you hand in goes to one new %s, once, then to a person."
-                % (check_line(run, agent), agent.replace("-", " "))] if check_line(run, agent) else []),
+                "row it reads, and run it again. What still fails after you hand in goes to one new %s, %s, then to a person."
+                % (check_line(run, agent), agent.replace("-", " "), times(tries_of(run.manifest())))] if check_line(run, agent) else []),
              "- Your commands, and no other of the context tool:", "", "```"]
     for name in ("have", "offers", "ask") + (("answer",) if agent in RESEARCH else ()) + ("rule draft",):
         lines.append("python3 %s %s --role %s%s" % (gather.TOOL, name + ("" if name in ("offers", "rule draft") else flag), agent, " ..." if name in ("ask", "answer", "rule draft") else ""))
@@ -1261,7 +1262,17 @@ def script_of(run, name):
     return subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(run.manifest_file)), "..", script)] + rest.split(), capture_output=True, text=True, cwd=run.root)
 
 
-TRIES = 1  # rounds of fixes for the check in a run: what it names goes to one new lead, all at once, and never to a second
+TRIES = 1  # rounds of fixes for the check in a run, unless the lead block's `tries` says more: what it names goes to one new lead, all at once
+
+
+def tries_of(manifest):
+    """The rounds of fixes the command's check gets in a run: the lead block's `tries`, else TRIES."""
+    said = (manifest.get("lead") or {}).get("tries") if isinstance(manifest.get("lead"), dict) else None
+    return said if isinstance(said, int) and not isinstance(said, bool) and said > 0 else TRIES
+
+
+def times(n):
+    return "once" if n == 1 else "up to %d times" % n
 
 
 def checked(run, state):
@@ -1276,10 +1287,11 @@ def checked(run, state):
     except (ValueError, KeyError, AttributeError) as exc:
         raise gather.BadGather("the check of the work could not run: %s" % (done.stderr.strip() or done.stdout.strip())[-300:]) from exc
     state["tries"] = state.get("tries", 0) + 1
-    if state["tries"] > TRIES:
+    rounds = tries_of(run.manifest())
+    if state["tries"] > rounds:
         said = [e if isinstance(e, str) else e.get("problem", str(e)) for e in problems]
         return {"ok": True, "next": "stop", "errors": said, "plain": "The work still fails its check after %s of fixes, so it stops here for you. What fails (%d): %s" % (
-            "one round" if TRIES == 1 else "%d rounds" % TRIES, len(said), "; ".join(said))}
+            "one round" if rounds == 1 else "%d rounds" % rounds, len(said), "; ".join(said))}
     return start_to_fix(run, state, problems, "a script")
 
 
