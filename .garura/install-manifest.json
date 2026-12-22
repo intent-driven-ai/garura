@@ -58,6 +58,7 @@
     "config": ".garura/core/config.yaml",
     "global_files": [],
     "tools": [
+      ".garura/core/tools/argus",
       ".garura/core/tools/lint-components"
     ],
     "kept": [],
@@ -105,7 +106,9 @@
       ".claude/skills/validate-work": "command",
       ".claude/skills/view-work": "command"
     },
-    "config_added": [],
+    "config_added": [
+      "checks.test-scope"
+    ],
     "layout": {
       "moved": [],
       "left": [
