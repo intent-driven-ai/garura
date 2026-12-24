@@ -9,7 +9,7 @@ Each run is judged only by its own changes, so nobody is blamed for another's wo
 
 ## Context
 - Who: the product, checking a developer's run (A10) [2].
-- Depends on: A10, A39, A41, A46, A47, Q42.
+- Depends on: A10, A39, A41, A46, A47, Q46.
 - Read first: the capability's rules; fn-give-executor-own-copy.
 - Out of scope: whether the changes are good (/review-work).
 
@@ -25,7 +25,7 @@ Each run is judged only by its own changes, so nobody is blamed for another's wo
   - In the home, a run answers for its own records in the issue's folder and what its agents wrote [2] (A46).
   - What one issue's executors share, such as the plan, is only added to or ticked, one writer at a time (A46).
   - A run commits only its own records, on the home's current branch; a home with no git keeps files (A47).
-  - One run at a time changes a product's model [2] (Q42).
+  - One run at a time changes a product's model [2] (Q46).
   - With the code apart, the install lets background sessions write in the home: one line in the coding tool's settings, said, not asked, the one exception to fn-lay-guardrails [2] (A41).
 - Acceptance criteria:
   - Given two executors, of one issue or two, when one is checked, then its result leaves out the other's changes and records [1] (A46)

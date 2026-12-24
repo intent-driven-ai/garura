@@ -56,3 +56,4 @@ Fails if:
 - Scenario: X27 — a closed panel reads no more, and catches up when it is opened again
 - Scenario: X28 — a session has the executor panel or the orchestrator panel, never both
 - Scenario: X29 — Claude is told once to name the phase and keep its tasks, and never while a command does the work
+- Scenario: X30 — a review the session started itself, with no command, is a task with who reviews and for how long, and done when it ended

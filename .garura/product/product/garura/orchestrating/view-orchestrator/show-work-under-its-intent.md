@@ -23,7 +23,7 @@ A person sees what is worked on by what it is for, in the model's present words 
   - An issue stands under the intent its features serve [8]; one that names nothing the model holds, under "No business intent" [4].
   - One that serves two intents stands under the intent of its home [5] [14].
   - Each part is looked up in today's model, in every product of the repository [6].
-  - What waits on an issue is its child, and moves up by itself once that has landed [7]; until then it is coral, or sky blue with no session yet [15].
+  - What waits on an issue is its child, and moves up by itself once that has landed [7]; until then it says which and why [15].
 - Acceptance criteria:
   - Given two issues that serve one intent, when they show, then both stand side by side under it [9]
   - Given two products with a bi-1, when an issue of the second shows, then its title is the second's intent [10]
@@ -47,5 +47,5 @@ A person sees what is worked on by what it is for, in the model's present words 
 - [12] document: view-executor-definition-and-design.md:587
 - [13] document: view-executor-definition-and-design.md:483
 - [14] person: statement-2026-12-24-next.md:6
-- [15] person: statement-2026-12-24-review.md:1
+- [15] person: statement-2026-12-25-who-does-what.md:14
 - [16] person: statement-2026-12-24-parts.md:1

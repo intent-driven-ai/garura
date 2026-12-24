@@ -19,6 +19,7 @@ import agent_brief  # noqa: E402
 import fix_common  # noqa: E402
 import fix_run  # noqa: E402
 import floor_guard  # noqa: E402
+import where  # noqa: E402
 import precheck  # noqa: E402
 import review_record as rr  # noqa: E402
 import reviewer_inputs  # noqa: E402
@@ -75,7 +76,7 @@ class AnyName(unittest.TestCase):
         self.put(CODE, "x = 2\n")
         self.put(TEST, "def test_x():\n    assert 1\n")
         self.save("fix(x): it counts (#9)")
-        args = fix_run.argparse.Namespace(repo=self.root, start_head=self.base, issue="9", finding=None, tests=[TEST], scope=[CODE])
+        args = fix_run.argparse.Namespace(repo=self.root, home=self.root, place=where.Place(self.root, self.root), start_head=self.base, issue="9", finding=None, tests=[TEST], scope=[CODE])
         self.assertEqual(fix_run.check_commit(args)["problems"], [])
         self.put(CODE, "x = 3\n")
         self.assertIn("is changed but not in the commit", " ".join(fix_run.check_commit(args)["problems"]))

@@ -2,6 +2,16 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Stands } from '../types'
 
+/** The agents that review work they did not make. Each starts fresh, and runs inside the session whose work it reviews. */
+export const REVIEWERS = ['code-reviewer', 'security-auditor', 'coverage-reviewer', 'fresh-eyes-reviewer']
+
+/** How long ago, from a time in seconds. */
+export const since = (from: number | undefined): string => {
+  if (!from) return ''
+  const minutes = Math.floor((Date.now() / 1000 - from) / 60)
+  return minutes < 1 ? 'just now' : minutes < 60 ? `${minutes} min` : minutes < 1440 ? `${Math.floor(minutes / 60)} h` : `${Math.floor(minutes / 1440)} days`
+}
+
 // A LEVEL is told by its form: an intent is bold cyan, the same in Now as in Next, an issue stands one step in, and what it says is
 // grey. White blurs for the person, and a filled band drowns the issue under it. A STATE is told by its own hue, each light enough
 // for a dark terminal and far from the others: violet has an agent on it, yellow waits on the person, coral is held up by other
@@ -18,7 +28,6 @@ export const FADE = [INTENT, '#35C4DB', '#48B5C8', '#5CA6B6', '#6F97A3']
 export const LOOK: Record<Stands, { mark: string; color?: string }> = {
   waiting: { mark: '●', color: WAITING },
   working: { mark: '●', color: WORKING },
-  finishing: { mark: '◆', color: WORKING },
   stopped: { mark: '●' },
   held: { mark: '■', color: HELD },
   queued: { mark: '○', color: COMING },

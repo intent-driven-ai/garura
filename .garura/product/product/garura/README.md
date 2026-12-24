@@ -39,8 +39,8 @@ Garura gives a coding agent commands that take software from a written need to m
 - bi-33 A person can trust what a run says it did. Proof: no run closes as done with a step missing or out of order, a leak, or a stop not answered, and every run says what it used [147].
 - bi-34 A team chooses how much each run checks, and what it costs. Proof: every run says its depth, where it came from and what each setting comes to, and no setting or value Garura does not know is run as a default [150].
 - bi-35 A team keeps its work where it already tracks it. Proof: one piece of work goes from its issue to its lesson with no tracker and no remote, and no command calls a host; nothing guesses the host from the git remote [158] [159].
-- bi-37 Garura supports orchestrated ways of working across multiple repositories: a team's work runs from one home, with several executors at once, each in the right repository. Proof: two executors finish work in two repositories at once, and nobody steers them [193].
-- bi-36 One person runs a project's work in several sessions. Proof: the first /view-orchestrator in a project ends with the sessions at work in Now and a proposed order for Next; no work lands before the session's own checks and the person's word or standing yes [191].
+- bi-37 Garura supports orchestrated ways of working across multiple repositories: a team's work runs from one home, with several executors at once, each in the right repository. Proof: two executors finish work in two repositories at once, and nobody steers them [194].
+- bi-36 One person runs a project's work in several sessions. Proof: the first /view-orchestrator in a project ends with the sessions at work in Now and a proposed order for Next; no work lands before its own session tested it and others reviewed it [193], or without the person's word or standing yes [191].
 
 ## Tree
 
@@ -69,7 +69,7 @@ Garura gives a coding agent commands that take software from a written need to m
   - See one issue's phases and tasks, in the executor panel (C23), built, not confirmed yet (R80): open the panel on the issue a session works on; set up an issue the first time the panel opens on it; put the phase right by naming it; show where each of the six phases stands; list the usual tasks of a phase; show the tasks this piece of work needs as they appear; show the state of each task as the work runs; show the tasks of work that no command does; move through the panel by keyboard or click; put the next command in the prompt for the person to send; keep the panel's notes of an issue.
 - Orchestrating a project's work
   - See a project's work across its sessions, in the orchestrator panel (C24), built, not confirmed yet (R81, R83): open the panel on all of a project's work; keep the list and the notes in the person's own profile; show the work of now under the business intent it serves; show who each piece of work waits on; show the work to come in groups, by the capability it changes; name a group of issues yourself; show the groups of work in their order; show the work to come by the project's own rule; list what comes next as a tree of intents; list what landed, what was reported and what is left for later; open a piece of work to see all of it; show which parts of the model each piece of work has; list what landed and the model does not say yet.
-  - Run a project's work across its sessions, on the person's word (C25), built, not confirmed yet (R84): set up a project the first time; run the work Garura's way in any project; ask once for what is particular to a project; hand a group of work to a session of its own; check what a worker hands back before calling it done; land checked work when the person's word allows it; tell the person first what waits on them; name in the issue what the work serves.
+  - Run a project's work across its sessions, on the person's word (C25), built, not confirmed yet (R84): set up a project the first time; run the work Garura's way in any project; ask once for what is particular to a project; hand a group of work to a session of its own; have finished work reviewed with fresh eyes; land ready work, whatever still waits; tell the person first what waits on them; name in the issue what the work serves.
 - Installing
   - Install or upgrade Garura in a project (C12): install with one line in the project's folder; install from a clone with the admin tool; lay the commands, skills and agents; keep the person's own instructions, agents and skills beside Garura's; keep the person's settings and add only what they lack; name where issues live from the project's remote; lay the context tool and its guide; check that it runs and reaches the project; lay the tools, and stop when one does not load; record what the install laid; take out the parts the version dropped or renamed; move aside the parts of a Garura before the 11 commands; move earlier work into Garura's folder; keep each run's own files out of the project's history; bring a copy of Phoenix context up to its source; prepare Phoenix context in the background; approved and proposed, not built: one install engine behind both ways in (R44); choose a kind of install (R38); lay guardrails with the install (R39); show what an upgrade changes and wait for a yes (R40); cut each release with notes on what it changes (R41); keep a person's edits to an installed part (R42); move the model's shape on a yes (R43); follow a renamed part in the settings (R46); lay the two side panels beside the commands (R80).
   - Remove exactly what an install placed (C13): take out only the parts the install record names; take out the context tool with its guide; give the person back what the install kept beside; keep what the team made; show what an uninstall would remove, changing nothing; remove the coding tool's machine-wide settings only when asked; reverse a record an older install wrote; approved and proposed, not built: show what goes and what stays, and remove on a yes (R47); take Garura out through the one line, with no clone (R48).
@@ -112,7 +112,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - A person who relies on the work, who reads at each command's close whether the run did every step and whether each agent saw only what it may [147].
 - A team lead, who sets how deep the commands work, which model does each job, how many tries a builder gets and how work lands; a person who types a command with a depth for one run [150].
 - A team lead, who sets where the issues and pull requests are kept and may rename a place of Garura's work; a developer, whose commands read and write them on GitHub, on GitLab or as files [158] [159].
-- A team lead, who says where each repository of the team's code is; a developer, who starts an executor for each issue and repository from the home [193] [194].
+- A team lead, who says where each repository of the team's code is; a developer, who starts an executor for each issue and repository from the home [194] [195].
 - A person whose session works on one issue, who sees its phases and tasks beside it [177]; a person who runs a project's work in several sessions, and sees and directs all of it from one of them [178] [191].
 
 ## Rules for the whole product
@@ -175,12 +175,12 @@ Garura gives a coding agent commands that take software from a written need to m
 - 2026-12-21: the recommendations R67 to R73 are approved and written as proposed features of C21 [173].
 - Q26 — Which branch carries a local issue's comments: Yes, on the branch of the work it belongs to; the merge checks the work's own last change, so a comment alone never makes it refuse "the head moved". Decided 2026-12-21
 - Q27 — What the evidence switch keeps when it is off: Yes, as proposed: off keeps nothing, a person's answers, the verdicts and the accepted findings included. Decided 2026-12-21 [175]
-- 2026-12-24: one issue that needs several repositories gets one executor for each, and the issue is done when the last repository it needs has landed [195].
-- 2026-12-24: when home and code are apart, the home's branch does not name the issue; the issue is the one typed, else the one the session works on [196].
-- 2026-12-24: the recommendations R85 to R90 are approved with the design and written as proposed features of C26 [193] [194].
-- 2026-12-24: the product owner confirmed the six features of C26 by name [200].
-- 2026-12-24: where code repositories are set, the install adds one line to the coding tool's settings without asking and says so, the only exception to R39 [199] (A41).
-- Q42 — Two runs that change the same product model at once: It stops at once, says which run is changing the model, and changes nothing; the person starts it again later. Decided 2026-12-24
+- 2026-12-24: one issue that needs several repositories gets one executor for each, and the issue is done when the last repository it needs has landed [196].
+- 2026-12-24: when home and code are apart, the home's branch does not name the issue; the issue is the one typed, else the one the session works on [197].
+- 2026-12-24: the recommendations R85 to R90 are approved with the design and written as proposed features of C26 [194] [195].
+- 2026-12-24: the product owner confirmed the six features of C26 by name [201].
+- 2026-12-24: where code repositories are set, the install adds one line to the coding tool's settings without asking and says so, the only exception to R39 [200] (A41).
+- Q46 — Two runs that change the same product model at once: It stops at once, says which run is changing the model, and changes nothing; the person starts it again later. Decided 2026-12-24
 - Q43 — The issue's number when home and code are one folder: In the branch's name always; in the commits only when the project has no git host at all. Decided 2026-12-24
 - 2026-12-24: the two side panels, /view-executor and /view-orchestrator, stand under the intent that anyone knows where the work stands (bi-25), which gains only what they show [176] [178].
 - 2026-12-24: both panels show the work in progress and change nothing of it; each writes only its own notes [178].
@@ -199,7 +199,8 @@ Garura gives a coding agent commands that take software from a written need to m
 - 2026-12-24: the panels go on with these answers: the next command after the spec (Q31), a phase the person named (Q32), a project with no rule for Next (Q35), two groups on the same file (Q36) [191].
 - 2026-12-24: the session with the orchestrator panel reads the pages of the features a landed work names, and notes the wrong ones in its list [191].
 - 2026-12-24: the person's local panel is retired once Garura's orchestrator works; the local command that runs the work, only when C25 does its work too [191].
-- 2026-12-25: after three reviews, the one who builds C26 settled what stands in A52 to A64; each is an assumption until the product owner's yes [201] [202].
+- 2026-12-25: after three reviews, the one who builds C26 settled what stands in A52 to A64; each is an assumption until the product owner's yes [202] [203].
+- 2026-12-25: the session that has the work tests it, has it reviewed by fresh reviewers it starts, and lands it; the session that runs the project's work only orchestrates (Q41). The order is a recommendation: only work built on code that has not landed waits (Q36), and a standing yes does not skip /merge-work's page (Q30) [193].
 
 ## Not asked for, may be needed
 
@@ -249,8 +250,8 @@ Garura gives a coding agent commands that take software from a written need to m
 - /specify-product files the issue of each feature it confirms, with the line that names the feature; the person decided it on 2026-12-16 and has not yet asked for it to be built (#1162) [183]. Open work.
 - Garura's page on managing work says one issue, one branch and one pull request; a group of issues shares one branch and one pull request, so that page is owed a change [188]. Open work.
 - A team builds its own commands, skills and agents in its own project and checks them against the same standard, naming rules included (R79, open) [174]. Open work.
-- Working on code outside the home is wanted, and being built step by step: R85 to R90 are approved, and their six features were confirmed on 2026-12-24 [197] [200]. What the reviews settled changed four of them, and the one who builds it proposes two more, which the product owner did not ask for [202]. These wait for a yes, as do the review of a fix with no plan (R91, C7) [201] and three pages it changed: the next command and the pull request's state (C11), and the yeses no setting turns off (C18) [202]. Open work.
-- An issue is named in the code only where its id means something, and with home and code apart the branch may hold none [198]; the pages of C4 to C11 still take the issue from the branch, close it at the merge, write "#<n>" and know one test command, and each changes when its command is built (A44, A51). Open work.
+- Working on code outside the home is wanted, and being built step by step: R85 to R90 are approved, and their six features were confirmed on 2026-12-24 [198] [201]. What the reviews settled changed four of them, and the one who builds it proposes two more, which the product owner did not ask for [203]. These wait for a yes, as do the review of a fix with no plan (R91, C7) [202] and three pages it changed: the next command and the pull request's state (C11), and the yeses no setting turns off (C18) [203]. Open work.
+- An issue is named in the code only where its id means something, and with home and code apart the branch may hold none [199]; the pages of C4 to C11 still take the issue from the branch, close it at the merge, write "#<n>" and know one test command, and each changes when its command is built (A44, A51). Open work.
 
 ## Suspected defects
 
@@ -283,7 +284,7 @@ Garura gives a coding agent commands that take software from a written need to m
 
 ## Open questions
 
-Q28, Q30, Q38, Q41, Q44 and Q45 are open in QUESTIONS.md; the others are settled there.
+Q28, Q38, Q42, Q44 and Q45 are open in QUESTIONS.md; the others are settled there.
 
 ## Sources
 - Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
@@ -453,16 +454,16 @@ Q28, Q30, Q38, Q41, Q44 and Q45 are open in QUESTIONS.md; the others are settled
 - [173] person: statement-2026-12-21-c21-recs.md:1
 - [174] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-your-own-harness/capability.md:39-40
 - [175] person: statement-2026-12-21-last.md:2
-- [193] person: statement-2026-12-24-code-apart.md:5-22
-- [194] document: design-2026-12-24-code-apart.md:1-48
-- [195] person: statement-2026-12-24-code-apart.md:24-25
-- [196] person: statement-2026-12-24-code-apart.md:27-29
-- [197] person: statement-2026-12-24-code-apart.md:31
-- [198] document: design-2026-12-24-code-apart.md:80-83
-- [199] document: design-2026-12-24-code-apart.md:75-77
-- [200] document: statement-2026-12-25-what-the-reviews-settled.md:26-27
-- [201] document: statement-2026-12-25-what-the-reviews-settled.md:3-25
-- [202] document: clarifications-2026-12-25.md:3-25
+- [194] person: statement-2026-12-24-code-apart.md:5-22
+- [195] document: design-2026-12-24-code-apart.md:1-48
+- [196] person: statement-2026-12-24-code-apart.md:24-25
+- [197] person: statement-2026-12-24-code-apart.md:27-29
+- [198] person: statement-2026-12-24-code-apart.md:31
+- [199] document: design-2026-12-24-code-apart.md:80-83
+- [200] document: design-2026-12-24-code-apart.md:75-77
+- [201] document: statement-2026-12-25-what-the-reviews-settled.md:26-27
+- [202] document: statement-2026-12-25-what-the-reviews-settled.md:3-25
+- [203] document: clarifications-2026-12-25.md:3-25
 - [176] person: statement-2026-12-24.md:1
 - [177] document: view-executor-definition-and-design.md:16-18
 - [178] person: statement-2026-12-24-panels.md:1
@@ -479,3 +480,4 @@ Q28, Q30, Q38, Q41, Q44 and Q45 are open in QUESTIONS.md; the others are settled
 - [190] person: interview-2026-12-24.md:1
 - [191] person: statement-2026-12-24-review.md:1
 - [192] person: statement-2026-12-24-parts.md:1
+- [193] person: statement-2026-12-25-who-does-what.md:3-15

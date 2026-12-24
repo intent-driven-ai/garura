@@ -5,7 +5,7 @@ import type { Board, Group, Piece, Report } from '../types'
 import type { Model } from './model'
 import { intentBy, modelOf, servedIn, wordsIn } from './model'
 import type { Lines, Place } from './shared'
-import { FADE, INTENT, LOOK, WAITING, ask, idIn, idsIn, isOfAnother, parse, placeOf, read, short, shownId, strings, useKeys, walk, withoutIds } from './shared'
+import { FADE, INTENT, LOOK, REVIEWERS, WAITING, WORKING, ask, idIn, idsIn, isOfAnother, parse, placeOf, read, short, shownId, since, strings, useKeys, walk, withoutIds } from './shared'
 
 export const ORCHESTRATOR = 'garura-orchestrator'
 // Listing the sessions takes about 0.1 s, and it runs only while the panel is open.
@@ -31,6 +31,11 @@ let minute: Minute | undefined
 /** The list as it was read last, and as it stood when the tracker was asked last. */
 let listNow = '', listAsked = ''
 let model: { at: string; parts: Model } = { at: '', parts: new Map() }
+/** What each agent a session started is, by its id: that never changes. */
+const roles = new Map<string, string>()
+/** How often an agent's role was looked for in vain: its record may come a moment after it, and not after a minute. */
+const looked = new Map<string, number>()
+const LOOKS = 30
 let timers: { cancel: () => void }[] = []
 let isLooking = false
 let isAsking = false
@@ -52,6 +57,27 @@ async function modelNow($: EngineInterface, list: any): Promise<Model> {
   const at = (await Promise.all(paths.map(async ([name, path]) => `${name}@${(await $.fs.stat(path).catch(() => undefined) as any)?.mtimeMs ?? ''}`))).join()
   if (at !== model.at) model = { at, parts: modelOf(await Promise.all(paths.map(async ([name, path]) => [name, await read($, path)] as [string, string]))) }
   return model.parts
+}
+
+/** The reviewers a session runs now. Claude Code lists a session's running agents in its state, and names the role of each in the
+ *  agent's own record, which stands under the folder the session worked in when it started the agent: the project's or a worktree's. */
+async function reviewsOf($: EngineInterface, one: Session, state: any): Promise<string[]> {
+  const running = one.pid === undefined || !Array.isArray(state?.fan) ? [] : state.fan.filter((it: any) => it?.kind === 'agent' && !it.doneAt && /^[\w-]+$/.test(String(it.id)))
+  if (running.length === 0) return []
+  const unknown = running.filter((it: any) => !roles.has(it.id) && (looked.get(it.id) ?? 0) < LOOKS)
+  if (unknown.length > 0) {
+    const all = `${place!.profile}/projects`
+    const own = place!.project.replace(/[^A-Za-z0-9]/g, '-')
+    const folders = (await $.fs.list(all).catch(() => [])).map((it: any) => String(it.name ?? it)).filter(name => name === own || name.startsWith(own + '--'))
+    for (const it of unknown) {
+      looked.set(it.id, (looked.get(it.id) ?? 0) + 1)
+      const records = await Promise.all(folders.map(folder => read($, `${all}/${folder}/${one.sessionId}/subagents/agent-${it.id}.meta.json`)))
+      const role = records.map(text => parse(text)?.agentType).find(type => typeof type === 'string')
+      if (role) roles.set(it.id, role.split(':').pop())
+    }
+  }
+  return running.filter((it: any) => REVIEWERS.includes(roles.get(it.id) ?? ''))
+    .map((it: any) => `${roles.get(it.id)!.replace(/-/g, ' ')}, ${since(it.startedAt / 1000)}`)
 }
 
 async function look($: EngineInterface): Promise<Board> {
@@ -93,11 +119,11 @@ async function look($: EngineInterface): Promise<Board> {
 
   /** Two sessions on one issue are one piece of work: it stands as the more urgent of the two. */
   const add = (one: Piece) => {
-    const urgent = ['waiting', 'finishing', 'working', 'stopped']
+    const urgent = ['waiting', 'working', 'stopped']
     const at_ = got.now.findIndex(other => other.key === one.key)
     const other = got.now[at_]
     if (!other) got.now.push(one)
-    else got.now[at_] = { ...(urgent.indexOf(one.stands) < urgent.indexOf(other.stands) ? one : other), session: `${other.session}" and "${one.session}` }
+    else got.now[at_] = { ...(urgent.indexOf(one.stands) < urgent.indexOf(other.stands) ? one : other), session: `${other.session}" and "${one.session}`, reviews: [...(other.reviews ?? []), ...(one.reviews ?? [])] }
   }
 
   const finished: string[] = []
@@ -116,20 +142,18 @@ async function look($: EngineInterface): Promise<Board> {
     const has = numbers.length > 0 ? numbers : [String(list.sessions?.[called] ?? '')]
     const kept = one.id ? parse(await read($, `${at.profile}/jobs/${one.id}/state.json`)) : undefined
     const says = String(kept?.needs ?? kept?.detail ?? '')
-    if (one.state === 'done' && one.pid === undefined && !has.some(issue => isOwed(issue) || typeof list.finalizing?.[issue || called] === 'string')) {
+    if (one.state === 'done' && one.pid === undefined && !has.some(isOwed)) {
       finished.push(called)
       continue
     }
-    // what is checked is the session's whole work, whichever of its issues it was said about
-    const finishing = has.map(issue => list.finalizing?.[issue || called]).find(words => typeof words === 'string')
+    const reviews = await reviewsOf($, one, kept)
     for (const issue of has) {
       const work = issue === '' ? undefined : parse(await read($, `${at.project}/.garura/project/issues/${issue}/checkpoint/executor.json`))?.summary
       const phase = work?.phase ? `${work.phase}, ${work.done} of ${work.total} done` : undefined
       // of several issues in one session, each is called by its own words
       const own = has.length > 1 ? shownId(issue) : called
-      const session = issue === has[0] ? { session: called, phase } : { session: called, phase, sameAs: shownId(has[0]!) }
-      if (typeof finishing === 'string') add(piece(issue, own, { stands: 'finishing', detail: finishing, ...session }))
-      else if (one.state === 'blocked') add(piece(issue, own, { stands: 'waiting', detail: says, ...session }))
+      const session = issue === has[0] ? { session: called, phase, reviews } : { session: called, phase, sameAs: shownId(has[0]!) }
+      if (one.state === 'blocked') add(piece(issue, own, { stands: 'waiting', detail: says, ...session }))
       else if (one.state === 'working' || one.status === 'busy') add(piece(issue, own, { stands: 'working', detail: says, ...session }))
       else if (isOwed(issue)) add(piece(issue, own, { stands: 'stopped', detail: 'its session stopped, and it has not landed', ...session }))
       else got.idle.push(piece(issue, own, {}).name)
@@ -158,13 +182,20 @@ async function look($: EngineInterface): Promise<Board> {
     return false
   }
   const nested = [...all.values()].filter(isUnderNow)
+  /** Built on code that has not landed: which, and why. It says so also when nobody works on the other yet. */
+  const needsOf = (one: Piece): string | undefined => {
+    const first = all.has(under.get(one.key) ?? '') ? under.get(one.key)! : undefined
+    const why = String(list.why?.[one.key] ?? '')
+    return first && `Needs ${shownId(first)} on main${why && ': ' + why}`
+  }
   const grow = (one: Piece, isTop: boolean): Piece => {
-    // a session that is idle because it waits for other work is held up and says so, also when nobody works on the other yet
-    const waitsIdle = one.stands === 'stopped' && all.has(under.get(one.key) ?? '')
+    // While it builds it is at work, and it is held up once that is all it waits for. A question for the person stays in view.
+    const needs = needsOf(one)
+    const isAtWork = one.stands === 'waiting' || one.stands === 'working'
     return {
-      ...one,
-      stands: waitsIdle ? 'held' : isTop || one.stands === 'waiting' || one.stands === 'finishing' ? one.stands : one.session ? 'held' : 'queued',
-      detail: waitsIdle ? `it waits for ${shownId(under.get(one.key)!)}` : one.detail,
+      ...one, needs,
+      stands: isAtWork ? one.stands : needs && one.session ? 'held' : isTop ? one.stands : 'queued',
+      detail: needs && one.stands !== 'waiting' ? needs : one.detail,
       children: nested.filter(child => under.get(child.key) === one.key).map(child => grow(child, false)),
     }
   }
@@ -175,7 +206,7 @@ async function look($: EngineInterface): Promise<Board> {
   got.now = [0, 1, 2].flatMap(at_ => got.now.filter(one => rowOf(one) === at_))
 
   // The groups the list's script made, in its order, each issue as it stands in the list.
-  const free = next.filter(one => !isNested(one))
+  const free = next.filter(one => !isNested(one)).map(one => ({ ...one, needs: needsOf(one) }))
   got.groups = (Array.isArray(list.groups) ? list.groups : []).flatMap((group: any): Group[] => {
     const pieces = strings(group.issues).flatMap(issue => free.filter(one => one.key === issue))
     if (pieces.length === 0) return []
@@ -188,7 +219,7 @@ async function look($: EngineInterface): Promise<Board> {
     }]
   })
   got.unjudged = free.filter(one => !got.groups.some(group => group.pieces.some(other => other.key === one.key)))
-  got.later = later.filter(one => !isNested(one))
+  got.later = later.filter(one => !isNested(one)).map(one => ({ ...one, needs: needsOf(one) }))
 
   const landed = (minute?.done ?? []).map(one => `${one.is_part ? 'part of ' : ''}${short(list.names?.[one.number] ?? one.title, 60)} (${shownId(one.number)})`)
   const known = new Set((minute?.done ?? []).map(one => String(one.number)))
@@ -315,6 +346,13 @@ export function drawOrchestrator(on: Parameters<Register>[0]) {
         {letters(one)}
       </Button>
     )
+    /** A line of work nobody has started, and what it is built on. */
+    const listedLine = (one: Piece, before: string) => (
+      <Box flexDirection="column">
+        {line(one, before, true)}
+        {one.needs && <Box paddingLeft={4}><Text dimColor>{one.needs}</Text></Box>}
+      </Box>
+    )
     const tree = (pieces: Piece[], isTop: boolean): any =>
       pieces.map((one, at) => (
         <Box flexDirection="column" paddingLeft={isTop && one.intent === undefined ? 0 : 2}>
@@ -324,6 +362,7 @@ export function drawOrchestrator(on: Parameters<Register>[0]) {
               <Text dimColor={one.stands !== 'waiting' || one.sameAs !== undefined}>{one.sameAs ? `in one session with ${one.sameAs}` : short(one.detail, 150)}</Text>
             </Box>
           )}
+          {(one.reviews ?? []).map(who => <Box paddingLeft={4}><Text color={WORKING}>Review: {who}</Text></Box>)}
           {tree(one.children, false)}
         </Box>
       ))
@@ -370,7 +409,9 @@ export function drawOrchestrator(on: Parameters<Register>[0]) {
                     {group.isNamed ? '' : `${group.capability || 'No capability named'}  `}
                     <Text dimColor>{group.why}</Text>
                   </Text>
-                  {group.pieces.map((one, at) => <Box paddingLeft={4}>{line(one, at === group.pieces.length - 1 ? '└ ' : '├ ', true)}</Box>)}
+                  {group.pieces.map((one, at) => (
+                    <Box paddingLeft={4}>{listedLine(one, at === group.pieces.length - 1 ? '└ ' : '├ ')}</Box>
+                  ))}
                 </Box>
               ))}
             </Box>
@@ -378,7 +419,7 @@ export function drawOrchestrator(on: Parameters<Register>[0]) {
           {now.unjudged.length > 0 && (
             <Box flexDirection="column">
               <Text dimColor>Not judged yet</Text>
-              {now.unjudged.map(one => <Box paddingLeft={2}>{line(one, '', true)}</Box>)}
+              {now.unjudged.map(one => <Box paddingLeft={2}>{listedLine(one, '')}</Box>)}
             </Box>
           )}
         </Box>
@@ -400,7 +441,7 @@ export function drawOrchestrator(on: Parameters<Register>[0]) {
         </Box>
         <Box flexDirection="column">
           {title('Later', now.later.length)}
-          {now.later.map(one => line(one, '• ', true))}
+          {now.later.map(one => listedLine(one, '• '))}
         </Box>
         {now.idle.length > 0 && (
           <Box flexDirection="column">
@@ -412,8 +453,8 @@ export function drawOrchestrator(on: Parameters<Register>[0]) {
     )
 
     function pageOf(one: Piece) {
-      const words = { waiting: 'Waits on you', working: 'An agent works on it', finishing: 'Being checked, reviewed or merged',
-        stopped: 'Its session stopped before it landed', held: 'Held up by other work', queued: 'Queued, no session yet', listed: 'Not started' }[one.stands]
+      const words = { waiting: 'Waits on you', working: 'An agent works on it',
+        stopped: 'Its session stopped before it landed', held: 'Waits for other work to land', queued: 'Queued, no session yet', listed: 'Not started' }[one.stands]
       const there = one.parts && ([['the intent', one.parts.intent], ['the capability', one.parts.capability], ['the feature', one.parts.feature]] as const)
       const has = there?.filter(([, isThere]) => isThere).map(([word]) => word) ?? []
       const lacks = there?.filter(([, isThere]) => !isThere).map(([word]) => word) ?? []
@@ -429,6 +470,8 @@ export function drawOrchestrator(on: Parameters<Register>[0]) {
             {one.phase && <Text dimColor>{one.phase}</Text>}
           </Box>
           {one.detail !== '' && <Text>{one.detail}</Text>}
+          {one.needs && one.needs !== one.detail && <Text>{one.needs}</Text>}
+          {(one.reviews ?? []).map(who => <Text color={WORKING}>Review: {who}</Text>)}
           {one.parts && (
             <Box flexDirection="column">
               <Text>Serves: <Text color={INTENT}>{one.intent || 'no business intent'}</Text></Text>

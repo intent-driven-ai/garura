@@ -48,12 +48,11 @@
 - A26 — The session with the orchestrator panel works out the home of each issue it shows and which blast radius is large. Basis: statement-2026-12-24-next.md:6, 8, 13, which do not say who does.
 - A27 — More than 3 issues of one home fill their groups in the order of Next; a group already in Now takes no more. Basis: statement-2026-12-24-next.md:7-8, one design for each group.
 - A28 — An issue that names no capability stands alone, because nothing says which group is its home. Basis: statement-2026-12-24-next.md:6-7.
-- A29 — A pinned group stands at the top of Next and still waits for running work on the same files. Basis: statement-2026-12-24-next.md:14; view-executor-definition-and-design.md:520.
+- A29 — A pinned group stands at the top of Next and still waits for code it is built on that has not landed. Basis: statement-2026-12-24-next.md:14; statement-2026-12-25-who-does-what.md:14.
 - A31 — A report whose harm is not known yet shows grey. Basis: interview-2026-12-24.md:1, red means it stops a person's work and nothing else.
 - A32 — A session has several issues when its name starts with their numbers; the panel lists them all, whichever one was typed or runs now. Basis: statement-2026-12-24-next.md:16; interview-2026-12-24.md:1.
-- A33 — When a group lands, the session closes the issues the merge leaves open, on the same word. Basis: statement-2026-12-24-next.md:7, 23, one pull request for the group, while a command works on one issue.
-- A34 — Work that fails its check goes back to the session that has it, and the person is told. Basis: view-executor-definition-and-design.md:382, every change is a worker's.
+- A33 — When a group lands, the session that did it closes the issues the merge leaves open, on the same word. Basis: statement-2026-12-24-next.md:7, 23, one pull request for the group, while a command works on one issue.
 - A35 — A person changes a check, or takes a standing yes back, by saying so in the chat. Basis: view-executor-definition-and-design.md:383-384, the notes quote their own words.
-- A36 — What a session cannot say, such as which work waits for it or that it is being checked, Now adds from the orchestrator's list when there is one. Basis: view-executor-definition-and-design.md:421-430; statement-2026-12-24-parts.md:1.
+- A36 — What a session cannot say, such as which work waits for it and why, Now adds from the orchestrator's list when there is one. Basis: view-executor-definition-and-design.md:421-430; statement-2026-12-24-parts.md:1.
 - A37 — Done lately goes back 7 days, and shows work once when its issue, its merge and its session all name it. Basis: statement-2026-12-24-parts.md:1, "an issue closed this week".
-- A38 — A session has finished when it has ended and nothing it did waits to be checked or landed. Basis: statement-2026-12-24-parts.md:1; view-executor-definition-and-design.md:575, 589.
+- A38 — A session has finished when it has ended and nothing it did waits to land. Basis: statement-2026-12-24-parts.md:1; view-executor-definition-and-design.md:589.

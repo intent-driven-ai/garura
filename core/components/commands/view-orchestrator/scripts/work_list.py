@@ -10,8 +10,8 @@
     python3 work_list.py group --issues N M ... --title "their words"     the person makes these one group; it stays whole
     python3 work_list.py group --title "their words" --none               it is no group of its own any more
     python3 work_list.py out --issue N              take an issue out of Next and Later
-    python3 work_list.py doing --issue N --says "tests 3 of 9, then merge"      the orchestrator is finishing it
-    python3 work_list.py waits --issue N --on M     N cannot go on until M has landed (--on none: it no longer waits)
+    python3 work_list.py waits --issue N --on M [--why "it is built on its code"]     N lands after M, because it is built on code of M
+                                                    that has not landed (--on none: it no longer waits)
     python3 work_list.py landed --issue N [--says "the reminder is sent once" --page <a page of the model it made untrue> ...]
     python3 work_list.py settled --issue N          the model says now what the drift of N names: its lines go (another orchestrator kept them as
                                                     words, so only the person can say so)
@@ -24,7 +24,7 @@ before it is written the first time it is copied to <project>.before-garura.json
 my_app: `project` in the list holds the folder it is for, and another folder is refused.
 It holds: next and later (short lines that end in the issue's number), names (issue: a few words), rank (issue: hurts, said_by,
 blast, after, pinned), home (issue: its intent and capability), serves (issue: the parts of the product model it is about), groups
-(what `order` makes), under (issue: the one it waits for), finalizing (issue: what the orchestrator does with it), sessions
+(what `order` makes), under (issue: the one it waits for), why (issue: the reason it waits), sessions
 (a session's name: its issue, when the name does not start with the number), drift (what landed and made a page untrue), products and
 capabilities (the models, the main one first; a short name for a capability).
 
@@ -92,8 +92,8 @@ ORDER_WORDS = {"what can start": "start", "how badly it hurts": "hurts", "smalle
 DAYS = 7
 OPEN_MOST = 100
 EMPTY = {"orchestrator": "", "next": [], "later": [], "names": {}, "rank": {}, "home": {}, "serves": {}, "groups": [], "under": {},
-         "finalizing": {}, "sessions": {}, "drift": [], "products": [], "capabilities": {}, "whole": [], "former": {}}
-PER_ISSUE = ("rank", "home", "former", "under", "finalizing")  # what an issue leaves behind when it has landed; its name and its parts stay
+         "why": {}, "sessions": {}, "drift": [], "products": [], "capabilities": {}, "whole": [], "former": {}}
+PER_ISSUE = ("rank", "home", "former", "under", "why")  # what an issue leaves behind when it has landed; its name and its parts stay
 SERVES = re.compile(r"(?im)^\W*serves\W*:\W*(?:([a-z0-9][a-z0-9-]*)\s+)?((?:(?:bi-\d+|cap-[a-z0-9-]+|fn-[a-z0-9-]+)[\s,]*)+)")
 PART = re.compile(r"\b(?:bi-\d+|cap-[a-z0-9-]+|fn-[a-z0-9-]+)\b")
 HARM = re.compile(r"(?im)^\W*(?:how badly it )?hurts\W*:\W*(.+)$")
@@ -432,6 +432,7 @@ def forget(data, landed):
         if isinstance(r, dict) and r.get("after"):
             r["after"] = [x for x in r["after"] if x not in landed]
     data["under"] = {k: v for k, v in data["under"].items() if str(v) not in landed}
+    data["why"] = {k: v for k, v in data["why"].items() if k in data["under"]}
     if landed and data.get("whole"):
         tidy(data)
 
@@ -727,12 +728,10 @@ def main(argv=None, now=None, client=None):
     s.add_argument("--issue", type=an_issue, required=True)
     s = sub.add_parser("settled")
     s.add_argument("--issue", type=an_issue, required=True)
-    s = sub.add_parser("doing")
-    s.add_argument("--issue", type=an_issue, required=True)
-    s.add_argument("--says", required=True)
     s = sub.add_parser("waits")
     s.add_argument("--issue", type=an_issue, required=True)
     s.add_argument("--on", required=True)
+    s.add_argument("--why", default="it is built on its code")
     s = sub.add_parser("landed")
     s.add_argument("--issue", type=an_issue, required=True)
     s.add_argument("--says")
@@ -749,7 +748,7 @@ def main(argv=None, now=None, client=None):
             client = client or tracker.Tracker(tracker.read_config(os.path.join(root, ".garura", "core", "config.yaml"), root))
             print(json.dumps(minute(root, base, client, now), ensure_ascii=False))
         else:
-            rule, notes = rule_of(root) if a.do not in ("doing", "waits") else (OWN_RULE, [])
+            rule, notes = rule_of(root) if a.do != "waits" else (OWN_RULE, [])
             with changing(base, root) as data:
                 if a.do == "put":
                     put(data, a, rule)
@@ -758,12 +757,11 @@ def main(argv=None, now=None, client=None):
                 elif a.do == "out":
                     take_out(data, str(a.issue))
                     order(data, rule)
-                elif a.do == "doing":
-                    data["finalizing"][str(a.issue)] = a.says
                 elif a.do == "waits":
-                    data["under"].pop(str(a.issue), None)
+                    for key in ("under", "why"):
+                        data[key].pop(str(a.issue), None)
                     if a.on != "none":
-                        data["under"][str(a.issue)] = a.on.lstrip("#")
+                        data["under"][str(a.issue)], data["why"][str(a.issue)] = a.on.lstrip("#"), a.why
                 elif a.do == "landed":
                     landed(data, a, now, rule)
                 elif a.do == "settled":
@@ -773,7 +771,7 @@ def main(argv=None, now=None, client=None):
                     data["drift"] = left
                 elif a.do == "order":
                     order(data, rule)
-                print("\n".join(notes + [in_words(data, rule)]) if a.do not in ("doing", "waits") else "Kept.")
+                print("\n".join(notes + [in_words(data, rule)]) if a.do != "waits" else "Kept.")
     except (Wrong, ValueError) as exc:
         print(str(exc) if a.do != "minute" else json.dumps({"ok": False, "open": [], "done": [], "drift": [], "notes": [str(exc)]}))
         return 1
