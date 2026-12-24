@@ -87,6 +87,8 @@ class MadeUpAcli:
             rows = [self._row(k) for k in reversed(list(self.issues)) if k not in self.lag
                     and (self.states[self.issues[k]["status"]] == "done") == done
                     and (not asked or any(w in self.issues[k]["summary"].lower() for w in asked))]
+            wanted = flags["--fields"].split(",")  # only what was asked for comes back, as in Jira
+            rows = [dict(r, fields={k: v for k, v in r["fields"].items() if k in wanted}) for r in rows]
             return 0, json.dumps(rows[:int(flags["--limit"])] if "--limit" in flags else rows if "--paginate" in flags else rows[:50]), ""
         return self.write(words, flags)
 
