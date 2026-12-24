@@ -64,8 +64,8 @@ BROKE = re.compile(r"(?i)time[d ]*-?out|deadline exceeded|connection (?:was |is 
                    r"no such host|network is (?:unreachable|down)|network error|dial tcp|\b50[0-9]\b|internal server error|bad gateway|service unavailable|"
                    r"context canceled|interrupted|killed|invalid character|looking for beginning|unexpected end|cannot unmarshal|unmarshal")
 NO = re.compile(r"(?i)\b(?:400|401|403|404|409|413|422|429)\b|unauthori[sz]ed|unauthenticated|forbidden|permission|is required|not allowed|"
-                r"no allowed|invalid|does not exist|cannot be|can't be|not found|rate limit|bad request")
-NOT = re.compile(r"(?i)\b(?:not|no|never|fail(?:ed|ure)?|error|unable|cannot|could not|couldn't|refused|denied)\b")
+                r"no allowed|invalid|does not exist|cannot be|can[’']t be|not found|rate limit|bad request")
+NOT = re.compile(r"(?i)\b(?:not|no|never|fail(?:ed|ure)?|error|unable|cannot|refused|denied|(?:ca|is|was|could|did|does|has|wo)n[’']t)\b")
 OFF = re.compile(r"(?i)won['’]?t|will not|not planned|duplicate|declined|cancel|cannot reproduce|incomplete|rejected|obsolete|abandon|withdrawn")
 YES = re.compile(r"(?i)✓|\b(?:success(?:ful|fully)?|created|added|commented|transitioned|moved)\b")
 ABSENT = re.compile(r"(?i)does not exist|do not have permission to see|\b404\b|not found")
@@ -125,8 +125,9 @@ def bare(text):
 
 
 def outcome(said):
-    """What an answer of acli says: ("done", its dicts), ("refused", why) or ("unknown", why). A line that says it worked stands above a
-    warning beside it, and what cannot be read is unknown, never a no."""
+    """What an answer of acli says: ("done", its dicts), ("refused", why) or ("unknown", why). A line with a tick stands above a warning
+    beside it, and not above an error; a line with only a word of success counts when nothing in it speaks against it. Whatever
+    is still in doubt is unknown: taken for done it would lose the write, and taken for a no it would be sent twice."""
     said, wrong = (said or "").strip(), []
     found = [d for v in answers(said) for d in dicts(v)]
     for d in found:
@@ -139,9 +140,13 @@ def outcome(said):
     if wrong:
         text = " ".join(" ".join(w.split()) for w in dict.fromkeys(wrong))[:300]
         return "unknown" if BROKE.search(bare(text)) else "refused", text
-    if found or any(YES.search(line) and not NOT.search(line) for line in said.splitlines()):
-        return "done", found
+    lines = [bare(line).strip() for line in said.splitlines() if line.strip()]
+    ticked = any(line.startswith("✓") for line in lines)
     text = " ".join(said.split())[:300]
+    if ticked and any(re.match(r"(?i)\W*(?:error|failed|failure)\b", line) for line in lines if not line.startswith("✓")):
+        return "unknown", text
+    if found or ticked or any(YES.search(line) and not NOT.search(line) and not NO.search(line) for line in lines):
+        return "done", found
     return "refused" if NO.search(bare(text)) and not BROKE.search(bare(text)) else "unknown", text
 
 
@@ -295,13 +300,15 @@ class JiraTracker:
         return {"by": who.get("displayName") or who.get("emailAddress"), "member": True if key in self._held(self._path(None, "filed.json"), []) else None}
 
     def _with_more(self, state, limit, more, order):
-        """A search that also wants fields acli may not give; without them when it refuses."""
-        try:
-            return self._search("latest", state, limit, FIELDS + "," + more, order)
-        except self.error as exc:
-            if "field" not in str(exc):
-                raise
-            return self._search("latest", state, limit, order=order)
+        """A search that also wants fields acli may not give: when it refuses, without `resolution`, and then without any of them."""
+        less = ",".join(f for f in more.split(",") if f != "resolution")
+        for fields in dict.fromkeys((FIELDS + "," + more, FIELDS + "," + less)):
+            try:
+                return self._search("latest", state, limit, fields, order)
+            except self.error as exc:
+                if "field" not in str(exc):
+                    raise
+        return self._search("latest", state, limit, order=order)
 
     @staticmethod
     def _utc(text):

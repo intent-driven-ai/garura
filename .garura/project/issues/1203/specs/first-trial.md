@@ -14,8 +14,9 @@ yours shows one.
    Look for: JSON with the new `key`, and whether a line of text stands before it.
 4. **A search right after it.** `acli jira workitem search --jql 'project = "PAY" AND statusCategory != Done ORDER BY created DESC' --fields key,summary,status,issuetype,labels --paginate --json`
    Look for: a list of issues with `key` and `fields`; whether the new issue is there at once, or how long it takes; and in
-   `status` the word in `statusCategory.key` for a done issue. Then the same with `= Done`, and `,resolutiondate` behind
-   `labels`: is that field allowed?
+   `status` the word in `statusCategory.key` for a done issue. Then the finished ones, as the panels ask for them:
+   `acli jira workitem search --jql 'project = "PAY" AND statusCategory = Done ORDER BY updated DESC' --fields key,summary,status,issuetype,labels,resolution,resolutiondate,description --limit 30 --json`
+   Look for: whether every field is allowed. When one is refused, note its name and try without `resolution` first.
 5. **The issue.** `acli jira workitem view PAY-1 --fields summary,status,issuetype,labels,description --json`
    Look for: the same shape, and the description as a document (`"type": "doc"`) or as plain text.
    And `acli jira workitem view PAY-1 --fields creator --json`: a `creator` with a `displayName`?

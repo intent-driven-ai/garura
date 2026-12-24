@@ -237,6 +237,11 @@ class Reading(Base):
         self.acli.add("a", status="Done")
         self.assertEqual([(d["number"], d["at"]) for d in self.client().latest(30)[1]], [("PAY-1", None)])
 
+    def test_a_refused_resolution_costs_neither_the_dates_nor_the_text(self):
+        self.acli.fields = {"key", "issuetype", "summary", "status", "labels", "resolutiondate", "description"}
+        self.acli.add("a", status="Done", body="why", at="2026-12-02T10:00:00.000+0000")
+        self.assertEqual([(d["at"], d["body"]) for d in self.client().latest(30)[1]], [("2026-12-02T10:00:00Z", "why")])
+
 
 class SignIn(Base):
     def refused(self, verb="workitem view", said=(1, "", "")):
@@ -457,6 +462,11 @@ class WhatJiraAnswered(Base):
         for said, want in (("Warning: you lack permission to see the board.\n✓ Work item PAY-7 created", "done"),
                            ("Error: work item could not be created: 403 Forbidden", "refused"),
                            ("Error: failed to parse: invalid character '<' looking for beginning of value", "unknown"),
+                           ("Comment can't be added", "refused"), ("Comment can’t be added", "refused"), ("Summary is required when a work item is created", "refused"),
+                           ("401 Unauthorized: the token created for this app has expired", "refused"),
+                           ("✓ Work item PAY-7 created: the 404 page is not found", "done"), ("Work item PAY-403 created", "done"),
+                           ("The comment wasn't added", "unknown"), ("The work item isn't created yet", "unknown"),
+                           ("✓ Signed in\nError: the write broke off", "unknown"), ("PAY-403 is in an odd state", "unknown"),
                            ("unexpected end of JSON input", "unknown"), ("Error: the issue was not created", "unknown"),
                            ('{"errorMessages": ["Field network is required."]}', "refused")):
             self.assertEqual(jira_tracker.outcome(said)[0], want, said)
