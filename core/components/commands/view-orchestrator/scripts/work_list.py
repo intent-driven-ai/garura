@@ -6,6 +6,8 @@
     python3 work_list.py put --issue N [--in next|later] [--title T] [--name "few words"]
             [--hurts stops|promise|wastes|annoys --said-by reporter|session|person] [--blast small|medium|large]
             [--after 12 13] [--home bi-1 cap-booking] [--serves fn-a fn-b] [--pin | --no-pin]
+    python3 work_list.py group --issues N M ... --title "their words"     the person makes these one group; it stays whole
+    python3 work_list.py group --title "their words" --none               it is no group of its own any more
     python3 work_list.py out --issue N              take an issue out of Next and Later
     python3 work_list.py doing --issue N --says "tests 3 of 9, then merge"      the orchestrator is finishing it
     python3 work_list.py waits --issue N --on M     N cannot go on until M has landed (--on none: it no longer waits)
@@ -24,6 +26,9 @@ capabilities (the models, the main one first; a short name for a capability).
 The order. Issues with one home are one group: at most 3, and a large one alone. The first question that tells two groups apart
 decides: can it start now (nothing in `after`), how badly it hurts (its worst issue), how much code it changes (added up, the
 smaller first), and then the older. A pinned group stands first. An issue with no answers yet stands last.
+
+A group the person names themselves (named: its title, in their words, and its issues) stays whole, whatever its size and however
+many issues it has, also under a project's own order. Its title stands where the business intent would.
 
 A project may have an order of its own: the page work-intelligence/next-work.md of its context, read through the context tool. Under
 "## Recommendation" it holds a list, of which each line may be left out:
@@ -58,6 +63,8 @@ import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+sys.path.insert(0, HERE)
+import copies  # noqa: E402
 import gather  # noqa: E402  (the context tool, which a command's script may ask)
 import places  # noqa: E402
 import tasks  # noqa: E402
@@ -75,7 +82,7 @@ ID = r"#\d+|[A-Z][A-Z0-9]+-\d+"  # an issue as text names it: #12, or a key such
 DAYS = 7
 OPEN_MOST = 100
 EMPTY = {"orchestrator": "", "next": [], "later": [], "names": {}, "rank": {}, "home": {}, "serves": {}, "groups": [], "under": {},
-         "finalizing": {}, "sessions": {}, "drift": [], "products": [], "capabilities": {}}
+         "finalizing": {}, "sessions": {}, "drift": [], "products": [], "capabilities": {}, "named": []}
 PER_ISSUE = ("rank", "home", "under", "finalizing")  # what an issue leaves behind when it has landed; its name and its parts stay
 SERVES = re.compile(r"(?im)^\W*serves\W*:\W*(?:([a-z0-9][a-z0-9-]*)\s+)?((?:(?:bi-\d+|cap-[a-z0-9-]+|fn-[a-z0-9-]+)[\s,]*)+)")
 PART = re.compile(r"\b(?:bi-\d+|cap-[a-z0-9-]+|fn-[a-z0-9-]+)\b")
@@ -237,10 +244,29 @@ def groups_of(issues, rank, home, rule=OWN_RULE):
     return sorted(out, key=lambda g: place(rule, g["pinned"], g["after"], g["hurts"], g["blast"], min(g["issues"], key=age)))
 
 
+def named_group(data, issues):
+    """The group the person named that holds all of these issues, or None."""
+    return next((g for g in data.get("named") or [] if {str(n) for n in issues} <= set(g["issues"])), None)
+
+
+def whole(named, there, rank, rule):
+    """A group the person named, of its issues that stand in Next. The ones nobody judged yet stand in it too, at its end."""
+    judged = sorted((n for n in named["issues"] if n in there and is_ranked(rank.get(n), rule)),
+                    key=lambda n: place(rule, rank[n].get("pinned"), rank[n].get("after"), rank[n]["hurts"], rank[n]["blast"], n))
+    rest = [n for n in named["issues"] if n in there and n not in judged]
+    made = group(judged, "", "", rank, rule) if judged else {"intent": "", "capability": "", "hurts": "", "blast": "", "after": [], "pinned": False}
+    after = set(made["after"]) - set(named["issues"])
+    return dict(made, issues=judged + rest, after=sorted(after, key=age), title=named["title"])
+
+
 def order(data, rule=OWN_RULE):
-    rank = data["rank"]
-    lines = {number(line): line for line in data["next"] if is_ranked(rank.get(number(line)), rule)}
-    data["groups"] = groups_of(list(lines), rank, data["home"], rule)
+    rank, there = data["rank"], {number(line) for line in data["next"]}
+    by_person = [whole(g, there, rank, rule) for g in data.get("named") or [] if there & set(g["issues"])]
+    theirs = {n for g in by_person for n in g["issues"]}
+    lines = {number(line): line for line in data["next"] if number(line) in theirs or is_ranked(rank.get(number(line)), rule)}
+    groups = groups_of([n for n in lines if n not in theirs], rank, data["home"], rule) + [g for g in by_person if g["hurts"]]
+    groups.sort(key=lambda g: place(rule, g["pinned"], g["after"], g["hurts"], g["blast"], min(g["issues"], key=age)))
+    data["groups"] = groups + [g for g in by_person if not g["hurts"]]
     data["next"] = [lines[n] for g in data["groups"] for n in g["issues"]] + [l for l in data["next"] if number(l) not in lines]
     data.pop("order", None)
     if rule["from"] == "project":
@@ -250,10 +276,11 @@ def order(data, rule=OWN_RULE):
 def in_words(data, rule=OWN_RULE):
     out = ["In this project's own order."] if rule["from"] == "project" and data["groups"] else []
     for at, g in enumerate(data["groups"], 1):
-        why = [g["hurts"], g["blast"], "after " + ", ".join(map(shown, g["after"])) if g["after"] else "can start now"]
-        out.append("%d. %s: %s" % (at, data["capabilities"].get(g["capability"], g["capability"] or (g["intent"] if g.get("by") else "no capability named")), ", ".join(why)))
+        why = [g["hurts"], g["blast"], "after " + ", ".join(map(shown, g["after"])) if g["after"] else "can start now"] if g["hurts"] else ["not judged yet"]
+        out.append("%d. %s: %s" % (at, '"%s"' % g["title"] if g.get("title") else data["capabilities"].get(g["capability"], g["capability"] or (g["intent"] if g.get("by") else "no capability named")), ", ".join(why)))
         out += ["     " + next(l for l in data["next"] if number(l) == n) for n in g["issues"]]
-    left = [l for l in data["next"] if not is_ranked(data["rank"].get(number(l)), rule)]
+    theirs = {n for g in data["groups"] if g.get("title") for n in g["issues"]}
+    left = [l for l in data["next"] if number(l) not in theirs and not is_ranked(data["rank"].get(number(l)), rule)]
     return "\n".join(out + (["Not judged yet, so last:"] + ["     " + l for l in left] if left else [])) or "Next is empty."
 
 
@@ -293,6 +320,23 @@ def put(data, a, rule):
     order(data, rule)
 
 
+def name_group(data, a, rule):
+    """The person's own group. An issue stands in one of them; a title said again gets the issues said now."""
+    title = " ".join(a.title.split())
+    known = [g for g in data["named"] if g["title"] == title]
+    if a.none and not known:
+        raise Wrong("There is no group \"%s\"." % title)
+    if not a.none and not a.issues:
+        raise Wrong("Say with --issues which issues the group holds.")
+    data["named"] = [g for g in data["named"] if g["title"] != title]
+    if not a.none:
+        mine = list(dict.fromkeys(a.issues))
+        for g in data["named"]:
+            g["issues"] = [n for n in g["issues"] if n not in mine]
+        data["named"] = [g for g in data["named"] if g["issues"]] + [{"title": title, "issues": mine}]
+    order(data, rule)
+
+
 def take_out(data, n):
     for key in ("next", "later"):
         data[key] = [l for l in data[key] if number(l) != n]
@@ -308,6 +352,10 @@ def forget(data, landed):
         if isinstance(r, dict) and r.get("after"):
             r["after"] = [x for x in r["after"] if x not in landed]
     data["under"] = {k: v for k, v in data["under"].items() if str(v) not in landed}
+    for g in data.get("named") or []:
+        g["issues"] = [n for n in g["issues"] if n not in landed]
+    if data.get("named"):
+        data["named"] = [g for g in data["named"] if g["issues"]]
 
 
 def landed(data, a, now, rule):
@@ -339,11 +387,6 @@ def models(root, first=()):
                 if at == 0:
                     parts[entry["id"]] = there
     return parts, names
-
-
-def worktrees(root):
-    ran = subprocess.run(["git", "-C", root, "worktree", "list", "--porcelain"], capture_output=True, text=True)
-    return [l[len("worktree "):] for l in ran.stdout.splitlines() if l.startswith("worktree ")] or [root]
 
 
 def of_product(parts, product, names):
@@ -433,7 +476,7 @@ def minute(root, base, client, now):
     closed = {d["number"] for d in recent if d["kind"] == "issue"}
     out["done"] = [{"number": d["number"], "title": d["title"]} for d in recent if d["kind"] == "issue" or not closed & set(d["names"])]
     model, names = models(root, data["products"])
-    trees = worktrees(root)
+    trees = copies.all_of(root)
 
     def about(n, body):
         """What an issue serves, and what it says itself when the commands recorded something else."""
@@ -536,6 +579,10 @@ def main(argv=None, now=None, client=None):
     s.add_argument("--serves", nargs="+")
     s.add_argument("--pin", dest="pin", action="store_true", default=None)
     s.add_argument("--no-pin", dest="pin", action="store_false")
+    s = sub.add_parser("group")
+    s.add_argument("--issues", nargs="+", type=an_issue, default=[])
+    s.add_argument("--title", required=True)
+    s.add_argument("--none", action="store_true")
     s = sub.add_parser("out")
     s.add_argument("--issue", type=an_issue, required=True)
     s = sub.add_parser("doing")
@@ -564,6 +611,8 @@ def main(argv=None, now=None, client=None):
             with changing(base) as data:
                 if a.do == "put":
                     put(data, a, rule)
+                elif a.do == "group":
+                    name_group(data, a, rule)
                 elif a.do == "out":
                     take_out(data, str(a.issue))
                     order(data, rule)

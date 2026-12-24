@@ -310,10 +310,12 @@ Makes a session the one that runs the project's work, and shows all of that work
 - **Writes:** the list and the notes of the project, in the person's own profile (`~/.claude/work-tracker/`). On the person's word, a
   session for a group of issues, and what `/merge-work` writes.
 - **The panel:** Now, Reported lately and Done lately fill by themselves in any project. Next and Later hold what the person said comes
-  next, in groups of one capability, ordered by what can start, how badly it hurts, how much code it changes, and age. Drift names
+  next, in groups of one capability, ordered by what can start, how badly it hurts, how much code it changes, and age. A group the
+  person names stays whole under their own words. Drift names
   landed work the product model does not say yet. It shows and changes nothing.
 - **Scripts:** `work_list.py` (the list, the groups and their order, and what the panel shows), `hand_out.py` (one session for a group,
-  with its brief; it refuses an issue that has a session, more than three, and files that running work changes), `check_work.py` (every
+  with its brief; it refuses an issue that has a session, more than three the person did not name a group, and files that running
+  work changes), `copies.py` (a worker's session and its copy of the code: how each is started, found and cleared), `check_work.py` (every
   check of the project on the newest base, in a folder of its own; and whether that still holds before the work lands).
 - **Pages:** `reference/way-of-working.md`, which holds for the session from then on and is given back to it when its conversation was
   shortened; `reference/brief.md` and `reference/notes.md`.

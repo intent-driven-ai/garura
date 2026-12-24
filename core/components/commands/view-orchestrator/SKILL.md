@@ -60,7 +60,7 @@ The command ends here. What the person says next is a new request each time, and
 
 What the panel draws by itself: what waits on the person first (S11), what is held up and what is only queued (S12), a piece of work
 opened whole (S13), what it could not read (S22), whose order Next stands in (S23), each issue
-as its tracker names it (S24), and nothing before the command was typed (S2).
+as its tracker names it (S24), a group the person named under their own words (S25), and nothing before the command was typed (S2).
 
 ## Boundaries
 

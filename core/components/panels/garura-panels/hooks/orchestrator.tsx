@@ -75,6 +75,9 @@ async function look($: EngineInterface): Promise<Board> {
       const intents = home && served.intents.includes(home) ? [home, ...served.intents.filter(title => title !== home)] : served.intents
       Object.assign(one, { parts: served.parts, intent: intents[0] ?? '', otherIntents: intents.slice(1), capability: served.capability, missing: served.missing, says: known?.says ?? [] })
     }
+    // a group the person named carries their words where the intent would stand, whatever the model holds
+    const theirs = (Array.isArray(list.named) ? list.named : []).find((group: any) => strings(group.issues).includes(issue))
+    if (theirs) Object.assign(one, { intent: String(theirs.title), otherIntents: [one.intent, ...(one.otherIntents ?? [])].filter(Boolean) })
     return one
   }
 
@@ -161,9 +164,10 @@ async function look($: EngineInterface): Promise<Board> {
     const pieces = strings(group.issues).flatMap(issue => free.filter(one => one.key === issue))
     if (pieces.length === 0) return []
     return [{
-      intent: parts.get(String(group.intent))?.title ?? 'No business intent',
+      intent: group.title ?? parts.get(String(group.intent))?.title ?? 'No business intent',
+      isNamed: group.title !== undefined,
       capability: String(list.capabilities?.[group.capability] ?? parts.get(String(group.capability))?.title ?? group.capability ?? ''),
-      why: reasons(group.hurts, group.blast, group.after) + (strings(group.after).length > 0 ? '' : ' · can start now'),
+      why: !group.hurts ? 'not judged yet' : reasons(group.hurts, group.blast, group.after) + (strings(group.after).length > 0 ? '' : ' · can start now'),
       pieces,
     }]
   })
@@ -346,7 +350,7 @@ export function drawOrchestrator(on: Parameters<Register>[0]) {
               <Text bold color={FADE[Math.min(at, FADE.length - 1)]}>{at + 1}. {intent}</Text>
               {now.groups.filter(group => group.intent === intent).map(group => (
                 <Box flexDirection="column" paddingLeft={3}>
-                  <Text>{group.capability || 'No capability named'}<Text dimColor>{'  ' + group.why}</Text></Text>
+                  {group.isNamed ? <Text dimColor>{group.why}</Text> : <Text>{group.capability || 'No capability named'}<Text dimColor>{'  ' + group.why}</Text></Text>}
                   {group.pieces.map(one => <Box paddingLeft={2}>{line(one, '', true)}</Box>)}
                 </Box>
               ))}

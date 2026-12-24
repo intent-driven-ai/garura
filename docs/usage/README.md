@@ -354,6 +354,7 @@ issues and asks once which checks count here and what it may do without asking. 
 | You say | It does |
 |---|---|
 | "put #24 in Next" | judges how badly it hurts and how much code it changes, and puts it where it belongs |
+| "#31 to #36 are one piece of work: visits across clinics" | keeps them together under your words |
 | "start #17 and #19" | opens one session for both, which shows you its design before it changes anything |
 | "where are we?" | says what waits for you first |
 | "land #17" | lands it, when its own checks passed on the newest base |

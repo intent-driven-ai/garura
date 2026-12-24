@@ -13,6 +13,7 @@ the notes quote for exactly that kind of write.
 |---|---|
 | "put #24 in Next", "leave #30 for later" | Judge it, and put it there ("The list") |
 | "#24 stops people", "#24 first" | Keep their word: `put --hurts stops --said-by person`, or `--pin` |
+| "#31 to #36 are one: work across repositories" | `group --issues 31 32 … --title "<their words>"`. It stays whole, whatever its size |
 | "start #17", "start the first one" | Hand it out ("Hand out") |
 | "where are we?" | Tell them ("Report") |
 | "land #17", "merge it" | Land it ("Land") |
@@ -69,7 +70,7 @@ that line at each step.
 1. `python3 <C>/scripts/check_work.py stands --issue 17`. It refuses work that was not checked, or that changed since.
 2. No word from the person and no standing yes to merge: it waits, and it stands first in your next report.
 3. `/merge-work #17`, whose own stop holds. Work with no plan lands the way the notes say.
-4. Then close the other issues of its group, and do what the notes say follows a merge. Clean up: `claude rm <the session's id>`
+4. Then close the other issues of its group, and do what the notes say follows a merge. Clean up: `python3 <C>/scripts/copies.py clear --session <its id>`
    closes the worker's session, keeps its conversation and removes its worktree. When it refuses, something there is not saved:
    tell the person what, and never force it. Then delete that branch by name.
 5. Read the pages of the features it named. For each one the work made untrue: `work_list.py landed --issue 17 --says "<what is

@@ -1,0 +1,1 @@
+The product owner's decision, 2026-12-24, as the session that runs this project's work passed it on: he can name a group himself. It then stays whole, whatever its size and however many issues, and carries his words as its title. When the product model holds no such intent, the title is shown all the same and I, C and F are red until it does.

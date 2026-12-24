@@ -19,7 +19,7 @@ Say what you could not confirm. End with a line that starts `needs input:` and a
 {small}
 # After their yes
 
-- Work in a worktree of your own, on a branch cut from the newest `{base}`: `{branch}`. Never in the main folder.
+- {copy}
 - Use Garura's own command for each phase: /specify-product for what the product must do, /design-ux and /design-tech for the
   design, /shape-work and /build-work to plan and build, /fix-work for a defect. When none fits, say why in one line, and keep a
   note of what was decided with `python3 .claude/skills/_shared/keep_note.py --issue {first}`.

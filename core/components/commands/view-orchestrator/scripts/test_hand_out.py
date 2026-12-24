@@ -14,6 +14,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import check_work  # noqa: E402
+import copies  # noqa: E402
 import hand_out  # noqa: E402
 import test_work_list as base  # noqa: E402
 
@@ -129,6 +130,17 @@ class HandingOut(Hands):
             self.assertIn(words, self.call(*issues)["plain"])
         self.assertEqual(self.started(), [])
 
+    def test_a_group_the_person_named_starts_whole_and_its_brief_says_their_words(self):
+        """S25."""
+        self.client.others.update({str(n): base.issue(n, "Work %d" % n) for n in (31, 32, 33, 34)})
+        self.assertIn("at most 3", self.call(31, 32, 33, 34)["plain"])
+        with contextlib.redirect_stdout(io.StringIO()):
+            hand_out.wl.main(["--project", self.root, "start"])
+            hand_out.wl.main(["--project", self.root, "group", "--issues", "31", "32", "33", "34", "35", "--title", "work across repositories"])
+        self.assertEqual(self.call(31, 32, 33, 34)["name"], "#31 #32 #33 #34: Book a visit")
+        self.assertIn('The person made these one piece of work, in their words: "work across repositories". A patient may cancel', self.started()[0][-1])
+        self.assertIn("at most 3", self.call(17, 31, 32, 33)["plain"])
+
     def test_a_name_that_is_a_sentence_is_refused(self):
         self.assertIn("at most 7 words", self.call(17, more=["--words", "one two three four five six seven eight"])["plain"])
         self.assertEqual(self.started(), [])
@@ -139,6 +151,23 @@ class HandingOut(Hands):
         self.assertTrue(os.path.exists(said["brief"]))
         self.assertEqual(self.started(), [])
         self.assertFalse(said["brief"].startswith(self.root))
+
+
+class Copies(Hands):
+    """What starts a session, and makes, finds and clears a copy of the code, stands in copies.py alone."""
+
+    def test_no_other_script_makes_a_copy_or_a_session(self):
+        for name in ("hand_out.py", "check_work.py", "work_list.py"):
+            text = open(os.path.join(HERE, name), encoding="utf-8").read()
+            self.assertNotRegex(text, r"\"worktree\"|\"claude\"|mkdtemp", name)
+
+    def test_a_worker_is_cleared_and_one_with_unsaved_work_is_kept_with_the_reason(self):
+        for answer, ok in (((0, "removed ab12", ""), True), ((0, "kept ab12 — its worktree has uncommitted changes", ""), False), ((1, "", "no such session"), False)):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = copies.main(["clear", "--session", "ab12", "--project", self.root], run=lambda argv, cwd: answer)
+            self.assertEqual((code == 0, json.loads(out.getvalue())["ok"]), (ok, ok))
+        self.assertIn("no such session", out.getvalue())
 
 
 class Checking(Hands):

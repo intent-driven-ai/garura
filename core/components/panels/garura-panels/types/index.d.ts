@@ -24,8 +24,8 @@ export type Piece = {
   children: Piece[]
 }
 
-/** Work that is done together, under the capability it changes. */
-export type Group = { intent: string; capability: string; why: string; pieces: Piece[] }
+/** Work that is done together: under the capability it changes, or because the person named it a group in their own words. */
+export type Group = { intent: string; isNamed: boolean; capability: string; why: string; pieces: Piece[] }
 
 export type Report = { number: number | string; title: string; stops: boolean }
 

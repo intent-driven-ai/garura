@@ -281,6 +281,49 @@ class TheProjectsOwnOrder(Project):
         self.assertEqual([g["issues"] for g in self.list()["groups"]], [["1"], ["2"], ["3", "4"]])
 
 
+class AGroupThePersonNames(Project):
+    """S25: it stays whole, whatever its size and however many issues, and carries their words."""
+
+    TITLE = "support orchestrated ways of working across multiple repositories"
+
+    def setUp(self):
+        super().setUp()
+        self.ok("start")
+        for n in range(1, 8):
+            self.ok("put", "--issue", n, "--in", "next", "--title", "Work %d" % n, *(["--hurts", "wastes", "--blast", "large" if n == 2 else "small", "--home", "bi-1", "cap-a"] if n != 6 else []))
+        self.said = self.ok("group", "--issues", *range(2, 7), "--title", self.TITLE)
+
+    def groups(self):
+        return [(g.get("title"), g["issues"]) for g in self.list()["groups"]]
+
+    def test_it_holds_more_than_three_a_large_one_and_one_nobody_judged(self):
+        self.assertEqual(self.groups(), [(None, ["1", "7"]), (self.TITLE, ["3", "4", "5", "2", "6"])])
+        self.assertIn('"%s": wastes, large, can start now' % self.TITLE, self.said)
+        self.assertNotIn("Not judged yet", self.said)
+
+    def test_what_waits_inside_it_does_not_hold_it_and_what_waits_outside_does(self):
+        self.ok("put", "--issue", 3, "--after", 2)
+        self.assertEqual(self.list()["groups"][1]["after"], [])
+        self.ok("put", "--issue", 3, "--after", 2, 1)
+        self.assertEqual(self.list()["groups"][1]["after"], ["1"])
+
+    def test_its_issues_change_with_the_same_words_and_it_can_be_undone(self):
+        self.ok("group", "--issues", 2, 3, "--title", self.TITLE)
+        self.assertEqual(self.list()["named"], [{"title": self.TITLE, "issues": ["2", "3"]}])
+        self.ok("group", "--issues", 3, "--title", "another")
+        self.assertEqual([g["issues"] for g in self.list()["named"]], [["2"], ["3"]])
+        self.ok("group", "--title", "another", "--none")
+        self.assertEqual([g["title"] for g in self.list()["named"]], [self.TITLE])
+        self.assertEqual(self.run_it("group", "--title", "another", "--none")[0], 1)
+        self.assertEqual(self.run_it("group", "--title", "empty")[0], 1)
+
+    def test_landed_issues_leave_it_and_it_goes_with_the_last_one(self):
+        self.minute([issue(n) for n in (1, 5, 6, 7)], [done(n) for n in (2, 3, 4)])
+        self.assertEqual(self.list()["named"][0]["issues"], ["5", "6"])
+        self.minute([issue(1), issue(7)], [done(n) for n in (5, 6)])
+        self.assertEqual((self.list()["named"], self.groups()), ([], [(None, ["1", "7"])]))
+
+
 class KeysInPlaceOfNumbers(Project):
     """S24: an issue is named as its tracker names it."""
 

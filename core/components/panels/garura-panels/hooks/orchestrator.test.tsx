@@ -245,6 +245,23 @@ test('S13 an opened piece of work says the phase its own session found', async (
   await it.ui.unmount()
 })
 
+test('S25 a group the person named stands whole under their words, in Next and in Now, and its letters are red until the model holds it', async ($, on) => {
+  const title = 'support orchestrated ways of working across multiple repositories'
+  const issues = ['6', '7', '8', '9', '10', '11']
+  const it = await opened($, on, {
+    models: { clinic: MODEL }, sessions: [session('#6 #7: home and code apart', 'working')],
+    list: { next: issues.map(n => `Work ${n} (#${n})`), named: [{ title, issues }], groups: [{ title, issues, hurts: 'stops', blast: 'large', after: [] }] },
+    minute: minute({ open: issues.map(n => issue(Number(n), 'Work ' + n)) }),
+  })
+  const texts = await it.texts()
+  expect(texts.filter(one => one.includes(title)).length).toBe(2)
+  for (const words of [/^Now \(2\)$/, /^Next, in order \(4\)$/, /^stops · large · can start now$/, /#11 Work 11$/])
+    expect([String(words), await it.has(words)]).toEqual([String(words), true])
+  expect([await it.has(/No capability named/), await it.has(/No business intent/)]).toEqual([false, false])
+  expect(await it.letters(/#8 Work 8$/)).toBe('I-C-F-')
+  await it.ui.unmount()
+})
+
 test('two that wait for each other stay where they are', async ($, on) => {
   const it = await opened($, on, { sessions: [session(1, 'working'), session(2, 'working')], list: { under: { 1: 2, 2: 1 } } })
   expect([await it.has(/^● #1$/), await it.has(/^● #2$/)]).toEqual([true, true])

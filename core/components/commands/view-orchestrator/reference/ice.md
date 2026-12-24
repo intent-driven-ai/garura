@@ -51,3 +51,4 @@ Fails if:
 - Scenario: S22 — what cannot be read is said, with the reason, and what was read before stays
 - Scenario: S23 — a project's own page on the order of Next takes the place of Garura's, whole or not at all, and the panel says whose it is
 - Scenario: S24 — an issue is named as its tracker names it, by a number or by a key such as PAY-123
+- Scenario: S25 — a group the person names stays whole, whatever its size and however many issues, and carries their words as its title

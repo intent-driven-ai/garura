@@ -18,18 +18,16 @@ import argparse
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
-import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import copies  # noqa: E402
 import hand_out  # noqa: E402
 import work_list as wl  # noqa: E402
 
 TAIL = 30  # lines of a failed check that are shown
-INSTALLED = (".claude/skills", ".claude/agents", ".claude/rules", ".garura/core/tools")
 
 
 def git(at, *args):
@@ -48,7 +46,7 @@ def branch_of(root, issue):
 
 
 def uncommitted(root, branch):
-    for tree in wl.worktrees(root):
+    for tree in copies.all_of(root):
         if hand_out.git(tree, "branch", "--show-current").strip() == branch:
             lines = hand_out.git(tree, "status", "--porcelain", "--untracked-files=all").splitlines()
             return [l for l in lines if "__pycache__/" not in l]  # what a test run leaves behind is nobody's work
@@ -69,26 +67,18 @@ def run(root, base_path, issue, branch):
         raise wl.Wrong("%s holds %d %s nobody committed, so what would land is not what stands there. It goes back to its session." % (
             branch, len(left), "change" if len(left) == 1 else "changes"))
     subprocess.run(["git", "-C", root, "fetch", "-q", "origin"], capture_output=True)
-    base = hand_out.base_branch(root)
+    base = copies.base_branch(root)
     commit, onto = git(root, "rev-parse", branch), git(root, "rev-parse", base)
     keep(base_path, issue, None)  # an older pass says nothing about this state
-    folder = tempfile.mkdtemp(prefix="garura-check-")
-    tree, failed = os.path.join(folder, "tree"), []
+    failed = []
     try:
-        git(root, "worktree", "add", "-q", "--detach", tree, onto)
-        merged = subprocess.run(["git", "-C", tree, "merge", "--no-commit", "--no-ff", "-q", commit], capture_output=True, text=True)
-        if merged.returncode != 0:
-            raise wl.Wrong("%s does not go on the newest %s without a conflict: %s" % (wl.shown(issue), base, merged.stdout.strip()[:300]))
-        for part in INSTALLED:
-            if os.path.isdir(os.path.join(root, part)) and not os.path.exists(os.path.join(tree, part)):
-                shutil.copytree(os.path.join(root, part), os.path.join(tree, part), symlinks=True)
-        for check in checks:
-            ran = subprocess.run(check, shell=True, cwd=tree, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
-            if ran.returncode != 0:
-                failed.append({"check": check, "tail": "\n".join(ran.stdout.splitlines()[-TAIL:])})
-    finally:
-        subprocess.run(["git", "-C", root, "worktree", "remove", "--force", tree], capture_output=True)
-        shutil.rmtree(folder, ignore_errors=True)
+        with copies.landed_in(root, onto, commit) as tree:
+            for check in checks:
+                ran = subprocess.run(check, shell=True, cwd=tree, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+                if ran.returncode != 0:
+                    failed.append({"check": check, "tail": "\n".join(ran.stdout.splitlines()[-TAIL:])})
+    except copies.Conflict as exc:
+        raise wl.Wrong("%s does not go on the newest %s without a conflict: %s" % (wl.shown(issue), base, exc)) from exc
     out = {"ok": not failed, "failed": failed, "commit": commit, "base": onto}
     if failed:
         return dict(out, plain="%s is not ready to land: %s failed." % (wl.shown(issue), ", ".join("`%s`" % f["check"] for f in failed)))
@@ -125,7 +115,7 @@ def main(argv=None):
     base_path = wl.base_of(root)
     try:
         out = run(root, base_path, a.issue, a.branch or branch_of(root, a.issue)) if a.do == "run" else stands(root, base_path, a.issue, a.branch)
-    except (wl.Wrong, OSError) as exc:
+    except (wl.Wrong, copies.Kept, OSError) as exc:
         out = {"ok": False, "failed": [], "plain": str(exc)}
     print(json.dumps(out, ensure_ascii=False))
     return 0 if out["ok"] else 1
