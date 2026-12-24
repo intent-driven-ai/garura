@@ -85,6 +85,8 @@ command does. An agent never calls another agent; only the command composes them
    (`feature/42-...`), else the folder `_unfiled`, until `shape-work` files the issue. `run_check.py start` finds it.
    A script never assumes that an issue is a number: on some trackers it is a key such as PAY-123. It asks
    `_shared/issue_id.py`, the one place that knows how an issue is written, typed and found in a text (#1203).
+   Where a tracker shows a write first, its client writes nothing and answers with `waits`; the command follows
+   `_shared/sending-to-the-tracker.md`, which shows it, waits for the yes and runs the line in plain sight (ADR 082).
 10. **Plain words to the person.** A reply leads with the outcome in the person's words; file
     paths, names and numbers come after.
 11. **Installed parts never touch the source.** An installed command, skill, agent or script

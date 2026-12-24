@@ -34,7 +34,7 @@ Fails if:
 
 ## Expectation
 
-- Scenario: S1 — finds or creates exactly one issue: a typed #n is read, else an open issue whose title matches is used, else one is created with a short body that points to <specs>/plan.md
+- Scenario: S1 — finds or creates exactly one issue: a typed #n is read, else an open issue whose title matches is used, else one is created with a short body that points to <specs>/plan.md; where the tracker shows a write first, nothing is written there before the person saw it and said yes
 - Scenario: S2 — the branch feature/<n>-<slug> is cut from the default branch by a script, unless the run is already on the issue's branch
 - Scenario: S3 — never overwrites a <specs>/plan.md or <specs>/todo.md that still has open tasks for other work: it stops and asks
 - Scenario: S4 — every live acceptance criterion and Must-never line of the planned features is covered by a task, and no task covers what no feature asks for
@@ -43,7 +43,7 @@ Fails if:
 - Scenario: S7 — <specs>/plan.md starts with "Source spec: <product>/" and "Issue: #n"
 - Scenario: S8 — the hidden eval has one scenario per criterion and Must-never line, only per Must-never line where checks.hidden-tests is must-never, or an Untestable line with its reason, uses only step-library sentences, and lives in <evidence>/eval/; it is written by the eval engineer, who never sees <specs>; with checks.hidden-tests off, as at light, no eval engineer starts, risky features included, and the reply says so
 - Scenario: S9 — the fresh-eyes reviewer gets <product>, <arch>, <specs> and the questions, never the eval or the author's reasoning, and a new delivery lead fixes what it finds
-- Scenario: S10 — asks once, at one stop that follows human.shape-work; on yes it commits <specs> on the branch and marks the issue body with a link to the plan
+- Scenario: S10 — asks once, at one stop that follows human.shape-work; on yes it commits <specs> on the branch and marks the issue body with a link to the plan; where the tracker shows a write first, nothing is written there before the person saw it and said yes
 - Scenario: S11 — nothing under <product>, <ux> or <arch> is changed by the run
 - Scenario: S12 — the run writes down about itself what `evidence` says: at off no run record, no status after each step and nothing checked at the end; at summary one record of at most 150 words and one check; at full a status, a full record and every step proved; the approval (who, when, their words) is kept in <evidence>/approvals.md at each
 - Scenario: S13 — the plan is cut lean: about one task per feature, S and M tasks, XS tasks that share files joined; the check warns when there are more than twice as many tasks as features, and when two XS tasks share files ("join them")

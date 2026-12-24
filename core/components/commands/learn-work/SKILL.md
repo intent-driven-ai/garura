@@ -25,7 +25,7 @@ paths `python3 <S>/places.py --issue <n>` and `start` print.
 ## Step 1: Scope (S1)
 
 With `--promote-to-phx`, go to the section of that name and do nothing else. Else `--commits` (the first and the last commit, both
-included) or `--prs` (a list or range of pull request numbers), with the `#n` typed beside it, else the `#n` alone, else the number in the
+included) or `--prs` (a list or range of pull request numbers), with the issue typed beside it (#12, or a key such as PAY-123), else the issue alone, else the one in the
 branch name (`feature/<n>-...`). On the default branch with none of these, ask for the issue or the commits and stop. Then
 `python3 <C>/scripts/collect_lessons_input.py --scope [--issue <n>] [--pr <p>] [--commits <first>..<last> | --prs <list>] [--unfiled, when
 typed]`. It prints `issue_dir`, the `<I>` of this run: the issue typed, else the newest issue of the range. Not `ok`: say its `plain` line and stop.
@@ -93,7 +93,8 @@ says, in place of all that (S21).
 3. **The product model (S20).** `python3 <C>/scripts/lessons.py model --issue-dir <I>`, and the loop: a new product manager changes the pages the
    person approved, and the model's own check runs. Never change a page of the model yourself.
 4. **UAT (S7).** When Step 5 gave an explicit yes, run the same `record_uat.py` line without `--dry-run` and the redirect
-   (with `--despite <verdict>` only when the person said so), `> <W>/uat.json`. It posts one comment on the issue.
+   (with `--despite <verdict>` only when the person said so), `> <W>/uat.json`. It posts one comment on the issue;
+   when it answers with `waits`, follow `_shared/sending-to-the-tracker.md`.
 
 ## Step 8: Close the run (S9, S12)
 
@@ -108,7 +109,7 @@ What `evidence` says decides what is written:
   `python3 <C>/scripts/lessons.py record --issue-dir <I> --time <YYYYMMDD-HHMM> [--adr <each ADR file>] [--uat <W>/uat.json] --stop <on|off> [--reply "<their words>"]`
 
 On the issue's branch, `git add` `<evidence>`, `<I>/context/seen-once.json` when it is there, the pages that were `written`, the pages of the
-model that were `changed`, the context updates and the ADR files by name, and `git commit -m "docs(learn): lessons of #<n>"`. On the default
+model that were `changed`, the context updates and the ADR files by name, and `git commit -m "docs(learn): lessons of <#12 or PAY-123>"`. On the default
 branch, leave them uncommitted and say so. Never commit the status file or `<W>`.
 
 Reply in plain words: what the project knows now that it did not (the strongest lesson first), which pages of the product model changed, what

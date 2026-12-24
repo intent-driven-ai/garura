@@ -47,8 +47,9 @@ class Host:
 
     def __init__(self, config, run=default_run):
         import settings
-        if config.get("platform") in settings.NOT_BUILT:
-            raise ValueError(settings.not_built(config["platform"]))
+        stop = settings.no_pull_requests(config.get("platform"))
+        if stop:
+            raise ValueError(stop)
         if config.get("platform") not in ("github", "gitlab", "local"):
             raise ValueError("tracker.platform %s is not supported; use github, gitlab or local" % config.get("platform"))
         self.platform = config["platform"]
