@@ -123,9 +123,8 @@ def check(args):
         else:
             problems.append("%s changed, but it is not in the analysis's scope." % path)
     if args.place.apart:  # the home is not in the change, so what this run's agents wrote there is asked of the session record
-        run = run_check.Run("fix-work", args.place.issue_dir, args.home)
-        problems += ["%s changed; a fix never changes the product model, the design or the quality bar." % p
-                     for p in sorted(handoff.written_in_home(run, run.data.get("started") or 0)) if is_protected(p)]
+        ours, others = handoff.pages_changed(run_check.Run("fix-work", args.place.issue_dir, args.home))
+        problems += ["%s changed; a fix never changes the product model, the design or the quality bar." % p for p in ours]
     secret = secret_check.refusal(args.repo, sorted(changed))
     if secret:
         problems.append(secret + ".")
@@ -136,8 +135,10 @@ def check(args):
                                       depths.load(decided) if os.path.exists(decided) else None, why=args.not_risky)
         if open_still:
             problems.append(open_still + ".")
-    return {"ok": not problems, "mode": "fix", "changed": sorted(changed), "scope": sorted(scope),
-            "tests": sorted(snap), "problems": problems}
+    out = {"ok": not problems, "mode": "fix", "changed": sorted(changed), "scope": sorted(scope), "tests": sorted(snap), "problems": problems}
+    if args.place.apart and others:  # named, and not held against this run
+        out["changed_by_others"] = others
+    return out
 
 
 def main(argv=None):

@@ -48,7 +48,7 @@ is put back from git (S19). With `findings` empty, it is a defect of its own:
    call: `python3 <S>/run_check.py start --command fix-work --issue-dir <I> --first-word <the first word typed> [--depth
    <the level typed>] [--rc] [--code <the repository typed>]` (S14): `product` (that word when it names one, else the issue's, else the only one), `stop`,
    `tries`, `models`, the settings, and in `depth` what they come to. Not `ok`: tell the person its `plain` line and stop. `repository`, or `needs: code`: the code is not here, so first read `<S>/code-apart.md`.
-4. Stop and name the files when the tree has uncommitted changes outside `<I>`. Keep `git rev-parse HEAD` as `<start_head>` (code apart: step 5 prints it).
+4. Code apart: skip this, step 5 does it and prints `start_head`. Else stop and name the files when the tree has uncommitted changes outside `<I>`, and keep `git rev-parse HEAD` as `<start_head>`.
 5. Unless the branch is already `fix/<n>-...`: `python3 <C>/scripts/fix_run.py branch --issue <n> --title "<title>" --cut`.
 
 ## Step 2: Understand (S8)

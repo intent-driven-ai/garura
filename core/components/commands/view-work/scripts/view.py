@@ -314,8 +314,9 @@ def find_pr(client, issue, branch, ids):
 
 def request_of(repo):
     """The request the home remembers for the issue, read on the host of its repository, or None."""
-    number = (where.record(repo.place)["request"] or {}).get("number")
-    return tracker.Tracker(where.tracker_config(repo.place), repo.run if repo.run is not tracker.default_run else tracker.default_run).view_pr(number) if number else None
+    if not where.record(repo.place)["request"]:
+        return None
+    return where.request_of(repo.place, tracker.Tracker(where.tracker_config(repo.place), repo.run))
 
 
 def code_lines(home, folder):
@@ -364,7 +365,7 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
     if repo.place and client is not None:  # the request's host is another than the issues' tracker, so each may fail alone
         try:
             asked = request_of(repo)
-        except (tracker.HostError, tracker.Unsupported, ValueError, OSError) as exc:
+        except (tracker.HostError, tracker.Unsupported, where.Stop, ValueError, OSError) as exc:
             problems.append("The request of %s could not be read: %s" % (repo.place.repository, exc))
     if client is not None:
         try:

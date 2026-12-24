@@ -373,11 +373,12 @@ def defect_of(ns, client=None):
     /fix-work where that is on this machine, else the issue's own text."""
     if not ns.issue_dir or os.path.exists(os.path.join(ns.home, tasklist.plan_of(ns.home, issue_dir=ns.issue_dir))):
         return None
-    try:
-        with open(os.path.join(ns.home, places.path("context", ns.home, issue_dir=ns.issue_dir), "fix-work", "report.md"), encoding="utf-8") as fh:
-            return fh.read()
-    except OSError:
-        pass
+    for name in ("defect.md", "report.md"):  # the first is there once a finding of a review took the second's place
+        try:
+            with open(os.path.join(ns.home, places.path("context", ns.home, issue_dir=ns.issue_dir), "fix-work", name), encoding="utf-8") as fh:
+                return fh.read()
+        except OSError:
+            continue
     issue = issue_id.of_folder(os.path.basename(ns.issue_dir.rstrip("/")))
     found = client.view_issue(issue) if client and issue is not None else None
     return "# %s\n\n%s\n" % (found["title"], found["body"]) if found else None

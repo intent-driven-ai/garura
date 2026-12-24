@@ -240,9 +240,10 @@ def task_risks(root, issue_dir=None):
     return out
 
 
-def defect_risk(root, issue_dir):
+def defect_risk(root, issue_dir, reviewed=False):
+    """`reviewed`: the whole fix is judged, so the defect as first reported counts, which a finding's run keeps in defect.md."""
     work = os.path.join(root, issue_dir, "context", "fix-work")
-    report = read(os.path.join(work, "report.md"))
+    report = (read(os.path.join(work, "defect.md")) if reviewed else None) or read(os.path.join(work, "report.md"))
     if report is None:
         return "nothing says what it touches"
     text = report + "\n" + (read(os.path.join(work, "parts", "builder.md")) or "")
@@ -267,7 +268,7 @@ def risks_of(command, issue_dir, root="."):
         if found or command != "review-work":
             return found
         if read(os.path.join(root, issue_dir, "context", "fix-work", "report.md")) is not None:  # a fix has no task list, and its defect says it (#1155)
-            return {DEFECT: defect_risk(root, issue_dir)}
+            return {DEFECT: defect_risk(root, issue_dir, reviewed=True)}
         return {WHOLE: "no task list says what it touches"}
     return {DEFECT: defect_risk(root, issue_dir)} if command == "fix-work" else {}
 

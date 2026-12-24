@@ -13,10 +13,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 COMMANDS = os.path.dirname(HERE)
-sys.path.insert(0, HERE)
+sys.path[:0] = [HERE, os.path.join(COMMANDS, "fix-work", "scripts"), os.path.join(COMMANDS, "review-work", "scripts")]
 import where  # noqa: E402
 
 WHO = {"GIT_AUTHOR_NAME": "Dana", "GIT_AUTHOR_EMAIL": "dana@example.com", "GIT_COMMITTER_NAME": "Dana", "GIT_COMMITTER_EMAIL": "dana@example.com"}
@@ -91,7 +92,7 @@ class Team(unittest.TestCase):
             with open(os.path.join(self.top, "bin", name), "w", encoding="utf-8") as fh:
                 fh.write("#!/bin/sh\necho 'not signed in' >&2\nexit 1\n")
             os.chmod(os.path.join(self.top, "bin", name), 0o755)
-        self.env = dict(os.environ, CLAUDE_CONFIG_DIR=os.path.join(self.top, "claude"), PATH=os.path.join(self.top, "bin") + os.pathsep + os.environ["PATH"], **WHO)
+        self.env = dict(os.environ, HOME=os.path.join(self.top, "person"), CLAUDE_CONFIG_DIR=os.path.join(self.top, "claude"), PATH=os.path.join(self.top, "bin") + os.pathsep + os.environ["PATH"], **WHO)
         for name in ("web-app", "api"):
             bare, clone = os.path.join(self.host, name + ".git"), os.path.join(self.top, name)
             subprocess.run(["git", "init", "-q", "--bare", "-b", "main", bare], check=True)
@@ -171,6 +172,7 @@ class Team(unittest.TestCase):
         done = self.script(session, "fix-work/scripts/fix_run.py", "commit", "--issue", issue, "--subject", "fix(link): a reset link ends after an hour",
                            "--analysis", work + "/analysis.json", "--files", "tests/test_link.py", "src/link.py", folder + "/evidence/fix-work-20261224-1000.md")
         self.assertEqual(done["still_changed"], [])
+        self.assertTrue(done["home"])
         self.script(session, "fix-work/scripts/fix_run.py", "check-commit", "--start-head", head, "--issue", issue, "--tests", "tests/test_link.py", "--scope", "src/link.py")
         return copy, head
 
@@ -188,6 +190,19 @@ class Fix(Team):
         for name in ("web-app", "api"):
             self.assertEqual(self.git(os.path.join(self.top, name), "status", "--porcelain", "--branch"), "## main...origin/main")
 
+    def test_what_an_agent_staged_by_itself_never_goes_into_the_teams_commit(self):
+        copy, _ = self.fixed("s1", "PAY-123", "web-app")
+        self.write(copy, ".garura/notes.md", "x\n")
+        self.git(copy, "add", "-f", ".garura/notes.md")
+        self.write(copy, "src/link.py", "def lasts():\n    return 2  # hours\n")
+        self.assertIn("is a folder", self.script("s1", "fix-work/scripts/fix_run.py", "commit", "--issue", "PAY-123", "--subject", "fix: x", "--files", "src", want=1)["plain"])
+        self.script("s1", "fix-work/scripts/fix_run.py", "commit", "--issue", "PAY-123", "--subject", "fix(link): two hours", "--files", "src/link.py")
+        self.assertEqual(self.git(copy, "show", "--name-only", "--format=", "HEAD"), "src/link.py")
+        self.git(copy, "commit", "-q", "-m", "chore: by hand")  # and one that is committed by hand is never pushed
+        said = self.run_in("s1", "skills/open-pr/scripts/open_pr.py", "push").stdout
+        self.assertIn("The commits of this branch hold files of Garura: .garura/notes.md", said)
+        self.assertIn("no issue yet", self.run_in("s7", "fix-work/scripts/findings.py", "pick", "--typed", "fix F1").stdout)  # never a new defect
+
     def test_a_second_repository_for_one_issue_says_that_it_is_not_built_yet(self):
         self.fixed("s1", "PAY-123", "web-app")
         said = self.script("s2", "_shared/run_check.py", "start", "--command", "fix-work", "--issue", "PAY-123", "--code", "api", want=2)["plain"]
@@ -200,7 +215,17 @@ class Fix(Team):
         said = self.script("s1", "fix-work/scripts/fix_run.py", *cut, want=1)
         self.assertEqual(said["needs"], "setup-yes")
         self.assertIn("touch ready", said["show"])
-        self.assertEqual(self.script("s1", "fix-work/scripts/fix_run.py", *cut, "--setup-yes", "sounds good", want=1)["needs"], "setup-yes")
+        record = os.path.join(self.top, "claude/projects/home/s1.jsonl")
+        self.assertIn("cannot be read", self.run_in("s1", "fix-work/scripts/fix_run.py", *cut, "--setup-yes", "yes").stdout)
+
+        def types(words, at):
+            self.write(os.path.dirname(record), "s1.jsonl", json.dumps({"type": "user", "timestamp": at, "message": {"role": "user", "content": words}}) + "\n")
+        types("yes, run it", "2020-01-01T00:00:00.000Z")  # typed before the line was shown
+        self.assertEqual(self.script("s1", "fix-work/scripts/fix_run.py", *cut, "--setup-yes", "yes, run it", want=1)["needs"], "setup-yes")
+        types("no, wait", "2999-01-01T00:00:00.000Z")
+        for words in ("no, wait", "yes, run it", "wait"):  # a no, words nobody typed, and a part of a message
+            self.assertEqual(self.script("s1", "fix-work/scripts/fix_run.py", *cut, "--setup-yes", words, want=1)["needs"], "setup-yes")
+        types("yes, run it", "2999-01-01T00:00:00.000Z")
         # the set-up left a file git does not ignore: the fix does not start on it, and says so
         said = self.script("s1", "fix-work/scripts/fix_run.py", *cut, "--setup-yes", "yes, run it", want=1)
         self.assertIn("ready", said["plain"])
@@ -269,6 +294,64 @@ class Review(Team):
         self.assertIn("This session works on no issue yet", self.run_in("s9", "view-work/scripts/view.py", "current").stdout)
         # a finding typed afterwards is looked for on the request the home remembers
         self.assertIn("leaves nothing", self.script("s1", "fix-work/scripts/findings.py", "pick", "--typed", "fix it")["plain"])
+
+
+class Parts(unittest.TestCase):
+    """The small parts, with no git and no program."""
+
+    def setUp(self):
+        self.root = os.path.realpath(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+
+    def write(self, rel, text):
+        path = os.path.join(self.root, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+
+    def test_the_reported_defect_is_kept_when_a_finding_takes_its_place(self):
+        import findings
+        work = os.path.join(self.root, "fix-work")
+        self.write("fix-work/report.md", "The link never expires.\n")
+        self.write("fix-work/analysis.json", '{"feature": {"id": "fn-reset"}}')
+        findings.keep_the_defect(work)
+        self.write("fix-work/report.md", "# F1 (Required), from the review of pull request #7\n\nx\n")
+        findings.keep_the_defect(work)  # a second finding does not take the first one for the defect
+        with open(os.path.join(work, "defect.md"), encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), "The link never expires.\n")
+        self.assertTrue(os.path.isfile(os.path.join(work, "defect-analysis.json")))
+
+    def test_the_promise_a_defect_broke_is_the_one_criterion_the_fix_claims(self):
+        import pr_body
+        self.write("product/_index.yaml", "features:\n- id: fn-reset\n  page: reset.md\n")
+        self.write("product/reset.md", "# Feature\n\n## Expectation\n- Rules:\n  - A link is a link [1]\n- Acceptance criteria:\n  - Given a link, then it is sent [1]\n"
+                                       "  - Given a link, when an hour is over, then it ends [2] (proven by [3])\n  - Must never: an old link works [1]\n")
+        product = os.path.join(self.root, "product")
+        said = lambda c, f="fn-reset": pr_body.claimed(product, {"id": f, "criterion": c})  # noqa: E731
+        self.assertEqual(said("Given a link, when an hour is over, then it ends"), ["fn-reset/criterion-2"])
+        self.assertEqual(said("Must never: an old link works"), ["fn-reset/never-1"])
+        self.assertEqual((said("something else"), said(""), said("x", "fn-none")), ([], [], []))
+
+    def test_a_title_keeps_its_own_brackets_and_loses_only_the_id(self):
+        import re
+        import pr_body
+        with mock.patch.object(pr_body.subprocess, "run") as run:
+            for subject, title in (("fix: stop the loop in renew()", "Stop the loop in renew()"), ("fix(link): one hour (F3, #12)", "One hour"), ("fix(link): one hour (F3)", "One hour"),
+                                   ("fix(link): one hour (PAY-123)", "One hour")):
+                run.return_value = mock.Mock(stdout=subject + "\x1f\x1e")
+                with mock.patch.object(pr_body.issue_name, "said", return_value=""):
+                    self.assertEqual(re.sub(r"\s+$", "", pr_body.of_a_fix(self.root, self.root, "b", "12", ".garura/project/issues/12")["title"]), title)
+
+    def test_a_page_of_the_home_is_blamed_on_a_run_only_when_its_own_agents_changed_it(self):
+        import handoff
+        self.write(".garura/product/arch/shop/CONSTRAINTS.md", "80\n")
+        self.write(".garura/product/product/shop/README.md", "x\n")
+        run = mock.Mock(root=self.root, data={"home_pages": handoff.home_pages(self.root), "sessions": ["s1"]})
+        self.write(".garura/product/arch/shop/CONSTRAINTS.md", "60\n")
+        self.write(".garura/product/product/shop/README.md", "y\n")
+        agent = mock.Mock(wrote=[], commands=["sed -i '' s/80/60/ .garura/product/arch/shop/CONSTRAINTS.md", "cat .garura/product/product/shop/README.md"])
+        with mock.patch("session_reads.Session", return_value=mock.Mock(agents=[agent], main=[])):
+            self.assertEqual(handoff.pages_changed(run), ([".garura/product/arch/shop/CONSTRAINTS.md"], [".garura/product/product/shop/README.md"]))
 
 
 if __name__ == "__main__":

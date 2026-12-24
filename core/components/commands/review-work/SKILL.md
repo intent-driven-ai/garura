@@ -19,7 +19,7 @@ the paths `start` prints in `places`. Nothing here ever comes from `<evidence>/e
 
 ## Step 0: Start
 
-1. **Issue.** The issue typed (#12 or PAY-123), else the one in the branch name (`feature/<n>-...`). With neither, stop: a pull request
+1. **Issue.** The issue typed (#12 or PAY-123), else the one in the branch name (`feature/<n>-...`), else, with `code:` in the config, the one this session works on (start finds it). With none, stop: a pull request
    must close an issue, so `/shape-work` comes first.
 2. **Part.** `only 1,2`, or the person saying which tasks to review, gives the part (`--only`); else the whole list.
 3. **Start**, in one call (S11): `python3 <S>/run_check.py start --command review-work [--issue <n typed>] [--product <the

@@ -51,7 +51,7 @@ import re
 import subprocess
 import sys
 
-from fix_common import BadInput, bad, emit, folders, git, norm, read_json
+from fix_common import BadInput, bad, emit, folders, git, norm, open_copy, read_json
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
@@ -61,7 +61,6 @@ import issue_name  # noqa: E402
 import places  # noqa: E402
 import run_check  # noqa: E402
 import secret_check  # noqa: E402
-import session_reads  # noqa: E402
 import tracker  # noqa: E402
 import where  # noqa: E402
 import tasks as tasklist  # noqa: E402
@@ -101,33 +100,21 @@ def file_issue(args, client):
     return {"ok": True, "issue": made, "created": True}
 
 
-def said_yes(args, line, repository):
-    """The person's yes to the line that sets a new copy up, in words the session record holds."""
-    said = run_check.words_of(args.setup_yes)
-    if not said or said in run_check.DECIDES_NOTHING:
-        return False
-    session = session_reads.Session([session_reads.current_session(None, args.home)], args.home)
-    if session.found and not any(" %s " % said in " %s " % run_check.words_of(t) for t in session.typed(before_too=True)):
-        raise BadInput("nobody typed \"%s\" in this session, so nobody said yes to the set-up line" % args.setup_yes)
-    where.allow_setup(args.home, repository, line)
-    return True
-
-
 def branch_apart(args, slug):
     """The issue's own copy of the code, on its branch."""
-    place = where.of_run(args.home, places.issue_dir(args.issue, args.home), args.code)
+    try:
+        place = where.of_run(args.home, places.issue_dir(args.issue, args.home), args.code)
+    except where.Stop as exc:
+        return {"ok": False, "plain": str(exc)}
     named = issue_name.said(place.issue, place.home, place).lstrip("#")
     name = "fix/%s" % "-".join(x for x in (named, slug) if x)
     if not args.cut:
         return {"ok": True, "branch": name}
     try:
-        try:
-            place = where.open_copy(place, name)
-        except where.NeedsYes as ask:
-            if not said_yes(args, ask.line, ask.repository):
-                return {"ok": False, "needs": "setup-yes", "show": str(ask), "plain": str(ask)}
-            place = where.open_copy(place, name)
+        place = open_copy(place, name, args.setup_yes)
         where.begin(place)
+    except where.NeedsYes as ask:
+        return {"ok": False, "needs": "setup-yes", "show": str(ask), "plain": str(ask)}
     except where.Stop as exc:
         return {"ok": False, "branch": name, "plain": str(exc)}
     left = where.changed(place)
@@ -163,7 +150,9 @@ def commit(args):
     files, ours = [norm(f) for f in args.files], []
     if args.place.apart:
         files, ours = [f for f in files if not f.startswith(".garura/")], [f for f in files if f.startswith(".garura/")]
-        wrong = where.not_the_teams(args.place, files) or (None if files else "No file of the code is named, so nothing was committed.")
+        folder = next((f for f in files if os.path.isdir(os.path.join(args.repo, f)) and not os.path.islink(os.path.join(args.repo, f))), None)
+        wrong = where.not_the_teams(args.place, files) or (None if files else "No file of the code is named, so nothing was committed.") or (
+            folder and "%s is a folder: name each file, so that nothing else goes into the commit." % folder)
         if wrong:
             return {"ok": False, "plain": wrong}
     found = subprocess.run([sys.executable, os.path.join(HERE, "..", "..", "_shared", "secret_check.py"), "--files"] + files,
@@ -178,9 +167,13 @@ def commit(args):
     cause = (read_json(args.analysis, "analysis").get("cause") or {}) if args.analysis else {}
     said = "%s, and %s." % (cause["what"].rstrip(". "), cause["why"].rstrip(". ")) if cause.get("what") and cause.get("why") else ""
     body = " ".join(p for p in (said[:1].upper() + said[1:], (args.body or "").strip()) if p)
-    git(args.repo, "add", "--", *files)
+    done = args.place.apart and not git(args.repo, "status", "--porcelain", "--", *files).strip() and \
+        git(args.repo, "rev-parse", "HEAD").strip() in where.record(args.place)["commits"]  # an earlier call made it, and the home's commit was refused
+    if not done:
+        git(args.repo, "add", "--", *files)
     named = issue_name.line(args.issue, args.home, args.place)
-    git(args.repo, "commit", "-q", "-m", args.subject.strip(), *[w for text in (body, named) if text for w in ("-m", text)])
+    if not done:
+        git(args.repo, "commit", "-q", "-m", args.subject.strip(), *[w for text in (body, named) if text for w in ("-m", text)], "--", *files)
     left = [norm(n[3:]) for n in git_plain.names(git(args.repo, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all"))]
     out = {"ok": True, "commit": git(args.repo, "rev-parse", "--short", "HEAD").strip(), "files": files, "still_changed": left}
     if args.place.apart:
@@ -190,7 +183,10 @@ def commit(args):
         ours += [folder + places.in_issue(w, args.home) for w in ("evidence",) if os.path.isdir(os.path.join(args.home, folder, places.in_issue(w, args.home)))]
         ours = list(dict.fromkeys(ours))
         secret = secret_check.refusal(args.home, [f for f in ours if os.path.isfile(os.path.join(args.home, f))])
-        out["home"] = None if secret else where.commit_home(args.place, ours, "docs(runs): fix-work run%s" % issue_name.run_of(args.issue, args.home))
+        try:
+            out["home"] = None if secret else where.commit_home(args.place, ours, "docs(runs): fix-work run%s" % issue_name.run_of(args.issue, args.home))
+        except where.Stop as exc:
+            return dict(out, ok=False, plain="The fix is committed. %s Put that right and run this again." % exc)
         out.update({"plain": secret} if secret else {})
     return out
 
@@ -347,6 +343,8 @@ def main(argv=None, client=None):
         return emit(steps[args.cmd](args))
     except (tracker.HostError, tracker.Unsupported) as exc:
         return emit({"ok": False, "error": str(exc)})
+    except (where.Stop, places.settings.BadSetting) as exc:
+        return emit({"ok": False, "plain": str(exc)})
     except BadInput as exc:
         return bad("fix_run.py", exc)
 

@@ -79,6 +79,7 @@ import contextlib
 import datetime
 import fnmatch
 import glob
+import hashlib
 import json
 import os
 import re
@@ -821,16 +822,43 @@ def changed_apart(run, at):
     return sorted(code) + sorted(n for n in written_in_home(run, at) if n.startswith(work))
 
 
-def written_in_home(run, at=0):
-    """The files of the home the agents of this run wrote with their tools, as the session record shows it, changed since `at`."""
+WRITES = re.compile(r"(?:^|[\s;&|(])(?:sed\s+-[a-zA-Z]*i|perl\s+-[a-zA-Z]*i|tee|mv|cp|rm|truncate|python3?|node|git\s+(?:checkout|restore|apply))\b|(?<![0-9&])>{1,2}\s*[\w./~<]")
+IN_HOME = re.compile(r"\.garura/[\w./@-]+")
+
+
+def home_pages(root):
+    """{path: its fingerprint} of every page of the product model, the screens and the design in the home."""
+    out = {}
+    for word in ("product", "ux", "arch"):
+        for folder, _, names in os.walk(os.path.join(root, places.top(word, root))):
+            for name in names:
+                full = os.path.join(folder, name)
+                with contextlib.suppress(OSError), open(full, "rb") as fh:
+                    out[os.path.relpath(full, root)] = hashlib.sha256(fh.read()).hexdigest()
+    return out
+
+
+def pages_changed(run):
+    """(the pages of the home this run's own agents changed since it began, those somebody else changed), with the code apart."""
+    before, after = run.data.get("home_pages"), home_pages(run.root)
+    if before is None:
+        return [], []
+    changed = {p for p in set(before) | set(after) if before.get(p) != after.get(p)}
+    ours = {p for p in changed if p in written_in_home(run, gone=True)}
+    return sorted(ours), sorted(changed - ours)
+
+
+def written_in_home(run, at=0, gone=False):
+    """The files of the home the agents of this run wrote, as the session record shows it, changed since `at`: with their tools, or in a
+    command that writes and names the file. With `gone`, also one that is no longer there."""
     import session_reads
     ids = run.data.get("sessions") or [session_reads.current_session(None, run.root)]
     root, out = os.path.realpath(run.root) + os.sep, set()
     session = session_reads.Session(ids, run.root)
     for agent in session.agents + session.main:
-        for path, cwd in agent.wrote:
+        for path, cwd in agent.wrote + [(p, None) for command in agent.commands if WRITES.search(command) for p in IN_HOME.findall(command)]:
             real = os.path.realpath(os.path.join(cwd or run.root, os.path.expanduser(path)))
-            if real.startswith(root) and os.path.isfile(real) and os.path.getmtime(real) + 1 >= at:
+            if real.startswith(root) and (gone or os.path.isfile(real) and os.path.getmtime(real) + 1 >= at):
                 out.add(real[len(root):])
     return {n for n in out if not n.startswith(".garura/copies/")}
 
@@ -934,6 +962,9 @@ def handed_in(run, role, text, brief=None):
     if state["forms"] and state["forms"][-1]["role"] == role and not state["forms"][-1].get("used") and state["forms"][-1].get("brief_file") == kept.get("brief_file"):
         state["forms"].pop()  # handed in again, from the same brief, before anything came of it
     kept["changed"] = changed_since(run, at)
+    if run.place.apart and run.place.code:
+        import where
+        where.leave(run.place)  # a run that ends before its check still knows its own files next time
     kept["n"] = 1 + sum(f["role"] == role for f in state["forms"])
     state["forms"].append(kept)
     save(run, state)
@@ -1763,8 +1794,8 @@ def main(argv=None):
         out = hand_in(run, a.role, read_text(a.form) if a.form else sys.stdin.read(), a.brief) if a.do == "hand-in" else next_step(run, a.role) if a.do == "next" else fix(run, a.check, a.say) if a.do == "fix" else end(run, a.role) if a.do == "end" else page(run)
     except Wrong as exc:
         out = {"ok": False, "plain": str(exc)}
-    except (gather.BadGather, run_check.BadManifest, agent_brief.BadLimits, depth.BadDepth, OSError, KeyError) as exc:
-        print(json.dumps({"ok": False, "cannot_run": str(exc)}))
+    except (gather.BadGather, run_check.BadManifest, agent_brief.BadLimits, depth.BadDepth, run_check.where.Stop, OSError, KeyError) as exc:
+        print(json.dumps({"ok": False, "cannot_run": str(exc), "plain": str(exc)}))
         return 2
     print(json.dumps(out, ensure_ascii=False))
     return 0 if out["ok"] else 1

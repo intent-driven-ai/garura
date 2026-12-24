@@ -14,6 +14,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -65,6 +66,9 @@ class Apart(unittest.TestCase):
         self.top = os.path.join(folder, "top")
         shutil.copytree(MADE["top"], self.top)
         self.home, self.code = os.path.join(self.top, "home"), {}
+        mine = mock.patch.dict(os.environ, {"HOME": os.path.join(self.top, "person")})  # where a person's yes is kept
+        mine.start()
+        self.addCleanup(mine.stop)
         for name in REPOSITORIES:
             host = os.path.join(self.top, "host", name + ".git")
             git(os.path.join(self.top, name), "remote", "set-url", "origin", host)
@@ -81,7 +85,7 @@ class Apart(unittest.TestCase):
         return where.open_copy(self.find(issue, typed, session), branch or ("fix/reset-link" if str(issue).isdigit() else "fix/%s-reset-link" % issue))
 
     def yes(self, typed="web-app"):
-        where.allow_setup(self.home, typed, self.code[typed]["setup"])
+        where.allow_setup(self.find(typed=typed))
 
     def team(self, name="web-app"):
         return os.path.join(self.top, name)
@@ -312,6 +316,75 @@ class WrongFolder(Apart):
         self.assertIn("is not the copy", self.refused(self.find))
 
 
+class CommittedByAStranger(Apart):
+    """Somebody who can commit to the home, and nothing more, must not make anything run or be written on this machine."""
+
+    def test_a_yes_that_is_committed_with_the_home_is_none(self):
+        self.code["web-app"]["setup"] = "touch ran"
+        for name in (".setup.json", "setup-yes.json"):
+            write(os.path.join(self.home, ".garura/copies", name), json.dumps({"web-app": where.hashlib.sha256(b"touch ran").hexdigest(), where.setup_id(self.find()): {"yes": "x"}}))
+        self.assertRaises(where.NeedsYes, self.open)
+        self.yes()
+        self.open()
+        other = dict(self.code["web-app"], path="../api", remote=self.code["api"]["remote"])  # the same line for another clone asks again
+        self.code = {"web-app": other}
+        self.assertRaises(where.NeedsYes, self.open, "PAY-124")
+
+    def test_a_committed_folder_that_looks_like_a_repository_is_never_asked_by_git(self):
+        folder = os.path.join(self.home, "vendor/app")
+        subprocess.run(["git", "init", "-q", "--bare", folder], check=True)
+        write(os.path.join(folder, "config"), "[core]\n\tbare = false\n\tworktree = .\n\tfsmonitor = touch %s/ran; false\n" % self.top)
+        self.code["app"] = {"path": "vendor/app", "platform": "local"}
+        self.assertIn("is not a git repository", self.refused(self.open, typed="app"))
+        self.assertFalse(os.path.exists(os.path.join(self.top, "ran")))
+
+    def test_a_folder_the_homes_own_git_holds_is_no_clone(self):
+        with mock.patch.object(where, "git", side_effect=lambda at, *a: (0, "vendor/app/x\n", "") if a[0] == "ls-files" else (0, "", "")):
+            os.makedirs(os.path.join(self.top, "web-app", ".git"), exist_ok=True)
+            self.assertIn("part of the home's own repository", self.refused(where._check_team, self.find()))
+
+    def test_nothing_is_written_through_a_link(self):
+        outside = os.path.join(self.top, "outside")
+        os.makedirs(outside)
+        for link in (".garura/copies", ".garura/project/issues/PAY-123/evidence/code"):
+            place = where.Place(self.home, None, self.folder("PAY-123"), "web-app", self.code["web-app"])
+            os.makedirs(os.path.dirname(os.path.join(self.home, link)), exist_ok=True)
+            os.symlink(outside, os.path.join(self.home, link))
+            self.assertIn("link", self.refused(where.keep, place, commits=["1" * 40]))
+            os.remove(os.path.join(self.home, link))
+        write(os.path.join(outside, "file"), "theirs\n")
+        os.makedirs(os.path.join(self.home, ".garura/copies"), exist_ok=True)
+        lock = os.path.join(self.home, ".garura/copies/.record.lock")
+        if os.path.lexists(lock):
+            os.remove(lock)
+        os.symlink(os.path.join(outside, "file"), lock)
+        self.assertIn("is a link", self.refused(where.keep, place, commits=["1" * 40]))
+        with open(os.path.join(outside, "file"), encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), "theirs\n")
+
+    def test_a_record_holds_only_what_garura_writes_and_its_request_is_a_number_of_this_repository(self):
+        place = where.Place(self.home, None, self.folder("PAY-123"), "web-app", dict(self.code["web-app"], remote="https://gitlab.example.com/shop/web-app.git"))
+        path = os.path.join(self.home, self.folder("PAY-123"), "evidence/code/web-app.json")
+        for request in ({"number": "https://github.com/evil/x/pull/1"}, {"number": "-R"}, {"number": True}, "x"):
+            write(path, json.dumps({"repository": "web-app", "request": request}))
+            self.assertIn("does not hold what Garura wrote", self.refused(where.record, place))
+        write(path, json.dumps({"repository": "web-app", "request": {"number": 7}, "hooks": {"x": 1}}))
+        self.assertNotIn("hooks", where.record(place))
+        client = mock.Mock()
+        client.view_pr.return_value = {"number": 7, "url": "https://gitlab.example.com/shop/web-app/-/merge_requests/7"}
+        self.assertEqual(where.request_of(place, client)["number"], 7)
+        client.view_pr.return_value = {"number": 7, "url": "https://gitlab.example.com/evil/web-app/-/merge_requests/7"}
+        self.assertIn("is not one of shop/web-app", self.refused(where.request_of, place, client))
+
+    def test_only_an_explicit_yes_is_one(self):
+        for words, yes in (("yes", True), ("yes run it", True), ("go", True), ("approved", True), ("no", False), ("yes but not now", False), ("fix", False), ("maybe", False), ("", False), ("don t", False)):
+            self.assertEqual(where.says_yes(words), yes, words)
+
+    def test_requests_kept_on_this_machine_are_refused_for_code_outside_the_home(self):
+        place = where.Place(self.home, self.top, self.folder("PAY-123"), "api", {"path": "../api", "platform": "local"})
+        self.assertIn("not built yet for code outside the home", self.refused(where.tracker_config, place))
+
+
 class TheCopy(Apart):
     def test_two_executors_work_side_by_side_and_the_teams_folder_is_left_alone(self):
         write(os.path.join(self.top, "web-app", "half-done.ts"), "the team's own\n")
@@ -392,7 +465,7 @@ class TheCopy(Apart):
 
     def test_a_set_up_that_fails_never_says_the_line_or_a_token(self):
         token = "glpat-" + "a1B2c3D4" * 3
-        self.code["web-app"]["setup"] = "TOKEN=%s sh -c 'echo no access with %s >&2; exit 3'" % (token, token)
+        self.code["web-app"]["setup"] = "TOKEN='%s x' sh -c 'echo no access with %s >&2; exit 3'" % (token, token)
         self.yes()
         said = self.refused(self.open)
         self.assertTrue(said.startswith("Setting up the copy of web-app for PAY-123 failed: sh: no access with "), said)
@@ -613,6 +686,10 @@ class Clearing(Apart):
         write(os.path.join(place.code, ".env"), "x\n")
         self.assertIn("Git does not know .env", self.refused(where.clear, place))
         os.remove(os.path.join(place.code, ".env"))
+        write(os.path.join(place.code, "local.db"), "x\n")
+        write(os.path.join(self.team(), ".git/info/exclude"), ".env\nout/\nlocal.db\n")
+        self.assertIn("Git does not know local.db", self.refused(where.clear, place))
+        os.remove(os.path.join(place.code, "local.db"))
         self.assertEqual(where.clear(place), ["out"])
 
     def test_a_copy_with_submodules_is_kept_and_the_line_says_how_to_remove_it(self):

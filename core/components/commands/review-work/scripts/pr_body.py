@@ -38,6 +38,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import issue_id  # noqa: E402
 import issue_name  # noqa: E402
 import places  # noqa: E402
+import reviewer_inputs  # noqa: E402
 import where  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
@@ -75,12 +76,32 @@ def of_review(self_review):
             "comes from the review comment.", "", self_review.strip()]
 
 
+def claimed(product, broken):
+    """The id of the criterion the defect broke, as the plan of a feature names one: fn-reset/criterion-2. [] when the pages hold no such line."""
+    flat = lambda t: " ".join(re.findall(r"\w+", re.sub(r"\[\d+\]|\(proven by.*?\)", " ", str(t or "")).lower()))  # noqa: E731
+    pages, _ = reviewer_inputs.feature_pages(product, [str(broken.get("id") or "")]) if broken.get("id") else ([], [])
+    said = flat(broken.get("criterion"))
+    if not pages or not said:
+        return []
+    lines, count, under = read(pages[0]).splitlines(), {"criterion": 0, "never": 0}, False
+    for line in lines:
+        if re.match(r"^- ", line):
+            under = bool(re.match(r"^- \**Acceptance criteria", line))
+        elif under and re.match(r"^\s+[-*] ", line):
+            kind = "never" if re.match(r"^\s+[-*] \**Must never", line) else "criterion"
+            count[kind] += 1
+            here = flat(line)
+            if said in here or here and here in said:
+                return ["%s/%s-%d" % (broken["id"], kind, count[kind])]
+    return []
+
+
 def of_a_fix(home, repo, base, issue, issue_dir, self_review=None, place=None):
     """The title and the body for a fix, which has no plan (#1155): its commits say what now works and why it was wrong, and the
     analysis of /fix-work, where it is on this machine, names the line of the product model that the defect broke."""
     done = subprocess.run(["git", "-C", repo, "log", "--reverse", "--no-merges", "--format=%s%x1f%b%x1e", "%s..HEAD" % base], capture_output=True, text=True)
     made = [rec.strip("\n").split("\x1f", 1) for rec in done.stdout.split("\x1e") if rec.strip("\n")]
-    fixes = [(re.sub(r"\s*\((?:F\d+(?:,\s*)?)*%s?\)$" % issue_id.ANY, "", s), b) for s, b in made if re.match(r"fix(?:\([^)]*\))?!?: \S", s)]
+    fixes = [(re.sub(r"\s*\((?:F\d+(?:,\s*F\d+)*(?:,\s*%s)?|%s)\)$" % (issue_id.ANY, issue_id.ANY), "", s), b) for s, b in made if re.match(r"fix(?:\([^)]*\))?!?: \S", s)]
     if not fixes:
         raise Refused("the branch holds no commit of a fix")
     says = [re.sub(r"^fix(?:\([^)]*\))?!?:\s*", "", s) for s, _ in fixes]
@@ -89,15 +110,19 @@ def of_a_fix(home, repo, base, issue, issue_dir, self_review=None, place=None):
     for said, body in zip(says, (b for _, b in fixes)):
         why = " ".join(l for l in body.splitlines() if l.strip() and not re.match(r"\s*(?:Issue|Closes)\b", l))
         lines += [("- %s. " % said.rstrip(".") + why).rstrip()]
-    try:
-        with open(os.path.join(home, places.path("context", home, issue_dir=issue_dir), "fix-work", "analysis.json"), encoding="utf-8") as fh:
-            broken = json.load(fh).get("feature") or {}
-    except (OSError, ValueError, AttributeError):
-        broken = {}
+    broken = {}
+    for name in ("defect-analysis.json", "analysis.json"):
+        try:
+            with open(os.path.join(home, places.path("context", home, issue_dir=issue_dir), "fix-work", name), encoding="utf-8") as fh:
+                broken = json.load(fh).get("feature") or {}
+            break
+        except (OSError, ValueError, AttributeError):
+            continue
+    claims = claimed(os.path.join(home, places.path("product", home, issue_dir=issue_dir)), broken)
     if broken.get("id") and broken.get("criterion"):
         lines += ["", "## What the product promises", "", "- `%s`: %s" % (broken["id"], broken["criterion"])]
     lines += of_review(self_review) + ending(issue, home, place)
-    return {"title": says[0] + issue_name.tail(issue, home, place), "body_text": "\n".join(lines), "tasks": [], "criteria": [], "criteria_by_task": {},
+    return {"title": says[0] + issue_name.tail(issue, home, place), "body_text": "\n".join(lines), "tasks": [], "criteria": claims, "criteria_by_task": {},
             "fix": True, "features": [broken["id"]] if broken.get("id") else []}
 
 

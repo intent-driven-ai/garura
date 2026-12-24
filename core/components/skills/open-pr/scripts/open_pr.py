@@ -139,6 +139,10 @@ def main(argv=None, run=default_run):
         if place.apart and run is default_run:  # the code, its branch and its host are the repository's own (#1206)
             run = functools.partial(default_run, cwd=place.code)
         remote = where.remote_of(place)
+        if place.apart:
+            wrong = where.not_the_teams(place, where.committed(place))
+            if wrong:
+                raise where.Stop(wrong.replace("This commit holds", "The commits of this branch hold").replace("Nothing was committed.", "Nothing was pushed."))
     except (where.Stop, where.settings.BadSetting) as exc:
         print(json.dumps({"ok": False, "error": str(exc), "plain": str(exc)}))
         return 2

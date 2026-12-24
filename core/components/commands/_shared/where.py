@@ -18,7 +18,7 @@ An executor is one issue in one repository. It works in a copy of its own, a git
 its branch are never touched. What is kept for each repository inside an issue, so that two executors never meet:
 
     the copy                <home>/.garura/copies/<issue>/<repository>/        this machine only
-    the working files       <context>/<command>@<repository>/                 Place.work(command)
+    the working files       <context>/<command>@<repository>/                 Place.work(command); used from step 5 of #1206 on
     branch, base, commits,  <evidence>/code/<repository>.json                 keep() and record(): committed with the notes, and
     request, landing                                                          with no path of this machine in it
     whose session, and the  <checkpoint>/code.json                            this machine only
@@ -26,8 +26,8 @@ its branch are never touched. What is kept for each repository inside an issue, 
 
     find(home, issue_dir, code, typed, session, of_product)   the Place of one issue: the repository typed, else the one this
                                           session works in, else the only one the issue has, else the product's, else the only one set
-    allow_setup(home, repository, line)   the person said yes to the repository's `setup` line, on this machine; until then open_copy
-                                          raises NeedsYes, which holds the line to show
+    allow_setup(place)                    the person said yes to the repository's `setup` line, on this machine; until then open_copy
+                                          raises NeedsYes, which holds the line to show. The yes is kept in ~/.garura/, in no repository
     open_copy(place, branch)              the same Place with its copy, made when it is not there: the branch is cut from the newest base
     begin(place)                          what a run starts with: no change in the copy that this work did not make
     leave(place)                          what a run ends with: remembers the changes it leaves
@@ -50,6 +50,7 @@ Every way a folder can be wrong is a Stop, whose text is the one plain line for 
 
     python3 where.py show  --issue-dir <I> [--code <repository>]    where the home and the code are, and which repositories wait
     python3 where.py clear --issue-dir <I> [--code <repository>]    remove the copy
+    python3 where.py allow-setup --issue-dir <I> [--code <repository>]   a person at a terminal says yes to the set-up line
 
 Each prints one line of JSON. Exit 0 ok, 1 stopped. Python 3, standard library only.
 """
@@ -62,9 +63,11 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -82,6 +85,8 @@ KEYS = ("path", "remote", "platform", "base", "setup")
 PLATFORMS = ("github", "gitlab", "local")
 LOGIN = re.compile(r"(?i)(?:https?://[^/@\s]+@|\w[\w+.-]*://[^/@:\s]*:[^/@\s]+@)")  # a name or a password in an address
 FULL = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?\Z")
+BUILT = re.compile(r"(^|/)(__pycache__|node_modules|\.pytest_cache|\.mypy_cache|\.ruff_cache|\.venv|venv|dist|build|out|coverage|htmlcov|target|\.next|\.cache)/|"
+                   r"(^|/)(\.DS_Store|Thumbs\.db|\.coverage)$|\.(log|tmp|pyc)$")  # what a tool makes again
 AT = "@"  # between a command and a repository in the name of a working folder: neither can hold it
 
 
@@ -96,10 +101,11 @@ class Which(Stop):
 class NeedsYes(Stop):
     """The person has not seen the set-up line of a repository on this machine. `line` is what they say yes to: allow_setup()."""
 
-    def __init__(self, repository, line):
+    def __init__(self, place):
+        repository, line = place.repository, place.entry["setup"]
         super().__init__("%s sets a command that runs once in each new copy, and nobody has said yes to it on this machine:\n\n    %s\n\n"
                          "Say yes to run it, or take `setup` out under `code:` in %s." % (repository, line, settings.CONFIG))
-        self.repository, self.line = repository, line
+        self.place, self.repository, self.line = place, repository, line
 
 
 class Place:
@@ -160,7 +166,8 @@ def run(command, cwd, limit):
 
 def git(at, *args):
     """(exit code, what it printed, what it complained of, with no login in it)."""
-    code, out, err = run(["git", "-C", at, *args], None, NETWORK if args[0] in ("fetch", "ls-remote") else HERE_ONLY)
+    limit = NETWORK if args[0] in ("fetch", "ls-remote") else SET_UP if args[:2] == ("worktree", "add") else HERE_ONLY
+    code, out, err = run(["git", "-c", "safe.bareRepository=explicit", "-C", at, *args], None, limit)
     return code, out, no_login(err.strip())
 
 
@@ -180,13 +187,30 @@ def held(home, name):
     """One at a time, over every session of the home."""
     folder = os.path.join(home, COPIES)
     os.makedirs(folder, exist_ok=True)
-    ignore = os.path.join(folder, ".gitignore")
-    if not os.path.isfile(ignore):
-        with open(ignore, "w", encoding="utf-8") as fh:
+    _within(folder, home)
+    with _no_link(os.path.join(folder, ".gitignore")) as fh:
+        if fh.read() != "*\n":
+            fh.seek(0)
+            fh.truncate()
             fh.write("*\n")
-    with open(os.path.join(folder, ".%s.lock" % name), "w", encoding="utf-8") as fh:
+    with _no_link(os.path.join(folder, ".%s.lock" % name)) as fh:
         fcntl.flock(fh, fcntl.LOCK_EX)
         yield
+
+
+def _within(folder, root):
+    """Stop when a folder about to be written in is not inside `root` once its links are followed."""
+    real, inside = os.path.realpath(folder), os.path.realpath(root)
+    if real != inside and not real.startswith(inside + os.sep):
+        raise Stop("%s leads out of %s by a link, so nothing was written there." % (os.path.relpath(folder, root), "Garura's home"))
+
+
+def _no_link(path):
+    """A file to read and write, made when it is not there, and never the target of a link."""
+    try:
+        return os.fdopen(os.open(path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o644), "r+", encoding="utf-8")
+    except OSError as exc:
+        raise Stop("%s is a link or cannot be opened, so nothing was written." % os.path.basename(path)) from exc
 
 
 def read_json(path):
@@ -200,12 +224,17 @@ def read_json(path):
     return data if isinstance(data, dict) else {}
 
 
-def write_json(path, data):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path + ".new", "w", encoding="utf-8") as fh:
+def write_json(path, data, root):
+    """Written beside its place under a name of its own, then moved there, so a link in its place is replaced and never followed."""
+    folder = os.path.dirname(path)
+    os.makedirs(folder, exist_ok=True)
+    _within(folder, root)
+    made, new = tempfile.mkstemp(dir=folder, prefix=".new-")
+    with os.fdopen(made, "w", encoding="utf-8") as fh:
         json.dump(data, fh, indent=1)
         fh.write("\n")
-    os.replace(path + ".new", path)
+    os.chmod(new, 0o644)
+    os.replace(new, path)
 
 
 def now():
@@ -257,10 +286,25 @@ def tracker_config(place, path=None):
     config = tracker.read_config(path or os.path.join(place.home, settings.CONFIG), root=place.home if not place.apart else os.path.abspath(place.home))
     if not place.apart:
         return config
+    if place.entry["platform"] == "local":
+        raise Stop("Requests of %s would be kept on this machine only, and that is not built yet for code outside the home. Set its `platform` to github or gitlab." % place.repository)
+    work = config["work"]
+    if work["platform"] in ("github", "gitlab") and not (work["owner"] and work["name"]):
+        raise Stop("%s does not say where the issues are: fill `owner` and `name` under `%s:`." % (settings.CONFIG, work["platform"]))
     host, path = _parts(place.entry.get("remote"))
     owner, _, name = path.rpartition("/")
     return dict(config, platform=place.entry["platform"], owner=owner or None, name=name or None, host=host, repo=place.entry.get("remote"),
                 notice=None, cwd=place.code or place.team)
+
+
+def request_of(place, client):
+    """The request the home remembers for this work, as its host shows it, or None. One of another repository is none of ours."""
+    number = (record(place)["request"] or {}).get("number")
+    pr = client.view_pr(number) if number else None
+    host, path = _parts(place.entry.get("remote"))
+    if pr and pr.get("url") and host and not re.match(r"https?://[^/]+/%s/" % re.escape(path), pr["url"], re.I):
+        raise Stop("The request %s the home remembers for %s is not one of %s." % (number, shown(place.issue), path))
+    return pr
 
 
 def commit_home(place, paths, subject):
@@ -437,6 +481,10 @@ def _check_team(place):
     path, wanted = place.entry["path"], place.entry.get("remote")
     if not os.path.isdir(place.team):
         raise Stop("%s is not at %s. Clone it there, or correct `path` under `code:` in %s." % (place.repository, path, settings.CONFIG))
+    if not os.path.lexists(os.path.join(place.team, ".git")):  # asked before git reads anything there: a committed folder can look like a repository
+        raise Stop("%s is not a git repository." % path)
+    if git(place.home, "ls-files", "--", place.team)[1].strip():
+        raise Stop("%s is part of the home's own repository, and no clone of %s." % (path, place.repository))
     code, top, _ = git(place.team, "rev-parse", "--show-toplevel")
     if code != 0 or os.path.realpath(top.strip()) != os.path.realpath(place.team):
         raise Stop("%s is not a git repository." % path)
@@ -492,6 +540,13 @@ def changed(place):
     return sorted(e[3:] for e in out.split("\0") if len(e) > 3)
 
 
+def committed(place):
+    """Every path a commit of this work touches, from the commit it started at."""
+    start = record(place)["start"]
+    out = must("The commits of this work cannot be read", code_of(place), "log", "--format=", "--name-only", "-z", "%s..HEAD" % start if start else "HEAD")
+    return sorted({p.strip("\n") for p in out.split("\0")} - {""})
+
+
 def _print_of(place, path):
     full = os.path.join(place.code, path)
     if os.path.islink(full):
@@ -523,7 +578,7 @@ def _remember(place, **more):
             data.setdefault("sessions", {})[place.session] = {"repository": place.repository, "at": now()}
         for key, value in more.items():
             data.setdefault(key, {})[place.repository] = value
-        write_json(path, data)
+        write_json(path, data, place.home)
 
 
 def chosen(place):
@@ -557,9 +612,13 @@ def record(place):
     if not place.apart:
         return {}
     found = read_json(_record_file(place.home, place.issue_dir, place.repository))
-    data = dict({"repository": place.repository, "branch": None, "base": None, "start": None, "commits": [], "request": None, "landed": None}, **found)
+    data = {"repository": place.repository, "branch": None, "base": None, "start": None, "commits": [], "request": None, "landed": None}
+    data.update({k: v for k, v in found.items() if k in data or k == "landed_before"})
+    request, base = data["request"], data["base"]
     ids = [data["start"], (data["landed"] or {}).get("head"), (data["landed"] or {}).get("merge"), *data["commits"]]
-    if any(i is not None and not FULL.match(str(i)) for i in ids) or data["branch"] and _wrong_branch(place, data["branch"], data["base"]):
+    odd = request is not None and not (isinstance(request, dict) and type(request.get("number")) is int) or \
+        base is not None and (not re.match(r"[A-Za-z0-9][\w./-]*\Z", str(base)) or base == "HEAD")
+    if odd or any(i is not None and not FULL.match(str(i)) for i in ids) or data["branch"] and _wrong_branch(place, data["branch"], data["base"]):
         raise Stop("The record of %s for %s does not hold what Garura wrote there: %s. Put it back from git." % (
             place.repository, shown(place.issue), os.path.relpath(_record_file(place.home, place.issue_dir, place.repository), place.home)))
     return data
@@ -591,7 +650,7 @@ def keep(place, commits=(), request=None, landed=None, **more):
         data.update({k: v for k, v in dict(more, request=request).items() if v is not None})
         if landed:
             data["landed"] = dict({"at": now()[:19]}, **landed)
-        write_json(_record_file(place.home, place.issue_dir, place.repository), data)
+        write_json(_record_file(place.home, place.issue_dir, place.repository), data, place.home)
     return data
 
 
@@ -605,7 +664,7 @@ def landed_here(home, issue_dir, issue, merge):
         return None
     path = _record_file(home, issue_dir, ONE_FOLDER)
     landed = [c for c in read_json(path).get("landed") or [] if c != merge] + [merge]
-    write_json(path, {"landed": landed})
+    write_json(path, {"landed": landed}, home)
     return os.path.relpath(path, home)
 
 
@@ -699,8 +758,13 @@ def _add(place, branch, remote):
     if any(l == "worktree " + place.copy for l in git(team, "worktree", "list", "--porcelain")[1].splitlines()):
         git(team, "worktree", "remove", "--force", place.copy)  # our own copy, whose folder is gone; the team's own entries are left
     os.makedirs(os.path.dirname(place.copy), exist_ok=True)
+    _within(os.path.dirname(place.copy), os.path.join(place.home, COPIES))
     args = [place.copy, branch] if here else ["--no-track", "-b", branch, place.copy, onto]
     code, out, err = git(team, "worktree", "add", "--quiet", *args)
+    if code == 124:  # half a copy is none
+        git(team, "worktree", "remove", "--force", place.copy)
+        if not here:
+            git(team, "branch", "-D", branch)
     if not mine and (os.path.isdir(place.copy) or _has(team, "refs/heads/" + branch)):  # also when a hook of theirs failed after it
         keep(place, branch=branch, base=base, start=start)
     if code != 0:
@@ -718,15 +782,17 @@ def open_copy(place, branch):
         raise Stop("Work on %s needs an issue first, so that it gets a copy of its own." % place.repository)
     line = place.entry.get("setup")
     ready = os.path.isdir(place.copy) and (read_json(_local_file(place.home, place.issue_dir)).get("ready") or {}).get(place.repository)
-    if line and not ready and read_json(_yes_file(place.home)).get(place.repository) != _hash(line):
-        raise NeedsYes(place.repository, line)
+    if line and not ready and not _yes(place).get("yes"):
+        if not asked_at(place):  # the first time it was shown: a yes counts from then on
+            _say(place, asked=datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"))
+        raise NeedsYes(place)
     with held(place.home, "copies"):
         remote = _check_team(place)
         if os.path.lexists(place.copy):
             _check_copy(place)
         else:
             _add(place, branch, remote)
-            _remember(place, left={}, ready=False, made=[])
+            _remember(place, left={}, ready=False, made={})
     out = Place(place.home, place.copy, place.issue_dir, place.repository, place.entry, place.session)
     with held(place.home, "%s-%s" % (place.issue, place.repository)):
         if not (read_json(_local_file(place.home, place.issue_dir)).get("ready") or {}).get(place.repository):
@@ -735,18 +801,37 @@ def open_copy(place, branch):
     return out
 
 
-def _yes_file(home):
-    return os.path.join(home, COPIES, ".setup.json")  # on this machine only: git ignores the whole folder
+def _yes_file():
+    """In the person's own folder, outside every repository: a yes that somebody commits is none."""
+    return os.path.join(os.path.expanduser("~"), ".garura", "setup-yes.json")
 
 
-def _hash(line):
-    return hashlib.sha256(line.encode("utf-8")).hexdigest()
+def setup_id(place):
+    """What a yes is for: this line, for this clone of this repository, in this home."""
+    said = [os.path.realpath(place.home), place.repository, place.team, place.entry.get("remote") or "", place.entry.get("setup") or ""]
+    return hashlib.sha256("\0".join(said).encode("utf-8")).hexdigest()
 
 
-def allow_setup(home, repository, line):
-    """The person said yes to this line, on this machine. Another line asks again."""
-    with held(home, "record"):
-        write_json(_yes_file(home), dict(read_json(_yes_file(home)), **{repository: _hash(line)}))
+def _yes(place):
+    return read_json(_yes_file()).get(setup_id(place)) or {}
+
+
+def _say(place, **what):
+    path = _yes_file()
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    data = read_json(path)
+    data[setup_id(place)] = dict(data.get(setup_id(place)) or {}, **what)
+    write_json(path, data, os.path.dirname(path))
+
+
+def asked_at(place):
+    """When the line as it stands now was first shown to the person on this machine, or None."""
+    return _yes(place).get("asked") if place.apart and place.entry.get("setup") else None
+
+
+def allow_setup(place):
+    """The person said yes to the line as it stands now, on this machine. Another line, clone or home asks again."""
+    _say(place, yes=now()[:19])
 
 
 def _ignored(place):
@@ -765,12 +850,16 @@ def _set_up(place):
     code, out, err = run(command, place.code, SET_UP)
     after = {p: _print_of(place, p) for p in changed(place)}
     left = {p: f for p, f in dict((state.get("left") or {}).get(place.repository) or {}, **{p: f for p, f in after.items() if before.get(p) != f}).items() if p in after}
-    _remember(place, ready=code == 0, left=left, made=sorted({f.split("/")[0] for f in _ignored(place)}))
+    _remember(place, ready=code == 0, left=left, made={**{f.split("/")[0]: None for f in _ignored(place)}, **{f: _print_of(place, f) for f in _ignored(place) if secret_check.why(f)}})
     if code != 0:
         last = [ln.strip() for ln in (out + "\n" + err).splitlines() if ln.strip()]
-        program = next((w for w in command.split() if "=" not in w), "the command")
-        said = no_login(secret_check.blank("a note", last[-1]))[:300] if last else "it gave no reason"
-        for word in command.split():
+        try:
+            words = shlex.split(command)
+        except ValueError:
+            words = []
+        program = next((w for w in words if not re.match(r"\w+=", w)), "the command")
+        said = places.shown(no_login(secret_check.blank("a note", last[-1])), place.home)[:300] if last else "it gave no reason"
+        for word in words:
             if len(word) > 11 and re.search(r"\d", word):
                 said = said.replace(word, secret_check.GONE)
         raise Stop("Setting up the copy of %s for %s failed: %s: %s" % (place.repository, shown(place.issue), program, said))
@@ -778,7 +867,7 @@ def _set_up(place):
 
 def clear(place):
     """Remove the copy, and say which files git did not know went with it. One with a change nobody committed, a commit that is nowhere
-    else, or an environment file somebody put there is kept: those cannot be made again, what a build made can."""
+    else, or a file that neither the set-up nor a build tool made is kept: those cannot be made again."""
     if not place.apart or not place.code:
         return []
     says = "The copy of %s for %s is kept: it holds work that is not saved or not pushed." % (place.repository, shown(place.issue))
@@ -786,15 +875,15 @@ def clear(place):
     if left:
         raise Stop(says + " Not saved: %s." % ", ".join(left))
     kept = record(place)
-    safe = ["--remotes"] + ([kept["base"]] if "remote" not in place.entry and kept["base"] else [])
+    safe = ["--remotes"] + (["refs/heads/" + kept["base"]] if "remote" not in place.entry and kept["base"] else [])
     landed = (kept.get("landed") or {}).get("head")
     safe += [landed] if landed and _has(place.code, landed) else []
     alone = int(must("Its commits cannot be read", place.code, "rev-list", "--count", "HEAD", "--not", *safe))
     if alone:
         raise Stop(says + " Not pushed: %d commit%s." % (alone, "" if alone == 1 else "s"))
-    made = (read_json(_local_file(place.home, place.issue_dir)).get("made") or {}).get(place.repository) or []
+    made = (read_json(_local_file(place.home, place.issue_dir)).get("made") or {}).get(place.repository) or {}
     unknown = [f for f in _ignored(place) if f.split("/")[0] not in made]
-    own = [f for f in unknown if secret_check.why(f)]
+    own = [f for f in unknown if not BUILT.search(f)] + [f for f, was in made.items() if was and _print_of(place, f) not in (was, "gone")]
     if own:
         raise Stop(says + " Git does not know %s, which somebody put there." % ", ".join(own))
     if os.path.isfile(os.path.join(place.code, ".gitmodules")):
@@ -851,15 +940,32 @@ def folders(args, code=None):
     return args.place
 
 
+YES = re.compile(r"(?:yes|go|approved?|run it|do it)\b")
+NO = re.compile(r"\b(?:no|not|don t|dont|never|stop|wait)\b")
+
+
+def says_yes(words):
+    """An explicit yes to a line that is about to run on this machine: `words` in lower case, with no signs."""
+    return bool(YES.match(words)) and not NO.search(words)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="Where the home and the code of an issue are.")
-    p.add_argument("do", choices=("show", "clear"))
+    p.add_argument("do", choices=("show", "clear", "allow-setup"))
     arguments(p)
     a = p.parse_args(argv)
     try:
         home, session = a.home or ".", os.environ.get("CLAUDE_CODE_SESSION_ID")
         code = setting(home)
         place = find(home, _issue_dir(a, home, session) if code else a.issue_dir, code, a.code, session)
+        if a.do == "allow-setup":  # for a person at a terminal; an agent has none, and asks the person instead
+            if not sys.stdin.isatty():
+                raise Stop("Only a person at a terminal says yes this way.")
+            if place.apart and place.entry.get("setup"):
+                print("%s runs this once in each new copy:\n\n    %s\n" % (place.repository, place.entry["setup"]))
+                if not says_yes(input("Type yes to run it: ").strip().lower()):
+                    raise Stop("Nobody said yes, so it does not run.")
+                allow_setup(place)
         gone = clear(place) if a.do == "clear" else []
         out = {"ok": True, "apart": place.apart, "home": place.home, "code": place.code, "repository": place.repository,
                "plain": place.says() or "Home and code are one folder."}

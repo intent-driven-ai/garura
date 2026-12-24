@@ -441,6 +441,8 @@ def start(run, projects=None, new=False, level=None, mode=None, rc=False):
         for place in ("", "task-*", "files"):
             for old in glob.glob(os.path.join(run.root, run.work, place, "answer.json")):
                 os.remove(old)
+    if run.place.apart and run.command == "fix-work" and "home_pages" not in run.data:
+        run.data["home_pages"] = handoff.home_pages(run.root)  # a fix changes none of them, and git in the code cannot say so
     if not run.data.get("approver"):  # who approves in this run, kept once (approvals.who)
         run.data["approver"] = approvals.who(run.root)
     if level:
