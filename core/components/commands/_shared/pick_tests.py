@@ -6,7 +6,8 @@ Usage (from the project's root):
                           [--design <arch>/DESIGN.md] [--repo .] [--out <file>]
 
 The scope is what depth.py decided (`checks.test-scope`, "now"): `checkpoint` at light and standard, `branch` at deep,
-`full` when the person set it or typed --rc, a release candidate. With no depth file it is `checkpoint`.
+`full` when the person set it or typed --rc, a release candidate. With no depth file, outside a command's run, it is what the
+project's config sets, and `checkpoint` when that says nothing or `auto`.
 
 Where the work is measured from (S10), kept in `from`: with --at checkpoint (a checkpoint in the middle of a run) and the
 scope `checkpoint`, the newest `chore(tasks): checkpoint` commit on the branch, else --base when there is none yet; at
@@ -147,10 +148,14 @@ def with_paths(command, paths):
     return "%s%s%s" % (command, sep, " ".join(shlex.quote(p) for p in paths))
 
 
-def asked_of(decision):
-    """The scope depth.py decided, and who decided it."""
+def asked_of(decision, repo="."):
+    """The scope depth.py decided, and who decided it. Outside a command's run nothing was decided: the project's own setting counts."""
     if not decision:
-        return "checkpoint", "the default"
+        try:
+            given = depths.settings.read(repo)[NAME]
+        except depths.settings.BadSetting as exc:
+            raise CannotPick(str(exc).rstrip(".")) from exc
+        return (given, "the config") if given not in (None, "auto") else ("checkpoint", "the default")
     found = depths.entry(decision, NAME)
     return found["now"], found["from"]
 
@@ -171,7 +176,7 @@ def start_of(repo, base, asked, at):
 
 
 def pick(repo, base, decision=None, design=None, command=None, at="end"):
-    asked, source = asked_of(decision)
+    asked, source = asked_of(decision, repo)
     cmd = test_command(repo, design or places.path("design", repo), command)
     out = {"ok": True, "asked": asked, "decided_by": source, "at": at, "scope": "full", "command": cmd, "tests": [], "changed": [],
            "untested": [], "base_command": cmd, "files": []}

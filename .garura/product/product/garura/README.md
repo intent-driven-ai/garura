@@ -39,7 +39,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - bi-33 A person can trust what a run says it did. Proof: no run closes as done with a step missing or out of order, a leak, or a stop not answered, and every run says what it used [147].
 - bi-34 A team chooses how much each run checks, and what it costs. Proof: every run says its depth, where it came from and what each setting comes to, and no setting or value Garura does not know is run as a default [150].
 - bi-35 A team keeps its work where it already tracks it. Proof: one piece of work goes from its issue to its lesson with no tracker and no remote, and no command calls a host; nothing guesses the host from the git remote [158] [159].
-- bi-36 One person runs a project's work in several sessions. Proof: the first /view-orchestrator in a project ends with the sessions at work in Now and a proposed order for Next; no work lands before the session's own checks and the person's word or standing yes [191].
+- bi-36 One person runs a project's work in several sessions. Proof: the first /view-orchestrator in a project ends with the sessions at work in Now and a proposed order for Next; no work lands before its own session tested it and others reviewed it [193], or without the person's word or standing yes [191].
 
 ## Tree
 
@@ -68,7 +68,7 @@ Garura gives a coding agent commands that take software from a written need to m
   - See one issue's phases and tasks, in the executor panel (C23), built, not confirmed yet (R80): open the panel on the issue a session works on; set up an issue the first time the panel opens on it; put the phase right by naming it; show where each of the six phases stands; list the usual tasks of a phase; show the tasks this piece of work needs as they appear; show the state of each task as the work runs; show the tasks of work that no command does; move through the panel by keyboard or click; put the next command in the prompt for the person to send; keep the panel's notes of an issue.
 - Orchestrating a project's work
   - See a project's work across its sessions, in the orchestrator panel (C24), built, not confirmed yet (R81, R83): open the panel on all of a project's work; keep the list and the notes in the person's own profile; show the work of now under the business intent it serves; show who each piece of work waits on; show the work to come in groups, by the capability it changes; name a group of issues yourself; show the groups of work in their order; show the work to come by the project's own rule; list what comes next as a tree of intents; list what landed, what was reported and what is left for later; open a piece of work to see all of it; show which parts of the model each piece of work has; list what landed and the model does not say yet.
-  - Run a project's work across its sessions, on the person's word (C25), built, not confirmed yet (R84): set up a project the first time; run the work Garura's way in any project; ask once for what is particular to a project; hand a group of work to a session of its own; check what a worker hands back before calling it done; land checked work when the person's word allows it; tell the person first what waits on them; name in the issue what the work serves.
+  - Run a project's work across its sessions, on the person's word (C25), built, not confirmed yet (R84): set up a project the first time; run the work Garura's way in any project; ask once for what is particular to a project; hand a group of work to a session of its own; have finished work reviewed with fresh eyes; land ready work, whatever still waits; tell the person first what waits on them; name in the issue what the work serves.
 - Installing
   - Install or upgrade Garura in a project (C12): install with one line in the project's folder; install from a clone with the admin tool; lay the commands, skills and agents; keep the person's own instructions, agents and skills beside Garura's; keep the person's settings and add only what they lack; name where issues live from the project's remote; lay the context tool and its guide; check that it runs and reaches the project; lay the tools, and stop when one does not load; record what the install laid; take out the parts the version dropped or renamed; move aside the parts of a Garura before the 11 commands; move earlier work into Garura's folder; keep each run's own files out of the project's history; bring a copy of Phoenix context up to its source; prepare Phoenix context in the background; approved and proposed, not built: one install engine behind both ways in (R44); choose a kind of install (R38); lay guardrails with the install (R39); show what an upgrade changes and wait for a yes (R40); cut each release with notes on what it changes (R41); keep a person's edits to an installed part (R42); move the model's shape on a yes (R43); follow a renamed part in the settings (R46); lay the two side panels beside the commands (R80).
   - Remove exactly what an install placed (C13): take out only the parts the install record names; take out the context tool with its guide; give the person back what the install kept beside; keep what the team made; show what an uninstall would remove, changing nothing; remove the coding tool's machine-wide settings only when asked; reverse a record an older install wrote; approved and proposed, not built: show what goes and what stays, and remove on a yes (R47); take Garura out through the one line, with no clone (R48).
@@ -188,6 +188,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - 2026-12-24: the panels go on with these answers: the next command after the spec (Q31), a phase the person named (Q32), a project with no rule for Next (Q35), two groups on the same file (Q36) [191].
 - 2026-12-24: the session with the orchestrator panel reads the pages of the features a landed work names, and notes the wrong ones in its list [191].
 - 2026-12-24: the person's local panel is retired once Garura's orchestrator works; the local command that runs the work, only when C25 does its work too [191].
+- 2026-12-25: the session that has the work tests it, has it reviewed by fresh reviewers it starts, and lands it; the session that runs the project's work only orchestrates (Q41). The order is a recommendation: only work built on code that has not landed waits (Q36), and a standing yes does not skip /merge-work's page (Q30) [193].
 
 ## Not asked for, may be needed
 
@@ -269,7 +270,7 @@ Garura gives a coding agent commands that take software from a written need to m
 
 ## Open questions
 
-Q28, Q30, Q38 and Q41 are open in QUESTIONS.md; the others are settled there.
+Q28, Q38 and Q42 are open in QUESTIONS.md; the others are settled there.
 
 ## Sources
 - Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
@@ -455,3 +456,4 @@ Q28, Q30, Q38 and Q41 are open in QUESTIONS.md; the others are settled there.
 - [190] person: interview-2026-12-24.md:1
 - [191] person: statement-2026-12-24-review.md:1
 - [192] person: statement-2026-12-24-parts.md:1
+- [193] person: statement-2026-12-25-who-does-what.md:3-15

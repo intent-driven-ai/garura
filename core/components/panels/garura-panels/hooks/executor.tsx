@@ -3,7 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { IssueWork, Phase, Sheet, Spot, Task } from '../types'
 import type { Lines, Place } from './shared'
-import { COMING, HELD, WAITING, WORKING, ask, goTo, placeOf, short, walk } from './shared'
+import { COMING, HELD, WAITING, WORKING, ask, goTo, placeOf, short, since, walk } from './shared'
 
 export const EXECUTOR = 'garura-executor'
 // A look asks whether anything is newer than the last one, about 10 ms. The tasks are worked out again only when something is.
@@ -54,11 +54,6 @@ let agentsThen = ''
 let problems: Record<string, string> = {}
 const lines: Lines = { drawn: [], at: '' }
 
-const since = (from: number | undefined): string => {
-  if (!from) return ''
-  const minutes = Math.floor((Date.now() / 1000 - from) / 60)
-  return minutes < 1 ? 'just now' : minutes < 60 ? `${minutes} min` : minutes < 1440 ? `${Math.floor(minutes / 60)} h` : `${Math.floor(minutes / 1440)} days`
-}
 const count = (phase: Phase): string => {
   if (phase.state === 'none' || phase.state === 'skipped') return LOOK[phase.state].words
   if (phase.total === 0 || (phase.done === 0 && phase.yours === 0 && phase.state === 'planned')) return ''

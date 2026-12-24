@@ -230,8 +230,9 @@ class WherePhasesStand(Case):
 
     def test_another_issue_that_has_to_land_first_is_named(self):
         self.tracker()
-        self.write(os.path.join(self.profile, "work-tracker", re.sub(r"[^A-Za-z0-9]+", "-", self.root) + ".json"), {"under": {"14": "12"}})
+        self.write(os.path.join(self.profile, "work-tracker", re.sub(r"[^A-Za-z0-9]+", "-", self.root) + ".json"), {"under": {"14": "12"}, "why": {"14": "it is built on its code"}})
         self.look()
+        self.assertEqual(self.task("Cut the branch")["detail"], "Needs #12 on main: it is built on its code")
         self.assertEqual((self.states()["Code"], self.task("Cut the branch")["state"], self.task("Cut the branch")["waits"]), ("held", "held", ["#12"]))
         self.write(os.path.join(self.profile, "work-tracker", re.sub(r"[^A-Za-z0-9]+", "-", self.root) + ".json"), {"under": {"14": "12"}, "project": "/another/clinic"})
         self.assertEqual(self.look() and self.task("Cut the branch")["state"], "planned")
@@ -263,6 +264,15 @@ class ARunThatGoesOn(Case):
         self.forms("specify-product", {"role": "product-manager", "job": "write"})
         self.look("--agents", "fresh-eyes-reviewer")
         self.assertEqual((self.task("Write the needs")["state"], self.task("Fresh eyes compare")["state"], self.phase("Spec")["done"]), ("done", "doing", 1))
+
+    def test_a_reviewer_of_a_running_command_is_that_commands_task(self):
+        """X30."""
+        self.spec()
+        self.forms("specify-product", {"role": "product-manager", "job": "write"})
+        self.look("--agents", "fresh-eyes-reviewer")
+        self.assertNotIn("hand/review-", json.dumps(self.said))
+        self.look("--agents", "code-reviewer")  # one the command has no step for was started beside it
+        self.assertEqual(self.task("Review: code reviewer")["state"], "doing")
 
     def test_a_page_that_waits_holds_the_later_tasks_until_it_is_answered(self):
         """X8."""
@@ -428,6 +438,22 @@ class WorkByHand(Case):
         self.look("--busy")
         self.assertEqual((self.said["now"], self.said["named_by"], self.states()["Design"]), ("design", "claude", "doing"))
         self.assertEqual([(t["name"], t["state"]) for t in self.phase("Design")["tasks"]], [("Compare two ways", "done"), ("Draw the flow", "doing")])
+
+    def test_a_review_no_command_started_is_a_task_until_its_reviewer_ends(self):
+        """X30."""
+        self.tracker()
+        self.call("phase", "--issue", "14", "--name", "Code")
+        self.look("--agents", "code-reviewer", "code-builder")
+        mine = lambda: [(t["name"], t["state"], t["part"]) for t in self.phase("Code")["tasks"] if t["id"].startswith("hand/review-")]  # noqa: E731
+        self.assertEqual(mine(), [("Review: code reviewer", "doing", "Review")])
+        began = self.task("Review: code reviewer")["since"]
+        self.look("--agents", "code-reviewer")
+        self.assertEqual(self.task("Review: code reviewer")["since"], began)
+        self.look()
+        self.assertEqual(mine(), [("Review: code reviewer", "done", "Review")])
+        self.look("--agents", "code-reviewer")  # what was put right is looked at again
+        self.assertEqual(mine(), [("Review: code reviewer", "doing", "Review")])
+        self.assertGreater(self.task("Review: code reviewer")["since"], began)
 
     def test_another_sessions_tasks_never_show(self):
         self.claude(("Somebody else's work", "in_progress"), session="another")

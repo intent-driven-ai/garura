@@ -10,35 +10,24 @@ asks here, so what changes about where copies are, who makes them and who clears
     base_branch(root)              the branch work is cut from and lands on
     all_of(root)                   every copy of the project's code, the main folder first
     is_landed(root, commit, copy)  is all of it in the base, and nothing uncommitted beside it
-    is_base_new(root)              was the base brought up to date just now
-    landed_in(root, onto, commit)  a throwaway copy that holds the commit put on `onto`, as it would land; it goes away by itself
 
 `clear` prints one line of JSON: {"ok", "plain"}. Exit 0 cleared, 1 kept. Python 3, standard library only.
 """
 import argparse
-import contextlib
 import json
 import os
 import re
 import shlex
-import shutil
 import subprocess
 import sys
-import tempfile
 
 
-# what git does not hold of an installed Garura, and a project's checks may need
-INSTALLED = (".claude/skills", ".claude/agents", ".claude/rules", ".garura/core/tools")
 NOTES = re.compile(r"(?:^|/)project/issues/[^/]+/(?:context|evidence)/[^/]+\.md$")  # what is kept of an issue; never its hidden eval
 BACK = 50  # how many landings the base is looked back over
 
 
 class Kept(Exception):
     """Something could not be started, made or cleared, in plain words."""
-
-
-class Conflict(Kept):
-    """The work does not go on its base."""
 
 
 def default_run(argv, cwd):
@@ -155,38 +144,9 @@ def base_branch(root):
         next((b for b in ("main", "master") if git(root, "rev-parse", "--verify", "-q", b)), "main")
 
 
-def is_base_new(root):
-    """Was the base brought up to date just now? A project with no remote has nothing newer than what stands here."""
-    remotes = git(root, "remote")
-    return remotes == "" or remotes is not None and git(root, "fetch", "-q", "origin") is not None
-
-
 def all_of(root):
     ran = subprocess.run(["git", "-C", root, "worktree", "list", "--porcelain"], capture_output=True, text=True)
     return [l[len("worktree "):] for l in ran.stdout.splitlines() if l.startswith("worktree ")] or [root]
-
-
-@contextlib.contextmanager
-def landed_in(root, onto, commit):
-    folder = tempfile.mkdtemp(prefix="garura-check-")
-    tree = os.path.join(folder, "tree")
-    try:
-        made = subprocess.run(["git", "-C", root, "worktree", "add", "-q", "--detach", tree, onto], capture_output=True, text=True)
-        if made.returncode != 0:
-            raise Kept("A copy to check the work in could not be made: %s" % made.stderr.strip()[:300])
-        merged = subprocess.run(["git", "-C", tree, "merge", "--no-commit", "--no-ff", "-q", commit], capture_output=True, text=True)
-        if merged.returncode != 0:
-            raise Conflict(merged.stdout.strip()[:300])
-        for part in INSTALLED:
-            to = os.path.join(tree, part)
-            # a branch can hold a link in place of a folder: what it leads to is outside this copy, and is never written
-            if os.path.isdir(os.path.join(root, part)) and not os.path.lexists(to) and \
-                    os.path.realpath(os.path.dirname(to)) == os.path.join(os.path.realpath(tree), os.path.dirname(part)):
-                shutil.copytree(os.path.join(root, part), to, symlinks=True)
-        yield tree
-    finally:
-        subprocess.run(["git", "-C", root, "worktree", "remove", "--force", tree], capture_output=True)
-        shutil.rmtree(folder, ignore_errors=True)
 
 
 def main(argv=None, run=default_run):

@@ -2,7 +2,7 @@
 export type Parts = { intent: boolean; capability: boolean; feature: boolean }
 
 /** How a piece of work stands: its colour and its mark follow from this. */
-export type Stands = 'waiting' | 'working' | 'finishing' | 'stopped' | 'held' | 'queued' | 'listed'
+export type Stands = 'waiting' | 'working' | 'stopped' | 'held' | 'queued' | 'listed'
 
 /** One piece of work. `children` is the work that waits for it. */
 export type Piece = {
@@ -15,6 +15,10 @@ export type Piece = {
   sameAs?: string
   /** The phase the work is in and its count, as the executor panel of its session found them last. */
   phase?: string
+  /** The reviewers at work on it now, each with how long: "code reviewer, 4 min". */
+  reviews?: string[]
+  /** The work whose code it is built on, and why it waits: "Needs #7 on main: it is built on its code". */
+  needs?: string
   intent?: string
   otherIntents?: string[]
   capability?: string
