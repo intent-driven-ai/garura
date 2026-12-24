@@ -849,8 +849,17 @@ def one_line(text, most=30):
     return said if len(cut) <= most else " ".join(cut[:most]) + " ..."
 
 
-def page_parts(issue_dir):
-    """[(heading, [lines])] of what the yes writes, and the lines of what is not learned."""
+def name_of(part, index, folder):
+    """What a part of the model is called: the title of its page, without the kind of page it is."""
+    try:
+        with open(os.path.join(folder, str(index[part]["page"])), encoding="utf-8") as fh:
+            return re.sub(r"^#\s*(?:(?:Feature|Capability|Domain|Business intent):\s*)?", "", fh.readline()).strip() or part
+    except (KeyError, OSError):
+        return part
+
+
+def page_parts(issue_dir, words=45):
+    """[(heading, [lines])] of what the yes writes, and the lines of what is not learned, each of at most `words` words."""
     data, judged, outcome = (read_json(file_in(issue_dir, n), {}) or {} for n in ("lessons.json", "judged.json", "outcome.json"))
     by_id, parts = {l["id"]: l for l in data.get("lessons") or []}, []
     taken = [a for a in judged.get("answers") or [] if a["verdict"] in TAKEN]
@@ -859,29 +868,30 @@ def page_parts(issue_dir):
         for a in [a for a in taken if a["shelf"] == shelf]:
             seen = " Seen on %s." % ", ".join("#%s" % i for i in a["seen_on"]) if shelf == "work-intelligence" else ""
             place = " It takes the place of \"%s\", %s." % (a["says"]["subject"], a["says"]["heading"] or "its first lines") if a["verdict"] == "out-of-date" else ""
-            lines.append("- %s%s%s (%s)" % (one_line(by_id[a["id"]]["rule"], 45), seen, place, a["id"]))
+            lines.append("- %s%s%s (%s)" % (one_line(by_id[a["id"]]["rule"], words) if words >= 30 else by_id[a["id"]]["context"]["title"].rstrip("."), seen, place, a["id"]))
         if lines:
             parts.append(("To the project's context, %s:" % name.lower(), lines))
-    index = index_of(run_of(issue_dir).fill("<product>")) or {}
-    title = lambda i: os.path.splitext(os.path.basename(str(index.get(i, {}).get("page") or i)))[0].replace("-", " ") if i in index else i  # noqa: E731
-    changes = ["- %s: %s (%s)" % ("A new feature, \"%s\"" % a["name"] if a["verdict"] == MISSING else ", ".join(title(i).capitalize() for i in a["parts"]), one_line(a["change"], 45), a["id"])
+    folder = run_of(issue_dir).fill("<product>")
+    index = index_of(folder) or {}
+    changes = ["- %s: %s (%s)" % ("A new feature, \"%s\"" % a["name"] if a["verdict"] == MISSING else "; ".join("\"%s\"" % name_of(i, index, folder) for i in [i for i in a["parts"] if (index.get(i) or {}).get("kind") == "features"] or a["parts"]), one_line(a["change"], words), a["id"])
                for a in outcome.get("product") or [] if a["verdict"] in (WRONG, MISSING)]
     if changes:
         parts.append(("To the product model:", changes))
-    records = ["- %s (%s)" % (one_line(by_id[a["id"]]["adr"]["decision"], 40), a["id"]) for a in taken if a["shelf"] == "decision"]
+    records = ["- %s (%s)" % (one_line(by_id[a["id"]]["adr"]["decision"], words), a["id"]) for a in taken if a["shelf"] == "decision"]
     if records:
         parts.append(("As a decision record, drafted after your yes and staying proposed:", records))
-    return parts, ["- %s" % one_line(x, 40) for x in not_learned(data, judged, outcome.get("product") or [])] + (["- %s" % outcome["no_model"]] if outcome.get("no_model") else [])
+    return parts, ["- %s" % one_line(x, words) for x in not_learned(data, judged, outcome.get("product") or [])] + (["- %s" % outcome["no_model"]] if outcome.get("no_model") else [])
 
 
-def page_text(issue_dir, most=None):
-    """The page; `most` caps how many lines of what is learned, then of what is not, are shown in full."""
+def page_text(issue_dir, words=45, most=None):
+    """The page, each line of at most `words` words; `most` caps how many lines of what is not learned are shown. What the yes
+    writes is always named, every line of it: nobody approves what the page does not show."""
     import handoff
     run = run_of(issue_dir)
     state, inp, tried = handoff.read(run), read_json(file_in(issue_dir, "lessons-input.json"), {}) or {}, read_json(file_in(issue_dir, "uat-try.json"))
     form = handoff.whole(run, state) or {"role": ROLE}
-    parts, left = page_parts(issue_dir)
-    total, room = sum(len(l) for _, l in parts) + len(left), most if most is not None else 10 ** 6
+    parts, left = page_parts(issue_dir, words)
+    shown = left if most is None else left[:most]
     head = ["# Approve: what the merged work taught", "", "## What you approve",
             "Your yes writes what stands under \"What was learned\", each to the place it names. Nothing goes to Phoenix context: `/learn-work --promote-to-phx` "
             "submits a lesson there later, for its reviewer to accept. To take none of it, say so; to change a line, name it.", ""]
@@ -892,17 +902,13 @@ def page_text(issue_dir, most=None):
     else:
         head.append("No sign-off was given, so none is recorded.")
     head += ["", "## What was learned"]
-    shown = 0
     for name, lines in parts:
-        now = lines[:max(room - shown, 0)]
-        shown += len(now)
-        head += ["%s" % name] + now if now else []
-    head += ["", "## Not learned, and why"]
-    now = left[:max(room - shown, 0)]
-    shown += len(now)
-    head += now or (["Nothing was left out."] if not left else [])
-    if shown < total:
-        head.append("And %d more, each in full in the files below." % (total - shown))
+        head += [name] + lines
+    head += ["", "## Not learned, and why"] + (shown or ([] if left else ["Nothing was left out."]))
+    if len(shown) < len(left):
+        head.append("And %d more, each with its reason in the files below." % (len(left) - len(shown)))
+    if words < 45 and any(lines for _, lines in parts):
+        head.append("This page is full, so its lines are short; each stands in full in the files below.")
     owed = list(inp.get("owed") or []) + [o for o in (tried or {}).get("owed") or [] if o not in (inp.get("owed") or [])]
     head += ["", "## Still owed", *(["- %s" % one_line(o, 40) for o in owed] or ["Nothing is owed."])]
     if tried and tried.get("not_checked"):
@@ -917,17 +923,17 @@ def page_text(issue_dir, most=None):
         write(file_in(issue_dir, "uat-comment.md"), tried["body"].rstrip() + "\n")
         files.append(("the full sign-off, as it would be posted", file_in(issue_dir, "uat-comment.md")))
     tail = ["", "## Full files"] + ["- [%s](%s)" % f for f in files if os.path.isfile(f[1])] + ["- [every question in full](%s)" % handoff.ready_file(run)]
-    return handoff.fitted(run, form, head, [], [e for e in handoff.open_asks(state) if e.get("q")], tail)[0], total
+    return handoff.fitted(run, form, head, [], [e for e in handoff.open_asks(state) if e.get("q")], tail)[0], len(left)
 
 
 def page(issue_dir):
-    """<W>/stop-draft.md, at most 600 words: fewer lines in full when they do not fit."""
+    """<W>/stop-draft.md, at most 600 words: shorter lines when they do not fit, then fewer of what is not learned."""
     import stop_page
     if not read_json(file_in(issue_dir, "outcome.json")):
         return {"ok": False, "plain": "The lessons were not judged yet: run lessons.py judge first."}
-    text, total = page_text(issue_dir)
-    for most in range(total, -1, -1):
-        text = page_text(issue_dir, most)[0]
+    left = page_text(issue_dir)[1]
+    for words, most in [(n, None) for n in (45, 30, 20)] + [(20, n) for n in range(left - 1, -1, -1)] + [(15, 0), (12, 0), (8, 0)]:
+        text = page_text(issue_dir, words, most)[0]
         if len(stop_page.LINK.sub(r"\1", text).split()) <= 600:
             break
     write(file_in(issue_dir, "stop-draft.md"), text)

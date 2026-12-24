@@ -80,6 +80,14 @@ class Judging(Asking):
         self.assertEqual((a["verdict"], says["path"], says["text"]), ("out-of-date", "core/context/standards/prices.md", "Keep every price of the shop as a decimal number."))
         self.assertEqual("\n".join(PRICES.split("\n")[says["start"] - 1:says["end"]]), says["text"])
 
+    def test_a_page_of_the_product_model_is_never_judged_here(self):
+        write(self.garura, "product/product/prices.md", PRICES.replace("as a decimal number", "PRODUCTMODEL"))
+        self.held()
+        fake = Judge(L1=verdict("new"))
+        self.judge(fake, [PRICE])
+        self.assertIn("as a decimal number", fake.prompt)
+        self.assertNotIn("PRODUCTMODEL", fake.prompt)
+
     def test_what_phoenix_says_already_is_said_and_phoenix_is_never_out_of_date(self):
         tokens = {**PRICE, "title": "Tokens of people who sign in", "rule": "When a person signs in, sign the token, because a claim was forged."}
         for kind, want in (("already-said", "already-said"), ("out-of-date", "new")):

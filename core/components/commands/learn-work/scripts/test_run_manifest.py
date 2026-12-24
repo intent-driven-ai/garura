@@ -273,6 +273,22 @@ class LearnWorkRun(unittest.TestCase):
         self.assertIn("exactly as it is", self.skill())
         self.assertIn("stop_page.py --command learn-work", self.skill())
 
+    def test_S13_a_long_page_shortens_its_lines_and_still_names_everything_the_yes_writes(self):
+        """The trial on #1196 left four changes of the model behind "6 more", and a yes would have written them unseen."""
+        many = ["L%d" % n for n in range(1, 13)]
+        rule = "When a form of kind %s takes a date, parse it before comparing it, because a text comparison let a past date through and " + "nobody saw it " * 12
+        first = LESSONS["lessons"][0]
+        lessons = [dict(first, id=i, rule=rule % i, context=dict(first["context"], slug=i.lower())) for i in many]
+        p = self.project(verdicts={i: SAID["L1"] for i in many})
+        said = p.draft(p.started["prompt"], lessons=dict(LESSONS, lessons=lessons))
+        self.assertEqual(said["next"], "go-on", said)
+        p.judge()
+        page = p.cli("page")[1]["show"]
+        self.assertLessEqual(len(page.split()), 620)  # a link counts as its words
+        for i in many + ["P1"]:
+            self.assertIn("(%s)" % i, page)
+        self.assertIn("each stands in full in the files below", page)
+
     def test_S11_S21_with_nothing_worth_learning_it_says_why_asks_nobody_and_closes_as_done(self):
         """The run on #1194 could not close when the person found nothing in it."""
         p = self.project(verdicts={"L1": NOT, "L2": dict(NOT, why="It is easy to undo.")})

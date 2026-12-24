@@ -14,6 +14,8 @@ project's context and Phoenix context hold near it, has a model compare them onc
 
 A lesson with the shelf `decision` is a choice that is hard to undo; an accepted decision record that holds it makes it already-said.
 
+The product model is part of the project's context for a lookup, and it is not compared here: what it should say is the product manager's to decide.
+
 A script holds the model to this: what is already said or out of date names a section it was shown, only this project's own context can be out of date,
 and work intelligence needs two issues. Without a model nobody judged, so the request is refused with finder_unavailable and nothing is taken as new.
 Judging writes no page of any context: a person says yes first (updates.py). Only the notes of what was seen once are kept, each with its issue. No lookup and
@@ -72,7 +74,9 @@ def near(engine, finder, request, lesson):
     """The sections held that are nearest to one lesson, of this project and of Phoenix context, the best first, by the search that needs no model."""
     found = finder.find({"issue": None, "role": ROLE, "work": f"{lesson['title']}. {lesson['rule']}", "project": request["project"], "want": list(KINDS),
                          "questions": [], "search": "quick", "topics": [lesson["title"]], "facts": {}}, may_renew=False)["sections"]
-    return [s for tier in ("project", "phoenix") for s in [s for s in found if s["source"]["tier"] == tier][:MOST_NEAR]]
+    own = engine.s["project_folders"][0] + "/"  # its shelves and its decision records; the product model is the product manager's to judge, never this tool's
+    mine = [s for s in found if s["source"]["tier"] == "project" and (s["source"]["path"].startswith(own) or s["source"].get("home") == "decisions")]
+    return mine[:MOST_NEAR] + [s for s in found if s["source"]["tier"] == "phoenix"][:MOST_NEAR]
 
 
 def notes(engine):
