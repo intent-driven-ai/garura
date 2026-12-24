@@ -599,7 +599,7 @@ def named(c, ids):
 
 def some(issues, of):
     """The issues by number, or how many of them when they are too many to read."""
-    return ", ".join("#%s" % i for i in issues) if len(issues) <= 5 else "%d of the %d issues" % (len(issues), len(of))
+    return ", ".join(issue_id.shown(i) for i in issues) if len(issues) <= 5 else "%d of the %d issues" % (len(issues), len(of))
 
 
 def parse_prs(text):

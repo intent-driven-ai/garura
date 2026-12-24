@@ -259,7 +259,8 @@ class Run:
         return places.fill_all(data, self.root, self.dir)
 
     def fill(self, text, task=None):
-        out = text.replace("<I>", self.dir).replace("<W>", self.work).replace("<issue>", os.path.basename(self.dir))
+        issue = os.path.basename(self.dir)
+        out = text.replace("<I>", self.dir).replace("<W>", self.work).replace("#<issue>", issue_id.shown(issue)).replace("<issue>", issue)
         out = places.fill(out, self.root, self.dir)
         return out.replace("<task>", str(task)) if task is not None else out
 
