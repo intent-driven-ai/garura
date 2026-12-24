@@ -68,6 +68,7 @@ import garura_install  # noqa: E402
 import places  # noqa: E402
 import settings  # noqa: E402
 import tracker  # noqa: E402
+from issue_id import shown  # noqa: E402
 
 COPIES = ".garura/copies"
 KEYS = ("path", "remote", "platform", "base", "setup")
@@ -107,10 +108,6 @@ class Place:
     @property
     def copy(self):
         return os.path.join(os.path.abspath(self.home), COPIES, self.issue, self.repository)
-
-
-def shown(issue):
-    return "#%s" % issue if str(issue).isdigit() else str(issue)
 
 
 def command_of(name):
