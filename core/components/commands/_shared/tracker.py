@@ -28,7 +28,7 @@ A skill runs it as a command, one verb at a time, and reads one line of JSON bac
     python3 .claude/skills/_shared/tracker.py create-issue --title T --body B --kind Bug --label bug
     python3 .claude/skills/_shared/tracker.py merge-pr --number 7 --style squash --sha <head>
 
-Verbs: view-issue, list-issues, find-issues, create-issue, comment-issue, edit-issue-body,
+Verbs: view-issue, list-issues, latest (what is open, and what closed or merged lately), find-issues, create-issue, comment-issue, edit-issue-body,
 close-issue, open-pr, update-pr, view-pr, find-prs, comment-pr, merge-pr, pr-checks, and me (the username
 of the person signed in to the host: {"ok": true, "me": "dwhitfield"}, or null on local or when the host
 cannot say).
@@ -207,6 +207,9 @@ def gated(empty):
 
 
 WRITE = object()
+LATEST = 30  # how many issues and pull requests a view of the whole project looks back on
+# the words with which a pull request says which issue it finishes
+CLOSING = re.compile(r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|issue:)\s+#\d+\b")
 
 
 class Tracker:
@@ -347,6 +350,47 @@ class Tracker:
             issue["comments"] = self._gl_comments(self._gl_pages("projects/%s/issues/%s/notes?sort=asc" % (
                 self._gl_project(work=True), raw.get("iid", number)), "view-issue comments"), work=True)
         return issue
+
+    @gated(None)
+    def latest(self, limit=LATEST):
+        """What is open and what was finished lately, for a view of the whole project: {"open": [issue], "done": [{number, title,
+        kind: "issue" | "pull request", names: [the issues a pull request is about], at, body, url}]}, each newest first. An
+        issue closed as not planned is not finished work."""
+        if self.issues_on == "local":
+            opened, done = self.local.latest(limit)
+        elif self.issues_on == "github":
+            fields = "number,title,labels,state,body,url"
+            opened = [self._issue(i) for i in self._json(["gh", "issue", "list", "--state", "open", "--json", fields, "--limit",
+                                                          str(limit)] + self._gh_issue_repo(), "latest") or []]
+            closed = self._json(["gh", "issue", "list", "--state", "closed", "--search", "sort:updated-desc", "--json",
+                                 "number,title,body,url,closedAt,stateReason", "--limit", str(limit)] + self._gh_issue_repo(), "latest") or []
+            done = [self._done(i, "issue", i.get("closedAt")) for i in closed if i.get("stateReason") != "NOT_PLANNED"]
+        else:
+            base = "projects/%s/issues?sort=desc&per_page=%d" % (self._gl_project(work=True), limit)
+            opened = [self._issue(i) for i in self._json(self._gl_api(base + "&order_by=created_at&state=opened"), "latest") or []]
+            closed = self._json(self._gl_api(base + "&order_by=updated_at&state=closed"), "latest") or []
+            done = [self._done(i, "issue", i.get("closed_at")) for i in closed]
+        done += self._merged_lately(limit)
+        return {"open": opened, "done": sorted(done, key=lambda d: d["at"] or "", reverse=True)}
+
+    def _merged_lately(self, limit):
+        if self.code == "github":
+            rows = self._json(["gh", "pr", "list", "--state", "merged", "--search", "sort:updated-desc", "--json",
+                               "number,title,body,url,mergedAt", "--limit", str(limit)] + self._gh_code_repo(), "latest") or []
+            return [self._done(r, "pull request", r.get("mergedAt")) for r in rows]
+        if self.code == "gitlab":
+            rows = self._json(self._gl_api("projects/%s/merge_requests?state=merged&order_by=updated_at&sort=desc&per_page=%d"
+                                           % (self._gl_project(work=False), limit)), "latest") or []
+            return [self._done(r, "pull request", r.get("merged_at")) for r in rows]
+        return []
+
+    @staticmethod
+    def _done(raw, kind, at):
+        number, body = raw.get("number", raw.get("iid")), raw.get("body", raw.get("description")) or ""
+        said = raw.get("title", "") + "\n" + "\n".join(m.group(0) for m in CLOSING.finditer(body))
+        names = [int(n) for n in re.findall(r"#(\d+)\b", said) if int(n) != number] if kind == "pull request" else []
+        return {"number": number, "title": raw.get("title", ""), "kind": kind, "names": sorted(set(names)), "at": at,
+                "body": body if kind == "issue" else "", "url": raw.get("url", raw.get("web_url"))}
 
     @gated(list)
     def list_issues(self, label=None, limit=100):
@@ -733,6 +777,8 @@ def main(argv=None, run=default_run):
     s.add_argument("--comments", action="store_true")
     s = sub.add_parser("list-issues")
     s.add_argument("--label")
+    s = sub.add_parser("latest")
+    s.add_argument("--limit", type=int, default=LATEST)
     s = sub.add_parser("find-issues")
     s.add_argument("--query", required=True)
     s = sub.add_parser("create-issue")
@@ -786,6 +832,8 @@ def main(argv=None, run=default_run):
             result = {"ok": found is not None, "issue": found}
         elif a.verb == "list-issues":
             result = {"ok": True, "issues": t.list_issues(a.label)}
+        elif a.verb == "latest":
+            result = dict(t.latest(a.limit), ok=True)
         elif a.verb == "find-issues":
             result = {"ok": True, "issues": t.find_issues(a.query)}
         elif a.verb == "create-issue":

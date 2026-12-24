@@ -238,6 +238,17 @@ class LocalTracker:
         found = [self._read_issue(n) for n in self._numbers("issue.md")]
         return [i for i in found if i["state"] == "open" and (not label or label in i["labels"])][:limit]
 
+    def latest(self, limit=30):
+        """(the open issues, the ones closed lately), newest first. An issue file says no time: it closed when it was last written."""
+        found = [self._read_issue(n) for n in self._numbers("issue.md")]
+        done = []
+        for i in (i for i in found if i["state"] == "closed"):
+            at = datetime.datetime.fromtimestamp(os.path.getmtime(self._path(i["number"], "issue.md")), datetime.timezone.utc)
+            done.append({"number": i["number"], "title": i["title"], "kind": "issue", "names": [],
+                         "at": at.strftime("%Y-%m-%dT%H:%M:%SZ"), "body": i["body"], "url": i["url"]})
+        opened = sorted((i for i in found if i["state"] == "open"), key=lambda i: -i["number"])
+        return opened[:limit], sorted(done, key=lambda d: d["at"], reverse=True)[:limit]
+
     def find_issues(self, query, limit=30):
         """The open issues that share a word with the query, the most shared words first."""
         words = set(re.findall(r"\w{3,}", query.lower()))

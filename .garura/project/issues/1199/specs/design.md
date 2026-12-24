@@ -32,10 +32,9 @@ be read from what the commands left, Claude names it.
 | Part | What it is | What it does |
 |---|---|---|
 | The command /view-orchestrator | An ordinary Garura command | Sets the project up and gives the session the way of working |
-| The command /view-executor | An ordinary Garura command, a few lines | Asks Claude to name the phase and keep the tasks, only when that is needed |
-| The panels | One Claude Code plugin that draws both | Hears one of the two typed, opens the panel, reads and draws. It writes only its own notes |
+| The panels | One Claude Code plugin that draws both | Hears /view-orchestrator typed, and is /view-executor itself. Opens the panel, reads and draws. It writes only its own notes. It asks Claude to name the phase and keep the tasks, only when that is needed |
 
-**Why three parts and not two.** The way of working is instructions for Claude, which is what a command is. Drawing is code.
+**Why two parts.** The way of working is instructions for Claude, which is what a command is. Drawing is code.
 Kept apart, a project whose tool cannot draw a panel still gets the orchestrator. The product owner's local panel and its
 command are split the same way, and that works today.
 
@@ -62,9 +61,8 @@ new request each time, and the session runs the command that fits it, as the pro
 
 - `core/components/commands/view-orchestrator/`: `SKILL.md`, `reference/ice.md`, `reference/way-of-working.md`,
   `reference/brief.md`, `scripts/work_list.py` (the list, the groups, the order) and its tests
-- `core/components/commands/view-executor/`: `SKILL.md`, `reference/ice.md`, `scripts/read_tasks.py` and its tests
-- `core/components/panels/garura-panels/`: the plugin, with one file for each panel, one for what they share, `phases.yaml`
-  and the tests
+- `core/components/panels/garura-panels/`: the plugin, with one file for each panel, one for what they share, `phases.yaml`,
+  `scripts/read_tasks.py` for the executor, and the tests
 - a decision record: two panels stand beside the 11 commands
 
 **Changed**
@@ -100,6 +98,23 @@ The orchestrator comes before the executor because the product owner called it c
 The project's own rule for Next waits for #1198, which makes the shelf it stands on.
 
 **Going back:** the panels are new folders. Without them everything else works as before.
+
+## What step 1 showed (2026-12-24)
+
+Tried in a throwaway project, in a real session of Claude Code 2.1.358:
+
+| Tried | Result |
+|---|---|
+| The panel loads from the project's own skills folder | Yes, once the person trusts the folder |
+| /view-executor opens without a turn of Claude | Yes, nothing was spent |
+| It opens at once while Claude works | Only when the panel registers the command itself. An ordinary command waits for the turn to end |
+| One name for both | Refused by Claude Code. So /view-executor is the panel's own, and /view-orchestrator, which carries instructions for Claude, stays an ordinary command and opens when the turn ends |
+| Up, Down, Enter, Left, Backspace, Esc, ctrl+x tab | All work. Typed text goes to the prompt |
+| Enter on the next command | It stands in the prompt, not sent |
+| After a conversation was shortened | Claude still knew what the panel had put back |
+| After the session moved into a worktree | The panel stays and reads the new folder |
+
+Going back a level loses the line the person came from, so the panel has to put the keyboard back on it.
 
 ## How it is proved
 
