@@ -58,6 +58,7 @@ keeps it. Written by `adr.py index`: do not edit by hand.
 | [079](079-a-command-holds-the-workflow-and-a-sub-agent-does-the-work-of-its-role.md) | A Command Holds the Workflow, and a Sub-Agent Does the Work of Its Role | Accepted; amended in part by 080 |
 | [080](080-a-command-never-calls-another-command.md) | A Command Never Calls Another Command | Accepted |
 | [081](081-two-side-panels-stand-beside-the-commands-and-one-session-runs-a-projects-work.md) | Two Side Panels Stand Beside the Commands, and One Session Runs a Project's Work | Accepted |
+| [082](082-issues-may-live-on-another-tracker-and-each-write-there-is-seen-first.md) | Issues May Live on Another Tracker Than the Pull Requests, and Each Write There Is Seen First | Proposed |
 
 ## Retired
 

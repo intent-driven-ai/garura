@@ -16,7 +16,7 @@ When they are wrong or silent, write a question for the command, not an edit.
 
 | Field | Required | Meaning |
 |-------|----------|---------|
-| `issue` | yes | The issue number, for the plan's `Issue:` line |
+| `issue` | yes | The issue, as your request writes it: `#12`, or a key such as `PAY-123`; for the plan's `Issue:` line |
 | `product` | yes | The product model's folder, `<product>` |
 | `design` | yes | `<arch>/DESIGN.md`, and the sources of the screens under `<ux>` when they exist, never the HTML |
 | `constraints` | yes | `<arch>/CONSTRAINTS.md`, with its "To set up" section |
@@ -145,7 +145,7 @@ The rules each task must meet:
 # Plan: <what the work delivers>
 
 Source spec: <product>/
-Issue: #<n>
+Issue: <issue>
 Features: <feature-id>, <feature-id>
 
 ## Overview
@@ -171,14 +171,14 @@ Features: <feature-id>, <feature-id>
 - <a question only a person can answer, with its proposed answer and what it rests on>
 ```
 
-The first lines after the title are `Source spec: <product>/` and `Issue: #<n>`, exactly, with `<product>` written as
+The first lines after the title are `Source spec: <product>/` and `Issue: <issue>`, exactly, with `<product>` written as
 the path the command gave, such as `.garura/product/product/<name>/`.
 
 `<specs>/todo.md` is the checklist only: one line per task and per checkpoint, in the same order
 as the blocks, with the same titles, and nothing else that starts like a task:
 
 ```markdown
-# Tasks: <what the work delivers> (#<n>)
+# Tasks: <what the work delivers> (<issue>)
 
 - [ ] Task 1: <title>
 - [ ] Task 2: <title>

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""One client for the tracker and the code host: GitHub through `gh`, GitLab through `glab`, or
-files in the project when there is neither.
+"""One client for the tracker and the code host: GitHub through `gh`, GitLab through `glab`, issues in Jira through `acli`,
+or files in the project when there is none.
 
 Every command and skill that reads or writes an issue or a pull request goes through this file,
 so the CLI text lives in one place. One setting of `.garura/core/config.yaml`, `tracker.platform`,
@@ -9,7 +9,13 @@ name, host) sit under that platform's block, `github:` or `gitlab:`:
   local     issues and pull requests are files in each issue's specs/ and review/, and a merge is
             a git merge on this machine (local_tracker.py). It is the value when nothing is set.
   github, gitlab   on the host, through `gh` or `glab`.
-  jira, ado, linear   accepted, not built: every verb stops with one plain line.
+`tracker.issues` names the place of the issues when it is another one:
+  jira      issues in Jira Cloud (jira_tracker.py); an issue is then a key such as PAY-123, and pull requests stay where
+            tracker.platform says.
+  ado, linear   accepted, not built: every verb of an issue stops with one plain line.
+A write that must be seen before it is made raises `Waiting`: nothing was written, and its waits() say what waits:
+{"page": what would be written, "send": the lines that write it, "ask": whether the person is asked first}. The caller hands
+that on as "waits"; the command follows _shared/sending-to-the-tracker.md and runs the same script again.
 Nothing guesses the platform from the git remote. The code itself (the branch, the push) goes
 to the git remote, as it always did.
 
@@ -29,7 +35,7 @@ A skill runs it as a command, one verb at a time, and reads one line of JSON bac
     python3 .claude/skills/_shared/tracker.py merge-pr --number 7 --style squash --sha <head>
 
 Verbs: view-issue, list-issues, latest (what is open, and what closed or merged lately), find-issues, create-issue, comment-issue, edit-issue-body,
-close-issue, open-pr, update-pr, view-pr, find-prs, comment-pr, merge-pr, pr-checks, and me (the username
+close-issue, signed-in (the site a write will go to; an error when it is not the project's), open-pr, update-pr, view-pr, find-prs, comment-pr, merge-pr, pr-checks, and me (the username
 of the person signed in to the host: {"ok": true, "me": "dwhitfield"}, or null on local or when the host
 cannot say).
 
@@ -64,6 +70,7 @@ import sys
 from urllib.parse import quote
 
 import issue_id
+import jira_tracker
 import local_tracker
 
 STYLES = ("squash", "merge", "rebase")
@@ -83,6 +90,17 @@ class Unsupported(Exception):
 
 class HostError(RuntimeError):
     """The CLI ran and the host refused, or the CLI could not run."""
+
+
+class Waiting(HostError):
+    """A write that is not made yet: the person sees it, and the command runs the lines that make it."""
+
+    def __init__(self, plain, page="", send=(), ask=True):
+        super().__init__(plain)
+        self.page, self.send, self.ask = page, list(send), ask
+
+    def waits(self):
+        return {"page": self.page, "send": self.send, "ask": self.ask}
 
 
 # --- the config --------------------------------------------------------------------------------
@@ -152,6 +170,7 @@ def read_config(path=".garura/core/config.yaml", root=None):
         data = {}
     try:
         platform, _ = settings.tracker_platform(data)
+        issues = settings.tracker_issues(data, platform)
     except settings.BadSetting as exc:
         raise ValueError(str(exc)) from exc
     block = data.get(platform) if isinstance(data.get(platform), dict) else {}
@@ -163,7 +182,8 @@ def read_config(path=".garura/core/config.yaml", root=None):
     return {
         "platform": platform, "notice": settings.NONE_GONE if settings.says_none(data) else None, "owner": owner, "name": name, "host": host, "repo": repo,
         "root": root,
-        "work": {"platform": platform, "owner": owner, "name": name, "host": host},
+        "issues": data.get(issues) if issues != platform and isinstance(data.get(issues), dict) else {},
+        "work": {"platform": issues, "owner": owner, "name": name, "host": host},
         "merge_style": style if style in STYLES else "squash",
         "human": data.get("human") if isinstance(data.get("human"), dict) else {},
     }
@@ -193,14 +213,15 @@ def moment(text):
         return None
 
 
-def gated(empty):
-    """A verb of the client: a tracker not built yet stops with one plain line. `empty` is what a read
-    would give where there is nothing to read, and stays for the verbs' sake."""
+def gated(empty, issues=False):
+    """A verb of the client: a tracker not built yet stops with one plain line, an `issues` verb also when only the issues
+    are on it. `empty` is what a read would give where there is nothing to read, and stays for the verbs' sake."""
     def wrap(verb):
         def inner(self, *args, **kwargs):
             import settings  # settings imports this file, so it is read here
-            if self.code in settings.NOT_BUILT:
-                raise HostError(settings.not_built(self.code))
+            stop = settings.no_pull_requests(self.code) or issues and settings.no_issues(self.issues_on)
+            if stop:
+                raise HostError(stop)
             return verb(self, *args, **kwargs)
         inner.__name__, inner.__doc__ = verb.__name__, verb.__doc__
         return inner
@@ -226,7 +247,12 @@ class Tracker:
         self.work_slug = "/".join(p for p in (work.get("owner") or config.get("owner"),
                                               work.get("name") or config.get("name")) if p) or None
         self.code_slug = "/".join(p for p in (config.get("owner"), config.get("name")) if p) or None
-        self.code_same_as_work = self.work_slug == self.code_slug and self.issues_on == self.code
+        self.code_same_as_work = self.work_slug == self.code_slug and self.issues_on in (self.code, "jira")
+        ask = human_stop(config, "tracker-writes") == "on"
+        self.jira = jira_tracker.JiraTracker(config.get("root"), config.get("issues"), run, HostError,
+                                             lambda plain, page, send: Waiting(plain, page, send, ask))
+        # the issues' own client, where they are on no code host
+        self.own = {"local": self.local, "jira": self.jira}.get(self.issues_on)
 
     # -- plumbing
     def _call(self, argv, what):
@@ -329,12 +355,12 @@ class Tracker:
                 "url": raw.get("url", raw.get("web_url")), "labels": [n for n in names if n],
                 "type": itype}
 
-    @gated(None)
+    @gated(None, issues=True)
     def view_issue(self, number, comments=False):
         """The issue, or None when it does not exist. With `comments`, its comments too, oldest
         first, as {author, body, at}."""
-        if self.issues_on == "local":
-            return self.local.view_issue(number, comments)
+        if self.own:
+            return self.own.view_issue(number, comments)
         if self.issues_on == "github":
             fields = "number,title,labels,state,body,url" + (",comments" if comments else "")
             argv = ["gh", "issue", "view", str(number), "--json", fields] + self._gh_issue_repo()
@@ -352,12 +378,14 @@ class Tracker:
                 self._gl_project(work=True), raw.get("iid", number)), "view-issue comments"), work=True)
         return issue
 
-    @gated(None)
+    @gated(None, issues=True)
     def author_of(self, number):
         """{"by": who wrote the issue, "member": may they write to the project}. True and False are the host's word, by the rule that
         decides whose comments count; None means that it does not say. An issue kept as a file came in with the project's own commits."""
         if self.issues_on == "local":
             return {"by": None, "member": True}
+        if self.issues_on == "jira":
+            return self.jira.author_of(number)
         if self.issues_on == "github":
             raw = self._json(["gh", "api", "repos/%s/issues/%s" % (self.work_slug or "{owner}/{repo}", number)], "author") or {}
             said = raw.get("author_association")
@@ -365,13 +393,13 @@ class Tracker:
         who = (self._json(self._gl_api("projects/%s/issues/%s" % (self._gl_project(work=True), number)), "author") or {}).get("author") or {}
         return {"by": who.get("username"), "member": self._gl_member(who.get("id"), work=True)}
 
-    @gated(None)
+    @gated(None, issues=True)
     def latest(self, limit=LATEST):
         """What is open and what was finished lately, for a view of the whole project: {"open": [issue], "done": [{number, title,
         kind: "issue" | "pull request", names: [the issues a pull request is about], at, body, url}]}, each newest first. An
         issue closed as not planned is not finished work."""
-        if self.issues_on == "local":
-            opened, done = self.local.latest(limit)
+        if self.own:
+            opened, done = self.own.latest(limit)
         elif self.issues_on == "github":
             fields = "number,title,labels,state,body,url"
             opened = [self._issue(i) for i in self._json(["gh", "issue", "list", "--state", "open", "--json", fields, "--limit",
@@ -398,19 +426,20 @@ class Tracker:
             return [self._done(r, "pull request", r.get("merged_at")) for r in rows]
         return []
 
-    @staticmethod
-    def _done(raw, kind, at):
+    def _done(self, raw, kind, at):
         number, body = raw.get("number", raw.get("iid")), raw.get("body", raw.get("description")) or ""
         said = raw.get("title", "") + "\n" + "\n".join(m.group(0) for m in CLOSING.finditer(body))
         names = [int(n) for n in re.findall(r"#(\d+)\b", said) if int(n) != number] if kind == "pull request" else []
-        return {"number": number, "title": raw.get("title", ""), "kind": kind, "names": sorted(set(names)), "at": at,
+        if kind == "pull request" and self.issues_on == "jira":  # a number is then always a pull request's
+            names = self.jira.ids_in(raw.get("title"), body)
+        return {"number": number, "title": raw.get("title", ""), "kind": kind, "names": sorted(set(names), key=issue_id.order), "at": at,
                 "body": body if kind == "issue" else "", "url": raw.get("url", raw.get("web_url"))}
 
-    @gated(list)
+    @gated(list, issues=True)
     def list_issues(self, label=None, limit=100):
         """The open issues, newest first; with `label`, only those that carry it."""
-        if self.issues_on == "local":
-            return self.local.list_issues(label, limit)
+        if self.own:
+            return self.own.list_issues(label, limit)
         if self.issues_on == "github":
             argv = ["gh", "issue", "list", "--state", "open", "--json", "number,title,labels,state,url",
                     "--limit", str(limit)]
@@ -421,23 +450,23 @@ class Tracker:
             argv += ["--label", label] if label else []
         return [self._issue(i) for i in (self._json(argv, "list-issues") or [])]
 
-    @gated(list)
+    @gated(list, issues=True)
     def find_issues(self, query, limit=30):
         """Open issues whose text matches the query (the host's own search)."""
-        if self.issues_on == "local":
-            return self.local.find_issues(query, limit)
+        if self.own:
+            return self.own.find_issues(query, limit)
         argv = (["gh", "issue", "list", "--state", "open", "--search", query, "--json",
                  "number,title,updatedAt,labels,state", "--limit", str(limit)] + self._gh_issue_repo()
                 if self.issues_on == "github" else
                 ["glab", "issue", "list", "--state", "opened", "--search", query, "--output", "json"])
         return [self._issue(i) for i in (self._json(argv, "find-issues") or [])]
 
-    @gated(WRITE)
+    @gated(WRITE, issues=True)
     def create_issue(self, title, body, kind=None, labels=()):
         """One new issue. `kind` (Bug, Task, Feature) is set as the issue's type where the host
         has types (GitHub organisations); where it has none, it becomes a label instead."""
-        if self.issues_on == "local":
-            return self.local.create_issue(title, body, kind, labels)
+        if self.own:
+            return self.own.create_issue(title, body, kind, labels)
         labels = [l for l in labels if l]
         if self.issues_on == "github":
             argv = ["gh", "issue", "create", "--title", title, "--body", body, "--assignee", "@me"]
@@ -477,18 +506,21 @@ class Tracker:
         self._call(["gh", "issue", "edit", str(number), "--add-label", label] + self._gh_issue_repo(), "add-label")
         return {"type": None, "labels": list(labels) + [label]}
 
-    @gated(WRITE)
+    @gated(WRITE, issues=True)
     def comment_issue(self, number, body):
-        if self.issues_on == "local":
-            return self.local.comment_issue(number, body)
+        if self.own:
+            return self.own.comment_issue(number, body)
         argv = (["gh", "issue", "comment", str(number), "--body", body] + self._gh_issue_repo()
                 if self.issues_on == "github" else ["glab", "issue", "note", str(number), "--message", body])
         self._call(argv, "comment-issue")
 
-    @gated(WRITE)
+    @gated(WRITE, issues=True)
     def edit_issue_body(self, number, body):
-        if self.issues_on == "local":
-            return self.local.edit_issue_body(number, body)
+        if self.own:
+            try:
+                return self.own.edit_issue_body(number, body)
+            except jira_tracker.NoSuchVerb as exc:
+                raise Unsupported(str(exc)) from exc
         if self.issues_on == "github":
             if not self.work_slug:
                 raise Unsupported("edit-issue-body needs the owner and name in the config")
@@ -497,10 +529,10 @@ class Tracker:
         else:
             self._call(["glab", "issue", "update", str(number), "--description", body], "edit-issue-body")
 
-    @gated(WRITE)
+    @gated(WRITE, issues=True)
     def close_issue(self, number, comment=None, reason="completed"):
-        if self.issues_on == "local":
-            return self.local.close_issue(number, comment)
+        if self.own:
+            return self.own.close_issue(number, comment)
         if self.issues_on == "github":
             argv = ["gh", "issue", "close", str(number), "--reason",
                     "not planned" if reason in ("not_planned", "not planned") else "completed"]
@@ -511,6 +543,15 @@ class Tracker:
             if comment:
                 self.comment_issue(number, comment)
             self._call(["glab", "issue", "close", str(number)], "close-issue")
+
+    def closing_says(self, number, comment):
+        """What closing this issue will write, for the page a person approves: (the words, the lines that write it, none when it cannot be done now), or None where no
+        write is shown first."""
+        return self.jira.closing_says(number, comment) if self.issues_on == "jira" and number else None
+
+    def owed(self, number, comment):
+        """One line on a comment that closing the issue was to leave and that is not known to be there, or None."""
+        return self.jira.owed(number, comment) if self.issues_on == "jira" and number else None
 
     # -- pull requests
     @gated(WRITE)
@@ -759,7 +800,7 @@ class Tracker:
         """The username of the person signed in to the host: GitHub's login, GitLab's username. None on the local
         tracker, on a tracker not built yet, or when the host cannot say (not signed in, not installed)."""
         import settings  # settings imports this file, so it is read here
-        if self.code == "local" or self.code in settings.NOT_BUILT:
+        if self.code == "local" or self.code in settings.ISSUES_ONLY:
             return None
         try:
             if self.code == "gitlab":
@@ -832,6 +873,7 @@ def main(argv=None, run=default_run):
     s = sub.add_parser("pr-checks")
     s.add_argument("--number", required=True)
     sub.add_parser("me")
+    sub.add_parser("signed-in")
     a = ap.parse_args(argv)
 
     try:
@@ -874,12 +916,19 @@ def main(argv=None, run=default_run):
         elif a.verb == "comment-pr":
             t.comment_pr(a.number, a.body)
             result = {"ok": True}
+        elif a.verb == "signed-in":  # the first half of a line that writes: the next half runs only when this exits 0
+            if t.issues_on != "jira":
+                raise HostError("The settings of this folder keep no issues in Jira, so nothing was written there.")
+            result = {"ok": True, "site": t.jira.signed_in()}
         elif a.verb == "me":
             result = {"ok": True, "me": t.me()}
         elif a.verb == "merge-pr":
             result = dict(t.merge_pr(a.number, a.style or config["merge_style"], a.sha) or {}, ok=True)
         else:
             result = {"ok": True, "checks": t.pr_checks(a.number)}
+    except Waiting as exc:
+        print(json.dumps({"ok": False, "error": str(exc), "waits": exc.waits()}))
+        return 1
     except (HostError, Unsupported) as exc:
         print(json.dumps({"ok": False, "error": str(exc)}))
         return 1

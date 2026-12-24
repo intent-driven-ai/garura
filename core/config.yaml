@@ -5,15 +5,19 @@ project:
   name: Garura
   type: Agentic Framework
 
-# Where issues and pull requests are kept, the one setting for it: local, github, gitlab, jira, ado or
-# linear. When nothing is set it is local. Tools read it; commands, skills and agents never name a tracker.
+# Where issues and pull requests are kept: local, github or gitlab. When nothing is set it is local. Tools read it;
+# commands, skills and agents never name a tracker.
 #   local    issues and pull requests are files in each issue's specs/ and review/, which git ignores, and
 #            /merge-work merges with git on this machine.
 #   github, gitlab   on that host; its details (owner, name, host) are in its block below.
-#   jira, ado, linear   accepted, not built yet: a command that needs the tracker stops and says so.
+# `issues` is for a team that keeps its issues in another place than its pull requests:
+#   jira      issues in Jira Cloud, each known by its key, such as PAY-123; fill the jira: block below. Each person installs
+#             Atlassian's command-line tool, acli, and signs in once with `acli jira auth login --web`; Garura keeps no token.
+#   ado, linear   accepted, not built yet: a command that needs an issue stops and says so.
 # The code itself (branches, pushes, pull or merge requests on a git host) goes to the git remote.
 tracker:
   platform: github
+  #issues: jira
 
 github:
   repo: https://github.com/intent-driven-ai/garura.git
@@ -26,6 +30,12 @@ github:
 #  host: gitlab.com
 #  owner: your-group/subgroup
 #  name: your-project
+
+# For issues in Jira: set tracker.issues to jira and fill this block.
+#jira:
+#  site: https://your-team.atlassian.net
+#  project: PAY            # the word before the dash of its issues
+#  done: Done              # the state a finished issue moves to; Done when nothing is set
 
 # --- Where Garura keeps its work ---------------------------------------------------------------
 # Everything Garura writes sits under .garura/. At the project's root it adds only .claude/, .garura/ and
@@ -141,6 +151,7 @@ human:
   merge-work: on           # one yes takes the change to main: what lands, its review and how to roll it back.
                            # off: it lands with no yes, and a file nobody can place is left out
   validate-work: off
+  tracker-writes: on       # on a tracker that shows each write first (jira), the person says yes before it is made
   learn-work: on           # confirm what goes into the project's context and its product model. off: it learns without asking
 
 # Models by job. A test writer and a builder never run on the same model (rule 3).

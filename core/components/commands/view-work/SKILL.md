@@ -17,7 +17,7 @@ do is in `reference/ice.md`. `<C>` is this command's folder (`.claude/skills/vie
 
 - `/view-work all`: the all view.
 - `/view-work <product>`, a word that is not `all` or a number: the all view of that product's issues only (S10).
-- `/view-work #n`: the current view of issue n.
+- `/view-work #12`, or a key such as `/view-work PAY-123`: the current view of that issue.
 - `/view-work` alone: the current view of the branch's issue (`feature/<n>-...`), else of the
   plan in the branch's `<specs>/plan.md`.
 

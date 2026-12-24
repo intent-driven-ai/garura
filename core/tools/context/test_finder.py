@@ -550,6 +550,12 @@ class Kept(Asking):
         self.assertEqual(self.ask("find", {"issue": 7, "glob": "**/test-engineer.json"})["matches"], [])
         self.assertEqual(self.ask("read", {"issue": 7, "tier": "short-term", "path": "7/context/asked/test-engineer.json"})["error"]["code"], "not_found")
 
+    def test_trace_finds_what_an_issue_named_by_a_key_was_given(self):
+        write(self.records, "003-java.md", ADR)
+        given = self.put(Model(sections=["003-java.1"]), issue="PAY-12")["sections"][0]["id"]
+        self.assertTrue(given.startswith("cPAY-12-"), given)
+        self.assertTrue(self.ask("trace", {"id": given})["still_there"])
+
     def test_trace_finds_the_source_and_sees_when_it_changed(self):
         write(self.records, "003-java.md", ADR)
         a = self.put(Model(sections=["003-java.1"]))

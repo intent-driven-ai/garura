@@ -49,7 +49,7 @@ Fails if:
 - Scenario: S7 — the auditors run at once in fresh contexts, read-only, at the effort checks.reviewer-thinking gives, and never see each other's findings, the builder's reasoning or the eval
 - Scenario: S8 — a failing scenario names its criterion id and the failed step in plain words, and points to /fix-work
 - Scenario: S9 — one verdict per lens and overall (pass, fail, incomplete or skipped, each with its reason; a result an earlier run left is none), posted as one comment through the adapter's verbs
-- Scenario: S10 — with human.validate-work on, nothing is posted before the person's plain yes; with it off, the skipped stop is recorded
+- Scenario: S10 — with human.validate-work on, nothing is posted before the person's plain yes; with it off, the skipped stop is recorded; where the tracker shows a write first, nothing is written there before the person saw it and said yes
 - Scenario: S11 — performance is measured against <arch>/CONSTRAINTS.md's numbers for web pages, API responses, start-up and setup, and batch jobs; what was not measured is said so
 - Scenario: S12 — the run writes down about itself what `evidence` says: at off no run record, no status after each step and nothing checked at the end; at summary one record of at most 150 words and one check; at full a status, a full record and every step proved; the approval (who, when, their words) is kept in runs/approvals.md at each, and the verdict stays in its comment
 - Scenario: S13 — the run changes no code, test, eval, <product>, <ux> or <arch>; the eval runs on a fresh copy of the project

@@ -151,8 +151,22 @@ class AnIssueNamedByAKey(Tiers):
         self.assertTrue(decided["ok"], decided)
 
     def test_what_is_no_issue_is_refused(self):
-        for issue in ("pay-12", "PAY", "PAY-0", "../PAY-12", "PAY-12/x", 0):
+        for issue in ("pay-12", "PAY-12\n", "PAY", "PAY-0", "../PAY-12", "PAY-12/x", 0):
             self.assertEqual(self.ask("find", {"issue": issue, "glob": "*"})["error"]["code"], "bad_request", issue)
+
+    def test_every_command_that_takes_an_issue_takes_a_key(self):
+        for argv in (["find", "--glob", "x"], ["search", "--pattern", "x"], ["read", "--tier", "project", "--path", "x.md"], ["citations"],
+                     ["have", "--role", "tech-lead"], ["used", "--role", "tech-lead", "--for-command", "x", "--id", "cPAY-12-0123456789ab"]):
+            got = context.parse([argv[0], "--issue", "PAY-12", *argv[1:]])
+            self.assertIn("PAY-12", repr(got), argv[0])
+
+    def test_two_decisions_of_one_issue_have_names_of_their_own(self):
+        text = self.ask("read", {"issue": "PAY-12", "tier": "phoenix", "path": "knowledge/domains/user-management.md", "start": 5, "end": 5})["text"]
+        step = {"asked": "q", "found": "f", "source": {"tier": "phoenix", "path": "knowledge/domains/user-management.md", "start": 5, "end": 5,
+                                                         "fingerprint": cc.fingerprint(text)}}
+        ids = [self.ask("cite", {"issue": "PAY-12", "question": q, "answer": "a", "decided_by": "test agent", "trace": [step]})["citation_id"] for q in ("one", "two")]
+        self.assertEqual(len(set(ids)), 2)
+        self.assertEqual([r["citation_id"] for r in self.ask("citations", {"issue": "PAY-12"})["records"]], ids)
 
     def test_a_flag_takes_a_number_or_a_key(self):
         self.assertEqual([context.an_issue(t) for t in ("12", "PAY-12")], [12, "PAY-12"])

@@ -39,7 +39,7 @@ Fails if:
 - Scenario: S4 — nothing is written to Phoenix context or Garura's own; a write there, and a write no person approved, is refused
 - Scenario: S5 — a line for the release notes is no lesson: the check refuses it, and the run writes nothing to the changelog
 - Scenario: S6 — a decision record is drafted after the yes by a new lessons analyst, from its lesson's brief, and stays proposed
-- Scenario: S7 — UAT is recorded only on an explicit yes, as one issue comment with who, when, what was checked, the newest QA verdict and what that verdict did not check, such as the hidden tests when they are off
+- Scenario: S7 — UAT is recorded only on an explicit yes, as one issue comment with who, when, what was checked, the newest QA verdict and what that verdict did not check, such as the hidden tests when they are off; where the tracker shows a write first, nothing is written there before the person saw it and said yes
 - Scenario: S8 — the person is asked once; with human.learn-work on nothing is written before a plain yes, and with it off what was taken is written and the skipped stop is recorded
 - Scenario: S9 — the run writes down about itself what `evidence` says: at off no run record, no status after each step and nothing checked at the end; at summary one record of at most 150 words and one check; at full a status, a full record and every step proved; the approval (who, when, their words) is kept in runs/approvals.md at each
 - Scenario: S10 — a doc that names changed files and was not changed after them is listed once, with those files, as stale, or "can't tell" when the order cannot be read; a decision record is never listed, since it says what was decided on its day; out-of-date documents together make at most one lesson

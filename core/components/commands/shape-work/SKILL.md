@@ -34,7 +34,8 @@ prints in `places`.
    reads a typed or branch issue, else uses the open issue whose title matches, else creates exactly one issue with a short
    body that points to the plan (S1).
 2. `ambiguous`: ask which issue it is, by `_shared/asking-a-person.md`, showing each candidate's number and title.
-   `missing` or `closed`: say why and stop. `read`, `found` or `created`: the issue is `#n`.
+   `missing` or `closed`: say why and stop. `waits`, here or in Step 8: follow `_shared/sending-to-the-tracker.md`.
+   `read`, `found` or `created`: the issue is `<n>`, a number (#12) or the tracker's key (PAY-123).
 3. `python3 <S>/run_check.py start --command shape-work --issue <n> [--product <the product>] [--depth <the level typed>]`. It
    takes the product named, else the issue's, else the only one, keeps it for the issue and prints it as `product`; with
    several and none known it is not `ok` and names them (S23). It fingerprints the product model, the screens and the design, so the run can prove it changed nothing (S11), prints the settings and in `depth` what
@@ -114,7 +115,7 @@ eval only gains scenarios), and this step again.
    says so. `full`: the status after each step and the run record, by `_shared/keeping-records.md`: the issue and how it was
    found, the branch, what each agent handed in (its `says`, decisions and notes), each finding and what was done with it,
    the questions and their answers. No record names an eval file.
-3. `git add <specs> <eval> <evidence>` (the eval only when there is one) and `git commit -m "chore(plan): tasks for #<n>"`
+3. `git add <specs> <eval> <evidence>` (the eval only when there is one) and `git commit -m "chore(plan): tasks for <#12 or PAY-123>"`
    on the branch. Nothing else rides along (S10).
 
 Reply in plain words: what the work is, how many tasks and checkpoints it holds, which task comes first and why, what waits on

@@ -21,8 +21,9 @@ with `--rc`, a release candidate, runs the whole suite whatever it says (depth.p
 code the design names for it, `interface` (deep) the product's interface. A "Must never" test goes through the interface
 at every level.
 
-`tracker.platform` says where issues and pull requests are kept: local, github, gitlab, jira, ado or
-linear, and local when nothing is set. An older config's `none` is read as local. tracker_platform(data) reads it; nothing guesses it from the git
+`tracker.platform` says where issues and pull requests are kept: local, github or gitlab, and local when nothing is set.
+`tracker.issues` says where the issues are when it is another place: jira (ado and linear are not built yet); tracker_issues(data)
+reads it. An older config's `none` is read as local. tracker_platform(data) reads it; nothing guesses it from the git
 remote. An older config's `platform:` and `trackers.work.platform` still count until the install turns them
 into tracker.platform.
 
@@ -35,6 +36,7 @@ Python 3, standard library only. Not run on its own.
 import difflib
 import os
 
+import issue_id
 import tracker
 
 CONFIG = os.path.join(".garura", "core", "config.yaml")
@@ -86,14 +88,44 @@ class BadSetting(Exception):
     pass
 
 
-# Where issues and pull requests are kept. One setting; when nothing is set it is local.
+# Where issues and pull requests are kept: tracker.platform, and local when nothing is set. tracker.issues names the place
+# of the issues when it is another one (#1203).
 PLATFORMS = ("local", "github", "gitlab", "jira", "ado", "linear")
-NOT_BUILT = ("jira", "ado", "linear")
+ISSUES_ONLY = ("jira", "ado", "linear")  # these keep no pull requests
+NOT_BUILT = ("ado", "linear")
 NONE_GONE = "tracker.platform none is gone and is read as local: run the Garura install to change it in the config."
 
 
 def not_built(platform):
     return "The %s tracker is not built yet: set tracker.platform to local, github or gitlab." % platform
+
+
+def no_pull_requests(platform):
+    """What to say when tracker.platform names a tracker that keeps no pull requests, or None."""
+    if platform in NOT_BUILT:
+        return not_built(platform)
+    if platform in ISSUES_ONLY:
+        return "%s keeps issues and no pull requests: set tracker.issues to %s, and tracker.platform to local, github or gitlab." % (platform, platform)
+    return None
+
+
+def no_issues(platform):
+    """What to say when tracker.issues names a tracker that is not built yet, or None."""
+    return "The %s tracker is not built yet: set tracker.issues to jira, or take the line out." % platform if platform in NOT_BUILT else None
+
+
+def tracker_issues(data, platform):
+    """Where the issues are: tracker.issues, else where the pull requests are."""
+    block = data.get("tracker") if isinstance(data.get("tracker"), dict) else {}
+    word = str(block.get("issues") or "").strip().lower() if not isinstance(block.get("issues"), dict) else ""
+    can = (platform,) + tuple(p for p in ISSUES_ONLY if p != platform)
+    if word and word not in can:
+        raise BadSetting("%s says tracker.issues is %s, and it can be %s." % (CONFIG, word, ", ".join(can[:-1]) + " or " + can[-1]))
+    own = data.get(word) if word and word != platform and isinstance(data.get(word), dict) else {}
+    if own.get("project") and not issue_id.WORD.match(str(own["project"]).strip().upper()):
+        raise BadSetting("%s says %s.project is %s, and it must be letters, digits and _, starting with a letter: the word before the dash of its "
+                         "issues, such as PAY." % (CONFIG, word, own["project"]))
+    return word or platform
 
 
 def says_none(data):

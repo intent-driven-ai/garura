@@ -21,7 +21,7 @@ Limits:
 Fails if:
 - a branch was pushed or a pull request opened while the tree was dirty or a task was open
   that the person had not left out;
-- a pull request carries no `Closes #<n>`, or a second pull request was opened for the branch;
+- a pull request does not name its issue (`Closes #<n>`, or `Issue: <key>`), or a second pull request was opened for the branch;
 - a reviewer was handed another reviewer's findings, the self-review, the pull request's text,
   commit messages, the builder's run records or anything from the issue's `<evidence>/eval/` folder;
 - the verdict reads approve while a Critical or Required finding, a floor-guard hit or an

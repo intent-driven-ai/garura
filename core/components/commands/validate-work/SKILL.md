@@ -20,8 +20,8 @@ places are the paths `start` prints in `places`.
 
 ## Step 1: Start (S12, S13, S14)
 
-1. **Issue.** The `#n` typed, else the number in the branch name (`feature/<n>-...`), else `_unfiled`. On the default
-   branch (merged work) the person must type `#n`; ask for it when they did not.
+1. **Issue.** The issue typed (#12, or a key such as PAY-123), else the one in the branch name (`feature/<n>-...`), else `_unfiled`. On the default
+   branch (merged work) the person must type it; ask for it when they did not.
 2. **Start**, in one call: `python3 <S>/run_check.py start --command validate-work [--issue <n>] [--product <the product
    typed first>] [--depth <the level typed>]`. It takes the product typed, else the issue's, else the only one, and prints
    it as `product`, the issue's folder as `issue_dir`, `stop`, `models` (the auditors run on `reviewer`) and the
@@ -107,7 +107,7 @@ checked and what was not (S16), names each failing scenario by its criterion id 
 - **`off`:** run the same line with `--stop off` and no reply (S10).
 
 The script posts one comment on the branch's open pull request, else on the issue (S9), and keeps the whole verdict in
-the issue's status file. When it reports nothing to post on, say so and give the verdict in the reply.
+the issue's status file. It answers with `waits`: follow `_shared/sending-to-the-tracker.md`. When it reports nothing to post on, say so and give the verdict in the reply.
 
 ## Step 7: Close the run (S12, S13, S14)
 
@@ -125,7 +125,7 @@ the issue's status file. When it reports nothing to post on, say so and give the
    on the default branch it commits nothing, and you say so.
 
 Reply in plain words: what was checked and whether it passed, what was not checked and why (first, when the hidden tests
-are off), which lens failed and why, what it waits on, and the next step (`/fix-work #<n>` for each failure, else
+are off), which lens failed and why, what it waits on, and the next step (`/fix-work <the issue>` for each failure, else
 `/learn-work`). Paths and ids go after.
 
 ## Boundaries
