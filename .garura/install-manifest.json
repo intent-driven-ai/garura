@@ -45,14 +45,17 @@
       ".claude/skills/shape-work",
       ".claude/skills/specify-product",
       ".claude/skills/validate-work",
+      ".claude/skills/view-orchestrator",
       ".claude/skills/view-work",
+      ".claude/skills/garura-panels",
       ".claude/skills/.gitignore",
       ".claude/skills/_shared"
     ],
     "counts": {
       "agents": 16,
       "skills": 15,
-      "commands": 11
+      "commands": 12,
+      "panels": 1
     },
     "instruction_surface": "CLAUDE.md",
     "config": ".garura/core/config.yaml",
@@ -104,7 +107,9 @@
       ".claude/skills/shape-work": "command",
       ".claude/skills/specify-product": "command",
       ".claude/skills/validate-work": "command",
-      ".claude/skills/view-work": "command"
+      ".claude/skills/view-orchestrator": "command",
+      ".claude/skills/view-work": "command",
+      ".claude/skills/garura-panels": "panel"
     },
     "config_added": [],
     "layout": {
