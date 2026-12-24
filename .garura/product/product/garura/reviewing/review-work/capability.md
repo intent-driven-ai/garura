@@ -15,20 +15,21 @@ Committed work goes up as one pull request, and reviewers who did not write it g
 - Files Garura's own install laid are not reviewed, scanned or guarded, only counted [9] (proven by [10]).
 - Its reviewers judge engineering standards, security, performance, web accessibility and the technical design, through the context tool: issue, project, then Phoenix context [11] [12] [15].
 - It works on GitHub, GitLab, or with a project file when there is no host [13] (proven by [14]).
+- A fix with no plan and no task list is reviewed too, as fn-review-fix-without-plan says; that page wins over the others there (A61).
 
 ## Actions
 
-| Action | Who | Gives | Gets back | Refused when (and the message) |
+|Action|Who|Gives|Gets back|Refused when (and the message)|
 |---|---|---|---|---|
-| Review the work | developer, tech lead | issue, part, depth | the pull request, one verdict | no issue: "/shape-work comes first"; not clean: "commit or set them aside first"; open task: "finish them with /build-work"; unknown part: "the task list does not list" it; no task: "run /shape-work first"; nothing ahead: "nothing to review"; on the base: "not on the issue's branch" |
-| Build the body | the product | plan, task list | title, body | no title: "the plan has no title"; another issue: "the plan of #<m>, not of #<n>" |
-| Open the pull request | the product | title, base, body | the pull request | push refused: no message, because the host's words are shown; off target: "points at another base", and it goes on |
-| Check the models | the product | the models | ok | same: "the builder's own model"; second: "the reviewer's model" |
-| Hand over the change | the product | merge base, criteria | the reviewers' inputs | empty: "no diff"; nothing new: "Fix a finding, or accept it"; no patterns: "nothing was scanned" |
-| Decide the verdict | the product | reports, guard, scan | verdict, comment | missing: "the report is missing"; earlier: "of an earlier review"; label: "an unknown label"; guard: "the floor guard could not run"; stopped: "There is no verdict" |
-| Post the verdict | the product | comment, pull request | one comment | posted: "already on the pull request"; host refused: no message, because the host's words are shown |
-| Keep the records | the product | the run's records | one commit | a secret: "looks like a secret" |
-| Accept a finding | developer, tech lead | ids, reason, end date | the acceptance | no ids: "name the findings"; no reason: "needs a reason"; unknown: "no finding <id>"; not must-fix: "need not be fixed"; no review: "run /review-work first"; no end date: "add the day it ends"; bad date: "at most a year away"; wrong branch: "switch to <branch>"; nobody: "no one is named" |
+|Review the work|developer, tech lead|issue, part, depth|the pull request, one verdict|no issue: "/shape-work comes first"; not clean: "commit or set them aside first"; open task: "finish them with /build-work"; unknown part: "the task list does not list" it; no task: "run /shape-work first"; nothing ahead: "nothing to review"; on the base: "not on the issue's branch"|
+|Build the body|the product|plan, task list|title, body|no title: "the plan has no title"; another issue: "the plan of #<m>, not of #<n>"|
+|Open the pull request|the product|title, base, body|the pull request|push refused: no message, because the host's words are shown; off target: "points at another base", and it goes on|
+|Check the models|the product|the models|ok|same: "the builder's own model"; second: "the reviewer's model"|
+|Hand over the change|the product|merge base, criteria|the reviewers' inputs|empty: "no diff"; nothing new: "Fix a finding, or accept it"; no patterns: "nothing was scanned"|
+|Decide the verdict|the product|reports, guard, scan|verdict, comment|missing: "the report is missing"; earlier: "of an earlier review"; label: "an unknown label"; guard: "the floor guard could not run"; stopped: "There is no verdict"|
+|Post the verdict|the product|comment, pull request|one comment|posted: "already on the pull request"; host refused: no message, because the host's words are shown|
+|Keep the records|the product|the run's records|one commit|a secret: "looks like a secret"|
+|Accept a finding|developer, tech lead|ids, reason, end date|the acceptance|no ids: "name the findings"; no reason: "needs a reason"; unknown: "no finding <id>"; not must-fix: "need not be fixed"; no review: "run /review-work first"; no end date: "add the day it ends"; bad date: "at most a year away"; wrong branch: "switch to <branch>"; nobody: "no one is named"|
 
 Messages shortened from the code.
 

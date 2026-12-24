@@ -24,8 +24,19 @@
 - A49 — A product's repositories are the ones its model lists; with several and nothing that says which, the person is asked once. Basis: document: clarifications-2026-12-24.md:14.
 - A50 — The platform set for a code repository decides where its requests open; the tracker setting then says only where the issues are. Basis: document: clarifications-2026-12-24.md:15.
 - A51 — Each code repository has a test command of its own, in the technical design of the product. Basis: document: clarifications-2026-12-24.md:16.
-- A52 — With no base branch given, work starts from the default branch of the repository's host. Basis: document: clarifications-2026-12-24.md:17.
-- A53 — When the set-up command of a new copy fails, the run stops, names the command and its last line, and runs it again next time. Basis: document: clarifications-2026-12-24.md:17.
+- A52 — With no base branch given, the repository's host is asked which branch work starts from; when it does not say, the run stops. Basis: document: statement-2026-12-25-what-the-reviews-settled.md:15.
+- A53 — When a set-up command fails, the run stops, names the program and its last line without a password, and runs it again next time. Basis: document: statement-2026-12-25-what-the-reviews-settled.md:8-9; clarifications-2026-12-24.md:17.
+- A54 — A set-up command runs only after the person's yes to that line on that machine, which no setting turns off; a changed line is asked again, an unchanged one is not. Basis: document: statement-2026-12-25-what-the-reviews-settled.md:6-7; clarifications-2026-12-25.md:20-22.
+- A55 — A copy is kept when it holds a file git does not know that neither the set-up nor a build tool made, or a set-up's secret file changed since. Basis: document: statement-2026-12-25-what-the-reviews-settled.md:10-11; clarifications-2026-12-25.md:23-25.
+- A56 — An address that holds a name and password, or a token, is refused; git's own sign-in does that. Basis: document: statement-2026-12-25-what-the-reviews-settled.md:12.
+- A57 — A branch this work did not make is never used. A run stops when the issue's lost branch held unlanded work; after a landing it starts a new one from the base (Q45). Basis: document: statement-2026-12-25-what-the-reviews-settled.md:13-14; clarifications-2026-12-25.md:5-6.
+- A58 — A command typed in a copy, or in the team's own folder, stops and says from which folder to run it. Basis: document: statement-2026-12-25-what-the-reviews-settled.md:16.
+- A59 — An issue whose repository is no longer set stops the run, before any other way of choosing one. Basis: document: statement-2026-12-25-what-the-reviews-settled.md:17; clarifications-2026-12-25.md:18-19.
+- A60 — /view-work shows, for each repository an issue needs, the branch, the request and whether it landed. Basis: document: statement-2026-12-25-what-the-reviews-settled.md:22; clarifications-2026-12-25.md:16-17.
+- A61 — A fix with no plan is reviewed on the criterion it broke, when one is named, and beside it the defect as reported; other pages' rules on plans do not hold there. Basis: document: statement-2026-12-25-what-the-reviews-settled.md:23-24; clarifications-2026-12-25.md:7-12.
+- A62 — A copy is cleared once the issue's work in that one repository has landed; its other repositories do not hold it back. Basis: document: clarifications-2026-12-25.md:15.
+- A63 — /view-work sends a committed fix with no plan to its review, by the row that holds for other finished work, never to planning. Basis: document: clarifications-2026-12-25.md:16.
+- A64 — That the first version refuses a second repository is a step of the build, not a rule, so no page or action holds it; Q44 asks. Basis: document: clarifications-2026-12-25.md:13-14.
 - A14 — The person types both panels' commands in the coding tool at the project, with no sign-in; the tracker is read with that machine's own access. Basis: A2, A7.
 - A16 — A session in which either panel's command was typed keeps that part, its panel open or closed; typing the other command there says so and opens nothing. Basis: view-executor-definition-and-design.md:546-547.
 - A17 — The design gives the words for "No issue yet" alone; the other messages of the two panels, and of running a project's work, are this model's. Basis: view-executor-definition-and-design.md:128-132.

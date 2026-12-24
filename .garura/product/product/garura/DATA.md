@@ -171,7 +171,7 @@
 - Facts: a "fix" subject, ending with the finding and the issue for a finding; a body that opens with the cause and says how it was proved; the line "Issue: #<n>"; the tests and the scope's files [71] [72]. The line names the issue only as fn-name-issue-where-id-means says [313].
 
 ## The pull request of the work
-- Facts: its number, address and base, whether the host's base is the one asked for, and whether it was opened or updated; its title and body: what it delivers, the tasks, the criteria covered, the self-review and "Closes #<n>" [76] [77]. It names the issue only as fn-name-issue-where-id-means says [313].
+- Facts: its number, address and base, whether the host's base is the one asked for, and whether it was opened or updated; its title and body: what it delivers, the tasks, the criteria covered, the self-review and "Closes #<n>" [76] [77]. It names the issue only as fn-name-issue-where-id-means says [313]. For a fix with no plan, its title is what the commit says now works, and its text says what the commits say and, when one is named, the promise that was broken (A61).
 - States: opened -> updated by a later review; merged only by /merge-work, on a person's yes unless the project turned that stop off [76] [78] [113] (Q9).
 
 ## The self-review
@@ -179,7 +179,7 @@
 - Who may see it: the readers of the pull request; never a reviewer [79].
 
 ## What a reviewer receives
-- Facts: the diff with no commit message, the files it touches, the feature pages and their capability pages, the design and the quality bar, the criteria, the scan's matches, and in a second review the last findings and the lines changed since [80].
+- Facts: the diff with no commit message, the files it touches, the feature pages and their capability pages, the design and the quality bar, the criteria, the scan's matches, and in a second review the last findings and the lines changed since [80]. For a fix with no plan, the one criterion it broke, when one is named, and beside it the defect as it was reported (A61).
 
 ## A reviewer's report
 - Facts: its findings, each with a label, a place, what is wrong and the fix; the coverage reviewer's criteria, covered or not; its answer on each scan match and each earlier finding [81] [82].
@@ -331,7 +331,7 @@
 - Who may change it: only a person; nothing works a status out from the work under it [152] [155].
 
 ## The view of one issue (printed, never kept)
-- Facts: the issue's number, title and state, its product, each task and checkpoint with its tick, the last run of each command with a step left mid-way, the open questions, the pull request's number, state and review, the QA verdict and what it did not check, what a person approved, what is owed, what was not checked, where the rollback plan is, the next command, why and the row of the table, and each note [144].
+- Facts: the issue's number, title and state, its product, each task and checkpoint with its tick, the last run of each command with a step left mid-way, the open questions, the pull request's number, state and review, the QA verdict and what it did not check, what a person approved, what is owed, what was not checked, where the rollback plan is, the next command, why and the row of the table, each note [144], and, where code repositories are set, for each one the issue needs its branch, its request and whether it landed (A60).
 - Who may change it: nobody; it is printed and never kept [145].
 
 ## The view of all open work (printed, never kept)
@@ -541,19 +541,24 @@
 - Who may change it: a team lead, in the project's settings (A9) [276].
 
 ## The repositories of the code (recommended, R85)
-- Facts: for each, its name, its folder as seen from the home, its address, where its requests open, its base branch, and what to run once in a new copy; the last two may be left out [307]. With no base, the default branch of its host (A52).
+- Facts: for each, its name, its folder as seen from the home, its address, where its requests open, its base branch, and what to run once in a new copy; the last two may be left out [307]. With no base, its host is asked (A52). Its address holds no login (A56).
 - Who may change it: a team lead, in the project's settings (A9) [307].
+
+## The yes to a set-up command (recommended, R87)
+- Facts: the repository and which line the person said yes to; kept on that machine only [316].
+- States: given -> asked again, when the line changes [316].
+- Who may change it: a developer, by their yes (A54).
 
 ## The repositories of a product (recommended, R85)
 - Facts: the names its model lists, each the same as in the settings; no folder and no host [315] (A49).
 
 ## The copy of an executor (recommended, R87)
-- Facts: the issue, the repository, its branch, the files of the code, and whether its set-up command ended well (A53); kept on this machine and out of the home's history [308].
-- States: made at the executor's start -> removed after the merge, unless it holds unsaved or unpushed work [309].
+- Facts: the issue, the repository, its branch, the files of the code, whether its set-up command ended well, and what the set-up made, so that a later change to it shows (A53, A55); kept on this machine and out of the home's history [308].
+- States: made at the executor's start -> removed once its work landed in its repository (A62), unless it holds unsaved or unpushed work [309], or a file nobody can make again (A55).
 
 ## An issue's part in one repository (recommended, R87, R90)
 - Facts: the repository, the branch, its base, where the work started, its commits, its request and its landing; no folder of anyone's machine [310].
-- States: needed -> landed, by the merge; landed -> open again, by a later commit. The issue is done when every part has landed [311].
+- States: needed -> landed, by the merge; landed -> open again, by a later commit, on a new branch from the base when the old one is gone (A57). The issue is done when every part has landed [311].
 - Who may change it: only the commands' scripts, in the home (A39).
 
 ## The session of an executor (recommended, R87, R88)
@@ -918,6 +923,7 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [313] document: design-2026-12-24-code-apart.md:80-83
 - [314] document: design-2026-12-24-code-apart.md:38-40
 - [315] document: design-2026-12-24-code-apart.md:24-25
+- [316] document: statement-2026-12-25-what-the-reviews-settled.md:6-7
 - [278] document: view-executor-definition-and-design.md:275-278
 - [279] document: view-executor-definition-and-design.md:72-73
 - [280] document: view-executor-definition-and-design.md:102-115

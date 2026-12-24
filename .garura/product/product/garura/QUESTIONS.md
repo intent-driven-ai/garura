@@ -36,6 +36,24 @@
 - Example: #17 and #19 land together; #19 turns out wrong and is taken back, and #17 stays.
 - Blocking: no
 
+## Q44 — One issue in several repositories, at first
+- Question: You decided on one executor for each repository of an issue. May the first version refuse a second repository while the first has not landed?
+- Feature: fn-give-executor-own-copy
+- Proposed answer: One executor for each repository stays the rule. Refusing the second is only a step of the build, until a plan can split the work.
+- Rests on: statement-2026-12-24-code-apart.md:24; design-2026-12-24-code-apart.md:95, which builds it later; statement-2026-12-25-what-the-reviews-settled.md:18-20, which refuses it at first; clarifications-2026-12-25.md:13-14
+- Why it matters: Otherwise a first limit becomes the rule.
+- Example: At first, PAY-140 is refused in api: "PAY-140 is at work in web-app, and one issue in several repositories is not built yet. File an issue of its own for api."
+- Blocking: no
+
+## Q45 — More work after a landing
+- Question: An issue landed, its branch was deleted, and more work is needed. Does the run stop, or start a new branch from the base?
+- Feature: fn-give-executor-own-copy
+- Proposed answer: It starts a new branch from the base and says so. It stops only when the lost branch held unlanded work.
+- Rests on: design-2026-12-24-code-apart.md:44, a commit after a landing opens the repository again; clarifications-2026-12-25.md:5-6
+- Why it matters: Otherwise no landed issue can be opened again.
+- Example: PAY-123 landed on Monday. On Friday the reset link fails again, and /fix-work PAY-123 starts a new branch.
+- Blocking: no
+
 ## Settled
 - Q42 — Two runs that change the same product model at once: It stops at once, says which run is changing the model, and changes nothing; the person starts it again later. Decided 2026-12-24
 - Q43 — The issue's number when home and code are one folder: In the branch's name always; in the commits only when the project has no git host at all. Decided 2026-12-24

@@ -443,7 +443,7 @@ capabilities:
   - bi-37
   page: repositories/work-outside-home/capability.md
   map: C23
-  stage: confirmed
+  stage: proposed
 - id: cap-view-executor
   domain: dom-seeing-work
   intents:
@@ -1054,6 +1054,13 @@ features:
   - bi-16
   stage: confirmed
   page: reviewing/review-work/hand-reviewers-the-change.md
+- id: fn-review-fix-without-plan
+  capability: cap-review-work
+  intents:
+  - bi-16
+  stage: proposed
+  recommended: R91
+  page: reviewing/review-work/review-fix-without-plan.md
 - id: fn-scan-change-for-hints
   capability: cap-review-work
   intents:
@@ -1536,7 +1543,7 @@ features:
   capability: cap-view-work
   intents:
   - bi-25
-  stage: confirmed
+  stage: proposed
   page: seeing-work/view-work/show-pull-request-state.md
 - id: fn-show-qa-verdict
   capability: cap-view-work
@@ -1560,7 +1567,7 @@ features:
   capability: cap-view-work
   intents:
   - bi-25
-  stage: confirmed
+  stage: proposed
   page: seeing-work/view-work/name-next-command.md
 - id: fn-list-all-open-work
   capability: cap-view-work
@@ -2140,7 +2147,7 @@ features:
   capability: cap-stop-for-decision
   intents:
   - bi-32
-  stage: confirmed
+  stage: proposed
   recommended: R58
   page: human-in-the-loop/stop-for-decision/list-yeses-always-asked.md
 - id: fn-answer-stop-in-review-tool
@@ -2500,23 +2507,37 @@ features:
   capability: cap-work-outside-home
   intents:
   - bi-37
-  stage: confirmed
+  stage: proposed
   recommended: R85
   page: repositories/work-outside-home/say-where-code-is.md
 - id: fn-stop-on-wrong-code-folder
   capability: cap-work-outside-home
   intents:
   - bi-37
-  stage: confirmed
+  stage: proposed
   recommended: R86
   page: repositories/work-outside-home/stop-on-wrong-code-folder.md
 - id: fn-give-executor-own-copy
   capability: cap-work-outside-home
   intents:
   - bi-37
-  stage: confirmed
+  stage: proposed
   recommended: R87
   page: repositories/work-outside-home/give-executor-own-copy.md
+- id: fn-allow-setup-command
+  capability: cap-work-outside-home
+  intents:
+  - bi-37
+  stage: proposed
+  recommended: R87
+  page: repositories/work-outside-home/allow-setup-command.md
+- id: fn-clear-landed-copy
+  capability: cap-work-outside-home
+  intents:
+  - bi-37
+  stage: proposed
+  recommended: R87
+  page: repositories/work-outside-home/clear-landed-copy.md
 - id: fn-judge-executor-by-own-changes
   capability: cap-work-outside-home
   intents:
@@ -2535,7 +2556,7 @@ features:
   capability: cap-work-outside-home
   intents:
   - bi-37
-  stage: confirmed
+  stage: proposed
   recommended: R90
   page: repositories/work-outside-home/find-issue-commits.md
 - id: fn-open-executor-panel
