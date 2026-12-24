@@ -2,13 +2,15 @@
 """A worker's session, and the copy of the code it works in: how each is started, found and cleared. Every other script of this command
 asks here, so what changes about where copies are, who makes them and who clears them changes in this file.
 
-    python3 copies.py clear --session <id>      close a worker's session and remove its copy, when nothing unsaved is in it
+    python3 copies.py clear --session <id> --issues 17 19     close a worker's session and remove its copy, when all of it has landed
 
     sessions(root, run)            the open sessions of the project, as Claude Code lists them, or None when it cannot say
     start(name, brief, root, run)  open a session the person can see, and give its id
     told(branch, base)             what a worker's brief says about its copy: today a worktree, which the worker makes itself
     base_branch(root)              the branch work is cut from and lands on
     all_of(root)                   every copy of the project's code, the main folder first
+    is_landed(root, commit, copy)  is all of it in the base, and nothing uncommitted beside it
+    is_base_new(root)              was the base brought up to date just now
     landed_in(root, onto, commit)  a throwaway copy that holds the commit put on `onto`, as it would land; it goes away by itself
 
 `clear` prints one line of JSON: {"ok", "plain"}. Exit 0 cleared, 1 kept. Python 3, standard library only.
@@ -69,22 +71,44 @@ def start(name, brief, root, run=default_run):
     return session.group(1) if session else None
 
 
-def is_landed(root, commit):
-    """Is everything of the commit in the base, and nothing uncommitted beside it? Also after a squash merge, when the base holds the
-    change and not the commit: putting the commit on the base then changes nothing."""
-    def git(at, *args):
-        ran = subprocess.run(["git", "-C", at] + list(args), capture_output=True, text=True)
-        return ran.stdout.strip() if ran.returncode == 0 else None
+def git(at, *args):
+    """What git says, or None when it could not say it."""
+    ran = subprocess.run(["git", "-C", at] + list(args), capture_output=True, text=True)
+    return ran.stdout.strip() if ran.returncode == 0 else None
+
+
+def left_in(copy):
+    """The changes of a copy nobody committed, without what a test run leaves behind; None when git cannot say."""
+    said = git(copy, "status", "--porcelain", "--untracked-files=all")
+    return None if said is None else [l for l in said.splitlines() if "__pycache__/" not in l]
+
+
+def is_landed(root, commit, copy=None):
+    """Is everything of the commit in the base, and nothing uncommitted in its copy? Also after a squash merge, when the base holds the
+    change and not the commit: putting the commit on the base then changes nothing. When git cannot say, it has not landed: a copy that
+    is kept costs nothing, and one that is lost costs somebody their work."""
     base = base_branch(root)
     both, now = git(root, "merge-tree", "--write-tree", base, commit), git(root, "rev-parse", base + "^{tree}")
-    left = [l for tree in all_of(root) if git(tree, "rev-parse", "HEAD") == commit
-            for l in (git(tree, "status", "--porcelain", "--untracked-files=all") or "").splitlines() if "__pycache__/" not in l]
-    return both is not None and both == now and not left
+    if not both or both != now:
+        return False
+    places = [copy] if copy else [c for c in all_of(root) if git(c, "rev-parse", "HEAD") == commit]
+    return all(left_in(c) == [] for c in places)
 
 
-def clear(session, root, run=default_run):
-    """Its conversation is kept. A copy with something unsaved in it is never removed. Claude Code calls commits unpushed that no remote
-    holds, which is so for every squash merge: when all of them are in the base, the copy goes."""
+def of_issues(root, issues):
+    """[(copy, branch)] of the copies whose branch carries one of these issues."""
+    out = []
+    for copy in all_of(root)[1:]:
+        branch = git(copy, "branch", "--show-current") or ""
+        if any(re.match(r"[\w.-]+/%s-" % re.escape(str(n)), branch) for n in issues):
+            out.append((copy, branch))
+    return out
+
+
+def clear(session, root, issues=(), run=default_run):
+    """Close a worker's session and remove its copy. The conversation is kept, and a copy with something unsaved in it is never removed.
+    Claude Code removes a copy it made itself. One the worker made with git stays, so it is removed here. It calls commits unpushed that
+    no remote holds, which is so for every squash merge: when all of them are in the base, the copy goes."""
     code, out, err = run(["claude", "rm", session], root)
     said = " ".join((out + " " + err).split())
     discard = re.search(r"--discard-unpushed (([0-9a-f]{40})@\S+)", said)
@@ -93,7 +117,13 @@ def clear(session, root, run=default_run):
         said = " ".join((out + " " + err).split())
     if code != 0 or said.startswith("kept"):
         raise Kept("The session and its copy are still there: %s" % (said[:400] or "Claude Code gave no reason."))
-    return "The session is closed and its copy is gone. Its conversation is kept."
+    for copy, branch in of_issues(root, issues):
+        if not is_landed(root, git(copy, "rev-parse", "HEAD") or "", copy):
+            raise Kept("The session is closed. Its copy stays, because not all of it has landed: %s (%s)." % (copy, branch))
+        # --force only for what a test run left: everything else was just looked for
+        if git(root, "worktree", "remove", "--force", copy) is None:
+            raise Kept("The session is closed. Its copy could not be removed: %s (%s)." % (copy, branch))
+    return "The session is closed, and its conversation is kept. No copy of its work is left."
 
 
 # --- the copies ----------------------------------------------------------------------------------
@@ -104,9 +134,14 @@ def told(branch, base):
 
 def base_branch(root):
     """The remote's own, else main or master."""
-    def git(*args):
-        return subprocess.run(["git", "-C", root] + list(args), capture_output=True, text=True).stdout.strip()
-    return git("symbolic-ref", "--short", "refs/remotes/origin/HEAD") or next((b for b in ("main", "master") if git("rev-parse", "--verify", "-q", b)), "main")
+    return git(root, "symbolic-ref", "--short", "refs/remotes/origin/HEAD") or \
+        next((b for b in ("main", "master") if git(root, "rev-parse", "--verify", "-q", b)), "main")
+
+
+def is_base_new(root):
+    """Was the base brought up to date just now? A project with no remote has nothing newer than what stands here."""
+    remotes = git(root, "remote")
+    return remotes == "" or remotes is not None and git(root, "fetch", "-q", "origin") is not None
 
 
 def all_of(root):
@@ -126,8 +161,11 @@ def landed_in(root, onto, commit):
         if merged.returncode != 0:
             raise Conflict(merged.stdout.strip()[:300])
         for part in INSTALLED:
-            if os.path.isdir(os.path.join(root, part)) and not os.path.exists(os.path.join(tree, part)):
-                shutil.copytree(os.path.join(root, part), os.path.join(tree, part), symlinks=True)
+            to = os.path.join(tree, part)
+            # a branch can hold a link in place of a folder: what it leads to is outside this copy, and is never written
+            if os.path.isdir(os.path.join(root, part)) and not os.path.lexists(to) and \
+                    os.path.realpath(os.path.dirname(to)) == os.path.join(os.path.realpath(tree), os.path.dirname(part)):
+                shutil.copytree(os.path.join(root, part), to, symlinks=True)
         yield tree
     finally:
         subprocess.run(["git", "-C", root, "worktree", "remove", "--force", tree], capture_output=True)
@@ -138,10 +176,11 @@ def main(argv=None, run=default_run):
     p = argparse.ArgumentParser(description="A worker's session and its copy of the code.")
     p.add_argument("do", choices=("clear",))
     p.add_argument("--session", required=True)
+    p.add_argument("--issues", nargs="+", required=True)
     p.add_argument("--project", default=".")
     a = p.parse_args(argv)
     try:
-        out = {"ok": True, "plain": clear(a.session, a.project, run)}
+        out = {"ok": True, "plain": clear(a.session, os.path.realpath(a.project), [n.lstrip("#") for n in a.issues], run)}
     except Kept as exc:
         out = {"ok": False, "plain": str(exc)}
     print(json.dumps(out, ensure_ascii=False))

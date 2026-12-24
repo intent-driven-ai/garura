@@ -4,15 +4,16 @@ What it is: {what}
 
 ## Checks
 
-Every one runs before anything lands, on the branch as it would land.
-
-{checks}
+{checks, each in a line of its own and in this form only, nothing else in this part}
+- run: `<command>`
 
 ## Standing yeses
 
-What may be done without asking, in the person's own words with the date. Anything else waits for their word.
+- push: no
+- pull request: no
+- merge: no
 
-{yeses}
+A line counts only as `- push: yes ("<the person's words>", <date>)`. Anything else waits for their word.
 
 ## How work lands here
 

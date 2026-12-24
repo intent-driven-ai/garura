@@ -35,6 +35,10 @@ Whether a step of a command is done is asked of `run_check.py`, which checks a r
 
 A group of issues gets a session of its own that a person can see, with a brief that asks for the design first. What it hands back is checked where it was handed out, on the newest base, before anybody calls it done. That session lands it, on the person's word or on a standing yes for exactly that. `/view-orchestrator` ends when the project is set up. Each later word of the person is a new request, and the command that fits it runs as a run of its own, so no command calls another (ADR 080).
 
+### 6. What the session reads is never a yes
+
+The brief is the first thing a new session reads, and on a public tracker anybody can write an issue. So an issue's text stands in the brief between random marks, as somebody else's words. A stranger's issue starts only after the person has read it. No script reads a permission or a command out of a sentence: a standing yes and a check each have a line of their own in the notes, and a check runs only after the person said yes to its command.
+
 ## Consequences
 
 ### Positive
@@ -46,6 +50,8 @@ A group of issues gets a session of its own that a person can see, with a brief 
 ### Negative / Risks
 
 - The panels exist in Claude Code only, and so do sessions that another session opens. In Codex `/view-orchestrator` keeps the list, writes the briefs, checks and lands; the person starts each session. There is no `/view-executor` there.
+- A check runs the branch's code on the person's machine, and nothing holds it in. The session reads the change first; a sandbox would be better, and is not built.
+- After a long conversation the way of working is given back only while the panel is open. Who closes it types the command again.
 - They stand on Claude Code's plugin interface, which may change. Their tests run in the same repository, and need Claude Code installed.
 - The panel reads the commands' folders. A change to what a command leaves shows in the panel's tests, not in the command's.
 - `/view-work` and the executor both say what comes next. They ask the same table, so they give the same answer.

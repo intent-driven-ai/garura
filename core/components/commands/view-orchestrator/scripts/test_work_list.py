@@ -37,14 +37,18 @@ def done(n, title="Done", days=1, kind="issue", names=(), body=""):
 class Client:
     issues_on = "github"
 
-    def __init__(self, opened=(), finished=(), others=None):
-        self.opened, self.finished, self.others = list(opened), list(finished), others or {}
+    def __init__(self, opened=(), finished=(), others=None, outsiders=()):
+        self.opened, self.finished, self.others, self.outsiders, self.asked = list(opened), list(finished), others or {}, {str(n) for n in outsiders}, []
 
     def latest(self, limit):
         return {"open": self.opened, "done": self.finished}
 
     def view_issue(self, n):
         return self.others.get(str(n))
+
+    def author_of(self, n):
+        self.asked.append(str(n))
+        return {"by": "a stranger" if str(n) in self.outsiders else "a maintainer", "member": str(n) not in self.outsiders}
 
 
 class Project(unittest.TestCase):
@@ -440,6 +444,109 @@ class HowBadlyItHurts(Project):
         self.ok("start")
         self.ok("put", "--issue", 1, "--hurts", "annoys", "--said-by", "person")
         self.assertEqual(self.minute([issue(1, body="Hurts: stops")])["open"][0]["hurts"], "annoys")
+
+
+class WhoseWordOnHarmCounts(Project):
+    """S9: the person before the reporter, the reporter before the session, and a reporter only when they may write to the project."""
+
+    def setUp(self):
+        super().setUp()
+        self.ok("start")
+
+    def put(self, *said):
+        self.ok("put", "--issue", 1, "--in", "next", "--title", "A", "--blast", "small", *said)
+
+    def test_the_reporter_comes_before_what_a_session_judged_and_after_the_person(self):
+        line = [issue(1, body="Hurts: stops everybody")]
+        self.put("--hurts", "annoys")
+        self.assertEqual(self.minute(line)["open"][0]["hurts"], "stops")
+        self.assertEqual((self.list()["rank"]["1"]["hurts"], self.list()["rank"]["1"]["said_by"], self.list()["groups"][0]["hurts"]), ("stops", "reporter", "stops"))
+        self.put("--hurts", "wastes", "--said-by", "person")
+        self.assertEqual((self.minute(line)["open"][0]["hurts"], self.list()["rank"]["1"]["hurts"]), ("wastes", "wastes"))
+
+    def test_a_stranger_cannot_say_how_badly_their_own_issue_hurts(self):
+        self.put("--hurts", "annoys")
+        self.assertEqual(self.minute([issue(1, body="Hurts: stops everybody"), issue(2, body="Hurts: stops")], outsiders=[1, 2])["open"][0]["hurts"], "annoys")
+        self.assertEqual(self.list()["rank"]["1"]["hurts"], "annoys")
+        self.assertEqual(self.minute([issue(2, body="Hurts: stops")], outsiders=[2])["open"][0]["hurts"], None)
+
+    def test_the_tracker_is_asked_once_who_wrote_an_issue_and_only_when_it_says_something(self):
+        for n in range(2):
+            client = Client([issue(1, body="Hurts: stops"), issue(2)])
+            self.ok("minute", client=client)
+            self.assertEqual(client.asked, ["1"] if n == 0 else [])
+
+
+class WhoseListItIs(Project):
+    """The list keeps the folder it is for, the session that runs the work, and what stood in it before."""
+
+    def test_two_folders_with_almost_one_name_never_share_a_list(self):
+        self.ok("start")
+        self.ok("put", "--issue", 1, "--in", "next", "--title", "A")
+        other = os.path.join(os.path.dirname(self.root), "cli-nic"), os.path.join(os.path.dirname(self.root), "cli_nic")
+        for folder in other:
+            os.makedirs(folder)
+            subprocess.run(["git", "-C", folder, "init", "-q"], check=True)
+        self.assertEqual(wl.base_of(other[0]), wl.base_of(other[1]))
+        self.root = other[0]
+        self.ok("start")
+        self.root = other[1]
+        for args in (["start"], ["put", "--issue", 1, "--in", "next", "--title", "B"], ["show"], ["order"]):
+            code, said = self.run_it(*args)
+            self.assertEqual((code, "is of another project, %s" % other[0] in said), (1, True), args)
+        self.assertIn("is of another project", json.loads(self.run_it("minute", client=Client())[1])["notes"][0])
+
+    def test_starting_again_leaves_the_list_the_order_and_the_notes(self):
+        """S3."""
+        self.ok("start")
+        for n, where in ((1, "next"), (2, "next"), (3, "later")):
+            self.ok("put", "--issue", n, "--in", where, "--title", "Work", "--hurts", "wastes", "--blast", "small")
+        with open(self.base + ".md", "w", encoding="utf-8") as fh:
+            fh.write("# notes")
+        before = self.list()
+        self.ok("start")
+        self.assertEqual((self.list(), wl.read_text(self.base + ".md")), (before, "# notes"))
+
+    def test_another_session_stays_the_orchestrator_until_it_is_taken_over(self):
+        """S16."""
+        self.ok("start")
+        os.environ["CLAUDE_CODE_SESSION_ID"] = "second"
+        for _ in range(2):
+            said = json.loads(self.ok("start"))
+            self.assertEqual((said["before"], said["taken_over"], self.list()["orchestrator"]), ("me", False, "me"))
+        said = json.loads(self.ok("start", "--take-over"))
+        self.assertEqual((said["before"], said["taken_over"], self.list()["orchestrator"]), ("me", True, "second"))
+        self.assertIsNone(json.loads(self.ok("start"))["before"])
+
+    def test_start_waits_for_the_one_who_is_writing(self):
+        self.ok("start")
+        with wl.changing(self.base, self.root) as data:
+            ran = subprocess.Popen([sys.executable, os.path.join(HERE, "work_list.py"), "--project", self.root, "start", "--take-over"],
+                                   env=dict(os.environ, CLAUDE_CODE_SESSION_ID="second"), stdout=subprocess.DEVNULL)
+            with self.assertRaises(subprocess.TimeoutExpired):
+                ran.wait(1.5)
+            data["names"]["1"] = "written meanwhile"
+        ran.wait(20)
+        self.assertEqual((self.list()["names"], self.list()["orchestrator"]), ({"1": "written meanwhile"}, "second"))
+
+    def test_the_list_another_orchestrator_kept_stays_beside_it_once(self):
+        old = {"next": ["Open (#2)", "Gone (#1)"], "rank": {"2": {"hurts": "wastes", "blast": "small"}}, "mine": 1}
+        wl.write_json(self.base + ".json", old)
+        self.minute([issue(2)], [done(1)])
+        self.assertEqual((self.list()["next"], self.list()["mine"]), (["Open (#2)"], 1))
+        self.assertEqual(wl.read_json(self.base + ".before-garura.json", None), old)
+        self.ok("out", "--issue", 2)
+        self.assertEqual(wl.read_json(self.base + ".before-garura.json", None), old)
+
+    def test_nothing_is_written_through_a_link(self):
+        theirs = os.path.join(self.dir.name, "precious")
+        with open(theirs, "w", encoding="utf-8") as fh:
+            fh.write("precious")
+        os.makedirs(os.path.dirname(self.base), exist_ok=True)
+        os.symlink(theirs, self.base + ".json.tmp")
+        self.ok("start")
+        self.assertEqual(wl.read_text(theirs), "precious")
+        self.assertEqual([f for f in os.listdir(os.path.dirname(self.base)) if f.startswith(".garura-")], [])
 
 
 class ATrackerThatCannotBeReached(Project):

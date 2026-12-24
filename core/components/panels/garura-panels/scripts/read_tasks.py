@@ -43,6 +43,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 
 import yaml
@@ -139,11 +140,17 @@ def notes_file(project, issue):
 
 
 def keep(path, notes):
+    """The whole file or nothing of it, through a file of its own, so that no link somebody laid there is written through."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path + ".tmp", "w", encoding="utf-8") as fh:
-        json.dump(notes, fh, indent=1, ensure_ascii=False)
-        fh.write("\n")
-    os.replace(path + ".tmp", path)
+    handle, own = tempfile.mkstemp(dir=os.path.dirname(path), prefix="executor.json-")
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as fh:
+            json.dump(notes, fh, indent=1, ensure_ascii=False)
+            fh.write("\n")
+        os.replace(own, path)
+    except BaseException:
+        os.unlink(own)
+        raise
 
 
 # --- which issue --------------------------------------------------------------------------------
@@ -606,8 +613,10 @@ class Work:
                 p["state"] = "planned"
         self.notes.update(kind=self.kind, now=now, phases={p["id"]: p["state"] for p in phases}, title=self.says.get("title"))
         self.notes["summary"] = {"phase": here["name"], "done": here["done"], "total": here["total"], "yours": sum(p["yours"] for p in phases)}
-        keep(self.notes_at, self.notes)
-        os.utime(self.notes_at, (self.began, self.began))  # what changes while this look goes on is newer than it
+        # a number nobody has confirmed gets no folder: where issues are files, that folder would make it one
+        if self.says.get("title") or any(os.path.isdir(os.path.join(at, places.issue_dir(self.issue, at))) for at in (self.root, self.project)):
+            keep(self.notes_at, self.notes)
+            os.utime(self.notes_at, (self.began, self.began))  # what changes while this look goes on is newer than it
         runs = [t for p in phases for t in p["tasks"] if t["state"] == "doing"] if self.busy or self.agents else []
         return {"number": self.issue, "id": shown(self.issue), "title": self.says.get("title") or "", "kind": self.kind, "now": now, "named_by": named,
                 "phases": phases, "running": "/" + self.active.command if self.active else "", "tasks_now": [t["id"] for t in runs],
@@ -677,6 +686,8 @@ class Work:
         """Another issue has to land first: the list of the project's work says so."""
         folder = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude"), "work-tracker")
         data = read_json(os.path.join(folder, re.sub(r"[^A-Za-z0-9]+", "-", self.project) + ".json")) or {}
+        if os.path.realpath(data.get("project") or self.project) != os.path.realpath(self.project):
+            return  # the list of another folder with almost the same name
         parent = (data.get("under") or {}).get(self.issue)
         first = next((t for t in tasks if t["phase"] == "code" and t["state"] == "planned"), None)
         if parent and first and not self.active:

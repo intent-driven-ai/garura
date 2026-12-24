@@ -5,7 +5,7 @@ import type { Board, Group, Piece, Report } from '../types'
 import type { Model } from './model'
 import { modelOf, servedIn } from './model'
 import type { Lines, Place } from './shared'
-import { FADE, LOOK, PINK, ask, idIn, idsIn, parse, placeOf, read, short, shownId, strings, walk, withoutIds } from './shared'
+import { FADE, LOOK, PINK, ask, idIn, idsIn, isOfAnother, parse, placeOf, read, short, shownId, strings, walk, withoutIds } from './shared'
 
 export const ORCHESTRATOR = 'garura-orchestrator'
 // Listing the sessions takes about 0.1 s, and it runs only while the panel is open.
@@ -58,11 +58,14 @@ async function look($: EngineInterface): Promise<Board> {
   const at = place!
   const mine = await $.session.id()
   listNow = await read($, at.list)
-  const list = parse(listNow) ?? {}
+  const kept = parse(listNow) ?? {}
+  const isAnothers = isOfAnother(kept, at.project)
+  const list = isAnothers ? {} : kept
   const parts = await modelNow($, list)
   const issues = new Map((minute?.open ?? []).map(one => [String(one.number), one]))
   // its own lists: what is kept in the state cannot be written to
   const got: Board = { ...EMPTY, now: [], idle: [], isOwnOrder: list.order === 'project', hasModel: parts.size > 0, drift: minute?.drift ?? [], notes: [...(minute?.notes ?? [])] }
+  if (isAnothers && got.notes.length === 0) got.notes.push(`The list of this folder's name is of another project, ${kept.project}, so it is not shown.`)
 
   /** A piece of work with what its issue serves. A short name kept in the list stands for an issue's long title. */
   const piece = (issue: string, called: string, rest: Partial<Piece>): Piece => {
@@ -244,6 +247,8 @@ export async function showOrchestrator($: EngineInterface) {
 
 /** What this session must still know when its conversation was shortened: how the work is run, and where its notes are. */
 export async function remind($: EngineInterface) {
+  // nothing is told to Claude once the person closed the panel; typing the command again brings the page back with it
+  if (!(await $.ui.panes()).some(pane => pane.id === ORCHESTRATOR)) return
   place ??= await placeOf($)
   const page = await read($, `${place.project}/.claude/skills/view-orchestrator/reference/way-of-working.md`)
   if (page === '') return

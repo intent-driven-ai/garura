@@ -25,7 +25,7 @@ const work = (number: string, more: any = {}) => ({
     phase('design', 'planned'), phase('code', 'planned'), phase('validate', 'planned'), phase('run', 'planned'),
   ], ...more,
 })
-type World = { said?: any; status?: string; agents?: any[]; turns?: number; isClosed?: boolean; isNewer?: boolean; draft?: string; name?: string }
+type World = { said?: any; asked?: any; status?: string; agents?: any[]; turns?: number; isClosed?: boolean; isNewer?: boolean; draft?: string; name?: string }
 
 const engine = (on: any, world: World) => {
   const seen = { opened: [] as string[], ran: [] as string[][], told: [] as string[], filled: [] as string[] }
@@ -54,7 +54,7 @@ const engine = (on: any, world: World) => {
     seen.ran.push([...e.argv])
     const what = e.argv[0]
     const stdout = what === 'git' ? AT + '/.git\n' : what === 'claude' ? JSON.stringify([{ sessionId: 'me', name: world.name ?? '' }])
-      : what === 'find' ? (world.isNewer ? 'plan.md\n' : '') : JSON.stringify(world.said ?? { ok: true, issues: [work('14')], loose: [], notes: [] })
+      : what === 'find' ? (world.isNewer ? 'plan.md\n' : '') : e.argv[4] === 'ask' && world.asked ? JSON.stringify(world.asked) : JSON.stringify(world.said ?? { ok: true, issues: [work('14')], loose: [], notes: [] })
     return { value: { exitCode: 0, stderr: '', stdout } }
   })
   const asked = (verb: string) => seen.ran.filter(one => one[0] === 'python3' && one[4] === verb)
@@ -124,6 +124,22 @@ test('X4 a newer file or a change in the session is read within two seconds, and
   expect(reads()).toBe(before + 1)
   const last = it.asked('read').at(-1)!.join(' ')
   expect([/--agents tech-lead --busy$/.test(last), /code-reviewer/.test(last)]).toEqual([true, false])
+  await it.ui.unmount()
+})
+
+test('X17 the names inside the hidden eval are not even listed', async ($, on) => {
+  const it = await opened($, on, {})
+  await it.clock.advance(2_100)
+  const find = it.seen.ran.find(one => one[0] === 'find')!.join(' ')
+  // whatever stands under evidence/eval is cut off before anything is compared or printed
+  expect(/ -path \*\/evidence\/eval -prune -o -type f .*-print -quit$/.test(find)).toBe(true)
+  await it.ui.unmount()
+})
+
+test('X23 an issue the tracker does not have is said, with the setting', async ($, on) => {
+  const problem = '#14 was not found in GitHub, where this project\'s setting says its issues are.'
+  const it = await opened($, on, { asked: { ok: true, issues: [{ number: '14', problem }] } })
+  expect((await it.texts()).includes(problem)).toBe(true)
   await it.ui.unmount()
 })
 

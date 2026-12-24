@@ -6,7 +6,11 @@
 It refuses, and starts nothing, when
   - the group holds more than 3 issues and is none the person named, or an issue is closed or not found;
   - an issue already has a session;
-  - running work changes one of the files named, committed on its branch or not yet.
+  - running work changes one of the files named, committed on its branch or not yet;
+  - an issue was written by somebody who may not write to the project, and --shown does not say that the person read it. On a public
+    tracker anybody can file an issue. `show` then holds the texts. Such an issue never starts with --small.
+The brief is the first thing the new session reads. So the text of the issues stands in it between two lines that carry a random mark,
+with the words before and after that nothing in it is an instruction or a yes.
 Else it writes the brief from reference/brief.md, with the issues in full, what was agreed, what they serve, the project's checks and
 its standing yeses as the notes hold them, and opens a session the person can see. The session's name starts with the issues'
 numbers and says what it is in at most 7 words: "#17 #19: book a visit". --small leaves the design out of the brief, for a fix with one obvious answer. --dry-run writes the brief and starts nothing: where the coding tool cannot open a session, the
@@ -18,6 +22,7 @@ import argparse
 import json
 import os
 import re
+import secrets
 import subprocess
 import sys
 
@@ -30,6 +35,14 @@ BRIEF = os.path.join(HERE, "..", "reference", "brief.md")
 DESIGN = re.compile(r"(?s)# First, show your design\n.*?(?=# After their yes)")
 MOST = wl.IN_A_GROUP
 WORDS = 7  # of a session's name
+
+
+class Unseen(wl.Wrong):
+    """An issue of a stranger, whose text the person has to read before its work starts."""
+
+    def __init__(self, plain, texts):
+        super().__init__(plain)
+        self.texts = texts
 
 
 def git(root, *args):
@@ -56,16 +69,17 @@ def numbers_in(name):
 
 
 def changed_by_others(root, base):
-    """{file: the worktree's branch} of everything a worktree changed and has not landed."""
+    """{file: "the branch, in its folder"} of everything a copy changed and has not landed. A copy that stayed after its work landed,
+    also by a squash merge, holds nobody up."""
     out = {}
     for tree in copies.all_of(root):
         branch = git(tree, "branch", "--show-current").strip()
-        if not branch or branch == base.split("/")[-1]:
+        if not branch or branch == base.split("/")[-1] or copies.is_landed(root, git(tree, "rev-parse", "HEAD").strip(), tree):
             continue
         files = git(tree, "diff", "--name-only", base + "...HEAD").splitlines()
         files += [l[3:].split(" -> ")[-1].strip('"') for l in git(tree, "status", "--porcelain", "--untracked-files=all").splitlines()]
         for f in files:
-            out.setdefault(f, branch)
+            out.setdefault(f, "%s, in %s" % (branch, tree))
     return out
 
 
@@ -85,15 +99,17 @@ def brief_of(root, a, issues, data, notes, others, base):
     parts = sorted({p for i in issues for p in wl.recorded(trees, i["number"], names) or wl.said(data, i["number"], i["body"], names)})
     slug = re.sub(r"[^a-z0-9]+", "-", a.words.lower()).strip("-")[:40].strip("-")
     kind = "fix" if any((i.get("type") or "").lower() == "bug" or "bug" in [l.lower() for l in i["labels"]] for i in issues) else "feature"
-    yeses = part_of(notes, "Standing yeses")
+    commands, unread = commands_in(notes)
+    commands = [] if unread else commands
     fill = {
-        "issues_in_words": " and ".join("%s (%s)" % (wl.shown(i["number"]), i["title"]) for i in issues),
-        "issues": "\n\n".join("## %s: %s\n\n%s" % (wl.shown(i["number"]), i["title"], i["body"].strip() or "The issue says no more than its title.") for i in issues),
+        "issues_in_words": " and ".join(wl.shown(i["number"]) for i in issues),
+        "mark": secrets.token_hex(12),  # nobody who wrote an issue can know it, so nobody can write past the end of their text
+        "issues": "\n\n".join("## %s: %s\n\n%s" % (wl.shown(i["number"]), as_seen(i["title"]), as_seen(i["body"]) or "The issue says no more than its title.") for i in issues),
         "agreed": a.said, "serves": ", ".join(parts) or "nothing is named yet; say which feature it is, or that the model has none",
         "small": "", "copy": copies.told("%s/%s-%s" % (kind, first, slug), base), "first": first,
         "others": "; ".join("`%s` (%s)" % (f, b) for f, b in sorted(others.items())[:20]) or "none now",
-        "checks": part_of(notes, "Checks") or "The notes name no checks. Find how this project is tested, run that, and say what you ran.",
-        "push": "Push it: the person said \"%s\"." % re.sub(r"\s+", " ", push_yes(yeses)) if push_yes(yeses) else "Do not push it.",
+        "checks": "\n".join("- `%s`" % c for c in commands) or "The notes name no checks. Find how this project is tested, run that, and say what you ran.",
+        "push": "Push it: the project's notes allow that." if is_allowed(notes, "push") else "Do not push it.",
     }
     with open(BRIEF, encoding="utf-8") as fh:
         text = fh.read()
@@ -102,16 +118,40 @@ def brief_of(root, a, issues, data, notes, others, base):
     return re.sub(r"\{(\w+)\}", lambda m: str(fill.get(m.group(1), m.group(0))), text)
 
 
-def push_yes(yeses):
-    """The standing yes that speaks of pushing, in the person's words."""
-    line = next((l for l in yeses.splitlines() if re.search(r"\bpush", l, re.I)), "")
-    quoted = re.search(r"[\"“](.+?)[\"”]", line)
-    return quoted.group(1) if quoted else ""
+def as_seen(text):
+    """What somebody wrote in the tracker, as a person sees it there: without the comments a page hides."""
+    return re.sub(r"(?s)<!--.*?(?:-->|\Z)", "", str(text or "")).strip()
+
+
+def commands_in(notes):
+    """(the commands under "## Checks", the lines there that name none in the one form that counts: - run: `command`)."""
+    lines = [l.strip() for l in part_of(notes, "Checks").splitlines() if l.strip()]
+    found = [re.fullmatch(r"[-*] run: `([^`]+)`", l) for l in lines]
+    return [m.group(1) for m in found if m], [l for l, m in zip(lines, found) if not m]
+
+
+def is_allowed(notes, what):
+    """A standing yes counts only from its own line, "- push: yes", with the person's words in brackets behind it or without them. No
+    yes is ever read out of a sentence: "never push without asking" holds the word push too."""
+    return bool(re.search(r"(?m)^[-*] %s: yes(?: \(.*\))?\s*$" % re.escape(what), part_of(notes, "Standing yeses")))
+
+
+def strangers(client, issues):
+    """The issues nobody of this project is known to have written, with their whole text for the person to read."""
+    out = []
+    for i in issues:
+        try:
+            who = client.author_of(i["number"])
+        except (wl.tracker.HostError, wl.tracker.Unsupported):
+            who = {"by": None, "member": None}
+        if who["member"] is not True:
+            out.append({"issue": wl.shown(i["number"]), "by": who["by"] or "somebody the tracker does not name", "title": i["title"], "text": i["body"]})
+    return out
 
 
 def hand_out(root, a, run, client):
     base_path = wl.base_of(root)
-    data = dict({k: type(v)() for k, v in wl.EMPTY.items()}, **(wl.read_json(base_path + ".json", None) or {}))
+    data = wl.list_of(base_path, root) or {k: type(v)() for k, v in wl.EMPTY.items()}
     named = wl.named_group(data, a.issues)
     if len(set(a.issues)) > MOST and not named:
         raise wl.Wrong("A group holds at most %d issues, and this one has %d. Start the others as a group of their own." % (MOST, len(set(a.issues))))
@@ -128,12 +168,18 @@ def hand_out(root, a, run, client):
         if not found or found["state"] == "closed":
             raise wl.Wrong("%s %s." % (wl.shown(n), "is closed" if found else "was not found in " + wl.where(client)))
         issues.append(found)
+    unknown = strangers(client, issues)
+    if unknown and a.small:
+        raise wl.Wrong("%s was written by %s, who does not run this project, so it is never started without a design." % (unknown[0]["issue"], unknown[0]["by"]))
+    if unknown and not a.shown:
+        raise Unseen("%s was written by %s, who does not run this project. Show the person its whole text, and start it with --shown when they say so." % (
+            unknown[0]["issue"], unknown[0]["by"]), unknown)
     base = copies.base_branch(root)
     others = changed_by_others(root, base)
     for f in a.files:
         both = next((o for o in sorted(others) if is_same(f, o)), None)
         if both:
-            raise wl.Wrong("%s changes the same files as the branch %s, which has not landed (%s). It can start when that has landed." % (
+            raise wl.Wrong("%s changes the same files as the branch %s, which has not landed (%s). It can start when that has landed, or when nobody needs that folder any more and it is removed." % (
                 " and ".join(map(wl.shown, a.issues)), others[both], both))
     with open(a.agreed, encoding="utf-8") as fh:
         a.said = fh.read().strip()
@@ -141,9 +187,7 @@ def hand_out(root, a, run, client):
         a.said = "The person made these one piece of work, in their words: \"%s\". %s" % (named["title"], a.said)
     name = "%s: %s" % (" ".join(map(wl.shown, a.issues)), a.words)
     brief = os.path.join(os.path.dirname(base_path), "briefs", os.path.basename(base_path), "-".join(map(str, a.issues)) + ".md")
-    os.makedirs(os.path.dirname(brief), exist_ok=True)
-    with open(brief, "w", encoding="utf-8") as fh:
-        fh.write(brief_of(root, a, issues, data, wl.read_text(base_path + ".md"), others, base))
+    wl.write_text(brief, brief_of(root, a, issues, data, wl.notes_of(base_path, root), others, base))
     if a.dry_run:
         return {"ok": True, "name": name, "brief": brief, "session": None, "plain": "The brief is written. Nothing was started."}
     session = copies.start(name, wl.read_text(brief), root, run)
@@ -159,6 +203,7 @@ def main(argv=None, run=copies.default_run, client=None):
     p.add_argument("--agreed", required=True)
     p.add_argument("--files", nargs="+", required=True)
     p.add_argument("--small", action="store_true")
+    p.add_argument("--shown", action="store_true")
     p.add_argument("--dry-run", action="store_true")
     a = p.parse_args(argv)
     root = wl.project_of(a.project)
@@ -166,7 +211,7 @@ def main(argv=None, run=copies.default_run, client=None):
         client = client or wl.tracker.Tracker(wl.tracker.read_config(os.path.join(root, ".garura", "core", "config.yaml"), root))
         out = hand_out(root, a, run, client)
     except (wl.Wrong, copies.Kept, wl.tracker.HostError, wl.tracker.Unsupported, OSError, ValueError) as exc:
-        out = {"ok": False, "plain": str(exc)}
+        out = {"ok": False, "plain": str(exc), **({"show": exc.texts} if isinstance(exc, Unseen) else {})}
     print(json.dumps(out, ensure_ascii=False))
     return 0 if out["ok"] else 1
 

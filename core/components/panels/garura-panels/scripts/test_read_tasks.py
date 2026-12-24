@@ -233,6 +233,8 @@ class WherePhasesStand(Case):
         self.write(os.path.join(self.profile, "work-tracker", re.sub(r"[^A-Za-z0-9]+", "-", self.root) + ".json"), {"under": {"14": "12"}})
         self.look()
         self.assertEqual((self.states()["Code"], self.task("Cut the branch")["state"], self.task("Cut the branch")["waits"]), ("held", "held", ["#12"]))
+        self.write(os.path.join(self.profile, "work-tracker", re.sub(r"[^A-Za-z0-9]+", "-", self.root) + ".json"), {"under": {"14": "12"}, "project": "/another/clinic"})
+        self.assertEqual(self.look() and self.task("Cut the branch")["state"], "planned")
 
 
 class ARunThatGoesOn(Case):
@@ -427,6 +429,14 @@ class WorkByHand(Case):
         self.assertEqual((self.said["now"], self.said["named_by"], self.states()["Design"]), ("design", "claude", "doing"))
         self.assertEqual([(t["name"], t["state"]) for t in self.phase("Design")["tasks"]], [("Compare two ways", "done"), ("Draw the flow", "doing")])
 
+    def test_another_sessions_tasks_never_show(self):
+        self.claude(("Somebody else's work", "in_progress"), session="another")
+        self.assertEqual(self.call("read")["loose"], [])
+        self.tracker()
+        self.look()
+        self.assertNotIn("Somebody else's work", json.dumps(self.said))
+        self.assertEqual(self.call("read", session="")["loose"], [])
+
     def test_a_finished_task_stays_when_claude_drops_it(self):
         self.tracker()
         self.claude(("Compare two ways", "completed"))
@@ -537,9 +547,51 @@ class WhichIssue(Case):
 
     def test_an_issue_that_is_not_there_is_said_with_the_setting_and_keeps_nothing(self):
         """X23."""
-        said = self.call("ask", "--issue", "14")["issues"][0]
-        self.assertEqual(said["problem"], "#14 was not found in the files of this repository, where this project's setting says its issues are.")
-        self.assertFalse(os.path.exists(os.path.join(self.root, self.I, "checkpoint/executor.json")))
+        for _ in range(2):  # as the panel does: it reads, asks the tracker, and reads again
+            self.look()
+            said = self.call("ask", "--issue", "14")["issues"][0]
+            self.assertEqual(said["problem"], "#14 was not found in the files of this repository, where this project's setting says its issues are.")
+        self.assertFalse(os.path.exists(os.path.join(self.root, ".garura/project")))
+        made = rt.tracker.Tracker(rt.tracker.read_config(os.path.join(self.root, ".garura/core/config.yaml"), self.root)).create_issue("The first one", "x")
+        self.assertEqual(made["number"], 1)
+
+    def test_what_the_tracker_says_of_a_bug_and_of_a_merged_request(self):
+        client = rt.tracker.Tracker(rt.tracker.read_config(os.path.join(self.root, ".garura/core/config.yaml"), self.root))
+        number = str(client.create_issue("Reminder sent twice", "x", "Bug")["number"])
+        self.call("ask", "--issue", number)
+        self.look(issue=number)
+        self.assertEqual((self.said["title"], self.said["kind"], self.said["now"], self.said["next"]["command"]), ("Reminder sent twice", "bug", "code", "/fix-work #" + number))
+        merged = {"number": 9, "state": "merged", "review": "approved", "url": "u", "head_sha": "a", "comments": []}
+        with mock.patch.object(rt.view, "find_pr", lambda *a: merged):
+            self.call("ask", "--issue", number)
+        self.look(issue=number)
+        self.assertEqual((self.states()["Code"], self.said["next"]["command"]), ("done", "/validate-work #" + number))
+
+    def test_the_tracker_is_only_read(self):
+        asked = []
+
+        class Watched(rt.tracker.Tracker):
+            def __getattribute__(self, name):
+                found = super().__getattribute__(name)
+                if not name.startswith("_") and callable(found) and name != "run":
+                    asked.append(name)
+                return found
+        self.write(self.I + "issue.md", "")
+        with mock.patch.object(rt.tracker, "Tracker", Watched):
+            self.call("ask", "--issue", "14")
+            Watched(rt.tracker.read_config(os.path.join(self.root, ".garura/core/config.yaml"), self.root)).create_issue("One", "x")
+            number = str(max(int(n) for n in os.listdir(os.path.join(self.root, ".garura/project/issues")) if n.isdigit()))
+            asked.clear()
+            self.call("ask", "--issue", number)
+        self.assertLessEqual({"view_issue"}, set(asked))
+        self.assertLessEqual(set(asked), {"view_issue", "view_pr", "find_prs", "list_issues"})
+
+    def test_nothing_is_written_through_a_link(self):
+        theirs = self.write("precious", "precious")
+        self.tracker()
+        os.symlink(theirs, os.path.join(self.root, self.I, "checkpoint/executor.json.tmp"))
+        self.look()
+        self.assertEqual(rt.read_text(theirs), "precious")
 
     def test_what_was_read_stays_when_the_tracker_cannot_be_reached(self):
         self.tracker()

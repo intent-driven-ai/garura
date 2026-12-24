@@ -41,6 +41,7 @@ command are split the same way, and that works today.
 **The way of working** is a page that ships with the command, so a new project has it the first day: one session for a group,
 the brief, the design first, the checks, the review, the merge, what follows a merge. What is particular to a project is in
 its notes. When a long conversation is shortened, the panel puts the page back, so the session does not forget its job.
+Only while the panel is open: nothing is told to Claude after the person closed it. Typing /view-orchestrator again brings the page back.
 
 **No command calls another** (ADR 080). /view-orchestrator ends when the project is set up. What the person says later is a
 new request each time, and the session runs the command that fits it, as the project's instructions already say.

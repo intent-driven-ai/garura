@@ -352,6 +352,19 @@ class Tracker:
         return issue
 
     @gated(None)
+    def author_of(self, number):
+        """{"by": who wrote the issue, "member": may they write to the project}. True and False are the host's word, by the rule that
+        decides whose comments count; None means that it does not say. An issue kept as a file came in with the project's own commits."""
+        if self.issues_on == "local":
+            return {"by": None, "member": True}
+        if self.issues_on == "github":
+            raw = self._json(["gh", "api", "repos/%s/issues/%s" % (self.work_slug or "{owner}/{repo}", number)], "author") or {}
+            said = raw.get("author_association")
+            return {"by": (raw.get("user") or {}).get("login"), "member": said in WRITERS if said else None}
+        who = (self._json(self._gl_api("projects/%s/issues/%s" % (self._gl_project(work=True), number)), "author") or {}).get("author") or {}
+        return {"by": who.get("username"), "member": self._gl_member(who.get("id"), work=True)}
+
+    @gated(None)
     def latest(self, limit=LATEST):
         """What is open and what was finished lately, for a view of the whole project: {"open": [issue], "done": [{number, title,
         kind: "issue" | "pull request", names: [the issues a pull request is about], at, body, url}]}, each newest first. An

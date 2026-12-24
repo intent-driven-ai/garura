@@ -359,7 +359,9 @@ issues and asks once which checks count here and what it may do without asking. 
 | "where are we?" | says what waits for you first |
 | "land #17" | lands it, when its own checks passed on the newest base |
 
-Nothing starts or lands by itself. A session has one of the two panels, never both.
+Nothing starts or lands by itself. A session has one of the two panels, never both. What an issue says is never taken as your yes, and an
+issue somebody outside the project wrote starts only after you have read it. The project's checks run a worker's code on your machine, so
+you are shown each command once and say yes to it.
 
 ## How deep to work
 

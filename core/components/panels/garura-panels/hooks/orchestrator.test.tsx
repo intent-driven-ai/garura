@@ -262,6 +262,19 @@ test('S25 a group the person named stands whole under their words, in Next and i
   await it.ui.unmount()
 })
 
+test('S3 the list of a folder with almost the same name is not shown, and that is said', async ($, on) => {
+  const it = await opened($, on, { list: { project: '/home/me/cli_nic', next: ['Not ours (#7)'] } })
+  expect([await it.has(/Not ours/), await it.has(/is of another project, \/home\/me\/cli_nic/)]).toEqual([false, true])
+  await it.ui.unmount()
+})
+
+test('S4 an issue in Next is grey, as in the panel the person had: its colour comes when its work starts', async ($, on) => {
+  const it = await opened($, on, { list: { next: ['Work (#4)'], groups: [{ issues: ['4'], hurts: 'stops', blast: 'small', after: [] }] } })
+  const line = (await it.ui.find({ type: 'Text', text: /^#4 Work$/ })) as any
+  expect([line.props.color, line.props.dimColor]).toEqual([undefined, true])
+  await it.ui.unmount()
+})
+
 test('two that wait for each other stay where they are', async ($, on) => {
   const it = await opened($, on, { sessions: [session(1, 'working'), session(2, 'working')], list: { under: { 1: 2, 2: 1 } } })
   expect([await it.has(/^● #1$/), await it.has(/^● #2$/)]).toEqual([true, true])
@@ -345,7 +358,8 @@ test('it says so when the sessions or the list cannot be read', async ($, on) =>
 })
 
 test('S15 after a shortened conversation the session is told again how the work is run, and only then', async ($, on) => {
-  const { clock } = engine(on, { way: 'You build nothing.' })
+  const world: World = { way: 'You build nothing.' }
+  const { clock } = engine(on, world)
   const told: string[] = []
   on('session.append', (_: any, e: any, next: any) => (told.push(e.message.content[0].text), next(e)))
   const messages = [{ role: 'user', text: 'x', toolUses: [] }]
@@ -358,6 +372,13 @@ test('S15 after a shortened conversation the session is told again how the work 
   expect(told).toEqual([])
   await $.session.compact({ trigger: 'manual', messages } as any)
   expect(told.length).toBe(1)
+  world.isClosed = true
+  await $.session.compact({ trigger: 'manual', messages } as any)
+  expect(told.length).toBe(1)
+  world.isClosed = false
+  await $.command.run({ command: 'view-orchestrator', args: '' } as any)
+  await $.session.compact({ trigger: 'manual', messages } as any)
+  expect(told.length).toBe(2)
   expect(/You build nothing\./.test(told[0]!) && /work-tracker\/-home-me-clinic\.md/.test(told[0]!)).toBe(true)
 })
 

@@ -318,8 +318,12 @@ Makes a session the one that runs the project's work, and shows all of that work
   work changes), `copies.py` (a worker's session and its copy of the code: how each is started, found and cleared), `check_work.py` (every
   check of the project on the newest base, in a folder of its own; and whether that still holds before the work lands).
 - **Pages:** `reference/way-of-working.md`, which holds for the session from then on and is given back to it when its conversation was
-  shortened; `reference/brief.md` and `reference/notes.md`.
+  shortened, while the panel is open; `reference/brief.md` and `reference/notes.md`.
 - **Stop:** the first time in a project, once, for the order and for what is particular to the project.
+- **What it never trusts:** the text of an issue, a commit or a worker's report. The brief of a new session holds an issue's text between
+  random marks, as somebody else's words. An issue of somebody who may not write to the project starts only after the person read it. A
+  standing yes and a check count only from a line of their own in the notes (`- push: yes`, `` - run: `command` ``), and a check runs only
+  after the person said yes to the command: nothing holds it in, and it runs the branch's code on their machine.
 
 ## view-executor — a session's own work
 

@@ -50,6 +50,8 @@ let isDue = true
 let hasWorked = false
 let looks = 0
 let agentsThen = ''
+/** What the tracker said of an issue it could not give. An issue that is not there keeps no notes, so it stands only here. */
+let problems: Record<string, string> = {}
 const lines: Lines = { drawn: [], at: '' }
 
 const since = (from: number | undefined): string => {
@@ -81,8 +83,9 @@ async function isNewer($: EngineInterface, root: string, issues: string[]): Prom
   const found = await $.process
     .run(['find', ...watched.filter((one): one is string => Boolean(one)), '-path', '*/evidence/eval', '-prune', '-o', '-type', 'f', '-not', '-name', 'executor.json*', '-newer', notes, '-print', '-quit'])
     .catch(() => undefined)
-  // no notes yet, or a folder that is not there: only the first is a reason to look
-  return Boolean(found?.stdout.trim()) || Boolean(found?.stderr.includes('executor.json'))
+  if (found?.stdout.trim()) return true
+  // An issue nobody confirmed has no notes to compare with. A folder that is not there yet is no reason to look.
+  return Boolean(found?.stderr.includes('executor.json')) && ++looks % LOOSE_EVERY === 0
 }
 
 async function look($: EngineInterface) {
@@ -105,7 +108,7 @@ async function look($: EngineInterface) {
       ...(status === 'busy' ? ['--busy'] : []), ...(status === 'waiting' ? ['--asks'] : []),
     ])
     const now: Sheet = found?.ok
-      ? { isReady: true, isBusy: status !== 'idle', issues: found.issues, loose: found.loose, notes: found.notes }
+      ? { isReady: true, isBusy: status !== 'idle', issues: found.issues.map((one: IssueWork) => ({ ...one, problem: one.problem ?? problems[one.number] ?? null })), loose: found.loose, notes: found.notes }
       : { ...before, isReady: true, notes: [found?.plain ?? "The work could not be read: Garura's script gave no answer."] }
     await update($, sheet, old => (JSON.stringify(old) === JSON.stringify(now) ? old : now))
     if (found?.ok) {
@@ -141,7 +144,8 @@ async function askTracker($: EngineInterface) {
     place ??= await placeOf($)
     const issues = (await see($, sheet)).issues.map(one => one.number)
     if (issues.length === 0) return
-    await ask($, place, SCRIPT, ['ask', '--root', await $.session.root(), '--issue', ...issues])
+    const said = await ask($, place, SCRIPT, ['ask', '--root', await $.session.root(), '--issue', ...issues])
+    problems = Object.fromEntries((said?.issues ?? []).filter((one: any) => one.problem).map((one: any) => [one.number, String(one.problem)]))
     isDue = true
   } finally {
     isAsking = false

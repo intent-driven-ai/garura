@@ -238,6 +238,18 @@ class Issues(unittest.TestCase):
         with self.assertRaises(tracker.HostError):
             tracker.Tracker(GITHUB, run=run).list_issues()
 
+    def test_who_wrote_an_issue_counts_by_the_rule_of_comments(self):
+        for said, member in (("OWNER", True), ("MEMBER", True), ("COLLABORATOR", True), ("CONTRIBUTOR", False), ("NONE", False), (None, None)):
+            run, seen = runner([ok({"user": {"login": "sam"}, "author_association": said})])
+            self.assertEqual(tracker.Tracker(GITHUB, run=run).author_of(9), {"by": "sam", "member": member})
+        self.assertEqual((seen[0][:2], seen[0][2].endswith("/issues/9")), (["gh", "api"], True))
+        for level, member in ((40, True), (20, False)):
+            run, _ = runner([ok({"author": {"id": 4, "username": "sam"}}), ok({"access_level": level, "state": "active"})])
+            self.assertEqual(tracker.Tracker(GITLAB, run=run).author_of(9), {"by": "sam", "member": member})
+        run, _ = runner([(1, "", "could not connect")])
+        with self.assertRaises(tracker.HostError):
+            tracker.Tracker(GITHUB, run=run).author_of(9)
+
     def test_latest_gives_what_is_open_and_what_was_finished_newest_first(self):
         run, seen = runner([ok([{"number": 9, "title": "Open", "state": "OPEN", "labels": [], "body": "b", "url": "u"}]),
                             ok([{"number": 5, "title": "Fixed", "closedAt": "2026-12-20T10:00:00Z", "stateReason": "COMPLETED", "body": "Serves: clinic fn-a"},

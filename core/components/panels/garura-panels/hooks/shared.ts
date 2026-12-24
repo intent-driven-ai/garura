@@ -62,6 +62,9 @@ export async function read($: EngineInterface, path: string): Promise<string> {
 
 export type Place = { project: string; profile: string; list: string }
 
+/** Two folders can give one name to a list, such as my-app and my_app. The list says which folder it is for. */
+export const isOfAnother = (list: any, project: string): boolean => typeof list?.project === 'string' && list.project !== project
+
 /** The project's main folder, also from a worktree, and the person's own list for it, kept in the profile they work in. */
 export async function placeOf($: EngineInterface): Promise<Place> {
   const root = await $.session.root()

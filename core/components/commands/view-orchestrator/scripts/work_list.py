@@ -2,7 +2,8 @@
 """The list of a project's work to come, and what its panel shows once a minute.
 
     python3 work_list.py show                       where the list and the notes are, and what the list holds
-    python3 work_list.py start                      make the list when there is none, and name this session its orchestrator
+    python3 work_list.py start [--take-over]        make the list when there is none, and name this session its orchestrator. When another
+                                                    session is named, it stays, and `before` says so; --take-over is for after the person's yes
     python3 work_list.py put --issue N [--in next|later] [--title T] [--name "few words"]
             [--hurts stops|promise|wastes|annoys --said-by reporter|session|person] [--blast small|medium|large]
             [--after 12 13] [--home bi-1 cap-booking] [--serves fn-a fn-b] [--pin | --no-pin]
@@ -16,7 +17,9 @@
     python3 work_list.py minute                     what the panel shows from the tracker and the model, as one line of JSON
 
 The list is <profile>/work-tracker/<project>.json, one for each project, outside the repository, with the notes beside it in
-<project>.md. <profile> is $CLAUDE_CONFIG_DIR, else ~/.claude. A list the person's own orchestrator kept there is read as it is.
+<project>.md. <profile> is $CLAUDE_CONFIG_DIR, else ~/.claude. A list the person's own orchestrator kept there is read as it is, and
+before it is written the first time it is copied to <project>.before-garura.json. Two folders can give one <project>, such as my-app and
+my_app: `project` in the list holds the folder it is for, and another folder is refused.
 It holds: next and later (short lines that end in the issue's number), names (issue: a few words), rank (issue: hurts, said_by,
 blast, after, pinned), home (issue: its intent and capability), serves (issue: the parts of the product model it is about), groups
 (what `order` makes), under (issue: the one it waits for), finalizing (issue: what the orchestrator does with it), sessions
@@ -41,7 +44,8 @@ It takes the place of Garura's order whole. A page with a line that cannot be un
 used, and the panel says so and names the line.
 
 Who said how badly it hurts counts: the person before the reporter, the reporter before the session. A weaker word never replaces a
-stronger one.
+stronger one. The reporter's own line in the issue, `Hurts: ...`, counts only when they may write to the project: on a public tracker
+anybody can file an issue.
 
 `minute` asks the one tracker client (_shared/tracker.py) what is open and what closed or merged in the last 7 days, takes what
 landed out of the list, and works out the drift: landed work whose parts the model does not hold, and pages the work made untrue
@@ -58,6 +62,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 
 import yaml
 
@@ -119,27 +124,71 @@ def read_json(path, empty):
         raise Wrong("The list is not valid JSON, so nothing was changed: %s (%s)" % (path, exc)) from exc
 
 
-def write_json(path, data):
+def write_text(path, text):
+    """The whole file or nothing of it, through a file of its own: a name somebody could have laid a link at is never written to."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path + ".tmp", "w", encoding="utf-8") as fh:
-        json.dump(data, fh, indent=2, ensure_ascii=False)
-    os.replace(path + ".tmp", path)
+    handle, own = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".garura-")
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        os.replace(own, path)
+    except BaseException:
+        os.unlink(own)
+        raise
+
+
+def write_json(path, data):
+    write_text(path, json.dumps(data, indent=2, ensure_ascii=False))
+
+
+def of_this_project(data, base, root):
+    """The list, when it is this project's. One that says no project yet is taken as it is, and says it once it is written."""
+    whose = (data or {}).get("project")
+    if whose and os.path.realpath(whose) != os.path.realpath(root):
+        raise Wrong("The list %s.json is of another project, %s: the two folders have almost the same name. Nothing was read or changed. "
+                    "Rename one of the folders, or move its list." % (base, whose))
+    return data
+
+
+def list_of(base, root):
+    """What stands in the project's list, with every key, and {} for one that is not there."""
+    data = of_this_project(read_json(base + ".json", None), base, root)
+    return dict({k: type(v)() for k, v in EMPTY.items()}, **data) if data is not None else {}
+
+
+def notes_of(base, root):
+    """The project's notes. They stand beside its list, so with no list, or another project's, they say nothing about this one."""
+    return read_text(base + ".md") if list_of(base, root) else ""
 
 
 @contextlib.contextmanager
-def changing(base):
-    """The list, for one writer at a time. It is written only when something in it changed."""
+def locked(base):
     os.makedirs(os.path.dirname(base), exist_ok=True)
     with open(base + ".lock", "w", encoding="utf-8") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        data = read_json(base + ".json", None)
+        yield
+
+
+def first_copy(base, data):
+    """The list as another orchestrator kept it stays beside it, once, before this one changes it."""
+    if data is not None and "project" not in data and not os.path.lexists(base + ".before-garura.json"):
+        write_json(base + ".before-garura.json", data)
+
+
+@contextlib.contextmanager
+def changing(base, root):
+    """The list, for one writer at a time. It is written only when something in it changed."""
+    with locked(base):
+        kept = data = of_this_project(read_json(base + ".json", None), base, root)
         if data is None:
             raise Wrong("There is no list for this project yet: run `start` first.")
-        before = json.dumps(data, sort_keys=True)
+        before, kept = json.dumps(data, sort_keys=True), json.loads(json.dumps(kept))
         for key, empty in EMPTY.items():
             data.setdefault(key, type(empty)())
         yield data
         if json.dumps(data, sort_keys=True) != before:
+            first_copy(base, kept)
+            data["project"] = root
             write_json(base + ".json", data)
 
 
@@ -445,14 +494,33 @@ def lacks(parts, model):
 
 # --- the panel's minute --------------------------------------------------------------------------
 
-def harm_of(data, issue, body, rule=OWN_RULE):
-    """How badly an issue hurts: what the list holds, else the reporter's own line `Hurts: stops ...`, else None."""
-    known = (data["rank"].get(str(issue)) or {}).get("hurts")
-    if known in rule["hurts"]:
-        return known
+def harm_said(body, rule=OWN_RULE):
+    """What the issue's own line says, `Hurts: stops ...`, or None."""
     m = HARM.search(body or "")
     own = [w for w in rule["hurts"] if w not in HURTS and m and w in m.group(1).lower()]
     return own[0] if own else next((word for start, word in HARM_WORDS if m and start in m.group(1).lower()), None)
+
+
+def harm_of(data, issue, reported, rule=OWN_RULE):
+    """How badly an issue hurts: the person's word, else the reporter's, else the session's. What the list holds with nobody named for
+    it came from the person's own orchestrator, and counts as theirs."""
+    rank = data["rank"].get(str(issue)) or {}
+    known = rank.get("hurts") if rank.get("hurts") in rule["hurts"] else None
+    return reported if reported and (known is None or rank.get("said_by") == "session") else known
+
+
+def reported_harm(client, issue, body, rule, memory):
+    """The reporter's word, when they may write to the project. Who wrote an issue never changes, so the tracker is asked once."""
+    said = harm_said(body, rule)
+    if said is None:
+        return None
+    writers = memory.setdefault("writers", {})
+    if writers.get(str(issue)) is None:
+        try:
+            writers[str(issue)] = client.author_of(issue)["member"]
+        except (tracker.HostError, tracker.Unsupported):
+            return None
+    return said if writers[str(issue)] is True else None
 
 
 def changed_since(root, page, at):
@@ -462,9 +530,11 @@ def changed_since(root, page, at):
 
 def minute(root, base, client, now):
     """What the panel shows from the tracker and the model."""
-    kept = read_json(base + ".json", None)
+    kept = of_this_project(read_json(base + ".json", None), base, root)
     data = dict({k: type(v)() for k, v in EMPTY.items()}, **(kept or {}))
-    memory = read_json(base + ".panel.json", {"landed": {}})
+    memory = read_json(base + ".panel.json", {})
+    memory = memory if memory.get("project", root) == root else {}  # what another folder of almost the same name left
+    memory = {"landed": {}, **memory, "project": root}
     rule, notes = rule_of(root)
     out = {"ok": True, "open": [], "done": [], "drift": [], "notes": notes}
     try:
@@ -483,9 +553,11 @@ def minute(root, base, client, now):
         by_command, itself = recorded(trees, n, names), said(data, n, body, names)
         return by_command or itself, itself if by_command and set(itself) - set(by_command) else []
 
+    reported = {str(i["number"]): reported_harm(client, i["number"], i["body"], rule, memory) for i in found["open"]}
+    better = {n: word for n, word in reported.items() if word and (data["rank"].get(n) or {}).get("said_by") == "session" and data["rank"][n].get("hurts") != word}
     for i in found["open"]:
         serves, says_too = about(i["number"], i["body"])
-        out["open"].append({"number": i["number"], "title": i["title"], "hurts": harm_of(data, i["number"], i["body"], rule), "serves": serves, "says": says_too})
+        out["open"].append({"number": i["number"], "title": i["title"], "hurts": harm_of(data, i["number"], reported.get(str(i["number"])), rule), "serves": serves, "says": says_too})
 
     # what stands in the list and is no longer open has landed, or is not where the project's setting says
     known, gone = {str(i["number"]) for i in found["open"]}, {str(d["number"]) for d in found["done"] if d["kind"] == "issue"}
@@ -501,9 +573,12 @@ def minute(root, base, client, now):
         out["notes"].append("%s%s not found in %s. To look elsewhere, change tracker.platform in Garura's settings." % (
             ", ".join(map(shown, lost[:3])), " was" if len(lost) == 1 else " were" if len(lost) < 4 else " and %d more were" % (len(lost) - 3),
             where(client)))
-    if kept is not None and (gone or "project" in (rule["from"], kept.get("order"))):  # the project may have changed its order
-        with changing(base) as mine:
+    if kept is not None and (gone or better or "project" in (rule["from"], kept.get("order"))):  # the project may have changed its order
+        with changing(base, root) as mine:
             forget(mine, gone)
+            for n, word in better.items():  # the reporter's word comes before what a session judged
+                if (mine["rank"].get(n) or {}).get("said_by") == "session":
+                    mine["rank"][n].update(hurts=word, said_by="reporter")
             order(mine, rule)
 
     # the drift
@@ -539,7 +614,7 @@ def where(client):
 # --- the command line ----------------------------------------------------------------------------
 
 def show(root, base):
-    data = read_json(base + ".json", None)
+    data = of_this_project(read_json(base + ".json", None), base, root)
     print("project: %s\nlist:    %s%s\nnotes:   %s%s" % (root, base + ".json", "" if data else " (none yet)", base + ".md",
                                                          "" if os.path.exists(base + ".md") else " (none yet)"))
     if data:
@@ -549,23 +624,31 @@ def show(root, base):
         print("orchestrator: %s\n\nNext\n%s\n\nLater\n%s" % (full["orchestrator"] or "none", "\n".join(notes + [in_words(full, rule)]), "\n".join(full["later"]) or "Nothing."))
 
 
-def start(root, base):
-    session, data = os.environ.get("CLAUDE_CODE_SESSION_ID", ""), read_json(base + ".json", None)
-    is_new = data is None
-    data = dict({k: type(v)() for k, v in EMPTY.items()}, **(data or {}))
-    before, data["orchestrator"] = data["orchestrator"], session or data["orchestrator"]
-    data["products"] = data["products"] or places.products(root)
-    write_json(base + ".json", data)
-    print(json.dumps({"ok": True, "new": is_new, "list": base + ".json", "notes": base + ".md", "has_notes": os.path.exists(base + ".md"),
-                      "before": before if before and before != data["orchestrator"] else None}))
+def start(root, base, take_over=False):
+    session = os.environ.get("CLAUDE_CODE_SESSION_ID", "")
+    with locked(base):
+        kept = of_this_project(read_json(base + ".json", None), base, root)
+        data = dict({k: type(v)() for k, v in EMPTY.items()}, **json.loads(json.dumps(kept or {})))
+        other = data["orchestrator"] if data["orchestrator"] not in ("", session) else None
+        if not other or take_over:
+            data["orchestrator"] = session or data["orchestrator"]
+            data["products"] = data["products"] or places.products(root)
+            data["project"] = root
+            if data != kept:
+                first_copy(base, kept)
+                write_json(base + ".json", data)
+    print(json.dumps({"ok": True, "new": kept is None, "list": base + ".json", "notes": base + ".md", "has_notes": os.path.exists(base + ".md"),
+                      "before": other, "taken_over": bool(other and take_over)}))
 
 
 def main(argv=None, now=None, client=None):
     p = argparse.ArgumentParser(description="The work of this project.")
     p.add_argument("--project", default=".")
     sub = p.add_subparsers(dest="do", required=True)
-    for verb in ("show", "start", "order", "minute"):
+    for verb in ("show", "order", "minute"):
         sub.add_parser(verb)
+    s = sub.add_parser("start")
+    s.add_argument("--take-over", action="store_true")
     s = sub.add_parser("put")
     s.add_argument("--issue", type=an_issue, required=True)
     s.add_argument("--in", dest="where", choices=("next", "later"))
@@ -602,13 +685,13 @@ def main(argv=None, now=None, client=None):
         if a.do == "show":
             show(root, base)
         elif a.do == "start":
-            start(root, base)
+            start(root, base, a.take_over)
         elif a.do == "minute":
             client = client or tracker.Tracker(tracker.read_config(os.path.join(root, ".garura", "core", "config.yaml"), root))
             print(json.dumps(minute(root, base, client, now), ensure_ascii=False))
         else:
             rule, notes = rule_of(root) if a.do not in ("doing", "waits") else (OWN_RULE, [])
-            with changing(base) as data:
+            with changing(base, root) as data:
                 if a.do == "put":
                     put(data, a, rule)
                 elif a.do == "group":
