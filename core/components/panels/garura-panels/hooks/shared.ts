@@ -14,6 +14,7 @@ export const LOOK: Record<Stands, { mark: string; color?: string }> = {
   waiting: { mark: '●', color: 'warning' },
   working: { mark: '●', color: PURPLE },
   finishing: { mark: '◆', color: PURPLE },
+  stopped: { mark: '●' },
   held: { mark: '■', color: 'error' },
   queued: { mark: '○', color: LIGHT },
   listed: { mark: '' },

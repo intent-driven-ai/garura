@@ -8,6 +8,7 @@ Answer a plain question yourself.
 - Plan it: `/shape-work`. Build the plan: `/build-work`. Something is broken: `/fix-work`
 - Review it: `/review-work`. Land it: `/merge-work`. Test the result: `/validate-work`
 - What we learned, or the sign-off: `/learn-work`. Where it stands: `/view-work`
+- Run the project's work from one session, with a side panel of all of it: `/view-orchestrator`, typed by the person
 - Only an opinion on code, security, speed or accessibility: the reviewer or auditor in `.claude/agents/`
 
 Where things are kept:

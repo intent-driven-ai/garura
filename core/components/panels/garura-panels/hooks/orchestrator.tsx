@@ -28,6 +28,8 @@ type Minute = { ok: boolean; open: Issue[]; done: { number: number; title: strin
 
 let place: Place | undefined
 let minute: Minute | undefined
+/** The list as it was read last, and as it stood when the tracker was asked last. */
+let listNow = '', listAsked = ''
 let model: { at: string; parts: Model } = { at: '', parts: new Map() }
 let timers: { cancel: () => void }[] = []
 let isLooking = false
@@ -35,6 +37,11 @@ let isAsking = false
 /** The lines a person can open, in the order they are drawn, and the one the keyboard is on. */
 const lines = { drawn: [] as string[], at: '' }
 
+/** The issues a session has: every number its name starts with, else the one it names. */
+const numbersIn = (called: string): string[] => {
+  const start = called.match(/^(?:#\d+[\s,]*)+/)?.[0]
+  return start ? [...start.matchAll(/#(\d+)/g)].map(one => one[1]!) : [numberIn(called)].filter(Boolean)
+}
 const numberIn = (line: string): string => line.match(/^#(\d+)/)?.[1] ?? line.match(/\(#(\d+)\)$/)?.[1] ?? line.match(/#(\d+)/)?.[1] ?? ''
 
 /** Why a piece of work stands where it stands: how badly it hurts, how big it is, what it waits for. */
@@ -58,7 +65,8 @@ async function modelNow($: EngineInterface, list: any): Promise<Model> {
 async function look($: EngineInterface): Promise<Board> {
   const at = place!
   const mine = await $.session.id()
-  const list = parse(await read($, at.list)) ?? {}
+  listNow = await read($, at.list)
+  const list = parse(listNow) ?? {}
   const parts = await modelNow($, list)
   const issues = new Map((minute?.open ?? []).map(one => [String(one.number), one]))
   // its own lists: what is kept in the state cannot be written to
@@ -67,7 +75,7 @@ async function look($: EngineInterface): Promise<Board> {
   /** A piece of work with what its issue serves. A short name kept in the list stands for an issue's long title. */
   const piece = (issue: string, called: string, rest: Partial<Piece>): Piece => {
     const known = issues.get(issue)
-    const words = list.names?.[issue] || called.replace(/\(?#\d+\)?/g, '').trim() || known?.title || ''
+    const words = list.names?.[issue] || called.replace(/\(?#\d+\)?:?/g, '').trim() || known?.title || ''
     const one: Piece = { key: issue || called, name: issue ? `#${issue} ${short(words, 60)}`.trim() : called, stands: 'listed', detail: '', children: [], ...rest }
     if (parts.size > 0) {
       const served = servedIn(parts, known?.serves.length ? known.serves : [list.serves?.[issue] ?? []].flat().map(String))
@@ -80,7 +88,7 @@ async function look($: EngineInterface): Promise<Board> {
 
   /** Two sessions on one issue are one piece of work: it stands as the more urgent of the two. */
   const add = (one: Piece) => {
-    const urgent = ['waiting', 'finishing', 'working']
+    const urgent = ['waiting', 'finishing', 'working', 'stopped']
     const at_ = got.now.findIndex(other => other.key === one.key)
     const other = got.now[at_]
     if (!other) got.now.push(one)
@@ -88,21 +96,35 @@ async function look($: EngineInterface): Promise<Board> {
   }
 
   const finished: string[] = []
+  const inList = new Set([...strings(list.next), ...strings(list.later)].map(numberIn))
+  /** Started, and its issue still waits to land: what a session left behind is not done, and nobody may start it again. */
+  const isOwed = (issue: string) => issue !== '' && (inList.has(issue) || issues.has(issue))
   const ran = await $.process.run(['claude', 'agents', '--json']).catch(() => undefined)
   const sessions = ran?.exitCode === 0 ? parse(ran.stdout) : undefined
   if (!Array.isArray(sessions)) got.notes.push('Could not list the sessions.')
   for (const one of (Array.isArray(sessions) ? sessions : []) as Session[]) {
     if (one.sessionId === mine || (one.cwd !== at.project && !one.cwd?.startsWith(at.project + '/'))) continue
     const called = one.name || one.sessionId.slice(0, 8)
-    const issue = numberIn(called) || String(list.sessions?.[called] ?? '')
+    const numbers = numbersIn(called)
+    const has = numbers.length > 0 ? numbers : [String(list.sessions?.[called] ?? '')]
     const kept = one.id ? parse(await read($, `${at.profile}/jobs/${one.id}/state.json`)) : undefined
     const says = String(kept?.needs ?? kept?.detail ?? '')
-    const finishing = list.finalizing?.[issue || called]
-    if (typeof finishing === 'string') add(piece(issue, called, { stands: 'finishing', detail: finishing, session: called }))
-    else if (one.state === 'blocked') add(piece(issue, called, { stands: 'waiting', detail: says, session: called }))
-    else if (one.state === 'working' || one.status === 'busy') add(piece(issue, called, { stands: 'working', detail: says, session: called }))
-    else if (one.state === 'done' && one.pid === undefined) finished.push(called)
-    else got.idle.push(piece(issue, called, {}).name)
+    if (one.state === 'done' && one.pid === undefined && !has.some(issue => isOwed(issue) || typeof list.finalizing?.[issue || called] === 'string')) {
+      finished.push(called)
+      continue
+    }
+    // what is checked is the session's whole work, whichever of its issues it was said about
+    const finishing = has.map(issue => list.finalizing?.[issue || called]).find(words => typeof words === 'string')
+    for (const issue of has) {
+      // of several issues in one session, each is called by its own words
+      const own = has.length > 1 ? `#${issue}` : called
+      const session = issue === has[0] ? { session: called } : { session: called, sameAs: `#${has[0]}` }
+      if (typeof finishing === 'string') add(piece(issue, own, { stands: 'finishing', detail: finishing, ...session }))
+      else if (one.state === 'blocked') add(piece(issue, own, { stands: 'waiting', detail: says, ...session }))
+      else if (one.state === 'working' || one.status === 'busy') add(piece(issue, own, { stands: 'working', detail: says, ...session }))
+      else if (isOwed(issue)) add(piece(issue, own, { stands: 'stopped', detail: 'its session stopped, and it has not landed', ...session }))
+      else got.idle.push(piece(issue, own, {}).name)
+    }
   }
 
   const listed = (line: string): Piece => {
@@ -136,7 +158,8 @@ async function look($: EngineInterface): Promise<Board> {
   const isNested = (one: Piece) => nested.some(other => other.key === one.key)
   const waits = (one: Piece): boolean => one.stands === 'waiting' || one.children.some(waits)
   got.now = got.now.filter(one => !isNested(one)).map(one => grow(one, true))
-  got.now = [...got.now.filter(waits), ...got.now.filter(one => !waits(one))]
+  const rowOf = (one: Piece) => (waits(one) ? 0 : one.stands === 'stopped' ? 2 : 1)
+  got.now = [0, 1, 2].flatMap(at_ => got.now.filter(one => rowOf(one) === at_))
 
   // The groups the list's script made, in its order, each issue as it stands in the list.
   const free = next.filter(one => !isNested(one))
@@ -185,6 +208,8 @@ async function refresh($: EngineInterface) {
   } finally {
     isLooking = false
   }
+  // somebody changed the list, such as when work landed: the tracker has news too, and nobody waits a minute for it
+  if (minute !== undefined && listNow !== listAsked) void askTracker($).catch(() => undefined)
 }
 
 async function askTracker($: EngineInterface) {
@@ -197,6 +222,7 @@ async function askTracker($: EngineInterface) {
     // What was read before stays while the tracker cannot be reached, with the reason beside it.
     if (found?.ok) minute = found
     else minute = { ...(minute ?? { open: [], done: [], drift: [] }), ok: false, notes: strings(found?.notes).length ? found.notes : ["Garura's list could not be read."] }
+    listAsked = await read($, place.list)
   } finally {
     isAsking = false
   }
@@ -216,6 +242,15 @@ function keepCurrent($: EngineInterface) {
 export async function showOrchestrator($: EngineInterface) {
   await $.ui.open({ id: ORCHESTRATOR, title: "The project's work", focus: true })
   keepCurrent($)
+}
+
+/** What this session must still know when its conversation was shortened: how the work is run, and where its notes are. */
+export async function remind($: EngineInterface) {
+  place ??= await placeOf($)
+  const page = await read($, `${place.project}/.claude/skills/view-orchestrator/reference/way-of-working.md`)
+  if (page === '') return
+  const text = `This session runs the project's work (/view-orchestrator). Its conversation was shortened, so here again is how. What is particular to this project is in its notes: read ${place.list.replace(/\.json$/, '.md')} before you act.\n\n${page}`
+  await $.session.append({ message: { type: 'user', content: [{ type: 'text', text }] } })
 }
 
 const allOf = (pieces: Piece[]): Piece[] => pieces.flatMap(one => [one, ...allOf(one.children)])
@@ -283,7 +318,7 @@ export function drawOrchestrator(on: Parameters<Register>[0]) {
           {line(one, at === pieces.length - 1 ? '└ ' : '├ ', false)}
           {one.detail !== '' && (
             <Box paddingLeft={4}>
-              <Text dimColor={one.stands !== 'waiting'}>{short(one.detail, 150)}</Text>
+              <Text dimColor={one.stands !== 'waiting' || one.sameAs !== undefined}>{one.sameAs ? `in one session with ${one.sameAs}` : short(one.detail, 150)}</Text>
             </Box>
           )}
           {tree(one.children, false)}
@@ -298,7 +333,7 @@ export function drawOrchestrator(on: Parameters<Register>[0]) {
     }
     const inNext = [...new Set(now.groups.map(group => group.intent))]
     lines.drawn = [...intents.flatMap(intent => allOf(intent.pieces)), ...inNext.flatMap(intent => now.groups.filter(group => group.intent === intent)).flatMap(group => group.pieces), ...now.unjudged, ...now.later].map(one => 'w:' + one.key)
-    const waiting = allOf(now.now).filter(one => one.stands === 'waiting').length
+    const waiting = allOf(now.now).filter(one => one.stands === 'waiting' && one.sameAs === undefined).length
 
     return (
       <Box flexDirection="column" gap={1}>
@@ -371,7 +406,7 @@ export function drawOrchestrator(on: Parameters<Register>[0]) {
 
     function pageOf(one: Piece) {
       const words = { waiting: 'Waits on you', working: 'An agent works on it', finishing: 'Being checked, reviewed or merged',
-        held: 'Held up by other work', queued: 'Queued, no session yet', listed: 'Not started' }[one.stands]
+        stopped: 'Its session stopped before it landed', held: 'Held up by other work', queued: 'Queued, no session yet', listed: 'Not started' }[one.stands]
       const there = one.parts && ([['the intent', one.parts.intent], ['the capability', one.parts.capability], ['the feature', one.parts.feature]] as const)
       const has = there?.filter(([, isThere]) => isThere).map(([word]) => word) ?? []
       const lacks = there?.filter(([, isThere]) => !isThere).map(([word]) => word) ?? []

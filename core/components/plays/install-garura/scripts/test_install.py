@@ -1305,6 +1305,34 @@ class SkipsStaleParts(unittest.TestCase):
         for name in ("build-thing", "author-old", "scan-old", "old-agent"):
             self.assertFalse(os.path.exists(os.path.join(skills, name)), name)
 
+    def lay_a_panel(self):
+        for rel in (".claude-plugin/plugin.json", ".claude-plugin/types/engine.d.ts", "types/index.d.ts", "hooks/register.tsx", "hooks/register.test.tsx"):
+            write(os.path.join(self.src, "panels", "demo-panels", rel), "{}")
+        write(os.path.join(self.src, "panels", "no-panel", "notes.md"), "x")
+
+    def test_claude_lays_the_side_panels_without_their_tests_and_codex_lays_none(self):
+        """#1199: only Claude Code draws a panel."""
+        self.lay_a_panel()
+        paths, counts, _ = self.lay(claude)
+        folder = os.path.join(self.target, ".claude", "skills", "demo-panels")
+        laid = sorted(os.path.relpath(os.path.join(at, f), folder) for at, _, files in os.walk(folder) for f in files)
+        self.assertEqual(laid, [".claude-plugin/plugin.json", "hooks/register.tsx", "types/index.d.ts"])
+        self.assertIn(os.path.join(".claude", "skills", "demo-panels"), paths)
+        self.assertEqual(counts["panels"], 1)
+        self.assertFalse(os.path.exists(os.path.join(self.target, ".claude", "skills", "no-panel")))
+        paths, counts, _ = self.lay(codex)
+        self.assertFalse(any("demo-panels" in p for p in paths))
+        self.assertFalse(os.path.exists(os.path.join(self.target, ".agents", "skills", "demo-panels")))
+
+    def test_a_folder_of_the_persons_with_a_panels_name_is_kept_beside_it(self):
+        self.lay_a_panel()
+        mine = os.path.join(self.target, ".claude", "skills", "demo-panels", "mine.md")
+        write(mine, "my own")
+        self.lay(claude)
+        kept = [os.path.join(at, f) for at, _, files in os.walk(os.path.join(self.target, ".claude")) for f in files if f == "mine.md"]
+        self.assertEqual(len(kept), 1)
+        self.assertNotEqual(kept[0], mine)
+
     def test_a_reinstall_removes_a_part_that_became_stale(self):
         first, _, _ = self.lay(claude)
         self.assertIn(os.path.join(".claude", "skills", "build-thing"), first)

@@ -2,7 +2,7 @@
 export type Parts = { intent: boolean; capability: boolean; feature: boolean }
 
 /** How a piece of work stands: its colour and its mark follow from this. */
-export type Stands = 'waiting' | 'working' | 'finishing' | 'held' | 'queued' | 'listed'
+export type Stands = 'waiting' | 'working' | 'finishing' | 'stopped' | 'held' | 'queued' | 'listed'
 
 /** One piece of work. `children` is the work that waits for it. */
 export type Piece = {
@@ -11,6 +11,8 @@ export type Piece = {
   stands: Stands
   detail: string
   session?: string
+  /** The first issue of the session it shares: what that session says is drawn there, once. */
+  sameAs?: string
   intent?: string
   otherIntents?: string[]
   capability?: string

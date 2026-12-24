@@ -35,7 +35,7 @@ features:
   - bi-2
 `
 type World = {
-  sessions?: any[]; asks?: Record<string, any>; list?: any; minute?: any; models?: Record<string, string>; tracker?: 'slow' | 'none'; isClosed?: boolean
+  sessions?: any[]; asks?: Record<string, any>; list?: any; minute?: any; models?: Record<string, string>; tracker?: 'slow' | 'none'; isClosed?: boolean; way?: string
 }
 const session = (n: string | number, state: string, more = {}) => ({ id: `j${n}`, pid: 1, sessionId: `s${n}`, cwd: AT, name: typeof n === 'number' ? `#${n}` : n, state, ...more })
 const issue = (number: number, title: string, more = {}) => ({ number, title, hurts: null, serves: [], says: [], ...more })
@@ -56,6 +56,7 @@ const engine = (on: any, world: World) => {
   on('fs.list', () => ({ value: Object.keys(world.models ?? {}).map(name => ({ name, kind: 'directory' })) }))
   on('fs.stat', () => ({ value: { mtimeMs: 1 } }))
   on('fs.read', (_: any, e: any) => {
+    if (e.path === AT + '/.claude/skills/view-orchestrator/reference/way-of-working.md') return { value: world.way ?? '' }
     const product = e.path.match(/product\/product\/([^/]+)\/_index/)?.[1]
     const job = e.path.match(/jobs\/([^/]+)\/state/)?.[1]
     return { value: product ? world.models?.[product] ?? '' : job ? JSON.stringify(world.asks?.[job] ?? {}) : e.path.includes('work-tracker') && world.list ? JSON.stringify(world.list) : '' }
@@ -171,6 +172,50 @@ test('an issue a session works on stands once, in Now, however many sessions hav
   await it.ui.unmount()
 })
 
+test('S17 a session with a group of issues shows each of them', async ($, on) => {
+  const it = await opened($, on, { sessions: [session('#7 #9 Book a visit', 'working')], minute: minute({ open: [issue(7, 'A default clinic'), issue(9, 'Show the address')] }) })
+  expect([await it.has(/^● #7 A default clinic$/), await it.has(/^● #9 Show the address$/), await it.has(/^Reported lately \(0\)$/)]).toEqual([true, true, true])
+  await it.ui.unmount()
+})
+
+test('S11 two issues in one session ask one question, and it counts once', async ($, on) => {
+  const it = await opened($, on, { sessions: [session('#7 #9 Book a visit', 'blocked', { id: 'ab12' })], asks: { ab12: { needs: 'Which clinic is the default?' } } })
+  expect([await it.has(/^  1 waiting on you$/), await it.has(/^Which clinic is the default\?$/), await it.has(/^in one session with #7$/)]).toEqual([true, true, true])
+  await it.ui.unmount()
+})
+
+test('S12 work whose session stopped before it landed is not offered again, and is not called done', async ($, on) => {
+  const it = await opened($, on, {
+    list: { next: ['A default clinic (#7)'], groups: [{ issues: ['7'], hurts: 'stops', blast: 'small', after: [] }] },
+    minute: minute({ open: [issue(7, 'A default clinic'), issue(9, 'Show the address')] }),
+    sessions: [session('#7: a default clinic', 'done'), session('#9: show the address', 'done', { pid: undefined }), session('#12: an older one', 'done', { pid: undefined })],
+  })
+  expect([await it.has(/^● #7 a default clinic$/), await it.has(/^● #9 show the address$/), (await it.texts()).filter(one => /its session stopped, and it has not landed/.test(one)).length]).toEqual([true, true, 2])
+  expect([await it.has(/^Next, in order \(0\)$/), await it.has(/^Done lately \(1\)$/)]).toEqual([true, true])
+  await it.ui.unmount()
+})
+
+test('S12 what is checked is the whole session, whichever of its issues it was said about', async ($, on) => {
+  const it = await opened($, on, { list: { finalizing: { 7: 'checking it' } }, sessions: [session('#7 #9: book a visit', 'done')] })
+  expect([await it.has(/^◆ #7$/), await it.has(/^◆ #9$/), await it.has(/^checking it$/), await it.has(/^in one session with #7$/)]).toEqual([true, true, true, true])
+  await it.ui.unmount()
+})
+
+test('S6 when the list changes the tracker is asked at once, and not again until it changes', async ($, on) => {
+  const world: World = { list: { next: ['A default clinic (#7)'] }, minute: minute({ open: [issue(7, 'A default clinic')] }) }
+  const it = await opened($, on, world)
+  const asked = () => it.seen.ran.filter((what: string) => what === 'tracker').length
+  const before = asked()
+  await it.clock.advance(10_000)
+  expect(asked()).toBe(before)
+  world.list = { next: [] }
+  world.minute = minute({ done: [{ number: 7, title: 'A default clinic' }] })
+  await it.clock.advance(4_000)
+  for (let i = 0; i < 8; i++) await it.clock.settle()
+  expect([asked(), await it.has(/A default clinic \(#7\)$/), await it.has(/^Done lately \(1\)$/)]).toEqual([before + 1, true, true])
+  await it.ui.unmount()
+})
+
 test('two that wait for each other stay where they are', async ($, on) => {
   const it = await opened($, on, { sessions: [session(1, 'working'), session(2, 'working')], list: { under: { 1: 2, 2: 1 } } })
   expect([await it.has(/^● #1$/), await it.has(/^● #2$/)]).toEqual([true, true])
@@ -251,6 +296,23 @@ test('it says so when the sessions or the list cannot be read', async ($, on) =>
   const it = await opened($, on, { sessions: 'no list' as any, tracker: 'none' })
   expect([await it.has(/Could not list the sessions/), await it.has(/Garura's list could not be read/)]).toEqual([true, true])
   await it.ui.unmount()
+})
+
+test('S15 after a shortened conversation the session is told again how the work is run, and only then', async ($, on) => {
+  const { clock } = engine(on, { way: 'You build nothing.' })
+  const told: string[] = []
+  on('session.append', (_: any, e: any, next: any) => (told.push(e.message.content[0].text), next(e)))
+  const messages = [{ role: 'user', text: 'x', toolUses: [] }]
+  on('session.compact', () => ({ messages }) as any)
+  await $.session.compact({ trigger: 'manual', messages } as any)
+  expect(told).toEqual([])
+  await $.command.run({ command: 'view-orchestrator', args: '' } as any)
+  await clock.settle()
+  await $.session.compact({ trigger: 'manual', messages, agentId: 'a1' } as any)
+  expect(told).toEqual([])
+  await $.session.compact({ trigger: 'manual', messages } as any)
+  expect(told.length).toBe(1)
+  expect(/You build nothing\./.test(told[0]!) && /work-tracker\/-home-me-clinic\.md/.test(told[0]!)).toBe(true)
 })
 
 test('a panel on screen after its code was loaded again fills itself, without opening again', async ($, on) => {

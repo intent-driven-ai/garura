@@ -63,6 +63,11 @@ def _rewrite_md(path, *, drop_model):
     common.write_text(path, head + "\n".join(out) + tail + body)
 
 
+def _no_panel_leftovers(folder, names):
+    """A panel's tests, and the types Claude Code writes beside a panel it loaded, are not laid."""
+    return [n for n in names if ".test." in n or n == "types" and os.path.basename(folder) == ".claude-plugin"]
+
+
 def lay_components(components, target, info):
     """Lay the commands, skills and agents of the source into the target's .claude/ tree."""
     claude = os.path.join(target, ".claude")
@@ -115,6 +120,20 @@ def lay_components(components, target, info):
             paths.append(os.path.join(".claude", "skills", name))
             counts[kind] += 1
         info(f"  {kind}: {counts[kind]}")
+    # the side panels: a Claude Code plugin has no SKILL.md, and Claude Code loads it from the same folder. Only Claude Code
+    # draws them, so no other adapter lays this kind (#1199)
+    src = os.path.join(components, "panels")
+    for name in sorted(os.listdir(src)) if os.path.isdir(src) else []:
+        sp = os.path.join(src, name)
+        if common.skippable(name) or not os.path.isfile(os.path.join(sp, ".claude-plugin", "plugin.json")):
+            continue
+        dest = os.path.join(skills_dest, name)
+        keeper.aside(os.path.join(".claude", "skills", name))
+        shutil.rmtree(dest, ignore_errors=True)
+        shutil.copytree(sp, dest, ignore=_no_panel_leftovers)
+        paths.append(os.path.join(".claude", "skills", name))
+        counts["panels"] = counts.get("panels", 0) + 1
+        info(f"  panels: {counts['panels']}")
     common.lay_skills_gitignore(skills_dest, os.path.join(".claude", "skills"), paths, keeper)
     if counts["commands"] or counts["skills"]:
         common.lay_shared(components, skills_dest, os.path.join(".claude", "skills"), paths, info, keeper)
