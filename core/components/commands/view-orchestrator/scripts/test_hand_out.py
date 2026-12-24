@@ -170,6 +170,26 @@ class Copies(Hands):
         self.assertIn("no such session", out.getvalue())
 
 
+    def test_landed_commits_no_remote_holds_do_not_keep_the_copy_and_others_do(self):
+        tree = self.branch("feature/17-x", state_txt="ready\n")
+        commit = subprocess.run(["git", "-C", tree, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+
+        def fake(argv, cwd):
+            self.asked.append(argv)
+            return (0, "removed", "") if "--discard-unpushed" in argv else (0, "kept ab12 — 1 unpushed commits: claude rm ab12 --discard-unpushed %s@w1" % commit, "")
+        with self.assertRaises(copies.Kept):
+            copies.clear("ab12", self.root, fake)
+        self.git("merge", "-q", "--squash", "feature/17-x")
+        self.git("commit", "-qm", "squashed")
+        with open(os.path.join(tree, "left.txt"), "w", encoding="utf-8") as fh:
+            fh.write("x")
+        with self.assertRaises(copies.Kept):
+            copies.clear("ab12", self.root, fake)
+        self.assertFalse([a for a in self.asked if "--discard-unpushed" in a])
+        os.remove(os.path.join(tree, "left.txt"))
+        self.assertIn("its copy is gone", copies.clear("ab12", self.root, fake))
+
+
 class Checking(Hands):
     """S18, S19: the checks run here, as the work would land, and a change after them counts."""
 

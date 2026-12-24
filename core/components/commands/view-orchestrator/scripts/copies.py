@@ -63,10 +63,28 @@ def start(name, brief, root, run=default_run):
     return session.group(1) if session else None
 
 
+def is_landed(root, commit):
+    """Is everything of the commit in the base, and nothing uncommitted beside it? Also after a squash merge, when the base holds the
+    change and not the commit: putting the commit on the base then changes nothing."""
+    def git(at, *args):
+        ran = subprocess.run(["git", "-C", at] + list(args), capture_output=True, text=True)
+        return ran.stdout.strip() if ran.returncode == 0 else None
+    base = base_branch(root)
+    both, now = git(root, "merge-tree", "--write-tree", base, commit), git(root, "rev-parse", base + "^{tree}")
+    left = [l for tree in all_of(root) if git(tree, "rev-parse", "HEAD") == commit
+            for l in (git(tree, "status", "--porcelain", "--untracked-files=all") or "").splitlines() if "__pycache__/" not in l]
+    return both is not None and both == now and not left
+
+
 def clear(session, root, run=default_run):
-    """Its conversation is kept. A copy with something unsaved in it is never removed."""
+    """Its conversation is kept. A copy with something unsaved in it is never removed. Claude Code calls commits unpushed that no remote
+    holds, which is so for every squash merge: when all of them are in the base, the copy goes."""
     code, out, err = run(["claude", "rm", session], root)
     said = " ".join((out + " " + err).split())
+    discard = re.search(r"--discard-unpushed (([0-9a-f]{40})@\S+)", said)
+    if discard and is_landed(root, discard.group(2)):
+        code, out, err = run(["claude", "rm", session, "--discard-unpushed", discard.group(1)], root)
+        said = " ".join((out + " " + err).split())
     if code != 0 or said.startswith("kept"):
         raise Kept("The session and its copy are still there: %s" % (said[:400] or "Claude Code gave no reason."))
     return "The session is closed and its copy is gone. Its conversation is kept."
