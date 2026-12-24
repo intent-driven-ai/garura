@@ -12,6 +12,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "_shared"))
 import git_plain  # noqa: E402
 import places  # noqa: E402
+import where  # noqa: E402
 
 ISSUES_DIR = places.path("issues") + "/"
 # the product model, the screens and the technical design with the quality bar: a fix never changes them
@@ -89,6 +90,14 @@ def emit(result, out=None):
             fh.write(json.dumps(result, indent=2) + "\n")
     print(text)
     return 0 if result.get("ok") else 1
+
+
+def folders(args):
+    """args.home and args.repo, the code (where.py); a folder that is wrong is what the script says and stops on."""
+    try:
+        return where.folders(args)
+    except (where.Stop, places.settings.BadSetting) as exc:
+        raise BadInput(str(exc)) from exc
 
 
 def bad(script, exc):

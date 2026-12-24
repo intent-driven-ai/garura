@@ -37,15 +37,18 @@ import hashlib
 import os
 import sys
 
-from fix_common import (ISSUES_DIR, BadInput, bad, changes, emit, git, is_protected, is_test,
+from fix_common import (ISSUES_DIR, BadInput, bad, changes, emit, folders, git, is_protected, is_test,
                         norm, read_json)
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "_shared"))
 import issue_id  # noqa: E402
 import depth as depths  # noqa: E402
 import doubt  # noqa: E402
+import handoff  # noqa: E402
+import run_check  # noqa: E402
 import secret_check  # noqa: E402
 import tasks as tasklist  # noqa: E402
+import where  # noqa: E402
 
 
 def sha256(path):
@@ -115,15 +118,19 @@ def check(args):
             problems.append("%s changed; a fix never changes the product model, the design or the quality bar." % path)
         elif path.startswith(own) or path in scope or path in snap:
             continue
-        elif path == tasklist.todo_of(args.repo) and status == "M" and todo_only_ticked(args.repo, args.start_head):
+        elif path == tasklist.todo_of(args.home) and status == "M" and todo_only_ticked(args.repo, args.start_head):
             continue
         else:
             problems.append("%s changed, but it is not in the analysis's scope." % path)
+    if args.place.apart:  # the home is not in the change, so what this run's agents wrote there is asked of the session record
+        run = run_check.Run("fix-work", args.place.issue_dir, args.home)
+        problems += ["%s changed; a fix never changes the product model, the design or the quality bar." % p
+                     for p in sorted(handoff.written_in_home(run, run.data.get("started") or 0)) if is_protected(p)]
     secret = secret_check.refusal(args.repo, sorted(changed))
     if secret:
         problems.append(secret + ".")
     if args.work:
-        work = os.path.join(args.repo, args.work)
+        work = os.path.join(args.home, args.work)
         decided = os.path.join(work, "depth.json")
         open_still = doubt.unanswered(work, (doubt.read_json(os.path.join(work, "checks", "analysis.json")) or {}).get("risk_words"),
                                       depths.load(decided) if os.path.exists(decided) else None, why=args.not_risky)
@@ -138,7 +145,7 @@ def main(argv=None):
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("snapshot")
     s.add_argument("--files", nargs="+", required=True)
-    s.add_argument("--repo", default=".")
+    where.arguments(s)
     s.add_argument("--out", required=True)
     c = sub.add_parser("check")
     c.add_argument("--analysis")
@@ -149,10 +156,11 @@ def main(argv=None):
     c.add_argument("--work")
     c.add_argument("--not-risky")
     c.add_argument("--none", action="store_true")
-    c.add_argument("--repo", default=".")
+    where.arguments(c)
     c.add_argument("--out")
     args = p.parse_args(argv)
     try:
+        folders(args)
         if args.cmd == "snapshot":
             return emit(snapshot(args), args.out)
         if not (args.none or args.analysis or args.restored):

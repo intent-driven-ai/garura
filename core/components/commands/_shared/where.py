@@ -65,6 +65,7 @@ import re
 import signal
 import subprocess
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -86,6 +87,10 @@ AT = "@"  # between a command and a repository in the name of a working folder: 
 
 class Stop(Exception):
     """The run stops here, and this is what the person is told."""
+
+
+class Which(Stop):
+    """Several repositories, and nothing says which: the person is asked once."""
 
 
 class NeedsYes(Stop):
@@ -226,12 +231,63 @@ def _is_no_code(at):
         raise Stop("This folder holds code of the team and is not Garura's home. Run this from %s." % found.split(inside)[0])
 
 
-WORKS_APART = ()  # the commands built for code outside the home; #1206 adds each with its step
+WORKS_APART = ("fix-work",)  # the commands built for code outside the home; #1206 adds each with its step
+
+
+def of_run(home, issue_dir, typed=None, session=None):
+    """The Place of a command's run: the issue's own repository, with its copy when that is made. One issue works in one repository
+    until /shape-work can split it (#1206, step 5): a second one beside work that has not landed is refused."""
+    code = setting(home)
+    session = session or os.environ.get("CLAUDE_CODE_SESSION_ID")
+    place = find(home, issue_dir, code, typed, session)
+    others = [n for n in waits(home, issue_dir) if n != place.repository] if place.apart else []
+    if others:
+        raise Stop("%s is at work in %s, and one issue in several repositories is not built yet. File an issue of its own for %s." % (
+            shown(place.issue), ", ".join(others), place.repository))
+    return place
+
+
+def seen(place):
+    """The code's folder as a person or an agent names it: from the home, or None while there is no copy."""
+    return os.path.relpath(place.code, os.path.realpath(place.home)) if place.apart and place.code else "." if not place.apart else None
+
+
+def tracker_config(place, path=None):
+    """tracker.read_config, where requests open on the host of the repository, and gh or glab runs in the copy."""
+    config = tracker.read_config(path or os.path.join(place.home, settings.CONFIG), root=place.home if not place.apart else os.path.abspath(place.home))
+    if not place.apart:
+        return config
+    host, path = _parts(place.entry.get("remote"))
+    owner, _, name = path.rpartition("/")
+    return dict(config, platform=place.entry["platform"], owner=owner or None, name=name or None, host=host, repo=place.entry.get("remote"),
+                notice=None, cwd=code_of(place))
+
+
+def commit_home(place, paths, subject):
+    """Commit files of Garura in the home, and nothing else that stands there, on the branch the home is on. The commit's id, or None
+    with nothing to commit or a home that is no git repository."""
+    paths = [p for p in paths if p]
+    if not paths or git(place.home, "rev-parse", "--git-dir")[0] != 0:
+        return None
+    with held(place.home, "git"):
+        there = [p for p in paths if git(place.home, "check-ignore", "-q", "--", p)[0] != 0]
+        if not there or not git(place.home, "status", "--porcelain", "--untracked-files=all", "--", *there)[1].strip():
+            return None
+        for _ in range(20):  # a person's own git, or the panels, may hold the index for a moment
+            code, _, err = git(place.home, "add", "--", *there)
+            if code == 0:
+                code, _, err = git(place.home, "commit", "-q", "-m", subject, "--", *there)
+            if code == 0 or "index.lock" not in err:
+                break
+            time.sleep(0.5)
+        if code != 0:
+            raise Stop("Garura's own files could not be committed in the home: %s" % err[-300:])
+    return git(place.home, "rev-parse", "HEAD")[1].strip()
 
 
 def not_yet(command, home="."):
     """The line that refuses a command that is not built for it, or None. Its first script asks, before it does anything."""
-    if command in WORKS_APART or not setting(home):
+    if not setting(home) or command in WORKS_APART:  # the setting is read either way: a wrong folder or an empty block stops every command
         return None
     return "/%s cannot work yet on code outside the home. Nothing was changed." % command
 
@@ -345,7 +401,7 @@ def which(home, issue_dir, known, typed=None, session=None, of_product=None):
         if len(found) == 1:
             return found[0]
         if len(found) > 1:
-            raise Stop("Which code repository is this work in: %s? Type it with the command, such as --code %s." % (", ".join(found), found[-1]))
+            raise Which("Which code repository is this work in: %s? Type it with the command, such as --code %s." % (", ".join(found), found[-1]))
     raise Stop("No code repository is set under `code:` in %s." % settings.CONFIG)
 
 
@@ -463,6 +519,12 @@ def _remember(place, **more):
         for key, value in more.items():
             data.setdefault(key, {})[place.repository] = value
         write_json(path, data)
+
+
+def chosen(place):
+    """This session works on this issue in this repository from now on, also before its copy is made."""
+    if place.session:
+        _remember(place)
 
 
 def leave(place):
@@ -747,8 +809,10 @@ def arguments(parser, issue=True):
 
 
 def _issue_dir(args, home, session):
-    """The issue's folder: the one given, else that of the issue this session works on."""
+    """The issue's folder: the one given, else that of the issue typed, else that of the issue this session works on."""
     given, mine = getattr(args, "issue_dir", None), issue_of_session(home, session)
+    if not given and getattr(args, "issue", None):
+        given = places.issue_dir(args.issue, home)
     if not given and not mine:
         raise Stop("The code of this project is in a repository of its own, so say which issue this is for: --issue-dir <the issue's folder>.")
     return given or "%s/%s" % (places.path("issues", home), mine)
@@ -768,6 +832,13 @@ def of(args, code=None, session=None):
     if args.code and not typed and os.path.realpath(args.code) != os.path.realpath(place.code):
         raise Stop(_not_set(args.code, known))
     return place
+
+
+def folders(args, code=None):
+    """`of`, for a script whose functions take `args`: args.home and args.repo (the code) are the folders, args.place both."""
+    args.place = of(args, code)
+    args.home, args.repo = args.place.home, args.place.code
+    return args.place
 
 
 def main(argv=None):

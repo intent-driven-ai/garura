@@ -40,7 +40,8 @@ github:
 # For code that is not in this folder: name each repository that holds it, and Garura keeps its own files here, in its home,
 # and works on the code there. Leave the block out when home and code are one folder. The tracker above then says only where
 # the issues are. Each issue gets its own copy of the code, in .garura/copies/, and the team's own folder is left as it is.
-# The names are those the product model uses for its repositories. Built so far: no command; each says so and changes nothing.
+# The names are those the product model uses for its repositories. Built so far: /fix-work; every other command
+# says that it cannot do it yet, and changes nothing.
 #code:
 #  web-app:
 #    path: ../web-app      # the team's clone, seen from here

@@ -811,9 +811,35 @@ def check_form(run, role, form, state):
     return wrong
 
 
+def changed_apart(run, at):
+    """The same with the code in a repository of its own: the files of the copy, as that repository names them, and the pages of the home
+    this session's own agents wrote. Another executor writes in the home too, and what it changed is not this run's (fn-judge-executor-by-own-changes)."""
+    import where
+    code = [n for n in where.changed(run.place) if os.path.isfile(os.path.join(run.place.code, n))
+            and os.path.getmtime(os.path.join(run.place.code, n)) + 1 >= at] if run.place.code else []
+    work = tuple(places.path(w, run.root) + "/" for w in ("product", "ux", "arch"))
+    return sorted(code) + sorted(n for n in written_in_home(run, at) if n.startswith(work))
+
+
+def written_in_home(run, at=0):
+    """The files of the home the agents of this run wrote with their tools, as the session record shows it, changed since `at`."""
+    import session_reads
+    ids = run.data.get("sessions") or [session_reads.current_session(None, run.root)]
+    root, out = os.path.realpath(run.root) + os.sep, set()
+    session = session_reads.Session(ids, run.root)
+    for agent in session.agents + session.main:
+        for path, cwd in agent.wrote:
+            real = os.path.realpath(os.path.join(cwd or run.root, os.path.expanduser(path)))
+            if real.startswith(root) and os.path.isfile(real) and os.path.getmtime(real) + 1 >= at:
+                out.add(real[len(root):])
+    return {n for n in out if not n.startswith(".garura/copies/")}
+
+
 def changed_since(run, at):
     """The project's files an agent made or changed, as git and the clock see it: its code, and the product model, the screens and the
     design under .garura/. The run's own folders and Garura's install are left out."""
+    if run.place.apart:
+        return changed_apart(run, at)
     done = subprocess.run(["git", "-C", run.root, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames"], capture_output=True, text=True)
     names = [entry[3:] for entry in done.stdout.split("\0") if len(entry) > 3]
     full = lambda n: os.path.join(run.root, n)  # noqa: E731

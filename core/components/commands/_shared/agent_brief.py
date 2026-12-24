@@ -79,6 +79,7 @@ import git_plain  # noqa: E402
 import handoff  # noqa: E402
 import places  # noqa: E402
 import tasks as tasklist  # noqa: E402
+import where  # noqa: E402
 
 LIMITS = os.path.join(HERE, "agent_limits.yaml")
 NOT_CODE = (".garura/", ".claude/", "docs/")
@@ -340,6 +341,7 @@ def compose(label, number, limits, words):
     lines = ["# Brief: %s %d" % (label["agent"], number), "",
              "Job: %s%s%s." % (label["job"], " for task %s" % label["task"] if label["task"] else "",
                                "" if label["job"] == "doubt" else ", round %d" % label["round"])]  # a doubter is not told it is the second
+    lines += ["", "## Where you work", "", label["where"]] if label.get("where") else []
     lines += ["", "## What you receive", ""]
     lines += ["- %s: `%s`" % (i["is"], i["path"]) for i in label["inputs"]] or ["Only what this brief says."]
     if label.get("collects"):
@@ -386,6 +388,29 @@ def issue_of(run):
     return os.path.dirname(os.path.dirname(os.path.normpath(run)))
 
 
+def place_of(run, root="."):
+    """The home and the code of the command whose working folder this is (where.py)."""
+    if os.path.basename(os.path.normpath(run)) not in where.WORKS_APART:
+        return where.Place(root, root)
+    try:
+        return where.of_run(root, issue_of(run))
+    except where.Stop as exc:
+        raise BadLimits(str(exc)) from exc
+
+
+def folders_in_words(place):
+    """What a brief says when the code is in a repository of its own."""
+    said = ["The code is in a repository of its own, %s, and not in this folder." % place.repository]
+    if place.code:
+        at = where.seen(place)
+        said += ["- Its copy for this work is `%s/`. Read, change and run the code there and nowhere else: `cd %s && <command>`." % (at, at),
+                 "- A file of the code is named as it stands in that repository, such as `src/app.ts`, in what you write and hand in; to open it, "
+                 "put the copy's folder before it."]
+        said += ["- When the cause or the work turns out to be in another repository, change nothing: say which one, as a point a person must decide."]
+    said += ["- `.garura/` and the paths of this brief are in this folder, Garura's home. Put no file of Garura into the code."]
+    return "\n".join(said)
+
+
 def write_brief(args, root="."):
     data = read_limits(args.limits)
     job, decided = read_job(args), decision_of(args.run)
@@ -399,9 +424,10 @@ def write_brief(args, root="."):
         why = "the pages it must read were not gathered; run run_check.py start, then the gatherer"
         return {"ok": False, "refused": [{"what": args.agent, "why": why}], "plain": "No brief was written: %s." % why}
     pages = gather.pages_for(args.run, args.agent, root)
-    denied = []
+    denied, place = [], place_of(args.run, root)
     if args.base:
-        denied = [f for f in changed_since(root, args.base) if not is_test(f, data)]
+        prefix = where.seen(place) + "/" if place.apart else ""
+        denied = [prefix + f for f in changed_since(place.code or root, args.base) if not is_test(f, data)]
     limits = Limits(args.agent, data, root, denied, [p for p, _ in pages], args.job)
     inputs = []
     for pair in args.input or []:
@@ -446,6 +472,8 @@ def write_brief(args, root="."):
         # its own brief goes into the line it hands in with: two agents of one role at once are told apart by it
         label["collects"] = label["collects"].replace(" --role %s <<'JSON'" % args.agent, " --role %s --brief %s <<'JSON'" % (args.agent, path))
     label["round"] = round_of(folder, args.run, label)
+    if place.apart:
+        label["where"] = folders_in_words(place)
     text = compose(label, number, limits, words)
     label["hash"] = digest(label, text)
     with open(path, "x", encoding="utf-8") as fh:

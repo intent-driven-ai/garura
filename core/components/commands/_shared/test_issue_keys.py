@@ -42,10 +42,16 @@ import tasks  # noqa: E402
 import tracker  # noqa: E402
 import verdict  # noqa: E402
 import view  # noqa: E402
+import where  # noqa: E402
 
 CONFIG = "tracker:\n  platform: github\n  issues: jira\ngithub:\n  owner: acme\n  name: clinic\njira:\n  project: PAY\n"
 PLAN = "# Plan: Reset link\n\nSource spec: .garura/product/product/\nIssue: PAY-123\n\n## Overview\n\nThe link.\n\n## Task 1: Expire the link\n\n**Covers:** fn-reset criterion-1\n"
 TODO = "# Tasks: Reset link (PAY-123)\n\n- [ ] Task 1: Expire the link\n"
+
+
+def told(root, **typed):
+    """What a script of /fix-work was told, in a project whose home and code are one folder."""
+    return mock.Mock(repo=root, home=root, place=where.Place(root, root), **typed)
 
 
 class Client:
@@ -116,7 +122,7 @@ class Numbers(Project):
 
     def test_fix_work_reads_no_issue_from_such_a_branch(self):
         self.on("john.smith/404-page")
-        self.assertEqual(fix_run.issue(mock.Mock(typed="the page", repo=self.root))["issue"], "_unfiled")
+        self.assertEqual(fix_run.issue(told(self.root, typed="the page"))["issue"], "_unfiled")
         self.assertIsNone(findings.in_branch("john.smith/404-page"))
 
     def test_the_changelog_keeps_words_in_brackets(self):
@@ -130,7 +136,7 @@ class Numbers(Project):
         self.assertTrue(pr_body.build(plan, TODO, "12")["body_text"].rstrip().endswith("Closes #12"))
 
     def test_a_number_with_a_letter_behind_it_names_no_issue(self):
-        self.assertIsNone(findings.pick(mock.Mock(typed="fix the #12a page", issue=None, repo=self.root), Client())["issue"])
+        self.assertIsNone(findings.pick(told(self.root, typed="fix the #12a page", issue=None), Client())["issue"])
 
     def test_a_local_pull_request_takes_its_issues_number(self):
         self.on("feature/12-x/part-2")
@@ -163,24 +169,24 @@ class Keys(Project):
 
     def test_fix_work_reads_what_a_person_typed(self):
         def typed(text):
-            return fix_run.issue(mock.Mock(typed=text, repo=self.root))["issue"]
+            return fix_run.issue(told(self.root, typed=text))["issue"]
         self.assertEqual([typed(t) for t in ("PAY-123", "pay-123 the link stays", "UTF-8 names break", "12")], ["PAY-123", "PAY-123", "_unfiled", "_unfiled"])
-        self.assertEqual(fix_run.branch(mock.Mock(title="Reset link", issue="PAY-123", cut=False))["branch"], "fix/PAY-123-reset-link")
+        self.assertEqual(fix_run.branch(told(".", title="Reset link", issue="PAY-123", cut=False))["branch"], "fix/PAY-123-reset-link")
 
     def test_fix_works_commit_names_the_key(self):
         start = self.git("rev-parse", "HEAD")
         self.write("a.py", "1\n")
         self.write("test_a.py", "1\n")
-        fix_run.commit(mock.Mock(files=["a.py", "test_a.py"], repo=self.root, analysis=None, subject="fix: the link expires", body=None, issue="PAY-123"))
+        fix_run.commit(told(self.root, files=["a.py", "test_a.py"], analysis=None, subject="fix: the link expires", body=None, issue="PAY-123"))
         self.assertTrue(self.git("log", "-1", "--format=%B").endswith("Issue: PAY-123"))
-        checked = fix_run.check_commit(mock.Mock(repo=self.root, start_head=start, issue="PAY-123", finding=None, tests=["test_a.py"], scope=["a.py"]))
+        checked = fix_run.check_commit(told(self.root, start_head=start, issue="PAY-123", finding=None, tests=["test_a.py"], scope=["a.py"]))
         self.assertEqual(checked["problems"], [])
-        other = fix_run.check_commit(mock.Mock(repo=self.root, start_head=start, issue="PAY-12", finding=None, tests=["test_a.py"], scope=["a.py"]))
+        other = fix_run.check_commit(told(self.root, start_head=start, issue="PAY-12", finding=None, tests=["test_a.py"], scope=["a.py"]))
         self.assertIn("The commit message does not name PAY-12.", other["problems"])
 
     def test_a_finding_is_found_on_the_issues_pull_request(self):
         self.on("fix/PAY-123-reset-link")
-        got = findings.pick(mock.Mock(typed="fix it", issue=None, repo=self.root), Client([pr()]))
+        got = findings.pick(told(self.root, typed="fix it", issue=None), Client([pr()]))
         self.assertEqual(got["issue"], None)
         self.assertEqual(findings.open_pr(Client([pr()]), "main", "PAY-123")["number"], 57)
         self.assertIsNone(findings.open_pr(Client([pr(head="fix/PAY-1234-x")]), "main", "PAY-123"))

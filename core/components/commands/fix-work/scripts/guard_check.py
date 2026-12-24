@@ -31,7 +31,7 @@ import sys
 import tempfile
 
 import run_tests
-from fix_common import BadInput, bad, emit, git, git_plain, is_protected, is_test, norm, read_json
+from fix_common import BadInput, bad, emit, folders, git, git_plain, is_protected, is_test, norm, read_json, where
 
 LINKED = ("node_modules", ".venv", "venv")
 LEFT_OUT = {".git", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
@@ -130,24 +130,25 @@ def run(args):
         out["broken"] = test("broken", root, "fail")
     finally:
         shutil.rmtree(folder, ignore_errors=True)
-    where = "%s:%s" % (guarded["file"], guarded["line"])
+    line = "%s:%s" % (guarded["file"], guarded["line"])
     if out["broken"] == "failed":
-        return dict(out, ok=True, plain="The test passes on the code as it is, and fails when the line at %s is broken." % where)
+        return dict(out, ok=True, plain="The test passes on the code as it is, and fails when the line at %s is broken." % line)
     if out["broken"] == "passed":
         return dict(out, plain="The test stays green with the line at %s broken, so it does not guard the behaviour. Write the "
-                               "test again, or name the line that gives the behaviour." % where)
+                               "test again, or name the line that gives the behaviour." % line)
     return dict(out, plain="With the line at %s broken, the code did not run at all, so the test never reached its check. Name "
-                           "a break that still runs." % where)
+                           "a break that still runs." % line)
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="Prove that a new test guards code that is already right.")
     for name in ("analysis", "cmd", "log-dir", "out"):
         p.add_argument("--" + name, required=True)
-    p.add_argument("--repo", default=".")
+    where.arguments(p)
     p.add_argument("--timeout", type=int, default=900)
     args = p.parse_args(argv)
     try:
+        folders(args)
         return emit(run(args), args.out)
     except (BadInput, OSError, shutil.Error) as exc:
         return bad("guard_check.py", exc)

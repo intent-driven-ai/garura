@@ -62,6 +62,7 @@ Python 3, standard library only.
 """
 import argparse
 import datetime
+import functools
 import json
 import os
 import re
@@ -197,9 +198,9 @@ def human_stop(config, command, default="on"):
 
 # --- the client --------------------------------------------------------------------------------
 
-def default_run(argv):
+def default_run(argv, cwd=None):
     try:
-        done = subprocess.run(argv, capture_output=True, text=True)
+        done = subprocess.run(argv, capture_output=True, text=True, cwd=cwd)
     except FileNotFoundError:
         return 127, "", "%s is not installed" % argv[0]
     return done.returncode, done.stdout, done.stderr
@@ -239,6 +240,8 @@ class Tracker:
 
     def __init__(self, config, run=default_run):
         self.config = config
+        if config.get("cwd") and run is default_run:  # the code is in a repository of its own (where.tracker_config)
+            run = functools.partial(default_run, cwd=config["cwd"])
         self.run = run
         self.code = config.get("platform", "github")
         self.local = local_tracker.LocalTracker(config.get("root"), run, HostError)
@@ -292,7 +295,8 @@ class Tracker:
             argv += ["-X", method]
         for k, v in fields:
             argv += ["-f", "%s=%s" % (k, v)]
-        host = (self.config.get("work") or {}).get("host") or self.config.get("host")
+        of_code = self.code_slug and self.code_slug != self.work_slug and quote(self.code_slug, safe="") in path
+        host = self.config.get("host") if of_code else (self.config.get("work") or {}).get("host") or self.config.get("host")
         if host and host != "gitlab.com":
             argv += ["--hostname", host]
         return argv

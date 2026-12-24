@@ -44,13 +44,14 @@ import sys
 
 import yaml
 
-from fix_common import BadInput, bad, emit, is_protected, is_test, norm, read_json
+from fix_common import BadInput, bad, emit, folders, is_protected, is_test, norm, read_json
 from guard_check import problems_of
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "_shared"))
 import depth as depths  # noqa: E402
 import places  # noqa: E402
 import rollback  # noqa: E402
+import where  # noqa: E402
 
 OUTCOMES = ("fix", "test", "new_need", "cannot_reproduce", "needs_decision", "needs_design")
 STOPS = ("cannot_reproduce", "needs_decision", "needs_design")
@@ -277,15 +278,16 @@ def main(argv=None):
     p.add_argument("--parts", required=True)
     p.add_argument("--report", required=True)
     p.add_argument("--product")
-    p.add_argument("--repo", default=".")
+    where.arguments(p, issue=False)
     p.add_argument("--out", default=None)
     p.add_argument("--issue-dir")
     args = p.parse_args(argv)
-    args.product = args.product or os.path.join(args.repo, places.path("product", args.repo))
     try:
+        folders(args)
+        args.product = args.product or os.path.join(args.home, places.path("product", args.home))
         result = check(args)
         if args.issue_dir and result["ok"]:  # the cause is known now, so what is risky in it is too
-            result["settings"] = depths.write("fix-work", args.issue_dir.rstrip("/"), root=args.repo)["plain"]
+            result["settings"] = depths.write("fix-work", args.issue_dir.rstrip("/"), root=args.home)["plain"]
         if result["ok"] and result["outcome"] == "fix":
             files = [i["file"] for i in read_json(args.analysis, "analysis").get("scope") or []]
             said = "\n".join([read_text(args.report), read_text(os.path.join(args.parts, "builder.md")) or ""] + files)

@@ -52,7 +52,8 @@ The words, and what each one is:
     path(word, root=".", issue=None, issue_dir=None,   the path of a word, relative to the project's root
          product=None)
     issue_dir(issue=None, root=".")                    the issue's folder: the number given, else the one in
-                                                       the branch's name, else _unfiled
+                                                       the branch's name, or with the code apart the one the
+                                                       session works on, else _unfiled
     words(root=".", issue_dir=None)                    {word: path} for every word
     fill(text, root=".", issue_dir=None)               the text with every <word> filled in
     fill_all(data, root=".", issue_dir=None)           the same for every string of a manifest read from YAML
@@ -108,6 +109,9 @@ def _git_branch(root):
 def issue_dir(issue=None, root="."):
     """The issue's folder, relative to the root: the number given, else the one in the branch's name, else _unfiled."""
     ids = issue_id.of(root)
+    if not issue and settings.code_of(root):  # the home's branch says nothing about an issue whose code is elsewhere
+        import where  # it asks this file for places
+        issue = where.issue_of_session(root, os.environ.get("CLAUDE_CODE_SESSION_ID")) or "_unfiled"
     if not issue:
         issue = ids.in_branch(_git_branch(root)) or "_unfiled"
     return "/".join((settings.places_of(root)["issues"], str(ids.value(issue) or issue).lstrip("#")))

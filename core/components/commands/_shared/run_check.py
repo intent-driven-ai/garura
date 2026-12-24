@@ -245,6 +245,24 @@ class Run:
         self.status_file = os.path.join(places.path("checkpoint", root, issue_dir=self.dir), command + ".json")
         self.manifest_file = manifest or os.path.join(HERE, "..", command, "reference", "run.yaml")
         self.data = read_json(self.file) or {}
+        self.typed_code, self._place = None, None
+
+    @property
+    def place(self):
+        """The home and the code of this run (where.py): one folder, unless the home's config names the code's repositories."""
+        if self._place is None:
+            self._place = where.of_run(self.root, self.dir, self.typed_code)
+        return self._place
+
+    @property
+    def code(self):
+        """The folder git is asked about: the copy, or the home while there is none and the run made no commit yet."""
+        return self.place.code or self.root
+
+    def since(self):
+        """The commit this run's own commits come after."""
+        head = self.data.get("head")
+        return head or (where.record(self.place)["start"] if self.place.apart and self.place.code else None)
 
     def save(self):
         write_json(self.file, self.data)
@@ -404,6 +422,10 @@ def draft_of(run):
 
 def start(run, projects=None, new=False, level=None, mode=None, rc=False):
     session = session_reads.current_session(projects, run.root)
+    if run.place.apart:
+        where.chosen(run.place)
+        if run.place.code:
+            where.begin(run.place)
     going = bool(run.data.get("started")) and not run.data.get("closed") and not new
     asks = handoff.asks(run.manifest())
     waiting = going and not run.data.get("stops") and (draft_of(run) is not None or asks and handoff.open_page(run) is not None)
@@ -412,7 +434,7 @@ def start(run, projects=None, new=False, level=None, mode=None, rc=False):
     if not resumed:
         since = run.data.get("closed") or run.data.get("started") or 0
         run.data = {"command": run.command, "started": time.time(), "since": since, "sessions": [], "stops": [], "skips": [],
-                    "head": git(run.root, "rev-parse", "HEAD").strip() or None, "ticked": ticked(run.root, run.dir)}
+                    "head": git(run.place.code, "rev-parse", "HEAD").strip() or None if run.place.code else None, "ticked": ticked(run.root, run.dir)}
         old_page = os.path.join(run.root, run.work, "stop.json")
         if os.path.exists(old_page):
             os.remove(old_page)  # a page of an earlier run was approved then, never now
@@ -442,6 +464,9 @@ def start(run, projects=None, new=False, level=None, mode=None, rc=False):
     out = {"ok": True, "resumed": resumed, "started": stamp(run.data["started"]), "run": run.file, "issue_dir": run.dir,
            "session": session, "stops": run.data["stops"], "depth": decided["plain"], "evidence": evidence,
            "settings": settings_line(decided)}
+    if run.place.apart:
+        out.update(where=run.place.says(), code=where.seen(run.place), repository=run.place.repository,
+                   named_in_code=issue_name.said(run.place.issue, run.root, run.place))
     out.update(said_by_config(run, projects, session))
     if waiting and draft_of(run):
         out["waiting"] = "The last run stopped at the person's page, %s, and has no answer yet." % os.path.relpath(draft_of(run), run.root)
@@ -729,8 +754,8 @@ class Check:
 
     def commit(self, pattern):
         """The time of a commit of this run whose message matches, or None."""
-        head = self.run.data.get("head")
-        for entry in git(self.run.root, "log", "--format=%ct%x1f%B%x1e", *(["%s..HEAD" % head] if head else [])).split("\x1e"):
+        head = self.run.since()
+        for entry in git(self.run.code, "log", "--format=%ct%x1f%B%x1e", *(["%s..HEAD" % head] if head else [])).split("\x1e"):
             at, _, message = entry.strip().partition("\x1f")
             if at and int(at) + SLACK >= int(self.started) and re.search(pattern, message, re.M):
                 return float(at)
@@ -1317,6 +1342,7 @@ def main(argv=None):
     p.add_argument("--manifest")
     p.add_argument("--projects-dir")
     p.add_argument("--product")
+    p.add_argument("--code", help="the code repository, where the home's config names several")
     p.add_argument("--first-word", dest="first_word")
     a = p.parse_args(argv)
     if not a.issue_dir and a.do != "start":
@@ -1324,8 +1350,9 @@ def main(argv=None):
     refused = where.refuse(a.command) or other_issue(a.command, a.issue) if a.do == "start" else None
     if refused:
         return emit(refused)
-    run = Run(a.command, a.issue_dir or issue_dir(a.issue), manifest=a.manifest)
     try:
+        run = Run(a.command, a.issue_dir or issue_dir(a.issue), manifest=a.manifest)
+        run.typed_code = a.code
         if a.do == "start":
             chosen = choose_product(run, a.product, a.first_word)
             if not chosen["ok"]:
@@ -1341,8 +1368,13 @@ def main(argv=None):
             return emit(record_stop(run, a.answer, a.skipped, a.questions, a.projects_dir, a.declined))
         if a.do == "skip":
             return emit(record_skip(run, a.step, a.why))
-        return emit(check(run, a.projects_dir, a.record, summary=a.summary))
-    except (BadManifest, agent_brief.BadLimits, gather.BadGather, depths.BadDepth, places.settings.BadSetting, OSError) as exc:
+        out = check(run, a.projects_dir, a.record, summary=a.summary)
+        if run.place.code:
+            where.leave(run.place)  # what stays uncommitted in the copy is this work's own
+        return emit(out)
+    except where.Which as exc:
+        return emit({"ok": False, "needs": "code", "show": str(exc), "plain": str(exc)})
+    except (BadManifest, agent_brief.BadLimits, gather.BadGather, depths.BadDepth, places.settings.BadSetting, where.Stop, OSError) as exc:
         return emit({"ok": False, "cannot_run": str(exc), "plain": str(exc)}, 2)
 
 
