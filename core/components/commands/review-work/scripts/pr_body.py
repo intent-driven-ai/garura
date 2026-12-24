@@ -34,10 +34,11 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import issue_id  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
 TITLE = re.compile(r"^#\s+Plan:\s*(.+?)\s*$", re.M)
-ISSUE = re.compile(r"^\s*Issue:\s*#?(\d+)\s*$", re.M)
+ISSUE = re.compile(r"^\s*Issue:\s*#?(\d+|%s)\s*$" % issue_id.KEY, re.M)
 
 
 class Refused(Exception):
@@ -64,8 +65,8 @@ def build(plan, todo, issue, only=None, self_review=None):
     if not tm:
         raise Refused("the plan (plan.md) has no '# Plan: <what it delivers>' title")
     im = ISSUE.search(plan)
-    if im and int(im.group(1)) != int(issue):
-        raise Refused("the plan (plan.md) is the plan of #%s, not of #%s" % (im.group(1), issue))
+    if im and im.group(1) != str(issue).lstrip("#"):
+        raise Refused("the plan (plan.md) is the plan of %s, not of %s" % (issue_id.shown(im.group(1)), issue_id.shown(issue)))
     items = tasklist.parse_todo(todo)["items"]
     if not items:
         raise Refused("the task list (todo.md) lists no task")
@@ -94,8 +95,8 @@ def build(plan, todo, issue, only=None, self_review=None):
     if self_review and self_review.strip():
         lines += ["", "## Self-review", "", "This checklist informs the reviewers' readers; the verdict "
                   "comes from the review comment.", "", self_review.strip()]
-    lines += ["", "Closes #%s" % issue, ""]
-    return {"title": "%s (#%s)" % (tm.group(1), issue), "body_text": "\n".join(lines),
+    lines += ["", issue_id.closing(issue), ""]
+    return {"title": "%s (%s)" % (tm.group(1), issue_id.shown(issue)), "body_text": "\n".join(lines),
             "tasks": [i["id"] for i in reviewed], "criteria": criteria,
             "criteria_by_task": {t: by_task.get(t, []) for t in (i["id"] for i in reviewed)}}
 

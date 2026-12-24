@@ -55,6 +55,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import depth as depths  # noqa: E402
+import issue_id  # noqa: E402
 
 TOOL = os.path.join(".garura", "core", "tools", "context", "context.py")
 GATHERER = "context-gatherer"
@@ -205,8 +206,7 @@ def ask(root, command, request):
 
 
 def issue_of(run):
-    name = os.path.basename(run.dir)
-    return int(name) if name.isdigit() else None
+    return issue_id.of_folder(os.path.basename(run.dir))
 
 
 def copy_pages(run, asked, fresh=False):

@@ -78,6 +78,7 @@ import depth as depths  # noqa: E402
 import garura_install  # noqa: E402
 import gather  # noqa: E402  (the context tool, which a command's script may ask)
 import git_plain  # noqa: E402
+import issue_id  # noqa: E402
 import pick_tests  # noqa: E402
 import places  # noqa: E402
 import review_record as rr  # noqa: E402
@@ -256,7 +257,7 @@ def scan(issue_dir, out_dir, repo="."):
     name = os.path.basename(issue_dir.rstrip("/"))
     asked = {"for_command": "review-work", "pages": [{"page": TAXONOMY, "for": ["review-work"], "why": "the patterns of the mechanical scan", "must": True}]}
     try:
-        got = gather.ask(repo, "gather", dict(asked, **({"issue": int(name)} if name.isdigit() else {})))
+        got = gather.ask(repo, "gather", dict(asked, **({"issue": issue_id.of_folder(name)} if issue_id.of_folder(name) else {})))
     except gather.BadGather as exc:
         raise RuntimeError(str(exc)) from exc
     if not got.get("complete", True) or got.get("missing"):

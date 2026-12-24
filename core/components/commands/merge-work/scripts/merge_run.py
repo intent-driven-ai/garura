@@ -64,6 +64,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 sys.path.insert(0, HERE)
 import approvals  # noqa: E402
+import issue_id  # noqa: E402
 import keep_note  # noqa: E402
 import places  # noqa: E402
 import tracker  # noqa: E402
@@ -77,8 +78,6 @@ import stop_page  # noqa: E402
 SLEEP = time.sleep
 NO_YES = "the person has not said yes to this merge"
 NOBODY = re.compile(r"\bNo one [^\n]+")
-CLOSES = re.compile(r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b")
-ISSUE_IN_BRANCH = re.compile(r"^[a-z]+/(\d+)-")
 
 
 def git(repo, *args):
@@ -135,7 +134,7 @@ def plan(client, ref, style, repo=".", issue_dir=None):
     commits = [l for l in must(repo, "log", "--oneline", "--no-merges", span).splitlines() if l]
     three = "%s...%s" % ends
     files = must(repo, "diff", "--stat", three).splitlines()
-    back, how = plans.facts(lambda *a: git(repo, *a), three, pr["base"], repo), how_of(client, repo, style, None, issue_of(pr, None))
+    back, how = plans.facts(lambda *a: git(repo, *a), three, pr["base"], repo), how_of(client, repo, style, None, issue_of(pr, None, repo))
     whole = None
     if issue_dir:
         whole = work_file(issue_dir, "rollback.md")
@@ -169,14 +168,9 @@ def reread(client, ref, until, tries=3, wait=3):
     return pr
 
 
-def issue_of(pr, given):
-    if given and str(given).isdigit():
-        return int(given)
-    m = CLOSES.search(pr.get("body") or "")
-    if m:
-        return int(m.group(1))
-    m = ISSUE_IN_BRANCH.match(pr.get("head") or "")
-    return int(m.group(1)) if m else None
+def issue_of(pr, given, repo="."):
+    ids = issue_id.of(repo)
+    return ids.value(given) or next(iter(ids.closed(pr.get("body"))), None) or ids.in_branch(pr.get("head"))
 
 
 def worktree_of(repo, branch):
@@ -258,7 +252,7 @@ def close_issue(client, number, merge_id, base):
         return {"issue": None, "closed_by": None, "note": "no issue is named by the pull request or its branch"}
     issue = client.view_issue(number)
     if issue is None:
-        return {"issue": number, "closed_by": None, "note": "issue #%s cannot be read" % number}
+        return {"issue": number, "closed_by": None, "note": "issue %s cannot be read" % issue_id.shown(number)}
     if issue["state"] == "closed":
         return {"issue": number, "closed_by": "host"}
     try:
@@ -411,7 +405,7 @@ def merge(client, ref, style, issue=None, repo=".", issue_dir=None, checked=None
     out["rollback"] = rollback("merge" if len(parents) > 1 else style, out["merge_id"], before)
     if issue_dir:
         facts = facts or plans.facts(lambda *a: git(repo, *a), span or "no-such-commit", base, repo)
-        how = dict(how_of(client, repo, style, out["merge_id"], issue_of(pr, issue)), command=out["rollback"])
+        how = dict(how_of(client, repo, style, out["merge_id"], issue_of(pr, issue, repo)), command=out["rollback"])
         problem = save_rollback(client, repo, issue_dir, dict(pr, title=title), facts, how)
         out["rollback_plan"] = os.path.join(issue_dir, plans.FILE)
         if problem:
@@ -433,9 +427,9 @@ def merge(client, ref, style, issue=None, repo=".", issue_dir=None, checked=None
              if gone is False and where not in out["kept"]]
     if still:
         out["problems"].append("The branch %s is still there %s." % (head, " and ".join(still)))
-    out.update(close_issue(client, issue_of(pr, issue), out["merge_id"], base))
+    out.update(close_issue(client, issue_of(pr, issue, repo), out["merge_id"], base))
     if out.get("issue") and not out.get("closed_by"):
-        out["problems"].append("Issue #%s is still open: %s" % (out["issue"], out.get("note") or "close it by hand"))
+        out["problems"].append("Issue %s is still open: %s" % (issue_id.shown(out["issue"]), out.get("note") or "close it by hand"))
     out["ok"] = not out["problems"]
     return out
 
@@ -474,7 +468,7 @@ def record(repo, record_path, issue):
     must(repo, "add", "--", *paths)
     if git(repo, "diff", "--cached", "--quiet")[0] == 0:
         return {"ok": True, "committed": False, "pushed": False, "plain": "The record was already committed."}
-    must(repo, "commit", "--quiet", "-m", "docs(runs): merge-work run for #%s" % issue, "--", *paths)
+    must(repo, "commit", "--quiet", "-m", "docs(runs): merge-work run for %s" % issue_id.shown(issue), "--", *paths)
     if not has_origin(repo):
         return {"ok": True, "committed": True, "pushed": False, "branch": branch,
                 "plain": "The record is committed on %s; there is no git remote to push it to." % branch}

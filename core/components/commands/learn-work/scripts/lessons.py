@@ -71,6 +71,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import gather  # noqa: E402  (the context tool, which a command's script may ask)
+import issue_id  # noqa: E402
 import keep_note  # noqa: E402
 import places  # noqa: E402
 import secret_check  # noqa: E402
@@ -315,7 +316,7 @@ def replaced(page, says, words):
 
 def seen_line(draft, issues):
     """The entry with the issues it was seen on in its front matter."""
-    front = "seen_on: %s" % ", ".join("#%s" % i for i in issues)
+    front = "seen_on: %s" % ", ".join(issue_id.shown(i) for i in issues)
     return re.sub(r"(?m)^(provenance:.*)$", lambda m: m.group(1) + "\n" + front, re.sub(r"(?m)^seen_on:.*\n", "", draft), count=1)
 
 
@@ -370,7 +371,7 @@ def write_context(inp, data, judged, issue, tool, out_path, yes, run=default_run
 
 # --- to Phoenix context, as a submission its reviewer decides (S17, S18) ---------------------------------
 
-ISSUE_REF = re.compile(r"\s*\b(?:in|of|from|on|by|see)?\s*\(?#\d+\)?")
+ISSUE_REF = r"\s*\b(?:in|of|from|on|by|see)?\s*\(?(?:#\d+%s)\)?"  # an issue of this project, and the words that lead to it
 HOME_PATH = re.compile(r"(?:/(?:Users|home)/|~/|[A-Za-z]:\\|\.garura/|\.claude/)")
 ORDINARY = {"admin", "api", "app", "backend", "client", "code", "context", "core", "data", "demo", "dev", "docs", "frontend", "main",
             "claude", "codex", "copilot", "platform", "product", "project", "repo", "server", "service", "site", "test", "tool", "user", "web", "work"}
@@ -441,6 +442,8 @@ def named_in(text, names):
     found = joined_in(text, names)
     found += EMAIL.findall(text) + [m.group(0) for m in HOME_PATH.finditer(text)]
     found += [m.group(0).strip() for m in re.finditer(r"#\d+", text)]
+    ids = issue_id.of()
+    found += ids.named(text) if ids.project else []  # its key names the project
     return found
 
 
@@ -481,7 +484,9 @@ def front_of(text):
 def rule_of(path, text):
     """A lesson of the project's context as the rule it would be submitted as; the issue it was learned from is left out."""
     title, when = front_of(text)
-    plain = lambda t: " ".join(ISSUE_REF.sub("", t or "").split())  # noqa: E731
+    ids = issue_id.of()
+    ref = re.compile(ISSUE_REF % (r"|\b%s\b" % ids.core if ids.project else ""))
+    plain = lambda t: " ".join(ref.sub("", t or "").split())  # noqa: E731
     return {"page": path, "title": plain(title), "when": {k: plain(v) for k, v in when.items()},
             "do": plain(section_of(text, "Recommendation")), "because": plain(section_of(text, "Rationale"))}
 
@@ -563,7 +568,7 @@ def record(a):
     uat = read_json(a.uat, None) if a.uat else None
     known, by_lesson = {e["id"]: e for e in inp.get("evidence") or []}, {p["lesson"]: p for p in proposed}
     lines = ["# learn-work run, %s" % a.time, "",
-             "Issues: %s. Pull requests: %s." % (", ".join("#%s" % i for i in inp.get("issues") or []) or "none",
+             "Issues: %s. Pull requests: %s." % (", ".join(issue_id.shown(i) for i in inp.get("issues") or []) or "none",
                                                  ", ".join("#%s" % p["number"] for p in inp.get("pull_requests") or []) or "none"),
              "Stop: human.learn-work %s (%s)." % (a.stop, "skipped" if a.stop == "off" else "nobody was asked, because nothing was worth learning" if outcome.get("nothing")
                                                   else "the person replied: \"%s\"" % (a.reply or "")), "",
@@ -584,7 +589,7 @@ def record(a):
     if uat is None:
         lines.append("No sign-off was given in this run.")
     elif uat.get("posted"):
-        lines.append("Signed off and recorded on #%s; it rests on the QA verdict %s." % (uat.get("number"), uat.get("verdict")))
+        lines.append("Signed off and recorded on %s; it rests on the QA verdict %s." % (issue_id.shown(uat.get("number")), uat.get("verdict")))
     else:
         lines.append("Not recorded: %s" % (uat.get("plain") or "already on the issue"))
     lines += ["", "## Left open", ""]
@@ -660,10 +665,10 @@ def by_the_tool(issue_dir, run, inp, data):
             os.remove(file_in(issue_dir, name))
     if not lessons:
         return keep(issue_dir, "judged.json", {"answers": [], "for": given_for})
-    home = int(inp["home"])
+    home = issue_id.of_folder(inp["home"])
     held = gather.ask(run.root, "have", {"issue": home, "role": ROLE})["held"] if gather.issue_of(run) else []
     answer = gather.ask(run.root, "judge", {
-        "issue": home, "work": "Decide which lessons of the merged work of %s this project keeps." % ", ".join("#%s" % i for i in inp.get("issues") or []),
+        "issue": home, "work": "Decide which lessons of the merged work of %s this project keeps." % ", ".join(issue_id.shown(i) for i in inp.get("issues") or []),
         "project": held[-1]["project"] if held else handoff.profile(run),
         "lessons": [{"id": l["id"], "shelf": l["context"]["shelf"] if l["goes_to"] == "context" else "decision", "rule": " ".join(l["rule"].split()),
                      "title": l["context"]["title"] if l["goes_to"] == "context" else l["adr"]["decision"], "seen_on": issues_of(l, known) or [home],
@@ -797,7 +802,7 @@ def judge(issue_dir, manifest=None):
            "decisions": any(a["shelf"] == "decision" for a in taken), "model": bool(changes), "asked_manager": bool(said), "product": said, "no_model": no_model}
     reasons = not_learned(data, judged, said) + ([no_model] if no_model else [])
     if out["nothing"]:
-        out["plain"] = "There is nothing to learn from %s. %s" % (", ".join("#%s" % i for i in inp.get("issues") or []),
+        out["plain"] = "There is nothing to learn from %s. %s" % (", ".join(issue_id.shown(i) for i in inp.get("issues") or []),
                                                                   " ".join(reasons) or inp.get("plain") or "The work showed no practice and no change of what the product does.")
     keep(issue_dir, "outcome.json", out)
     return {"ok": True, "next": "go-on", "nothing": out["nothing"], "plain": out.get("plain") or "Worth learning: %s." % ", ".join(
@@ -905,7 +910,7 @@ def write_run(issue_dir, tool, run=default_run):
     errors = check(inp, data)
     if errors:
         return {"ok": False, "errors": errors, "plain": "The lessons fail their check, so nothing was written."}
-    return write_context(inp, data, judged, int(inp["home"]), tool, file_in(issue_dir, "proposed.json"), the_yes(file_in(issue_dir, "run.json")), run)
+    return write_context(inp, data, judged, issue_id.of_folder(inp["home"]), tool, file_in(issue_dir, "proposed.json"), the_yes(file_in(issue_dir, "run.json")), run)
 
 
 # --- the product model (S20) ----------------------------------------------------------------------------
@@ -914,7 +919,7 @@ def approved_changes(issue_dir, folder, outcome, inp, yes):
     """The source of the change: what was approved, a line for each part of the model."""
     path = os.path.join(folder, "sources", "learned-%s-%s.md" % (inp["home"], datetime.date.today().isoformat()))
     lines = ["# What merged work taught the product model, %s" % datetime.date.today().isoformat(), "",
-             "Learned from %s. %s" % (", ".join("#%s" % i for i in inp.get("issues") or []), "A person approved each line." if yes else "The project learns without asking: human.learn-work is off."), ""]
+             "Learned from %s. %s" % (", ".join(issue_id.shown(i) for i in inp.get("issues") or []), "A person approved each line." if yes else "The project learns without asking: human.learn-work is off."), ""]
     for a in outcome["product"]:
         if a["verdict"] in (WRONG, MISSING):
             what = "A new feature of %s, \"%s\"" % (a["parts"][0], a["name"]) if a["verdict"] == MISSING else "Now, for %s" % ", ".join(a["parts"])
@@ -1111,7 +1116,7 @@ def page_parts(issue_dir, words=45):
     for shelf, name in SHELVES.items():
         lines = []
         for a in [a for a in taken if a["shelf"] == shelf]:
-            seen = " Seen on %s." % ", ".join("#%s" % i for i in a["seen_on"]) if shelf == "work-intelligence" else ""
+            seen = " Seen on %s." % ", ".join(issue_id.shown(i) for i in a["seen_on"]) if shelf == "work-intelligence" else ""
             place = " It takes the place of \"%s\", %s." % (a["says"]["subject"], a["says"]["heading"] or "its first lines") if a["verdict"] == "out-of-date" else ""
             lines.append("- %s%s%s (%s)" % (one_line(by_id[a["id"]]["rule"], words) if words >= 30 else by_id[a["id"]]["context"]["title"].rstrip("."), seen, place, linked(issue_dir, a["id"])))
         if lines:

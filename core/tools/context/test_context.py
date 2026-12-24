@@ -132,6 +132,34 @@ class ShortTerm(Tiers):
         self.assertEqual([m["path"] for m in a["matches"]], ["7/specs/plan.md"])
 
 
+class AnIssueNamedByAKey(Tiers):
+    """An issue may be PAY-123 on a tracker that names its issues so (#1203)."""
+
+    def test_its_own_folder_answers_and_no_other(self):
+        write(self.short, "PAY-12/specs/plan.md", "the plan of the reset link\n")
+        write(self.short, "PAY-123/specs/plan.md", "another reset link\n")
+        a = self.ask("find", {"issue": "PAY-12", "glob": "specs/*.md"})
+        self.assertEqual([m["path"] for m in a["matches"]], ["PAY-12/specs/plan.md"])
+        self.assertEqual(self.ask("read", {"issue": "PAY-12", "tier": "short-term", "path": "PAY-123/specs/plan.md"})["error"]["code"], "bad_request")
+
+    def test_a_context_update_is_kept_and_found_with_the_issue(self):
+        request = {"issue": "PAY-12", "missing": "How long a reset link lasts", "target_tier": "short-term", "target_path": "PAY-12/context/answers/reset.md",
+                   "draft": "One hour.", "draft_source": "person", "sources": [], "requested_by": "Dana (fix-work)"}
+        made = self.ask("propose", request)["update"]
+        self.assertEqual(made["issue"], "PAY-12")
+        decided = self.ask("decide", {"id": made["id"], "verdict": "approve", "by": "Dana", "reply": "yes", "decided_in": "session"})
+        self.assertTrue(decided["ok"], decided)
+
+    def test_what_is_no_issue_is_refused(self):
+        for issue in ("pay-12", "PAY", "PAY-0", "../PAY-12", "PAY-12/x", 0):
+            self.assertEqual(self.ask("find", {"issue": issue, "glob": "*"})["error"]["code"], "bad_request", issue)
+
+    def test_a_flag_takes_a_number_or_a_key(self):
+        self.assertEqual([context.an_issue(t) for t in ("12", "PAY-12")], [12, "PAY-12"])
+        with self.assertRaises(context.argparse.ArgumentTypeError):
+            context.an_issue("the link")
+
+
 class WithoutAnIssue(Tiers):
     """Version 2: work can look things up before its issue exists."""
 

@@ -43,6 +43,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import issue_id  # noqa: E402
 import places  # noqa: E402
 import tracker  # noqa: E402
 
@@ -151,7 +152,7 @@ def said(verdict):
 def comment(issue, verdict):
     done, left = said(verdict)
     short = ", for what was checked" if verdict["overall"] == "pass" and left else ""
-    out = ["## QA verdict for #%s: %s%s" % (issue, verdict["overall"], short), "",
+    out = ["## QA verdict for %s: %s%s" % (issue_id.shown(issue), verdict["overall"], short), "",
            "| Lens | Verdict | Why |", "|---|---|---|"]
     for l in verdict["lenses"]:
         out.append("| %s | %s | %s |" % (TITLES[l["lens"]], l["verdict"], l["reason"].replace("|", "/")))
@@ -176,8 +177,8 @@ def comment(issue, verdict):
         out += ["", "### The project's own tests fail", "", "`%s` says:" % own.get("command"), "", "```", own.get("tail") or "(nothing)", "```"]
     audits_failed = [l for l in verdict["lenses"] if l["lens"] != "functional" and l["verdict"] == "fail"]
     if fixable or audits_failed:
-        out += ["", "Next: run `/fix-work #%s` for each failed criterion, each failed test and each Critical or High finding above, "
-                "then `/validate-work` again." % issue]
+        out += ["", "Next: run `/fix-work %s` for each failed criterion, each failed test and each Critical or High finding above, "
+                "then `/validate-work` again." % issue_id.shown(issue)]
     return "\n".join(out) + "\n"
 
 
@@ -275,8 +276,8 @@ def post(client, body, issue, branch, stop, reply=None, pr=None):
                     "reason": "the host did not say whether a pull request is open: %s" % exc}
         if found and found["open"]:
             target = ("pr", found["number"])
-    if target is None and str(issue).isdigit():
-        target = ("issue", int(issue))
+    if target is None and issue_id.of_folder(issue):
+        target = ("issue", issue_id.of_folder(issue))
     if target is None:
         return {"ok": False, "posted": False, "stop": "asked" if stop == "on" else "skipped",
                 "reason": "no open pull request and no filed issue to post on"}
@@ -294,14 +295,14 @@ def record(args):
     verdict = read_json(args.verdict) or {}
     posted = read_json(args.posted) if args.posted else None
     lines = ["# validate-work run, %s" % args.time, "",
-             "Issue: #%s. Overall verdict: %s." % (verdict.get("issue", "?"), verdict.get("overall", "?")), "",
+             "Issue: %s. Overall verdict: %s." % (issue_id.shown(verdict.get("issue", "?")), verdict.get("overall", "?")), "",
              "## What it read", "", args.read or "(not stated)", "", "## Verdict of each lens", ""]
     for l in verdict.get("lenses") or []:
         lines.append("- %s: %s. %s" % (TITLES.get(l["lens"], l["lens"]), l["verdict"], l["reason"]))
     lines += ["", "## Where the verdict went", ""]
     if posted and posted.get("posted"):
-        lines.append("Posted as one comment on %s #%s. The person's stop was %s." % (
-            "the pull request" if posted["on"] == "pr" else "the issue", posted["number"], posted.get("stop")))
+        lines.append("Posted as one comment on %s %s. The person's stop was %s." % (
+            "the pull request" if posted["on"] == "pr" else "the issue", issue_id.shown(posted["number"]), posted.get("stop")))
     else:
         lines.append("Not posted: %s" % ((posted or {}).get("reason") or "no post was made"))
     left = [l for l in verdict.get("lenses") or [] if l["verdict"] in ("skipped", "incomplete")]

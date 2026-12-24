@@ -33,6 +33,6 @@ In a repository of several products, the person names one and sees only the open
 - [1] code: garura:core/components/commands/view-work/SKILL.md:19
 - [2] code: garura:core/components/commands/view-work/scripts/view.py:436
 - [3] code: garura:core/components/commands/_shared/places.py:143-152
-- [4] code: garura:core/components/commands/view-work/scripts/view.py:408-409
+- [4] code: garura:core/components/commands/view-work/scripts/view.py:404-405
 - [5] test: garura:core/components/commands/view-work/scripts/test_view.py:419-434
 - [6] code: garura:core/components/commands/view-work/scripts/view.py:410-413

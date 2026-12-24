@@ -44,6 +44,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 from changelog_parts import FILE, HEADER, SECTIONS, SUB, UNRELEASED, VERSION, unreleased_bounds  # noqa: E402
 import gather  # noqa: E402  (the context tool, which a command's script may ask)
+import issue_id  # noqa: E402
 import places  # noqa: E402
 import rollback  # noqa: E402
 import tasks as tasklist  # noqa: E402
@@ -199,7 +200,7 @@ def words_of(source, root, issue, issue_dir, client):
     for name in [source] + [n for n in ways if n != source]:
         said = " ".join(str(ways[name]() or "").split())
         said = re.sub(r"^[a-z]+(?:\([^)]*\))?!?:\s+", "", said)      # feat(x): ...
-        said = re.sub(r"(?:\s*\(#\d+\))+$", "", said).rstrip(".")
+        said = re.sub(r"(?:\s*\(%s\))+$" % issue_id.ANY, "", said).rstrip(".")
         if said:
             return said[0].upper() + said[1:] if said[0].isalpha() else said
     return None
@@ -219,7 +220,7 @@ def own_lines(root, ref):
 def line(root, issue_dir, client, base, say=None, no_line=None):
     work = os.path.join(root, issue_dir, "context", "merge-work")
     kept, name = os.path.join(work, "changelog.json"), os.path.basename(issue_dir.rstrip("/"))
-    issue, here = int(name) if name.isdigit() else None, (git(root, "rev-parse", "--abbrev-ref", "HEAD") or "").strip()
+    issue, here = issue_id.of_folder(name), (git(root, "rev-parse", "--abbrev-ref", "HEAD") or "").strip()
 
     def answer(state, **more):
         out = {"ok": True, "state": state, "section": None, "line": None, "why": None, "style": "default", "notes": [], **more}
@@ -259,7 +260,7 @@ def section_for(branch, style):
 def shaped(style, words, issue):
     """The line, in the shape the project uses; with no issue the reference goes, with the brackets around it."""
     text = style["line"] if issue else re.sub(r"\s*[(\[]?{ref}[)\]]?", "", style["line"])
-    return "- " + text.replace("{words}", " ".join(words.split())).replace("{ref}", "#%s" % issue)
+    return "- " + text.replace("{words}", " ".join(words.split())).replace("{ref}", issue_id.shown(issue))
 
 
 def changed(root, issue, mine, style, branch, say, no_line, answer):
@@ -290,7 +291,7 @@ def changed(root, issue, mine, style, branch, say, no_line, answer):
         write_new(path, [{"section": section, "line": text}])
     if git(root, "status", "--porcelain", "--", FILE):
         git(root, "add", "--", FILE)
-        if git(root, "commit", "-q", "-m", "docs: the changelog line of the work%s" % (" (#%s)" % issue if issue else ""), "--", FILE) is None:
+        if git(root, "commit", "-q", "-m", "docs: the changelog line of the work%s" % (" (%s)" % issue_id.shown(issue) if issue else ""), "--", FILE) is None:
             raise Refused("the changelog could not be committed")
     return answer("written", section=section, line=text) if say else answer("none", why="the person said: %s" % " ".join(no_line.split()))
 

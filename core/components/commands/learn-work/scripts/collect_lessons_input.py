@@ -72,6 +72,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import approvals  # noqa: E402
 import garura_install  # noqa: E402
 import git_plain  # noqa: E402
+import issue_id  # noqa: E402
 import keep_note  # noqa: E402
 import places  # noqa: E402
 import review_record as rr  # noqa: E402
@@ -80,17 +81,13 @@ import tracker  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
 ISSUES = places.path("issues")
-CLOSES = re.compile(r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b")
-BRANCH_ISSUE = re.compile(r"(?:^|/)(\d+)-[^/]*$")
 RUN_NAME = re.compile(r"^([a-z]+-[a-z]+)-(\d{8}-\d{4,6})\.md$")
 REVIEW_MARK = re.compile(r"<!--\s*review-work:verdict\s+(\S+)\s*-->")
-QA_HEAD = re.compile(r"^##\s+QA verdict for #\d+:\s*(\w+)", re.M)
+QA_HEAD = re.compile(r"^##\s+QA verdict for %s:\s*(\w+)" % issue_id.ANY, re.M)
 LISTS = {"noticed": re.compile(r"(?i)seen, left alone"), "left-open": re.compile(r"(?i)^#*\s*left open\b")}
 VERDICT_LINE = re.compile(r"(?i)(overall verdict|verdict)\s*:")
-REF = re.compile(r"#(\d+)")
 TITLE_PR = re.compile(r"\(#(\d+)\)\s*$")  # a squash title ends with its pull request's number
 MERGE_PR = re.compile(r"(?i)\bmerge pull request #(\d+)|\bsee merge request \S*!(\d+)")
-MERGED_BRANCH = re.compile(r"(?:^|[\s'\"/])[a-z]+/(\d+)-[\w.-]+")
 TRAILER = re.compile(r"(?i)^\s*(?:(?:co-authored|signed-off|reviewed|acked|tested)-by\s*:|\W*generated with\b)")
 RECORDS = re.compile(r"(?:^|/)(?:adrs?|decisions|decision-records)/")  # a decision record says what was decided on its day
 QUESTIONS = "grounding-questions.md"
@@ -126,6 +123,7 @@ class CannotRead(Exception):
 class Collector:
     def __init__(self, repo, client, run=tracker.default_run):
         self.repo, self.client, self.run = repo, client, run
+        self.ids = issue_id.of(repo)  # what an issue is called here: a number or a key
         self.evidence, self.problems, self.accepted, self.unguarded = [], [], [], None
         self.shas, self.tasked, self.changed, self.unread = set(), set(), set(), None
         self.touched = {}  # path -> {"issues": the issues that changed it, "commits": the commits that did, oldest last}
@@ -180,7 +178,7 @@ class Collector:
         log = self.log(*self.main_refs())
         by_sha, mine = {c["sha"]: c for c in log}, []
         for c in log:
-            if issue in named(c)[0]:
+            if issue in named(c, self.ids)[0]:
                 mine += self.log("%s^1..%s" % (c["sha"], c["sha"])) if len(c["parents"]) > 1 else [by_sha[c["sha"]]]
         return [dict(c, issue=issue) for c in mine if len(c["parents"]) < 2]
 
@@ -202,7 +200,7 @@ class Collector:
         log = self.log(*([shas[1]] + (["^" + before.strip()] if before else [])))
         prs, brought = {}, {}
         for c in log:
-            issues, pr, alone = named(c)
+            issues, pr, alone = named(c, self.ids)
             if pr:
                 prs[pr] = True
             elif alone:
@@ -268,10 +266,10 @@ class Collector:
         """The issue's merged pull requests from the tracker; the files when it cannot answer."""
         try:
             merged = [p["number"] for p in self.client.find_prs(issue=issue)
-                      if p["state"] == "merged" and belongs(p, int(issue))]
+                      if p["state"] == "merged" and belongs(p, issue, self.ids)]
         except UNREADABLE as exc:
-            self.problems.append("The tracker could not list the pull requests of #%s (%s); the status files "
-                                 "and run records answer instead." % (issue, why_unread(exc)))
+            self.problems.append("The tracker could not list the pull requests of %s (%s); the status files "
+                                 "and run records answer instead." % (issue_id.shown(issue), why_unread(exc)))
             merged = []
         if merged:
             return sorted(merged)
@@ -303,8 +301,7 @@ class Collector:
             return None
         if pr is None:
             return None
-        m = CLOSES.search(pr.get("body") or "") or BRANCH_ISSUE.search(pr.get("head") or "")
-        issue = int(m.group(1)) if m else issue_hint
+        issue = next(iter(self.ids.closed(pr.get("body"))), None) or self.ids.in_branch(pr.get("head"), loose=True) or issue_hint
         out = {"number": pr["number"], "title": pr["title"], "state": pr["state"], "issue": issue,
                "head": pr.get("head"), "base": pr.get("base"), "merge_id": pr.get("merge_id"),
                "commits": [], "changed": []}
@@ -339,7 +336,7 @@ class Collector:
             return
         self.tasked.add(issue)
         joined = tasklist.join(tasklist.parse_plan(plan) if plan else None, tasklist.parse_todo(todo))
-        if joined["issue"] and issue and int(joined["issue"]) != int(issue):
+        if joined["issue"] and issue and joined["issue"] != issue:
             return
         for it in joined["items"]:
             self.add("task", issue, "%s:%d (in the merge)" % (todo_path, it["line"]),
@@ -356,7 +353,7 @@ class Collector:
                 self.comment(issue, None, i, c.get("body") or "")
 
     def comment(self, issue, pr, index, body):
-        source = ("pull request #%s, comment %d" % (pr, index)) if pr else ("issue #%s, comment %d" % (issue, index))
+        source = ("pull request #%s, comment %d" % (pr, index)) if pr else ("issue %s, comment %d" % (issue_id.shown(issue), index))
         if REVIEW_MARK.search(body):
             verdict = "approved" if "## Review: approved" in body else "changes requested"
             self.add("review", issue, source, "Review verdict: %s" % verdict)
@@ -565,11 +562,10 @@ def message_body(text):
     return "\n".join(l.rstrip() for l in text.splitlines() if not TRAILER.match(l)).strip()
 
 
-def belongs(pr, issue):
+def belongs(pr, issue, ids):
     """False for a pull request of another issue that only mentions this one in its text."""
-    closed = {int(n) for n in CLOSES.findall("%s\n%s" % (pr.get("title") or "", pr.get("body") or ""))}
-    m = BRANCH_ISSUE.search(pr.get("head") or "")
-    return not closed or issue in closed or bool(m and int(m.group(1)) == issue) or str(issue) in REF.findall(pr.get("title") or "")
+    closed = ids.closed("%s\n%s" % (pr.get("title") or "", pr.get("body") or ""))
+    return not closed or issue in closed or ids.in_branch(pr.get("head"), loose=True) == issue or issue in ids.named(pr.get("title"))
 
 
 def why_unread(exc):
@@ -584,14 +580,16 @@ def line_of(text, at):
     return text.count("\n", 0, at) + 1
 
 
-def named(c):
+def named(c, ids):
     """(the issues a commit names, its pull request, a number that stands alone and may be either)."""
-    closed = [int(n) for n in CLOSES.findall(c["subject"] + "\n" + c["body"])]
+    closed = ids.closed(c["subject"] + "\n" + c["body"])
     if len(c["parents"]) > 1:
         m = MERGE_PR.search(c["subject"] + "\n" + c["body"])
-        branch = MERGED_BRANCH.search(c["subject"])
-        return list(dict.fromkeys(([int(branch.group(1))] if branch else []) + closed)), int(m.group(1) or m.group(2)) if m else None, None
-    numbers, last = [int(n) for n in REF.findall(c["subject"])], TITLE_PR.search(c["subject"])
+        branch = ids.in_merge(c["subject"])
+        return list(dict.fromkeys(([branch] if branch else []) + closed)), int(m.group(1) or m.group(2)) if m else None, None
+    numbers, last = ids.named(c["subject"]), TITLE_PR.search(c["subject"])
+    if ids.project:  # a number is then always the pull request's
+        return list(dict.fromkeys(numbers + closed)), int(last.group(1)) if last else None, None
     pr = numbers.pop() if last and len(numbers) > 1 else None
     if closed and last and numbers and pr is None and numbers[-1] not in closed:
         pr = numbers.pop()  # the message closes another number, so the title's own is the pull request
@@ -647,10 +645,10 @@ def located(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
         x["issues"] = [i for i in x.get("issues", [x["issue"]]) if i and (i not in read or i == issue)]
         x["issue"] = x["issues"][0] if x["issues"] else next((p["issue"] for p in pulls if x["sha"] in {k["sha"] for k in p["commits"]}), None)
     newest = [x["issue"] for x in found if x["issue"]] or [p["issue"] for p in sorted(pulls, key=lambda p: -p["number"]) if p["issue"]]
-    home = int(issue) if issue else newest[0] if newest else None
+    home = issue if issue else newest[0] if newest else None
     if home is None:
         raise CannotRead("no issue is named by those commits or pull requests; type the issue to keep the lessons under beside them, such as #42")
-    return c, found, pulls, sorted({p["issue"] for p in pulls if p["issue"]} | {i for x in found for i in x["issues"]} | {home}), home
+    return c, found, pulls, sorted({p["issue"] for p in pulls if p["issue"]} | {i for x in found for i in x["issues"]} | {home}, key=issue_id.order), home
 
 
 def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run, commits=None, unfiled=False):
@@ -690,8 +688,8 @@ def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
         records[UNFILED] = c.run_records(UNFILED)
         c.approved(UNFILED)
     elif waiting:
-        c.problems.append("Notes kept before their work had an issue number are waiting, and are not read here. If they belong to #%s, type "
-                          "/learn-work #%s --unfiled." % (home, home))
+        c.problems.append("Notes kept before their work had an issue number are waiting, and are not read here. If they belong to %s, type "
+                          "/learn-work %s --unfiled." % (issue_id.shown(home), issue_id.shown(home)))
     owed = c.owed(issues)
     c.to_set_up(home)
     c.drift(home, c.changed, not commits and not (prs and len(prs) > 1))
@@ -706,7 +704,7 @@ def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
            "owed": owed, "evidence": c.evidence, "problems": c.problems, "left_out": len(left), "left_out_files": sorted(left)}
     if not c.shas and not merged and not any(records.values()) and not kept and not (unfiled and waiting):
         out.update(empty=True, plain="Nothing to learn from yet: no merged commit, no merged pull request, no run record and no short-term "
-                                     "context was found for %s." % (("#%s" % issue) if issue else "those pull requests"))
+                                     "context was found for %s." % (issue_id.shown(issue) if issue else "those pull requests"))
     else:
         out["empty"] = False
     return out, change
@@ -714,7 +712,7 @@ def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
 
 def main(argv, run=tracker.default_run):
     p = argparse.ArgumentParser(description="Collect the evidence of merged work.")
-    p.add_argument("--issue", type=int)
+    p.add_argument("--issue", type=issue_id.argument)
     p.add_argument("--pr", type=int)
     many = p.add_mutually_exclusive_group()
     many.add_argument("--commits")

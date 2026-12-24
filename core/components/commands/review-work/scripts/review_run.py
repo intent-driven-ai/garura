@@ -35,6 +35,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import issue_id  # noqa: E402
 import places  # noqa: E402
 import secret_check  # noqa: E402
 import stop_page  # noqa: E402
@@ -121,7 +122,7 @@ def page(issue_dir, issue):
         review = json.load(fh)
     verdict = "asks for changes" if review["verdict"] != "approve" else "approves it"
     worst = [f for f in review["findings"] if f["severity"] in ("Critical", "Required")][:WORST] or review["findings"][:WORST]
-    lines = ["# Approve: the review of #%s, before it is posted" % issue, "", "## What you approve",
+    lines = ["# Approve: the review of %s, before it is posted" % issue_id.shown(issue), "", "## What you approve",
              "The reviewers, who did not write this change, %s: %s. After your yes the verdict goes on the pull request as one "
              "comment. Nothing is merged." % (verdict, "; ".join(review.get("reasons") or ["nothing must change"]).rstrip(".")), ""]
     lines += ["- %s (%s): %s" % (f.get("id", "?"), f["severity"], f["what"].rstrip(".") + ".") for f in worst]
@@ -188,7 +189,7 @@ def keep(issue_dir, issue, repo="."):
     if secret:
         return {"ok": False, "committed": False, "plain": secret}
     git(repo, "add", "--", *changed)
-    git(repo, "commit", "-q", "-m", "docs(runs): review-work run for #%s" % issue, "--", *changed)
+    git(repo, "commit", "-q", "-m", "docs(runs): review-work run for %s" % issue_id.shown(issue), "--", *changed)
     p = subprocess.run([sys.executable, pusher(), "push"], capture_output=True, text=True, cwd=repo)
     said = (p.stdout.strip().splitlines() or ["{}"])[-1]
     return {"ok": True, "committed": True, "files": changed, "pushed": p.returncode == 0, "push": json.loads(said) if said.startswith("{") else said}

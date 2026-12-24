@@ -29,7 +29,7 @@ import os
 import time
 
 import local_finder
-from gathered import folder_of, write_whole
+from gathered import folder_of, issue_of, write_whole
 from library import KINDS
 from model import unavailable
 from updates import fingerprint, now
@@ -86,7 +86,7 @@ def notes(engine):
     root, out = engine.root("short-term"), []
     for name in sorted(os.listdir(root)):
         path = os.path.join(root, name, SEEN_ONCE)
-        if not name.isdigit() or not os.path.isfile(path):
+        if issue_of(name) is None or not os.path.isfile(path):
             continue
         try:
             with open(path, encoding="utf-8") as fh:

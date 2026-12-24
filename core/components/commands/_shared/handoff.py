@@ -93,6 +93,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import approvals  # noqa: E402
 import gather  # noqa: E402
+import issue_id  # noqa: E402
 import keep_note  # noqa: E402
 import places  # noqa: E402
 import secret_check  # noqa: E402
@@ -109,7 +110,7 @@ AREA_OF = {"structure": "deployment and runtime", "where it runs": "deployment a
 MOST_LEARNED = 2
 FIX = "fix"
 CALL = re.compile(r"context\.py[\"']?\s+(rule\s+[a-z]+|[a-z][a-z-]*)")
-PART = re.compile(r"c\d+-[0-9a-f]{12}$")  # the id of a part the context tool gave
+PART = re.compile(r"c(?:\d+|%s)-[0-9a-f]{12}$" % issue_id.KEY)  # the id of a part the context tool gave
 MAY_CALL = {"offers", "have", "ask", "gaps", "answer", "rule draft", "rule-draft"}
 A_PERSONS = re.compile(r"--source[= ]+[\"']?person|\"source\"\s*:\s*\"person\"")
 PLACE = re.compile(r"\b(EU|EEA|UK|USA?|Europe\w*|[Cc]ountr(?:y|ies)|[Rr]egion\w*|[Jj]urisdiction|[Tt]ime ?zone)\b|\b(?:is|are|sits|based|located) in (?:the )?([A-Z][\w-]+)")
@@ -322,7 +323,7 @@ def profile(run):
 def words(run, agent, job):
     """The part of every brief that says how the agent learns what it must know, and how it hands its work in."""
     issue = gather.issue_of(run)
-    flag = " --issue %d" % issue if issue is not None else ""
+    flag = " --issue %s" % issue if issue is not None else ""
     step_job = job  # the job's name in the manifest
     job = job if job != FIX or lead_or_none(run) else "fix the code"  # only a lead's fix starts from what is wrong; a builder's `fix` is its own job
     first = ("Collect what you must know yourself. Read `%s` and `%s` before you start." % (shown_place(run, "collecting-context.md"), shown_place(run, "handing-in.md")) if job != FIX else
