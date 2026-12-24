@@ -27,7 +27,7 @@ working folder, `<I>/context/specify-product/`, and `<product>` and the other pl
 
 ## Step 1: Keep the input and start (S11, S17, S29)
 
-1. `<I>` is the folder of the issue: `#<n>` in the arguments, else the number in the branch's name (`<prefix>/<n>-...`), else
+1. `<I>` is the folder of the issue: the issue in the arguments (#12 or PAY-123), else the one in the branch's name (`<prefix>/<n>-...`), else
    `.garura/project/issues/_unfiled` (S11).
 2. Copy what the person gave at the start into `<W>/input/` as it is (words typed in chat in `statement-<date>.md`, word for
    word). A later correction goes through `handoff.py fix --say` or `from_code.py answer --say`, never into `input/`.

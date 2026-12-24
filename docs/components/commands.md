@@ -34,6 +34,9 @@ the `context-gatherer` agent adds the ones the work needs ([context](context.md#
 These files are shared by the commands, in `commands/_shared/`, each with its tests:
 
 - `check_command.py`: the intent check;
+- `issue_id.py`: what an issue's id looks like, a number or a key such as PAY-123.
+- `jira_tracker.py` and `jira_text.py`: issues in Jira, through `acli`; no write is made there, each is handed back as a
+  line the person sees first (`skills/_shared/sending-to-the-tracker.md`).
 - `tracker.py` and `local_tracker.py`: every issue and pull request call, on GitHub, GitLab or, with no
   tracker, as files in the project;
 - `tasks.py`: the one reader of `<specs>/plan.md` and `<specs>/todo.md`; `actions.py`: the one reader of the
@@ -230,7 +233,7 @@ Takes finished work from the branch to its base with one command and one yes. It
 - **Reads:** the uncommitted files, `<specs>`, the pull request on the host (verdict, approvals, checks,
   merge state), git, `<arch>/DESIGN.md` ("Watching it run"), and `human.merge-work` and `merge-work.style` in the config.
 - **Writes:** commits of the work; the merge; the base pulled here; the branch deleted here and on the remote; the
-  issue closed when `Closes #n` did not; the rollback plan with the real merge commit, in
+  issue closed when the merge did not close it; the rollback plan with the real merge commit, in
   `<evidence>/rollback.md` and on the pull request; the run record, committed on the base.
 - **Skills:** none. It holds the workflow, its one stop and the rollback plan; scripts commit the work and write the page.
 - **Agents:** none of its own; the review starts the ones of `review-work`.

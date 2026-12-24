@@ -20,7 +20,7 @@ key: PAY-123. Which of the two a project uses is in its settings: a tracker name
     ids.on_line(text)           the id of the line "Issue: #12" or "Issue: PAY-123" of a plan, a task list or a commit
     issue_id.names(id)          a pattern that finds this one issue in a text: #12 and not #123
     issue_id.order(id)          to sort by: PAY-9 before PAY-10
-    issue_id.argument           the type of an argument that names an issue of this project
+    issue_id.argument           the type of an argument that names an issue: a number, or a key in any case
     issue_id.typed_text         the type of one that is kept as text: a key as it is written, anything else as it was typed
 
 A number is an int and a key is text. In free text a key counts only with the project's own word before the dash, so UTF-8,
@@ -100,9 +100,13 @@ def of_config(data):
     """The Ids of a project's settings, as tracker.parse_config reads them."""
     block = data.get("tracker") if isinstance(data.get("tracker"), dict) else {}
     where = block.get("issues")
-    own = data.get(where) if isinstance(where, str) and isinstance(data.get(where), dict) else {}
+    import settings  # it reads tracker.py, which reads this file
+    own = data.get(where) if where in settings.ISSUES_ONLY and isinstance(data.get(where), dict) else {}
     project = own.get("project")
-    return Ids(project if isinstance(project, str) else None)
+    try:
+        return Ids(project if isinstance(project, str) else None)
+    except ValueError:  # tracker.read_config says what is wrong with it
+        return Ids()
 
 
 def of(root="."):
@@ -140,14 +144,17 @@ def order(issue):
 
 
 def argument(text):
-    ids = of()
-    found = ids.value(text)
-    if found is None:
-        raise argparse.ArgumentTypeError("%s is no issue of this project: it is written %s" % (text, ids.example()))
-    return found
+    found = re.match(r"#?(?:(\d+)|(%s))\Z" % KEY, str(text or "").strip(), re.I)
+    if not found:
+        raise argparse.ArgumentTypeError("%r is no issue: write its number, such as 12, or its key, such as PAY-123" % text)
+    if found.group(1):
+        return int(found.group(1))
+    key, project = found.group(2).upper(), of().project
+    if os.path.isfile(CONFIG) and key.rpartition("-")[0] != project:  # the settings are here, and they know no such key
+        raise argparse.ArgumentTypeError("%s is no issue of this project: it is written %s" % (key, of().example()))
+    return key
 
 
 def typed_text(text):
-    ids = of()
-    found = ids.value(text) if ids.project else None
-    return text if found is None else found
+    found = re.match(r"#?(%s)\Z" % KEY, str(text or "").strip(), re.I)
+    return found.group(1).upper() if found else text

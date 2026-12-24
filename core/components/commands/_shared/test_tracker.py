@@ -127,7 +127,7 @@ class TrackerSetting(unittest.TestCase):
         return os.path.join(self.root, ".garura", "core", "config.yaml")
 
     def test_a_tracker_not_built_yet_stops_in_one_plain_line(self):
-        for value in ("jira", "ado", "linear"):
+        for value in ("ado", "linear"):  # jira keeps issues only: test_issues_elsewhere.py
             t = tracker.Tracker({"platform": value, "root": self.root}, run=lambda argv: self.fail("no call"))
             with self.assertRaises(tracker.HostError) as said:
                 t.view_issue(3)

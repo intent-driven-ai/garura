@@ -2,7 +2,7 @@
 
 Serves: bi-35
 
-One setting says where issues and pull requests live: local, GitHub or GitLab; Jira, ADO and Linear stop [1] [2]. Where code repositories are set, it says only where issues are; requests follow fn-say-where-code-is (A25). Every command goes through one client [3]. Local keeps them as files and merges with git here [4]. One helper names Garura's places [5].
+One setting says where issues and pull requests live: local, GitHub or GitLab; a second one keeps only the issues in Jira; ADO and Linear stop [1] [2]. Where code repositories are set, both say only where issues are; requests follow fn-say-where-code-is (A25). Every command goes through one client [3]. Local keeps them as files and merges with git here [4]. One helper names Garura's places [5].
 
 **For:** a team lead (A9); a developer whose commands use it (A10).
 **Out:** what commands write (C4 to C11); merge style (C20); product name (C1); host guessed at install (C12).

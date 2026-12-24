@@ -15,7 +15,7 @@ directly, one group after another, in this one call, after one check for secrets
 
 | Field | Required | Meaning |
 |-------|----------|---------|
-| `issue` | yes | The issue number, for the `Issue:` line |
+| `issue` | yes | The issue as it is written, `#12` or a key such as `PAY-123`, for the `Issue:` line |
 | `groups` | yes | One or more groups, in order, inline or as a path to a file that holds them |
 
 Each group holds `files` (the exact paths), `type` (`feat`, `fix`, `refactor`, `docs`, `chore`,
@@ -41,7 +41,7 @@ Then, for each group, in order:
 
 ```
 git add -- "<file 1>" "<file 2>"
-git commit -m "<type>(<scope>): <subject>" -m "<body>" -m "Issue: #<issue>"
+git commit -m "<type>(<scope>): <subject>" -m "<body>" -m "Issue: <issue>"
 git rev-parse --short HEAD
 ```
 

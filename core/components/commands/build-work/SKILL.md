@@ -140,7 +140,7 @@ closed. Else, as `evidence` says. `off`: write nothing; commit `<evidence>` when
   each stop and why; each doubt, its findings and what was done with them; what the guard found; the builder's "seen,
   left alone" notes; files staged outside the plan; what is left open.
 
-Commit `<evidence>` alone (`docs(runs): build-work run for #<n>`), never the status file. Reply: what now works, which
+Commit `<evidence>` alone (`docs(runs): build-work run for <#12 or PAY-123>`), never the status file. Reply: what now works, which
 tasks are done and left, what waits on them. With none left, `/merge-work` comes next: it reviews and lands the change.
 
 ## Boundaries

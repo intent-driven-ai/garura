@@ -17,8 +17,8 @@ Install Garura into the project (see the [README](../../README.md#install), whic
 the UX, the technical design, the task list, the merge and the lessons, and every other step runs
 without stopping. Turn a stop `on` or `off` under `human:`.
 
-**Where issues live.** One setting says it: `tracker.platform`, which is `local`, `github`,
-`gitlab`, `jira`, `ado` or `linear`. When nothing is set it is `local`. The install fills it in from
+**Where issues live.** `tracker.platform` says where issues and pull requests are kept: `local`, `github` or
+`gitlab`. When nothing is set it is `local`. The install fills it in from
 the project's git remote, and nothing guesses it after that. The host's details (owner, name, host)
 sit in its own block, `github:` or `gitlab:`. The code itself (branches and pushes) goes to the git
 remote.
@@ -30,8 +30,28 @@ remote.
   elsewhere. `/merge-work` merges with git into your base branch, and each command says in one line
   which remote step it skipped.
 - `github` and `gitlab` keep issues and pull requests on that host.
-- `jira`, `ado` and `linear` are accepted and not built yet: a command that needs the tracker stops and
-  says so.
+
+**Issues in Jira, pull requests on GitHub or GitLab.** Add `issues: jira` under `tracker:` and fill the `jira:` block with
+the site and the project's key. Each person installs Atlassian's command-line tool, `acli`, and signs in once with
+`acli jira auth login --web`. Garura never sees a token. It works with Jira Cloud.
+
+- An issue is its key: `/fix-work PAY-123`, the branch `fix/PAY-123-reset-link`, the folder
+  `.garura/project/issues/PAY-123/`.
+- Nothing is written to Jira until you have seen it. The command shows the text, the site and the line that sends it, waits
+  for your yes, and runs that line in plain sight. The line first checks that you are signed in to the project's own site.
+- **Let your own tool ask you too.** A rule that looks for Jira's address, or for `POST`, does not match these lines. In
+  Claude Code, add these three to `permissions.ask` in your own settings, and it asks before each, also in auto mode:
+  `Bash(*acli jira workitem create*)`, `Bash(*acli jira workitem comment create*)`, `Bash(*acli jira workitem transition*)`.
+- `tracker-writes: off` under `human:` takes the question away, never the line in plain sight. It stands in a file the team
+  commits, so whoever can commit to the project can turn the question off for everyone. Your own three rules stay yours.
+- When Jira's answer to a write was lost, the command says that it may already be there and where to look. It never sends it
+  a second time by itself.
+- A finished issue moves to the state named in `jira.done`, or `Done`. When your workflow has no such move from where the
+  issue stands, it stays open and the command says so.
+- Garura never rewrites an issue's description. A verdict in a Jira comment counts only in the repository on your machine that sent it, because
+  Jira tells nobody but an administrator who may write in a project.
+
+`ado` and `linear` are accepted for `issues` and not built yet: a command that needs an issue stops and says so.
 
 An older config with `platform:` or `trackers:` keeps working, and the next install turns them into
 `tracker.platform` and says so.
@@ -231,7 +251,7 @@ Garura does not deploy, so the plan covers the code, not a release.
 
 `/merge-work` does this for you. Run it on its own when you want the verdict and no merge yet.
 
-It checks every task is ticked, pushes the branch and opens the pull request with `Closes #42`.
+It checks every task is ticked, pushes the branch and opens the pull request with `Closes #42` (`Issue: PAY-42` when the issues are in Jira).
 A code reviewer, a security auditor and a coverage reviewer read the change at once, each without
 seeing the others. The verdict follows a rule: any Critical or Required finding, a floor-guard hit
 or an uncovered criterion means changes are requested. It is posted once on the pull request, worst
@@ -352,7 +372,9 @@ mistake is expensive.
 | `models.*` | which model does which job | a model's name | see the config | |
 | `build-work.tries`, `fix-work.tries` | rounds before a task that still fails comes back to you | a number | `3` | |
 | `merge-work.style` | how a pull request lands | `squash`, `merge`, `rebase` | `squash` | |
-| `tracker.platform` | where issues and pull requests are kept | `local`, `github`, `gitlab`, `jira`, `ado`, `linear` | `local` | |
+| `tracker.platform` | where issues and pull requests are kept | `local`, `github`, `gitlab` | `local` | |
+| `tracker.issues` | where the issues are kept, when it is another place | `jira` (`ado`, `linear`: not built yet) | the same as `tracker.platform` | |
+| `human.tracker-writes` | you say yes before each write to a tracker that shows it first | `on`, `off` | `on` | |
 
 **Change one thing.** Keep the preset and set what you want different:
 
