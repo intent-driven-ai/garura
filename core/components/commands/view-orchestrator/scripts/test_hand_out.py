@@ -281,9 +281,52 @@ class Copies(Hands):
         commit = copies.git(tree, "rev-parse", "HEAD")
         self.assertTrue(copies.is_landed(self.root, commit))
         real = copies.git
-        for fails in ("status", "merge-tree"):
+        for fails in ("status", "diff", "merge-base"):
             with mock.patch.object(copies, "git", lambda at, *args: None if args[0] == fails else real(at, *args)):
                 self.assertFalse(copies.is_landed(self.root, commit), fails)
+
+    def landed(self, name):
+        return copies.is_landed(self.root, copies.git(self.root, "rev-parse", name))
+
+    def test_work_that_landed_stays_landed_when_the_base_moves_on_in_the_same_file(self):
+        self.branch("feature/17-x", a_txt="two\n")
+        self.assertFalse(self.landed("feature/17-x"))
+        self.git("merge", "-q", "--squash", "feature/17-x")
+        self.git("commit", "-qm", "squashed")
+        self.write("a.txt", "three\n")
+        self.git("commit", "-qam", "the next one")
+        self.assertTrue(self.landed("feature/17-x"))
+
+    def test_notes_that_grew_while_the_work_landed_do_not_keep_its_copy_and_lost_ones_do(self):
+        note = ".garura/project/issues/17/context/grounding-questions.md"
+        self.write(note, "- asked\n- answered\n")
+        self.write("b.txt", "new\n")
+        self.git("checkout", "-qb", "feature/17-x")
+        self.git("add", ".")
+        self.git("commit", "-qm", "work")
+        self.git("checkout", "-q", "main")
+        self.git("merge", "-q", "--squash", "feature/17-x")
+        self.write(note, "- asked\n- answered\n- landed by hand\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "squashed, with a note")
+        self.assertTrue(self.landed("feature/17-x"))
+        self.git("reset", "-q", "--hard", "HEAD~1")
+        self.git("merge", "-q", "--squash", "feature/17-x")
+        self.write(note, "- asked\n- something else\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "squashed, and a note was lost")
+        self.assertFalse(self.landed("feature/17-x"))
+
+    def test_code_that_landed_in_part_and_a_deletion_that_did_not_keep_the_copy(self):
+        self.write("c.txt", "1\n2\n3\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "c")
+        self.branch("feature/17-x", c_txt="1\n3\n")
+        self.assertFalse(self.landed("feature/17-x"))
+        self.branch("feature/19-x", a_txt="two\n", d_txt="d\n")
+        self.write("a.txt", "two\n")
+        self.git("commit", "-qam", "only half of it")
+        self.assertFalse(self.landed("feature/19-x"))
 
     def test_nothing_is_copied_through_a_link_a_branch_holds(self):
         outside = os.path.join(self.dir.name, "outside")

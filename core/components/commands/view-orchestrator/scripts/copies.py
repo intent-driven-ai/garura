@@ -29,6 +29,8 @@ import tempfile
 
 # what git does not hold of an installed Garura, and a project's checks may need
 INSTALLED = (".claude/skills", ".claude/agents", ".claude/rules", ".garura/core/tools")
+NOTES = re.compile(r"(?:^|/)project/issues/[^/]+/(?:context|evidence)/[^/]+\.md$")  # what is kept of an issue; never its hidden eval
+BACK = 50  # how many landings the base is looked back over
 
 
 class Kept(Exception):
@@ -83,13 +85,28 @@ def left_in(copy):
     return None if said is None else [l for l in said.splitlines() if "__pycache__/" not in l]
 
 
+def holds(root, state, commit):
+    """Does this state of the base hold all of the commit? Then putting the commit on it changes nothing. The notes of an issue only grow,
+    and grow while the work lands: there it is enough that every line of them is in the base."""
+    ran = subprocess.run(["git", "-C", root, "merge-tree", "--write-tree", "--name-only", "--no-messages", state, commit], capture_output=True, text=True)
+    if ran.returncode not in (0, 1) or not ran.stdout.strip():
+        return False
+    both, *clash = ran.stdout.split("\n\n")[0].splitlines()
+    differs = git(root, "diff", "--name-only", both, state)
+    if differs is None or not all(f in clash and NOTES.search(f) for f in differs.splitlines()):
+        return False
+    texts = [(git(root, "show", "%s:%s" % (commit, f)), git(root, "show", "%s:%s" % (state, f))) for f in differs.splitlines()]
+    return all(theirs is not None and ours is not None and set(theirs.splitlines()) <= set(ours.splitlines()) for theirs, ours in texts)
+
+
 def is_landed(root, commit, copy=None):
-    """Is everything of the commit in the base, and nothing uncommitted in its copy? Also after a squash merge, when the base holds the
-    change and not the commit: putting the commit on the base then changes nothing. When git cannot say, it has not landed: a copy that
-    is kept costs nothing, and one that is lost costs somebody their work."""
+    """Did the base hold everything of the commit at some time since its branch was cut, and is nothing uncommitted in its copy? The
+    base may hold the change and not the commit, as after a squash merge, and may have moved on since. When git cannot say, it has not
+    landed: a copy that is kept costs nothing, and one that is lost costs somebody their work."""
     base = base_branch(root)
-    both, now = git(root, "merge-tree", "--write-tree", base, commit), git(root, "rev-parse", base + "^{tree}")
-    if not both or both != now:
+    cut = git(root, "merge-base", base, commit)
+    states = [base] + (git(root, "rev-list", "--first-parent", "-n", str(BACK), "%s..%s" % (cut, base)) or "").splitlines() if cut else []
+    if not any(holds(root, state, commit) for state in states):
         return False
     places = [copy] if copy else [c for c in all_of(root) if git(c, "rev-parse", "HEAD") == commit]
     return all(left_in(c) == [] for c in places)
