@@ -1,4 +1,4 @@
-import type { EngineInterface } from 'claude-code'
+import type { EngineInterface, Register } from 'claude-code'
 
 import type { Stands } from '../types'
 
@@ -60,4 +60,31 @@ export async function ask($: EngineInterface, place: Place, script: string, args
     .run(['python3', `${place.project}/.claude/skills/${script}`, '--project', place.project, ...args], { cwd: place.project })
     .catch(() => undefined)
   return ran ? parse(ran.stdout) : undefined
+}
+
+/** The lines a person can open, in the order they are drawn, and the one the keyboard is on. */
+export type Lines = { drawn: string[]; at: string }
+
+/** A panel is taller than its window, and there the arrows would only scroll: they move from line to line instead, and past
+ *  the first and the last one they show what stands above and below. A page with no line to open scrolls as it always does. */
+export function walk(on: Parameters<Register>[0], pane: string, lines: Lines) {
+  on('ui.focus', { requestId: pane }, async ($, e, next) => {
+    const moved = await next(e)
+    if (e.element) lines.at = e.element
+    return moved
+  }).catch(($, e, next) => next(e))
+
+  on('ui.key', { component: 'Pane', requestId: pane, key: ['up', 'down'] }, async ($, e, next) => {
+    if (lines.drawn.length === 0) return next(e)
+    const to = lines.drawn[lines.drawn.indexOf(lines.at) + (e.key === 'down' ? 1 : -1)]
+    if (to === undefined) void $.ui.scroll({ in: pane, to: e.key === 'down' ? 'end' : 'start' }).catch(() => undefined)
+    else goTo($, pane, lines, to)
+    return {}
+  }).catch(($, e, next) => next(e))
+}
+
+export function goTo($: EngineInterface, pane: string, lines: Lines, key: string) {
+  lines.at = key
+  void $.ui.focus({ requestId: pane, key }).catch(() => undefined)
+  void $.ui.scroll({ in: pane, to: { key }, block: 'center' }).catch(() => undefined)
 }

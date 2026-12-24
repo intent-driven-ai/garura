@@ -1,0 +1,161 @@
+# The six phases of an issue's work, the commands of each, and what the executor panel calls each step.
+# Changing a phase or a name is an edit here, with no code. The steps themselves are read from each command's own
+# reference/run.yaml each time: a step with no name here shows in the command's own words.
+phases:
+  - {id: product, name: Product, says: what is wanted}
+  - {id: spec, name: Spec, says: what the product must do}
+  - {id: design, name: Design, says: how it looks and how it is built}
+  - {id: code, name: Code, says: "built, reviewed and merged"}
+  - {id: validate, name: Validate, says: does it do what was promised}
+  - {id: run, name: Run, says: "in use, signed off, learned from"}
+
+# In the order the work goes. `part` is a heading inside the phase. `steps` holds the short names; one that belongs to another
+# phase says so. `quiet` is Garura's own housekeeping, shown only when it fails. `usual` names the steps that are expected
+# although only the run itself can say whether they apply.
+commands:
+  specify-product:
+    phase: spec
+    steps:
+      input: {name: Keep what you gave, phase: product}
+      model: Write the needs, features and data
+      map: Map what the product does today
+      map-stop: Your yes to the map
+      capabilities: Write each capability
+      review: Fresh eyes compare it with what you gave
+      second-review: Fresh eyes read it again
+      stop: Your yes to the model
+      features: Your yes to the features
+    quiet: [check, record]
+  design-ux:
+    phase: design
+    part: Screens
+    steps:
+      design: Design the screens
+      no-surface: Say why there is no screen
+      flows: Write each flow
+      wires: Draw the screens in text
+      review: Fresh eyes check the screens
+      second-review: Fresh eyes check them again
+      pages-to-open: Draw the pages to click through
+      stop: Your yes to the screens
+    quiet: [fingerprint, check, record]
+  design-tech:
+    phase: design
+    part: Technical
+    steps:
+      design: Write the technical design
+      bar: Set the quality bar
+      review: Fresh eyes check the design
+      second-review: Fresh eyes check it again
+      stop: Your yes to the design
+    quiet: [fingerprint, check, record]
+  shape-work:
+    phase: code
+    part: Plan
+    steps:
+      docs: Commit the model and the design
+      plan: Split the work into tasks
+      review: Fresh eyes check the plan
+      second-review: Fresh eyes check it again
+      eval: Write the hidden tests
+      stop: Your yes to the plan
+    quiet: [snapshot, guard, check, mark, record]
+  build-work:
+    phase: code
+    part: Build
+    usual: [bar, full-suite]
+    steps:
+      stop: Your yes to build them all
+      bar: Tests and quality bar
+      full-suite: The whole test suite
+    quiet: [tasks, record]
+  fix-work:
+    phase: code
+    part: Fix
+    steps:
+      report: Keep the report word for word
+      analysis: Find the cause
+      guard-analysis: Find the cause
+      approach: Plan a risky fix
+      doubt: Fresh eyes doubt the plan
+      second-doubt: Fresh eyes doubt it again
+      risky-yes: Your yes to the risky fix
+      stop: Your yes to the cause
+      red: Write the failing test
+      light-red: Write the failing test
+      guard: Write the missing test
+      fix: Fix the cause
+      light-green: Fix the cause
+      restore: Put the quality bar back
+      scope: Check that only the fix changed
+      floor: Check the quality bar
+      suite: Run the tests
+      full-suite: The whole test suite
+    quiet: [finding, freeze, record]
+  review-work:
+    phase: code
+    part: Review
+    steps:
+      accept: Record what you accepted
+      pull-request: Open the pull request
+      review: Code review
+      more-reviewers: Security and test reviews
+      second-reviewer: Second code review
+      verdict: Give the verdict
+      stop: Your look at the verdict
+      post: Post the verdict
+    quiet: [precheck, body, inputs, scripts, guard, record]
+  merge-work:
+    phase: code
+    part: Merge
+    steps:
+      files: Commit what is left
+      files-yes: Your word on files nobody can place
+      ready: Check that it is ready
+      changelog: Write the changelog line
+      plan: Write the rollback plan
+      stop: Your yes to the merge
+      accept: Record what you accepted
+      merge: Merge
+      clean-after: Clean up
+    quiet: [clean, need, review, record]
+  validate-work:
+    phase: validate
+    steps:
+      plan: Choose the checks
+      functional: Hidden tests
+      own-tests: The project's own tests
+      performance: Performance
+      accessibility: Accessibility
+      security: Security
+      verdict: Give the verdict
+      stop: Your look at the verdict
+      post: Post the verdict
+    quiet: [names, record]
+  learn-work:
+    phase: run
+    usual: [write]
+    steps:
+      collect: Collect what happened
+      lessons: Draft the lessons
+      judge: Judge what is worth learning
+      judge-model: Ask what the product model needs
+      stop: Your yes to what is learned
+      write: Save the lessons
+      decisions: Draft the decision records
+      model: Put the product model right
+      uat: Your sign-off
+    quiet: [check, record]
+
+# Tasks that are no step of a command. `after` is where they stand: behind that step, or first in the phase.
+# The script holds what shows that each is done.
+extra:
+  issue: {phase: product, name: Open the issue}
+  branch: {phase: code, part: Plan, name: Cut the branch}
+  commit-fix: {phase: code, part: Fix, name: Commit the test and the fix, after: fix-work}
+  ship: {phase: run, name: Ship it}
+
+# What each kind of work goes through. A command of `in_place_of` shows only when it has run.
+kinds:
+  feature: {starts: product, not_needed: [], leaves_out: [fix-work]}
+  bug: {starts: code, not_needed: [spec, design], leaves_out: [shape-work, build-work]}

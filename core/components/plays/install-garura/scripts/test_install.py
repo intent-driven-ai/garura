@@ -1306,7 +1306,7 @@ class SkipsStaleParts(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(skills, name)), name)
 
     def lay_a_panel(self):
-        for rel in (".claude-plugin/plugin.json", ".claude-plugin/types/engine.d.ts", "types/index.d.ts", "hooks/register.tsx", "hooks/register.test.tsx"):
+        for rel in (".claude-plugin/plugin.json", ".claude-plugin/types/engine.d.ts", "types/index.d.ts", "hooks/register.tsx", "hooks/register.test.tsx", "scripts/read.py", "scripts/test_read.py", "scripts/__pycache__/read.pyc"):
             write(os.path.join(self.src, "panels", "demo-panels", rel), "{}")
         write(os.path.join(self.src, "panels", "no-panel", "notes.md"), "x")
 
@@ -1316,7 +1316,7 @@ class SkipsStaleParts(unittest.TestCase):
         paths, counts, _ = self.lay(claude)
         folder = os.path.join(self.target, ".claude", "skills", "demo-panels")
         laid = sorted(os.path.relpath(os.path.join(at, f), folder) for at, _, files in os.walk(folder) for f in files)
-        self.assertEqual(laid, [".claude-plugin/plugin.json", "hooks/register.tsx", "types/index.d.ts"])
+        self.assertEqual(laid, [".claude-plugin/plugin.json", "hooks/register.tsx", "scripts/read.py", "types/index.d.ts"])
         self.assertIn(os.path.join(".claude", "skills", "demo-panels"), paths)
         self.assertEqual(counts["panels"], 1)
         self.assertFalse(os.path.exists(os.path.join(self.target, ".claude", "skills", "no-panel")))

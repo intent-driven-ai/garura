@@ -64,8 +64,8 @@ def _rewrite_md(path, *, drop_model):
 
 
 def _no_panel_leftovers(folder, names):
-    """A panel's tests, and the types Claude Code writes beside a panel it loaded, are not laid."""
-    return [n for n in names if ".test." in n or n == "types" and os.path.basename(folder) == ".claude-plugin"]
+    """A panel's tests, and what running it left beside it, are not laid."""
+    return [n for n in names if ".test." in n or n.startswith("test_") or n == "__pycache__" or n == "types" and os.path.basename(folder) == ".claude-plugin"]
 
 
 def lay_components(components, target, info):

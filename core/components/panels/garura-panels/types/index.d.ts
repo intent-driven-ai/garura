@@ -40,10 +40,71 @@ export type Board = {
   hasModel: boolean
 }
 
+/** How a task stands, as scripts/read_tasks.py says it. */
+export type TaskState = 'doing' | 'yours' | 'later' | 'held' | 'planned' | 'done' | 'again' | 'out'
+
+export type Task = {
+  id: string
+  name: string
+  phase: string
+  part: string
+  command: string
+  state: TaskState
+  who: string
+  since?: number
+  ended?: number
+  detail?: string
+  question?: string
+  /** Each question of the page that waits, with the answer it proposes. */
+  asks?: [string, string][]
+  waits?: string[]
+  delivers?: string
+  size?: string
+  kind?: string
+  proof?: string
+  /** Of a build task: its tests, its code and its commit, and whether each is there. */
+  parts?: [string, boolean][]
+}
+
+export type Phase = {
+  id: string
+  name: string
+  says: string
+  state: TaskState | 'none' | 'skipped'
+  tasks: Task[]
+  done: number
+  total: number
+  yours: number
+  note: string
+}
+
+export type IssueWork = {
+  number: string
+  id: string
+  title: string
+  kind: 'feature' | 'bug'
+  now: string
+  named_by: 'work' | 'kind' | 'person' | 'claude'
+  phases: Phase[]
+  running: string
+  tasks_now: string[]
+  next: { command: string; why: string } | null
+  is_clear: boolean
+  problem?: string | null
+}
+
+export type Sheet = { isReady: boolean; isBusy: boolean; issues: IssueWork[]; loose: Task[]; notes: string[] }
+
+/** Where the person stands in the panel: an issue, a phase of it, a task of that. `was` is the phase the work was in when they
+ *  opened this one, so that the panel can say that it moved on. */
+export type Spot = { issue: string; phase: string; task: string; was: string }
+
 export type Role = 'none' | 'orchestrator' | 'executor'
 
 declare module 'claude-code' {
   interface PluginState {
-    'garura-panels': { board: Shaped<Board>; open: Shaped<string>; role: Shaped<Role> }
+    'garura-panels': { board: Shaped<Board>; open: Shaped<string>; role: Shaped<Role>
+      sheet: Shaped<Sheet>; spot: Shaped<Spot>; given: Shaped<string[]>; told: Shaped<string[]>
+    }
   }
 }

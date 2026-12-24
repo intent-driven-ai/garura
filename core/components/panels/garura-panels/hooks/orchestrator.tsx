@@ -4,8 +4,8 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { Board, Group, Piece, Report } from '../types'
 import type { Model } from './model'
 import { modelOf, servedIn } from './model'
-import type { Place } from './shared'
-import { FADE, LOOK, PINK, ask, parse, placeOf, read, short, strings } from './shared'
+import type { Lines, Place } from './shared'
+import { FADE, LOOK, PINK, ask, parse, placeOf, read, short, strings, walk } from './shared'
 
 export const ORCHESTRATOR = 'garura-orchestrator'
 // Listing the sessions takes about 0.1 s, and it runs only while the panel is open.
@@ -34,8 +34,7 @@ let model: { at: string; parts: Model } = { at: '', parts: new Map() }
 let timers: { cancel: () => void }[] = []
 let isLooking = false
 let isAsking = false
-/** The lines a person can open, in the order they are drawn, and the one the keyboard is on. */
-const lines = { drawn: [] as string[], at: '' }
+const lines: Lines = { drawn: [], at: '' }
 
 /** The issues a session has: every number its name starts with, else the one it names. */
 const numbersIn = (called: string): string[] => {
@@ -257,26 +256,7 @@ const allOf = (pieces: Piece[]): Piece[] => pieces.flatMap(one => [one, ...allOf
 const everyPiece = (now: Board): Piece[] => allOf([...now.now, ...now.groups.flatMap(group => group.pieces), ...now.unjudged, ...now.later])
 
 export function drawOrchestrator(on: Parameters<Register>[0]) {
-  on('ui.focus', { requestId: ORCHESTRATOR }, async ($, e, next) => {
-    const moved = await next(e)
-    if (e.element) lines.at = e.element
-    return moved
-  }).catch(($, e, next) => next(e))
-
-  // The panel is taller than its window, and there the arrows would only scroll: they move from line to line instead, and
-  // past the first and the last one they show what stands above and below.
-  on('ui.key', { component: 'Pane', requestId: ORCHESTRATOR, key: ['up', 'down'] }, async ($, e, next) => {
-    const from = lines.drawn.indexOf(lines.at)
-    const to = lines.drawn[from + (e.key === 'down' ? 1 : -1)]
-    if (lines.drawn.length === 0 || (await see($, open)) !== '') return next(e)
-    if (to === undefined) void $.ui.scroll({ in: ORCHESTRATOR, to: e.key === 'down' ? 'end' : 'start' }).catch(() => undefined)
-    else {
-      lines.at = to
-      void $.ui.focus({ requestId: ORCHESTRATOR, key: to }).catch(() => undefined)
-      void $.ui.scroll({ in: ORCHESTRATOR, to: { key: to }, block: 'center' }).catch(() => undefined)
-    }
-    return {}
-  })
+  walk(on, ORCHESTRATOR, lines)
 
   on('ui.key', { component: 'Pane', requestId: ORCHESTRATOR, key: ['left', 'backspace', 'escape'] }, async ($, e, next) => {
     const from = await see($, open)
@@ -300,7 +280,10 @@ export function drawOrchestrator(on: Parameters<Register>[0]) {
         <Text bold color={one.parts![part] ? 'success' : 'error'}>{' ' + letter}</Text>
       ))
 
-    if (chosen) return pageOf(chosen)
+    if (chosen) {
+      lines.drawn = []
+      return pageOf(chosen)
+    }
 
     const title = (text: string, count: number, color?: string) => (
       <Text bold color={color} dimColor={color === undefined}>{text} ({count})</Text>
