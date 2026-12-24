@@ -6,7 +6,7 @@ The public installer, run in the project's folder, or the admin tool, run from a
 
 **For:** a team setting up a project; people who build Garura install from a clone [4] [1].
 **Out:** taking Garura out, which uninstall does; filling the project's own context, which starts empty [5].
-**Recommended, not built, approved:** one engine (R44); kinds of install (R38); guardrails (R39); an upgrade shown first (R40); release notes (R41); a person's edits kept (R42); the model's shape moved (R43); renamed settings (R46).
+**Recommended, not built, approved:** one engine (R44); kinds of install (R38); guardrails (R39); upgrades shown first (R40); release notes (R41); edits kept (R42); the model's shape moved (R43); renamed settings (R46); side panels (R80).
 **Never:** writes over the project's instructions file or a setting a person set; deletes earlier work; takes out a part no install recorded, apart from D18 [6] [7].
 
 ## Rules
@@ -17,7 +17,7 @@ The public installer, run in the project's folder, or the admin tool, run from a
 - A re-install lays each part again in place, never a second copy [12] (proven by [13]).
 - An install never changes what a product model says [14] (proven by [15]).
 - Only one coding tool gets an install; one for the other stops before anything is written [16] (proven by [17]).
-- As the person decided, an install or upgrade starts from a prompt run in their coding agent, and agents manage the rest; today the person runs the installer themselves [18] [1].
+- As the person decided, an install or upgrade starts from a prompt run in their coding agent, and agents manage the rest; today the person runs the installer [18] [1].
 
 ## Actions
 
@@ -28,6 +28,7 @@ The public installer, run in the project's folder, or the admin tool, run from a
 |Upgrade|person|as in Install with one line|the new version; the settings with what they lacked|the version does not exist: as in Install with one line|
 |Check the install|product|the installed context tool|the tiers reached, the pages missing|the tool does not run: "the context tool did not run: <why>"; a tier is out of reach: "<tier> cannot be reached"; too old a language version: "the context tool needs <version> or newer"|
 |Lay the tools|product|the version's tools|each tool, loaded|a tool does not load: "stopped: <why>"|
+|Lay the side panels|product|the panels|both laid|none|
 |Take out dropped parts|product|the last record|the parts retired|a place outside the project: no message, because it is never touched|
 |Move earlier parts aside|product|the version before|the old parts, moved aside|the project has an install record: no message, because nothing moves|
 |Move earlier work into the layout|product|earlier work|what moved, what stayed|its new place is taken: "<new> is there already, so <old> was not moved"; a record Garura did not write: no message, because its folder stays, named|

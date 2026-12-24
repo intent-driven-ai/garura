@@ -1,6 +1,6 @@
 # Garura: the product model
 
-Garura gives a coding agent commands that take software from a written need to merged, checked and accepted code [1]. This model is written from Garura's code, tests and documents, one capability of the approved map at a time [2].
+Garura gives a coding agent commands that take software from a written need to merged, checked and accepted code [1]. This model is written from Garura's code, tests and documents, one capability of the approved map at a time [2]. Asked for and not built yet: two side panels that only show the work in progress, one the phases and tasks of the issue a session works on, the other a project's work across its sessions [176] [177] [178]; and the session with the second panel, which runs that project's work on the person's word [191].
 
 ## Intents
 
@@ -28,7 +28,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - bi-22 Speed, accessibility and security are measured, never guessed. Proof: every number in a verdict was measured by a tool the quality bar names.
 - bi-23 What merged work taught reaches the next issue. Proof: every lesson cites what happened, and no page of the project's context is written without a plain yes.
 - bi-24 The person's acceptance of the work is on record. Proof: no sign-off is recorded on a reply that is not an explicit yes, or without what was checked.
-- bi-25 Anyone knows where the work stands and what comes next. Proof: the next command shown is always the fixed table's for the facts shown, and no run changes a file, a branch or the tracker.
+- bi-25 Anyone knows where the work stands and what comes next. Proof: for /view-work, the next command shown is always the fixed table's for the facts shown, and no run changes a file, a branch or the tracker; with a panel open every command leaves the same files.
 - bi-26 A team puts Garura in its project in one step. Proof: an install ends well only when the context tool reaches the project and every tool loads.
 - bi-27 An upgrade keeps everything the team made. Proof: every line a person set in the settings is still there after an upgrade.
 - bi-28 A team takes Garura out and keeps its own work. Proof: after an uninstall nothing the install record names is left, and every file of the team's own is where it was.
@@ -39,6 +39,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - bi-33 A person can trust what a run says it did. Proof: no run closes as done with a step missing or out of order, a leak, or a stop not answered, and every run says what it used [147].
 - bi-34 A team chooses how much each run checks, and what it costs. Proof: every run says its depth, where it came from and what each setting comes to, and no setting or value Garura does not know is run as a default [150].
 - bi-35 A team keeps its work where it already tracks it. Proof: one piece of work goes from its issue to its lesson with no tracker and no remote, and no command calls a host; nothing guesses the host from the git remote [158] [159].
+- bi-36 One person runs a project's work in several sessions. Proof: the first /view-orchestrator in a project ends with the sessions at work in Now and a proposed order for Next; no work lands before the session's own checks and the person's word or standing yes [191].
 
 ## Tree
 
@@ -61,11 +62,15 @@ Garura gives a coding agent commands that take software from a written need to m
 - Validating
   - Check by script and by auditors whether the built work does what was promised (C9): plan which lenses run; skip a lens it cannot check, with its reason; name what the eval acts on, from the names alone; run the hidden eval by script; list what the eval could not run, never as a pass; run the project's own tests when the hidden tests are off; measure speed against the quality bar's numbers; check accessibility against WCAG 2.2 AA; check security on the code or the running product; keep each auditor apart from the eval and the others; give one verdict per lens and overall, by script; say what was checked and what was not; name each failure and point it to /fix-work; approve the verdict before it is posted; post the verdict as one comment; leave the work as it was found; keep the run on record as the evidence setting says; recommended, not built: send each failure back as a symptom and a way back (R28); run the checks again as the product changes (R29); trust a pass only when no build read the hidden eval (R30); measure speed under the load the quality bar names (R31); walk the work with a keyboard alone and with a screen reader (R32).
 - Learning
-  - Learn from merged work, append the changelog and record the UAT sign-off (C10): collect what happened in the merged work; name the docs that drifted from the changed code; say plainly when there is nothing to learn from; show what is still owed; draft each lesson as a rule with its evidence; check the lessons by script; approve the lessons on one page; write the approved lessons to the project's context; append the changelog, never rewrite it; draft a decision record for a hard-to-undo choice; record the sign-off only on an explicit yes; sign off despite the QA verdict; keep the learning run on record as the evidence setting says; recommended, not built: move an approved answer up to the project's context on a person's yes (R33).
+  - Learn from merged work, append the changelog and record the UAT sign-off (C10): collect what happened in the merged work; name the docs that drifted from the changed code; say plainly when there is nothing to learn from; show what is still owed; draft each lesson as a rule with its evidence; check the lessons by script; approve the lessons on one page; write the approved lessons to the project's context; append the changelog, never rewrite it; draft a decision record for a hard-to-undo choice; record the sign-off only on an explicit yes; sign off despite the QA verdict; keep the learning run on record as the evidence setting says; recommended, not built: move an approved answer up to the project's context on a person's yes (R33); put the model right after work landed (R82).
 - Seeing the work
   - See where an issue's work stands and which command comes next (C11): pick the issue the view shows; show the task list with its ticks; show the last run of each command; show the open questions of the work; show where the pull request stands; show the QA verdict; show what a person approved; list what is still owed; name the next command from the fixed table; list every open issue with a branch or a plan; list the open work of one product; say plainly when there is nothing to show; print the view by script, the same every time; change nothing while showing the work; show the view from the files when the tracker is down; recommended, not built: set the status of each item and of its plan in one approved session (R34); show one plan as a tree (R35); draw each plan's branch against main (R36); choose which piece of work is worked next (R37).
+  - See one issue's phases and tasks, in the executor panel (C23), asked for, not built (R80): open the panel on the issue a session works on; set up an issue the first time the panel opens on it; put the phase right by naming it; show where each of the six phases stands; list the usual tasks of a phase; show the tasks this piece of work needs as they appear; show the state of each task as the work runs; show the tasks of work that no command does; move through the panel by keyboard or click; put the next command in the prompt for the person to send; keep the panel's notes of an issue.
+- Orchestrating a project's work
+  - See a project's work across its sessions, in the orchestrator panel (C24), asked for, not built (R81, R83): open the panel on all of a project's work; keep the list and the notes in the person's own profile; show the work of now under the business intent it serves; show who each piece of work waits on; show the work to come in groups, by the capability it changes; show the groups of work in their order; show the work to come by the project's own rule; list what comes next as a tree of intents; list what landed, what was reported and what is left for later; open a piece of work to see all of it; show which parts of the model each piece of work has; list what landed and the model does not say yet.
+  - Run a project's work across its sessions, on the person's word (C25), asked for, not built (R84): set up a project the first time; run the work Garura's way in any project; ask once for what is particular to a project; hand a group of work to a session of its own; check what a worker hands back before calling it done; land checked work when the person's word allows it; tell the person first what waits on them; name in the issue what the work serves.
 - Installing
-  - Install or upgrade Garura in a project (C12): install with one line in the project's folder; install from a clone with the admin tool; lay the commands, skills and agents; keep the person's own instructions, agents and skills beside Garura's; keep the person's settings and add only what they lack; name where issues live from the project's remote; lay the context tool and its guide; check that it runs and reaches the project; lay the tools, and stop when one does not load; record what the install laid; take out the parts the version dropped or renamed; move aside the parts of a Garura before the 11 commands; move earlier work into Garura's folder; keep each run's own files out of the project's history; bring a copy of Phoenix context up to its source; prepare Phoenix context in the background; approved and proposed, not built: one install engine behind both ways in (R44); choose a kind of install (R38); lay guardrails with the install (R39); show what an upgrade changes and wait for a yes (R40); cut each release with notes on what it changes (R41); keep a person's edits to an installed part (R42); move the model's shape on a yes (R43); follow a renamed part in the settings (R46).
+  - Install or upgrade Garura in a project (C12): install with one line in the project's folder; install from a clone with the admin tool; lay the commands, skills and agents; keep the person's own instructions, agents and skills beside Garura's; keep the person's settings and add only what they lack; name where issues live from the project's remote; lay the context tool and its guide; check that it runs and reaches the project; lay the tools, and stop when one does not load; record what the install laid; take out the parts the version dropped or renamed; move aside the parts of a Garura before the 11 commands; move earlier work into Garura's folder; keep each run's own files out of the project's history; bring a copy of Phoenix context up to its source; prepare Phoenix context in the background; approved and proposed, not built: one install engine behind both ways in (R44); choose a kind of install (R38); lay guardrails with the install (R39); show what an upgrade changes and wait for a yes (R40); cut each release with notes on what it changes (R41); keep a person's edits to an installed part (R42); move the model's shape on a yes (R43); follow a renamed part in the settings (R46); lay the two side panels beside the commands (R80).
   - Remove exactly what an install placed (C13): take out only the parts the install record names; take out the context tool with its guide; give the person back what the install kept beside; keep what the team made; show what an uninstall would remove, changing nothing; remove the coding tool's machine-wide settings only when asked; reverse a record an older install wrote; approved and proposed, not built: show what goes and what stays, and remove on a yes (R47); take Garura out through the one line, with no clone (R48).
 - Context
   - Give each role the practice and project knowledge its work needs (C14): ask for what the role's work needs; answer a request again from what the role was given; see what the context offers; choose how the finder searches; mark what the project has not decided; keep apart what roles must not share; find and search the tiers in order; read exact lines of one tier; read only the issue's own short-term context; read the project's context and the model of the product the work is on; download Phoenix context the first time it is needed; read Phoenix context only at its approved version; copy a run's practice pages once at its start; say plainly when a tier or the finder cannot be reached; approved and proposed, not built: name a page that is out of date before an agent uses it (R50); hold the coding tool's own memory for a project to a written rule (R52).
@@ -104,6 +109,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - A person who relies on the work, who reads at each command's close whether the run did every step and whether each agent saw only what it may [147].
 - A team lead, who sets how deep the commands work, which model does each job, how many tries a builder gets and how work lands; a person who types a command with a depth for one run [150].
 - A team lead, who sets where the issues and pull requests are kept and may rename a place of Garura's work; a developer, whose commands read and write them on GitHub, on GitLab or as files [158] [159].
+- A person whose session works on one issue, who sees its phases and tasks beside it [177]; a person who runs a project's work in several sessions, and sees and directs all of it from one of them [178] [191].
 
 ## Rules for the whole product
 
@@ -165,10 +171,27 @@ Garura gives a coding agent commands that take software from a written need to m
 - 2026-12-21: the recommendations R67 to R73 are approved and written as proposed features of C21 [173].
 - Q26 — Which branch carries a local issue's comments: Yes, on the branch of the work it belongs to; the merge checks the work's own last change, so a comment alone never makes it refuse "the head moved". Decided 2026-12-21
 - Q27 — What the evidence switch keeps when it is off: Yes, as proposed: off keeps nothing, a person's answers, the verdicts and the accepted findings included. Decided 2026-12-21 [175]
+- 2026-12-24: the two side panels, /view-executor and /view-orchestrator, stand under the intent that anyone knows where the work stands (bi-25), which gains only what they show [176] [178].
+- 2026-12-24: both panels show the work in progress and change nothing of it; each writes only its own notes [178].
+- 2026-12-24: when neither a command nor the files say which phase the work is in, the coding agent names the phase and writes its tasks [179].
+- 2026-12-24: work of now is a tree under its business intent, in the colours the person set [180].
+- 2026-12-24: /learn-work puts the product model right after work landed ahead of it, on the person's yes (R82) [181].
+- 2026-12-24: the orchestrator panel shows the work to come in groups by intent and capability, at most 3 issues in a group, ordered by what can start now, how badly it hurts and how much code it changes; the rule is a page of the project's own context (R83) [186]. Light blue is now only for work queued inside the tree of Now [187]: held up by another issue, it is red once its session has started and light blue before [191].
+- 2026-12-24: the intents in Next are cyan, fading from strong to soft; pink is only for an intent whose work has started, so only in Now. This replaces the pink fade in Next [189].
+- 2026-12-24: an issue enters Next or Later only when the person says so in the chat (Q39). Its reporter says how badly it hurts and how big it is, else the session judges it, and the person can correct it (Q40) [190].
+- 2026-12-24: a reported issue is red when it stops a person's work, and for no other reason (Q34) [190].
+- 2026-12-24: both panels find issues only through Garura's one tracker client, by the project's setting (Q29) [190].
+- 2026-12-24: the executor panel lists all the issues of a session that has several, and opens straight on the phases of a single one (Q37) [190].
+- 2026-12-24: /view-orchestrator starts two things: the panel, which shows and changes nothing, and the session's own work of running the project on the person's word (R84, C25), under a need of its own (bi-36) [191]. Nothing of it happens by itself, and no command changes.
+- 2026-12-24: neither panel is ever blank: the first time, the orchestrator proposes an order for Next, and the executor lays down the issue's tasks [191].
+- 2026-12-24: in the orchestrator panel, Now comes from the project's other sessions, Reported lately from the tracker, and Done lately from the tracker, merged work and finished sessions; all three fill by themselves when it opens. Only Next and Later start empty, and the person and the session fill them in [192].
+- 2026-12-24: the panels go on with these answers: the next command after the spec (Q31), a phase the person named (Q32), a project with no rule for Next (Q35), two groups on the same file (Q36) [191].
+- 2026-12-24: the session with the orchestrator panel reads the pages of the features a landed work names, and notes the wrong ones in its list [191].
+- 2026-12-24: the person's local panel is retired once Garura's orchestrator works; the local command that runs the work, only when C25 does its work too [191].
 
 ## Not asked for, may be needed
 
-None.
+- A way to tell the states apart without colour: in the orchestrator's panel the letters I, C and F, and an agent's dot from one that waits, differ by colour alone until the work is opened [182].
 
 ## Asked for, not built
 
@@ -210,6 +233,9 @@ None.
 - Garura's README names a model for "thinking" and the tech lead's steps only [155]; Garura takes one model for each step of each role that thinks and one each for the test writer, the builder and the reviewers, and reads no "thinking" model [154] [156]. Under Q23 the code is right, and Garura's README is corrected to say so [157]. Open work.
 - What only a document asks of tracking the work is recommended, not built: R67 to R73 are approved and stand as proposed features of C21 [162] [173].
 - Under Q25 the issues and pull requests of a project with no tracker are committed, or no one else finds them, as Garura's README says [161] [172]; today they stay on one machine, in the repository's own ignore list [160], suspected defect D30. Open work.
+- The two side panels and what they show (R80, R81), the groups and the order of the work to come (R83), running a project's work (R84) and the model put right by /learn-work (R82) are asked for and stand as proposed features of C23, C24, C25 and C10; the install lays the panels (C12) [176] [181] [185] [191].
+- /specify-product files the issue of each feature it confirms, with the line that names the feature; the person decided it on 2026-12-16 and has not yet asked for it to be built (#1162) [183]. Open work.
+- Garura's page on managing work says one issue, one branch and one pull request; a group of issues shares one branch and one pull request, so that page is owed a change [188]. Open work.
 - A team builds its own commands, skills and agents in its own project and checks them against the same standard, naming rules included (R79, open) [174]. Open work.
 
 ## Suspected defects
@@ -243,7 +269,7 @@ None.
 
 ## Open questions
 
-None open; Q1 to Q27 are settled in QUESTIONS.md.
+Q28, Q30, Q38 and Q41 are open in QUESTIONS.md; the others are settled there.
 
 ## Sources
 - Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
@@ -413,3 +439,19 @@ None open; Q1 to Q27 are settled in QUESTIONS.md.
 - [173] person: statement-2026-12-21-c21-recs.md:1
 - [174] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-your-own-harness/capability.md:39-40
 - [175] person: statement-2026-12-21-last.md:2
+- [176] person: statement-2026-12-24.md:1
+- [177] document: view-executor-definition-and-design.md:16-18
+- [178] person: statement-2026-12-24-panels.md:1
+- [179] document: view-executor-definition-and-design.md:261
+- [180] document: view-executor-definition-and-design.md:425-433
+- [181] document: view-executor-definition-and-design.md:508-512
+- [182] document: view-executor-definition-and-design.md:427-438
+- [183] document: view-executor-definition-and-design.md:479-481
+- [185] document: view-executor-definition-and-design.md:286-287
+- [186] person: statement-2026-12-24-next.md:5-18
+- [187] person: statement-2026-12-24-next.md:16
+- [188] person: statement-2026-12-24-next.md:23
+- [189] person: statement-2026-12-24-next-colour.md:1
+- [190] person: interview-2026-12-24.md:1
+- [191] person: statement-2026-12-24-review.md:1
+- [192] person: statement-2026-12-24-parts.md:1

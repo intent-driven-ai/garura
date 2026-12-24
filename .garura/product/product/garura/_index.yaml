@@ -100,7 +100,7 @@ intents:
   page: intents/bi-24.md
 - id: bi-25
   title: Anyone knows where the work stands and what comes next
-  stage: confirmed
+  stage: proposed
   page: intents/bi-25.md
 - id: bi-26
   title: A team puts Garura in its project in one step
@@ -142,6 +142,10 @@ intents:
   title: A team keeps its work where it already tracks it
   stage: confirmed
   page: intents/bi-35.md
+- id: bi-36
+  title: One person runs a project's work in several sessions
+  stage: proposed
+  page: intents/bi-36.md
 domains:
 - id: dom-product-engineering
   intents:
@@ -243,6 +247,11 @@ domains:
   intents:
   - bi-35
   page: tracking/domain.md
+- id: dom-orchestrating
+  intents:
+  - bi-25
+  - bi-36
+  page: orchestrating/domain.md
 capabilities:
 - id: cap-specify-product
   domain: dom-product-engineering
@@ -420,6 +429,27 @@ capabilities:
   page: tracking/keep-work-in-tracker/capability.md
   map: C21
   stage: confirmed - 2026-12-21
+- id: cap-view-executor
+  domain: dom-seeing-work
+  intents:
+  - bi-25
+  page: seeing-work/view-executor/capability.md
+  map: C23
+  stage: proposed
+- id: cap-view-orchestrator
+  domain: dom-orchestrating
+  intents:
+  - bi-25
+  page: orchestrating/view-orchestrator/capability.md
+  map: C24
+  stage: proposed
+- id: cap-run-project-work
+  domain: dom-orchestrating
+  intents:
+  - bi-36
+  page: orchestrating/run-project-work/capability.md
+  map: C25
+  stage: proposed
 features:
 - id: fn-write-model-from-brief
   capability: cap-specify-product
@@ -2451,3 +2481,234 @@ features:
   stage: confirmed
   recommended: R73
   page: tracking/keep-work-in-tracker/say-what-each-kind-means.md
+- id: fn-open-executor-panel
+  capability: cap-view-executor
+  intents:
+  - bi-25
+  stage: proposed
+  recommended: R80
+  page: seeing-work/view-executor/open-executor-panel.md
+- id: fn-set-up-issue-once
+  capability: cap-view-executor
+  intents:
+  - bi-25
+  stage: proposed
+  recommended: R80
+  page: seeing-work/view-executor/set-up-issue-once.md
+- id: fn-set-phase-by-name
+  capability: cap-view-executor
+  intents:
+  - bi-25
+  stage: proposed
+  recommended: R80
+  page: seeing-work/view-executor/set-phase-by-name.md
+- id: fn-show-where-each-phase-stands
+  capability: cap-view-executor
+  intents:
+  - bi-25
+  stage: proposed
+  recommended: R80
+  page: seeing-work/view-executor/show-where-each-phase-stands.md
+- id: fn-list-usual-tasks-of-phase
+  capability: cap-view-executor
+  intents:
+  - bi-25
+  stage: proposed
+  recommended: R80
+  page: seeing-work/view-executor/list-usual-tasks-of-phase.md
+- id: fn-show-found-tasks
+  capability: cap-view-executor
+  intents:
+  - bi-25
+  stage: proposed
+  recommended: R80
+  page: seeing-work/view-executor/show-found-tasks.md
+- id: fn-show-state-of-each-task
+  capability: cap-view-executor
+  intents:
+  - bi-25
+  stage: proposed
+  recommended: R80
+  page: seeing-work/view-executor/show-state-of-each-task.md
+- id: fn-keep-tasks-of-hand-work
+  capability: cap-view-executor
+  intents:
+  - bi-25
+  stage: proposed
+  recommended: R80
+  page: seeing-work/view-executor/keep-tasks-of-hand-work.md
+- id: fn-move-through-panel
+  capability: cap-view-executor
+  intents:
+  - bi-25
+  stage: proposed
+  recommended: R80
+  page: seeing-work/view-executor/move-through-panel.md
+- id: fn-put-next-command-in-prompt
+  capability: cap-view-executor
+  intents:
+  - bi-25
+  stage: proposed
+  recommended: R80
+  page: seeing-work/view-executor/put-next-command-in-prompt.md
+- id: fn-keep-panel-notes
+  capability: cap-view-executor
+  intents:
+  - bi-25
+  stage: proposed
+  recommended: R80
+  page: seeing-work/view-executor/keep-panel-notes.md
+- id: fn-open-orchestrator-panel
+  capability: cap-view-orchestrator
+  intents:
+  - bi-25
+  stage: proposed
+  recommended: R81
+  page: orchestrating/view-orchestrator/open-orchestrator-panel.md
+- id: fn-keep-list-and-notes
+  capability: cap-view-orchestrator
+  intents:
+  - bi-25
+  stage: proposed
+  recommended: R81
+  page: orchestrating/view-orchestrator/keep-list-and-notes.md
+- id: fn-show-work-under-its-intent
+  capability: cap-view-orchestrator
+  intents:
+  - bi-25
+  stage: proposed
+  recommended: R81
+  page: orchestrating/view-orchestrator/show-work-under-its-intent.md
+- id: fn-show-who-each-piece-waits-on
+  capability: cap-view-orchestrator
+  intents:
+  - bi-25
+  stage: proposed
+  recommended: R81
+  page: orchestrating/view-orchestrator/show-who-each-piece-waits-on.md
+- id: fn-list-what-comes-next
+  capability: cap-view-orchestrator
+  intents:
+  - bi-25
+  stage: proposed
+  recommended: R81
+  page: orchestrating/view-orchestrator/list-what-comes-next.md
+- id: fn-list-what-landed
+  capability: cap-view-orchestrator
+  intents:
+  - bi-25
+  stage: proposed
+  recommended: R81
+  page: orchestrating/view-orchestrator/list-what-landed.md
+- id: fn-group-work-to-come
+  capability: cap-view-orchestrator
+  intents:
+  - bi-25
+  stage: proposed
+  recommended: R83
+  page: orchestrating/view-orchestrator/group-work-to-come.md
+- id: fn-order-groups-of-work
+  capability: cap-view-orchestrator
+  intents:
+  - bi-25
+  stage: proposed
+  recommended: R83
+  page: orchestrating/view-orchestrator/order-groups-of-work.md
+- id: fn-use-projects-own-order-rule
+  capability: cap-view-orchestrator
+  intents:
+  - bi-25
+  stage: proposed
+  recommended: R83
+  page: orchestrating/view-orchestrator/use-projects-own-order-rule.md
+- id: fn-open-piece-of-work
+  capability: cap-view-orchestrator
+  intents:
+  - bi-25
+  stage: proposed
+  recommended: R81
+  page: orchestrating/view-orchestrator/open-piece-of-work.md
+- id: fn-show-model-parts-of-work
+  capability: cap-view-orchestrator
+  intents:
+  - bi-25
+  stage: proposed
+  recommended: R81
+  page: orchestrating/view-orchestrator/show-model-parts-of-work.md
+- id: fn-hold-drift-until-model-catches-up
+  capability: cap-view-orchestrator
+  intents:
+  - bi-25
+  stage: proposed
+  recommended: R81
+  page: orchestrating/view-orchestrator/hold-drift-until-model-catches-up.md
+- id: fn-set-up-project-first-time
+  capability: cap-run-project-work
+  intents:
+  - bi-36
+  stage: proposed
+  recommended: R84
+  page: orchestrating/run-project-work/set-up-project-first-time.md
+- id: fn-work-garuras-way
+  capability: cap-run-project-work
+  intents:
+  - bi-36
+  stage: proposed
+  recommended: R84
+  page: orchestrating/run-project-work/work-garuras-way.md
+- id: fn-ask-once-what-is-particular
+  capability: cap-run-project-work
+  intents:
+  - bi-36
+  stage: proposed
+  recommended: R84
+  page: orchestrating/run-project-work/ask-once-what-is-particular.md
+- id: fn-hand-out-work
+  capability: cap-run-project-work
+  intents:
+  - bi-36
+  stage: proposed
+  recommended: R84
+  page: orchestrating/run-project-work/hand-out-work.md
+- id: fn-check-work-before-done
+  capability: cap-run-project-work
+  intents:
+  - bi-36
+  stage: proposed
+  recommended: R84
+  page: orchestrating/run-project-work/check-work-before-done.md
+- id: fn-land-checked-work
+  capability: cap-run-project-work
+  intents:
+  - bi-36
+  stage: proposed
+  recommended: R84
+  page: orchestrating/run-project-work/land-checked-work.md
+- id: fn-tell-person-what-waits
+  capability: cap-run-project-work
+  intents:
+  - bi-36
+  stage: proposed
+  recommended: R84
+  page: orchestrating/run-project-work/tell-person-what-waits.md
+- id: fn-name-what-issue-serves
+  capability: cap-run-project-work
+  intents:
+  - bi-36
+  stage: proposed
+  recommended: R84
+  page: orchestrating/run-project-work/name-what-issue-serves.md
+- id: fn-put-model-right
+  capability: cap-learn-work
+  intents:
+  - bi-23
+  stage: proposed
+  recommended: R82
+  page: learning/learn-work/put-model-right.md
+- id: fn-lay-side-panels
+  capability: cap-install-garura
+  intents:
+  - bi-26
+  stage: proposed
+  recommended: R80
+  page: installing/install-garura/lay-side-panels.md

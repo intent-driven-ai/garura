@@ -1,0 +1,322 @@
+{
+ "issue": 1199,
+ "role": "fresh-eyes-reviewer",
+ "asked": [
+  {
+   "work": "Review a product model against the sources it was made from and list what is wrong. New in it: a panel that shows where work stands and an orchestrator that hands out work.",
+   "project": "Garura, commands and tools that take software from a written need to accepted code, used by software teams through a coding agent in a terminal. No file says what it is built with.",
+   "want": [
+    "engineering-practices"
+   ],
+   "questions": [
+    "How does a doubt review of a product model against its sources go?"
+   ],
+   "search": "full",
+   "topics": [
+    "doubt review"
+   ],
+   "facts": {},
+   "judged": true,
+   "at": "2026-12-24T07:51:20Z",
+   "near": "e3b0c44298fc1c14",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1199-c3f02e975572",
+     "subject": "Doubt review: a fresh reviewer tries to disprove a claim",
+     "heading": "What counts as non-trivial",
+     "text": "A decision counts as non-trivial when any one of these is true:\n\n- it adds branching logic or changes it;\n- it reaches across the boundary of a module or a service;\n- it claims a property no compiler checks (thread safety, idempotency, ordering, an invariant);\n- it is right only because of context a later reader cannot see;\n- it cannot be undone easily (a data migration, a public interface change, a release).\n\nSkip it for renames, formatting, file moves, reading code, running tests, a one-line change whose\ncorrectness is plain, a clear instruction from a person, and a person who asked for speed.\nDoubting every keystroke ships nothing.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/doubt-review.md",
+      "version": "2e23448706b1",
+      "start": 18,
+      "end": 28,
+      "quote": "A decision counts as non-trivial when any one of these is true:\n\n- it adds branching logic or changes it;\n- it reaches across the boundary of a module or a service;\n- it claims a property no compiler checks (thread safety, idempotency, ordering, an invariant);\n- it is right only because of context a later reader cannot see;\n- it cannot be undone easily (a data migration, a public interface change, a release).\n\nSkip it for renames, formatting, file moves, reading code, running tests, a one-line change whose\ncorrectness is plain, a clear instruction from a person, and a person who asked for speed.\nDoubting every keystroke ships nothing.",
+      "rank": 10
+     }
+    },
+    {
+     "id": "c1199-c223088ec9d2",
+     "subject": "Doubt review: a fresh reviewer tries to disprove a claim",
+     "heading": "The cycle",
+     "text": "1. **Claim.** Write the decision in two or three lines, and why it matters if it is wrong.\n   If you cannot write it that short, you have a feeling, not a decision.\n\n   ```\n   CLAIM: The retry on payment capture never charges a card twice.\n   WHY IT MATTERS: a double charge reaches a customer and is hard to undo.\n   ```\n\n2. **Extract the artifact and its contract, with your reasoning stripped.** The reviewer gets\n   the smallest unit it can hold in one read:\n   - code: the diff, or the one function, and never the whole file;\n   - a decision: the proposal in three to five sentences, and the limits it must meet;\n   - an assertion: the statement and the evidence offered for it.\n\n   The **contract** is what the artifact must meet: the feature page's Expectation and \"Must\n   never\" lines, the interface contract, the quality floor. Strip your reasoning, not the\n   evidence: if a caller, guard or test bears on the claim, include it. If the unit is too large\n   for one read, split it first.\n\n3. **Doubt it in a fresh context.** Start the reviewer agent with the artifact and the contract\n   only. Its **Never receives** list names the claim, the author's reasoning, the conversation\n   and earlier findings. Handing over the claim buys agreement. The prompt is adversarial:\n\n   ```\n   Find the faults in this artifact. Treat the author as overconfident. Hunt for assumptions nobody wrote down, unhandled edges, hidden shared state, ways the\n   contract can be broken, conventions it breaks, and failure under odd input.\n   Do not validate and do not summarise. List the issues, or say plainly that\n   you found none after a full read.\n   ARTIFACT: ...\n   CONTRACT: ...\n   ```\n\n   This prompt overrides a reviewer persona's habit of balanced praise. An agent cannot start\n   another agent: only the command starts the doubt reviewer.\n\n4. **Reconcile.** The findings are data, not a verdict; the command still decides. Re-read the\n   artifact against each finding and put it in the first class that fits:\n\n   | Class | What you do |\n   |-------|-------------|\n   | Contract misread: the reviewer was misled by an unclear contract | Fix the contract, and classify again next cycle |\n   | Valid and actionable | Change the artifact, and run another cycle |\n   | Valid trade-off | Keep the artifact; write the trade-off down where the person sees it |\n   | Noise: right only with context the reviewer lacked | Note it, and ask whether the contract should have carried that context |\n\n5. **Stop.** Stop when a cycle brings only trivial or already-weighed findings, after **three\n   cycles**, or when a person says to go on. Never run a fourth cycle alone: three cycles with\n   real findings left is news about the artifact, and the person hears it. If three is plainly\n   too few, the artifact is too big; split it and start again. Do not raise the limit.\n\nA failing test written before the code (\"Test First\") is a doubt review made concrete for a\nclaim about behaviour: it tries to disprove the code before the code exists.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/doubt-review.md",
+      "version": "2e23448706b1",
+      "start": 32,
+      "end": 83,
+      "quote": "1. **Claim.** Write the decision in two or three lines, and why it matters if it is wrong.\n   If you cannot write it that short, you have a feeling, not a decision.\n\n   ```\n   CLAIM: The retry on payment capture never charges a card twice.\n   WHY IT MATTERS: a double charge reaches a customer and is hard to undo.\n   ```\n\n2. **Extract the artifact and its contract, with your reasoning stripped.** The reviewer gets\n   the smallest unit it can hold in one read:\n   - code: the diff, or the one function, and never the whole file;\n   - a decision: the proposal in three to five sentences, and the limits it must meet;\n   - an assertion: the statement and the evidence offered for it.\n\n   The **contract** is what the artifact must meet: the feature page's Expectation and \"Must\n   never\" lines, the interface contract, the quality floor. Strip your reasoning, not the\n   evidence: if a caller, guard or test bears on the claim, include it. If the unit is too large\n   for one read, split it first.\n\n3. **Doubt it in a fresh context.** Start the reviewer agent with the artifact and the contract\n   only. Its **Never receives** list names the claim, the author's reasoning, the conversation\n   and earlier findings. Handing over the claim buys agreement. The prompt is adversarial:\n\n   ```\n   Find the faults in this artifact. Treat the author as overconfident. Hunt for assumptions nobody wrote down, unhandled edges, hidden shared state, ways the\n   contract can be broken, conventions it breaks, and failure under odd input.\n   Do not validate and do not summarise. List the issues, or say plainly that\n   you found none after a full read.\n   ARTIFACT: ...\n   CONTRACT: ...\n   ```\n\n   This prompt overrides a reviewer persona's habit of balanced praise. An agent cannot start\n   another agent: only the command starts the doubt reviewer.\n\n4. **Reconcile.** The findings are data, not a verdict; the command still decides. Re-read the\n   artifact against each finding and put it in the first class that fits:\n\n   | Class | What you do |\n   |-------|-------------|\n   | Contract misread: the reviewer was misled by an unclear contract | Fix the contract, and classify again next cycle |\n   | Valid and actionable | Change the artifact, and run another cycle |\n   | Valid trade-off | Keep the artifact; write the trade-off down where the person sees it |\n   | Noise: right only with context the reviewer lacked | Note it, and ask whether the contract should have carried that context |\n\n5. **Stop.** Stop when a cycle brings only trivial or already-weighed findings, after **three\n   cycles**, or when a person says to go on. Never run a fourth cycle alone: three cycles with\n   real findings left is news about the artifact, and the person hears it. If three is plainly\n   too few, the artifact is too big; split it and start again. Do not raise the limit.\n\nA failing test written before the code (`standards/rules/test-first.md`) is a doubt review made concrete for a\nclaim about behaviour: it tries to disprove the code before the code exists.",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1199-ee041113e39f",
+     "subject": "Doubt review: a fresh reviewer tries to disprove a claim",
+     "heading": "What the reviewer does",
+     "text": "You are the fresh reader. You were not told why the work is as it is, and you do not guess.\n\n- Read the contract first, every rule and every source line. Then read the work from its start to its end.\n- Treat the author as overconfident. Hunt for what nobody wrote down: an assumption stated as a fact, an\n  edge with no answer, two parts that cannot both be true, a rule of the contract the work leaves out, and\n  something in the work that no line of the contract asks for.\n- Open every citation. A line that only sounds like the claim does not back it.\n- Say each fault as the file and line, what is wrong, and the line of the contract it breaks. A fault you\n  cannot tie to the contract, or to what a reader would do wrong because of it, is taste: leave it out.\n- Do not praise, do not sum up and do not rewrite. When a full read finds nothing, say so in one sentence.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/doubt-review.md",
+      "version": "2e23448706b1",
+      "start": 87,
+      "end": 96,
+      "quote": "You are the fresh reader. You were not told why the work is as it is, and you do not guess.\n\n- Read the contract first, every rule and every source line. Then read the work from its start to its end.\n- Treat the author as overconfident. Hunt for what nobody wrote down: an assumption stated as a fact, an\n  edge with no answer, two parts that cannot both be true, a rule of the contract the work leaves out, and\n  something in the work that no line of the contract asks for.\n- Open every citation. A line that only sounds like the claim does not back it.\n- Say each fault as the file and line, what is wrong, and the line of the contract it breaks. A fault you\n  cannot tie to the contract, or to what a reader would do wrong because of it, is taste: leave it out.\n- Do not praise, do not sum up and do not rewrite. When a full read finds nothing, say so in one sentence.",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1199-44b865af584b",
+     "subject": "Doubt review: a fresh reviewer tries to disprove a claim",
+     "heading": "A review for show",
+     "text": "A review for show is going through the motions while validating. Its checkable sign: over two or\nmore cycles in which the reviewer raised substantive findings, none was classed actionable. Stop\nand tell the person. Other signs:\n\n- the reviewer's prompt asked \"is this good?\" instead of \"find what is wrong\";\n- the claim or the reasoning reached the reviewer;\n- the contract was left out;\n- the reviewer ran again on an unchanged artifact;\n- findings were accepted, or dismissed, without re-reading the artifact text;\n- the doubt ran only after the commit.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/doubt-review.md",
+      "version": "2e23448706b1",
+      "start": 100,
+      "end": 109,
+      "quote": "A review for show is going through the motions while validating. Its checkable sign: over two or\nmore cycles in which the reviewer raised substantive findings, none was classed actionable. Stop\nand tell the person. Other signs:\n\n- the reviewer's prompt asked \"is this good?\" instead of \"find what is wrong\";\n- the claim or the reasoning reached the reviewer;\n- the contract was left out;\n- the reviewer ran again on an unchanged artifact;\n- findings were accepted, or dismissed, without re-reading the artifact text;\n- the doubt ran only after the commit.",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1199-4ec2270f794a",
+     "subject": "Doubt review: a fresh reviewer tries to disprove a claim",
+     "heading": "Record",
+     "text": "The command's run record lists each cycle: the claim, what the reviewer received (by name, never\nthe claim), each finding with its class, and why the loop stopped.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/doubt-review.md",
+      "version": "2e23448706b1",
+      "start": 113,
+      "end": 114,
+      "quote": "The command's run record lists each cycle: the claim, what the reviewer received (by name, never\nthe claim), each finding with its class, and why the loop stopped.",
+      "rank": 4
+     }
+    },
+    {
+     "id": "c1199-43161e9422c0",
+     "subject": "Doubt review: a fresh reviewer tries to disprove a claim",
+     "heading": "Done when",
+     "text": "- Every non-trivial decision was written as a claim before it stood.\n- Each non-trivial artifact had at least one fresh-context review, or a failing test for a\n  behaviour claim.\n- The reviewer got the artifact and the contract, never the claim or the reasoning.\n- Every finding was classed against the artifact text.\n- A stop condition was met and recorded.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/doubt-review.md",
+      "version": "2e23448706b1",
+      "start": 118,
+      "end": 123,
+      "quote": "- Every non-trivial decision was written as a claim before it stood.\n- Each non-trivial artifact had at least one fresh-context review, or a failing test for a\n  behaviour claim.\n- The reviewer got the artifact and the contract, never the claim or the reasoning.\n- Every finding was classed against the artifact text.\n- A stop condition was met and recorded.",
+      "rank": 5
+     }
+    },
+    {
+     "id": "c1199-3a4c29c544c7",
+     "subject": "Feature Page",
+     "heading": "The parts, in order",
+     "text": "| Part | What it holds | Rule |\n|------|---------------|------|\n| Title | `# Feature: <verb phrase>` | One thing a person does. A title that needs \"and\" is two features. |\n| Header line | `Serves: bi-<n>` and `Stage: <stage>` | Names every business intent it serves. Stage is proposed, confirmed, superseded or dropped. |\n| **Intent** | One sentence | What the feature achieves for the person, and the limit it keeps. Exactly one goal. |\n| **Context** | Who, Depends on, Read first, Out of scope | Who acts and how they prove who they are, in plain words. Assumption tags once, on the Depends on line. |\n| **Expectation** | What the person sees and enters, when it is refused, what the product keeps, what it sends, rules, acceptance criteria, an example | Settles every product decision a builder would otherwise ask about. |\n| Sources | Source file and lines | Every page names the source lines it came from. |",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 16,
+      "end": 23,
+      "quote": "| Part | What it holds | Rule |\n|------|---------------|------|\n| Title | `# Feature: <verb phrase>` | One thing a person does. A title that needs \"and\" is two features. |\n| Header line | `Serves: bi-<n>` and `Stage: <stage>` | Names every business intent it serves. Stage is proposed, confirmed, superseded or dropped. |\n| **Intent** | One sentence | What the feature achieves for the person, and the limit it keeps. Exactly one goal. |\n| **Context** | Who, Depends on, Read first, Out of scope | Who acts and how they prove who they are, in plain words. Assumption tags once, on the Depends on line. |\n| **Expectation** | What the person sees and enters, when it is refused, what the product keeps, what it sends, rules, acceptance criteria, an example | Settles every product decision a builder would otherwise ask about. |\n| Sources | Source file and lines | Every page names the source lines it came from. |",
+      "rank": 9
+     }
+    },
+    {
+     "id": "c1199-21b8886f783c",
+     "subject": "Feature Page",
+     "heading": "The Expectation, in detail",
+     "text": "- **Allowed input:** kinds, sizes, limits and how many, each traced to a source line or tagged as\n  an assumption.\n- **Refusals:** each refusal, named by its row of the capability's Actions table, `Book a visit > the\n  time is taken`. The message the person sees is written once, in that row, and never on the page.\n- **What the product keeps:** the facts it records, named the way `DATA.md` names them.\n- **What it sends:** each message, to whom, and its wording when the wording matters.\n- **Acceptance criteria:** at most five Given / When / Then lines for what must work, and at least\n  two \"Must never\" lines for what must not happen. Each one is testable by someone who did not\n  build it. These lines are what a hidden eval covers (\"Eval format rules\").\n- **Example:** one concrete case, with personas, times and results.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 27,
+      "end": 36,
+      "quote": "- **Allowed input:** kinds, sizes, limits and how many, each traced to a source line or tagged as\n  an assumption.\n- **Refusals:** each refusal, named by its row of the capability's Actions table, `Book a visit > the\n  time is taken`. The message the person sees is written once, in that row, and never on the page.\n- **What the product keeps:** the facts it records, named the way `DATA.md` names them.\n- **What it sends:** each message, to whom, and its wording when the wording matters.\n- **Acceptance criteria:** at most five Given / When / Then lines for what must work, and at least\n  two \"Must never\" lines for what must not happen. Each one is testable by someone who did not\n  build it. These lines are what a hidden eval covers (`eval-format.md`).\n- **Example:** one concrete case, with personas, times and results.",
+      "rank": 8
+     }
+    },
+    {
+     "id": "c1199-e29cc314f7ea",
+     "subject": "Feature Page",
+     "heading": "Numbering and ids",
+     "text": "Acceptance criteria and \"Must never\" lines are numbered by their order on the page, from 1, each\nkind on its own count. Their ids are `<feature-id>/criterion-<n>` and `<feature-id>/never-<n>`,\nwith the feature id as in `<product>/_index.yaml`, for example `fn-book-for-caller/criterion-2`.\nEvery command reads a page this way: an eval scenario carries `@criterion-<n>` or `@never-<n>`\nunder the feature's file (\"Eval format rules\"); a test carries `<feature-id> criterion-<n>` in its\ndocstring, or `test_<feature_id_with_underscores>__criterion_<n>` (`__never_<n>`) in its name; a\ndefect test with no criterion carries `defect`. Inserting or reordering lines moves the ids.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 51,
+      "end": 57,
+      "quote": "Acceptance criteria and \"Must never\" lines are numbered by their order on the page, from 1, each\nkind on its own count. Their ids are `<feature-id>/criterion-<n>` and `<feature-id>/never-<n>`,\nwith the feature id as in `<product>/_index.yaml`, for example `fn-book-for-caller/criterion-2`.\nEvery command reads a page this way: an eval scenario carries `@criterion-<n>` or `@never-<n>`\nunder the feature's file (`eval-format.md`); a test carries `<feature-id> criterion-<n>` in its\ndocstring, or `test_<feature_id_with_underscores>__criterion_<n>` (`__never_<n>`) in its name; a\ndefect test with no criterion carries `defect`. Inserting or reordering lines moves the ids.",
+      "rank": 12
+     }
+    },
+    {
+     "id": "c1199-59253f320c5a",
+     "subject": "Feature Page",
+     "heading": "Trace or label",
+     "text": "Every rule, number and limit cites the source line that says it, `(brief.md:15)`, or carries an\nassumption tag, `(A7)`. A citation must point to a line that really says it; when the line only\nsuggests it, use an assumption tag instead.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 61,
+      "end": 63,
+      "quote": "Every rule, number and limit cites the source line that says it, `(brief.md:15)`, or carries an\nassumption tag, `(A7)`. A citation must point to a line that really says it; when the line only\nsuggests it, use an assumption tag instead.",
+      "rank": 6
+     }
+    },
+    {
+     "id": "c1199-e9597bf600f6",
+     "subject": "Feature Page",
+     "heading": "What goes wrong",
+     "text": "- **Two goals in one Intent.** \"A patient can book and pay\" is two features unless paying is part\n  of booking.\n- **Technology on the page.** A framework, vendor, database, endpoint or screen component belongs\n  in `design-tech`'s output, never on a feature page.\n- **\"Done means: all acceptance criteria pass.\"** It adds nothing; leave it out.\n- **A refusal worded on the page.** Then the same refusal has two messages the day one of them\n  changes. Name the Actions row.\n- **A rule for the whole product copied onto the page.** It is written once, in the model's README.\n- **A feature nobody asked for.** It goes in the README under \"Not asked for, may be needed\".\n- **An old rule left standing.** When a stated decision replaces a feature, the page shrinks to a\n  stub of at most five lines naming what replaced it and why, and every page that still states the\n  old rule is rewritten.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 67,
+      "end": 78,
+      "quote": "- **Two goals in one Intent.** \"A patient can book and pay\" is two features unless paying is part\n  of booking.\n- **Technology on the page.** A framework, vendor, database, endpoint or screen component belongs\n  in `design-tech`'s output, never on a feature page.\n- **\"Done means: all acceptance criteria pass.\"** It adds nothing; leave it out.\n- **A refusal worded on the page.** Then the same refusal has two messages the day one of them\n  changes. Name the Actions row.\n- **A rule for the whole product copied onto the page.** It is written once, in the model's README.\n- **A feature nobody asked for.** It goes in the README under \"Not asked for, may be needed\".\n- **An old rule left standing.** When a stated decision replaces a feature, the page shrinks to a\n  stub of at most five lines naming what replaced it and why, and every page that still states the\n  old rule is rewritten.",
+      "rank": 7
+     }
+    },
+    {
+     "id": "c1199-f7ac5912ea8f",
+     "subject": "IDSD: intent-driven software development",
+     "heading": "Intent, context, expectation",
+     "text": "Each feature is one page with three parts.\n\n| Part | What it holds | How to test it |\n|---|---|---|\n| **Intent** | one sentence: what the feature achieves for the person, and the limit it keeps | two quite different products could both meet it; it has no \"and\" between two goals |\n| **Context** | who acts and how they prove who they are, what the feature depends on, what to read first, what is out of scope | it says what to understand, never how to build |\n| **Expectation** | what the person sees and gives, each refusal, what is kept and sent, at most five acceptance criteria, at least two \"must never\" lines, one example | someone who did not build it can check each line |\n\nThe full rule for a page, with its length and its ids, is in\nfeature page.\n\nAbove the features stands the **business intent**: the outcome, why it matters, who asks for it, and a number\nthat shows it was reached. Link each feature to the intent it serves, so that a feature with no reason stands out.\n\nKeep it apart from the **command intent**, which says what a step of the work must do and never do. The people\nwho build the harness write that one, and the people who use it never have to.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/idsd.md",
+      "version": "2e23448706b1",
+      "start": 22,
+      "end": 37,
+      "quote": "Each feature is one page with three parts.\n\n| Part | What it holds | How to test it |\n|---|---|---|\n| **Intent** | one sentence: what the feature achieves for the person, and the limit it keeps | two quite different products could both meet it; it has no \"and\" between two goals |\n| **Context** | who acts and how they prove who they are, what the feature depends on, what to read first, what is out of scope | it says what to understand, never how to build |\n| **Expectation** | what the person sees and gives, each refusal, what is kept and sent, at most five acceptance criteria, at least two \"must never\" lines, one example | someone who did not build it can check each line |\n\nThe full rule for a page, with its length and its ids, is in\n[feature page](../../standards/rules/feature-page.md).\n\nAbove the features stands the **business intent**: the outcome, why it matters, who asks for it, and a number\nthat shows it was reached. Link each feature to the intent it serves, so that a feature with no reason stands out.\n\nKeep it apart from the **command intent**, which says what a step of the work must do and never do. The people\nwho build the harness write that one, and the people who use it never have to.",
+      "rank": 11
+     }
+    }
+   ],
+   "conflicts": [],
+   "choices": [],
+   "unanswered": [
+    "When the sources disagree with each other, which one wins?"
+   ],
+   "missing_facts": [
+    "The technology the product is built with (its language or its framework). Only what holds for any technology is given."
+   ],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.049806,
+    "seconds": 8.0,
+    "tokens_in": 10385,
+    "tokens_out": 827
+   }
+  }
+ ]
+}

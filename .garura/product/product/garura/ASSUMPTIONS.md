@@ -11,3 +11,23 @@
 - A9 — A team lead changes these settings by editing the project's settings of Garura in the repository, with no sign-in; anyone who can change the repository can change them. Basis: code: garura:core/config.yaml:1-2; code: garura:core/components/commands/_shared/settings.py:4-6.
 - A10 — A developer types commands at the project; Garura reaches GitHub or GitLab through that machine's gh or glab tool, else keeps work in project files. Basis: code: garura:core/components/commands/_shared/tracker.py:2-3, 179-181.
 - A13 — A question or recommendation settled on a person's yes to its page stands, though sources/ holds no words of theirs: the stage script writes the settled line on that yes, which is its trace. Basis: code: garura:core/components/commands/specify-product/scripts/set_stage.py:15-17.
+- A14 — The person types both panels' commands in the coding tool at the project, with no sign-in; the tracker is read with that machine's own access. Basis: A2, A7.
+- A16 — A session in which either panel's command was typed keeps that part, its panel open or closed; typing the other command there says so and opens nothing. Basis: view-executor-definition-and-design.md:546-547.
+- A17 — The design gives the words for "No issue yet" alone; the other messages of the two panels, and of running a project's work, are this model's. Basis: view-executor-definition-and-design.md:128-132.
+- A18 — When something cannot be read, a panel shows the rest and says what was not read. Basis: bi-25, which never guesses a fact it could not read.
+- A22 — The yes to putting the model right is asked on /learn-work's one page, beside the lessons. Basis: view-executor-definition-and-design.md:509; the rule that /learn-work asks the person once, on one page.
+- A23 — The install lays the orchestrator's panel as it lays the executor's. Basis: view-executor-definition-and-design.md:286-287, which speaks of the executor's; view-executor-definition-and-design.md:546, the two share their parts.
+- A24 — Later holds work in the orchestrator's list that the person left for another time. Basis: view-executor-definition-and-design.md:407-417; statement-2026-12-24-panels.md:1.
+- A25 — A report is an open issue in the project's tracker that no session at work has and that stands in neither Next nor Later. Basis: view-executor-definition-and-design.md:416, 440; statement-2026-12-24-parts.md:1.
+- A26 — The session with the orchestrator panel works out the home of each issue it shows and which blast radius is large. Basis: statement-2026-12-24-next.md:6, 8, 13, which do not say who does.
+- A27 — More than 3 issues of one home fill their groups in the order of Next; a group already in Now takes no more. Basis: statement-2026-12-24-next.md:7-8, one design for each group.
+- A28 — An issue that names no capability stands alone, because nothing says which group is its home. Basis: statement-2026-12-24-next.md:6-7.
+- A29 — A pinned group stands at the top of Next and still waits for running work on the same files. Basis: statement-2026-12-24-next.md:14; view-executor-definition-and-design.md:520.
+- A31 — A report whose harm is not known yet shows grey. Basis: interview-2026-12-24.md:1, red means it stops a person's work and nothing else.
+- A32 — A session has several issues when its name starts with their numbers; the panel lists them all, whichever one was typed or runs now. Basis: statement-2026-12-24-next.md:16; interview-2026-12-24.md:1.
+- A33 — When a group lands, the session closes the issues the merge leaves open, on the same word. Basis: statement-2026-12-24-next.md:7, 23, one pull request for the group, while a command works on one issue.
+- A34 — Work that fails its check goes back to the session that has it, and the person is told. Basis: view-executor-definition-and-design.md:382, every change is a worker's.
+- A35 — A person changes a check, or takes a standing yes back, by saying so in the chat. Basis: view-executor-definition-and-design.md:383-384, the notes quote their own words.
+- A36 — What a session cannot say, such as which work waits for it or that it is being checked, Now adds from the orchestrator's list when there is one. Basis: view-executor-definition-and-design.md:421-430; statement-2026-12-24-parts.md:1.
+- A37 — Done lately goes back 7 days, and shows work once when its issue, its merge and its session all name it. Basis: statement-2026-12-24-parts.md:1, "an issue closed this week".
+- A38 — A session has finished when it has ended and nothing it did waits to be checked or landed. Basis: statement-2026-12-24-parts.md:1; view-executor-definition-and-design.md:575, 589.

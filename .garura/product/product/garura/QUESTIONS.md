@@ -1,8 +1,52 @@
 # Open questions
 
-None open.
+## Q28 — High priority, low in Next
+- Question: An issue has the highest priority in the tracker, but only annoys. Does it stand low in Next, below work that stops a person?
+- Feature: fn-order-groups-of-work
+- Proposed answer: Yes. Next goes by what can start, harm and size. The priority in the tracker does not count.
+- Rests on: statement-2026-12-24-next.md:10-14, the later decision; Q14, which put priority first
+- Why it matters: You decided priority first on 2026-12-17, and another order on 2026-12-24.
+- Example: The panel shows "1. Book a visit: stops, small" above "2. Print the day list: annoys, small", though the day list has the highest priority.
+- Blocking: no
+
+## Q41 — When the check starts
+- Question: A worker says its work is done. Does the check start at once, or only when you say so?
+- Feature: fn-check-work-before-done
+- Proposed answer: At once: it reads the change, runs the project's checks and tells you. The review, which opens a pull request, and the merge still wait for your word or standing yes.
+- Rests on: statement-2026-12-24-review.md:1, which says both that it checks when a worker is done and that nothing happens by itself
+- Why it matters: Otherwise finished work stands still until you notice it.
+- Example: You read "#17 is checked and waits for your word to land", without having asked for the check.
+- Blocking: no
+
+## Q30 — A standing yes at the merge's own page
+- Question: You gave a standing yes to merges. /merge-work also shows its own page and waits for a yes. Does your standing yes answer that page?
+- Feature: fn-land-checked-work
+- Proposed answer: No. The page is asked while the project has that stop on. With the stop turned off, your standing yes lands the work.
+- Rests on: statement-2026-12-24-review.md:1, no command changes; Q9, a project may turn that stop off
+- Why it matters: Otherwise work lands on a page nobody read.
+- Example: You said "merge what passed". #17 still shows its merge page once, unless the project turned that page off.
+- Blocking: no
+
+## Q38 — A commit for each issue after the merge
+- Question: A group keeps a commit for each issue, so one can be taken back alone. The merge joins them into one, unless the project's setting keeps them. What happens for a group?
+- Feature: fn-land-checked-work
+- Proposed answer: The commits are kept. At the first set-up you are asked once to change the project's setting so that merges keep them.
+- Rests on: statement-2026-12-24-next.md:7; Set how finished work lands on its base
+- Why it matters: Otherwise taking back one issue takes back the whole group.
+- Example: #17 and #19 land together; #19 turns out wrong and is taken back, and #17 stays.
+- Blocking: no
 
 ## Settled
+- Q31 — The next command after the spec: /design-ux after an approved spec; until there is a plan the panel names the command of the next phase, and from then on the one /view-work names. Decided 2026-12-24
+- Q32 — A phase the person named: the panel moves on when they type a later command; otherwise it keeps the phase they named. Decided 2026-12-24
+- Q35 — A project with no rule of its own for Next: Garura's order is used and the panel says so; a project's page replaces it whole. Decided 2026-12-24
+- Q36 — Two groups that change the same file: the one that hurts more goes first, then the smaller, then the older; the other waits for it. Decided 2026-12-24
+- Q39 — How an issue gets into Next: only when the person says so in the chat, Later too; until then it stays under Reported lately. Decided 2026-12-24
+- Q40 — Who says how badly an issue hurts and how big it is: the person who reports it; when the issue does not say, the coding agent judges it, and the person can correct it. Decided 2026-12-24
+- Q34 — When a reported issue is red: when it stops a person's work, and for no other reason. Decided 2026-12-24
+- Q29 — Where a panel looks for an issue: where the project's setting says, through Garura's one tracker client; one that is not there is not found, with the setting to change. Decided 2026-12-24
+- Q37 — A session with several issues: the executor panel lists them all, each with its phase and count, and Enter opens one; a single issue opens straight on its phases. Decided 2026-12-24
+- Q33 — The model when the /learn-work stop is off: it stays as it is, because it changes only on a person's yes. Decided 2026-12-24
 - Q27 — What the evidence switch keeps when it is off: Yes, as proposed: off keeps nothing, a person's answers, the verdicts and the accepted findings included. Decided 2026-12-21
 - Q26 — Which branch carries a local issue's comments: Yes, on the branch of the work it belongs to; the merge checks the work's own last change, so a comment alone never makes it refuse "the head moved". Decided 2026-12-21
 - Q25 — Who sees the issues when there is no tracker: the issues and pull requests are committed, or no one else finds them; Garura's README stands, and the code that keeps them out of commits is suspected defect D30. Decided 2026-12-21
