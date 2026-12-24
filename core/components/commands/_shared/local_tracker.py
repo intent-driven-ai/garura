@@ -38,6 +38,7 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import issue_id  # noqa: E402
 
 
 def issues_folder():
@@ -54,7 +55,6 @@ def place_of(name):
     """The folder inside an issue's folder that holds one of the tracker's files: specs/ or review/."""
     import places
     return places.in_issue(FILES[name])
-CLOSES = re.compile(r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b")
 ISSUE_IN_BRANCH = re.compile(r"(?:^|/)(\d+)-")
 # The same line build-work's run_checks.py reads from the technical design.
 TEST_COMMAND = re.compile(r"(?i)test command\W*:?\W*`([^`]+)`")
@@ -335,8 +335,9 @@ class LocalTracker:
         there = next((p for p in prs if p["branch"] == head and p["state"] == "open"), None)
         if there:
             raise self.error("pull request #%s is already open for %s" % (there["number"], head))
-        m = ISSUE_IN_BRANCH.search(head) or CLOSES.search(body or "")
-        number = int(m.group(1)) if m else None
+        numbers = issue_id.Ids()  # a pull request here is always a number
+        m = ISSUE_IN_BRANCH.search(head)
+        number = int(m.group(1)) if m else next(iter(numbers.closed(body)), None)
         if number is None or self._read_pr(number):
             number = self._claim()
         self._ignore()
@@ -412,7 +413,7 @@ class LocalTracker:
         self._move_base(rec["base"], before, merged)
         rec.update(state="merged", head_commit=head, merge_commit=merged, merged=now(), style=style)
         self._write_pr(rec)
-        for n in sorted({int(n) for n in CLOSES.findall(rec["body"])}) if close_issues else []:
+        for n in sorted(set(issue_id.Ids().closed(rec["body"]))) if close_issues else []:
             issue = self._read_issue(n)
             if issue and issue["state"] == "open":
                 self.close_issue(n, "Closed by pull request #%s, merged into %s as %s."

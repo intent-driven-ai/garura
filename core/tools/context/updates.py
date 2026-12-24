@@ -22,7 +22,7 @@ import json
 import os
 import re
 
-from gathered import UNFILED, folder_of
+from gathered import UNFILED, folder_of, issue_of
 from pull import SAFE_PATH, Refusal
 
 ID = re.compile(r"^mu-(\d{8})-(\d{3,})$")
@@ -53,7 +53,7 @@ class UpdateStore:
         found = []
         for issue in sorted(os.listdir(self.root)):
             folder = os.path.join(self.root, issue, self.dir)
-            if not (issue.isdigit() or issue == UNFILED) or not os.path.isdir(folder):
+            if not (issue_of(issue) is not None or issue == UNFILED) or not os.path.isdir(folder):
                 continue
             for name in sorted(os.listdir(folder)):
                 if ID.match(name[:-5]) and name.endswith(".json"):

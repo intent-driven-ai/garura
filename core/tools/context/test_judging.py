@@ -108,6 +108,10 @@ class Judging(Asking):
         self.assertEqual((a["verdict"], a["seen_on"]), ("new", [7, 31]))
         self.assertEqual(fake.prompt.count("test the time zone first, because the review found it late. (seen on issue 7)"), 1)
 
+    def test_issues_named_by_a_number_and_by_a_key_stand_together_in_order(self):
+        a = self.judge(Judge(L2=verdict("new")), [{**ZONE, "seen_on": ["PAY-10", "PAY-9", 12]}])["answers"][0]
+        self.assertEqual(a["seen_on"], [12, "PAY-9", "PAY-10"])
+
     def test_a_range_that_shows_it_on_two_issues_needs_no_note(self):
         a = self.judge(Judge(L2=verdict("new")), [{**ZONE, "seen_on": [7, 31]}])["answers"][0]
         self.assertEqual(a["verdict"], "new")

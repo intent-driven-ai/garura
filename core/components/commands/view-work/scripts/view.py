@@ -43,6 +43,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import approvals  # noqa: E402
+import issue_id  # noqa: E402
 import keep_note  # noqa: E402
 import places  # noqa: E402
 import rollback  # noqa: E402
@@ -53,9 +54,7 @@ import tasks as tasklist  # noqa: E402
 COMMANDS = ("specify-product", "design-ux", "design-tech", "shape-work", "build-work", "fix-work",
             "review-work", "merge-work", "validate-work", "learn-work", "view-work")
 RUN_NAME = re.compile(r"^(%s)-(\d{8}-\d{4,6})\.md$" % "|".join(COMMANDS))
-BRANCH_ISSUE = re.compile(r"(?:^|/)(\d+)-[^/]*$")
-PLAN_ISSUE = re.compile(r"^Issue:\s*#(\d+)", re.M)
-QA_HEAD = re.compile(r"^##\s+QA verdict for #\d+:\s*(\w+)", re.M)
+QA_HEAD = re.compile(r"^##\s+QA verdict for %s:\s*(\w+)" % issue_id.ANY, re.M)
 QA_RECORD = re.compile(r"Overall verdict:\s*(\w+)")
 
 
@@ -215,6 +214,7 @@ def qa_from_comments(pr):
 class Repo:
     def __init__(self, root, run=tracker.default_run):
         self.root, self.run = root, run
+        self.ids = issue_id.of(root)
 
     def git(self, *args):
         code, out, _err = self.run(["git", "-C", self.root] + list(args))
@@ -264,9 +264,9 @@ class Repo:
                 if len(parts) < 2 or parts[1] == "HEAD":
                     continue
                 branch, ref = parts[1], "/".join(parts)
-            m = BRANCH_ISSUE.search(branch)
-            if m and int(m.group(1)) not in found:
-                found[int(m.group(1))] = {"ref": ref, "branch": branch}
+            issue = self.ids.in_branch(branch, loose=True)
+            if issue is not None and issue not in found:
+                found[issue] = {"ref": ref, "branch": branch}
         return found
 
     def statuses(self, issue):
@@ -285,10 +285,10 @@ class Repo:
 
 # --- the facts of one issue -----------------------------------------------------------------
 
-def find_pr(client, issue, branch):
+def find_pr(client, issue, branch, ids):
     """The branch's pull request; when the branch has none (or is gone), the newest one the
     tracker finds for the issue: an open one first, else a merged one, else the newest."""
-    raw = client.view_pr(branch) if branch and BRANCH_ISSUE.search(branch) else None
+    raw = client.view_pr(branch) if ids.in_branch(branch, loose=True) is not None else None
     if raw:
         return raw
     found = client.find_prs(issue=issue)
@@ -303,11 +303,10 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
     problems = problems if problems is not None else []
     plan = repo.file(places.path("plan", repo.root, issue=issue), ref)
     todo = repo.file(places.path("todo", repo.root, issue=issue), ref)
-    m = PLAN_ISSUE.search(plan or "")
-    if plan is not None and m and int(m.group(1)) != int(issue):
+    if plan is not None and repo.ids.on_line(plan) not in (None, issue):
         plan, todo = None, None
     items, mismatches = parse_tasks(todo or "", plan or "") if (plan or todo) else ([], [])
-    problems.extend("Issue #%s: %s" % (issue, m) for m in mismatches)
+    problems.extend("Issue %s: %s" % (issue_id.shown(issue), m) for m in mismatches)
     tasks = [i for i in items if i["kind"] == "task"]
     folder = places.issue_dir(issue, repo.root)
     evidence = places.path("evidence", repo.root, issue_dir=folder)
@@ -324,7 +323,7 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
             found = known or client.view_issue(issue)
             title = found["title"] if found else None
             state = found["state"] if found else None
-            raw = find_pr(client, issue, branch)
+            raw = find_pr(client, issue, branch, repo.ids)
             if raw:
                 pr = {"number": raw["number"], "state": raw["state"], "url": raw.get("url"),
                       "head_sha": raw.get("head_sha"), "review": raw.get("review"),
@@ -353,7 +352,7 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
              "validate": qa, "not_checked": left_out, "learned": "learn-work" in runs or signed}
     command, reason, row = next_command(facts)
     questions = open_questions(repo.file(places.path("context", repo.root, issue_dir=folder) + "/grounding-questions.md") or "", plan or "")
-    return {"issue": int(issue), "title": title, "state": state, "branch": branch, "facts": facts,
+    return {"issue": issue, "title": title, "state": state, "branch": branch, "facts": facts,
             "product": places.remembered(repo.root, folder),
             "items": items, "runs": runs, "statuses": repo.statuses(issue), "last_run": last_run(runs),
             "questions": questions, "owed": [rr.owed_line(r) for r in rr.owed(accepted)], "not_checked": [unguarded] if unguarded else [],
@@ -365,7 +364,7 @@ def no_notes(repo, issue, folder, ref, branch, pr):
     """The line that says nothing was kept (keep_note.missing), once the issue's work has begun: it has a pull request, or
     its branch has a commit the default branch lacks. Notes count here or on the issue's branch."""
     base = tracker.default_branch(repo.root, repo.run)
-    head = ref or (branch if BRANCH_ISSUE.search(branch or "") else None)
+    head = ref or (branch if repo.ids.in_branch(branch, loose=True) is not None else None)
     begun = pr or head and any((repo.git("rev-list", "--count", "%s..%s" % (b, head)) or "0").strip() != "0" for b in ("origin/" + base, base))
     if not begun:
         return None
@@ -382,20 +381,17 @@ def current(repo, client, issue=None, config=None):
     problems = []
     branch = repo.branch()
     if issue is None:
-        m = BRANCH_ISSUE.search(branch or "")
-        issue = int(m.group(1)) if m else None
+        issue = repo.ids.in_branch(branch, loose=True)
     plan_here = repo.file(places.path("plan", repo.root, issue=issue)) or ""
     if issue is None:
-        m = PLAN_ISSUE.search(plan_here)
-        issue = int(m.group(1)) if m else None
+        issue = repo.ids.on_line(plan_here)
     if issue is None:
         return {"empty": True, "problems": problems,
                 "plain": "There is no current issue: the branch %s holds no plan and its name holds no "
                          "issue number. Type /view-work #<n> for one issue, or /view-work all." % (branch or "(none)")}
-    m = PLAN_ISSUE.search(plan_here)
     ref, pr_branch = None, branch
-    if not (m and int(m.group(1)) == int(issue)):
-        found = repo.issue_refs().get(int(issue))
+    if repo.ids.on_line(plan_here) != issue:
+        found = repo.issue_refs().get(issue)
         ref, pr_branch = (found["ref"], found["branch"]) if found else (None, None)
     view = gather(repo, client, issue, ref, pr_branch, problems, config=config)
     view.update(empty=False, problems=problems)
@@ -405,16 +401,16 @@ def current(repo, client, issue=None, config=None):
 def all_issues(repo, client, config=None, product=None):
     problems = []
     refs = repo.issue_refs()
-    here = PLAN_ISSUE.search(repo.file(places.path("plan", repo.root)) or "")
-    if here and int(here.group(1)) not in refs:
-        refs[int(here.group(1))] = {"ref": None, "branch": repo.branch()}
+    here = repo.ids.on_line(repo.file(places.path("plan", repo.root)))
+    if here and here not in refs:
+        refs[here] = {"ref": None, "branch": repo.branch()}
     open_now = None
     try:
         open_now = {i["number"]: i for i in client.list_issues()}
     except (tracker.HostError, tracker.Unsupported, ValueError, OSError) as exc:
         problems.append("The tracker could not be reached: %s" % exc)
     rows = []
-    for issue in sorted(refs):
+    for issue in sorted(refs, key=issue_id.order):
         if open_now is not None and issue not in open_now:
             continue   # closed, or not on the tracker: the all view shows open issues only
         info = refs[issue]
@@ -448,10 +444,10 @@ def render_current(view):
         return view["plain"] + "\n"
     f, tasks = view["facts"], [i for i in view["items"] if i["kind"] == "task"]
     done = [t for t in tasks if t["done"]]
-    out = ["Issue #%s: %s" % (view["issue"], view["title"] or "(title not read)")]
+    out = ["Issue %s: %s" % (issue_id.shown(view["issue"]), view["title"] or "(title not read)")]
     out += ["Product: %s" % view["product"], ""] if view.get("product") else [""]
     if view["next"]:
-        out.append("Next: /%s #%s, because %s." % (view["next"], view["issue"], view["why"]))
+        out.append("Next: /%s %s, because %s." % (view["next"], issue_id.shown(view["issue"]), view["why"]))
     else:
         out.append("Next: nothing, because %s." % view["why"])
     out += ["", "Tasks: %d done, %d open." % (len(done), len(tasks) - len(done)) if f["has_plan"]
@@ -496,8 +492,8 @@ def render_all(view):
     out = ["| Issue | Title | Open tasks | Last command run | Next command |", "|---|---|---|---|---|"]
     for r in view["rows"]:
         last = r["last_run"]
-        out.append("| #%s | %s | %s | %s | %s |" % (
-            r["issue"], (r["title"] or "(title not read)").replace("|", "/"),
+        out.append("| %s | %s | %s | %s | %s |" % (
+            issue_id.shown(r["issue"]), (r["title"] or "(title not read)").replace("|", "/"),
             r["facts"]["open_tasks"] if r["facts"]["has_plan"] else "no plan",
             "%s (%s)" % (last["command"], last["time"]) if last else "none",
             "/%s" % r["next"] if r["next"] else "nothing left"))
@@ -508,7 +504,7 @@ def render_all(view):
 def main(argv, run=tracker.default_run):
     p = argparse.ArgumentParser(description="Where the work stands. Writes nothing.")
     p.add_argument("mode", choices=("current", "all"))
-    p.add_argument("--issue", type=int)
+    p.add_argument("--issue", type=issue_id.argument)
     p.add_argument("--product")
     p.add_argument("--repo", default=".")
     p.add_argument("--config", default=".garura/core/config.yaml")

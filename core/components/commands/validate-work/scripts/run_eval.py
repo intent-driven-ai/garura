@@ -56,6 +56,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import depth as depths  # noqa: E402
 import gather  # noqa: E402  (the context tool, which a command's script may ask)
+import issue_id  # noqa: E402
 
 TAG_LINE = re.compile(r"^`(@[\w-]+(?:\s+@[\w-]+)*)`\s*$")
 SCENARIO_HEAD = re.compile(r"^##\s+Scenario\s*:\s*(.*)$", re.I)
@@ -326,7 +327,7 @@ def libraries(args):
     name = os.path.basename(os.path.normpath(args.issue_dir))
     got = gather.ask(args.project, "gather", dict({"for_command": "validate-work", "pages": [
         {"page": LIBRARY, "for": ["validate-work"], "why": "the sentences an eval step may use", "must": True}]},
-        **({"issue": int(name)} if name.isdigit() else {})))
+        **({"issue": issue_id.of_folder(name)} if issue_id.of_folder(name) else {})))
     if got.get("missing"):
         return []
     return [os.path.join(args.project, gather.copy_of(os.path.join(args.issue_dir, "context", "validate-work"), LIBRARY))]

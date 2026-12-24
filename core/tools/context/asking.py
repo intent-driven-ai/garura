@@ -39,7 +39,7 @@ import learning
 import library
 import search
 from finder import SEARCHES, make
-from gathered import folder_of, write_whole
+from gathered import folder_of, issue_of, write_whole
 from library import FROM, KINDS
 from pull import Refusal
 
@@ -280,7 +280,7 @@ def used(engine, request):
 def trace(engine, request):
     """Where one statement came from, and whether its source still says it."""
     wanted = request["id"]
-    issue, kept = int(wanted[1:].split("-")[0]) or None, Kept(engine)
+    issue, kept = issue_of(wanted[1:].rpartition("-")[0]) or None, Kept(engine)
     for role in kept.roles(issue):
         for r in kept.records(issue, role):
             for part in statements(r):
