@@ -39,7 +39,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - bi-33 A person can trust what a run says it did. Proof: no run closes as done with a step missing or out of order, a leak, or a stop not answered, and every run says what it used [147].
 - bi-34 A team chooses how much each run checks, and what it costs. Proof: every run says its depth, where it came from and what each setting comes to, and no setting or value Garura does not know is run as a default [150].
 - bi-35 A team keeps its work where it already tracks it. Proof: one piece of work goes from its issue to its lesson with no tracker and no remote, and no command calls a host; nothing guesses the host from the git remote [158] [159].
-- bi-36 Garura supports orchestrated ways of working across multiple repositories: a team's work runs from one home, with several executors at once, each in the right repository. Proof: two executors finish work in two repositories at once, and nobody steers them [176].
+- bi-37 Garura supports orchestrated ways of working across multiple repositories: a team's work runs from one home, with several executors at once, each in the right repository. Proof: two executors finish work in two repositories at once, and nobody steers them [176].
 
 ## Tree
 

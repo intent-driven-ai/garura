@@ -2,7 +2,7 @@
 
 Recommended: R80, from the person
 
-Serves: bi-36   ·   Stage: confirmed - 2026-12-24
+Serves: bi-37   ·   Stage: confirmed - 2026-12-24
 
 ## Intent
 A team lead says once where each repository of the code is, and every command works there while Garura's files stay in the home [1].
@@ -10,7 +10,7 @@ A team lead says once where each repository of the code is, and every command wo
 ## Context
 - Who: a team lead, who edits the project's settings of Garura in the home; no sign-in (A9) [2].
 - Depends on: A9, A24, A25, A27.
-- Read first: bi-36; the capability's rules.
+- Read first: bi-37; the capability's rules.
 - Out of scope: where issues are kept (fn-choose-where-work-is-kept); checking the folder (fn-stop-on-wrong-code-folder).
 
 ## Expectation

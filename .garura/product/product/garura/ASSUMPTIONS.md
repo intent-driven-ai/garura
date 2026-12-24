@@ -12,7 +12,7 @@
 - A10 — A developer types commands at the project; Garura reaches GitHub or GitLab through that machine's gh or glab tool, else keeps work in project files. Basis: code: garura:core/components/commands/_shared/tracker.py:2-3, 179-181.
 - A13 — A question or recommendation settled on a person's yes to its page stands, though sources/ holds no words of theirs: the stage script writes the settled line on that yes, which is its trace. Basis: code: garura:core/components/commands/specify-product/scripts/set_stage.py:15-17.
 - A14 — Where the design names no message, or no one who changes a fact, the words are ours: a script keeps the records, and each refusal says what happened. Basis: document: design-2026-12-24-code-apart.md:12, 52, 87.
-- A15 — The intent of work across repositories is bi-36; the number the product owner's statement gives is out of date. Basis: document: clarifications-2026-12-24.md:5.
+- A15 — The intent of work across repositories is bi-37, as the statement says; the bi-36 of the later clarifications went to the work that lands first. Basis: document: statement-2026-12-24-code-apart.md:34.
 - A16 — Where code repositories are set, the install adds one line to the coding tool's settings without asking and says so; it is the only exception to asking first. Basis: document: clarifications-2026-12-24.md:6.
 - A17 — An issue closes when the last repository it needs has landed; when it needs several, no request's own words close it. Basis: document: clarifications-2026-12-24.md:7.
 - A18 — With home and code in one folder the branch keeps the issue's number; with no git host at all, commits keep it too. Basis: document: clarifications-2026-12-24.md:8.

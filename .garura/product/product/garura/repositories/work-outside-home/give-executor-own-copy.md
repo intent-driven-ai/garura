@@ -2,7 +2,7 @@
 
 Recommended: R82, from the person
 
-Serves: bi-36   ·   Stage: confirmed - 2026-12-24
+Serves: bi-37   ·   Stage: confirmed - 2026-12-24
 
 ## Intent
 Each executor works in its own copy, so none touches another's files [1].

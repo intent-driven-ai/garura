@@ -2,7 +2,7 @@
 
 Recommended: R84, from the person
 
-Serves: bi-36   ·   Stage: confirmed - 2026-12-24
+Serves: bi-37   ·   Stage: confirmed - 2026-12-24
 
 ## Intent
 A commit or a request names its issue only where a reader can follow the id, so no number points nowhere [1].
@@ -10,7 +10,7 @@ A commit or a request names its issue only where a reader can follow the id, so 
 ## Context
 - Who: the product, for every command that writes to the code (A10) [1].
 - Depends on: A10, A18, A19, Q29.
-- Read first: bi-36; the capability's rules; fn-choose-where-work-is-kept.
+- Read first: bi-37; the capability's rules; fn-choose-where-work-is-kept.
 - Out of scope: finding the commits again (fn-find-issue-commits).
 
 ## Expectation

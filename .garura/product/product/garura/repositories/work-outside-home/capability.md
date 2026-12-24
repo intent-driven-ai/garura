@@ -1,6 +1,6 @@
 # Capability: Work on code that lives outside the home
 
-Serves: bi-36   ·   Stage: confirmed - 2026-12-24
+Serves: bi-37   ·   Stage: confirmed - 2026-12-24
 
 A person says once where the code is; every command then keeps Garura's files in the home and works on the code in the right repository [1].
 

@@ -31,6 +31,6 @@ session works on.
 Nothing of this is built yet for a person: the features are wanted, not described from code. The approved design, which stands beside
 this file, says how each behaves; take behaviour and the plain lines from it, and leave how it is built out of the model.
 
-The number bi-36 is taken by another piece of work that has not landed: number the new intent bi-37.
+The number bi-37 is taken by another piece of work that has not landed: number the new intent bi-37.
 Write only this. Other issues of the same intent (a team that merges itself, a risk asked twice, a good run marked incomplete, a model
 that keeps up with the team's commits) come later and are not to be written now.

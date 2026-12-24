@@ -2,7 +2,7 @@
 
 Recommended: R85, from the person
 
-Serves: bi-36   ·   Stage: confirmed - 2026-12-24
+Serves: bi-37   ·   Stage: confirmed - 2026-12-24
 
 ## Intent
 Every command finds the commits and the request of an issue, in each repository it needs, though the commits may not name it [1].
@@ -10,7 +10,7 @@ Every command finds the commits and the request of an issue, in each repository 
 ## Context
 - Who: the product, for /learn-work, /view-work and /merge-work, typed by a developer [1].
 - Depends on: A10, A17, A20.
-- Read first: bi-36; the capability's rules; fn-name-issue-where-id-means.
+- Read first: bi-37; the capability's rules; fn-name-issue-where-id-means.
 - Out of scope: what is learned from the commits (C10); every request of an issue in one repository (fn-find-issue-pull-requests).
 
 ## Expectation

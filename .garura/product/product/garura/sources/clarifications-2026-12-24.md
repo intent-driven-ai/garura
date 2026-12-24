@@ -2,7 +2,7 @@
 
 The product owner has not seen these yet. Each is an assumption until the yes on the page.
 
-1. The intent is bi-36. The number in the statement is out of date: that work lands later and takes the next free number.
+1. The intent is bi-37. The number in the statement is out of date: that work lands later and takes the next free number.
 2. The install adds the coding tool's setting for background sessions only where code repositories are set. The product owner said yes to exactly this ("3 yes"), so it is the one exception to the rule that the install changes no setting of the coding tool without a yes. It says so in one plain line.
 3. The issue closes when the last repository it needs has landed, never at the first landing. A request in a team's repository never closes the issue by its own words when the issue needs more than one repository.
 4. When home and code are one folder, the branch keeps the issue's number, because Garura finds the issue by it and a branch name points at nothing. Only commits, titles, texts of requests and comments follow the rule of the id. With no git host at all, a local number stays in the commits as today: it points at nothing else. With home and code apart, the branch holds the key, or no id when the id means nothing there.
