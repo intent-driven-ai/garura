@@ -108,6 +108,12 @@ class Judging(Asking):
         self.assertEqual((a["verdict"], a["seen_on"]), ("new", [7, 31]))
         self.assertEqual(fake.prompt.count("test the time zone first, because the review found it late. (seen on issue 7)"), 1)
 
+    def test_what_was_seen_once_waits_in_the_folder_of_a_key(self):
+        self.judge(Judge(L2=verdict("new")), [{**ZONE, "seen_on": ["PAY-7"]}], issue="PAY-7")
+        self.assertTrue(os.path.isfile(os.path.join(self.short, "PAY-7", "context", "seen-once.json")))
+        a = self.judge(Judge(L2=verdict("new", same_as=[1])), [{**ZONE, "title": "Dates and time zones", "seen_on": ["PAY-31"]}], issue="PAY-31")["answers"][0]
+        self.assertEqual((a["verdict"], a["seen_on"]), ("new", ["PAY-7", "PAY-31"]))
+
     def test_issues_named_by_a_number_and_by_a_key_stand_together_in_order(self):
         a = self.judge(Judge(L2=verdict("new")), [{**ZONE, "seen_on": ["PAY-10", "PAY-9", 12]}])["answers"][0]
         self.assertEqual(a["seen_on"], [12, "PAY-9", "PAY-10"])

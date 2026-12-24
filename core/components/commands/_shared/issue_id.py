@@ -100,7 +100,8 @@ def of_config(data):
     """The Ids of a project's settings, as tracker.parse_config reads them."""
     block = data.get("tracker") if isinstance(data.get("tracker"), dict) else {}
     where = block.get("issues")
-    own = data.get(where) if isinstance(where, str) and isinstance(data.get(where), dict) else {}
+    import settings  # it reads tracker.py, which reads this file
+    own = data.get(where) if where in settings.ISSUES_ONLY and isinstance(data.get(where), dict) else {}
     project = own.get("project")
     try:
         return Ids(project if isinstance(project, str) else None)
