@@ -38,7 +38,7 @@ Fails if:
 - Scenario: S9 — how badly an issue hurts is the person's word before the reporter's before the session's, and silence is no answer
 - Scenario: S10 — what an issue serves is the latest record that names it, and I, C and F say what the model holds of it; nothing is guessed
 - Scenario: S11 — the work of now stands under the intent it serves, and what waits on the person comes first
-- Scenario: S12 — work held up by other work is red with a session and light blue without one, and moves up when the other has landed
+- Scenario: S12 — work held up by other work is coral with a session and sky blue without one, and moves up when the other has landed
 - Scenario: S13 — a piece of work opens whole: its question, its session, what it serves and what waits for it
 - Scenario: S14 — the first time in a project, an order is proposed and nothing enters Next before the person's yes
 - Scenario: S15 — in a project with no notes the way of working is the same, whole, and it is still known after the conversation was shortened, while the panel is open

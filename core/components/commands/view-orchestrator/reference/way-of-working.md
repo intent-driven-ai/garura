@@ -86,7 +86,8 @@ that line at each step.
    `python3 <C>/scripts/copies.py clear --session <its id> --issues 17 19` closes the worker's session, keeps its conversation and
    removes its worktree when all of it has landed. When it refuses, tell the person what it says, and never force it. Then delete that branch by name.
 5. Read the pages of the features it named. For each one the work made untrue: `work_list.py landed --issue 17 --says "<what is
-   true now>" --page <the page>`; with none, `landed --issue 17`. It stands in Drift until the page changed.
+   true now>" --page <the page>`; with none, `landed --issue 17`. It stands in Drift until the page changed. A line of
+   Drift that an older list kept as words goes only when the person says that the model has it: `work_list.py settled --issue 17`.
 6. Tell the person what is different for them, what you checked, what now can start, and the next command: `/validate-work`.
 
 ## Report

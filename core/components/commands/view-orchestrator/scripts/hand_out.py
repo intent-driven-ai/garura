@@ -178,7 +178,7 @@ def hand_out(root, a, run, client):
     with open(a.agreed, encoding="utf-8") as fh:
         a.said = fh.read().strip()
     if named:
-        a.said = "The person made these one piece of work, in their words: \"%s\". %s" % (named["title"], a.said)
+        a.said = "The person made these one piece of work, in their words: \"%s\". %s" % (named, a.said)
     name = "%s: %s" % (" ".join(map(wl.shown, a.issues)), a.words)
     brief = os.path.join(os.path.dirname(base_path), "briefs", os.path.basename(base_path), "-".join(map(str, a.issues)) + ".md")
     wl.write_text(brief, brief_of(root, a, issues, data, wl.notes_of(base_path, root), others, base))

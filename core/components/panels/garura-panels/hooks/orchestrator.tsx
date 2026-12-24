@@ -3,9 +3,9 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Board, Group, Piece, Report } from '../types'
 import type { Model } from './model'
-import { modelOf, servedIn } from './model'
+import { modelOf, servedIn, wordsIn } from './model'
 import type { Lines, Place } from './shared'
-import { FADE, LOOK, PINK, ask, idIn, idsIn, isOfAnother, parse, placeOf, read, short, shownId, strings, useKeys, walk, withoutIds } from './shared'
+import { FADE, INTENT, LOOK, WAITING, ask, idIn, idsIn, isOfAnother, parse, placeOf, read, short, shownId, strings, useKeys, walk, withoutIds } from './shared'
 
 export const ORCHESTRATOR = 'garura-orchestrator'
 // Listing the sessions takes about 0.1 s, and it runs only while the panel is open.
@@ -24,7 +24,7 @@ const open = atom({ plugin: 'garura-panels', key: 'open' } as const, '', { shape
 type Session = { id?: string; pid?: number; sessionId: string; cwd?: string; name?: string; status?: string; state?: string; startedAt?: number }
 type Issue = { number: number | string; title: string; hurts: string | null; serves: string[]; says: string[] }
 /** What the script found in the tracker and the model, once a minute. */
-type Minute = { ok: boolean; open: Issue[]; done: { number: number | string; title: string }[]; drift: string[]; notes: string[] }
+type Minute = { ok: boolean; open: Issue[]; done: { number: number | string; title: string; is_part?: boolean }[]; drift: string[]; notes: string[] }
 
 let place: Place | undefined
 let minute: Minute | undefined
@@ -72,15 +72,19 @@ async function look($: EngineInterface): Promise<Board> {
     const known = issues.get(issue)
     const words = list.names?.[issue] || withoutIds(called) || known?.title || ''
     const one: Piece = { key: issue || called, name: issue ? `${shownId(issue)} ${short(words, 60)}`.trim() : called, stands: 'listed', detail: '', children: [], ...rest }
+    // the person's own words for what the work is part of: they stand where the intent would, whatever the model holds
+    const home = String(list.home?.[issue]?.[0] ?? '')
+    const own = home !== '' && !/^(?:[a-z0-9-]+:)?bi-\d+$/.test(home) ? home : undefined
+    const said = [list.serves?.[issue] ?? []].flat().map(String)
+    const names = known?.serves.length ? known.serves : said.length > 0 ? said : own ? ['intent: ' + own] : []
+    const theirs = own ?? names.map(wordsIn).find(Boolean)
     if (parts.size > 0) {
-      const served = servedIn(parts, known?.serves.length ? known.serves : [list.serves?.[issue] ?? []].flat().map(String))
-      const home = parts.get(String(list.home?.[issue]?.[0] ?? ''))?.title
-      const intents = home && served.intents.includes(home) ? [home, ...served.intents.filter(title => title !== home)] : served.intents
+      const served = servedIn(parts, names)
+      const first = parts.get(home)?.title
+      const intents = first && served.intents.includes(first) ? [first, ...served.intents.filter(title => title !== first)] : served.intents
       Object.assign(one, { parts: served.parts, intent: intents[0] ?? '', otherIntents: intents.slice(1), capability: served.capability, missing: served.missing, says: known?.says ?? [] })
     }
-    // a group the person named carries their words where the intent would stand, whatever the model holds
-    const theirs = (Array.isArray(list.named) ? list.named : []).find((group: any) => strings(group.issues).includes(issue))
-    if (theirs) Object.assign(one, { intent: String(theirs.title), otherIntents: [one.intent, ...(one.otherIntents ?? [])].filter(Boolean) })
+    if (theirs) Object.assign(one, { intent: theirs, otherIntents: [one.intent, ...(one.otherIntents ?? [])].filter(title => title && title !== theirs) })
     return one
   }
 
@@ -94,7 +98,9 @@ async function look($: EngineInterface): Promise<Board> {
   }
 
   const finished: string[] = []
-  const inList = new Set([...strings(list.next), ...strings(list.later)].map(idIn))
+  const under = new Map(Object.entries(list.under ?? {}).map(([child, parent]) => [child, String(parent)]))
+  // what waits for other work, and what other work waits for, has not landed either
+  const inList = new Set([...[...strings(list.next), ...strings(list.later)].map(idIn), ...under.keys(), ...under.values()])
   /** Started, and its issue still waits to land: what a session left behind is not done, and nobody may start it again. */
   const isOwed = (issue: string) => issue !== '' && (inList.has(issue) || issues.has(issue))
   const ran = await $.process.run(['claude', 'agents', '--json']).catch(() => undefined)
@@ -138,7 +144,6 @@ async function look($: EngineInterface): Promise<Board> {
   const later = strings(list.later).map(listed).filter(isFree)
 
   // What waits for work that is going on stands under it, and comes back by itself when that has landed.
-  const under = new Map(Object.entries(list.under ?? {}).map(([child, parent]) => [child, String(parent)]))
   const all = new Map([...later, ...next, ...got.now].map(one => [one.key, one]))
   const isUnderNow = (one: Piece): boolean => {
     const seen = new Set([one.key])
@@ -153,6 +158,8 @@ async function look($: EngineInterface): Promise<Board> {
   const grow = (one: Piece, isTop: boolean): Piece => ({
     ...one,
     stands: isTop || one.stands === 'waiting' || one.stands === 'finishing' ? one.stands : one.session ? 'held' : 'queued',
+    // a session that is idle because it waits for other work says so
+    detail: !isTop && one.stands === 'stopped' ? `it waits for ${shownId(under.get(one.key)!)}` : one.detail,
     children: nested.filter(child => under.get(child.key) === one.key).map(child => grow(child, false)),
   })
   const isNested = (one: Piece) => nested.some(other => other.key === one.key)
@@ -167,8 +174,8 @@ async function look($: EngineInterface): Promise<Board> {
     const pieces = strings(group.issues).flatMap(issue => free.filter(one => one.key === issue))
     if (pieces.length === 0) return []
     return [{
-      intent: group.title ?? parts.get(String(group.intent))?.title ?? 'No business intent',
-      isNamed: group.title !== undefined,
+      intent: parts.get(String(group.intent))?.title ?? (String(group.intent ?? '') || 'No business intent'),
+      isNamed: !group.capability && !!group.intent && !parts.has(String(group.intent)),
       capability: String(list.capabilities?.[group.capability] ?? parts.get(String(group.capability))?.title ?? group.capability ?? ''),
       why: !group.hurts ? 'not judged yet' : reasons(group.hurts, group.blast, group.after) + (strings(group.after).length > 0 ? '' : ' · can start now'),
       pieces,
@@ -177,7 +184,7 @@ async function look($: EngineInterface): Promise<Board> {
   got.unjudged = free.filter(one => !got.groups.some(group => group.pieces.some(other => other.key === one.key)))
   got.later = later.filter(one => !isNested(one))
 
-  const landed = (minute?.done ?? []).map(one => `${short(list.names?.[one.number] ?? one.title, 60)} (${shownId(one.number)})`)
+  const landed = (minute?.done ?? []).map(one => `${one.is_part ? 'part of ' : ''}${short(list.names?.[one.number] ?? one.title, 60)} (${shownId(one.number)})`)
   const known = new Set((minute?.done ?? []).map(one => String(one.number)))
   got.done = [...landed, ...finished.filter(called => !idsIn(called).some(issue => known.has(issue)))].slice(0, DONE)
   got.reported = (minute?.open ?? []).filter(one => !all.has(String(one.number))).slice(0, REPORTED).map((one): Report => ({
@@ -304,7 +311,7 @@ export function drawOrchestrator(on: Parameters<Register>[0]) {
     )
     const tree = (pieces: Piece[], isTop: boolean): any =>
       pieces.map((one, at) => (
-        <Box flexDirection="column" paddingLeft={isTop ? 0 : 2}>
+        <Box flexDirection="column" paddingLeft={isTop && one.intent === undefined ? 0 : 2}>
           {line(one, at === pieces.length - 1 ? '└ ' : '├ ', false)}
           {one.detail !== '' && (
             <Box paddingLeft={4}>
@@ -331,35 +338,33 @@ export function drawOrchestrator(on: Parameters<Register>[0]) {
         <Box flexDirection="column" gap={1}>
           <Box>
             {title('Now', now.now.length, 'text')}
-            {waiting > 0 && <Text bold color="warning">{'  ' + waiting} waiting on you</Text>}
+            {waiting > 0 && <Text bold color={WAITING}>{'  ' + waiting} waiting on you</Text>}
           </Box>
           {now.now.length === 0 && <Text dimColor>No other session is at work.</Text>}
           {intents.map(intent => (
             <Box flexDirection="column">
-              {intent.title !== undefined && <Text bold color={PINK}>{intent.title || 'No business intent'}</Text>}
+              {intent.title !== undefined && <Text bold color={INTENT}>{intent.title || 'No business intent'}</Text>}
               {tree(intent.pieces, true)}
             </Box>
           ))}
         </Box>
-        {now.drift.length > 0 && (
-          <Box flexDirection="column">
-            {title('Drift: the model is behind', now.drift.length, 'error')}
-            {now.drift.map(text => <Text>✗ {text}</Text>)}
-          </Box>
-        )}
         <Box flexDirection="column" gap={1}>
           <Box>
-            {title('Next, in order', now.groups.flatMap(group => group.pieces).length + now.unjudged.length)}
+            {title('Next, in order', now.groups.length + now.unjudged.length)}
             {now.groups.length > 0 && <Text dimColor>{now.isOwnOrder ? "  this project's own order" : "  Garura's own order"}</Text>}
           </Box>
           {inNext.length + now.unjudged.length === 0 && <Text dimColor>Say in the chat which issue comes next.</Text>}
           {inNext.map((intent, at) => (
             <Box flexDirection="column">
               <Text bold color={FADE[Math.min(at, FADE.length - 1)]}>{at + 1}. {intent}</Text>
-              {now.groups.filter(group => group.intent === intent).map(group => (
+              {now.groups.filter(group => group.intent === intent).map((group, nth, all) => (
                 <Box flexDirection="column" paddingLeft={3}>
-                  {group.isNamed ? <Text dimColor>{group.why}</Text> : <Text>{group.capability || 'No capability named'}<Text dimColor>{'  ' + group.why}</Text></Text>}
-                  {group.pieces.map(one => <Box paddingLeft={2}>{line(one, '', true)}</Box>)}
+                  <Text>
+                    {nth === all.length - 1 ? '└ ' : '├ '}
+                    {group.isNamed ? '' : `${group.capability || 'No capability named'}  `}
+                    <Text dimColor>{group.why}</Text>
+                  </Text>
+                  {group.pieces.map((one, at) => <Box paddingLeft={4}>{line(one, at === group.pieces.length - 1 ? '└ ' : '├ ', true)}</Box>)}
                 </Box>
               ))}
             </Box>
@@ -371,6 +376,12 @@ export function drawOrchestrator(on: Parameters<Register>[0]) {
             </Box>
           )}
         </Box>
+        {now.drift.length > 0 && (
+          <Box flexDirection="column">
+            {title('Drift: the model is behind, needs /learn-work', now.drift.length, 'error')}
+            {now.drift.map(text => <Text>≠ {text}</Text>)}
+          </Box>
+        )}
         <Box flexDirection="column">
           {title('Done lately', now.done.length, 'success')}
           {now.done.map(text => <Text color="success">✓ {text}</Text>)}
@@ -414,8 +425,8 @@ export function drawOrchestrator(on: Parameters<Register>[0]) {
           {one.detail !== '' && <Text>{one.detail}</Text>}
           {one.parts && (
             <Box flexDirection="column">
-              <Text>Serves: <Text color={PINK}>{one.intent || 'no business intent'}</Text></Text>
-              {(one.otherIntents ?? []).map(title => <Text>Serves too: <Text color={PINK}>{title}</Text></Text>)}
+              <Text>Serves: <Text color={INTENT}>{one.intent || 'no business intent'}</Text></Text>
+              {(one.otherIntents ?? []).map(title => <Text>Serves too: <Text color={INTENT}>{title}</Text></Text>)}
               {has.length > 0 && <Text color="success">In the model: {has.join(', ')}</Text>}
               {lacks.length > 0 && <Text color="error">Not in the model: {lacks.join(', ')}{one.missing?.length ? ` (${one.missing.join(', ')})` : ''}</Text>}
               {!!one.says?.length && <Text color="warning">Its own line names something else: {one.says.join(', ')}</Text>}

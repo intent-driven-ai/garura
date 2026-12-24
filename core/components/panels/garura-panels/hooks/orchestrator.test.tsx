@@ -142,21 +142,21 @@ test('S11 issues of one intent stand side by side under it, and what waits on th
   expect(order.every(one => one >= 0)).toBe(true)
   expect([...order].sort((a, b) => a - b)).toEqual(order)
   expect(await it.has(/1 waiting on you/)).toBe(true)
-  expect([await it.colour(/^Patients book/), await it.colour(/^● #3/), await it.colour(/^● #2/)]).toEqual(['#F472B6', 'warning', '#A78BFA'])
+  expect([await it.colour(/^Patients book/), await it.colour(/^● #3/), await it.colour(/^● #2/)]).toEqual(['#22D3EE', '#FACC15', '#C4B5FD'])
   await it.ui.unmount()
 })
 
-test('S12 held up is red with a session and light blue without one, and moves up when the other has landed', async ($, on) => {
+test('S12 held up is coral with a session and light blue without one, and moves up when the other has landed', async ($, on) => {
   const world: World = {
     sessions: [session(1, 'working'), session(2, 'working'), session(5, 'working')],
     list: { next: ['Send a reminder (#3)'], under: { 2: 1, 3: 2 }, names: { 2: 'Cancel a visit' }, finalizing: { 5: 'tests 3 of 9, then merge' } },
   }
   const it = await opened($, on, world)
-  expect([await it.colour(/^■ #2 Cancel a visit$/), await it.colour(/^○ #3 Send a reminder$/), await it.colour(/^◆ #5$/)]).toEqual(['error', '#BAE6FD', '#A78BFA'])
+  expect([await it.colour(/^■ #2 Cancel a visit$/), await it.colour(/^○ #3 Send a reminder$/), await it.colour(/^◆ #5$/)]).toEqual(['#FF8A65', '#BAE6FD', '#C4B5FD'])
   expect(await it.has(/^Next, in order \(0\)$/)).toBe(true)
   world.sessions = [session(2, 'working')]
   await it.clock.advance(2_100)
-  expect(await it.colour(/^● #2 Cancel a visit$/)).toBe('#A78BFA')
+  expect(await it.colour(/^● #2 Cancel a visit$/)).toBe('#C4B5FD')
   await it.ui.unmount()
 })
 
@@ -168,7 +168,7 @@ test('an issue a session works on stands once, in Now, however many sessions hav
   })
   const texts = await it.texts()
   expect(texts.filter(text => /#7/.test(text) && /●/.test(text))).toHaveLength(1)
-  expect(await it.colour(/^● #7/)).toBe('warning')
+  expect(await it.colour(/^● #7/)).toBe('#FACC15')
   expect(texts.filter(text => /○ #9 Three/.test(text))).toHaveLength(1)
   expect([await it.has(/^Now \(1\)$/), await it.has(/^Next, in order \(1\)$/), await it.has(/^Later \(0\)$/), await it.has(/^wastes · large · after #7, #8$/)]).toEqual([true, true, true, true])
   await it.ui.unmount()
@@ -250,15 +250,25 @@ test('S25 a group the person named stands whole under their words, in Next and i
   const issues = ['6', '7', '8', '9', '10', '11']
   const it = await opened($, on, {
     models: { clinic: MODEL }, sessions: [session('#6 #7: home and code apart', 'working')],
-    list: { next: issues.map(n => `Work ${n} (#${n})`), named: [{ title, issues }], groups: [{ title, issues, hurts: 'stops', blast: 'large', after: [] }] },
+    list: { next: issues.map(n => `Work ${n} (#${n})`), home: Object.fromEntries(issues.map(n => [n, [title, '']])), whole: [title], groups: [{ intent: title, capability: '', issues, hurts: 'stops', blast: 'large', after: [] }] },
     minute: minute({ open: issues.map(n => issue(Number(n), 'Work ' + n)) }),
   })
   const texts = await it.texts()
   expect(texts.filter(one => one.includes(title)).length).toBe(2)
-  for (const words of [/^Now \(2\)$/, /^Next, in order \(4\)$/, /^stops · large · can start now$/, /#11 Work 11$/])
+  for (const words of [/^Now \(2\)$/, /^Next, in order \(1\)$/, /^└ stops · large · can start now$/, /#11 Work 11$/])
     expect([String(words), await it.has(words)]).toEqual([String(words), true])
   expect([await it.has(/No capability named/), await it.has(/No business intent/)]).toEqual([false, false])
   expect(await it.letters(/#8 Work 8$/)).toBe('I-C-F-')
+  await it.ui.unmount()
+})
+
+test('S25 the words count as the intent once the model holds one by that title, and an issue names one the same way', async ($, on) => {
+  const it = await opened($, on, {
+    models: { clinic: MODEL }, sessions: [session('#6: home and code apart', 'working'), session('#7: alone', 'working')],
+    list: { home: { 6: ['a clinic knows its  week', ''] }, whole: ['a clinic knows its  week'], serves: { 7: ['intent: Visits across clinics'] } }, minute: minute(),
+  })
+  expect([await it.letters(/^● #6/), await it.letters(/^● #7/)]).toEqual(['I+C-F-', 'I-C-F-'])
+  expect(await it.has(/^Visits across clinics$/)).toBe(true)
   await it.ui.unmount()
 })
 
@@ -278,6 +288,31 @@ test('S4 an issue in Next is grey, as in the panel the person had: its colour co
 test('S24 a record or a standard in the name of a session is no issue', async ($, on) => {
   const it = await opened($, on, { sessions: [session('ADR-081: the panels', 'working'), session('UTF-8 in names (#7)', 'working')], minute: minute({ key: null }) })
   expect([await it.has(/^● ADR-081: the panels$/), await it.has(/^● #7 UTF-8 in names$/)]).toEqual([true, true])
+  await it.ui.unmount()
+})
+
+test('S12 work under an idle session is drawn, and a session that is idle because it waits for other work says so', async ($, on) => {
+  // the tracker says nothing yet, so only the list knows that these belong together
+  const it = await opened($, on, {
+    tracker: 'slow', list: { under: { 9: 7, 11: 9 }, next: ['Third (#11)'] },
+    sessions: [session('#7: the first', 'done'), session('#9: the second', 'done')],
+  })
+  const texts = await it.texts()
+  expect(texts.filter(one => /^[●■○] #/.test(one))).toEqual(['● #7 the first', '■ #9 the second', '○ #11 Third'])
+  expect([texts.includes('it waits for #7'), texts.some(one => /Open but idle/.test(one))]).toEqual([true, false])
+  expect(await it.colour(/^■ #9/)).toBe('#FF8A65')
+  await it.ui.unmount()
+})
+
+test('the parts stand in the order of the panel the person had, and a pull request says that it is a part', async ($, on) => {
+  const it = await opened($, on, {
+    list: { next: ['Work (#4)'], names: { 9: 'Panels' } },
+    minute: minute({ open: [issue(4, 'Work'), issue(9, 'Two panels')], done: [{ number: 9, title: 'Two panels', is_part: true }], drift: ['Old: no feature (#3)'] }),
+  })
+  const texts = await it.texts()
+  const at = ['Now', 'Next', 'Drift', 'Done lately', 'Reported lately', 'Later'].map(name => texts.findIndex(text => new RegExp(`^${name}\\b.*\\(\\d+\\)$`).test(text)))
+  expect([at.every(one => one >= 0), [...at].sort((a, b) => a - b)]).toEqual([true, at])
+  expect(texts.includes('✓ part of Panels (#9)')).toBe(true)
   await it.ui.unmount()
 })
 
@@ -314,7 +349,7 @@ test('S4 Next is numbered by intent, in fading cyan, with why each group stands 
   })
   const texts = await it.texts()
   const at = (words: RegExp) => texts.findIndex(text => words.test(text))
-  const order = [/^Next, in order \(4\)$/, /^1\. Patients book without calling$/, /^Book a visit +stops · small · after #15$/, /^#7 One$/, /^#8 Two$/, /^2\. The front desk/, /^cap-x +annoys · large · can start now$/, /^#9 Three$/, /^Not judged yet$/, /^#5 New$/].map(at)
+  const order = [/^Next, in order \(3\)$/, /^1\. Patients book without calling$/, /^└ Book a visit +stops · small · after #15$/, /^#7 One$/, /^#8 Two$/, /^2\. The front desk/, /^└ cap-x +annoys · large · can start now$/, /^#9 Three$/, /^Not judged yet$/, /^#5 New$/].map(at)
   expect(order.every(one => one >= 0)).toBe(true)
   expect([...order].sort((a, b) => a - b)).toEqual(order)
   expect([await it.colour(/^1\. /), await it.colour(/^2\. /), await it.has(/Garura's own order/)]).toEqual(['#22D3EE', '#35C4DB', true])
@@ -326,7 +361,7 @@ test('S7 the drift, the latest seven reports and what is left for later', async 
     list: { later: ['Some day (#30)', 'An idea'] }, sessions: [session('Ended #14', 'done', { pid: undefined }), session('Ended alone', 'done', { pid: undefined }), session('Waits for a word', 'done')],
     minute: minute({ open: [30, 29, 28, 27, 26, 25, 24, 23, 22].map(n => issue(n, 'Issue ' + n)), done: [{ number: 14, title: 'Cancel' }], drift: ['Cancel: no feature (#14)'], notes: ['#9 was not found in GitHub.'] }),
   })
-  for (const [words, isThere] of [[/^Drift: the model is behind \(1\)$/, true], [/^✗ Cancel: no feature \(#14\)$/, true], [/^Reported lately \(7\)$/, true], [/Issue 23/, true], [/Issue 22/, false], [/^• Issue 30/, false],
+  for (const [words, isThere] of [[/^Drift: the model is behind, needs \/learn-work \(1\)$/, true], [/^≠ Cancel: no feature \(#14\)$/, true], [/^Reported lately \(7\)$/, true], [/Issue 23/, true], [/Issue 22/, false], [/^• Issue 30/, false],
     [/^Later \(2\)$/, true], [/^Done lately \(2\)$/, true], [/^✓ Ended alone$/, true], [/^✓ Ended #14$/, false], [/^• Waits for a word$/, true], [/^#9 was not found/, true]] as [RegExp, boolean][])
     expect([String(words), await it.has(words)]).toEqual([String(words), isThere])
   await it.ui.unmount()

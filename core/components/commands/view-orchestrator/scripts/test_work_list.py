@@ -298,7 +298,7 @@ class AGroupThePersonNames(Project):
         self.said = self.ok("group", "--issues", *range(2, 7), "--title", self.TITLE)
 
     def groups(self):
-        return [(g.get("title"), g["issues"]) for g in self.list()["groups"]]
+        return [(g["intent"] if not g["capability"] else None, g["issues"]) for g in self.list()["groups"]]
 
     def test_it_holds_more_than_three_a_large_one_and_one_nobody_judged(self):
         self.assertEqual(self.groups(), [(None, ["1", "7"]), (self.TITLE, ["3", "4", "5", "2", "6"])])
@@ -313,19 +313,37 @@ class AGroupThePersonNames(Project):
 
     def test_its_issues_change_with_the_same_words_and_it_can_be_undone(self):
         self.ok("group", "--issues", 2, 3, "--title", self.TITLE)
-        self.assertEqual(self.list()["named"], [{"title": self.TITLE, "issues": ["2", "3"]}])
+        self.assertEqual((self.held(self.TITLE), self.list()["whole"]), (["2", "3"], [self.TITLE]))
         self.ok("group", "--issues", 3, "--title", "another")
-        self.assertEqual([g["issues"] for g in self.list()["named"]], [["2"], ["3"]])
+        self.assertEqual((self.held(self.TITLE), self.held("another")), (["2"], ["3"]))
         self.ok("group", "--title", "another", "--none")
-        self.assertEqual([g["title"] for g in self.list()["named"]], [self.TITLE])
+        self.assertEqual((self.list()["whole"], self.held("another")), ([self.TITLE], []))
+        self.assertIn("carries the person's own words", self.run_it("group", "--issues", 3, "--title", "bi-1")[1])
         self.assertEqual(self.run_it("group", "--title", "another", "--none")[0], 1)
         self.assertEqual(self.run_it("group", "--title", "empty")[0], 1)
 
     def test_landed_issues_leave_it_and_it_goes_with_the_last_one(self):
         self.minute([issue(n) for n in (1, 5, 6, 7)], [done(n) for n in (2, 3, 4)])
-        self.assertEqual(self.list()["named"][0]["issues"], ["5", "6"])
+        self.assertEqual(self.held(self.TITLE), ["5", "6"])
         self.minute([issue(1), issue(7)], [done(n) for n in (5, 6)])
-        self.assertEqual((self.list()["named"], self.groups()), ([], [(None, ["1", "7"])]))
+        self.assertEqual((self.list()["whole"], self.groups()), ([], [(None, ["1", "7"])]))
+
+    def held(self, words):
+        return sorted(n for n, home in self.list()["home"].items() if home[0] == words)
+
+    def test_the_group_another_orchestrator_wrote_is_the_same_group(self):
+        """Its list says it by the home of each issue and by `whole`, and an issue names an intent the model lacks by its words."""
+        wl.write_json(self.base + ".json", {"next": ["Work (#%d)" % n for n in range(1, 6)], "whole": ["across clinics"],
+                                            "home": {str(n): ["across clinics", ""] for n in range(1, 6)}, "serves": {"9": ["intent: Across Clinics"]},
+                                            "rank": {str(n): {"hurts": "wastes", "blast": "medium"} for n in range(1, 6)}})
+        self.assertIn('1. "across clinics": wastes, large, can start now', self.ok("order"))
+        self.assertEqual(self.groups(), [("across clinics", ["1", "2", "3", "4", "5"])])
+        self.model(cancel="confirmed")
+        opened = [issue(n) for n in range(1, 6)]
+        self.assertEqual(self.minute(opened, [done(9)])["drift"], ['Done: not in the model: "Across Clinics" (#9)'])
+        self.write(".garura/product/product/clinic/_index.yaml", "intents:\n- id: bi-7\n  title: Across clinics\ncapabilities:\n- id: cap-a\n")
+        self.assertEqual(self.minute(opened, [done(9)])["drift"], ["Done: no feature (#9)"])
+        self.assertEqual(self.minute(opened)["open"][0]["serves"], ["intent: across clinics"])
 
 
 class KeysInPlaceOfNumbers(Project):
@@ -367,6 +385,17 @@ class WhatLanded(Project):
     def test_done_goes_back_seven_days_and_shows_a_piece_once(self):
         found = self.minute([], [done(1), done(2, days=8), done(3, "fix (#1)", kind="pull request", names=[1]), done(4, "chore", kind="pull request")])
         self.assertEqual([d["number"] for d in found["done"]], [1, 4])
+
+    def test_a_pull_request_stands_under_its_issue_in_plain_words(self):
+        said = self.minute([issue(12)], [done(20, "feat(panels): two side panels (#12) (#20)", kind="pull request", names=[12]), done(19, "fix: a colour (#19)", kind="pull request", names=[12]),
+                                         done(18, "chore: install it (#18)", kind="pull request"), done(7, "[BUG] The list prints twice")])
+        self.assertEqual([(d["number"], d["title"], d["is_part"]) for d in said["done"]],
+                         [(12, "Two side panels", True), (18, "Install it", False), (7, "The list prints twice", False)])
+
+    def test_a_line_of_drift_kept_as_words_goes_when_the_person_says_so(self):
+        wl.write_json(self.base + ".json", {"drift": ["Notes: no feature (#96)", "Install: pages are old (#96)", "Learn (#94)"]})
+        self.ok("settled", "--issue", 96)
+        self.assertEqual(self.list()["drift"], ["Learn (#94)"])
 
     def test_work_that_landed_with_a_gap_stands_in_drift_until_the_model_has_it(self):
         self.model(remind="confirmed", old="dropped")

@@ -13,6 +13,8 @@
     python3 work_list.py doing --issue N --says "tests 3 of 9, then merge"      the orchestrator is finishing it
     python3 work_list.py waits --issue N --on M     N cannot go on until M has landed (--on none: it no longer waits)
     python3 work_list.py landed --issue N [--says "the reminder is sent once" --page <a page of the model it made untrue> ...]
+    python3 work_list.py settled --issue N          the model says now what the drift of N names: its lines go (another orchestrator kept them as
+                                                    words, so only the person can say so)
     python3 work_list.py order                      put Next in order again and print it
     python3 work_list.py minute                     what the panel shows from the tracker and the model, as one line of JSON
 
@@ -30,8 +32,10 @@ The order. Issues with one home are one group: at most 3, and a large one alone.
 decides: can it start now (nothing in `after`), how badly it hurts (its worst issue), how much code it changes (added up, the
 smaller first), and then the older. A pinned group stands first. An issue with no answers yet stands last.
 
-A group the person names themselves (named: its title, in their words, and its issues) stays whole, whatever its size and however
-many issues it has, also under a project's own order. Its title stands where the business intent would.
+A group the person names themselves stays whole, whatever its size and however many issues it has, also under a project's own order.
+Their words stand where the business intent would: as the home of each of its issues, ["their words", ""], and once in `whole`. An issue
+that serves an intent the model does not hold says so the same way, `intent: their words`. The person's own orchestrator writes both so
+too.
 
 A project may have an order of its own: the page work-intelligence/next-work.md of its context, read through the context tool. Under
 "## Recommendation" it holds a list, of which each line may be left out:
@@ -87,7 +91,7 @@ ORDER_WORDS = {"what can start": "start", "how badly it hurts": "hurts", "smalle
 DAYS = 7
 OPEN_MOST = 100
 EMPTY = {"orchestrator": "", "next": [], "later": [], "names": {}, "rank": {}, "home": {}, "serves": {}, "groups": [], "under": {},
-         "finalizing": {}, "sessions": {}, "drift": [], "products": [], "capabilities": {}, "named": []}
+         "finalizing": {}, "sessions": {}, "drift": [], "products": [], "capabilities": {}, "whole": []}
 PER_ISSUE = ("rank", "home", "under", "finalizing")  # what an issue leaves behind when it has landed; its name and its parts stay
 SERVES = re.compile(r"(?im)^\W*serves\W*:\W*(?:([a-z0-9][a-z0-9-]*)\s+)?((?:(?:bi-\d+|cap-[a-z0-9-]+|fn-[a-z0-9-]+)[\s,]*)+)")
 PART = re.compile(r"\b(?:bi-\d+|cap-[a-z0-9-]+|fn-[a-z0-9-]+)\b")
@@ -292,24 +296,30 @@ def groups_of(issues, rank, home, rule=OWN_RULE):
     return sorted(out, key=lambda g: place(rule, g["pinned"], g["after"], g["hurts"], g["blast"], min(g["issues"], key=age)))
 
 
+def words_of(data, n):
+    """What the person called the work an issue belongs to, when its home is their words and no intent of the model; else ""."""
+    intent = (data["home"].get(str(n)) or [""])[0]
+    return "" if PART.fullmatch(intent.split(":")[-1]) else intent
+
+
 def named_group(data, issues):
-    """The group the person named that holds all of these issues, or None."""
-    return next((g for g in data.get("named") or [] if {str(n) for n in issues} <= set(g["issues"])), None)
+    """The words of the group the person named that holds all of these issues, or None."""
+    words = {words_of(data, n) for n in issues}
+    return next(iter(words)) if len(words) == 1 and words <= set(data.get("whole") or []) else None
 
 
-def whole(named, there, rank, rule):
+def whole(words, members, rank, rule):
     """A group the person named, of its issues that stand in Next. The ones nobody judged yet stand in it too, at its end."""
-    judged = sorted((n for n in named["issues"] if n in there and is_ranked(rank.get(n), rule)),
+    judged = sorted((n for n in members if is_ranked(rank.get(n), rule)),
                     key=lambda n: place(rule, rank[n].get("pinned"), rank[n].get("after"), rank[n]["hurts"], rank[n]["blast"], n))
-    rest = [n for n in named["issues"] if n in there and n not in judged]
-    made = group(judged, "", "", rank, rule) if judged else {"intent": "", "capability": "", "hurts": "", "blast": "", "after": [], "pinned": False}
-    after = set(made["after"]) - set(named["issues"])
-    return dict(made, issues=judged + rest, after=sorted(after, key=age), title=named["title"])
+    rest = [n for n in members if n not in judged]
+    made = group(judged, words, "", rank, rule) if judged else {"intent": words, "capability": "", "hurts": "", "blast": "", "after": [], "pinned": False}
+    return dict(made, issues=judged + rest, after=[a for a in made["after"] if a not in members])
 
 
 def order(data, rule=OWN_RULE):
-    rank, there = data["rank"], {number(line) for line in data["next"]}
-    by_person = [whole(g, there, rank, rule) for g in data.get("named") or [] if there & set(g["issues"])]
+    rank, there = data["rank"], [number(line) for line in data["next"] if number(line)]
+    by_person = [whole(words, members, rank, rule) for words in data.get("whole") or [] for members in [[n for n in there if words_of(data, n) == words]] if members]
     theirs = {n for g in by_person for n in g["issues"]}
     lines = {number(line): line for line in data["next"] if number(line) in theirs or is_ranked(rank.get(number(line)), rule)}
     groups = groups_of([n for n in lines if n not in theirs], rank, data["home"], rule) + [g for g in by_person if g["hurts"]]
@@ -321,13 +331,17 @@ def order(data, rule=OWN_RULE):
         data["order"] = "project"
 
 
+def is_words(g):
+    return bool(g["intent"]) and not PART.fullmatch(g["intent"].split(":")[-1])
+
+
 def in_words(data, rule=OWN_RULE):
     out = ["In this project's own order."] if rule["from"] == "project" and data["groups"] else []
     for at, g in enumerate(data["groups"], 1):
         why = [g["hurts"], g["blast"], "after " + ", ".join(map(shown, g["after"])) if g["after"] else "can start now"] if g["hurts"] else ["not judged yet"]
-        out.append("%d. %s: %s" % (at, '"%s"' % g["title"] if g.get("title") else data["capabilities"].get(g["capability"], g["capability"] or (g["intent"] if g.get("by") else "no capability named")), ", ".join(why)))
+        out.append("%d. %s: %s" % (at, '"%s"' % g["intent"] if is_words(g) else data["capabilities"].get(g["capability"], g["capability"] or (g["intent"] if g.get("by") else "no capability named")), ", ".join(why)))
         out += ["     " + next(l for l in data["next"] if number(l) == n) for n in g["issues"]]
-    theirs = {n for g in data["groups"] if g.get("title") for n in g["issues"]}
+    theirs = {n for g in data["groups"] if is_words(g) for n in g["issues"]}
     left = [l for l in data["next"] if number(l) not in theirs and not is_ranked(data["rank"].get(number(l)), rule)]
     return "\n".join(out + (["Not judged yet, so last:"] + ["     " + l for l in left] if left else [])) or "Next is empty."
 
@@ -369,20 +383,27 @@ def put(data, a, rule):
 
 
 def name_group(data, a, rule):
-    """The person's own group. An issue stands in one of them; a title said again gets the issues said now."""
-    title = " ".join(a.title.split())
-    known = [g for g in data["named"] if g["title"] == title]
-    if a.none and not known:
-        raise Wrong("There is no group \"%s\"." % title)
+    """The person's own group. An issue stands in one of them; words said again get the issues said now."""
+    words = " ".join(a.title.split())
+    if a.none and words not in data["whole"]:
+        raise Wrong("There is no group \"%s\"." % words)
     if not a.none and not a.issues:
         raise Wrong("Say with --issues which issues the group holds.")
-    data["named"] = [g for g in data["named"] if g["title"] != title]
+    if PART.fullmatch(words):
+        raise Wrong("%s is a part of the model. A group carries the person's own words." % words)
+    for n in [n for n in data["home"] if words_of(data, n) == words]:
+        del data["home"][n]
+    data["whole"] = [w for w in data["whole"] if w != words]
     if not a.none:
-        mine = list(dict.fromkeys(a.issues))
-        for g in data["named"]:
-            g["issues"] = [n for n in g["issues"] if n not in mine]
-        data["named"] = [g for g in data["named"] if g["issues"]] + [{"title": title, "issues": mine}]
+        data["home"].update({str(n): [words, ""] for n in a.issues})
+        data["whole"].append(words)
+    tidy(data)
     order(data, rule)
+
+
+def tidy(data):
+    """A group goes with its last issue."""
+    data["whole"] = [w for w in data.get("whole") or [] if any(words_of(data, n) == w for n in data["home"])]
 
 
 def take_out(data, n):
@@ -400,10 +421,8 @@ def forget(data, landed):
         if isinstance(r, dict) and r.get("after"):
             r["after"] = [x for x in r["after"] if x not in landed]
     data["under"] = {k: v for k, v in data["under"].items() if str(v) not in landed}
-    for g in data.get("named") or []:
-        g["issues"] = [n for n in g["issues"] if n not in landed]
-    if data.get("named"):
-        data["named"] = [g for g in data["named"] if g["issues"]]
+    if landed and data.get("whole"):
+        tidy(data)
 
 
 def landed(data, a, now, rule):
@@ -432,6 +451,8 @@ def models(root, first=()):
             for entry in index.get(kind) or []:
                 there = str(entry.get("stage") or "").split(" ")[0] not in GONE
                 parts["%s:%s" % (name, entry["id"])] = there
+                if kind == "intents" and there:
+                    parts[as_words("intent: %s" % entry.get("title"))] = True
                 if at == 0:
                     parts[entry["id"]] = there
     return parts, names
@@ -479,15 +500,20 @@ def said(data, issue, body, names):
     m = SERVES.search(body or "")
     if m:
         return of_product(PART.findall(m.group(2)), m.group(1), names)
-    kept = data["serves"].get(str(issue)) or []
+    kept = data["serves"].get(str(issue)) or (["intent: " + words_of(data, issue)] if words_of(data, issue) else [])
     return [kept] if isinstance(kept, str) else list(kept)
+
+
+def as_words(part):
+    """An intent named by its words, `intent: their words`, however they are spaced or written; any other part as it is."""
+    return "intent: " + " ".join(part[7:].lower().split()) if part.startswith("intent:") else part
 
 
 def lacks(parts, model):
     """What the model does not hold of the parts named, in words, or None when nothing is missing."""
-    gone = [p for p in parts if not model.get(p)]
+    gone = [p for p in parts if not model.get(as_words(p))]
     if gone:
-        return "not in the model: " + ", ".join(p.split(":")[-1] for p in gone)
+        return "not in the model: " + ", ".join('"%s"' % p[7:].strip() if p.startswith("intent:") else p.split(":")[-1] for p in gone)
     return None if any(p.split(":")[-1].startswith("fn-") for p in parts) else "no feature"
 
 
@@ -527,6 +553,22 @@ def changed_since(root, page, at):
     return ran.returncode == 0 and ran.stdout.strip().isdigit() and int(ran.stdout) > at
 
 
+def done_in(recent, closed, still_open):
+    """What was finished, once, as a person says it. A pull request goes under the issue it is about, as a part of it while that issue
+    is open; its title loses the words a commit starts with and the numbers at its end."""
+    out, seen = [], set()
+    for d in recent:
+        about = next(iter(d["names"]), None) if d["kind"] != "issue" else None
+        n = about or d["number"]
+        if n in seen or d["kind"] != "issue" and closed & set(d["names"]):
+            continue
+        seen.add(n)
+        title = re.sub(r"^(?:\[\w+\]|[a-z]+(?:\([^)]*\))?!?:)\s+", "", d["title"])
+        title = re.sub(r"(?:\s*\(#?[\w-]+\))+$", "", title) if d["kind"] != "issue" else title
+        out.append({"number": n, "title": title[:1].upper() + title[1:], "is_part": about in still_open if about else False})
+    return out
+
+
 def minute(root, base, client, now):
     """What the panel shows from the tracker and the model."""
     kept = of_this_project(read_json(base + ".json", None), base, root)
@@ -543,7 +585,7 @@ def minute(root, base, client, now):
     since = datetime.datetime.fromtimestamp(now - DAYS * 86400, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     recent = [d for d in found["done"] if (d["at"] or "") >= since]
     closed = {d["number"] for d in recent if d["kind"] == "issue"}
-    out["done"] = [{"number": d["number"], "title": d["title"]} for d in recent if d["kind"] == "issue" or not closed & set(d["names"])]
+    out["done"] = done_in(recent, closed, {i["number"] for i in found["open"]})
     model, names = models(root, data["products"])
     trees = copies.all_of(root)
 
@@ -667,6 +709,8 @@ def main(argv=None, now=None, client=None):
     s.add_argument("--none", action="store_true")
     s = sub.add_parser("out")
     s.add_argument("--issue", type=an_issue, required=True)
+    s = sub.add_parser("settled")
+    s.add_argument("--issue", type=an_issue, required=True)
     s = sub.add_parser("doing")
     s.add_argument("--issue", type=an_issue, required=True)
     s.add_argument("--says", required=True)
@@ -706,6 +750,8 @@ def main(argv=None, now=None, client=None):
                         data["under"][str(a.issue)] = a.on.lstrip("#")
                 elif a.do == "landed":
                     landed(data, a, now, rule)
+                elif a.do == "settled":
+                    data["drift"] = [d for d in data["drift"] if (d.get("issue") if isinstance(d, dict) else number(d)) != str(a.issue)]
                 elif a.do == "order":
                     order(data, rule)
                 print("\n".join(notes + [in_words(data, rule)]) if a.do not in ("doing", "waits") else "Kept.")
