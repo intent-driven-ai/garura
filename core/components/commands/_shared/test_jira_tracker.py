@@ -264,6 +264,19 @@ class Writing(Base):
         self.assertEqual((made["number"], made["title"], made["labels"], made["type"]), ("PAY-1", "The link's text", ["bug", "from-user"], "Bug"))
         self.assertEqual(len(self.acli.writes()), 1)
 
+    def test_the_line_runs_as_it_stands_in_a_real_shell(self):
+        w = self.waits(self.client(done="It's done").create_issue, "Tom's \"link\" $HOME", "b")
+        bin_ = os.path.join(self.root, "bin")
+        os.makedirs(bin_)
+        with open(os.path.join(bin_, "acli"), "w", encoding="utf-8") as fh:
+            fh.write('#!/bin/sh\nprintf \'{"key": "PAY-1"}\'\necho "$@" >&2\n')
+        os.chmod(os.path.join(bin_, "acli"), 0o755)
+        subprocess.run(["sh", "-c", w.send[0]], cwd=self.root, check=True, env=dict(os.environ, PATH=bin_ + os.pathsep + os.environ["PATH"]))
+        with open(self.answer_file(w), encoding="utf-8") as fh:
+            self.assertIn("jira workitem create --from-json .garura/", fh.read())
+        self.acli.add("Tom's \"link\" $HOME")
+        self.assertEqual(self.client().create_issue("Tom's \"link\" $HOME", "b")["number"], "PAY-1")
+
     def test_an_answer_that_was_lost_is_looked_up_and_never_sent_again(self):
         c = self.client()
         w = self.waits(c.create_issue, "Lost", "b", "Bug")
