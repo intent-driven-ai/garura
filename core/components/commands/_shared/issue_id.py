@@ -9,20 +9,22 @@ key: PAY-123. Which of the two a project uses is in its settings: a tracker name
     ids.value("#12")            12, or "PAY-123" in a project with keys; None when the text is no id of this project
     ids.typed(text)             the id a person's words start with, or None
     ids.in_branch(branch)       the id in a branch's name, feature/<id>-... or fix/<id>-..., or None; with loose=True also in
-                                a name with no kind or with more parts, 12-x and dana/fix/12-x
-    ids.named(text)             every id a text names, in order: #12, or PAY-123
+                                a name with no kind or with more parts, 12-x and dana/fix/12-x; with strict=True never
+                                behind a word that is no kind, john.smith/404-page
+    ids.named(text)             every id a text names, in order: #12, or PAY-123; whole=True leaves out #12a
     ids.closed(text)            the ids a text says it closes: "Closes #12", or the line "Issue: PAY-123"
 
     issue_id.shown(id)          "#12" or "PAY-123": how a person reads it
     issue_id.closing(id)        the line that ends a pull request: "Closes #12", or "Issue: PAY-123"
     issue_id.of_folder(name)    the id a folder of an issue is named by, or None (_unfiled)
-    issue_id.on_line(text)      the id of the line "Issue: #12" or "Issue: PAY-123" of a plan, a task list or a commit
+    ids.on_line(text)           the id of the line "Issue: #12" or "Issue: PAY-123" of a plan, a task list or a commit
     issue_id.names(id)          a pattern that finds this one issue in a text: #12 and not #123
     issue_id.order(id)          to sort by: PAY-9 before PAY-10
     issue_id.argument           the type of an argument that names an issue of this project
+    issue_id.typed_text         the type of one that is kept as text: a key as it is written, anything else as it was typed
 
 A number is an int and a key is text. In free text a key counts only with the project's own word before the dash, so UTF-8,
-SHA-256 and ADR-080 are never issues; where only an issue can stand (a folder, an "Issue:" line) any key is read. A branch
+SHA-256 and ADR-080 are never issues; the name of an issue's folder may be any key. A branch
 such as release/2026-12-cut names a month and no issue (#1202). No pull request says "Closes" before a key: the code host
 could close a number of its own.
 
@@ -52,8 +54,11 @@ class Ids:
         self._whole = re.compile(r"#?(%s)\Z" % core, re.I)
         self._start = re.compile(r"#?(%s)(?![\w-])" % core if word else r"#?(\d+)\b", re.I)
         self._named = re.compile(r"(?<![\w-])(%s)(?!\w)" % core if word else r"#(\d+)")
+        self._line = re.compile(r"(?m)^\s*Issue:\s*(?:#(\d+)\b%s)" % (r"|(%s)(?!\w)" % core if word else ""))
+        self.reference = r"(?:#\d+%s)" % ("|" + core if word else "")  # an issue or a pull request, as a title ends with it
         self._closed = re.compile(r"(?m)^\s*Issue:\s*(%s)(?!\w)" % core if word else CLOSE + r"#(\d+)\b")
         self._branch = re.compile(r"(?:(?:feature|fix)/|[\w.-]+/%s)(%s)-" % (MONTH, core))
+        self._strict = re.compile(r"(?:(?:feature|fix)/|[a-z]+/%s)(%s)-" % (MONTH, core))
         self._loose = re.compile(r"(?:(?:.*/)?(?:feature|fix)/|(?:.*/)?%s)(%s)-[^/]*\Z" % (MONTH, core))
         self._merged = re.compile(r"(?:^|[\s'\"/])(?:(?:feature|fix)/|[a-z]+/%s)(%s)-[\w.-]+" % (MONTH, core))
 
@@ -69,15 +74,20 @@ class Ids:
     def typed(self, text):
         return self._first(self._start.match(str(text or "").strip()))
 
-    def in_branch(self, branch, loose=False):
-        return self._first((self._loose if loose else self._branch).match(branch or ""))
+    def in_branch(self, branch, loose=False, strict=False):
+        return self._first((self._loose if loose else self._strict if strict else self._branch).match(branch or ""))
 
     def in_merge(self, title):
         """The id in the name of the branch that a merge commit's title names."""
         return self._first(self._merged.search(title or ""))
 
-    def named(self, text):
-        return [self._id(n) for n in self._named.findall(text or "")]
+    def named(self, text, whole=False):
+        text = text or ""
+        return [self._id(m.group(1)) for m in self._named.finditer(text) if not whole or not re.match(r"\w", text[m.end():])]
+
+    def on_line(self, text):
+        m = self._line.search(text or "")
+        return (int(m.group(1)) if m.group(1) else m.group(2)) if m else None
 
     def closed(self, text):
         return [self._id(n) for n in self._closed.findall(text or "")]
@@ -119,11 +129,6 @@ def of_folder(name):
     return int(name) if name.isdigit() else name if re.match(KEY + r"\Z", name) else None
 
 
-def on_line(text):
-    m = re.search(r"(?m)^\s*Issue:\s*(?:#(\d+)\b|(%s)(?!\w))" % KEY, text or "")
-    return (int(m.group(1)) if m.group(1) else m.group(2)) if m else None
-
-
 def names(issue):
     said = shown(issue)
     return re.compile((r"%s(?!\d)" if said.startswith("#") else r"(?<![\w-])%s(?!\w)") % re.escape(said))
@@ -140,3 +145,9 @@ def argument(text):
     if found is None:
         raise argparse.ArgumentTypeError("%s is no issue of this project: it is written %s" % (text, ids.example()))
     return found
+
+
+def typed_text(text):
+    ids = of()
+    found = ids.value(text) if ids.project else None
+    return text if found is None else found

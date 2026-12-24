@@ -5,6 +5,8 @@ with numbers works as before is what every other test file checks.
 
     python3 test_issue_keys.py
 """
+import contextlib
+import io
 import json
 import os
 import re
@@ -20,6 +22,7 @@ COMMANDS = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 for name in ("shape-work", "fix-work", "review-work", "merge-work", "learn-work", "view-work", "build-work", "validate-work"):
     sys.path.append(os.path.join(COMMANDS, name, "scripts"))
+import changelog  # noqa: E402
 import collect_lessons_input as collect  # noqa: E402
 import findings  # noqa: E402
 import fix_run  # noqa: E402
@@ -28,6 +31,7 @@ import handoff  # noqa: E402
 import keep_note  # noqa: E402
 import lessons  # noqa: E402
 import merge_run  # noqa: E402
+import local_tracker  # noqa: E402
 import places  # noqa: E402
 import pr_body  # noqa: E402
 import record_uat  # noqa: E402
@@ -73,13 +77,15 @@ def pr(number=57, head="fix/PAY-123-reset-link", body="Issue: PAY-123", title="R
             "url": None, "merge_id": None, "review": "none"}
 
 
-class Keys(unittest.TestCase):
+class Project(unittest.TestCase):
+    CONFIG = CONFIG
+
     def setUp(self):
         self.root = os.path.realpath(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.root)
         self.addCleanup(os.chdir, os.getcwd())
         os.chdir(self.root)
-        self.write(".garura/core/config.yaml", CONFIG)
+        self.write(".garura/core/config.yaml", self.CONFIG)
         self.git("init", "-q", "-b", "main")
         self.git("config", "user.email", "dana@clinic.example")
         self.git("config", "user.name", "Dana")
@@ -98,6 +104,41 @@ class Keys(unittest.TestCase):
     def on(self, branch):
         self.git("switch", "-q", "-c", branch)
 
+
+class Numbers(Project):
+    """What two reviewers found that the key rule had changed for a project whose issues are numbers."""
+    CONFIG = "tracker:\n  platform: github\ngithub:\n  owner: acme\n  name: clinic\n"
+
+    def test_a_merge_closes_no_issue_that_a_persons_branch_only_seems_to_name(self):
+        for head in ("john.smith/404-page", "sam_dev/2-factor-login", "hotfix-v2/500-errors"):
+            self.assertIsNone(merge_run.issue_of(pr(head=head, body="A page."), None), head)
+        self.assertEqual(merge_run.issue_of(pr(head="chore/12-x", body="A page."), None), 12)
+
+    def test_fix_work_reads_no_issue_from_such_a_branch(self):
+        self.on("john.smith/404-page")
+        self.assertEqual(fix_run.issue(mock.Mock(typed="the page", repo=self.root))["issue"], "_unfiled")
+        self.assertIsNone(findings.in_branch("john.smith/404-page"))
+
+    def test_the_changelog_keeps_words_in_brackets(self):
+        said = lambda title: changelog.words_of("commit", self.root, None, ".garura/project/issues/_unfiled", None) if self.git("commit", "-q", "--allow-empty", "-m", title) == "" else None  # noqa: E731
+        self.assertEqual([said("feat: hash tokens with (SHA-256)"), said("fix: read names (UTF-8) (#12) (#57)"), said("feat: sign in (PAY-123)")],
+                         ["Hash tokens with (SHA-256)", "Read names (UTF-8)", "Sign in (PAY-123)"])
+
+    def test_a_plan_whose_line_holds_other_words(self):
+        self.assertIsNone(tasks.parse_plan("# Plan: x\n\nIssue: UTF-8 names break\n")["issue"])
+        plan = PLAN.replace("Issue: PAY-123", "Issue: UTF-8")
+        self.assertTrue(pr_body.build(plan, TODO, "12")["body_text"].rstrip().endswith("Closes #12"))
+
+    def test_a_number_with_a_letter_behind_it_names_no_issue(self):
+        self.assertIsNone(findings.pick(mock.Mock(typed="fix the #12a page", issue=None, repo=self.root), Client())["issue"])
+
+    def test_a_local_pull_request_takes_its_issues_number(self):
+        self.on("feature/12-x/part-2")
+        made = local_tracker.LocalTracker(self.root, tracker.default_run, tracker.HostError).open_pr(None, "main", "t", "b")
+        self.assertEqual(made["number"], 12)
+
+
+class Keys(Project):
     def test_the_issues_folder(self):
         self.assertEqual([places.issue_dir(i) for i in ("PAY-123", "pay-123", None)],
                          [".garura/project/issues/PAY-123"] * 2 + [".garura/project/issues/_unfiled"])
@@ -147,6 +188,22 @@ class Keys(unittest.TestCase):
     def test_a_fixed_finding_is_read_from_its_commit(self):
         self.assertTrue(review_record.FIXES.match("fix(cart): pay once (F3, PAY-12)"))
         self.assertTrue(review_record.FIXES.match("fix(cart): pay once (F3, #12)"))
+
+    def test_a_key_typed_in_lower_case_after_issue(self):
+        self.write(".garura/project/issues/PAY-123/specs/plan.md", PLAN)
+        self.write(".garura/project/issues/PAY-123/specs/todo.md", TODO)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(pr_body.main(["--issue", "pay-123", "--out", "body.md"]), 0, out.getvalue())
+            fix_run.main(["branch", "--issue", "pay-123", "--title", "Reset link"])
+        self.assertIn("fix/PAY-123-reset-link", out.getvalue())
+
+    def test_the_changelog_takes_the_key_away_and_no_other_word(self):
+        self.git("commit", "-q", "--allow-empty", "-m", "feat: hash with (SHA-256) (PAY-123) (#57)")
+        self.assertEqual(changelog.words_of("commit", self.root, None, ".garura/project/issues/_unfiled", None), "Hash with (SHA-256)")
+
+    def test_lessons_of_old_numbers_and_new_keys_stand_together(self):
+        known = {"E1": {"issues": ["PAY-10", 12]}, "E2": {"issue": "PAY-9"}}
+        self.assertEqual(lessons.issues_of({"evidence": ["E1", "E2"]}, known), [12, "PAY-9", "PAY-10"])
 
     def test_the_plan_and_the_pull_request(self):
         self.assertEqual(tasks.parse_plan(PLAN)["issue"], "PAY-123")

@@ -142,7 +142,7 @@ def missing_in(root, folder):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="Keep a note of work on an issue that no command ran.")
-    p.add_argument("--issue")
+    p.add_argument("--issue", type=issue_id.typed_text)
     p.add_argument("--root", default=".")
     for name in ("asked", "answered", "decided", "corrected", "left-open"):
         p.add_argument("--" + name, action="append", default=[])

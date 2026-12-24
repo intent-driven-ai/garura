@@ -80,7 +80,7 @@ def branch_of(repo):
 
 def in_branch(branch, repo="."):
     """The issue in a branch's name, as text, or None."""
-    found = issue_id.of(repo).in_branch(branch)
+    found = issue_id.of(repo).in_branch(branch, strict=True)
     return None if found is None else str(found)
 
 
@@ -152,7 +152,7 @@ def row(f):
 def pick(args, client):
     typed = args.typed or ""
     ids = issue_id.of(args.repo)
-    said = ids.typed(typed) or next(iter(ids.named(typed)), None)
+    said = ids.typed(typed) or next(iter(ids.named(typed, whole=True)), None)
     issue = args.issue or (str(said) if said else None)
     out = {"ok": True, "pr": None, "branch": None, "on_branch": False, "issue": issue, "findings": [], "refused": [],
            "candidates": [], "nothing_left": False, "plain": "The words name no finding of an open review; this is a defect of its own."}
@@ -236,7 +236,7 @@ def main(argv=None, client=None):
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("pick")
     s.add_argument("--typed", default="")
-    s.add_argument("--issue")
+    s.add_argument("--issue", type=issue_id.typed_text)
     t = sub.add_parser("take")
     t.add_argument("--finding", required=True)
     t.add_argument("--issue-dir", required=True)

@@ -172,7 +172,7 @@ def reread(client, ref, until, tries=3, wait=3):
 
 def issue_of(pr, given, repo="."):
     ids = issue_id.of(repo)
-    return ids.value(given) or next(iter(ids.closed(pr.get("body"))), None) or ids.in_branch(pr.get("head"))
+    return ids.value(given) or next(iter(ids.closed(pr.get("body"))), None) or ids.in_branch(pr.get("head"), strict=True)
 
 
 def worktree_of(repo, branch):
@@ -565,7 +565,7 @@ def main(argv=None, client=None):
         s.add_argument("--config", default=".garura/core/config.yaml")
         s.add_argument("--issue-dir")
         if name == "merge":
-            s.add_argument("--issue")
+            s.add_argument("--issue", type=issue_id.typed_text)
     s = sub.add_parser("status")
     s.add_argument("--issue-dir", required=True)
     s.add_argument("--step", required=True)
@@ -581,7 +581,7 @@ def main(argv=None, client=None):
     s = sub.add_parser("record")
     s.add_argument("--issue-dir", required=True)
     s.add_argument("--record", required=True)
-    s.add_argument("--issue", required=True)
+    s.add_argument("--issue", type=issue_id.typed_text, required=True)
     s.add_argument("--repo", default=".")
     a = ap.parse_args(argv)
     try:

@@ -251,7 +251,7 @@ class Collector:
             out.append(text)
             at, body = self.touched[path], text.splitlines()
             count = lambda sign: sum(l.startswith(sign) and not l.startswith(sign * 3) for l in body)  # noqa: E731
-            issues = sorted(at["issues"]) or [home]
+            issues = sorted(at["issues"], key=issue_id.order) or [home]
             self.add("file", issues[-1], "commit%s %s" % ("" if len(at["commits"]) == 1 else "s", ", ".join(s[:12] for s in at["commits"][:5])),
                      "%s changed, %d lines added and %d taken away%s" % (path, count("+"), count("-"), "" if whole else "; only the start of its change is handed over"),
                      path, 1, issues=issues)

@@ -303,7 +303,7 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
     problems = problems if problems is not None else []
     plan = repo.file(places.path("plan", repo.root, issue=issue), ref)
     todo = repo.file(places.path("todo", repo.root, issue=issue), ref)
-    if plan is not None and issue_id.on_line(plan) not in (None, issue):
+    if plan is not None and repo.ids.on_line(plan) not in (None, issue):
         plan, todo = None, None
     items, mismatches = parse_tasks(todo or "", plan or "") if (plan or todo) else ([], [])
     problems.extend("Issue %s: %s" % (issue_id.shown(issue), m) for m in mismatches)
@@ -384,13 +384,13 @@ def current(repo, client, issue=None, config=None):
         issue = repo.ids.in_branch(branch, loose=True)
     plan_here = repo.file(places.path("plan", repo.root, issue=issue)) or ""
     if issue is None:
-        issue = issue_id.on_line(plan_here)
+        issue = repo.ids.on_line(plan_here)
     if issue is None:
         return {"empty": True, "problems": problems,
                 "plain": "There is no current issue: the branch %s holds no plan and its name holds no "
                          "issue number. Type /view-work #<n> for one issue, or /view-work all." % (branch or "(none)")}
     ref, pr_branch = None, branch
-    if issue_id.on_line(plan_here) != issue:
+    if repo.ids.on_line(plan_here) != issue:
         found = repo.issue_refs().get(issue)
         ref, pr_branch = (found["ref"], found["branch"]) if found else (None, None)
     view = gather(repo, client, issue, ref, pr_branch, problems, config=config)
@@ -401,7 +401,7 @@ def current(repo, client, issue=None, config=None):
 def all_issues(repo, client, config=None, product=None):
     problems = []
     refs = repo.issue_refs()
-    here = issue_id.on_line(repo.file(places.path("plan", repo.root)))
+    here = repo.ids.on_line(repo.file(places.path("plan", repo.root)))
     if here and here not in refs:
         refs[here] = {"ref": None, "branch": repo.branch()}
     open_now = None

@@ -55,6 +55,7 @@ def place_of(name):
     """The folder inside an issue's folder that holds one of the tracker's files: specs/ or review/."""
     import places
     return places.in_issue(FILES[name])
+ISSUE_IN_BRANCH = re.compile(r"(?:^|/)(\d+)-")
 # The same line build-work's run_checks.py reads from the technical design.
 TEST_COMMAND = re.compile(r"(?i)test command\W*:?\W*`([^`]+)`")
 COMMENT = re.compile(r"(?m)^<!-- comment -->\n\*(\S+), (.*)\*\n\n")
@@ -324,7 +325,8 @@ class LocalTracker:
         if there:
             raise self.error("pull request #%s is already open for %s" % (there["number"], head))
         numbers = issue_id.Ids()  # a pull request here is always a number
-        number = numbers.in_branch(head, loose=True) or next(iter(numbers.closed(body)), None)
+        m = ISSUE_IN_BRANCH.search(head)
+        number = int(m.group(1)) if m else next(iter(numbers.closed(body)), None)
         if number is None or self._read_pr(number):
             number = self._claim()
         self._ignore()

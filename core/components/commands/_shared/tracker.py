@@ -794,7 +794,7 @@ def main(argv=None, run=default_run):
     s = sub.add_parser("view-pr")
     s.add_argument("--ref", required=True, help="the number or the branch")
     s = sub.add_parser("find-prs")
-    s.add_argument("--issue")
+    s.add_argument("--issue", type=issue_id.typed_text)
     s.add_argument("--branch")
     s = sub.add_parser("comment-pr")
     s.add_argument("--number", required=True)

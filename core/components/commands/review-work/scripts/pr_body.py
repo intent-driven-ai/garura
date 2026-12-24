@@ -38,7 +38,6 @@ import issue_id  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
 TITLE = re.compile(r"^#\s+Plan:\s*(.+?)\s*$", re.M)
-ISSUE = re.compile(r"^\s*Issue:\s*#?(\d+|%s)\s*$" % issue_id.KEY, re.M)
 
 
 class Refused(Exception):
@@ -64,7 +63,7 @@ def build(plan, todo, issue, only=None, self_review=None):
     tm = TITLE.search(plan)
     if not tm:
         raise Refused("the plan (plan.md) has no '# Plan: <what it delivers>' title")
-    im = ISSUE.search(plan)
+    im = re.search(r"(?m)^\s*Issue:\s*#?(\d+|%s)\s*$" % issue_id.of().core, plan)
     if im and im.group(1) != str(issue).lstrip("#"):
         raise Refused("the plan (plan.md) is the plan of %s, not of %s" % (issue_id.shown(im.group(1)), issue_id.shown(issue)))
     items = tasklist.parse_todo(todo)["items"]
@@ -110,7 +109,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="The pull request's title and body from the plan and the task list (S2).")
     ap.add_argument("--plan")
     ap.add_argument("--todo")
-    ap.add_argument("--issue", required=True)
+    ap.add_argument("--issue", type=issue_id.typed_text, required=True)
     ap.add_argument("--only")
     ap.add_argument("--self-review")
     ap.add_argument("--out", required=True)
