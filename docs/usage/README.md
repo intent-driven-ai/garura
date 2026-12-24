@@ -17,8 +17,8 @@ Install Garura into the project (see the [README](../../README.md#install), whic
 the UX, the technical design, the task list, the merge and the lessons, and every other step runs
 without stopping. Turn a stop `on` or `off` under `human:`.
 
-**Where issues live.** One setting says it: `tracker.platform`, which is `local`, `github`,
-`gitlab`, `jira`, `ado` or `linear`. When nothing is set it is `local`. The install fills it in from
+**Where issues live.** `tracker.platform` says where issues and pull requests are kept: `local`, `github` or
+`gitlab`. When nothing is set it is `local`. The install fills it in from
 the project's git remote, and nothing guesses it after that. The host's details (owner, name, host)
 sit in its own block, `github:` or `gitlab:`. The code itself (branches and pushes) goes to the git
 remote.
@@ -30,8 +30,21 @@ remote.
   elsewhere. `/merge-work` merges with git into your base branch, and each command says in one line
   which remote step it skipped.
 - `github` and `gitlab` keep issues and pull requests on that host.
-- `jira`, `ado` and `linear` are accepted and not built yet: a command that needs the tracker stops and
-  says so.
+
+**Issues in Jira, pull requests on GitHub or GitLab.** Add `issues: jira` under `tracker:` and fill the `jira:` block with
+the site and the project's key. Each person installs Atlassian's command-line tool, `acli`, and signs in once with
+`acli jira auth login --web`. Garura never sees a token. It works with Jira Cloud.
+
+- An issue is its key: `/fix-work PAY-123`, the branch `fix/PAY-123-reset-link`, the folder
+  `.garura/project/issues/PAY-123/`.
+- Nothing is written to Jira until you have seen it. The command shows the text and the `acli` line that sends it, waits for
+  your yes, and runs that line in plain sight. With `tracker-writes: off` under `human:` it does not ask, and still shows it.
+- A finished issue moves to the state named in `jira.done`, or `Done`. When your workflow has no such move from where the
+  issue stands, it stays open and the command says so.
+- Garura never rewrites an issue's description. A verdict in a Jira comment counts only in the checkout that sent it, because
+  Jira tells nobody but an administrator who may write in a project.
+
+`ado` and `linear` are accepted for `issues` and not built yet: a command that needs an issue stops and says so.
 
 An older config with `platform:` or `trackers:` keeps working, and the next install turns them into
 `tracker.platform` and says so.

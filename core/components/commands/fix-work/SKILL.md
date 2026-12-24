@@ -43,7 +43,7 @@ is put back from git (S19). With `findings` empty, it is a defect of its own:
 1. `python3 <C>/scripts/fix_run.py issue --typed "<what the person typed>"` gives the number.
 2. With a number, read it: `python3 <C>/scripts/fix_run.py read-issue --issue <n>`. With none, file one: `python3
    <C>/scripts/fix_run.py file-issue --title "<a few words>" --body "<body>"` (type Bug, label `bug`), the body saying
-   what the person did, saw and expected, in their words.
+   what the person did, saw and expected, in their words. It answers with `waits`: follow `_shared/sending-to-the-tracker.md`.
 3. Copy the issue's title and text, or the typed words, into `<W>/report.md` word for word. Then start the run, in one
    call: `python3 <S>/run_check.py start --command fix-work --issue-dir <I> --first-word <the first word typed> [--depth
    <the level typed>] [--rc, when typed]` (S14): `product` (that word when it names one, else the issue's, else the only one), `stop`,

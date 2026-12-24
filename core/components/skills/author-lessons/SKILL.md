@@ -88,7 +88,7 @@ lost, and `affects`. An ADR is for a choice, never for a trap or a fix.
 The shape of an entry you were given goes first. Where you were given none, `draft` is: front matter with `id` (`<shelf>/<slug>`), `title`,
 `conditions` (when it holds, one `  <what>: <value>` on each line, such as `  part: a script that reads kept records`), `evolve_when` and
 `provenance: learned:<issue>`; then the sections Topic, Conditions, Recommendation, Rationale, Evolve when and Provenance (`learned from
-#<issue>`). `slug` is lower case words joined by `-`.
+<issue>`, the issue written `#12`, or as its key, `PAY-123`). `slug` is lower case words joined by `-`.
 
 The **Recommendation** is what a later role is given, so it stands on its own: what to do, in full, and for a template the shape itself in a
 block of code under one sentence that says when to use it. When the project's context says something else today, only that section takes the

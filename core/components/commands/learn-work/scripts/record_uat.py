@@ -155,6 +155,12 @@ def read_status(issue_dir):
     return read_json(status_path(issue_dir))
 
 
+def write_status(issue_dir, status):
+    os.makedirs(os.path.dirname(status_path(issue_dir)), exist_ok=True)
+    with open(status_path(issue_dir), "w", encoding="utf-8") as fh:
+        json.dump(status, fh, indent=1)
+
+
 def record(args, client):
     answer, why = classify(args.words)
     if answer != "yes":
@@ -177,24 +183,27 @@ def record(args, client):
                     "plain": "the QA verdict is %s; record the sign-off only when the person says they sign "
                              "off despite it (--despite %s)" % (overall, overall)}
         despite = overall
-    when = args.time or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+    key = hashlib.sha256(("%s|%s|%s" % (args.by.strip(), normal(args.words), checked)).encode()).hexdigest()
+    status = read_status(args.issue_dir)
+    waits = status.get("uat_waits") or {}  # the comment waits to be sent, and its words must stay the same until it is
+    when = args.time or (waits.get("at") if waits.get("key") == key else None) or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
     owed = [rr.owed_line(r) for r in rr.owed(rr.acceptances(issue_dir=args.issue_dir))]
     unguarded = rr.GUARD_OFF in (read_json(args.input).get("owed") or []) if getattr(args, "input", None) else False
     body = comment(args.issue, args.by.strip(), when, checked, args.words, verdict, despite, owed, unguarded)
-    key = hashlib.sha256(("%s|%s|%s" % (args.by.strip(), normal(args.words), checked)).encode()).hexdigest()
-    status = read_status(args.issue_dir)
     if (status.get("uat") or {}).get("key") == key:
         return {"ok": True, "posted": False, "plain": "this sign-off is already on the issue", "body": body}
     if args.dry_run:
         return {"ok": True, "posted": False, "dry_run": True, "not_checked": (verdict or {}).get("not_checked"), "owed": owed + ([rr.GUARD_OFF] if unguarded else []), "body": body}
     try:
         client.comment_issue(args.issue, body)
+    except tracker.Waiting as exc:
+        write_status(args.issue_dir, dict(status, uat_waits={"key": key, "at": when}))
+        return {"ok": False, "posted": False, "plain": str(exc), "waits": exc.waits()}
     except tracker.HostError as exc:
         return {"ok": False, "posted": False, "refused": "tracker", "plain": str(exc)}
     status["uat"] = {"key": key, "by": args.by.strip(), "at": when, "verdict": overall, "despite": despite}
-    os.makedirs(os.path.dirname(status_path(args.issue_dir)), exist_ok=True)
-    with open(status_path(args.issue_dir), "w", encoding="utf-8") as fh:
-        json.dump(status, fh, indent=1)
+    status.pop("uat_waits", None)
+    write_status(args.issue_dir, status)
     return {"ok": True, "posted": True, "on": "issue", "number": args.issue, "verdict": overall, "body": body}
 
 

@@ -107,7 +107,7 @@ checked and what was not (S16), names each failing scenario by its criterion id 
 - **`off`:** run the same line with `--stop off` and no reply (S10).
 
 The script posts one comment on the branch's open pull request, else on the issue (S9), and keeps the whole verdict in
-the issue's status file. When it reports nothing to post on, say so and give the verdict in the reply.
+the issue's status file. It answers with `waits`: follow `_shared/sending-to-the-tracker.md`. When it reports nothing to post on, say so and give the verdict in the reply.
 
 ## Step 7: Close the run (S12, S13, S14)
 

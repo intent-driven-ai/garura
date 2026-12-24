@@ -389,5 +389,8 @@ class JiraTracker:
                 key, now, self.done, self._why(said))
         raise self.waiting(plain, "\n\n".join(w[0] for w in waits), [w[1] for w in waits])
 
+    def closing_says(self, number):
+        return "%s moves to %s in the tracker, with a comment that names the merge." % (self._key(number), self.done)
+
     def edit_issue_body(self, number, body):
         raise NoSuchVerb("an issue's description in Jira is the team's own, and is never rewritten")

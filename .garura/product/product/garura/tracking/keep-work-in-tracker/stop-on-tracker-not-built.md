@@ -3,7 +3,7 @@
 Serves: bi-35   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
-A project that names Jira, ADO or Linear is told in one plain line that the tracker is not built yet and what to set instead, and nothing is read or written.
+A project that names ADO or Linear is told in one plain line that the tracker is not built yet and what to set instead, and nothing is read or written.
 
 ## Context
 - Who: the product, when a command reaches the tracker; a developer reads the line (A10) [1].
@@ -18,9 +18,9 @@ A project that names Jira, ADO or Linear is told in one plain line that the trac
 - What the product keeps: nothing [1].
 - What it sends: nothing; no host is called [1].
 - Rules:
-  - The settings accept jira, ado and linear; every call of the client on them stops with the same line [2] [3].
+  - The settings accept ado and linear; every call of the client on them stops with the same line [2] [3].
 - Acceptance criteria:
-  - Given the tracker jira, when a command reads an issue, then it stops with the line of its Actions row, naming jira [2] (proven by [4])
+  - Given the tracker ado, when a command reads an issue, then it stops with the line of its Actions row, naming ado [2] (proven by [4])
   - Given the tracker ado or linear, when a command reads an issue, then it stops with the same line, naming that tracker [2] (proven by [4])
   - Must never: a call of the client reaches a host while the tracker is not built [1] (proven by [4])
   - Must never: a tracker not built is read as local or as a host [1] (proven by [5])

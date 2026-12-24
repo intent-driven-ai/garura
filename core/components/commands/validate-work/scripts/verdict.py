@@ -234,8 +234,12 @@ class AdapterClient:
         return {"number": pr["number"], "open": pr["state"] == "open"} if pr else None
 
     def _post(self, verb, number, body):
+        self.waits = None
         try:
             verb(number, body)
+        except tracker.Waiting as exc:
+            self.waits = exc.waits()
+            return 1, "", str(exc)
         except tracker.HostError as exc:
             return 1, "", str(exc)
         return 0, "", ""
@@ -282,6 +286,8 @@ def post(client, body, issue, branch, stop, reply=None, pr=None):
         return {"ok": False, "posted": False, "stop": "asked" if stop == "on" else "skipped",
                 "reason": "no open pull request and no filed issue to post on"}
     code, out, err = (client.comment_pr if target[0] == "pr" else client.comment_issue)(target[1], body)
+    if code != 0 and getattr(client, "waits", None):
+        return {"ok": False, "posted": False, "on": target[0], "number": target[1], "reason": err, "waits": client.waits}
     if code != 0:
         return {"ok": False, "posted": False, "on": target[0], "number": target[1],
                 "reason": "the tracker refused the comment: %s" % (err or out).strip()}

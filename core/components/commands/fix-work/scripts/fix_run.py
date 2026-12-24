@@ -81,7 +81,10 @@ def read_issue(args, client):
 
 
 def file_issue(args, client):
-    made = client.create_issue(args.title.strip(), args.body.strip(), kind="Bug", labels=["bug"])
+    try:
+        made = client.create_issue(args.title.strip(), args.body.strip(), kind="Bug", labels=["bug"])
+    except tracker.Waiting as exc:
+        return {"ok": False, "issue": None, "plain": str(exc), "waits": exc.waits()}
     return {"ok": True, "issue": made, "created": True}
 
 

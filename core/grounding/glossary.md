@@ -18,7 +18,8 @@ names something Garura no longer has; Garura's own decision records in `docs/adr
 | **Admin tool** | `install-garura` and `uninstall-garura`, which put Garura into a project and take it out. They are not commands and are never installed. | `core/components/plays/` |
 | **Shared files** | Code and text several commands use: the tracker client, the task-file reader, the floor guard, the command check and the rule for asking a person. Installed beside the skills. | `core/components/commands/_shared/`, `core/components/skills/_shared/` |
 | **Tracker client** | The one script every command uses to read and write issues and pull requests, where `tracker.platform` says: files in the project (`local`, the default), GitHub or GitLab. | `commands/_shared/tracker.py` |
-| **tracker.platform** | The one setting that says where issues and pull requests are kept: `local`, `github`, `gitlab`, `jira`, `ado` or `linear`; `local` when nothing is set. `jira`, `ado` and `linear` are not built yet. | `.garura/core/config.yaml` |
+| **tracker.platform** | The setting that says where issues and pull requests are kept: `local`, `github` or `gitlab`; `local` when nothing is set. | `.garura/core/config.yaml` |
+| **tracker.issues** | The setting for a team that keeps its issues in another place than its pull requests: `jira`. `ado` and `linear` are not built yet. An issue is then known by its key, such as PAY-123. | `.garura/core/config.yaml` |
 
 ## Steps of doneness
 

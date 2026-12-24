@@ -108,14 +108,16 @@ ready or one of an older head it merges nothing, and nothing while the stop is o
 (S3, S4). After an error from the host it reads the pull request's state again: merged means it recovered and goes on,
 still open means it stops with the host's words and deletes nothing (S5). It records the merge commit the host gives,
 never an empty one (S5), pulls the base (in the other worktree when it is checked out there), deletes the branch here and
-on the remote when all its commits landed (one with later commits is kept and named), and closes the issue when `Closes
-#n` did not (S6). It keeps the rollback plan with the real merge commit in it, in `<evidence>/rollback.md` and on
+on the remote when all its commits landed (one with later commits is kept and named), and closes the issue when the
+merge did not (S6). It keeps the rollback plan with the real merge commit in it, in `<evidence>/rollback.md` and on
 the pull request, at every value of `evidence` (S16). No push in it carries a force flag (S7). With no git remote it
 merges here, pulls and pushes nothing, and deletes only the local branch (S10); tell the person each line of `notes`. On
 a pull request that was merged already it merges nothing twice and finishes what is left (S9).
 
 - `ok: true`: go on. `merged: false`: stop and show its `plain` line; the person decides whether to run again.
 - `merged: true` with `problems`: go on, and name each in the reply.
+- `waits`: the issue is not closed yet. Follow `_shared/sending-to-the-tracker.md` (the page named it, so their yes covers
+  it), then `python3 <C>/scripts/merge_run.py close --issue <n> --issue-dir <I>` in place of the script again (S6).
 
 Files set aside in Step 2 go back now: `python3 <C>/scripts/left_behind.py back --issue-dir <I>`. Then `check --issue-dir
 <I> --out <W>/clean-after.json`: the tree is clean, apart from what the person left out (S17).

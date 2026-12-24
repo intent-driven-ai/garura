@@ -161,7 +161,10 @@ def resolve(client, issue=None, branch=None, title=None, summary=None):
                 "reason": "%d open issues match the title equally well" % len(best)}
     if not summary or not summary.strip():
         return {"ok": False, "action": "missing", "reason": "no issue matches; a one-paragraph summary is needed to create one"}
-    created = client.create_issue(title.strip(), short_body(summary))
+    try:
+        created = client.create_issue(title.strip(), short_body(summary))
+    except tracker.Waiting as exc:
+        return {"ok": False, "action": "waits", "reason": str(exc), "waits": exc.waits()}
     return {"ok": True, "action": "created", "issue": created, "branch": branch_for(created["number"], title)}
 
 
@@ -191,7 +194,10 @@ def mark_plan(client, number, link):
         client.edit_issue_body(number, new_body)
         return {"ok": True, "action": "body"}
     except tracker.Unsupported:
-        client.comment_issue(number, "Plan: %s" % link)
+        try:
+            client.comment_issue(number, "Plan: %s" % link)
+        except tracker.Waiting as exc:
+            return {"ok": False, "action": "waits", "reason": str(exc), "waits": exc.waits()}
         return {"ok": True, "action": "comment"}
 
 

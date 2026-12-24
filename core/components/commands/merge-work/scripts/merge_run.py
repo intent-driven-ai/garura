@@ -7,6 +7,7 @@ Usage:
     python3 merge_run.py status --issue-dir <I> --step <step> [--set key=value ...]
     python3 merge_run.py record --issue-dir <I> --record <file> --issue N [--repo .]
     python3 merge_run.py page   --issue-dir <I> [--repo .]
+    python3 merge_run.py close  --issue-dir <I> --issue N [--repo .] [--config C]
 
 plan    what will land: the pull request, its commits and files against the base, the merge
         style, and the rollback plan (_shared/rollback.py): when to take the change back, the exact command,
@@ -142,6 +143,7 @@ def plan(client, ref, style, repo=".", issue_dir=None):
     return {"pr": pr["number"], "title": pr["title"], "url": pr.get("url"), "head": pr["head"],
             "base": pr["base"], "head_sha": pr["head_sha"], "style": style, "commits": commits,
             "notes": [note] if note else [], "nobody_checked": nobody_checked(pr.get("comments")),
+            "closing": client.closing_says(how["issue"]) if hasattr(client, "closing_says") else None,
             "no_notes": keep_note.missing_in(repo, issue_dir) if issue_dir else None,
             "changelog": changelog_said(read_json(os.path.join(repo, work_file(issue_dir, "changelog.json")))) if issue_dir else None,
             "files": files[:-1], "summary": files[-1].strip() if files else "no change",
@@ -257,6 +259,8 @@ def close_issue(client, number, merge_id, base):
         return {"issue": number, "closed_by": "host"}
     try:
         client.close_issue(number, comment="Landed on %s in %s (merge-work)." % (base, merge_id or "the merge"))
+    except tracker.Waiting as exc:
+        return {"issue": number, "closed_by": None, "note": str(exc), "waits": exc.waits()}
     except tracker.HostError as exc:
         again = client.view_issue(number)
         if again and again["state"] == "closed":
@@ -428,9 +432,28 @@ def merge(client, ref, style, issue=None, repo=".", issue_dir=None, checked=None
     if still:
         out["problems"].append("The branch %s is still there %s." % (head, " and ".join(still)))
     out.update(close_issue(client, issue_of(pr, issue, repo), out["merge_id"], base))
-    if out.get("issue") and not out.get("closed_by"):
+    if out.get("issue") and not out.get("closed_by") and not out.get("waits"):
         out["problems"].append("Issue %s is still open: %s" % (issue_id.shown(out["issue"]), out.get("note") or "close it by hand"))
     out["ok"] = not out["problems"]
+    return out
+
+
+def close(client, repo, issue_dir, issue):
+    """The issue again, once what waited was sent (S6): what this run's merge.json says of it is brought up to date."""
+    path = os.path.join(repo, work_file(issue_dir, "merge.json"))
+    out = read_json(path)
+    if not out or not out.get("merged"):
+        raise CannotRun("this run merged nothing, so no issue is closed")
+    out.pop("waits", None)
+    now = close_issue(client, issue_id.of(repo).value(issue), out.get("merge_id"), out["base"])
+    if now.get("closed_by") == "host":
+        now["closed_by"] = "merge-work"  # the lines of this run moved it
+    out.update(now)
+    out["problems"] = [p for p in out.get("problems") or [] if "is still open:" not in p]
+    if not out.get("closed_by"):
+        out["problems"].append("Issue %s is still open: %s" % (issue_id.shown(out["issue"]), out.get("note")))
+    out["ok"] = not out["problems"]
+    write(path, json.dumps(out) + "\n")
     return out
 
 
@@ -516,6 +539,7 @@ def page(repo, issue_dir):
     nobody, owed = planned.get("nobody_checked") or [], ready.get("owed") or []
     out += ["", "Nobody checked: %s" % " ".join(nobody) if nobody else "", "Nothing the depth asks for was left out." if not nobody else ""]
     out += ["Owed: %s" % "; ".join(owed) if owed else "Nothing is owed."]
+    out += ["", planned["closing"]] if planned.get("closing") else []
     out += ["", planned["no_notes"]] if planned.get("no_notes") else []
     out += ["", planned["changelog"]] if planned.get("changelog") else []
     import stop_page as pages
@@ -549,6 +573,11 @@ def main(argv=None, client=None):
     s = sub.add_parser("page")
     s.add_argument("--issue-dir", required=True)
     s.add_argument("--repo", default=".")
+    s = sub.add_parser("close")
+    s.add_argument("--issue-dir", required=True)
+    s.add_argument("--issue", required=True)
+    s.add_argument("--repo", default=".")
+    s.add_argument("--config", default=".garura/core/config.yaml")
     s = sub.add_parser("record")
     s.add_argument("--issue-dir", required=True)
     s.add_argument("--record", required=True)
@@ -562,6 +591,8 @@ def main(argv=None, client=None):
             result = record(a.repo, a.record, a.issue)
         elif a.cmd == "page":
             result = page(a.repo, a.issue_dir.rstrip("/"))
+        elif a.cmd == "close":
+            result = close(client or tracker.Tracker(tracker.read_config(a.config, root=a.repo)), a.repo, a.issue_dir.rstrip("/"), a.issue)
         else:
             config = tracker.read_config(a.config, root=a.repo)
             client = client or tracker.Tracker(config)
