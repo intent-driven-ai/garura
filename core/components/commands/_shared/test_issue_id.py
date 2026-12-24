@@ -8,6 +8,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import issue_id  # noqa: E402
@@ -31,10 +32,19 @@ class Numbers(unittest.TestCase):
 
     def test_a_date_in_a_release_branch_is_no_issue(self):
         self.assertEqual([NUMBERS.in_branch(b) for b in ("release/2026-12-cut", "main", "", None, "feature/PAY-123-x")], [None] * 5)
+        self.assertEqual([NUMBERS.in_branch(b, loose=True) for b in ("release/2026-12-cut", "2026-12-cut", "v2/12")], [None] * 3)
+        self.assertEqual((NUMBERS.in_branch("feature/2026-12-factor-app"), NUMBERS.in_branch("chore/2026-13-x"), NUMBERS.in_branch("release/2026-cut")), (2026,) * 3)
+
+    def test_other_kinds_of_branch_count_as_they_did(self):
+        self.assertEqual([NUMBERS.in_branch(b) for b in ("chore/12-x", "bug.fix/12-x", "12-x", "dana/fix/12-x", "feature/x-12-y")], [12, 12, None, None, None])
+        self.assertEqual([NUMBERS.in_branch(b, loose=True) for b in ("chore/12-x", "12-x", "dana/fix/12-x", "feature/12-x/y")], [12, 12, 12, None])
+
+    def test_a_merge_names_its_branch(self):
+        self.assertEqual([NUMBERS.in_merge(t) for t in ("Merge branch 'feature/12-x' into 'main'", "Merge pull request #5 from acme/fix/7-y", "Merge branch 'release/2026-12-cut'")], [12, 7, None])
 
     def test_named_closed_and_on_its_line(self):
         text = "Fixes #12 and closes #7, see #9\n\nIssue: #12"
-        self.assertEqual((NUMBERS.named(text), NUMBERS.closed(text), NUMBERS.on_line(text)), ([12, 7, 9, 12], [12, 7], 12))
+        self.assertEqual((NUMBERS.named(text), NUMBERS.closed(text), issue_id.on_line(text)), ([12, 7, 9, 12], [12, 7], 12))
 
     def test_how_it_is_written(self):
         self.assertEqual((issue_id.shown(12), issue_id.shown("#12"), issue_id.closing("12")), ("#12", "#12", "Closes #12"))
@@ -52,7 +62,8 @@ class Keys(unittest.TestCase):
 
     def test_the_branch(self):
         self.assertEqual([KEYS.in_branch(b) for b in ("fix/PAY-123-reset-link", "feature/PAY-1-2-steps", "feature/12-x", "fix/UTF-8-names", "release/PAY-1-x")],
-                         ["PAY-123", "PAY-1", None, None, None])
+                         ["PAY-123", "PAY-1", None, None, "PAY-1"])
+        self.assertEqual((KEYS.in_branch("dana/fix/PAY-2-x", loose=True), KEYS.in_merge("Merge branch 'fix/PAY-3-x'")), ("PAY-2", "PAY-3"))
 
     def test_words_that_look_like_keys_are_none(self):
         self.assertEqual((KEYS.named(LOOKALIKES), NUMBERS.named(LOOKALIKES)), ([], []))
@@ -67,8 +78,16 @@ class Keys(unittest.TestCase):
         self.assertEqual(issue_id.closing("PAY-123"), "Issue: PAY-123")
         self.assertEqual(KEYS.closed("Closes #123\n\n" + issue_id.closing("PAY-123")), ["PAY-123"])
 
-    def test_a_folder(self):
-        self.assertEqual([KEYS.is_folder(n) for n in ("PAY-123", "pay-123", "12", "_unfiled")], [True, False, False, False])
+    def test_where_only_an_issue_can_stand_any_key_is_read(self):
+        self.assertEqual([issue_id.of_folder(n) for n in ("PAY-123", "12", "pay-123", "_unfiled", None)], ["PAY-123", 12, None, None, None])
+        self.assertEqual([issue_id.on_line(t) for t in ("# Plan\n\nIssue: PAY-7\n", "Issue: 7", "The Issue: #7", "")], ["PAY-7", None, None, None])
+
+    def test_a_text_that_names_one_issue(self):
+        self.assertEqual([bool(issue_id.names("PAY-12").search(t)) for t in ("(PAY-12)", "PAY-123", "XPAY-12", "PAY-12: x")], [True, False, False, True])
+        self.assertEqual([bool(issue_id.names(12).search(t)) for t in ("(#12)", "#123", "12")], [True, False, False])
+
+    def test_the_order_of_issues(self):
+        self.assertEqual((sorted(["PAY-10", "PAY-9"], key=issue_id.order), sorted([10, 9], key=issue_id.order)), (["PAY-9", "PAY-10"], [9, 10]))
 
     def test_a_key_like_a_pattern_is_read_as_it_is(self):
         self.assertEqual(issue_id.Ids("A_1").value("a_1-4"), "A_1-4")
@@ -96,9 +115,10 @@ class Settings(unittest.TestCase):
         self.assertIsNone(issue_id.of("/nonexistent").project)
 
     def test_an_argument_says_how_an_id_is_written(self):
-        self.assertEqual((NUMBERS.argument("#12"), KEYS.argument("pay-1")), (12, "PAY-1"))
-        with self.assertRaisesRegex(argparse.ArgumentTypeError, "PAY-123"):
-            KEYS.argument("12")
+        with mock.patch.object(issue_id, "of", lambda: KEYS):
+            self.assertEqual(issue_id.argument("pay-1"), "PAY-1")
+            with self.assertRaisesRegex(argparse.ArgumentTypeError, "PAY-123"):
+                issue_id.argument("12")
 
 
 if __name__ == "__main__":

@@ -64,6 +64,7 @@ except ImportError:
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import actions as actions_table  # noqa: E402
+import issue_id  # noqa: E402
 import places  # noqa: E402
 import word_limits  # noqa: E402
 from actions import cells, split_refusals as refusals  # noqa: E402
@@ -73,7 +74,7 @@ DEAD = re.compile(r"(?im)^\W*(?:stage:?\**\s*)?(superseded|dropped)\b|stage:\**\
 QUOTE = re.compile(r"[\"“]([^\"”]+)[\"”]")
 CODE = re.compile(r"^[A-Z][A-Z0-9_]+$")
 URL = re.compile(r"https?://\S+")
-CONTEXT_ID = re.compile(r"\bc\d+-[0-9a-f]{12}\b")  # the id of a part the context tool gave (handoff.py PART)
+CONTEXT_ID = re.compile(r"\bc(?:\d+|%s)-[0-9a-f]{12}\b" % issue_id.KEY)  # the id of a part the context tool gave (handoff.py PART)
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MAX_DESIGN_LINES = 350
 MAX_ADRS = 4

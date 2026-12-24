@@ -25,6 +25,15 @@ UNFILED = "_unfiled"
 COPY = re.compile(r"^context/[^/]+/(?:pages(?:/|$)|gather\.json$)", re.I)
 
 
+KEY = r"[A-Z][A-Z0-9_]*-[1-9][0-9]*"  # an issue on a tracker that names its issues by a key, such as PAY-123
+
+
+def issue_of(name):
+    """The issue a folder is named by, a number or a key, or None."""
+    name = str(name)
+    return int(name) if name.isdigit() else name if re.fullmatch(KEY, name) else None
+
+
 def folder_of(issue):
     """The folder of an issue in short-term context; work that has no issue yet has one of its own."""
     return UNFILED if issue is None else str(issue)

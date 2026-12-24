@@ -1,6 +1,6 @@
 # ADR 079 — A Command Holds the Workflow, and a Sub-Agent Does the Work of Its Role
 
-**Status:** Accepted
+**Status:** Accepted — amended in part by [ADR 080](080-a-command-never-calls-another-command.md): §1, the list of what a command uses
 **Date:** 2026-12-15
 **Level:** framework
 **Decided by:** the product owner, who accepted the proposal · **Decided in:** #1108 (sub-agents ask for the context their role needs) and #1119 (the layout under `.garura/`)

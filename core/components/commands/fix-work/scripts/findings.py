@@ -39,12 +39,12 @@ from fix_common import ISSUES_DIR, BadInput, bad, changes, emit, git
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import issue_id  # noqa: E402
 import review_record as rr  # noqa: E402
 import tracker  # noqa: E402
 
 KINDS = ("behaviour", "test", "bar")
 ID = re.compile(r"\bF\d+\b", re.I)
-ISSUE_IN_BRANCH = re.compile(r"^[a-z]+/(\d+)-")
 # Words that point at the review and say nothing about what is wrong.
 POINTERS = set("a all and any both each every everything finding findings fix fixed in is it items last left me must my "
                "now of on open please points pr problem problems pull request review reviews s still that the them "
@@ -78,12 +78,18 @@ def branch_of(repo):
     return git(repo, "rev-parse", "--abbrev-ref", "HEAD").strip()
 
 
+def in_branch(branch, repo="."):
+    """The issue in a branch's name, as text, or None."""
+    found = issue_id.of(repo).in_branch(branch)
+    return None if found is None else str(found)
+
+
 def open_pr(client, branch, issue):
     """The open pull request of this branch, else of the issue, or None."""
-    here = ISSUE_IN_BRANCH.match(branch)
-    pr = client.view_pr(branch) if here and issue in (None, here.group(1)) else None
+    here = in_branch(branch)
+    pr = client.view_pr(branch) if here and issue in (None, here) else None
     if not pr or pr["state"] != "open":
-        issue = issue or (here.group(1) if here else None)
+        issue = issue or here
         own = re.compile(r"^[a-z]+/%s-" % re.escape(str(issue)))  # one that only names the issue is other work
         found = [p for p in (client.find_prs(issue=issue) if issue else []) if p["state"] == "open" and own.match(p["head"] or "")]
         pr = client.view_pr(found[0]["number"]) if found else None
@@ -145,8 +151,9 @@ def row(f):
 
 def pick(args, client):
     typed = args.typed or ""
-    number = re.search(r"#(\d+)\b|^\s*(\d+)\b", typed)
-    issue = args.issue or (number and (number.group(1) or number.group(2))) or None
+    ids = issue_id.of(args.repo)
+    said = ids.typed(typed) or next(iter(ids.named(typed)), None)
+    issue = args.issue or (str(said) if said else None)
     out = {"ok": True, "pr": None, "branch": None, "on_branch": False, "issue": issue, "findings": [], "refused": [],
            "candidates": [], "nothing_left": False, "plain": "The words name no finding of an open review; this is a defect of its own."}
     branch = branch_of(args.repo)
@@ -157,8 +164,8 @@ def pick(args, client):
         if explicit:
             raise
         return dict(out, plain=out["plain"] + " The pull request could not be read: %s." % str(exc)[:160])
-    here = ISSUE_IN_BRANCH.match((pr or {}).get("head") or branch)
-    folder = os.path.join(args.repo, ".garura/project/issues", str(issue or (here.group(1) if here else "_unfiled")))
+    here = in_branch((pr or {}).get("head") or branch, args.repo)
+    folder = os.path.join(args.repo, ".garura/project/issues", str(issue or here or "_unfiled"))
     review = Review(pr, args.repo, folder) if pr else None
     if not review or not review.last or not review.last["data"]:
         if explicit:
@@ -168,7 +175,7 @@ def pick(args, client):
     ids, ties, about = named(typed, review)
     out.update(pr=pr["number"], branch=pr["head"], on_branch=branch == pr["head"])
     if here:
-        out["issue"] = here.group(1)
+        out["issue"] = here
     if ties:
         return dict(out, ok=False, candidates=[row(review.findings[i]) for i in ties],
                     plain="The words fit %s; say which one." % " and ".join(ties))

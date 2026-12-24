@@ -8,7 +8,7 @@ Usage (from the project's root; <I> is the issue's folder, and <product>, <arch>
     python3 run_check.py start --command <name> [--issue <n> | --issue-dir <I>] [--new]
                                [--depth light|standard|deep] [--rc] [--mode <word>]
                                [--product <name>] [--first-word <the first word of the arguments>]
-    python3 run_check.py stop  --command <name> --issue-dir <I> (--answer "<their words>" | --skipped)
+    python3 run_check.py stop  --command <name> --issue-dir <I> (--answer "<their words>" [--declined] | --skipped)
                                [--doubt [--task <id>] | --files]
     python3 run_check.py skip  --command <name> --issue-dir <I> --step <id> --why "<reason>"
     python3 run_check.py check --command <name> --issue-dir <I> [--record <run record> | --summary "<words>"]
@@ -36,7 +36,8 @@ stop    records the person's answer at the command's stop, in their own words as
         setting is on, an answer that decides nothing ("sounds good", "whatever you think"), and an
         answer with no page that passes stop_page.py. At `full` the page was kept by stop_page.py before
         it was shown; at `off` and `summary` this call checks <W>/stop-draft.md, the page that was shown.
-        Every answer also goes into <evidence>/approvals.md (approvals.py); the yes to a merge is written
+        --declined says that the answer is a no to all of the page: it is kept with the run, and it approves nothing and settles
+        no question. Every other answer also goes into <evidence>/approvals.md (approvals.py); the yes to a merge is written
         there by merge_run.py. At `off` and `summary` a stop whose setting is off needs no call. With --doubt it is
         the yes to the approach of risky work (doubt-check.md), which no setting skips: it is also kept in
         answer.json, in <W> or, with --task, in <W>/task-<id>, and a new run starts without it. With --files it is the
@@ -146,6 +147,7 @@ import approvals  # noqa: E402
 import depth as depths  # noqa: E402
 import gather  # noqa: E402
 import handoff  # noqa: E402
+import issue_id  # noqa: E402
 import places  # noqa: E402
 import session_reads  # noqa: E402
 import stop_page  # noqa: E402
@@ -336,17 +338,17 @@ def issue_dir(issue=None, root="."):
 def other_issue(command, issue, root="."):
     """None, or the refusal of a /build-work run whose typed #n is not the issue in the branch's name. On the default branch, or a
     branch whose name holds no number, the typed issue is used (S19 of build-work)."""
-    typed = str(issue or "").lstrip("#")
-    if command != "build-work" or not typed.isdigit():
+    ids = issue_id.of(root)
+    typed = ids.value(issue)
+    if command != "build-work" or typed is None:
         return None
     branch = places._git_branch(root)
-    m = places.BRANCH_ISSUE.match(branch)
-    if not m or int(m.group(1)) == int(typed):
+    held = ids.in_branch(branch)
+    if held in (None, typed):
         return None
-    held = int(m.group(1))
-    return {"ok": False, "next": "stop", "typed": int(typed), "branch_issue": held, "plain": (
-        "You typed #%s, but this branch, %s, holds the work of #%d. Switch to #%s's branch, or type /build-work without a number "
-        "to build #%d." % (typed, branch, held, typed, held))}
+    return {"ok": False, "next": "stop", "typed": typed, "branch_issue": held, "plain": (
+        "You typed %s, but this branch, %s, holds the work of %s. Switch to %s's branch, or type /build-work without a number "
+        "to build %s." % tuple(x if x == branch else issue_id.shown(x) for x in (typed, branch, held, typed, held)))}
 
 
 CREATES_PRODUCT = "specify-product"
@@ -522,7 +524,7 @@ def stop_steps(run):
     return [s for s in all_steps(run.manifest()) if s.get("stop")]
 
 
-def record_stop(run, answer=None, skipped=False, questions=None, projects=None):
+def record_stop(run, answer=None, skipped=False, questions=None, projects=None, declined=False):
     steps = stop_steps(run)
     if not run.data.get("started"):
         return {"ok": False, "plain": "The run was never started; run `start` first."}
@@ -551,13 +553,13 @@ def record_stop(run, answer=None, skipped=False, questions=None, projects=None):
         entry["page"] = stop_page.digest(text)
     entry.update({"skipped": True} if skipped else {"answer": answer})
     if not skipped:
-        entry.update(by=approvals.who(run.root, run.dir, run.command), on=stamp(entry["at"])[:19] + "Z")
-        if run.command != "merge-work":  # the yes to a merge goes to the branch it lands on (merge_run.py)
+        entry.update(by=approvals.who(run.root, run.dir, run.command), on=stamp(entry["at"])[:19] + "Z", **({"declined": True} if declined else {}))
+        if run.command != "merge-work" and not declined:  # the yes to a merge goes to the branch it lands on (merge_run.py)
             approvals.add(os.path.join(run.root, run.dir), approval_of(run.command, entry))
     run.data["stops"].append(entry)
     run.save()
     usage.keep(run, projects)
-    if not skipped and handoff.lead_of(run.manifest()):
+    if not skipped and not declined and handoff.lead_of(run.manifest()):
         try:
             return {"ok": True, "stop": entry, **handoff.on_yes(run, entry["by"])}
         except handoff.Wrong as exc:
@@ -1229,7 +1231,7 @@ def summary_file(run):
 def write_summary(run, words, result, decided):
     """The run record at `summary`: what the command says, the settings and what the check found."""
     raised = ", ".join(r["part"] for r in decided["raised"])
-    lines = ["# /%s, #%s" % (run.command, os.path.basename(run.dir)), " ".join(words.split()),
+    lines = ["# /%s, %s" % (run.command, issue_id.shown(os.path.basename(run.dir))), " ".join(words.split()),
              "Depth: %s%s." % (decided["depth"], ", and standard for %s" % raised if raised else "")]
     if result.get("turned_off"):
         lines.append("Turned off: %s." % ", ".join(result["turned_off"]))
@@ -1298,6 +1300,7 @@ def main(argv=None):
     p.add_argument("--rc", action="store_true")
     p.add_argument("--answer")
     p.add_argument("--skipped", action="store_true")
+    p.add_argument("--declined", action="store_true", help="the answer is a no to the whole page")
     p.add_argument("--doubt", action="store_true")
     p.add_argument("--task")
     p.add_argument("--files", action="store_true")
@@ -1332,7 +1335,7 @@ def main(argv=None):
         if a.do == "stop" and a.choices:
             return emit(record_choices(run, a.answer, dict(c.split("=", 1) for c in a.change if "=" in c), a.refuse, a.remark))
         if a.do == "stop":
-            return emit(record_stop(run, a.answer, a.skipped, a.questions, a.projects_dir))
+            return emit(record_stop(run, a.answer, a.skipped, a.questions, a.projects_dir, a.declined))
         if a.do == "skip":
             return emit(record_skip(run, a.step, a.why))
         return emit(check(run, a.projects_dir, a.record, summary=a.summary))

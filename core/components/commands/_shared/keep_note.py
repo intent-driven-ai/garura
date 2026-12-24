@@ -29,6 +29,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import issue_id  # noqa: E402
 import places  # noqa: E402
 import secret_check  # noqa: E402
 
@@ -86,7 +87,7 @@ def keep(root, issue, asked=(), answered=(), notes=(), now=None):
     """Write the notes. `notes` is [(Decided | Corrected | Left open, text)]. Returns the files written, from the root."""
     now = now or datetime.datetime.now()
     issue = str(issue or "").lstrip("#")
-    if issue and not issue.isdigit():
+    if issue and issue_id.of(root).value(issue) is None:
         raise Refused("%s is no issue number" % issue)
     asked, answered = [plain(t, root) for t in asked], [plain(t, root) for t in answered]
     notes = [(kind, plain(text, root)) for kind, text in notes]
@@ -121,13 +122,13 @@ def missing(names, asked, issue):
     """The one line to say when nothing was kept. `names` are paths inside the issue's folder, `asked` the text of its questions."""
     if any(NOTE.match(n) for n in names) or re.search(r"(?m)^\s*- id:", asked or ""):
         return None
-    return "No notes are kept for #%s, so why it was done this way is only in its commits." % issue
+    return "No notes are kept for %s, so why it was done this way is only in its commits." % issue_id.shown(issue)
 
 
 def missing_in(root, folder):
     """`missing` for an issue's folder, relative to the root; None for work that has no issue number."""
     issue, base = os.path.basename(folder.rstrip("/")), os.path.join(root, folder)
-    if not issue.isdigit():
+    if issue_id.of_folder(issue) is None:
         return None
     names = [os.path.relpath(p, base).replace(os.sep, "/") for p in
              glob.glob(os.path.join(base, EVIDENCE, "*.md")) + glob.glob(os.path.join(base, places.in_issue("context"), "*", "*.md"))]

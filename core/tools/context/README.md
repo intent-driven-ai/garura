@@ -160,6 +160,7 @@ with `ok`, `contract_version` and `command`.
 
 | Command | What it does |
 |---|---|
+| `judge` | Says of each lesson of merged work whether it is worth learning, and why: `new`, `out-of-date` (with the section of project context that says what is no longer so), `already-said` (with where), `seen-once` (work intelligence one issue showed; kept in that issue's `context/seen-once.json` until another shows it) or `not-a-lesson`. One model call for all of them; without a model nobody judged and it is refused. It writes no page (`judging.py`) |
 | `propose` | Raises a context update, kept in the issue's short-term context, aimed at it or (for `/learn-work`'s lessons, drawn from context or said by a person) at a page inside project context's `core/context`; never at Phoenix context. It says what is missing, a drafted entry, where the draft came from (`person`, `web`, `model` or `context`), and whether it blocks the work. Nothing in it is used until a person approves it. |
 | `updates` | Lists context updates, optionally only those with one status. |
 | `decide` | Records a person's word on a waiting update: approve or reject, who, their exact reply, and where they decided (`review-tool`, or `session` — typed in a session that records it, until the review tool is built). Only a person decides, one update at a time. |
@@ -497,7 +498,7 @@ The check holds every sample to these, beyond its shape:
   value or an optional field — keeps `contract_version` and every 5.0 request and answer valid;
   anything else is a new `vN.json`. Version 5.4 (#1108) adds `offers`, `ask`, `have`, `gaps`, `prepare` and `trace`, then `answer`, `approve`, `refuse`, `keep`,
   `rule-draft`, `rule-submit` and `rule-status`, and the errors of the finder and of the rules. Version 6 (#1166, `contract/v6.json`) has
-  `ask` answer from the quick search when the finder cannot run, and say `degraded`; `finder_unavailable` now means both searches failed. Version 5.6 (#1108) lets `answer` take the words of a person, and lets a rule say what must be decided (`decides`), point to several
+  `ask` answer from the quick search when the finder cannot run, and say `degraded`; `finder_unavailable` now means both searches failed. Version 6.1 (#1198) adds `judge`. Version 5.6 (#1108) lets `answer` take the words of a person, and lets a rule say what must be decided (`decides`), point to several
   subjects and be drafted by a worker. Version 5.1 (#662) adds `decided_in: session` and lets `cite`
   name the applied update a decision rests on. Version 5 is `contract/v5.json` (#661, ADR 039:
   the tool never copies a Phoenix file — `read` writes nothing, and `pull` and `pulled` are

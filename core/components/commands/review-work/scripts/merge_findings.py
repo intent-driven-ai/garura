@@ -86,6 +86,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 sys.path.insert(0, HERE)
 import depth as depths  # noqa: E402
 import floor_guard  # noqa: E402
+import issue_id  # noqa: E402
 import review_record as rr  # noqa: E402
 import reviewer_inputs  # noqa: E402
 import tracker  # noqa: E402
@@ -675,7 +676,7 @@ def comment(head, verdict, findings, model, level="standard", second=None, revie
         out += ["", "### What you can do", "",
                 "- **Fix** them: `/fix-work%s --finding %s`, which works on this pull request, then `/review-work` again. "
                 "That review checks these findings and what changed since, not the whole change." % (
-                    " #%s" % issue if issue else "", ",".join(ids)),
+                    " %s" % issue_id.shown(issue) if issue else "", ",".join(ids)),
                 "- **Accept** it as it is, with your reason: `/review-work --accept %s --reason \"<why>\"`. It no longer "
                 "blocks the merge, it is not raised again, and it stays on the list of what is owed.%s" % (
                     ",".join(ids), " A weakened quality bar (%s) is accepted only until a day you name: add `--until "

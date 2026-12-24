@@ -83,6 +83,8 @@ command does. An agent never calls another agent; only the command composes them
    design, the ADRs, the approvals, the verdicts, the accepted findings and the rollback plan of a merge; a command that reads run records works without
    them and says what is not kept. The issue is the `#n` the person typed, else the number in the branch name
    (`feature/42-...`), else the folder `_unfiled`, until `shape-work` files the issue. `run_check.py start` finds it.
+   A script never assumes that an issue is a number: on some trackers it is a key such as PAY-123. It asks
+   `_shared/issue_id.py`, the one place that knows how an issue is written, typed and found in a text (#1203).
 10. **Plain words to the person.** A reply leads with the outcome in the person's words; file
     paths, names and numbers come after.
 11. **Installed parts never touch the source.** An installed command, skill, agent or script
@@ -135,6 +137,11 @@ command does. An agent never calls another agent; only the command composes them
     value or name stops the run and names what is allowed. A reviewer or an auditor is started at the `effort`
     `agent_brief.py` prints (the Agent tool's `effort`); the `effort:` line of its file is used when none is passed.
     What each value does is in the [usage guide](../usage/README.md#how-deep-to-work).
+16. **A command never calls another command** (ADR 080). It starts sub-agents, runs scripts and, through them, asks the context
+    tool and the tracker. Work that two commands need belongs to one sub-agent that both start: `specify-product` and
+    `learn-work` both start the product manager. The one who knows a thing decides about it, with the reason, and the command
+    passes that on. At its end a command may name the command a person could type next. `merge-work` still runs the steps of
+    `review-work` when a commit has no verdict; that is owed.
 
 ## Where the work is kept
 

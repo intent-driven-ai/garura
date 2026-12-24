@@ -76,6 +76,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import issue_id  # noqa: E402
 import settings  # noqa: E402
 
 PROJECT = ("product", "ux", "arch", "issues")
@@ -96,7 +97,6 @@ INSIDE = {
 }
 NOTES = ".garura/CLAUDE.md"
 WORDS = PROJECT + ("notes",) + ISSUE + tuple(INSIDE)
-BRANCH_ISSUE = re.compile(r"^[\w.-]+/(\d+)-")
 
 
 def _git_branch(root):
@@ -107,10 +107,10 @@ def _git_branch(root):
 
 def issue_dir(issue=None, root="."):
     """The issue's folder, relative to the root: the number given, else the one in the branch's name, else _unfiled."""
+    ids = issue_id.of(root)
     if not issue:
-        m = BRANCH_ISSUE.match(_git_branch(root))
-        issue = m.group(1) if m else "_unfiled"
-    return "/".join((settings.places_of(root)["issues"], str(issue).lstrip("#")))
+        issue = ids.in_branch(_git_branch(root)) or "_unfiled"
+    return "/".join((settings.places_of(root)["issues"], str(ids.value(issue) or issue).lstrip("#")))
 
 
 class NoProduct(settings.BadSetting):

@@ -21,6 +21,7 @@ import json
 import os
 import re
 
+from gathered import issue_of
 from pull import Refusal
 
 ID = re.compile(r"^cite-(\d{8})-(\d{3,})$")
@@ -103,7 +104,7 @@ class CitationStore:
         taken = []
         for issue in os.listdir(self.root):
             path = self.path(issue)
-            if issue.isdigit() and os.path.isfile(path):
+            if issue_of(issue) is not None and os.path.isfile(path):
                 with open(path, encoding="utf-8") as fh:
                     taken += [int(n) for d, n in TAKEN.findall(fh.read()) if d == day]
         return f"cite-{day}-{max(taken, default=0) + 1:03d}"

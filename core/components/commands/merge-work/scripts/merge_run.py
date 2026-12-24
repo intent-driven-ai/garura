@@ -11,7 +11,7 @@ Usage:
 plan    what will land: the pull request, its commits and files against the base, the merge
         style, and the rollback plan (_shared/rollback.py): when to take the change back, the exact command,
         what a revert does not undo and how long it takes (S3, S16). `rollback.page` is the part for the page
-        the person approves, `nobody_checked` what the last review says no one looked at and `no_notes` the line that says the issue has no notes (it stops nothing); with --issue-dir the whole plan is in <I>/context/merge-work/rollback.md.
+        the person approves, `nobody_checked` what the last review says no one looked at and `no_notes` the line that says the issue has no notes (it stops nothing) and `changelog` the line changelog.py wrote, or why there is none (S20); with --issue-dir the whole plan is in <I>/context/merge-work/rollback.md.
 merge   (S4, S5, S6, S9)
         0. merges nothing when the newest review holds a must-fix finding no person accepted (S1, S14); when the last
            ready check in <W> (ready-after.json, else ready.json) is missing, did not find the change ready or is of
@@ -64,6 +64,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 sys.path.insert(0, HERE)
 import approvals  # noqa: E402
+import issue_id  # noqa: E402
 import keep_note  # noqa: E402
 import places  # noqa: E402
 import tracker  # noqa: E402
@@ -77,8 +78,6 @@ import stop_page  # noqa: E402
 SLEEP = time.sleep
 NO_YES = "the person has not said yes to this merge"
 NOBODY = re.compile(r"\bNo one [^\n]+")
-CLOSES = re.compile(r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b")
-ISSUE_IN_BRANCH = re.compile(r"^[a-z]+/(\d+)-")
 
 
 def git(repo, *args):
@@ -135,7 +134,7 @@ def plan(client, ref, style, repo=".", issue_dir=None):
     commits = [l for l in must(repo, "log", "--oneline", "--no-merges", span).splitlines() if l]
     three = "%s...%s" % ends
     files = must(repo, "diff", "--stat", three).splitlines()
-    back, how = plans.facts(lambda *a: git(repo, *a), three, pr["base"], repo), how_of(client, repo, style, None, issue_of(pr, None))
+    back, how = plans.facts(lambda *a: git(repo, *a), three, pr["base"], repo), how_of(client, repo, style, None, issue_of(pr, None, repo))
     whole = None
     if issue_dir:
         whole = work_file(issue_dir, "rollback.md")
@@ -144,9 +143,19 @@ def plan(client, ref, style, repo=".", issue_dir=None):
             "base": pr["base"], "head_sha": pr["head_sha"], "style": style, "commits": commits,
             "notes": [note] if note else [], "nobody_checked": nobody_checked(pr.get("comments")),
             "no_notes": keep_note.missing_in(repo, issue_dir) if issue_dir else None,
+            "changelog": changelog_said(read_json(os.path.join(repo, work_file(issue_dir, "changelog.json")))) if issue_dir else None,
             "files": files[:-1], "summary": files[-1].strip() if files else "no change",
             "rollback": {"command": how["command"], "signs": back["signs"], "flags": back["flags"], "time": back["time"],
                          "page": plans.page(back, how), "file": whole}}
+
+
+def changelog_said(kept):
+    """What the page says of the changelog, and how the person words the line another way (S20)."""
+    if not kept or not kept.get("ok"):
+        return None
+    said = "\"%s\"%s" % (kept["line"][2:], ", under %s" % kept["section"] if kept.get("section") else "") if kept.get("line") else "no line, because %s" % kept["why"]
+    return "The changelog: %s. To word it another way, type \"changelog: <your words>\"%s." % (
+        said, ", or \"no changelog line, because <why>\"" if kept.get("line") else "")
 
 
 def reread(client, ref, until, tries=3, wait=3):
@@ -159,14 +168,9 @@ def reread(client, ref, until, tries=3, wait=3):
     return pr
 
 
-def issue_of(pr, given):
-    if given and str(given).isdigit():
-        return int(given)
-    m = CLOSES.search(pr.get("body") or "")
-    if m:
-        return int(m.group(1))
-    m = ISSUE_IN_BRANCH.match(pr.get("head") or "")
-    return int(m.group(1)) if m else None
+def issue_of(pr, given, repo="."):
+    ids = issue_id.of(repo)
+    return ids.value(given) or next(iter(ids.closed(pr.get("body"))), None) or ids.in_branch(pr.get("head"))
 
 
 def worktree_of(repo, branch):
@@ -248,7 +252,7 @@ def close_issue(client, number, merge_id, base):
         return {"issue": None, "closed_by": None, "note": "no issue is named by the pull request or its branch"}
     issue = client.view_issue(number)
     if issue is None:
-        return {"issue": number, "closed_by": None, "note": "issue #%s cannot be read" % number}
+        return {"issue": number, "closed_by": None, "note": "issue %s cannot be read" % issue_id.shown(number)}
     if issue["state"] == "closed":
         return {"issue": number, "closed_by": "host"}
     try:
@@ -330,7 +334,7 @@ def said_yes(repo, issue_dir, checked):
     if not yes or page and yes.get("page") and yes["page"] != page:
         return NO_YES
     shown = read_json(os.path.join(repo, work_file(issue_dir, "ready.json"))).get("head_sha")
-    if shown and not ready_check.verdict_is_fresh(repo, shown, checked.get("head_sha"))[0]:
+    if shown and not ready_check.verdict_is_fresh(repo, shown, checked.get("head_sha"), line=False)[0]:
         return "the change got new work after the person's yes; show the page again"
     return None
 
@@ -401,7 +405,7 @@ def merge(client, ref, style, issue=None, repo=".", issue_dir=None, checked=None
     out["rollback"] = rollback("merge" if len(parents) > 1 else style, out["merge_id"], before)
     if issue_dir:
         facts = facts or plans.facts(lambda *a: git(repo, *a), span or "no-such-commit", base, repo)
-        how = dict(how_of(client, repo, style, out["merge_id"], issue_of(pr, issue)), command=out["rollback"])
+        how = dict(how_of(client, repo, style, out["merge_id"], issue_of(pr, issue, repo)), command=out["rollback"])
         problem = save_rollback(client, repo, issue_dir, dict(pr, title=title), facts, how)
         out["rollback_plan"] = os.path.join(issue_dir, plans.FILE)
         if problem:
@@ -423,9 +427,9 @@ def merge(client, ref, style, issue=None, repo=".", issue_dir=None, checked=None
              if gone is False and where not in out["kept"]]
     if still:
         out["problems"].append("The branch %s is still there %s." % (head, " and ".join(still)))
-    out.update(close_issue(client, issue_of(pr, issue), out["merge_id"], base))
+    out.update(close_issue(client, issue_of(pr, issue, repo), out["merge_id"], base))
     if out.get("issue") and not out.get("closed_by"):
-        out["problems"].append("Issue #%s is still open: %s" % (out["issue"], out.get("note") or "close it by hand"))
+        out["problems"].append("Issue %s is still open: %s" % (issue_id.shown(out["issue"]), out.get("note") or "close it by hand"))
     out["ok"] = not out["problems"]
     return out
 
@@ -464,7 +468,7 @@ def record(repo, record_path, issue):
     must(repo, "add", "--", *paths)
     if git(repo, "diff", "--cached", "--quiet")[0] == 0:
         return {"ok": True, "committed": False, "pushed": False, "plain": "The record was already committed."}
-    must(repo, "commit", "--quiet", "-m", "docs(runs): merge-work run for #%s" % issue, "--", *paths)
+    must(repo, "commit", "--quiet", "-m", "docs(runs): merge-work run for %s" % issue_id.shown(issue), "--", *paths)
     if not has_origin(repo):
         return {"ok": True, "committed": True, "pushed": False, "branch": branch,
                 "plain": "The record is committed on %s; there is no git remote to push it to." % branch}
@@ -513,6 +517,7 @@ def page(repo, issue_dir):
     out += ["", "Nobody checked: %s" % " ".join(nobody) if nobody else "", "Nothing the depth asks for was left out." if not nobody else ""]
     out += ["Owed: %s" % "; ".join(owed) if owed else "Nothing is owed."]
     out += ["", planned["no_notes"]] if planned.get("no_notes") else []
+    out += ["", planned["changelog"]] if planned.get("changelog") else []
     import stop_page as pages
     waiting = pages.open_questions(pages.default_questions("merge-work", issue_dir))
     out += ["", "## What changed since last time", "First time.", "", "## Assumptions that matter most", "None.", "",

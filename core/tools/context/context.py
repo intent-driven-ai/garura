@@ -131,10 +131,11 @@ import check_contract  # noqa: E402
 import pull as phoenix_git  # noqa: E402
 from pull import CONTRACT_VERSION, SAFE_PATH, Refusal, error, glob_regex  # noqa: E402
 import asking  # noqa: E402
+import judging  # noqa: E402
 import learning  # noqa: E402
 import library  # noqa: E402
 from citations import CitationStore  # noqa: E402
-from gathered import Gathered, is_copy  # noqa: E402
+from gathered import Gathered, is_copy, issue_of  # noqa: E402
 from local_finder import settings_problem  # noqa: E402
 from updates import UpdateStore  # noqa: E402
 
@@ -646,7 +647,8 @@ COMMANDS = {"health": cmd_health, "find": cmd_find, "search": cmd_search, "read"
             "propose": cmd_propose, "updates": cmd_updates,
             "decide": cmd_decide, "apply": cmd_apply, "cite": cmd_cite, "citations": cmd_citations,
             **{n: asked(n, getattr(asking, n)) for n in ("offers", "ask", "have", "gaps", "prepare", "trace", "used")},
-            **{n: asked(n, getattr(learning, n.replace("-", "_"))) for n in ("answer", "approve", "refuse", "keep", "rule-draft", "rule-submit", "rule-status")}}
+            **{n: asked(n, getattr(learning, n.replace("-", "_"))) for n in ("answer", "approve", "refuse", "keep", "rule-draft", "rule-submit", "rule-status")},
+            "judge": asked("judge", judging.judge)}
 
 
 def check_request(command, request):
@@ -674,7 +676,7 @@ def run(command, request, env=None):
         answers = error(command, r)
     except OSError as exc:
         # most writes are to short-term context: copies, decisions and context updates
-        if command in ("gather", "cite", "citations", "propose", "updates", "decide", "apply", "ask", "answer", "approve", "refuse"):
+        if command in ("gather", "cite", "citations", "propose", "updates", "decide", "apply", "ask", "answer", "approve", "refuse", "judge"):
             verb = "read" if command in ("citations", "updates") else "written"
             refusal = Refusal("tier_missing", f"Short-term context cannot be {verb}: {exc}.", "short-term")
         elif command in ("keep", "used", "rule-draft", "rule-submit", "rule-status"):
@@ -712,6 +714,14 @@ def facts(text):
     return found
 
 
+def an_issue(text):
+    """An issue as a flag gives it: its number, or its key."""
+    issue = issue_of(text)
+    if issue is None:
+        raise argparse.ArgumentTypeError(f"{text!r} is no issue: write its number, or its key such as PAY-123")
+    return issue
+
+
 def parse(argv):
     if argv[:1] == ["rule"]:  # `rule draft` is the command rule-draft
         argv = ["-".join(argv[:2]), *argv[2:]]
@@ -721,7 +731,7 @@ def parse(argv):
         p = sub.add_parser(name)
         p.add_argument("--request", help="the whole request as one JSON object")
         if name in ("find", "search", "read", "gather"):
-            p.add_argument("--issue", type=int)
+            p.add_argument("--issue", type=an_issue)
         if name in ("find", "search", "read", "gather", "ask", "have", "gaps"):
             p.add_argument("--product")
         if name in ("find", "search"):
@@ -748,7 +758,7 @@ def parse(argv):
         if name == "updates":
             p.add_argument("--status")
         if name in ("ask", "have", "gaps", "answer"):
-            p.add_argument("--issue", type=int)
+            p.add_argument("--issue", type=an_issue)
         if name in ("ask", "have", "gaps", "offers", "answer"):
             p.add_argument("--role")
         if name in ("ask", "gaps"):
@@ -786,14 +796,14 @@ def parse(argv):
             p.add_argument("--facts", nargs="+", action="extend")
             p.add_argument("--search")
         if name == "used":
-            p.add_argument("--issue", type=int)
+            p.add_argument("--issue", type=an_issue)
             p.add_argument("--role")
             p.add_argument("--for-command", dest="for_command")
             p.add_argument("--id", dest="ids", action="append")
         if name in ("apply", "trace", "approve", "refuse", "keep", "rule-draft", "rule-submit"):
             p.add_argument("--id")
         if name == "citations":
-            p.add_argument("--issue", type=int)
+            p.add_argument("--issue", type=an_issue)
             p.add_argument("--play")
             p.add_argument("--check", action="store_true", default=None)
     for name, p in sub.choices.items():

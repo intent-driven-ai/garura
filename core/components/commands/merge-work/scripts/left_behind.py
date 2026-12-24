@@ -54,6 +54,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import issue_id  # noqa: E402
 import places  # noqa: E402
 import rollback  # noqa: E402
 import secret_check  # noqa: E402
@@ -305,7 +306,7 @@ def asked_already(root, issue_dir, kept, now):
 
 def issue_number(issue_dir):
     name = os.path.basename(issue_dir.rstrip("/"))
-    return name if name.isdigit() else None
+    return name if issue_id.of_folder(name) is not None else None
 
 
 def titles(root, issue_dir):
@@ -316,7 +317,7 @@ def titles(root, issue_dir):
 
 
 def message(group, issue, kind_of_work, named):
-    tail = " (#%s)" % issue if issue else ""
+    tail = " (%s)" % issue_id.shown(issue) if issue else ""
     if group["kind"] == "documents":
         return "docs: the product model, the design and the changelog of the work%s" % tail
     if group["kind"] == "plan":
@@ -353,7 +354,7 @@ def commit_work(root, issue_dir, files=(), ignore=()):
         before = open(path, encoding="utf-8").read() if os.path.isfile(path) else ""
         with open(path, "a", encoding="utf-8") as fh:
             fh.write(("" if not before or before.endswith("\n") else "\n") + "".join("/%s\n" % f for f in ignore))
-        said = "chore: ignore %s%s" % (", ".join(ignore), " (#%s)" % issue if issue else "")
+        said = "chore: ignore %s%s" % (", ".join(ignore), " (%s)" % issue_id.shown(issue) if issue else "")
         git(root, "add", "--", ".gitignore")
         git(root, "commit", "-q", "-m", said, "--", ".gitignore")
         made.append({"message": said, "files": [".gitignore"]})

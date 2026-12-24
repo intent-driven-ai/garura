@@ -33,7 +33,8 @@ FROM = {"short-term": "this-issue", "project": "this-project", "phoenix": "phoen
 FOLDERS = (("knowledge/domains/", "domain-knowledge"), ("knowledge/architecture/", "technical-standards"),
            ("knowledge/technology/", "technical-standards"), ("standards/templates/", "templates"),
            ("standards/schemas/", "templates"), ("knowledge/", "engineering-practices"),
-           ("standards/rules/", "engineering-practices"))
+           ("standards/rules/", "engineering-practices"),
+           ("design/", "technical-standards"), ("templates/", "templates"))  # shelves of a project's own context; its standards and work-intelligence are engineering practices
 DAY = 24 * 3600
 ANSWERS = "answers"  # in the project's long-term context: the approved answers that were kept for the project
 LEARNING = "learning"  # beside it: what the project passes on to Phoenix context. No lookup reads it

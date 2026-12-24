@@ -1,0 +1,63 @@
+{
+  "command": "judge",
+  "request": {
+    "issue": 42,
+    "work": "draw the lessons of #42",
+    "project": "a web shop",
+    "lessons": [
+      {
+        "id": "L1",
+        "shelf": "standards",
+        "title": "Prices in cents",
+        "rule": "When a price is stored, store it in cents, because rounding lost money.",
+        "seen_on": [
+          42
+        ]
+      },
+      {
+        "id": "L2",
+        "shelf": "work-intelligence",
+        "title": "Test the time zone first",
+        "rule": "When dates change, test the time zone first, because the review found it late.",
+        "seen_on": [
+          42
+        ]
+      }
+    ]
+  },
+  "response": {
+    "ok": true,
+    "contract_version": "6",
+    "command": "judge",
+    "answers": [
+      {
+        "id": "L1",
+        "verdict": "already-said",
+        "shelf": "standards",
+        "seen_on": [
+          42
+        ],
+        "why": "The project stores every price in cents already.",
+        "says": null
+      },
+      {
+        "id": "L2",
+        "verdict": "seen-once",
+        "shelf": "work-intelligence",
+        "seen_on": [
+          42
+        ],
+        "why": "Only issue 42 showed it so far.",
+        "says": null
+      }
+    ],
+    "cost": {
+      "model": "sonnet",
+      "model_calls": 1,
+      "usd": 0.03,
+      "seconds": 9.1,
+      "tokens_in": 2100,
+      "tokens_out": 300
+    }
+  }
+}

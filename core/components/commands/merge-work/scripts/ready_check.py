@@ -19,7 +19,7 @@ blocker it finds (S1):
   approval    an approving review-work verdict for the head commit (its comment on the pull
               request), or a person's approval on the host. A verdict on an older commit counts
               only when every later commit is a merge of the base into the branch, or
-              changes nothing but the issue's run records (S11). Only a comment with review-work's mark, from
+              changes nothing but the issue's run records or this change's line of the changelog (S11, S20). Only a comment with review-work's mark, from
               someone who may write to the repository, is a verdict; a person's approval counts only for the
               head commit. One that does not count is named under `notes`, with the reason.
   verdict     the newest review-work verdict reads "changes requested" and it holds a must-fix
@@ -46,7 +46,8 @@ In a repository with no git remote, or with `tracker.platform: local`, the branc
 count: nothing is fetched, and `update` merges and skips the push, saying so (S10).
 
 `update` merges the base into the branch (never a rebase) and pushes it, never with force
-(S7). A conflict aborts the merge and is reported; nothing is pushed.
+(S7). When each side only added lines to CHANGELOG.md, both stay and there is no conflict (S20); `check` calls such a
+branch behind, not in conflict. Any other conflict aborts the merge and is reported; nothing is pushed.
 `wait` polls the checks until none is running, or the time runs out.
 `push` pushes the branch as it is here to its pull request's branch, never with force, for a branch the check found not
 pushed; with no git remote it pushes nothing and says so.
@@ -65,9 +66,12 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+sys.path.insert(0, HERE)
+import issue_id  # noqa: E402
 import review_record as rr  # noqa: E402
 import tracker  # noqa: E402
 import tasks as tasklist  # noqa: E402
+import changelog  # noqa: E402
 
 SLEEP = time.sleep
 NO_REMOTE = "There is no git remote, so nothing was pulled or pushed and no remote branch was deleted."
@@ -134,9 +138,10 @@ def view(client, ref, tries=3, wait=2):
 newest_verdict = rr.newest_review  # the marked comment, and no other words
 
 
-def verdict_is_fresh(repo, verdict_sha, head_sha):
-    """True when the verdict names the head, or only run records and merges of the base came after it (S11)."""
-    return rr.is_fresh(lambda *args: git(repo, *args)[:2], verdict_sha, head_sha)
+def verdict_is_fresh(repo, verdict_sha, head_sha, base=None, line=True):
+    """True when the verdict names the head, or only run records, its changelog line and merges of the base came after it (S11, S20)."""
+    read = lambda *args: git(repo, *args)[:2]  # noqa: E731
+    return rr.is_fresh(read, verdict_sha, head_sha, rr.base_ref(read, base), line)
 
 
 def open_tasks(todo):
@@ -159,6 +164,22 @@ def ends_of(client, repo, pr):
         for ref in ("refs/pull/%s/head", "refs/merge-requests/%s/head"):
             git(repo, "fetch", "--quiet", "origin", ref % pr["number"])
     return at + pr["base"], pr["head_sha"]
+
+
+def both_added(repo, ours, theirs):
+    """CHANGELOG.md with the lines both sides added, or None when they did more than add lines to it."""
+    code, common, _ = git(repo, "merge-base", ours, theirs)
+    texts = []
+    for ref in (common.strip(), ours, theirs) if code == 0 else ():
+        p = subprocess.run(["git", "-C", repo, "show", "%s:%s" % (ref, changelog.FILE)], capture_output=True, text=True)
+        texts.append(p.stdout if p.returncode == 0 else None)
+    return changelog.both(texts[0] or "", *texts[1:]) if len(texts) == 3 and None not in texts[1:] else None
+
+
+def only_the_changelog(repo, ours, theirs):
+    """True when the two sides conflict in nothing but lines each added to CHANGELOG.md (S20)."""
+    code, out, _ = git(repo, "merge-tree", "--write-tree", "--name-only", "--no-messages", ours, theirs)
+    return code == 1 and out.splitlines()[1:] == [changelog.FILE] and both_added(repo, ours, theirs) is not None
 
 
 def is_behind(client, repo, pr):
@@ -185,7 +206,7 @@ def check(client, ref, repo=".", todo=None, issue_dir=None, stop_on=True, settin
     result["behind"] = is_behind(client, repo, pr)  # fetches both, so the verdict's commit is here
 
     verdict = newest_verdict(pr.get("comments"))
-    fresh, why = verdict_is_fresh(repo, verdict["sha"], pr["head_sha"]) if verdict else (False, "")
+    fresh, why = verdict_is_fresh(repo, verdict["sha"], pr["head_sha"], pr["base"]) if verdict else (False, "")
     result["verdict"] = {k: verdict[k] for k in ("value", "sha", "at")} if verdict else None
     if verdict:
         result["verdict"].update(fresh=fresh, why=why)
@@ -227,7 +248,9 @@ def check(client, ref, repo=".", todo=None, issue_dir=None, stop_on=True, settin
         result["notes"].append("No checks: %s." % checks["note"] if checks.get("note")
                                else "The host reports no checks for this pull request.")
 
-    if pr["mergeable"] == "no":
+    if pr["mergeable"] == "no" and result["behind"] and only_the_changelog(repo, *ends_of(client, repo, pr)[::-1]):
+        result["notes"].append("The branch and %s each added a line to the changelog; bringing the branch up to date keeps both." % pr["base"])
+    elif pr["mergeable"] == "no":
         block({"kind": "conflicts", "plain": "The branch conflicts with %s." % pr["base"]})
     elif pr["mergeable"] == "unknown":
         result["notes"].append("The host has not said yet whether the branch merges cleanly.")
@@ -254,8 +277,8 @@ def need(client, ref, repo=".", issue_dir=None):
     head = must(repo, "rev-parse", "HEAD")
     pr = client.view_pr(ref or must(repo, "rev-parse", "--abbrev-ref", "HEAD"))
     issue = os.path.basename((issue_dir or "").rstrip("/"))
-    if not pr and not ref and issue.isdigit():  # the branch is gone: a run that only tidies up after a merge
-        merged = [p for p in client.find_prs(issue=int(issue)) if p["state"] == "merged"]
+    if not pr and not ref and issue_id.of_folder(issue) is not None:  # the branch is gone: a run that only tidies up after a merge
+        merged = [p for p in client.find_prs(issue=issue_id.of_folder(issue)) if p["state"] == "merged"]
         pr = client.view_pr(merged[0]["number"]) if merged else None
     out = {"ok": True, "pr": pr["number"] if pr else None, "head": head, "review": True, "changes": False, "to_fix": [],
            "already_merged": bool(pr and pr["state"] == "merged")}
@@ -264,7 +287,7 @@ def need(client, ref, repo=".", issue_dir=None):
     if not pr or pr["state"] != "open":
         return dict(out, why="No pull request is open for it yet, so nobody has reviewed it.")
     verdict = newest_verdict(pr.get("comments"))
-    fresh, why = verdict_is_fresh(repo, verdict["sha"], head) if verdict else (False, "")
+    fresh, why = verdict_is_fresh(repo, verdict["sha"], head, pr["base"]) if verdict else (False, "")
     if verdict and fresh:
         left = rr.not_accepted(verdict, rr.acceptances(pr.get("comments")), pr["number"])
         if left or verdict["value"] == "changes_requested" and not verdict["data"]:
@@ -288,6 +311,13 @@ def update(client, ref, repo="."):
     if must(repo, "rev-parse", "--abbrev-ref", "HEAD") != pr["head"]:
         raise CannotRun("the checkout is not on %s" % pr["head"])
     code, _, err = git(repo, "merge", "--no-edit", at + pr["base"])
+    if code != 0 and git(repo, "diff", "--name-only", "--diff-filter=U")[1].split() == [changelog.FILE]:
+        kept = both_added(repo, "HEAD", "MERGE_HEAD")
+        if kept is not None:
+            with open(os.path.join(repo, changelog.FILE), "w", encoding="utf-8") as fh:
+                fh.write(kept)
+            git(repo, "add", "--", changelog.FILE)
+            code, _, err = git(repo, "commit", "--no-edit")
     if code != 0:
         git(repo, "merge", "--abort")
         return {"updated": False, "conflict": True,

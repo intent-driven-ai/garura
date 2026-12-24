@@ -51,32 +51,32 @@ from fix_common import BadInput, bad, emit, git, norm, read_json
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import git_plain  # noqa: E402
+import issue_id  # noqa: E402
 import places  # noqa: E402
 import tracker  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
-ISSUE_IN_BRANCH = re.compile(r"^[a-z]+/(\d+)-")
-
 
 def issue(args):
     typed = (args.typed or "").strip()
-    m = re.match(r"^#?(\d+)\b", typed)
-    if m:
-        return {"ok": True, "issue": m.group(1), "from": "typed"}
+    ids = issue_id.of(args.repo)
+    found = ids.typed(typed)
+    if found is not None:
+        return {"ok": True, "issue": str(found), "from": "typed"}
     try:
         branch = git(args.repo, "rev-parse", "--abbrev-ref", "HEAD").strip()
     except BadInput:
         branch = ""
-    m = ISSUE_IN_BRANCH.match(branch)
-    if m:
-        return {"ok": True, "issue": m.group(1), "from": "branch", "branch": branch}
+    found = ids.in_branch(branch)
+    if found is not None:
+        return {"ok": True, "issue": str(found), "from": "branch", "branch": branch}
     return {"ok": True, "issue": "_unfiled", "from": "none", "branch": branch}
 
 
 def read_issue(args, client):
     found = client.view_issue(args.issue)
     if not found:
-        return {"ok": False, "issue": None, "note": "issue #%s does not exist" % args.issue}
+        return {"ok": False, "issue": None, "note": "issue %s does not exist" % issue_id.shown(args.issue)}
     return {"ok": True, "issue": found}
 
 
@@ -115,7 +115,7 @@ def commit(args):
     said = "%s, and %s." % (cause["what"].rstrip(". "), cause["why"].rstrip(". ")) if cause.get("what") and cause.get("why") else ""
     body = " ".join(p for p in (said[:1].upper() + said[1:], (args.body or "").strip()) if p)
     git(args.repo, "add", "--", *files)
-    git(args.repo, "commit", "-q", "-m", args.subject.strip(), *(["-m", body] if body else []), "-m", "Issue: #%s" % args.issue)
+    git(args.repo, "commit", "-q", "-m", args.subject.strip(), *(["-m", body] if body else []), "-m", "Issue: %s" % issue_id.shown(args.issue))
     left = [norm(n[3:]) for n in git_plain.names(git(args.repo, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all"))]
     return {"ok": True, "commit": git(args.repo, "rev-parse", "--short", "HEAD").strip(), "files": files, "still_changed": left}
 
@@ -165,7 +165,7 @@ def tick(args):
     args.todo = args.todo or tasklist.todo_of()
     if not os.path.isfile(args.todo):
         return {"ok": True, "ticked": [], "note": "no %s" % args.todo}
-    names = re.compile(r"#%s(?!\d)" % re.escape(str(args.issue)))
+    names = issue_id.names(args.issue)
     text = tasklist.read(args.todo)
     ticked = []
     for item in tasklist.open_items(tasklist.parse_todo(text)["items"]):
@@ -176,7 +176,7 @@ def tick(args):
         with open(args.todo, "w", encoding="utf-8") as fh:
             fh.write(text)
     return {"ok": True, "ticked": ticked,
-            "note": None if ticked else "no open task names #%s" % args.issue}
+            "note": None if ticked else "no open task names %s" % issue_id.shown(args.issue)}
 
 
 def check_commit(args):
@@ -189,12 +189,12 @@ def check_commit(args):
     files = {norm(f) for f in git_plain.names(git(args.repo, "show", "--no-renames", "--name-only", "-z", "--format=", "HEAD"))}
     if not re.match(r"^fix(\([^)]*\))?!?: \S", message):
         problems.append("The commit message is not a conventional 'fix' commit.")
-    if not re.search(r"#%s(?!\d)" % re.escape(str(args.issue)), message):
-        problems.append("The commit message does not name #%s." % args.issue)
-    if args.finding and not re.search(r"\(%s, #%s\)$" % (re.escape(args.finding), re.escape(str(args.issue))),
+    if not issue_id.names(args.issue).search(message):
+        problems.append("The commit message does not name %s." % issue_id.shown(args.issue))
+    if args.finding and not re.search(r"\(%s, %s\)$" % (re.escape(args.finding), re.escape(issue_id.shown(args.issue))),
                                       message.splitlines()[0].strip()):
-        problems.append("The commit's subject does not end with (%s, #%s), so the next review cannot tell what it fixed."
-                        % (args.finding, args.issue))
+        problems.append("The commit's subject does not end with (%s, %s), so the next review cannot tell what it fixed."
+                        % (args.finding, issue_id.shown(args.issue)))
     tests = {norm(t) for t in args.tests}
     scope = {norm(s) for s in args.scope}
     if not tests and not scope or not args.finding and not (tests and scope):
