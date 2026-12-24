@@ -1,6 +1,6 @@
 ---
 name: learn-work
-description: After work merges, for one issue, a range of commits or merged pull requests, bring what the project knows up to date with what was built, and record the person's acceptance. A sub-agent collects what happened (the merged commits and the files they changed, found with git, the tasks, the issue's questions, answers, corrections and notes, the verdicts, the fix-work runs, docs that drifted) and drafts the lessons, each a rule ("when X, do Y, because Z") that cites that evidence. The context tool then says which are worth learning and why - new, out of date, already said, seen on one issue only, or no lesson - and the product manager sub-agent says which pages of the product model are wrong or missing. On one yes, lessons go to the project's context (standards, design, work intelligence, templates), the product manager changes the model, and hard-to-undo choices become proposed decision records. When nothing is worth learning it says why and closes. With --promote-to-phx it submits lessons already in the project's context to Phoenix context as drafts its reviewer accepts or refuses, only when they name no project, client or person. With --uat and the person's words, records the UAT sign-off on the issue (who, when, what was checked, the QA verdict it rests on) only on an explicit yes. Asks once. Steps 7 and 10 of doneness. Use when someone types /learn-work, asks "what did we learn", "is the product model still right", "send this lesson to Phoenix" or "UAT is signed off".
+description: After work merges, for one issue, a range of commits or merged pull requests, bring what the project knows up to date with what was built, and record the person's acceptance. A sub-agent collects what happened (the merged commits and the files they changed, found with git, the tasks, the issue's questions, answers, corrections and notes, the verdicts, the fix-work runs, docs that drifted) and drafts the lessons, each a rule ("when X, do Y, because Z") that cites that evidence. The context then says which are worth learning and why - new, out of date, already said, seen on one issue only, or no lesson - and the product manager sub-agent says which pages of the product model are wrong or missing. On one yes, lessons go to the project's context (standards, design, work intelligence, templates), the product manager changes the model, and hard-to-undo choices become proposed decision records. When nothing is worth learning it says why and closes. With --promote-to-phx it submits lessons already in the project's context to Phoenix context as drafts its reviewer accepts or refuses, only when they name no project, client or person. With --uat and the person's words, records the UAT sign-off on the issue (who, when, what was checked, the QA verdict it rests on) only on an explicit yes. Asks once. Steps 7 and 10 of doneness. Use when someone types /learn-work, asks "what did we learn", "is the product model still right", "send this lesson to Phoenix" or "UAT is signed off".
 user-invocable: true
 model: sonnet
 argument-hint: "[<product>] [--depth light|standard|deep] [#issue] [--unfiled] [--commits <first>..<last> | --prs 17,18-20] [--uat \"<your sign-off and what you checked>\"] | --promote-to-phx [<page> ...]"
@@ -8,7 +8,7 @@ argument-hint: "[<product>] [--depth light|standard|deep] [#issue] [--unfiled] [
 # /learn-work
 
 This command holds the workflow: who does each step, where it stops for the person, and which script checks the result. Sub-agents do the
-work, and it never runs another command. The lessons analyst collects and drafts; the context tool and the product manager decide what is worth
+work, and it never runs another command. The lessons analyst collects and drafts; the context and the product manager decide what is worth
 learning; the person says yes. Read no lesson, record or page yourself, write none, and judge none: what you need to know stands in what
 the scripts print. Only you speak to the person, and the sign-off is theirs.
 
@@ -46,7 +46,7 @@ run, and when it still fails the loop says `stop` with what fails (S16).
 
 ## Step 4: What is worth learning (S11, S19, S20, S21)
 
-`python3 <C>/scripts/lessons.py judge --issue-dir <I>`, and the loop. It asks the context tool about each lesson (S19), and starts a product
+`python3 <C>/scripts/lessons.py judge --issue-dir <I>`, and the loop. It asks the context about each lesson (S19), and starts a product
 manager when the product now does something its model may not say (S20). Say its `plain` line. With `nothing: true` nobody is asked anything:
 `plain` holds every reason, also that there was nothing to learn from (S11). With no `--uat`, go to Step 8 (S21).
 
@@ -84,7 +84,7 @@ and this step again. When they want none of it: that same line with `--declined`
 ## Step 7: Write, each in its own way (S3, S4, S6, S7, S20)
 
 1. **Context (S3, S4).** `python3 <C>/scripts/lessons.py write --issue-dir <I>`. It writes nothing while the stop is on and the recorded
-   answer is no plain yes (S8). The context tool puts each lesson on its shelf, or in the place of the section that was outdated, where every later issue
+   answer is no plain yes (S8). The context puts each lesson on its shelf, or in the place of the section that was outdated, where every later issue
    finds it, and `written` lists the pages. Never write a context file yourself; nothing goes to Phoenix context or Garura's own (S4). A
    `failed` line: tell the person what it says, and go on.
 2. **Decision records (S6).** `python3 <C>/scripts/lessons.py decisions --issue-dir <I>`, and the loop: a new lessons analyst drafts each
@@ -125,7 +125,7 @@ was not learned and why, what waits for the person (each ADR), whether the sign-
 
 ## Boundaries (S4)
 
-- Never write context or the product model yourself, and never decide what is worth learning: the context tool and the product manager do.
+- Never write context or the product model yourself, and never decide what is worth learning: the context and the product manager do.
 - Never run another command, and never write to the changelog.
 - Never write to Phoenix context; `--promote-to-phx` only submits, for its reviewer to decide.
 - Never accept an ADR.

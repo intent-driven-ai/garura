@@ -8,7 +8,7 @@ decision records. And record the person's acceptance of the work. Steps 7 and 10
 Limits:
 - The command holds the workflow: the steps, the stop and the checks. Sub-agents do the work, and it never calls another command.
 - The lessons analyst collects, by script, and drafts. It does not decide what is worth learning.
-- The context tool decides that for each lesson, and the product manager for the product model. Each says why.
+- The context decides that for each lesson, and the product manager for the product model. Each says why.
 - A person's yes on one page comes before anything is written; `human.learn-work` turns that stop on or off, and turned off is a standing yes.
 - The hidden eval, what its author asked or was told, and what an earlier run of this command left are never collected.
 - Each lesson is a rule, "When X, do Y, because Z", on one shelf of the project's context: standards, design, work intelligence or templates. General
@@ -35,7 +35,7 @@ Fails if:
 
 - Scenario: S1 — for one issue, a range of commits (both ends included) or of merged pull requests, the lessons analyst collects by script each merged commit once, found with git alone and with its whole message, each code, test, doc and design file it changed with its change (at most 200,000 characters, the files most issues changed first, and how many were left out), the tasks, the issue's questions, answers and corrections, the notes of work done by hand, with --unfiled also what was kept before the work had an issue number (else one line says it waits), the approvals, the fix-work runs, the noticed lists and the To set up items, and, when pull requests can be read, the verdicts of people who may write to the repository; it says once what was not kept or could not be read
 - Scenario: S2 — each lesson is a rule "when X, do Y, because Z" that cites evidence the script collected, and a lesson on standards, design or templates cites a file that was built
-- Scenario: S3 — on the person's plain yes each lesson the context tool took is written to the project's context through that tool, where a later issue's lookup finds it; an outdated section is replaced and the rest of its page stays as it is
+- Scenario: S3 — on the person's plain yes each lesson the context took is written to the project's context by the context itself, where a later issue's lookup finds it; an outdated section is replaced and the rest of its page stays as it is
 - Scenario: S4 — nothing is written to Phoenix context or Garura's own; a write there, and a write no person approved, is refused
 - Scenario: S5 — a line for the release notes is no lesson: the check refuses it, and the run writes nothing to the changelog
 - Scenario: S6 — a decision record is drafted after the yes by a new lessons analyst, from its lesson's brief, and stays proposed
@@ -51,6 +51,6 @@ Fails if:
 - Scenario: S16 — a script says on which model and at which effort each agent starts; the lessons' check names every problem at once, all of them go to one new lessons analyst, once in a run, and when the check still fails the run stops and shows the person what fails
 - Scenario: S17 — with --promote-to-phx, lessons already in the project's context are shown as the rules they would be, the person is asked once which go, and on a plain yes each is submitted to Phoenix context's reviewer as a draft, by script
 - Scenario: S18 — a lesson that names the project, a client or a person is refused by script and never submitted; nothing is written into Phoenix context itself
-- Scenario: S19 — the context tool says of each lesson that it is new, out of date, already said, seen on one issue only or not a lesson, with the reason; a work intelligence lesson names two issues or more, and what one issue showed waits with it; when the tool cannot judge, nothing is learned
+- Scenario: S19 — the context says of each lesson that it is new, out of date, already said, seen on one issue only or not a lesson, with the reason; a work intelligence lesson names two issues or more, and what one issue showed waits with it; when it cannot judge, nothing is learned
 - Scenario: S20 — the product manager says for each thing the product now does differently which page of the product model is wrong, which feature is missing, or why nothing changes; after the yes a new one changes the pages and the model's own check passes; a project with no product model skips it and says so
 - Scenario: S21 — when nobody took anything, the run says there is nothing to learn and why, asks nothing, writes nothing and closes as done; it closes as done too, with nothing written, when the person turns everything down

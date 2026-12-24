@@ -55,7 +55,8 @@ keeps it. Written by `adr.py index`: do not edit by hand.
 | [076](076-memory-is-renamed-context-and-is-still-read-only-through-its-tool.md) | Memory Is Renamed Context, and Is Still Read Only Through Its Tool | Accepted |
 | [077](077-engineering-practice-is-kept-as-context-pages-in-garuras-own-words.md) | Engineering Practice Is Kept as Context Pages in Garura's Own Words | Accepted |
 | [078](078-how-much-a-run-checks-and-writes-down-is-a-setting.md) | How Much a Run Checks and Writes Down Is a Setting | Accepted |
-| [079](079-a-command-holds-the-workflow-and-a-sub-agent-does-the-work-of-its-role.md) | A Command Holds the Workflow, and a Sub-Agent Does the Work of Its Role | Accepted |
+| [079](079-a-command-holds-the-workflow-and-a-sub-agent-does-the-work-of-its-role.md) | A Command Holds the Workflow, and a Sub-Agent Does the Work of Its Role | Accepted; amended in part by 080 |
+| [080](080-a-command-never-calls-another-command.md) | A Command Never Calls Another Command | Accepted |
 
 ## Retired
 

@@ -28,7 +28,8 @@ The rest of this guide is for the commands' scripts and for a person at a termin
 - **Project context** is this project's own: `core/context`, then the product model of the product the work is on
   (`product/product/<name>`: the one the issue's run kept, else the only one; `--product <name>` on a lookup names it). It holds
   what people promoted into it: each lesson a person said yes to in `/learn-work` is written to
-  `core/context/<shelf>/<slug>.md`. A new project starts with none, so lookups go up.
+  `core/context/<shelf>/<slug>.md`, on the shelf `standards`, `design`, `work-intelligence` or `templates`. `judge` says before that
+  which lessons are worth learning. A new project starts with none, so lookups go up.
 - **Phoenix context** is the global context and the only home of practice pages, one copy on each machine
   (`~/.phoenix/core/context`, or its old name `~/.phoenix/core/memory` on a machine that has only that one). The tool
   downloads it when it is first needed, and brings it up to date before it names a page as missing. When it cannot be
@@ -78,5 +79,5 @@ source no longer says what it said.
   a lesson there, as a context update with the target tier `project`, decided and applied.
 - Never write to Phoenix context. `/learn-work --promote-to-phx` submits a lesson of project context as a draft
   (`rule draft`, `rule submit`); Phoenix context's reviewer accepts or refuses it.
-- Never decide from another issue's folder, from an update that still waits, or from an earlier decision
+- Never decide from another issue's folder (only `judge` reads there, the notes of what was seen once), from an update that still waits, or from an earlier decision
   record.

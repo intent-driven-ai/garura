@@ -11,7 +11,7 @@ A project learns from what it built. Each time work merges, the files show how t
 name looks like, how a failure is told. Later work should not have to find that out again. This skill reads what was built and
 writes each practice down as a rule. It also says what the product does now that it did not.
 
-You draft. The context tool says whether a lesson is worth learning, the product manager says what the product model needs, and a person
+You draft. The context says whether a lesson is worth learning, the product manager says what the product model needs, and a person
 says yes. So draft what the work shows, and never leave a lesson out because something may say it already. You never write a context
 file, a page of the model, an ADR or the changelog, and you never ask the person anything: hand your open questions back.
 
@@ -76,7 +76,7 @@ Few good lessons beat many. Most changes teach none to three.
 | `work-intelligence` | What can the developer do better next time? | Date changes failed review twice: test the time zone first |
 | `templates` | What shape does it come back in? | The shape of an incident report |
 
-Work intelligence comes from what went wrong or took long: findings, corrections, fixes. The context tool keeps one that a single issue
+Work intelligence comes from what went wrong or took long: findings, corrections, fixes. The context keeps one that a single issue
 showed until another issue shows it too, so draft it all the same.
 
 A choice made in this work that is expensive to reverse (a store, a data shape, a sign-in method, an interface style, a host) goes to
