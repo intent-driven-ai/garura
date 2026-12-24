@@ -18,6 +18,7 @@ import contextlib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -56,7 +57,12 @@ def sessions(root, run=default_run):
 
 
 def start(name, brief, root, run=default_run):
+    """Claude Code opens no session in a repository the person has not trusted, also when a folder above it is trusted. It then starts
+    nothing, and only the person can accept: this never writes the trust into Claude Code's own files."""
     code, out, err = run(["claude", "--bg", "-n", name, brief], root)
+    if code != 0 and "not trusted" in (out + err).lower():
+        raise Kept("Claude Code has not been trusted in %s, so no session was opened. Run `cd %s && claude` once, accept the question, type /exit, "
+                   "and say start again." % (root, shlex.quote(root)))
     if code != 0:
         raise Kept("The session could not be opened: %s" % (err or out).strip()[:300])
     session = re.search(r"claude attach (\S+)", out)

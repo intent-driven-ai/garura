@@ -161,6 +161,12 @@ class Copies(Hands):
             text = open(os.path.join(HERE, name), encoding="utf-8").read()
             self.assertNotRegex(text, r"\"worktree\"|\"claude\"|mkdtemp", name)
 
+    def test_a_project_nobody_trusted_yet_is_said_with_the_command_that_puts_it_right(self):
+        """The words are what Claude Code 2.1.358 answered in a repository nobody had trusted."""
+        self.fake = lambda argv, cwd: (0, "[]", "") if "agents" in argv else (1, "", "Workspace not trusted. Run `claude` in %s once and accept the trust prompt, then retry." % cwd)
+        self.assertEqual(self.call(17)["plain"], "Claude Code has not been trusted in %s, so no session was opened. Run `cd %s && claude` once, accept the question, "
+                         "type /exit, and say start again." % (self.root, self.root))
+
     def test_a_worker_is_cleared_and_one_with_unsaved_work_is_kept_with_the_reason(self):
         for answer, ok in (((0, "removed ab12", ""), True), ((0, "kept ab12 — its worktree has uncommitted changes", ""), False), ((1, "", "no such session"), False)):
             out = io.StringIO()
