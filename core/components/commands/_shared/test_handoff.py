@@ -1018,6 +1018,40 @@ class TheLastPageAsItStands(unittest.TestCase):
         self.assertLess(kept.index("said in the first run"), kept.index("said in the second run"))
         self.assertEqual([c["said"] for c in handoff.read(p.run)["corrections"]], ["said in the second run"])
 
+    def test_S18_a_correction_is_kept_without_the_home_folder(self):
+        p, _ = self.project()
+        handoff.note_correction(p.run, "The brief is in %s/briefs/a.md\nand this stays." % os.path.expanduser("~"))
+        kept = read(handoff.corrections_file(p.run))
+        self.assertIn("The brief is in ~/briefs/a.md\nand this stays.", kept)
+
+    def test_S18_a_correction_that_holds_a_secret_reaches_the_run_and_not_the_issues_records(self):
+        p, _ = self.project()
+        value = "Sup3r" + "SecretPass99"
+        said = "The page is wrong: the clinic logs in with password=%s, not by email." % value
+        out = p.cli("fix", "--say", said)[1]
+        self.assertEqual(out["next"], "start", out)
+        self.assertIn("not kept with the issue", out["notice"])
+        self.assertNotIn(value, out["notice"])
+        self.assertFalse(os.path.exists(handoff.corrections_file(p.run)))
+        self.assertIn(said, read(os.path.join(p.run.work, "corrections.md")))  # git ignores this one
+        given = "".join(read(f) for f in glob.glob(os.path.join(p.run.work, "*.json")))
+        self.assertIn(value, given)
+        p.fixed(out["prompt"])
+        page = p.cli("page")[1]["show"]
+        self.assertNotIn(value, page)
+        self.assertIn("not kept with the issue", page)
+
+    def test_S18_a_correction_is_never_written_through_a_link(self):
+        p, _ = self.project()
+        path = handoff.corrections_file(p.run)
+        os.makedirs(os.path.dirname(path))
+        write("mine.md", "mine\n")
+        os.symlink(os.path.abspath("mine.md"), path)
+        handoff.note_correction(p.run, "Bigger buttons.")
+        self.assertEqual(read("mine.md"), "mine\n")
+        self.assertIn("Bigger buttons.", read(os.path.join(p.run.work, "corrections.md")))
+        self.assertIn("not kept with the issue", handoff.read(p.run)["corrections"][-1]["held"])
+
     def test_the_corrections_of_the_plan_stay_in_the_working_folder_which_git_ignores(self):
         """They may speak of the hidden eval, so they are never committed."""
         run = run_check.Run("design-tech", ".garura/project/issues/7")

@@ -161,7 +161,7 @@ def uninstall(target, *, purge, quiet, dry):
                 rm_file(p, removed, dry)
         # instruction surface: Garura's marked part of CLAUDE.md, and the .new variant we wrote;
         # never a word the user wrote
-        part = project_instructions.take_out(target, dry)
+        part = project_instructions.take_out(target, dry, lambda m: info(quiet, m))
         if part:
             removed.append(f"{part} (Garura's part)")
         surface = rec.get("instruction_surface")

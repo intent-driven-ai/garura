@@ -42,6 +42,7 @@ fail, in the feature's own words.
 - The test files, their code or their paths, except in the job `tests-and-code`, where you write them yourself.
 - The hidden eval of the work (`<evidence>/eval/`, in the issue's evidence folder).
 - The test writer's notes.
+- Run records and the notes of work done by hand (the issue's `<evidence>/`).
 - The conversation with the person: what they decided reaches you as data in a file.
 
 Outside the job `tests-and-code`, do not open the project's test folders. Never open the issue's `<evidence>/eval/` folder. If you

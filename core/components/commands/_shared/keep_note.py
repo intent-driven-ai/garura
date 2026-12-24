@@ -11,8 +11,8 @@ answered is --left-open. Without --issue the issue is the one in the branch's na
   everything else             goes to <evidence>/by-hand-<YYYYMMDD-HHMM>.md, a line each. The notes of one day in one
                               checkout share a file. It is a run record, so no builder, test writer or reviewer opens it
 
-The files are only added to. A note that looks like it holds a secret, or that names a file of the hidden eval, is
-refused, and a path of this machine is written without the home folder. Prints one line of JSON; exit 0 kept, 1 refused.
+The files are only added to. A note that looks like it holds a secret, or that names the folder of the hidden eval, is
+refused, and so is one that a link would take out of the project's .garura folder. Nothing is written then, and a path of this machine is written without the home folder. Prints one line of JSON; exit 0 kept, 1 refused.
 
     missing(names, asked, issue)  the line /view-work, /review-work and /merge-work say when an issue has no notes, or None
     missing_in(root, folder)      the same, for the issue's folder as it stands in the checkout
@@ -36,7 +36,8 @@ QUESTIONS = "/".join((places.in_issue("context"), "grounding-questions.md"))
 EVIDENCE = places.in_issue("evidence")
 QUESTIONS_HEAD = "# The questions of this work, and their answers.\n\n"
 KINDS = (("decided", "Decided"), ("corrected", "Corrected"), ("left_open", "Left open"))
-EVAL = re.compile(r"(?:^|[\s`'\"(/])%s/[\w*]" % re.escape(places.in_issue("eval")))
+# the folder of the hidden eval, however it is written: a path to it, the folder alone, or its word
+EVAL = re.compile(r"(?i)(?<![\w-])(?:%s(?![\w-])|<eval>)" % r">?[\\/]+(?:\.[\\/]+)*".join(re.escape(p) for p in places.in_issue("eval").split("/")))
 # what counts as a note: the run records, the approvals, the by-hand notes, a correction or an approved answer
 NOTE = re.compile(r"^(?:%s/(?:[a-z]+-[a-z]+-\d{8}-\d{4,6}|approvals)\.md|%s/(?:corrections|answers)/[^/]+\.md)$"
                   % (re.escape(EVIDENCE), re.escape(places.in_issue("context"))))
@@ -49,6 +50,12 @@ class Refused(Exception):
 def plain(text, root):
     """One line, with no path as this machine holds it."""
     return " ".join(places.shown(str(text), root).split())
+
+
+def own(root, rel):
+    """True when a path is inside the project's .garura/ once its links are followed, and not in a hidden eval."""
+    real, home = os.path.realpath(os.path.join(root, rel)), os.path.join(os.path.realpath(root), ".garura") + os.sep
+    return real.startswith(home) and not EVAL.search(real[len(home):].replace(os.sep, "/"))
 
 
 def add(path, head, make):
@@ -92,20 +99,21 @@ def keep(root, issue, asked=(), answered=(), notes=(), now=None):
         raise Refused("a note is empty")
     if any(EVAL.search(text) for text in every):
         raise Refused("a note never names what is in the hidden eval")
-    if any(secret_check.held("note.md", text) for text in every):
+    if any(secret_check.in_words(text) for text in every):
         raise Refused("a note looks like it holds a key or a password")
-    folder, written = places.issue_dir(issue or None, root), []
+    folder = places.issue_dir(issue or None, root)
+    today = sorted(glob.glob(os.path.join(root, folder, EVIDENCE, now.strftime("by-hand-%Y%m%d-*.md"))))
+    name = os.path.basename(today[-1]) if today else now.strftime("by-hand-%Y%m%d-%H%M.md")
+    written = ["%s/%s" % (folder, QUESTIONS)] * bool(asked) + ["%s/%s/%s" % (folder, EVIDENCE, name)] * bool(notes)
+    if not all(own(root, rel) for rel in written):
+        raise Refused("a link leads the issue's notes out of the project's .garura folder, or into the hidden eval")
     if asked:
-        rel = "%s/%s" % (folder, QUESTIONS)
+        rel = written[0]
         add(os.path.join(root, rel), QUESTIONS_HEAD, questions(list(zip(asked, answered)), now.isoformat(timespec="seconds")))
-        written.append(rel)
     if notes:
-        today = sorted(glob.glob(os.path.join(root, folder, EVIDENCE, now.strftime("by-hand-%Y%m%d-*.md"))))
-        name = os.path.basename(today[-1]) if today else now.strftime("by-hand-%Y%m%d-%H%M.md")
-        rel = "%s/%s/%s" % (folder, EVIDENCE, name)
+        rel = written[-1]
         title = "# Work done by hand, with no command: %s\n\n" % os.path.basename(folder)
         add(os.path.join(root, rel), title, lambda _: "".join("- %s: %s\n" % n for n in notes))
-        written.append(rel)
     return written
 
 

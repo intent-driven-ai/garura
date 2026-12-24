@@ -7,6 +7,7 @@ Usage:
     why(path, text, before)  the reason in plain words, or None
     found(repo, paths)     [{"file", "why"}] of the paths that look like one
     refusal(repo, paths)   one line for the person, or None
+    in_words(text)         does a person's sentence hold one? There a value may stand unquoted, in the middle of a line
 
 By its name: an environment file (.env, prod.env, .envrc), *.tfvars, .aws/credentials, a key (*.pem,
 id_rsa), a credentials or secrets file. A name that says it is an example (.env.example) is fine, and its
@@ -47,6 +48,7 @@ QUOTED = re.compile(r"(?i)(?<![\w-])(%s)[\"']?\s*(?::\s*\w+\s*)?(?::=|[:=]|=>)\s
 BARE = re.compile(r"(?im)^\s*(?:-\s+|export\s+|ENV\s+|ARG\s+|set\s+)?[\"']?(?:\S*:)?(%s)[\"']?\s*(?:=|:\s)\s*([^\s\"'#]{6,})\s*(?:#.*)?$" % KEY)
 BARE_IN = re.compile(r"(?i)(^|/)(\.?env[^/]*|[^/]*\.(env|envrc|tfvars|properties|ini|cfg|conf|ya?ml|sh|bash|zsh|toml|example|sample|template|dist)|"
                      r"dockerfile[^/]*|\.npmrc|\.pypirc|[^./]+)$")
+IN_WORDS = re.compile(r"(?i)(?<![\w-])(%s)[\"'`]?\s*([:=])\s*[\"'`]?([^\s\"'`,;]{6,})" % KEY)
 PLACEHOLDER = re.compile(r"(?i)[$<>{}()*\[\]]|^(.)\1+$|x{4,}|\.\.\.|(?<![a-z])(example|sample|change[-_]?(me|it|this)|place[-_]?holder|dummy|fake|"
                          r"your|todo|replace|insert|none|null|true|false|undefined|redacted|required|optional|test(ing)?|string)(?![a-z])")
 NAMES = re.compile(r"(?i)pass(word|wd|wort|phrase)|secret|token|key|credential")
@@ -76,6 +78,11 @@ def held(path, text):
     if BARE_IN.search(path):
         out |= {m.group(2) for m in BARE.finditer(text) if is_secret_value(m.group(1), m.group(2), True)}
     return out
+
+
+def in_words(text):
+    """True when a sentence holds what looks like a key or a password, written as name=value or name: value."""
+    return bool(held("a note", text)) or any(is_secret_value(m.group(1), m.group(3).rstrip(".)]"), m.group(2) == ":") for m in IN_WORDS.finditer(text))
 
 
 def why(path, text="", before=""):

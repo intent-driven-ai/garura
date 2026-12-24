@@ -1114,13 +1114,14 @@ def answer(run, words, changes=None, leave=(), said=None, recommend=None, named=
     approved = decide_recommendations(run, cur, decided) if decided else []  # a plain yes leaves each recommendation undecided
     keep_decisions(run, state, cur, words, settled)  # each answer holds for every later capability (S23)
     if said:  # the page is wrong: nothing is confirmed, and it is asked again once put right
-        handoff.note_correction(run, said, on=cur)  # kept in their words, for this page when it is shown again (S18)
+        held = handoff.note_correction(run, said, on=cur)  # kept in their words, for this page when it is shown again (S18)
         for name in ("stop.md", "stop.json", "answer.json"):
             here = os.path.join(run.root, run.work, "cap-" + cur, name)
             os.path.exists(here) and os.replace(here, os.path.join(os.path.dirname(here), "earlier-" + name))
         state["caps"][cur].update(state="refixing", forms=len(handoff.read(run)["forms"]))
         write_json(state_file(run), state)
-        return dict(fix_job(run, cur, [{"q": q, "answer": a} for q, a in changes.items()], said, approved), settled=settled)
+        return dict(fix_job(run, cur, [{"q": q, "answer": a} for q, a in changes.items()], said, approved), settled=settled,
+                    **({"notice": "Tell the person: " + held} if held else {}))
     confirmed = confirm_capability(run, cur)  # the yes confirms the capability's page, and none of its features (S32)
     if changes or approved:
         state["caps"][cur].update(state="fixing", forms=len(handoff.read(run)["forms"]))

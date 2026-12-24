@@ -73,6 +73,54 @@ class KeepNote(unittest.TestCase):
                 self.assertEqual((code, out["ok"]), (1, False), out)
         self.assertFalse(os.path.exists(self.path(".garura")))
 
+    OPTIONS = (("--decided",), ("--corrected",), ("--left-open",), ("--asked",), ("--answered",))
+
+    def refused(self, text):
+        """No option keeps it, and a good note beside it is not kept either."""
+        for (option,) in self.OPTIONS:
+            args = [option, text] + {"--asked": ["--answered", "yes"], "--answered": ["--asked", "Which?"]}.get(option, []) + ["--decided", "a good one"]
+            with self.subTest(option=option, text=text):
+                code, out = self.run_it("--issue", "42", *args)
+                self.assertEqual((code, out["ok"]), (1, False), out)
+                self.assertNotIn(text, out["plain"])
+                self.assertFalse(os.path.exists(self.path(FOLDER)))
+
+    def test_a_secret_is_refused_in_every_option_also_in_a_sentence(self):
+        value = "Sup3r" + "SecretPass99"
+        for text in ("password=" + value, "DB_PASSWORD=" + value, "db_password: " + value, "log in with password=%s, as the ops team said" % value,
+                     "set `API_KEY=%s` first" % value, "(token: %s)" % ("a1B2c3D4" * 3)):
+            self.refused(text)
+        for text in ("the password is at least 12 characters", "password: required", "token: read from the vault", "a password=<your password> line is fine"):
+            self.assertEqual(self.run_it("--issue", "42", "--decided", text)[0], 0, text)
+
+    def test_the_hidden_eval_is_refused_however_it_is_written(self):
+        for text in ("<evidence>/eval/a", "[evidence/eval/a]", "**evidence/eval/a**", "see:evidence/eval/a", "path=evidence/eval/a", "evidence/eval",
+                     ".garura/project/issues/42/evidence/eval/fn-book.feature", "Evidence/Eval/a", "evidence//eval/a", "evidence/./eval", "<eval>/fn-book.feature"):
+            self.refused(text)
+        for text in ("evidence/evaluation.md", "we evaluated the evidence"):
+            self.assertEqual(self.run_it("--issue", "42", "--decided", text)[0], 0, text)
+
+    def test_nothing_is_written_through_a_link_out_of_garuras_folder_or_into_the_eval(self):
+        away = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, away, ignore_errors=True)
+        os.makedirs(self.path(FOLDER + "/evidence/eval"))
+        os.makedirs(self.path(FOLDER + "/context"))
+        self.write("mine.md", "mine\n")
+        note = FOLDER + "/evidence/" + datetime.datetime.now().strftime("by-hand-%Y%m%d-0000.md")
+        for link, to in ((FOLDER + "/context/grounding-questions.md", self.path("mine.md")), (note, self.path("mine.md")),
+                         (note, os.path.join(away, "new.md")), (note, self.path(FOLDER + "/evidence/eval/fn.feature"))):
+            with self.subTest(link=link, to=to):
+                os.symlink(to, self.path(link))
+                code, out = self.run_it("--issue", "42", "--asked", "a?", "--answered", "b", "--decided", "c")
+                self.assertEqual((code, out["ok"]), (1, False), out)
+                os.remove(self.path(link))
+                self.assertEqual([n for _, _, names in os.walk(self.path(".garura")) for n in names], [])
+                self.assertEqual((self.read("mine.md"), os.listdir(away)), ("mine\n", []))
+        shutil.rmtree(self.path(FOLDER))
+        os.symlink(away, self.path(FOLDER))
+        self.assertEqual(self.run_it("--issue", "42", "--decided", "c")[0], 1)
+        self.assertEqual(os.listdir(away), [])
+
     def test_a_home_path_is_not_kept(self):
         out = self.run_it("--issue", "42", "--decided", "see %s/notes/a.md" % os.path.expanduser("~"))[1]
         self.assertIn("see ~/notes/a.md", self.read(out["written"][0]))
@@ -96,7 +144,14 @@ class KeepNote(unittest.TestCase):
             limits = yaml.safe_load(fh)
         self.assertIn("<issues>/*/<evidence>/**", limits["kinds"]["run-records"]["paths"])
         for role, rule in limits["agents"].items():
-            self.assertIn("run-records", rule["never"], role) if role not in ("lessons-analyst",) else None
+            self.assertIn("run-records", rule["never"], role)
+
+    def test_the_builder_and_the_test_writer_are_told_they_get_no_by_hand_note(self):
+        agents = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "agents")
+        for role in ("code-builder", "test-engineer"):
+            with open(os.path.join(agents, role + ".md"), encoding="utf-8") as fh:
+                never = fh.read().split("## Never receives\n", 1)[1].split("\n## ", 1)[0]
+            self.assertRegex(never, r"(?m)^- .*[Rr]un records.*by hand", role)
 
 
 if __name__ == "__main__":
