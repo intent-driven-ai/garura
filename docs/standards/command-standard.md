@@ -83,6 +83,8 @@ command does. An agent never calls another agent; only the command composes them
    design, the ADRs, the approvals, the verdicts, the accepted findings and the rollback plan of a merge; a command that reads run records works without
    them and says what is not kept. The issue is the `#n` the person typed, else the number in the branch name
    (`feature/42-...`), else the folder `_unfiled`, until `shape-work` files the issue. `run_check.py start` finds it.
+   A script never assumes that an issue is a number: on some trackers it is a key such as PAY-123. It asks
+   `_shared/issue_id.py`, the one place that knows how an issue is written, typed and found in a text (#1203).
 10. **Plain words to the person.** A reply leads with the outcome in the person's words; file
     paths, names and numbers come after.
 11. **Installed parts never touch the source.** An installed command, skill, agent or script

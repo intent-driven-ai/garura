@@ -2162,8 +2162,17 @@
       }
     },
     "issue": {
-      "type": "integer",
-      "minimum": 1
+      "description": "The issue's number, or its key on a tracker that names its issues by one, such as PAY-123.",
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*-[1-9][0-9]*$"
+        }
+      ]
     },
     "update_tier": {
       "enum": [
@@ -2323,10 +2332,7 @@
           "$ref": "#/$defs/update_status"
         },
         "issue": {
-          "type": [
-            "integer",
-            "null"
-          ]
+          "$ref": "#/$defs/issue_or_none"
         },
         "missing": {
           "type": "string",
@@ -2872,7 +2878,7 @@
     },
     "given_id": {
       "type": "string",
-      "pattern": "^c(0|[1-9][0-9]*)-[0-9a-f]{12}$"
+      "pattern": "^c(0|[1-9][0-9]*|[A-Z][A-Z0-9_]*-[1-9][0-9]*)-[0-9a-f]{12}$"
     },
     "subject": {
       "type": "object",

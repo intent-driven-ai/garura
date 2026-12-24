@@ -57,6 +57,7 @@ sys.path.insert(0, SHARED)
 sys.path.insert(0, HERE)
 import depth as depths  # noqa: E402
 import doubt  # noqa: E402
+import issue_id  # noqa: E402
 import places  # noqa: E402
 import rollback  # noqa: E402
 import secret_check  # noqa: E402
@@ -249,8 +250,8 @@ class Step:
         tasklist.tick(self.todo, task)
         issue = os.path.basename(self.dir)
         message = message.strip()
-        if issue.isdigit() and not re.search(r"(?m)^Issue: #%s\b" % issue, message):
-            message += "\n\nIssue: #%s" % issue
+        if issue_id.of_folder(issue) is not None and not re.search(r"(?m)^Issue: %s\b" % issue_id.shown(issue), message):
+            message += "\n\nIssue: %s" % issue_id.shown(issue)
         try:
             there = [f for f in files if os.path.lexists(f)]
             gone = stage_task.names_of(".", "--literal-pathspecs", "ls-files", "-z", "--", *files)  # a moved file's old name is out of the index already

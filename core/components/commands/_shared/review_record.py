@@ -31,6 +31,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import changelog_parts  # noqa: E402
+import issue_id  # noqa: E402
 import places  # noqa: E402
 
 MARK = re.compile(r"<!--\s*review-work:verdict\s+([0-9a-fA-F]{6,40})\s*-->")
@@ -44,7 +45,7 @@ RUN_RECORD = re.compile(r"^%s/[^/]+/(?:%s|%s)/[^/]+\.md$" % (
     re.escape(places.path("issues")), re.escape(places.in_issue("evidence")), re.escape(places.in_issue("review"))))
 ACCEPTED = os.path.join(places.in_issue("review"), "accepted.md")
 # What fix-work ends a commit's subject with: "fix(cart): pay a refund once (F3, #12)".
-FIXES = re.compile(r"^fix\b.*\((F\d+(?:,\s*F\d+)*),\s*#\d+\)")
+FIXES = re.compile(r"^fix\b.*\((F\d+(?:,\s*F\d+)*),\s*%s\)" % issue_id.ANY)
 
 
 def pack(kind, data):

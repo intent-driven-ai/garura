@@ -41,6 +41,7 @@ from fix_common import (ISSUES_DIR, BadInput, bad, changes, emit, git, is_protec
                         norm, read_json)
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "_shared"))
+import issue_id  # noqa: E402
 import depth as depths  # noqa: E402
 import doubt  # noqa: E402
 import secret_check  # noqa: E402
@@ -142,7 +143,7 @@ def main(argv=None):
     c = sub.add_parser("check")
     c.add_argument("--analysis")
     c.add_argument("--start-head", required=True)
-    c.add_argument("--issue", required=True)
+    c.add_argument("--issue", type=issue_id.typed_text, required=True)
     c.add_argument("--tests-snapshot")
     c.add_argument("--restored")
     c.add_argument("--work")

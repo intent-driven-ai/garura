@@ -41,6 +41,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import issue_id  # noqa: E402
 import places  # noqa: E402
 import review_record as rr  # noqa: E402
 import tracker  # noqa: E402
@@ -51,7 +52,7 @@ HEDGE = re.compile(r"\b(sounds good|whatever|i guess|probably|up to you|if you t
                    r"maybe|lgtm|looks ok|looks fine|seems fine|seems ok|fine by me|go ahead)\b")
 NEGATION = re.compile(r"\b(not|never|dont|cant|cannot|wont|isnt|havent|no longer)\s+(\w+\s+)?"
                       r"(signed|sign|approve|approved|accept|accepted|pass|passed|yes)\b")
-QA_HEAD = re.compile(r"(?m)^##\s+QA verdict for #\d+:\s*(\w+)")
+QA_HEAD = re.compile(r"(?m)^##\s+QA verdict for %s:\s*(\w+)" % issue_id.ANY)
 VERDICT = re.compile(r"Overall verdict:\s*(\w+)")
 NOT_CHECKED = re.compile(r"Not checked:(?:\*\*)? ([^\n]+)")
 
@@ -104,7 +105,7 @@ def last_verdict(issue_dir):
 def comment(issue, by, when, checked, words, verdict, despite, owed=(), unguarded=False):
     rests = ("QA verdict **%s**, from %s" % (verdict["overall"], verdict["source"])) if verdict \
         else "no QA verdict: validate-work has not run on this work"
-    lines = ["## UAT signed off for #%s" % issue, "",
+    lines = ["## UAT signed off for %s" % issue_id.shown(issue), "",
              "- Who: %s" % by, "- When: %s" % when, "- What was checked: %s" % checked,
              "- Their words: \"%s\"" % " ".join(words.split()), "- It rests on: %s" % rests]
     if verdict and verdict.get("not_checked"):
@@ -199,7 +200,7 @@ def record(args, client):
 
 def main(argv, run=tracker.default_run):
     p = argparse.ArgumentParser(description="Record a UAT sign-off on the issue.")
-    p.add_argument("--issue", type=int, required=True)
+    p.add_argument("--issue", type=issue_id.argument, required=True)
     p.add_argument("--issue-dir", required=True)
     p.add_argument("--words", required=True)
     p.add_argument("--by", required=True)

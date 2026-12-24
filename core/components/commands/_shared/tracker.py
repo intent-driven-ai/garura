@@ -63,6 +63,7 @@ import subprocess
 import sys
 from urllib.parse import quote
 
+import issue_id
 import local_tracker
 
 STYLES = ("squash", "merge", "rebase")
@@ -624,7 +625,7 @@ class Tracker:
             found = [self._gl_pr(raw, [], ("none", None)) for raw in (self._json(self._gl_api(path), "find-prs") or [])]
         if issue is not None and branch is None:
             own = re.compile(r"(?:^|/)%s-" % re.escape(str(issue)))
-            named = re.compile(r"#%s(?!\d)" % re.escape(str(issue)))
+            named = issue_id.names(issue)
             found = [p for p in found if own.search(p.get("head") or "")
                      or named.search(p.get("title") or "") or named.search(p.get("body") or "")]
         return sorted(found, key=lambda p: -(p.get("number") or 0))[:limit]
@@ -760,7 +761,7 @@ def main(argv=None, run=default_run):
     s = sub.add_parser("view-pr")
     s.add_argument("--ref", required=True, help="the number or the branch")
     s = sub.add_parser("find-prs")
-    s.add_argument("--issue")
+    s.add_argument("--issue", type=issue_id.typed_text)
     s.add_argument("--branch")
     s = sub.add_parser("comment-pr")
     s.add_argument("--number", required=True)

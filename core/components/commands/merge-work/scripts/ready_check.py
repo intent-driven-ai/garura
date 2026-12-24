@@ -67,6 +67,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 sys.path.insert(0, HERE)
+import issue_id  # noqa: E402
 import review_record as rr  # noqa: E402
 import tracker  # noqa: E402
 import tasks as tasklist  # noqa: E402
@@ -276,8 +277,8 @@ def need(client, ref, repo=".", issue_dir=None):
     head = must(repo, "rev-parse", "HEAD")
     pr = client.view_pr(ref or must(repo, "rev-parse", "--abbrev-ref", "HEAD"))
     issue = os.path.basename((issue_dir or "").rstrip("/"))
-    if not pr and not ref and issue.isdigit():  # the branch is gone: a run that only tidies up after a merge
-        merged = [p for p in client.find_prs(issue=int(issue)) if p["state"] == "merged"]
+    if not pr and not ref and issue_id.of_folder(issue) is not None:  # the branch is gone: a run that only tidies up after a merge
+        merged = [p for p in client.find_prs(issue=issue_id.of_folder(issue)) if p["state"] == "merged"]
         pr = client.view_pr(merged[0]["number"]) if merged else None
     out = {"ok": True, "pr": pr["number"] if pr else None, "head": head, "review": True, "changes": False, "to_fix": [],
            "already_merged": bool(pr and pr["state"] == "merged")}
