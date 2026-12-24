@@ -36,6 +36,7 @@ Python 3, standard library only. Not run on its own.
 import difflib
 import os
 
+import issue_id
 import tracker
 
 CONFIG = os.path.join(".garura", "core", "config.yaml")
@@ -120,6 +121,10 @@ def tracker_issues(data, platform):
     can = (platform,) + tuple(p for p in ISSUES_ONLY if p != platform)
     if word and word not in can:
         raise BadSetting("%s says tracker.issues is %s, and it can be %s." % (CONFIG, word, ", ".join(can[:-1]) + " or " + can[-1]))
+    own = data.get(word) if word and word != platform and isinstance(data.get(word), dict) else {}
+    if own.get("project") and not issue_id.WORD.match(str(own["project"]).strip().upper()):
+        raise BadSetting("%s says %s.project is %s, and it must be letters, digits and _, starting with a letter: the word before the dash of its "
+                         "issues, such as PAY." % (CONFIG, word, own["project"]))
     return word or platform
 
 

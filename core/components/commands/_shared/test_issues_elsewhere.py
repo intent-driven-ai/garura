@@ -80,6 +80,13 @@ class Setting(Project):
             with self.assertRaisesRegex(ValueError, "tracker.issues is %s, and it can be github, jira, ado or linear" % word):
                 tracker.read_config()
 
+    def test_a_wrong_project_key_is_one_plain_line_and_no_crash(self):
+        self.config(CONFIG.replace("project: PAY", "project: PAY.*"))
+        with self.assertRaisesRegex(ValueError, "jira.project is PAY.*, and it must be letters, digits and _"):
+            tracker.read_config()
+        import places
+        self.assertTrue(places.issue_dir().endswith("_unfiled"))
+
     def test_a_tracker_not_built_yet_stops_its_issues_and_not_the_pull_requests(self):
         self.config("tracker:\n  platform: github\n  issues: linear\n")
         with self.assertRaisesRegex(tracker.HostError, "The linear tracker is not built yet"):

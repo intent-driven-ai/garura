@@ -8,7 +8,6 @@ import os
 import sys
 import tempfile
 import unittest
-from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import issue_id  # noqa: E402
@@ -48,10 +47,7 @@ class Numbers(unittest.TestCase):
         self.assertEqual((NUMBERS.named("#12a and #13"), NUMBERS.named("#12a and #13", whole=True)), ([12, 13], [13]))
 
     def test_an_issue_kept_as_a_person_typed_it(self):
-        with mock.patch.object(issue_id, "of", lambda: NUMBERS):
-            self.assertEqual([issue_id.typed_text(t) for t in ("12", "#12", "_unfiled", "pay-1")], ["12", "#12", "_unfiled", "pay-1"])
-        with mock.patch.object(issue_id, "of", lambda: KEYS):
-            self.assertEqual([issue_id.typed_text(t) for t in ("pay-1", "#PAY-1", "_unfiled", "utf-8")], ["PAY-1", "PAY-1", "_unfiled", "utf-8"])
+        self.assertEqual([issue_id.typed_text(t) for t in ("12", "#12", "_unfiled", "pay-1", "#PAY-1", "the link")], ["12", "#12", "_unfiled", "PAY-1", "PAY-1", "the link"])
 
     def test_a_merge_names_its_branch(self):
         self.assertEqual([NUMBERS.in_merge(t) for t in ("Merge branch 'feature/12-x' into 'main'", "Merge pull request #5 from acme/fix/7-y", "Merge branch 'release/2026-12-cut'")], [12, 7, None])
@@ -129,11 +125,14 @@ class Settings(unittest.TestCase):
     def test_no_settings_means_numbers(self):
         self.assertIsNone(issue_id.of("/nonexistent").project)
 
-    def test_an_argument_says_how_an_id_is_written(self):
-        with mock.patch.object(issue_id, "of", lambda: KEYS):
-            self.assertEqual(issue_id.argument("pay-1"), "PAY-1")
+    def test_a_wrong_project_key_stops_no_script_here(self):
+        self.assertIsNone(self.ids("tracker:\n  issues: jira\njira:\n  project: PAY 1\n").project)  # read_config refuses it, in one line
+
+    def test_an_argument_is_a_number_or_a_key_wherever_the_script_runs(self):
+        self.assertEqual([issue_id.argument(t) for t in ("12", "#12", "pay-1", "PAY-1")], [12, 12, "PAY-1", "PAY-1"])
+        for text in ("the link", "PAY", "PAY-0", ""):
             with self.assertRaisesRegex(argparse.ArgumentTypeError, "PAY-123"):
-                issue_id.argument("12")
+                issue_id.argument(text)
 
 
 if __name__ == "__main__":

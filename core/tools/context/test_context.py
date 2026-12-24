@@ -151,7 +151,7 @@ class AnIssueNamedByAKey(Tiers):
         self.assertTrue(decided["ok"], decided)
 
     def test_what_is_no_issue_is_refused(self):
-        for issue in ("pay-12", "PAY", "PAY-0", "../PAY-12", "PAY-12/x", 0):
+        for issue in ("pay-12", "PAY-12\n", "PAY", "PAY-0", "../PAY-12", "PAY-12/x", 0):
             self.assertEqual(self.ask("find", {"issue": issue, "glob": "*"})["error"]["code"], "bad_request", issue)
 
     def test_a_flag_takes_a_number_or_a_key(self):
