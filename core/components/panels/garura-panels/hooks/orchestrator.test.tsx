@@ -35,7 +35,7 @@ features:
   - bi-2
 `
 type World = {
-  sessions?: any[]; asks?: Record<string, any>; list?: any; minute?: any; models?: Record<string, string>; tracker?: 'slow' | 'none'; isClosed?: boolean; way?: string; work?: Record<string, any>
+  sessions?: any[]; asks?: Record<string, any>; list?: any; minute?: any; models?: Record<string, string>; tracker?: 'slow' | 'none'; isClosed?: boolean; way?: string; work?: Record<string, any>; roles?: Record<string, string>
 }
 const session = (n: string | number, state: string, more = {}) => ({ id: `j${n}`, pid: 1, sessionId: `s${n}`, cwd: AT, name: typeof n === 'number' ? `#${n}` : n, state, ...more })
 const issue = (number: number, title: string, more = {}) => ({ number, title, hurts: null, serves: [], says: [], ...more })
@@ -53,10 +53,12 @@ const engine = (on: any, world: World) => {
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
   on('command.run', () => (seen.skill++, { text: 'Claude read the command' }))
   on('fs.write', () => (seen.wrote++, { value: undefined }))
-  on('fs.list', () => ({ value: Object.keys(world.models ?? {}).map(name => ({ name, kind: 'directory' })) }))
+  on('fs.list', (_: any, e: any) => ({ value: (String(e.path).endsWith('/.claude/projects') ? ['-home-me-clinic', '-home-me-clinic--claude-worktrees-7', '-home-me-clinic-two'] : Object.keys(world.models ?? {})).map(name => ({ name, kind: 'directory' })) }))
   on('fs.stat', () => ({ value: { mtimeMs: 1 } }))
   on('fs.read', (_: any, e: any) => {
     if (e.path === AT + '/.claude/skills/view-orchestrator/reference/way-of-working.md') return { value: world.way ?? '' }
+    const agent = e.path.match(/projects\/-home-me-clinic--claude-worktrees-7\/[^/]+\/subagents\/agent-([^/]+)\.meta\.json$/)?.[1]
+    if (agent) return { value: world.roles?.[agent] ? JSON.stringify({ agentType: world.roles[agent] }) : '' }
     const work = e.path.match(/issues\/([^/]+)\/checkpoint\/executor\.json$/)?.[1]
     if (work) return { value: world.work?.[work] ? JSON.stringify(world.work[work]) : '' }
     const product = e.path.match(/product\/product\/([^/]+)\/_index/)?.[1]
@@ -146,13 +148,17 @@ test('S11 issues of one intent stand side by side under it, and what waits on th
   await it.ui.unmount()
 })
 
-test('S12 held up is coral with a session and sky blue without one, and moves up when the other has landed', async ($, on) => {
+test('S12 work built on other work says which and why: violet while it builds, coral once it only waits, sky blue without a session', async ($, on) => {
   const world: World = {
-    sessions: [session(1, 'working'), session(2, 'working'), session(5, 'working')],
-    list: { next: ['Send a reminder (#3)'], under: { 2: 1, 3: 2 }, names: { 2: 'Cancel a visit' }, finalizing: { 5: 'tests 3 of 9, then merge' } },
+    sessions: [session(1, 'working'), session(2, 'working'), session(5, 'blocked')], asks: { j2: { detail: 'running its tests' }, j5: { needs: 'Which colour?' } },
+    list: { next: ['Send a reminder (#3)'], under: { 2: 1, 3: 2, 5: 1 }, why: { 2: 'it is built on its code', 5: 'it is built on its code' }, names: { 2: 'Cancel a visit' } },
   }
   const it = await opened($, on, world)
-  expect([await it.colour(/^■ #2 Cancel a visit$/), await it.colour(/^○ #3 Send a reminder$/), await it.colour(/^◆ #5$/)]).toEqual(['#FF8A65', '#BAE6FD', '#C4B5FD'])
+  expect([await it.colour(/^● #2 Cancel a visit$/), await it.colour(/^○ #3 Send a reminder$/), await it.colour(/^● #5$/)]).toEqual(['#C4B5FD', '#BAE6FD', '#FACC15'])
+  expect([await it.has(/^Needs #1 on main: it is built on its code$/), await it.has(/^Needs #2 on main$/), await it.has(/^Which colour\?$/)]).toEqual([true, true, true])
+  world.sessions = [session(1, 'working'), session(2, 'done')]
+  await it.clock.advance(2_100)
+  expect(await it.colour(/^■ #2 Cancel a visit$/)).toBe('#FF8A65')
   expect(await it.has(/^Next, in order \(0\)$/)).toBe(true)
   world.sessions = [session(2, 'working')]
   await it.clock.advance(2_100)
@@ -170,7 +176,7 @@ test('an issue a session works on stands once, in Now, however many sessions hav
   expect(texts.filter(text => /#7/.test(text) && /●/.test(text))).toHaveLength(1)
   expect(await it.colour(/^● #7/)).toBe('#FACC15')
   expect(texts.filter(text => /○ #9 Three/.test(text))).toHaveLength(1)
-  expect([await it.has(/^Now \(1\)$/), await it.has(/^Next, in order \(1\)$/), await it.has(/^Later \(0\)$/), await it.has(/^wastes · large · after #7, #8$/)]).toEqual([true, true, true, true])
+  expect([await it.has(/^Now \(1\)$/), await it.has(/^Next, in order \(1\)$/), await it.has(/^Later \(0\)$/), await it.has(/^Needs #7 on main$/)]).toEqual([true, true, true, true])
   await it.ui.unmount()
 })
 
@@ -197,9 +203,27 @@ test('S12 work whose session stopped before it landed is not offered again, and 
   await it.ui.unmount()
 })
 
-test('S12 what is checked is the whole session, whichever of its issues it was said about', async ($, on) => {
-  const it = await opened($, on, { list: { finalizing: { 7: 'checking it' } }, sessions: [session('#7 #9: book a visit', 'done')] })
-  expect([await it.has(/^◆ #7$/), await it.has(/^◆ #9$/), await it.has(/^checking it$/), await it.has(/^in one session with #7$/)]).toEqual([true, true, true, true])
+test('S27 a running review shows under its work, with who reviews and for how long, and goes when it ended', async ($, on) => {
+  const at = Date.now() - 4 * 60_000 - 5_000
+  const world: World = {
+    sessions: [session('#7 #9: book a visit', 'working'), session(8, 'working', { pid: undefined })],
+    roles: { a1: 'code-reviewer', a2: 'code-builder', a3: 'security-auditor', a4: 'code-reviewer' },
+    asks: {
+      'j#7 #9: book a visit': { detail: 'waiting for its reviewers', fan: [
+        { id: 'a1', kind: 'agent', label: 'Look at it', startedAt: at }, { id: 'a2', kind: 'agent', startedAt: at },
+        { id: 'a3', kind: 'agent', startedAt: at, doneAt: at + 1 }, { id: 'b1', kind: 'shell', startedAt: at }] },
+      j8: { fan: [{ id: 'a4', kind: 'agent', startedAt: at }] },
+    },
+  }
+  const it = await opened($, on, world)
+  const reviews = async () => (await it.texts()).filter(text => text.startsWith('Review: '))
+  expect(await reviews()).toEqual(['Review: code reviewer, 4 min'])
+  await it.ui.press({ key: 'w:7' })
+  expect(await reviews()).toEqual(['Review: code reviewer, 4 min'])
+  await it.ui.press({ key: 'back' })
+  world.asks!['j#7 #9: book a visit']!.fan[0].doneAt = at + 2
+  await it.clock.advance(2_100)
+  expect(await reviews()).toEqual([])
   await it.ui.unmount()
 })
 
@@ -264,7 +288,7 @@ test('S25 a group the person named stands whole under their words, in Next and i
 
 test('S12 a session that waits for work nobody has started is held up, and not merely stopped', async ($, on) => {
   const it = await opened($, on, { list: { under: { 9: 7 }, next: ['The first (#7)'] }, sessions: [session('#9: the second', 'done')] })
-  expect([await it.has(/^■ #9 the second$/), await it.has(/^it waits for #7$/), await it.has(/has not landed/)]).toEqual([true, true, false])
+  expect([await it.has(/^■ #9 the second$/), await it.has(/^Needs #7 on main$/), await it.has(/has not landed/)]).toEqual([true, true, false])
   await it.ui.unmount()
 })
 
@@ -327,7 +351,7 @@ test('S12 work under an idle session is drawn, and a session that is idle becaus
   })
   const texts = await it.texts()
   expect(texts.filter(one => /^[●■○] #/.test(one))).toEqual(['● #7 the first', '■ #9 the second', '○ #11 Third'])
-  expect([texts.includes('it waits for #7'), texts.some(one => /Open but idle/.test(one))]).toEqual([true, false])
+  expect([texts.includes('Needs #7 on main'), texts.some(one => /Open but idle/.test(one))]).toEqual([true, false])
   expect(await it.colour(/^■ #9/)).toBe('#FF8A65')
   await it.ui.unmount()
 })

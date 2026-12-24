@@ -401,6 +401,17 @@ class WhatLanded(Project):
         now = self.list()
         self.assertEqual((now["next"], now["groups"][0]["after"], now["under"]), (["Second (#2)"], [], {}))
 
+    def test_work_built_on_code_that_has_not_landed_keeps_why_it_waits_until_that_lands(self):
+        """S12."""
+        self.ok("start")
+        self.ok("waits", "--issue", 2, "--on", 1)
+        self.ok("waits", "--issue", 3, "--on", 1, "--why", "it changes the table that one makes")
+        self.assertEqual(self.list()["why"], {"2": "it is built on its code", "3": "it changes the table that one makes"})
+        self.ok("waits", "--issue", 3, "--on", "none")
+        self.assertEqual((self.list()["under"], self.list()["why"]), ({"2": "1"}, {"2": "it is built on its code"}))
+        self.ok("landed", "--issue", 1)
+        self.assertEqual((self.list()["under"], self.list()["why"]), ({}, {}))
+
     def test_an_issue_closed_long_ago_leaves_too_and_one_that_is_nowhere_is_named(self):
         for n in (1, 2):
             self.ok("put", "--issue", n, "--in", "later", "--title", "Work")

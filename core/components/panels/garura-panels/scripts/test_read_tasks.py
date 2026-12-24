@@ -264,6 +264,13 @@ class ARunThatGoesOn(Case):
         self.look("--agents", "fresh-eyes-reviewer")
         self.assertEqual((self.task("Write the needs")["state"], self.task("Fresh eyes compare")["state"], self.phase("Spec")["done"]), ("done", "doing", 1))
 
+    def test_a_reviewer_of_a_running_command_is_that_commands_task(self):
+        """X30."""
+        self.spec()
+        self.forms("specify-product", {"role": "product-manager", "job": "write"})
+        self.look("--agents", "fresh-eyes-reviewer")
+        self.assertNotIn("hand/review-", json.dumps(self.said))
+
     def test_a_page_that_waits_holds_the_later_tasks_until_it_is_answered(self):
         """X8."""
         self.spec()
@@ -428,6 +435,22 @@ class WorkByHand(Case):
         self.look("--busy")
         self.assertEqual((self.said["now"], self.said["named_by"], self.states()["Design"]), ("design", "claude", "doing"))
         self.assertEqual([(t["name"], t["state"]) for t in self.phase("Design")["tasks"]], [("Compare two ways", "done"), ("Draw the flow", "doing")])
+
+    def test_a_review_no_command_started_is_a_task_until_its_reviewer_ends(self):
+        """X30."""
+        self.tracker()
+        self.call("phase", "--issue", "14", "--name", "Code")
+        self.look("--agents", "code-reviewer", "code-builder")
+        mine = lambda: [(t["name"], t["state"], t["part"]) for t in self.phase("Code")["tasks"] if t["id"].startswith("hand/review-")]  # noqa: E731
+        self.assertEqual(mine(), [("Review: code reviewer", "doing", "Review")])
+        began = self.task("Review: code reviewer")["since"]
+        self.look("--agents", "code-reviewer")
+        self.assertEqual(self.task("Review: code reviewer")["since"], began)
+        self.look()
+        self.assertEqual(mine(), [("Review: code reviewer", "done", "Review")])
+        self.look("--agents", "code-reviewer")  # what was put right is looked at again
+        self.assertEqual(mine(), [("Review: code reviewer", "doing", "Review")])
+        self.assertGreater(self.task("Review: code reviewer")["since"], began)
 
     def test_another_sessions_tasks_never_show(self):
         self.claude(("Somebody else's work", "in_progress"), session="another")

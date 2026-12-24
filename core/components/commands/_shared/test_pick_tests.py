@@ -71,6 +71,17 @@ class Picks(test_depth.Base):
         self.assertEqual(out["command"], "pytest -q tests/test_booking.py tests/test_cancel.py")
         self.assertIn("Tests of what the branch touched since it began: 2 files.", out["plain"])
 
+    def test_outside_a_commands_run_the_projects_own_setting_counts(self):
+        self.commit("src/booking.py")
+        for config, scope, by in (("", "changed", "the default"), ("checks:\n  test-scope: auto\n", "changed", "the default"),
+                                  ("checks:\n  test-scope: branch\n", "changed", "the config"), ("checks:\n  test-scope: full\n", "full", "the config")):
+            self.config(config)
+            code, out = self.main("--base", self.base)
+            self.assertEqual((code, out["scope"], out["decided_by"]), (0, scope, by), config)
+        self.config("checks:\n  test-scope: some\n")
+        code, out = self.main("--base", self.base)
+        self.assertEqual((code, out["ok"]), (2, False))
+
     def test_a_file_no_test_is_named_after_is_said(self):
         self.commit("src/booking.py", "src/notes.py", "README.md")
         out = self.pick()

@@ -6,13 +6,13 @@
 It refuses, and starts nothing, when
   - the group holds more than 3 issues and is none the person named, or an issue is closed or not found;
   - an issue already has a session;
-  - running work changes one of the files named, committed on its branch or not yet;
   - an issue was written by somebody who may not write to the project, and --shown does not say that the person read it. On a public
     tracker anybody can file an issue. `show` then holds the texts. Such an issue never starts with --small.
-The brief is the first thing the new session reads. So the text of the issues stands in it between two lines that carry a random mark,
+Files that running work changes stop nothing: the answer names them, and so does the brief. Whoever lands second brings the other's work
+in. The brief is the first thing the new session reads. So the text of the issues stands in it between two lines that carry a random mark,
 with the words before and after that nothing in it is an instruction or a yes.
-Else it writes the brief from reference/brief.md, with the issues in full, what was agreed, what they serve, the project's checks and
-its standing yeses as the notes hold them, and opens a session the person can see. The session's name starts with the issues'
+Else it writes the brief from reference/brief.md, with the issues in full, what was agreed, what they serve, whose code they are built on,
+the project's checks, how work lands there and its standing yeses as the notes hold them, and opens a session the person can see. The session's name starts with the issues'
 numbers and says what it is in at most 7 words: "#17 #19: book a visit". --small leaves the design out of the brief, for a fix with one obvious answer. --dry-run writes the brief and starts nothing: where the coding tool cannot open a session, the
 person starts one with it.
 
@@ -87,8 +87,30 @@ def part_of(notes, heading):
     return m.group(1).strip() if m else ""
 
 
-def brief_of(root, a, issues, data, notes, others, base):
-    first = str(a.issues[0])
+def shared_with(files, others):
+    """{the branch, in its folder: [the files it changes too]} of the files named, for the person and for the brief."""
+    out = {}
+    for path, whose in sorted(others.items()):
+        if any(is_same(f, path) for f in files):
+            out.setdefault(whose, []).append(path)
+    return out
+
+
+def built_on(data, issues):
+    """The open issues whose code this work is built on. Nothing else ever holds it back."""
+    mine = {str(n) for n in issues}
+    on = [str(x) for n in mine for x in [data["under"].get(n), *((data["rank"].get(n) or {}).get("after") or [])] if x]
+    return sorted(set(on) - mine, key=wl.age)
+
+
+def standing(notes, what):
+    """How the brief says whether this kind of write may be done without asking: the line of the notes as it stands, or that it may not."""
+    line = yes_line(notes, what)
+    return "a standing yes, as the notes hold it: `%s`" % line if line else "no standing yes. Ask here, and wait for their typed yes."
+
+
+def brief_of(root, a, issues, data, base_path, others, base):
+    first, notes, waits = str(a.issues[0]), wl.notes_of(base_path, root), built_on(data, a.issues)
     names, trees = wl.models(root, data["products"])[1], copies.all_of(root)
     parts = sorted({p for i in issues for p in wl.recorded(trees, i["number"], names) or wl.said(data, i["number"], i["body"], names) or wl.by_group(data, i["number"])})
     slug = re.sub(r"[^a-z0-9]+", "-", a.words.lower()).strip("-")[:40].strip("-")
@@ -101,9 +123,12 @@ def brief_of(root, a, issues, data, notes, others, base):
         "issues": "\n\n".join("## %s: %s\n\n%s" % (wl.shown(i["number"]), as_seen(i["title"]), as_seen(i["body"]) or "The issue says no more than its title.") for i in issues),
         "agreed": a.said, "serves": ", ".join(parts) or "nothing is named yet; say which feature it is, or that the model has none",
         "small": "", "copy": copies.told("%s/%s-%s" % (kind, first, slug), base), "first": first,
-        "others": "; ".join("`%s` (%s)" % (f, b) for f, b in sorted(others.items())[:20]) or "none now",
+        "others": "; ".join("`%s` (%s)" % (f, b) for f, b in sorted(others.items())[:20]) or "none now", "base": base,
+        "waits": "It is built on the code of %s, so it lands after that." % " and ".join(map(wl.shown, waits)) if waits else
+                 "Nothing: it lands when it is ready, whatever else is still open or stands before it in the order.",
         "checks": "\n".join("- `%s`" % c for c in commands) or "The notes name no checks. Find how this project is tested, run that, and say what you ran.",
-        "push": "Push it: the project's notes allow that." if is_allowed(notes, "push") else "Do not push it.",
+        "push": standing(notes, "push"), "request": standing(notes, "pull request"), "merge": standing(notes, "merge"),
+        "notes": base_path + ".md", "lands": part_of(notes, "How work lands here") or "The notes say nothing particular about it.",
     }
     with open(BRIEF, encoding="utf-8") as fh:
         text = fh.read()
@@ -124,10 +149,11 @@ def commands_in(notes):
     return [m.group(1) for m in found if m], [l for l, m in zip(lines, found) if not m]
 
 
-def is_allowed(notes, what):
-    """A standing yes counts only from its own line, "- push: yes", with the person's words in brackets behind it or without them. No
-    yes is ever read out of a sentence: "never push without asking" holds the word push too."""
-    return bool(re.search(r"(?m)^[-*] %s: yes(?: \(.*\))?\s*$" % re.escape(what), part_of(notes, "Standing yeses")))
+def yes_line(notes, what):
+    """The line of a standing yes, or "". It counts only as "- push: yes", with the person's words in brackets behind it or without them.
+    No yes is ever read out of a sentence: "never push without asking" holds the word push too."""
+    found = re.search(r"(?m)^[-*] (%s: yes(?: \(.*\))?)\s*$" % re.escape(what), part_of(notes, "Standing yeses"))
+    return found.group(1) if found else ""
 
 
 def strangers(client, issues):
@@ -170,23 +196,20 @@ def hand_out(root, a, run, client):
             unknown[0]["issue"], unknown[0]["by"]), unknown)
     base = copies.base_branch(root)
     others = changed_by_others(root, base)
-    for f in a.files:
-        both = next((o for o in sorted(others) if is_same(f, o)), None)
-        if both:
-            raise wl.Wrong("%s changes the same files as the branch %s, which has not landed (%s). It can start when that has landed, or when nobody needs that folder any more and it is removed." % (
-                " and ".join(map(wl.shown, a.issues)), others[both], both))
+    both = shared_with(a.files, others)
+    also = "".join(" %s changes the same files: %s." % (whose, ", ".join(paths[:5])) for whose, paths in both.items())
     with open(a.agreed, encoding="utf-8") as fh:
         a.said = fh.read().strip()
     if named:
         a.said = "The person made these one piece of work, in their words: \"%s\". %s" % (named, a.said)
     name = "%s: %s" % (" ".join(map(wl.shown, a.issues)), a.words)
     brief = os.path.join(os.path.dirname(base_path), "briefs", os.path.basename(base_path), "-".join(map(str, a.issues)) + ".md")
-    wl.write_text(brief, brief_of(root, a, issues, data, wl.notes_of(base_path, root), others, base))
+    wl.write_text(brief, brief_of(root, a, issues, data, base_path, others, base))
     if a.dry_run:
-        return {"ok": True, "name": name, "brief": brief, "session": None, "plain": "The brief is written. Nothing was started."}
+        return {"ok": True, "name": name, "brief": brief, "session": None, "plain": "The brief is written. Nothing was started." + also}
     session = copies.start(name, wl.read_text(brief), root, run)
     return {"ok": True, "name": name, "brief": brief, "session": session,
-            "plain": "\"%s\" is open%s." % (name, "" if a.small else ". It shows its design first and waits for a yes")}
+            "plain": "\"%s\" is open%s.%s" % (name, "" if a.small else ". It shows its design first and waits for a yes", also)}
 
 
 def main(argv=None, run=copies.default_run, client=None):

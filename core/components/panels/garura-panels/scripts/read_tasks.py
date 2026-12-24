@@ -73,6 +73,7 @@ if hasattr(yaml, "CSafeLoader"):
 PHASES = os.path.join(HERE, "..", "phases.yaml")
 YOURS = "you"
 SCRIPT = "Garura"
+REVIEWERS = ("code-reviewer", "security-auditor", "coverage-reviewer", "fresh-eyes-reviewer")
 shown = issue_id.shown
 PAGE_ASKS = re.compile(r"(?ms)^###\s+(?:Q\d+|[A-Z]\d+)?[:.]?\s*([^\n]+)\n(.*?)(?=^#|\Z)")
 PROPOSED = re.compile(r"(?mi)^\s*(?:[-*]\s+)?\**(?:Answer(?:\s*\(proposed\))?|Proposed(?: answer)?)\**:\**\s*(.+)$")
@@ -687,7 +688,8 @@ class Work:
         parent = (data.get("under") or {}).get(self.issue)
         first = next((t for t in tasks if t["phase"] == "code" and t["state"] == "planned"), None)
         if parent and first and not self.active:
-            first.update(state="held", waits=[shown(parent)], detail="It waits until %s has landed." % shown(parent))
+            why = str((data.get("why") or {}).get(self.issue) or "")
+            first.update(state="held", waits=[shown(parent)], detail="Needs %s on main%s" % (shown(parent), ": " + why if why else ""))
 
     def hand(self, tasks):
         """The tasks Claude wrote down for work no command does. They stay in the notes when Claude Code drops them."""
@@ -697,7 +699,17 @@ class Work:
             for t in loose_tasks(self.session, set(), self.notes.get("before") or []):
                 old = kept.get(t["key"], {})
                 kept[t["key"]] = dict({"phase": phase.get("id")}, **old, name=t["name"], state=t["state"])
+        for role in REVIEWERS:  # a review the session started itself: it is a task of its own, and it ends when its reviewer does
+            key, runs = "review-" + role, role in self.agents and not self.active
+            if runs and kept.get(key, {}).get("state") != "doing":
+                kept[key] = {"phase": phase.get("id") or "code", "name": "Review: " + role.replace("-", " "), "state": "doing", "since": time.time()}
+            elif key in kept and not runs and kept[key]["state"] == "doing":
+                kept[key].update(state="done", ended=time.time())
         for key, t in kept.items():
+            if key.startswith("review-"):
+                tasks.append({"id": "hand/" + key, "name": t["name"], "phase": t["phase"], "part": "Review", "command": "", "state": t["state"], "who": "a fresh reviewer",
+                              "since": t["since"], "ended": t.get("ended"), "proof": "its reviewer has ended"})
+                continue
             tasks.append({"id": "hand/" + key, "name": t["name"], "phase": t.get("phase") or phase.get("id") or self.conf["kinds"][self.kind]["starts"],
                           "part": "By hand", "command": "", "state": t["state"], "who": "Claude", "proof": "Claude's own task list"})
 
@@ -787,7 +799,7 @@ class Work:
         for t in tasks:
             was = old.get(t["id"], {})
             if t["state"] in ("doing", "yours"):
-                t["since"] = was.get("since") if was.get("state") == t["state"] and was.get("since") else now
+                t["since"] = was.get("since") if was.get("state") == t["state"] and was.get("since") else t.get("since") if t["id"].startswith("hand/review-") else now
             elif was.get("since"):
                 t["since"] = was["since"]
             if t["state"] == "done" and not t.get("ended"):
