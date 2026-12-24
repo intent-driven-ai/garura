@@ -10,7 +10,7 @@ phases:
   - {id: run, name: Run, says: "in use, signed off, learned from"}
 
 # In the order the work goes. `part` is a heading inside the phase. `steps` holds the short names; one that belongs to another
-# phase says so. `quiet` is Garura's own housekeeping, shown only when it fails. `usual` names the steps that are expected
+# phase says so, and one that an agent does although its step starts none names that agent as `who`. `quiet` is Garura's own housekeeping, shown only when it fails. `usual` names the steps that are expected
 # although only the run itself can say whether they apply.
 commands:
   specify-product:
@@ -32,8 +32,8 @@ commands:
     steps:
       design: Design the screens
       no-surface: Say why there is no screen
-      flows: Write each flow
-      wires: Draw the screens in text
+      flows: {name: Write each flow, who: the ux designer}
+      wires: {name: Draw the screens in text, who: the ux designer}
       review: Fresh eyes check the screens
       second-review: Fresh eyes check them again
       pages-to-open: Draw the pages to click through
@@ -44,7 +44,7 @@ commands:
     part: Technical
     steps:
       design: Write the technical design
-      bar: Set the quality bar
+      bar: {name: Set the quality bar, who: the tech lead}
       review: Fresh eyes check the design
       second-review: Fresh eyes check it again
       stop: Your yes to the design
@@ -85,7 +85,7 @@ commands:
       light-red: Write the failing test
       guard: Write the missing test
       fix: Fix the cause
-      light-green: Fix the cause
+      light-green: {name: Fix the cause, who: the code builder}
       restore: Put the quality bar back
       scope: Check that only the fix changed
       floor: Check the quality bar
@@ -137,7 +137,7 @@ commands:
     usual: [write]
     steps:
       collect: Collect what happened
-      lessons: Draft the lessons
+      lessons: {name: Draft the lessons, who: the lessons analyst}
       judge: Judge what is worth learning
       judge-model: Ask what the product model needs
       stop: Your yes to what is learned

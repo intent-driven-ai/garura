@@ -155,7 +155,31 @@ class WherePhasesStand(Case):
         names = [t["name"] for t in self.phase("Code")["tasks"]]
         self.assertEqual(names[:7], ["Keep the report word for word", "Find the cause", "Your yes to the cause", "Write the failing test", "Fix the cause", "Check that only the fix changed", "Check the quality bar"])
         self.assertIn("Commit the test and the fix", names)
+        self.assertEqual(self.task("Fix the cause")["who"], "the code builder")
         self.assertNotIn("Split the work into tasks", names)
+
+    def test_a_fix_that_finds_a_new_need_goes_back_to_spec_and_one_that_needs_a_design_to_design(self):
+        self.tracker(kind="bug", title="Cancelling a missing visit says nothing")
+        self.run_of("fix-work")
+        self.left("fix-work", "report.md", "it says nothing", 590)
+        self.left("fix-work", "analysis.json", {"outcome": "new_need", "new_need": "Cancelling a visit that is not there says so.", "stop": None})
+        self.look()
+        self.assertEqual((self.said["now"], self.said["next"]["command"], self.states()["Spec"], self.states()["Design"], self.states()["Code"], self.phase("Code")["done"] > 0), ("spec", "/specify-product #14", "doing", "none", "planned", True))
+        self.assertEqual((self.task("Find the cause")["state"], self.task("Find the cause")["detail"]), ("done", "It is a new need, not a defect: Cancelling a visit that is not there says so."))
+        self.approve("specify-product", 5)
+        self.assertEqual(self.look()["next"]["command"], "/fix-work #14")
+        self.run_of("fix-work", ago=2)
+        self.left("fix-work", "analysis.json", {"outcome": "needs_design", "stop": {"reason": "Visits have no id.", "question": "?"}}, 0)
+        self.look()
+        self.assertEqual((self.said["now"], self.said["next"]["command"]), ("design", "/design-tech #14"))
+        self.left("fix-work", "analysis.json", {"outcome": "needs_decision", "stop": {"reason": "r", "question": "May a past visit be cancelled?"}}, 0)
+        self.look()
+        self.assertEqual((self.task("Find the cause")["state"], self.task("Find the cause")["question"], self.said["now"]), ("yours", "May a past visit be cancelled?", "code"))
+
+    def test_a_fix_that_is_committed_goes_on_to_the_merge(self):
+        self.tracker(kind="bug", title="Reminder sent twice")
+        self.run_of("fix-work", closed=True)
+        self.assertEqual(self.look()["next"], {"command": "/merge-work #14", "why": "the fix is committed and has not landed"})
 
     def test_a_new_feature_starts_in_product(self):
         self.tracker()

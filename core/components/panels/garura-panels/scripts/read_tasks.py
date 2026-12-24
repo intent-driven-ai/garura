@@ -196,6 +196,7 @@ class Part:
         self.run, self.check = run, rc.Check(run, look=False)
         status = read_json(run.status_file) or {}
         self.is_closed = self.has_run and bool(run.data.get("closed") or status.get("step") == "done")
+        self.is_stopped = self.has_run and status.get("step") == "stopped"  # it ended, and did not do what it was started for
         self.is_mine = self.has_run and work.session in (run.data.get("sessions") or [])
         self.w = os.path.join(work.root, run.work)
         self.forms = handoff.read(run).get("forms") or [] if self.has_run and os.path.exists(handoff.file_of(run)) else []
@@ -311,7 +312,7 @@ class Part:
         name, phase = (conf["name"], conf.get("phase")) if isinstance(conf, dict) else (conf or sentence(step["says"]), None)
         who = YOURS if step.get("stop") or any(isinstance(o, dict) and o.get("typed") for o in step.get("outputs") or []) else \
             " and ".join("the " + a.replace("-", " ") for a in rc.as_list(step.get("agent"))) or SCRIPT
-        who = YOURS if name.startswith("Your ") else who
+        who = YOURS if name.startswith("Your ") else conf.get("who", who) if isinstance(conf, dict) else who
         more = {"phase": phase} if phase else {}
         applies = self.check.applies(step)
         off = self.set_off(step)
@@ -575,11 +576,16 @@ class Work:
         self.depth_typed = next((p.run.data.get("depth") for p in sorted(typed, key=lambda p: -p.run.data["started"]) if p.run.data.get("depth")), None)
         if self.depth_typed:
             parts = {c: p if p.has_run else Part(self, c, p.conf) for c, p in parts.items()}
-        open_ones = [p for p in parts.values() if p.has_run and not p.is_closed and p.is_mine]
+        found = self.found_by_the_fix(parts)
+        kind = dict(kind, **found.get("kind", {}))
+        open_ones = [p for p in parts.values() if p.has_run and not p.is_closed and not p.is_stopped and p.is_mine and not (found and p.command == "fix-work")]
         self.active = max(open_ones, key=lambda p: p.run.data["started"]) if open_ones else None
         tasks = []
         for command, part in parts.items():
             tasks += self.of_command(command, part, kind)
+        cause = next((t for t in tasks if t["id"] == "fix-work/analysis"), None)
+        if cause and "cause" in found:
+            cause.update(found["cause"])
         # a run whose every task is done has ended, also when the setting for run records is off and nothing says so
         if self.active and not self.agents and all(t["state"] in ("done", "out") for t in tasks if t["command"] == self.active.command):
             self.active = None
@@ -590,11 +596,14 @@ class Work:
         phases = self.phases(tasks, kind)
         if (self.notes.get("phase") or {}).get("at", 0) < max([p.run.data["started"] for p in parts.values() if p.has_run] or [0]):
             self.notes.pop("phase", None)  # a command typed later says where the work is
-        now, named = self.phase_now(phases, tasks, kind)
+        now, named = (found["phase"], "work") if found.get("phase") and not self.active and not self.notes.get("phase") else self.phase_now(phases, tasks, kind)
         self.times(tasks)
         here = next(p for p in phases if p["id"] == now)
-        if here["state"] == "planned":  # the work stands here, also between two commands
-            here["state"] = "doing"
+        for p in phases:  # the work stands in one phase, also between two commands
+            if p is here and p["state"] == "planned":
+                p["state"] = "doing"
+            elif p is not here and p["state"] == "doing" and not any(t["state"] == "doing" for t in p["tasks"]):
+                p["state"] = "planned"
         self.notes.update(kind=self.kind, now=now, phases={p["id"]: p["state"] for p in phases}, title=self.says.get("title"))
         self.notes["summary"] = {"phase": here["name"], "done": here["done"], "total": here["total"], "yours": sum(p["yours"] for p in phases)}
         keep(self.notes_at, self.notes)
@@ -602,8 +611,26 @@ class Work:
         runs = [t for p in phases for t in p["tasks"] if t["state"] == "doing"] if self.busy or self.agents else []
         return {"number": self.issue, "id": shown(self.issue), "title": self.says.get("title") or "", "kind": self.kind, "now": now, "named_by": named,
                 "phases": phases, "running": "/" + self.active.command if self.active else "", "tasks_now": [t["id"] for t in runs],
-                "next": self.next(phases, parts), "is_clear": bool(self.active or any(p.has_run for p in parts.values()) or self.given or self.items),
+                "next": self.next(phases, parts, found.get("next")), "is_clear": bool(self.active or any(p.has_run for p in parts.values()) or self.given or self.items),
                 "asked_tracker": self.says.get("at"), "problem": self.says.get("problem")}
+
+    def found_by_the_fix(self, parts):
+        """What /fix-work found instead of a fix: a need nobody wrote down goes back to Spec, a design that has to change to Design, and
+        the rest waits for the person. It holds until that was done, or until the fix is tried again."""
+        part = parts["fix-work"]
+        analysis = read_json(os.path.join(part.w, "analysis.json")) if part.has_run and not part.is_closed and part.check.fresh("<W>/analysis.json") else None
+        outcome, stop = (analysis or {}).get("outcome"), (analysis or {}).get("stop") or {}
+        started = part.run.data["started"]
+        if outcome == "new_need" and (self.yes_at("specify-product") or 0) < started:
+            says = "It is a new need, not a defect: %s" % sentence(analysis.get("new_need"), 200)
+            return {"kind": {"not_needed": ["design"]}, "phase": "spec", "next": ("specify-product", "the fix found a need that no page of the model says"),
+                    "cause": {"state": "done", "detail": says}}
+        if outcome == "needs_design" and (self.yes_at("design-tech") or 0) < started:
+            return {"kind": {"not_needed": ["spec"]}, "phase": "design", "next": ("design-tech", "the fix needs a change of the design"),
+                    "cause": {"state": "done", "detail": sentence(stop.get("reason") or "The fix needs a change of the design.", 200)}}
+        if outcome in ("cannot_reproduce", "needs_decision"):
+            return {"cause": {"state": "yours", "question": sentence(stop.get("question") or stop.get("reason") or "The analyst needs your answer in the chat.", 200)}}
+        return {"cause": {"state": "done"}} if outcome in ("new_need", "needs_design") else {}  # that was done since: the fix starts anew
 
     def of_command(self, command, part, kind):
         kept = [t for t in self.notes["tasks"].values() if t.get("command") == command]
@@ -763,10 +790,12 @@ class Work:
         self.notes["tasks"] = {t["id"]: {k: t[k] for k in ("id", "name", "phase", "part", "command", "state", "who", "since", "ended", "size", "kind", "proof", "detail") if t.get(k)}
                                for t in tasks if not t["id"].startswith("hand/")}
 
-    def next(self, phases, parts):
+    def next(self, phases, parts, found=None):
         """The command that fits next, or None while one runs."""
         if self.active:
             return None
+        if found:
+            return {"command": "/%s %s" % (found[0], shown(self.issue)), "why": found[1]}
         state = {p["id"]: p["state"] for p in phases}
         has = {c: bool(self.recorded(c) or parts[c].is_closed or parts[c].has_run and all(t["state"] in ("done", "out") for p in phases for t in p["tasks"] if t["command"] == c))
                for c in parts}
@@ -786,8 +815,10 @@ class Work:
                  "validate": self.says.get("validate"), "not_checked": None, "learned": bool(self.says.get("learned") or has["learn-work"])}
         if self.merged() and not facts["pr"]:
             facts["pr"] = {"state": "merged"}
-        command, why, _row = view.next_command(facts)
-        return say(command, why) if command else None
+        command, why, row = view.next_command(facts)
+        if row == "no pull request" and not self.items:
+            why = "the fix is committed and has not landed"
+        return say(command, why.split(";")[0]) if command else None  # the table gives more words than a panel has room for
 
 
 def loose_tasks(session, seen, before):

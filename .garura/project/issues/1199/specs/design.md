@@ -1,6 +1,6 @@
 # Design: /view-orchestrator and /view-executor (#1199)
 
-Proposed on 2026-12-24. Nothing is built. The product owner checks the orchestrator here before it is confirmed in the model.
+Approved by the product owner on 2026-12-24 ("yes approved."). Steps 1 to 4 are built. Step 5 waits for their yes.
 
 Written by hand. /design-ux wants a flow for every live feature of the product, about 350, and /design-tech names no files
 and no blast radius (#1169), so neither can design these two alone.
@@ -95,7 +95,7 @@ new request each time, and the session runs the command that fits it, as the pro
 5. **Retire the local panel,** on the person's yes, after one real issue went from its brief to its merge.
 
 The orchestrator comes before the executor because the product owner called it critical, and because most of its panel exists.
-The project's own rule for Next waits for #1198, which makes the shelf it stands on.
+The project's own rule for Next waited for #1198, which makes the shelf it stands on. It landed the same day, so the rule is built.
 
 **Going back:** the panels are new folders. Without them everything else works as before.
 
@@ -115,6 +115,29 @@ Tried in a throwaway project, in a real session of Claude Code 2.1.358:
 | After the session moved into a worktree | The panel stays and reads the new folder |
 
 Going back a level loses the line the person came from, so the panel has to put the keyboard back on it.
+
+## What the live runs of steps 2 to 4 showed (2026-12-24)
+
+One throwaway project, a clinic's day list with four issues kept as files, in real sessions of Claude Code 2.1.358. It had no
+notes and no list, and the session that ran it had never seen Garura's own.
+
+| Done | What happened |
+|---|---|
+| Typed /view-orchestrator | The panel stood after 5 seconds, with the four issues under Reported lately. The session proposed an order of three, asked for the checks and for how work lands, and put nothing in Next before the yes |
+| "start #1 and #2" | One session for both, with a brief. It read, showed its design and stopped. The panel turned yellow with its question |
+| The worker said it was done | The session checked itself: it read the change, ran the project's checks on the newest base, and had it reviewed by an agent that had not seen the worker's reasoning. That review asked for one test, so the work went back, was checked again and landed |
+| A shortened conversation | The session still knew how to start work, and that it may not merge without a word |
+| /view-executor #3, then /specify-product | Spec within two seconds of the command's start, the product manager at work, then yellow with the exact question, then green with /design-ux as the next command |
+| Work by hand on #3 | Claude named the phase Design, and the panel said "named by Claude" |
+| /fix-work on #5, a bug by its label | It found a new need. The panel first said only that Claude had stopped; now it goes back to Spec and names /specify-product. The second /fix-work ran through to its commit, and the panel named /merge-work |
+
+The runs changed the build in these places: work whose session stopped before it landed is no longer offered in Next; the session that
+runs the work asks again to be told each time a worker stops; the check does not count Python's caches as unfinished work; the tracker is
+read as soon as the list changes; a page for one capability takes the place of the step that asks for all; and a fix that finds a new
+need goes back to Spec.
+
+Not tried live: /shape-work and /build-work with the executor open, a merge on GitHub from the orchestrator, and issues in Jira. The
+first two are tested with files as those commands leave them.
 
 ## How it is proved
 

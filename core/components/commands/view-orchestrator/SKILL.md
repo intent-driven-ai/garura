@@ -3,7 +3,7 @@ name: view-orchestrator
 description: Make this session the one that runs the project's work, and show all of that work in a side panel - what other sessions do now and which of it waits on you, what comes next and why it stands there, what landed, what was reported, and where the product model is behind. The panel fills itself in any project, also the first time. The first time it also proposes an order for the work to come and asks once what is particular to the project. From then on you say in the chat what to start, check and land, and this session opens a session of its own for each group of issues, checks what comes back and owns the merge. Nothing starts or lands by itself. Use only when someone types /view-orchestrator.
 user-invocable: true
 disable-model-invocation: true
-model: inherit
+model: sonnet
 argument-hint: ""
 ---
 # /view-orchestrator
