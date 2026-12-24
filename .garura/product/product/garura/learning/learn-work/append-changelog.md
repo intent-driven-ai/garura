@@ -37,15 +37,15 @@ Each changelog lesson becomes one line under its part of the unreleased changes,
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
 - [1] code: garura:core/components/commands/learn-work/SKILL.md:89-91
 - [2] code: garura:core/components/commands/learn-work/SKILL.md:114-116
-- [3] code: garura:core/components/commands/learn-work/scripts/changelog.py:13-21
+- [3] code: garura:core/components/commands/merge-work/scripts/changelog.py:22-27
 - [4] document: garura:core/components/commands/learn-work/reference/ice.md:17
-- [5] test: garura:core/components/commands/learn-work/scripts/test_changelog.py:33-39
-- [6] test: garura:core/components/commands/learn-work/scripts/test_changelog.py:53-57
-- [7] test: garura:core/components/commands/learn-work/scripts/test_changelog.py:59-63
-- [8] code: garura:core/components/commands/learn-work/scripts/changelog.py:129-142
-- [9] test: garura:core/components/commands/learn-work/scripts/test_changelog.py:128-139
-- [10] test: garura:core/components/commands/learn-work/scripts/test_changelog.py:41-51
-- [11] code: garura:core/components/commands/learn-work/scripts/changelog.py:145-157
-- [12] test: garura:core/components/commands/learn-work/scripts/test_changelog.py:90-110
-- [13] test: garura:core/components/commands/learn-work/scripts/test_changelog.py:69-73
-- [14] test: garura:core/components/commands/learn-work/scripts/test_changelog.py:121-124
+- [5] test: garura:core/components/commands/merge-work/scripts/test_changelog.py:39-45
+- [6] test: garura:core/components/commands/merge-work/scripts/test_changelog.py:59-63
+- [7] test: garura:core/components/commands/merge-work/scripts/test_changelog.py:65-69
+- [8] code: garura:core/components/commands/merge-work/scripts/changelog.py:139-151
+- [9] test: garura:core/components/commands/merge-work/scripts/test_changelog.py:124-136
+- [10] test: garura:core/components/commands/merge-work/scripts/test_changelog.py:47-57
+- [11] code: garura:core/components/commands/merge-work/scripts/changelog.py:338-350
+- [12] test: garura:core/components/commands/merge-work/scripts/test_changelog.py:96-116
+- [13] test: garura:core/components/commands/merge-work/scripts/test_changelog.py:75-79
+- [14] test: garura:core/components/commands/merge-work/scripts/test_changelog.py:118-121
