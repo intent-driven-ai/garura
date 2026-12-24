@@ -195,9 +195,15 @@ class Fix(Team):
         self.write(copy, ".garura/notes.md", "x\n")
         self.git(copy, "add", "-f", ".garura/notes.md")
         self.write(copy, "src/link.py", "def lasts():\n    return 2  # hours\n")
+        self.write(self.home, ".garura/install-manifest.json", json.dumps({"record": {"components": [".claude/skills/fix-work"]}}))
+        self.write(copy, ".claude/skills/fix-work/SKILL.md", "x\n")
+        self.assertIn("holds files of Garura", self.script("s1", "fix-work/scripts/fix_run.py", "commit", "--issue", "PAY-123", "--subject", "fix: x", "--files", "src/link.py",
+                                                           ".claude/skills/fix-work/SKILL.md", want=1)["plain"])
+        self.write(self.home, ".garura/project/issues/PAY-9/evidence/other.md", "another executor's\n")
         self.assertIn("is a folder", self.script("s1", "fix-work/scripts/fix_run.py", "commit", "--issue", "PAY-123", "--subject", "fix: x", "--files", "src", want=1)["plain"])
         self.script("s1", "fix-work/scripts/fix_run.py", "commit", "--issue", "PAY-123", "--subject", "fix(link): two hours", "--files", "src/link.py")
         self.assertEqual(self.git(copy, "show", "--name-only", "--format=", "HEAD"), "src/link.py")
+        self.assertIn(".garura/project/issues/PAY-9/evidence/other.md", self.git(self.home, "status", "--porcelain", "-uall"))  # nobody committed it for them
         self.git(copy, "commit", "-q", "-m", "chore: by hand")  # and one that is committed by hand is never pushed
         said = self.run_in("s1", "skills/open-pr/scripts/open_pr.py", "push").stdout
         self.assertIn("The commits of this branch hold files of Garura: .garura/notes.md", said)
@@ -341,6 +347,45 @@ class Parts(unittest.TestCase):
                 run.return_value = mock.Mock(stdout=subject + "\x1f\x1e")
                 with mock.patch.object(pr_body.issue_name, "said", return_value=""):
                     self.assertEqual(re.sub(r"\s+$", "", pr_body.of_a_fix(self.root, self.root, "b", "12", ".garura/project/issues/12")["title"]), title)
+
+    def place(self, issue="12", remote="https://gitlab.example.com/shop/web.git"):
+        return where.Place(self.root, self.root, ".garura/project/issues/%s" % issue, "web", {"path": "../web", "platform": "gitlab", "remote": remote}, "s1")
+
+    def test_a_local_number_reaches_neither_the_title_nor_the_body_of_the_teams_request(self):
+        import pr_body
+        self.write(".garura/core/config.yaml", "tracker:\n  platform: local\n")
+        with mock.patch.object(pr_body.subprocess, "run", return_value=mock.Mock(stdout="fix(link): one hour\x1f\x1e")):
+            said = pr_body.of_a_fix(self.root, self.root, "b", "12", ".garura/project/issues/12", place=self.place())
+        self.assertEqual(said["title"], "One hour")
+        self.assertNotIn("12", said["body_text"])
+        plan = "# Plan: Reset link\n\nIssue: #12\n\n## Task 1: x\n\n**Covers:** setup\n"
+        said = pr_body.build(plan, "- [x] Task 1: x\n", "12", home=self.root, place=self.place())
+        self.assertEqual((said["title"], "#12" in said["body_text"]), ("Reset link", False))
+
+    def test_the_changes_of_a_run_apart_are_those_of_its_copy_and_the_pages_its_agents_wrote(self):
+        import handoff
+        self.write("copy/src/a.py", "x\n")
+        self.write(".garura/product/product/shop/README.md", "x\n")
+        place = self.place()
+        place.code = os.path.join(self.root, "copy")
+        run = mock.Mock(root=self.root, place=place, data={"sessions": ["s1"]})
+        with mock.patch.object(where, "changed", return_value=["src/a.py", "src/gone.py"]), mock.patch.object(handoff, "written_in_home", return_value={".garura/product/product/shop/README.md", "notes.md"}):
+            self.assertEqual(handoff.changed_since(run, 0), ["src/a.py", ".garura/product/product/shop/README.md"])
+
+    def test_a_push_goes_to_the_remote_that_is_set_and_not_to_origin(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(COMMANDS), "skills", "open-pr", "scripts"))
+        import open_pr
+        asked = []
+        open_pr.push(lambda argv: asked.append(argv) or (0, "", ""), "upstream")
+        self.assertEqual(asked[-1], ["git", "push", "-u", "upstream", "HEAD"])
+
+    def test_with_no_notes_of_the_fix_here_the_defect_is_the_issues_own_text(self):
+        import argparse
+        import reviewer_inputs
+        client = mock.Mock()
+        client.view_issue.return_value = {"title": "The link never expires", "body": "It should end."}
+        ns = argparse.Namespace(home=self.root, issue_dir=".garura/project/issues/12")
+        self.assertEqual(reviewer_inputs.defect_of(ns, client), "# The link never expires\n\nIt should end.\n")
 
     def test_a_page_of_the_home_is_blamed_on_a_run_only_when_its_own_agents_changed_it(self):
         import handoff

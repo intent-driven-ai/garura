@@ -40,6 +40,7 @@ github:
 # For code that is not in this folder: name each repository that holds it, and Garura keeps its own files here, in its home,
 # and works on the code there. Leave the block out when home and code are one folder. The tracker above then says only where
 # the issues are. Each issue gets its own copy of the code, in .garura/copies/, and the team's own folder is left as it is.
+# After you fill it, run the install again: it lets several background sessions write in this folder, and says so.
 # The names are those the product model uses for its repositories. Built so far: /fix-work, /review-work and /view-work; every other command
 # says that it cannot do it yet, and changes nothing.
 #code:
