@@ -198,6 +198,12 @@ class Keys(unittest.TestCase):
         self.assertEqual(gather.issue_of(run), "PAY-123")
         self.assertTrue(handoff.PART.match("cPAY-123-0123456789ab"))
 
+    def test_the_planner_is_told_the_key_as_the_plan_must_hold_it(self):
+        run = run_check.Run("shape-work", ".garura/project/issues/PAY-123")
+        self.assertEqual(run.fill('issue #<issue>, "Issue: #<issue>", issues/<issue>'), 'issue PAY-123, "Issue: PAY-123", issues/PAY-123')
+        run = run_check.Run("shape-work", ".garura/project/issues/12")
+        self.assertEqual(run.fill('issue #<issue>, issues/<issue>'), "issue #12, issues/12")
+
     def test_notes_by_hand(self):
         kept = keep_note.keep(self.root, "PAY-123", notes=[("Decided", "an hour")])
         self.assertTrue(kept[0].startswith(".garura/project/issues/PAY-123/evidence/"), kept)
@@ -231,6 +237,7 @@ class Keys(unittest.TestCase):
         out, _ = collect.collect(self.root, Client(), issue="PAY-123")
         self.assertEqual((out["issues"], out["home"]), (["PAY-123"], "PAY-123"))
         self.assertTrue(any("the link expires" in e["text"] for e in out["evidence"]))
+        self.assertNotIn("#PAY", json.dumps(out))
 
     def test_a_lesson_never_takes_the_projects_key_to_phoenix_context(self):
         self.assertIn("PAY-123", lessons.named_in("Seen in PAY-123.", []))
