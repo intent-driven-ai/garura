@@ -78,7 +78,8 @@ where `code:` is set, and says so in one plain line.
 
 ## Commits and requests (#1207)
 One function decides, for commits, titles, the text of a request and comments: a key when the issues are in Jira; a number when the issue
-lives in that same repository on its host; nothing otherwise, and then the branch has no number either. The home keeps each issue's
+lives in that same repository on its host, or when there is no git host at all; nothing otherwise. With home and code apart the branch
+then has no number either; in one folder it keeps it, because Garura finds the issue by it. The home keeps each issue's
 commits and its request, and `/learn-work`, `/view-work` and `/merge-work` read those. A project with local issues and a git host stops
 writing `#1`, since it means nothing there.
 

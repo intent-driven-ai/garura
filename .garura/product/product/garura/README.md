@@ -39,6 +39,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - bi-33 A person can trust what a run says it did. Proof: no run closes as done with a step missing or out of order, a leak, or a stop not answered, and every run says what it used [147].
 - bi-34 A team chooses how much each run checks, and what it costs. Proof: every run says its depth, where it came from and what each setting comes to, and no setting or value Garura does not know is run as a default [150].
 - bi-35 A team keeps its work where it already tracks it. Proof: one piece of work goes from its issue to its lesson with no tracker and no remote, and no command calls a host; nothing guesses the host from the git remote [158] [159].
+- bi-36 Garura supports orchestrated ways of working across multiple repositories: a team's work runs from one home, with several executors at once, each in the right repository. Proof: two executors finish work in two repositories at once, and nobody steers them [176].
 
 ## Tree
 
@@ -80,6 +81,8 @@ Garura gives a coding agent commands that take software from a written need to m
   - Set how deep the commands work, which model does each job and how many tries a builder gets (C20): set how deep the commands work; pick another depth for one run; set one check on its own beside the depth; give a risky part the standard checks at light; refuse a setting or a value Garura does not know; say in one line what the run's settings come to; set which model does each job; give each agent the effort its job needs; set how many tries a builder gets; set when an agent that stopped is woken again; set how finished work lands on its base; decided, not built: keep all of a run's evidence, or none, by one switch; approved and proposed, not built: say who reads each setting, and fail one nobody reads (R61); keep every other settings file in one folder (R62); change the model of any part (R63); move a part's model on the record of its runs (R64); choose each step's model when it runs (R65).
 - Tracking
   - Keep issues and pull requests on GitHub, GitLab or as plain files in the repository (C21): choose where issues and pull requests are kept; read the tracker an older settings file names; stop plainly on a tracker that is not built yet; read an issue, the open issues, or those that match words; open an issue with its kind; keep an issue up to date as the work moves; open the one pull request of a branch; keep a pull request up to date; see where a pull request stands; count an approval only on the commit that is the head now; find every pull request of an issue or a branch; merge only the head that was checked; merge on this machine without touching the person's files; read the checks of a pull request; keep the local tracker's files out of git, which the person wants committed (D30); number local issues and pull requests; rename a place inside its own part of Garura's folder; find the folder of the issue the work is on; read every changed file's name from git as it is; recommended, approved: keep issues in Jira, ADO or Linear; let a plan item's status follow its own issue; land each approved tracker write once; see the issues worth attention now; file a defect under the story that brought it in; link each piece of work to its intent across trackers; say what each kind of work item means.
+- Working across repositories
+  - Work on code that lives outside the home (C23): recommended, approved: say where the code is; stop on a wrong code folder; give each executor its own copy; judge an executor by its own changes; name an issue only where its id means something; find an issue's commits.
 
 ## Who uses it
 
@@ -104,6 +107,7 @@ Garura gives a coding agent commands that take software from a written need to m
 - A person who relies on the work, who reads at each command's close whether the run did every step and whether each agent saw only what it may [147].
 - A team lead, who sets how deep the commands work, which model does each job, how many tries a builder gets and how work lands; a person who types a command with a depth for one run [150].
 - A team lead, who sets where the issues and pull requests are kept and may rename a place of Garura's work; a developer, whose commands read and write them on GitHub, on GitLab or as files [158] [159].
+- A team lead, who says where each repository of the team's code is; a developer, who starts an executor for each issue and repository from the home [176] [177].
 
 ## Rules for the whole product
 
@@ -165,6 +169,12 @@ Garura gives a coding agent commands that take software from a written need to m
 - 2026-12-21: the recommendations R67 to R73 are approved and written as proposed features of C21 [173].
 - Q26 — Which branch carries a local issue's comments: Yes, on the branch of the work it belongs to; the merge checks the work's own last change, so a comment alone never makes it refuse "the head moved". Decided 2026-12-21
 - Q27 — What the evidence switch keeps when it is off: Yes, as proposed: off keeps nothing, a person's answers, the verdicts and the accepted findings included. Decided 2026-12-21 [175]
+- 2026-12-24: one issue that needs several repositories gets one executor for each, and the issue is done when the last repository it needs has landed [178].
+- 2026-12-24: when home and code are apart, the home's branch does not name the issue; the issue is the one typed, else the one the session works on [179].
+- 2026-12-24: the recommendations R80 to R85 are approved with the design and written as proposed features of C23 [176] [177].
+- 2026-12-24: where code repositories are set, the install adds one line to the coding tool's settings without asking and says so, the only exception to R39 [182] (A16).
+- Q28 — Two runs that change the same product model at once: It stops at once, says which run is changing the model, and changes nothing; the person starts it again later. Decided 2026-12-24
+- Q29 — The issue's number when home and code are one folder: In the branch's name always; in the commits only when the project has no git host at all. Decided 2026-12-24
 
 ## Not asked for, may be needed
 
@@ -211,6 +221,8 @@ None.
 - What only a document asks of tracking the work is recommended, not built: R67 to R73 are approved and stand as proposed features of C21 [162] [173].
 - Under Q25 the issues and pull requests of a project with no tracker are committed, or no one else finds them, as Garura's README says [161] [172]; today they stay on one machine, in the repository's own ignore list [160], suspected defect D30. Open work.
 - A team builds its own commands, skills and agents in its own project and checks them against the same standard, naming rules included (R79, open) [174]. Open work.
+- Working on code outside the home is wanted, not built: R80 to R85 are approved and stand as proposed features of C23 [180]. Open work.
+- An issue is named in the code only where its id means something, and with home and code apart the branch may hold none [181]; the pages of C4 to C11 still take the issue from the branch, close it at the merge, write "#<n>" and know one test command, and each changes when its command is built (A19, A26). Open work.
 
 ## Suspected defects
 
@@ -243,7 +255,7 @@ None.
 
 ## Open questions
 
-None open; Q1 to Q27 are settled in QUESTIONS.md.
+Q28 and Q29 are open; Q1 to Q27 are settled. See QUESTIONS.md.
 
 ## Sources
 - Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
@@ -413,3 +425,10 @@ None open; Q1 to Q27 are settled in QUESTIONS.md.
 - [173] person: statement-2026-12-21-c21-recs.md:1
 - [174] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-your-own-harness/capability.md:39-40
 - [175] person: statement-2026-12-21-last.md:2
+- [176] person: statement-2026-12-24-code-apart.md:5-22
+- [177] document: design-2026-12-24-code-apart.md:1-48
+- [178] person: statement-2026-12-24-code-apart.md:24-25
+- [179] person: statement-2026-12-24-code-apart.md:27-29
+- [180] person: statement-2026-12-24-code-apart.md:31
+- [181] document: design-2026-12-24-code-apart.md:80-83
+- [182] document: design-2026-12-24-code-apart.md:75-77

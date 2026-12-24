@@ -11,3 +11,18 @@
 - A9 — A team lead changes these settings by editing the project's settings of Garura in the repository, with no sign-in; anyone who can change the repository can change them. Basis: code: garura:core/config.yaml:1-2; code: garura:core/components/commands/_shared/settings.py:4-6.
 - A10 — A developer types commands at the project; Garura reaches GitHub or GitLab through that machine's gh or glab tool, else keeps work in project files. Basis: code: garura:core/components/commands/_shared/tracker.py:2-3, 179-181.
 - A13 — A question or recommendation settled on a person's yes to its page stands, though sources/ holds no words of theirs: the stage script writes the settled line on that yes, which is its trace. Basis: code: garura:core/components/commands/specify-product/scripts/set_stage.py:15-17.
+- A14 — Where the design names no message, or no one who changes a fact, the words are ours: a script keeps the records, and each refusal says what happened. Basis: document: design-2026-12-24-code-apart.md:12, 52, 87.
+- A15 — The intent of work across repositories is bi-36; the number the product owner's statement gives is out of date. Basis: document: clarifications-2026-12-24.md:5.
+- A16 — Where code repositories are set, the install adds one line to the coding tool's settings without asking and says so; it is the only exception to asking first. Basis: document: clarifications-2026-12-24.md:6.
+- A17 — An issue closes when the last repository it needs has landed; when it needs several, no request's own words close it. Basis: document: clarifications-2026-12-24.md:7.
+- A18 — With home and code in one folder the branch keeps the issue's number; with no git host at all, commits keep it too. Basis: document: clarifications-2026-12-24.md:8.
+- A19 — Pages of other commands that read the issue from the branch, close it at the merge or write #<n> change when each is built; until then C23 wins where repositories are set. Basis: document: clarifications-2026-12-24.md:9.
+- A20 — With home and code apart, an issue's request is found from the home's record, never by a branch's number. Basis: document: clarifications-2026-12-24.md:10.
+- A21 — Each executor has working files and a record of its own, named by its repository; what an issue shares is only added to or ticked, by one writer at a time. Basis: document: clarifications-2026-12-24.md:11.
+- A22 — Each run commits only its own records, in the home, on the branch the home is on; a home with no git keeps them as files. Basis: document: clarifications-2026-12-24.md:12.
+- A23 — An issue keeps the list of repositories it needs, from the yes to its plan, or from the cause of a defect. Basis: document: clarifications-2026-12-24.md:13.
+- A24 — A product's repositories are the ones its model lists; with several and nothing that says which, the person is asked once. Basis: document: clarifications-2026-12-24.md:14.
+- A25 — The platform set for a code repository decides where its requests open; the tracker setting then says only where the issues are. Basis: document: clarifications-2026-12-24.md:15.
+- A26 — Each code repository has a test command of its own, in the technical design of the product. Basis: document: clarifications-2026-12-24.md:16.
+- A27 — With no base branch given, work starts from the default branch of the repository's host. Basis: document: clarifications-2026-12-24.md:17.
+- A28 — When the set-up command of a new copy fails, the run stops, names the command and its last line, and runs it again next time. Basis: document: clarifications-2026-12-24.md:17.

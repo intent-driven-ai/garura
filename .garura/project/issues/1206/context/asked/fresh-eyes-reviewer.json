@@ -1,0 +1,508 @@
+{
+ "issue": 1206,
+ "role": "fresh-eyes-reviewer",
+ "asked": [
+  {
+   "work": "Review a product model against its source files and report what is wrong with it.",
+   "project": "Garura is a public repository of commands that take software from a written need to merged and accepted code, for people who run them on their own projects; one repository may hold several products.",
+   "want": [
+    "engineering-practices"
+   ],
+   "questions": [
+    "How should a fresh reviewer try to disprove a product model, and what counts as a finding?"
+   ],
+   "search": "quick",
+   "topics": [
+    "doubt review"
+   ],
+   "facts": {},
+   "judged": false,
+   "at": "2026-12-24T17:18:42Z",
+   "near": "e3b0c44298fc1c14",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1206-66697143a38a",
+     "subject": "Doubt review: a fresh reviewer tries to disprove a claim",
+     "heading": "A review for show",
+     "text": "A review for show is going through the motions while validating. Its checkable sign: over two or\nmore cycles in which the reviewer raised substantive findings, none was classed actionable. Stop\nand tell the person. Other signs:\n\n- the reviewer's prompt asked \"is this good?\" instead of \"find what is wrong\";\n- the claim or the reasoning reached the reviewer;\n- the contract was left out;\n- the reviewer ran again on an unchanged artifact;\n- findings were accepted, or dismissed, without re-reading the artifact text;\n- the doubt ran only after the commit.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/doubt-review.md",
+      "version": "2e23448706b1",
+      "start": 100,
+      "end": 109,
+      "quote": "A review for show is going through the motions while validating. Its checkable sign: over two or\nmore cycles in which the reviewer raised substantive findings, none was classed actionable. Stop\nand tell the person. Other signs:\n\n- the reviewer's prompt asked \"is this good?\" instead of \"find what is wrong\";\n- the claim or the reasoning reached the reviewer;\n- the contract was left out;\n- the reviewer ran again on an unchanged artifact;\n- findings were accepted, or dismissed, without re-reading the artifact text;\n- the doubt ran only after the commit.",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1206-6845ceea31b3",
+     "subject": "Doubt review: a fresh reviewer tries to disprove a claim",
+     "heading": "What the reviewer does",
+     "text": "You are the fresh reader. You were not told why the work is as it is, and you do not guess.\n\n- Read the contract first, every rule and every source line. Then read the work from its start to its end.\n- Treat the author as overconfident. Hunt for what nobody wrote down: an assumption stated as a fact, an\n  edge with no answer, two parts that cannot both be true, a rule of the contract the work leaves out, and\n  something in the work that no line of the contract asks for.\n- Open every citation. A line that only sounds like the claim does not back it.\n- Say each fault as the file and line, what is wrong, and the line of the contract it breaks. A fault you\n  cannot tie to the contract, or to what a reader would do wrong because of it, is taste: leave it out.\n- Do not praise, do not sum up and do not rewrite. When a full read finds nothing, say so in one sentence.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/doubt-review.md",
+      "version": "2e23448706b1",
+      "start": 87,
+      "end": 96,
+      "quote": "You are the fresh reader. You were not told why the work is as it is, and you do not guess.\n\n- Read the contract first, every rule and every source line. Then read the work from its start to its end.\n- Treat the author as overconfident. Hunt for what nobody wrote down: an assumption stated as a fact, an\n  edge with no answer, two parts that cannot both be true, a rule of the contract the work leaves out, and\n  something in the work that no line of the contract asks for.\n- Open every citation. A line that only sounds like the claim does not back it.\n- Say each fault as the file and line, what is wrong, and the line of the contract it breaks. A fault you\n  cannot tie to the contract, or to what a reader would do wrong because of it, is taste: leave it out.\n- Do not praise, do not sum up and do not rewrite. When a full read finds nothing, say so in one sentence.",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1206-eb25d3943fe1",
+     "subject": "Reviewing for performance",
+     "heading": "Budgets for each kind of work",
+     "text": "The project's quality floor (\"Quality Floor\") sets the real budgets. Where it\nsets none, the reviewer proposes these starting defaults and marks them as assumptions. The web\nand API figures come from the source practice; the start-up and batch figures are Garura's starting\npoints, to be replaced by the project's own measurements.\n\n| Kind of work | What to measure | Starting budget |\n|---|---|---|\n| **Web page** | Largest Contentful Paint, Interaction to Next Paint, Cumulative Layout Shift at the 75th percentile of real users; initial script and style weight | LCP 2.5 s or less, INP 200 ms or less, CLS 0.1 or less; scripts under 200 KB and styles under 50 KB compressed on first load |\n| **API response** | Latency at p50, p95 and p99 under a stated load; response size; number of queries per request | p95 under 200 ms for a simple read; the query count does not grow with the number of rows returned |\n| **Start-up or setup** | Time from launch to first useful output for a command-line tool, or to ready for a service; time for a fresh install or setup | A `--help` or no-op run of a command-line tool under 0.5 s; the service's readiness time stated and checked |\n| **Batch job** | Records per second, total run time for a stated data size, peak memory, behaviour when the input doubles | Memory stays flat as input grows (streamed, not loaded whole); run time grows no faster than the input |",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/performance.md",
+      "version": "2e23448706b1",
+      "start": 41,
+      "end": 51,
+      "quote": "The project's quality floor (`standards/rules/quality-floor.md`) sets the real budgets. Where it\nsets none, the reviewer proposes these starting defaults and marks them as assumptions. The web\nand API figures come from the source practice; the start-up and batch figures are Garura's starting\npoints, to be replaced by the project's own measurements.\n\n| Kind of work | What to measure | Starting budget |\n|---|---|---|\n| **Web page** | Largest Contentful Paint, Interaction to Next Paint, Cumulative Layout Shift at the 75th percentile of real users; initial script and style weight | LCP 2.5 s or less, INP 200 ms or less, CLS 0.1 or less; scripts under 200 KB and styles under 50 KB compressed on first load |\n| **API response** | Latency at p50, p95 and p99 under a stated load; response size; number of queries per request | p95 under 200 ms for a simple read; the query count does not grow with the number of rows returned |\n| **Start-up or setup** | Time from launch to first useful output for a command-line tool, or to ready for a service; time for a fresh install or setup | A `--help` or no-op run of a command-line tool under 0.5 s; the service's readiness time stated and checked |\n| **Batch job** | Records per second, total run time for a stated data size, peak memory, behaviour when the input doubles | Memory stays flat as input grows (streamed, not loaded whole); run time grows no faster than the input |",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1206-0703d085bdf3",
+     "subject": "Reviewing for performance",
+     "heading": "Measure first",
+     "text": "A change made to be faster is a guess until it is measured. The reviewer holds every claim to\nthis order:\n\n1. **Measure** a baseline with real numbers, under stated conditions.\n2. **Find the bottleneck** in that measurement. Do not assume it.\n3. **Fix that one thing**, and nothing else in the same change.\n4. **Measure again** the same way: the same command, the same data, the same warm or cold state,\n   repeated enough times to see the run-to-run spread.\n5. **Keep or revert.** Keep the change only when it beats the spread and every test still passes.\n   A neutral result is a revert. A gain that needed a test changed, skipped or deleted is a\n   regression, not a gain.\n6. **Guard** the number the user feels with a budget check in the build, and with monitoring\n   where the product runs.\n\nEvery attempt is logged, kept or reverted, with baseline, result and why (in the pull request or a\n`PERF.md`), so a dead idea is not tried again.\n\n**Honesty rule.** A reviewer reading only source code cannot measure anything. Without measured\ndata it labels each finding \"potential impact\" and writes \"not measured\" in place of numbers. When\ndata is given, each number names its source (a lab run, field data from real users, a profile, a\nbenchmark). Lab and field numbers are never presented as each other. A made-up number is worse than\nno number.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/performance.md",
+      "version": "2e23448706b1",
+      "start": 16,
+      "end": 37,
+      "quote": "A change made to be faster is a guess until it is measured. The reviewer holds every claim to\nthis order:\n\n1. **Measure** a baseline with real numbers, under stated conditions.\n2. **Find the bottleneck** in that measurement. Do not assume it.\n3. **Fix that one thing**, and nothing else in the same change.\n4. **Measure again** the same way: the same command, the same data, the same warm or cold state,\n   repeated enough times to see the run-to-run spread.\n5. **Keep or revert.** Keep the change only when it beats the spread and every test still passes.\n   A neutral result is a revert. A gain that needed a test changed, skipped or deleted is a\n   regression, not a gain.\n6. **Guard** the number the user feels with a budget check in the build, and with monitoring\n   where the product runs.\n\nEvery attempt is logged, kept or reverted, with baseline, result and why (in the pull request or a\n`PERF.md`), so a dead idea is not tried again.\n\n**Honesty rule.** A reviewer reading only source code cannot measure anything. Without measured\ndata it labels each finding \"potential impact\" and writes \"not measured\" in place of numbers. When\ndata is given, each number names its source (a lab run, field data from real users, a profile, a\nbenchmark). Lab and field numbers are never presented as each other. A made-up number is worse than\nno number.",
+      "rank": 4
+     }
+    },
+    {
+     "id": "c1206-2777c13b9fad",
+     "subject": "Reviewing for security",
+     "heading": "Start from the threat model, not the checklist",
+     "text": "A control added without a threat model is a guess. Before listing findings, the reviewer spends a\nfew minutes thinking the way an attacker would:\n\n1. **Draw the trust boundaries.** Name every place untrusted data enters: requests, form fields,\n   uploads, webhooks, queues, third-party responses, model output, and local values another process\n   wrote (its command line, its environment, a file name on a shared folder, a path in a job). Whether to trust a value depends on who wrote it, whatever channel brought it in.\n2. **Name the assets.** Credentials, personal data, payment data, admin actions, money movement.\n3. **Ask the six questions at each boundary.**\n\n| Threat | Question | Usual control |\n|---|---|---|\n| Spoofing | Can someone pass as another user or service? | Authentication, signature checks |\n| Tampering | Can data change in transit or at rest? | Integrity checks, parameterised queries, HTTPS |\n| Repudiation | Can someone deny an action later? | An audit log of security events |\n| Disclosure | Can data leak? | Encrypt it, allowlist fields, return generic errors |\n| Denial of service | Can it be overwhelmed? | Rate limits, size caps, timeouts |\n| Elevation | Can a user gain rights they should not have? | Authorisation on every request, least privilege |\n\n4. **Write the abuse case beside the use case.** For each feature, ask how it could be misused; that\n   misuse is the first test to ask for.\n\nA reviewer who cannot name the trust boundaries of a change says so as a Required finding: the\ndesign is not ready to secure.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/security.md",
+      "version": "2e23448706b1",
+      "start": 15,
+      "end": 37,
+      "quote": "A control added without a threat model is a guess. Before listing findings, the reviewer spends a\nfew minutes thinking the way an attacker would:\n\n1. **Draw the trust boundaries.** Name every place untrusted data enters: requests, form fields,\n   uploads, webhooks, queues, third-party responses, model output, and local values another process\n   wrote (its command line, its environment, a file name on a shared folder, a path in a job). Whether to trust a value depends on who wrote it, whatever channel brought it in.\n2. **Name the assets.** Credentials, personal data, payment data, admin actions, money movement.\n3. **Ask the six questions at each boundary.**\n\n| Threat | Question | Usual control |\n|---|---|---|\n| Spoofing | Can someone pass as another user or service? | Authentication, signature checks |\n| Tampering | Can data change in transit or at rest? | Integrity checks, parameterised queries, HTTPS |\n| Repudiation | Can someone deny an action later? | An audit log of security events |\n| Disclosure | Can data leak? | Encrypt it, allowlist fields, return generic errors |\n| Denial of service | Can it be overwhelmed? | Rate limits, size caps, timeouts |\n| Elevation | Can a user gain rights they should not have? | Authorisation on every request, least privilege |\n\n4. **Write the abuse case beside the use case.** For each feature, ask how it could be misused; that\n   misuse is the first test to ask for.\n\nA reviewer who cannot name the trust boundaries of a change says so as a Required finding: the\ndesign is not ready to secure.",
+      "rank": 5
+     }
+    },
+    {
+     "id": "c1206-e032366f788d",
+     "subject": "IDSD: intent-driven software development",
+     "heading": "How the model is used later",
+     "text": "| Step | What it takes from the model |\n|---|---|\n| Design of screens | a flow for each feature, with each refusal's message in its error state |\n| Technical design | an interface for each action, an error code for each refusal, a place for each thing kept |\n| Plan | a task for each criterion and each \"must never\" line |\n| Build | the pages, and never the hidden checks |\n| Review and validation | each criterion by its id |",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/idsd.md",
+      "version": "2e23448706b1",
+      "start": 65,
+      "end": 71,
+      "quote": "| Step | What it takes from the model |\n|---|---|\n| Design of screens | a flow for each feature, with each refusal's message in its error state |\n| Technical design | an interface for each action, an error code for each refusal, a place for each thing kept |\n| Plan | a task for each criterion and each \"must never\" line |\n| Build | the pages, and never the hidden checks |\n| Review and validation | each criterion by its id |",
+      "rank": 6
+     }
+    },
+    {
+     "id": "c1206-5fc02328acae",
+     "subject": "Token economics: spend a model only where judgment is needed",
+     "heading": "Give each job the model it needs",
+     "text": "- Use the strongest model where a mistake is expensive: the specification, the design, the code.\n- Use a middle model for work with a clear yardstick: writing tests from criteria, reviewing against a list.\n- Use the smallest model for picking pages and for routine git work.\n- Never put the test writer and the builder on the same model, so that one misreading of the\n  need does not end up in both the test and the code.\n- Keep the choice in config, by job and not by command, so that a team can change it in one place.\n- Set how hard a model thinks as well. In one measured run the reviewer's thinking was a third of all the\n  tokens written.\n\nHow to choose between models for an agent inside a product is in\nmodel selection.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/token-economics.md",
+      "version": "2e23448706b1",
+      "start": 22,
+      "end": 32,
+      "quote": "- Use the strongest model where a mistake is expensive: the specification, the design, the code.\n- Use a middle model for work with a clear yardstick: writing tests from criteria, reviewing against a list.\n- Use the smallest model for picking pages and for routine git work.\n- Never put the test writer and the builder on the same model, so that one misreading of the\n  need does not end up in both the test and the code.\n- Keep the choice in config, by job and not by command, so that a team can change it in one place.\n- Set how hard a model thinks as well. In one measured run the reviewer's thinking was a third of all the\n  tokens written.\n\nHow to choose between models for an agent inside a product is in\n[model selection](../technology/agent-model-selection.md).",
+      "rank": 7
+     }
+    },
+    {
+     "id": "c1206-c5e90aa61a7b",
+     "subject": "Checks that an agent cannot game",
+     "heading": "Separate who makes it from who checks it",
+     "text": "- Let one agent write the tests and another the code, on two different models. Neither sees the other's work.\n- See each test fail before the code is written, and fail because the behaviour is missing. A test that\n  passes at once checks nothing.\n- Have a reviewer who never saw the reasoning read each specification, design and plan before the person does.\n  Give them the work and the source, and never the claim that it is right.\n- Before risky work (sign-in, permissions, payments, deletions, data migrations), write the approach in a few\n  sentences and have fresh eyes look for its faults. A fault costs least before the code exists.\n- Let a verdict come from a rule and not from a feeling: any critical or required finding, any lowered\n  quality bar and any criterion without a test means \"changes requested\".",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/checks-an-agent-cannot-game.md",
+      "version": "2e23448706b1",
+      "start": 30,
+      "end": 38,
+      "quote": "- Let one agent write the tests and another the code, on two different models. Neither sees the other's work.\n- See each test fail before the code is written, and fail because the behaviour is missing. A test that\n  passes at once checks nothing.\n- Have a reviewer who never saw the reasoning read each specification, design and plan before the person does.\n  Give them the work and the source, and never the claim that it is right.\n- Before risky work (sign-in, permissions, payments, deletions, data migrations), write the approach in a few\n  sentences and have fresh eyes look for its faults. A fault costs least before the code exists.\n- Let a verdict come from a rule and not from a feeling: any critical or required finding, any lowered\n  quality bar and any criterion without a test means \"changes requested\".",
+      "rank": 8
+     }
+    },
+    {
+     "id": "c1206-05061c2bf81b",
+     "subject": "Reviewing harness code (commands, skills, agents, grounding)",
+     "heading": "Treatment",
+     "text": "- **Reviewer:** a person (the design) and the tool (conformance).\n- **Layers:** Layer 1 **and** Layer 2.\n- **Linter (Layer 1):** structural conformance, with the installed tools only, on the changed\n  parts where they sit in the repository under review:\n  - When the PR changes `core/components/` (the repository holds Garura's source):\n    `node .garura/core/tools/lint-components/index.js --layout source --target core/components`\n  - Otherwise, the installed layout:\n    `node .garura/core/tools/lint-components/index.js --layout installed --target .claude`\n  - For each changed command, its check script, which confirms every scenario in `ice.md` is\n    covered by a step and a test (command standard, rule 1).\n  - Only a violation whose file is in the PR's changed paths is a finding. Count the others and\n    record the count as \"there before\".\n  - When a tool is not installed, record `not installed` for that check. When a tool crashes,\n    record `did not run: <first error line>`. Neither is a pass, and the review goes on.\n- **Design-grounding (Layer 2):** **yes.** Rebuild the harness design principles from\n  **committed** sources — `docs/the context, Garura's own `docs/adr/**`, the rules under\n  `context/the context (for example user-facing-voice, builder-isolation, naming), and the\n  glossary — never from the branch's own new prose. Then check each changed command, skill and\n  agent against them.\n- **Rubric:**\n  - A command says when and in what order; a skill holds how; an agent works apart only where\n    something must stay unseen, and has a \"Never receives\" list the command honours.\n  - A change to what a command guarantees is made in its `ice.md` and its `SKILL.md` in the same\n    commit.\n  - Mechanical work is a script with a test; judgment is a model.\n  - Skills and agents read the practice pages gathered for the run; only `context-gatherer` and the\n    commands' scripts call the context tool.\n  - Sizes hold: a command at most 150 lines, its `ice.md` at most 60, a skill at most 250, an\n    agent at most 120.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/harness.md",
+      "version": "2e23448706b1",
+      "start": 22,
+      "end": 50,
+      "quote": "- **Reviewer:** a person (the design) and the tool (conformance).\n- **Layers:** Layer 1 **and** Layer 2.\n- **Linter (Layer 1):** structural conformance, with the installed tools only, on the changed\n  parts where they sit in the repository under review:\n  - When the PR changes `core/components/` (the repository holds Garura's source):\n    `node .garura/core/tools/lint-components/index.js --layout source --target core/components`\n  - Otherwise, the installed layout:\n    `node .garura/core/tools/lint-components/index.js --layout installed --target .claude`\n  - For each changed command, its check script, which confirms every scenario in `ice.md` is\n    covered by a step and a test (command standard, rule 1).\n  - Only a violation whose file is in the PR's changed paths is a finding. Count the others and\n    record the count as \"there before\".\n  - When a tool is not installed, record `not installed` for that check. When a tool crashes,\n    record `did not run: <first error line>`. Neither is a pass, and the review goes on.\n- **Design-grounding (Layer 2):** **yes.** Rebuild the harness design principles from\n  **committed** sources — `docs/standards/command-standard.md`, Garura's own `docs/adr/**`, the rules under\n  `context/standards/rules/**` (for example user-facing-voice, builder-isolation, naming), and the\n  glossary — never from the branch's own new prose. Then check each changed command, skill and\n  agent against them.\n- **Rubric:**\n  - A command says when and in what order; a skill holds how; an agent works apart only where\n    something must stay unseen, and has a \"Never receives\" list the command honours.\n  - A change to what a command guarantees is made in its `ice.md` and its `SKILL.md` in the same\n    commit.\n  - Mechanical work is a script with a test; judgment is a model.\n  - Skills and agents read the practice pages gathered for the run; only `context-gatherer` and the\n    commands' scripts call the context tool.\n  - Sizes hold: a command at most 150 lines, its `ice.md` at most 60, a skill at most 250, an\n    agent at most 120.",
+      "rank": 9
+     }
+    },
+    {
+     "id": "c1206-f3397d785566",
+     "subject": "Code review: five questions, labelled findings, a check of how the work was checked",
+     "heading": "A second review of the same change",
+     "text": "A review must settle. The next one checks two things: each must-fix finding of the last one, fixed or\nnot, and the lines changed since. A reviewer who reads the whole change again always finds one more\npoint, so correct code never lands. A new finding on lines that have not changed was missed last time:\nsay so, and leave it optional, unless it is Critical.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/code-review.md",
+      "version": "2e23448706b1",
+      "start": 98,
+      "end": 101,
+      "quote": "A review must settle. The next one checks two things: each must-fix finding of the last one, fixed or\nnot, and the lines changed since. A reviewer who reads the whole change again always finds one more\npoint, so correct code never lands. A new finding on lines that have not changed was missed last time:\nsay so, and leave it optional, unless it is Critical.",
+      "rank": 10
+     }
+    },
+    {
+     "id": "c1206-791716dfea26",
+     "subject": "Builder Isolation",
+     "heading": "Who receives what",
+     "text": "| Who | Receives | Never receives |\n|-----|----------|----------------|\n| Test writer | the feature page's goal, limits and Expectation; the interfaces (\"Interface Contracts\") | the code, the builder's reasoning |\n| Builder | the goal, the limits, the context, the failing tests' names and how to run them | the test files' contents, the hidden eval, the scenarios' exact checks |\n| Fresh-eyes reviewer | the change, and what it must meet | the author's reasoning, the other reviewers' findings |\n| Validator | the hidden eval and the running product | the builder's reasoning, the review findings |\n\nThe builder may run the tests and read their pass or fail result. Whether a builder sees the test\nfiles at all is on trial in the build bake-off (ADR 077 §5); until that test decides, the stricter\ncolumn above holds.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/builder-isolation.md",
+      "version": "2e23448706b1",
+      "start": 35,
+      "end": 44,
+      "quote": "| Who | Receives | Never receives |\n|-----|----------|----------------|\n| Test writer | the feature page's goal, limits and Expectation; the interfaces (`interface-contracts.md`) | the code, the builder's reasoning |\n| Builder | the goal, the limits, the context, the failing tests' names and how to run them | the test files' contents, the hidden eval, the scenarios' exact checks |\n| Fresh-eyes reviewer | the change, and what it must meet | the author's reasoning, the other reviewers' findings |\n| Validator | the hidden eval and the running product | the builder's reasoning, the review findings |\n\nThe builder may run the tests and read their pass or fail result. Whether a builder sees the test\nfiles at all is on trial in the build bake-off (ADR 077 §5); until that test decides, the stricter\ncolumn above holds.",
+      "rank": 11
+     }
+    },
+    {
+     "id": "c1206-d5696b2cfd7f",
+     "subject": "Reviewing for observability",
+     "heading": "The checklist",
+     "text": "**Logs**\n- Each log line is structured (JSON) with a stable event name and fields a machine can query, not a\n  sentence built by string interpolation.\n- A correlation ID is created or accepted at the boundary, attached to every line and span, and\n  passed on with every outgoing call and queue message.\n- When several entry points (a scheduler, a replay endpoint, a manual run) write to one log, each\n  line names its entry point, set where the run starts and passed on with the correlation ID.\n- Levels mean one thing each: `error` when an invariant broke and someone may need to act, `warn`\n  when something degraded but was handled, `info` for a business event that matters, and `debug` left off in production.\n- No secret, token, password or unmasked personal data appears in any line. Fields are allowlisted;\n  whole request bodies and auth headers are never logged. External calls log endpoint, status,\n  latency and attempt count only.\n\n**Metrics**\n- Every endpoint and every external dependency has rate, errors and duration.\n- Every resource (queue, pool, host) has utilisation, saturation and errors; every queue has depth\n  and processing time.\n- Latency is a histogram read at p50, p95 and p99, never an average.\n- A label takes its value from a small fixed set: the route template, a status class such as `5xx`, a provider name.\n  A user ID, tenant ID, email, raw URL, request ID or error text as a label is a defect: each\n  distinct value makes a new series.\n\n**Traces**\n- Tracing starts before anything else loads, with automatic instrumentation for HTTP, RPC and\n  database clients.\n- Trace context crosses every boundary, including queue messages.\n- Hand-made spans wrap only meaningful units of work, carrying the attributes the on-call person filters on, and\n  never secrets or personal data.\n- Sampling is low by default and keeps every error where the tooling allows it.\n\n**Alerts**\n- An alert fires on a symptom people feel (error rate, p99 latency, queue age), not on a cause (CPU,\n  disk, one restart); causes go on a dashboard.\n- Each alert is actionable, links to a runbook of at least three lines (what it means, the first\n  check to run, whom to call), and has a threshold and duration backed by a target or past data.\n- Two levels only: page (people are hurt, act now) and ticket (degraded, act this week).\n- Each new alert was fired once on purpose and reached the right channel.\n\n**Proof the telemetry works**\nInstrumentation is code and can be wrong. The change shows evidence that an error forced in a test\nenvironment was found in the logs by its correlation ID, that test traffic produced the expected\nmetric series with sane values, that one request was followed end to end with no broken spans, and\nthat a failure caused on purpose could be diagnosed from the telemetry and nothing else.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/observability.md",
+      "version": "2e23448706b1",
+      "start": 40,
+      "end": 82,
+      "quote": "**Logs**\n- Each log line is structured (JSON) with a stable event name and fields a machine can query, not a\n  sentence built by string interpolation.\n- A correlation ID is created or accepted at the boundary, attached to every line and span, and\n  passed on with every outgoing call and queue message.\n- When several entry points (a scheduler, a replay endpoint, a manual run) write to one log, each\n  line names its entry point, set where the run starts and passed on with the correlation ID.\n- Levels mean one thing each: `error` when an invariant broke and someone may need to act, `warn`\n  when something degraded but was handled, `info` for a business event that matters, and `debug` left off in production.\n- No secret, token, password or unmasked personal data appears in any line. Fields are allowlisted;\n  whole request bodies and auth headers are never logged. External calls log endpoint, status,\n  latency and attempt count only.\n\n**Metrics**\n- Every endpoint and every external dependency has rate, errors and duration.\n- Every resource (queue, pool, host) has utilisation, saturation and errors; every queue has depth\n  and processing time.\n- Latency is a histogram read at p50, p95 and p99, never an average.\n- A label takes its value from a small fixed set: the route template, a status class such as `5xx`, a provider name.\n  A user ID, tenant ID, email, raw URL, request ID or error text as a label is a defect: each\n  distinct value makes a new series.\n\n**Traces**\n- Tracing starts before anything else loads, with automatic instrumentation for HTTP, RPC and\n  database clients.\n- Trace context crosses every boundary, including queue messages.\n- Hand-made spans wrap only meaningful units of work, carrying the attributes the on-call person filters on, and\n  never secrets or personal data.\n- Sampling is low by default and keeps every error where the tooling allows it.\n\n**Alerts**\n- An alert fires on a symptom people feel (error rate, p99 latency, queue age), not on a cause (CPU,\n  disk, one restart); causes go on a dashboard.\n- Each alert is actionable, links to a runbook of at least three lines (what it means, the first\n  check to run, whom to call), and has a threshold and duration backed by a target or past data.\n- Two levels only: page (people are hurt, act now) and ticket (degraded, act this week).\n- Each new alert was fired once on purpose and reached the right channel.\n\n**Proof the telemetry works**\nInstrumentation is code and can be wrong. The change shows evidence that an error forced in a test\nenvironment was found in the logs by its correlation ID, that test traffic produced the expected\nmetric series with sane values, that one request was followed end to end with no broken spans, and\nthat a failure caused on purpose could be diagnosed from the telemetry and nothing else.",
+      "rank": 12
+     }
+    },
+    {
+     "id": "c1206-e246abeb7ad8",
+     "subject": "Decision traces — every decision names what it rests on",
+     "heading": "Who receives no context",
+     "text": "An agent that must stay unseen (command standard, rule 3) is given only what its \"Never receives\"\nlist allows. The test writer never receives the code; the builder never receives the tests or the\nhidden eval; a fresh-eyes reviewer never receives the author's reasoning. A command that passes\nsuch an agent something on its list has a defect (\"Builder Isolation\").",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/resolution.md",
+      "version": "2e23448706b1",
+      "start": 67,
+      "end": 70,
+      "quote": "An agent that must stay unseen (command standard, rule 3) is given only what its \"Never receives\"\nlist allows. The test writer never receives the code; the builder never receives the tests or the\nhidden eval; a fresh-eyes reviewer never receives the author's reasoning. A command that passes\nsuch an agent something on its list has a defect (`builder-isolation.md`).",
+      "rank": 13
+     }
+    },
+    {
+     "id": "c1206-71cb0d5cb015",
+     "subject": "Managing Work on Garura",
+     "heading": "",
+     "text": "How a change to Garura is filed, planned, built, reviewed and landed. Garura is built with its\nown 11 commands, so this page follows them. Read it before you file or work an issue.",
+     "kind": "engineering-practices",
+     "from": "this-project",
+     "version": "text-a0644555a917",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "core/context/managing-work.md",
+      "version": "text-a0644555a917",
+      "start": 3,
+      "end": 4,
+      "quote": "How a change to Garura is filed, planned, built, reviewed and landed. Garura is built with its\nown 11 commands, so this page follows them. Read it before you file or work an issue.",
+      "rank": 14
+     }
+    },
+    {
+     "id": "c1206-b530b5d44b44",
+     "subject": "Quality Floor",
+     "heading": "Where each check runs",
+     "text": "| Stage | Command | What runs | Budget |\n|-------|---------|-----------|--------|\n| Each edit | `build-work`, `fix-work` | types, lint, secrets, the floor, on the changed files | a few seconds |\n| Task end | `build-work`, `fix-work` | the task's own tests and the tests of the files it touched, the floor guard | about 90 s |\n| Checkpoint and run end | `build-work` | the full suite, the build, every outside check on the change since the base branch | minutes |\n| Review | `review-work` | everything, plus the guard below | minutes |\n| Validation and CI | `validate-work` | the slow, external checks against a running build | as long as needed |\n\nCheck the diff and leave the rest of the repo alone: the change can move the coverage of its own lines. A\nslow check in the edit loop gets switched off, and a switched-off gate is worse than none.\n\n**Every outside check runs on the change since the base branch, never on the whole history.** Each\ncommand in the Enforced table is written so it reads only what the branch changed. For a secret\nscanner that is the branch's commits: `gitleaks git --log-opts=\"<base>..HEAD\" --redact`, or\n`gitleaks dir` on the changed files. A scan of the whole history (`gitleaks git .`) re-reads\ncommits no one on this branch wrote, takes minutes as the history grows, and finds the same old\nresults every time. Run a whole-history scan once, on purpose, when the bar is first set up.\n`design-tech`'s check flags an Enforced row whose command scans the whole history.\n\n**Cheap checks run on every task; slow ones run at a checkpoint.** `build-work` runs, for each\ntask, the task's own new tests, the tests of the files the task touched, and the floor guard (a\nscript that reads the diff). It runs the full test suite, the build and every outside check in\n`<arch>/CONSTRAINTS.md` at each checkpoint and once more before the run ends. Place each check by what it\ncosts, as the table says; a check that costs minutes does not run after every small task.\n\nBefore a row counts as enforced, run its command twice: once on a change known to break the rule, once on a clean change as a control. The first run must fail and the second must pass. A scanner that errors out must fail too.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/quality-floor.md",
+      "version": "2e23448706b1",
+      "start": 100,
+      "end": 125,
+      "quote": "| Stage | Command | What runs | Budget |\n|-------|---------|-----------|--------|\n| Each edit | `build-work`, `fix-work` | types, lint, secrets, the floor, on the changed files | a few seconds |\n| Task end | `build-work`, `fix-work` | the task's own tests and the tests of the files it touched, the floor guard | about 90 s |\n| Checkpoint and run end | `build-work` | the full suite, the build, every outside check on the change since the base branch | minutes |\n| Review | `review-work` | everything, plus the guard below | minutes |\n| Validation and CI | `validate-work` | the slow, external checks against a running build | as long as needed |\n\nCheck the diff and leave the rest of the repo alone: the change can move the coverage of its own lines. A\nslow check in the edit loop gets switched off, and a switched-off gate is worse than none.\n\n**Every outside check runs on the change since the base branch, never on the whole history.** Each\ncommand in the Enforced table is written so it reads only what the branch changed. For a secret\nscanner that is the branch's commits: `gitleaks git --log-opts=\"<base>..HEAD\" --redact`, or\n`gitleaks dir` on the changed files. A scan of the whole history (`gitleaks git .`) re-reads\ncommits no one on this branch wrote, takes minutes as the history grows, and finds the same old\nresults every time. Run a whole-history scan once, on purpose, when the bar is first set up.\n`design-tech`'s check flags an Enforced row whose command scans the whole history.\n\n**Cheap checks run on every task; slow ones run at a checkpoint.** `build-work` runs, for each\ntask, the task's own new tests, the tests of the files the task touched, and the floor guard (a\nscript that reads the diff). It runs the full test suite, the build and every outside check in\n`<arch>/CONSTRAINTS.md` at each checkpoint and once more before the run ends. Place each check by what it\ncosts, as the table says; a check that costs minutes does not run after every small task.\n\nBefore a row counts as enforced, run its command twice: once on a change known to break the rule, once on a clean change as a control. The first run must fail and the second must pass. A scanner that errors out must fail too.",
+      "rank": 15
+     }
+    },
+    {
+     "id": "c1206-526e2f5a3c92",
+     "subject": "Concurrent Read-Only Fan-Out",
+     "heading": "",
+     "text": "A command runs its steps one at a time. This rule names the one exception: a single step may run\nseveral independent sub-tasks at once, then wait for all of them before the next step reads their\nresults. The work and its result are the same; only the time drops. The common case is\n`review-work` and `validate-work`, which start several reviewers or lenses at once.\n\nParallel building, where sub-tasks may change the same files and need separate worktrees, is not\ncovered here.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/concurrent-fanout.md",
+      "version": "2e23448706b1",
+      "start": 3,
+      "end": 9,
+      "quote": "A command runs its steps one at a time. This rule names the one exception: a single step may run\nseveral independent sub-tasks at once, then wait for all of them before the next step reads their\nresults. The work and its result are the same; only the time drops. The common case is\n`review-work` and `validate-work`, which start several reviewers or lenses at once.\n\nParallel building, where sub-tasks may change the same files and need separate worktrees, is not\ncovered here.",
+      "rank": 16
+     }
+    },
+    {
+     "id": "c1206-347d1af5e969",
+     "subject": "Feature Page",
+     "heading": "What goes wrong",
+     "text": "- **Two goals in one Intent.** \"A patient can book and pay\" is two features unless paying is part\n  of booking.\n- **Technology on the page.** A framework, vendor, database, endpoint or screen component belongs\n  in `design-tech`'s output, never on a feature page.\n- **\"Done means: all acceptance criteria pass.\"** It adds nothing; leave it out.\n- **A refusal worded on the page.** Then the same refusal has two messages the day one of them\n  changes. Name the Actions row.\n- **A rule for the whole product copied onto the page.** It is written once, in the model's README.\n- **A feature nobody asked for.** It goes in the README under \"Not asked for, may be needed\".\n- **An old rule left standing.** When a stated decision replaces a feature, the page shrinks to a\n  stub of at most five lines naming what replaced it and why, and every page that still states the\n  old rule is rewritten.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 67,
+      "end": 78,
+      "quote": "- **Two goals in one Intent.** \"A patient can book and pay\" is two features unless paying is part\n  of booking.\n- **Technology on the page.** A framework, vendor, database, endpoint or screen component belongs\n  in `design-tech`'s output, never on a feature page.\n- **\"Done means: all acceptance criteria pass.\"** It adds nothing; leave it out.\n- **A refusal worded on the page.** Then the same refusal has two messages the day one of them\n  changes. Name the Actions row.\n- **A rule for the whole product copied onto the page.** It is written once, in the model's README.\n- **A feature nobody asked for.** It goes in the README under \"Not asked for, may be needed\".\n- **An old rule left standing.** When a stated decision replaces a feature, the page shrinks to a\n  stub of at most five lines naming what replaced it and why, and every page that still states the\n  old rule is rewritten.",
+      "rank": 17
+     }
+    },
+    {
+     "id": "c1206-43bbc7bb2011",
+     "subject": "Reviewing for accessibility",
+     "heading": "Writing a finding",
+     "text": "Each finding names:\n- the WCAG 2.2 success criterion it fails (a finding that maps to none is a recommendation, not a\n  violation);\n- the file and line, or the component;\n- who is affected and how (which assistive technology, which task they cannot finish);\n- how to reproduce it with a named tool or a named browser and screen reader pair;\n- a specific fix a person can test.\n\nWhat a screen reader announces cannot be confirmed by reading code or running an automated tool.\nA finding that depends on it names the browser and screen reader pair to try and the expected\nresult, and is marked `manual`. It is never reported as verified until someone has run it.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/accessibility.md",
+      "version": "2e23448706b1",
+      "start": 75,
+      "end": 85,
+      "quote": "Each finding names:\n- the WCAG 2.2 success criterion it fails (a finding that maps to none is a recommendation, not a\n  violation);\n- the file and line, or the component;\n- who is affected and how (which assistive technology, which task they cannot finish);\n- how to reproduce it with a named tool or a named browser and screen reader pair;\n- a specific fix a person can test.\n\nWhat a screen reader announces cannot be confirmed by reading code or running an automated tool.\nA finding that depends on it names the browser and screen reader pair to try and the expected\nresult, and is marked `manual`. It is never reported as verified until someone has run it.",
+      "rank": 18
+     }
+    },
+    {
+     "id": "c1206-d8073ec1fbe2",
+     "subject": "Naming — how every harness part is named",
+     "heading": "By kind",
+     "text": "**Commands** — `<verb>-<object>`. Five roles own the command verbs (ADR 066). A verb belongs to one\nrole, and a role can have several verbs; the verb says who does the work. `naming.yaml` keeps these\nverbs under its `play` key.\n\n| Role | Verbs | Commands (ADR 073) |\n|------|-------|--------------------|\n| Specifier | `specify`, `learn` | `specify-product`, `learn-work` |\n| Designer | `design` | `design-ux`, `design-tech` |\n| Builder | `build`, `fix`, `refactor` | `build-work`, `fix-work` |\n| Validator | `validate` | `validate-work` |\n| Orchestrator | `shape`, `reshape`, `view`, `list` | `shape-work`, `view-work` |\n\n`view` means one thing; `list` means more than one. Some commands have no role: `review-work` and\n`merge-work`, which anyone can run, and the admin tools `install-garura` and `uninstall-garura`.\n`ship` has no role; its command, `ship-work`, is agreed and not built yet. The verbs `refactor`, `reshape`,\n`list`, `start` and `commit` stay listed but no command uses them now.\n\n**Skills** — `<verb>-<object>`, the verb from the skill verbs (`author`, `infer`, `derive`, `scan`,\n`check`, `judge`, `assess`, `find`, `link`, `enrich`, `propose`, `research`, `rank`, `recommend`,\n`collect`, `walk`, `deploy`, `track`, `remove`, and the git verbs `commit`, `open`, `merge`, `cut`).\nA verb that already says where its input comes from is not repeated: `find-model-gaps`, not\n`find-model-gaps-in-model`.\n\n**Agents** — `<domain>-<role>`, ending in a role noun (`code-reviewer`, `test-engineer`; ADR 004).\n\n**Tools** under `core/tools/` are folders, not commands, and the naming linter does not check them.\nThat is why the context tool may live in `core/tools/context/` although `context` is a reserved\ncommand name (ADR 076).",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/naming.md",
+      "version": "2e23448706b1",
+      "start": 38,
+      "end": 65,
+      "quote": "**Commands** — `<verb>-<object>`. Five roles own the command verbs (ADR 066). A verb belongs to one\nrole, and a role can have several verbs; the verb says who does the work. `naming.yaml` keeps these\nverbs under its `play` key.\n\n| Role | Verbs | Commands (ADR 073) |\n|------|-------|--------------------|\n| Specifier | `specify`, `learn` | `specify-product`, `learn-work` |\n| Designer | `design` | `design-ux`, `design-tech` |\n| Builder | `build`, `fix`, `refactor` | `build-work`, `fix-work` |\n| Validator | `validate` | `validate-work` |\n| Orchestrator | `shape`, `reshape`, `view`, `list` | `shape-work`, `view-work` |\n\n`view` means one thing; `list` means more than one. Some commands have no role: `review-work` and\n`merge-work`, which anyone can run, and the admin tools `install-garura` and `uninstall-garura`.\n`ship` has no role; its command, `ship-work`, is agreed and not built yet. The verbs `refactor`, `reshape`,\n`list`, `start` and `commit` stay listed but no command uses them now.\n\n**Skills** — `<verb>-<object>`, the verb from the skill verbs (`author`, `infer`, `derive`, `scan`,\n`check`, `judge`, `assess`, `find`, `link`, `enrich`, `propose`, `research`, `rank`, `recommend`,\n`collect`, `walk`, `deploy`, `track`, `remove`, and the git verbs `commit`, `open`, `merge`, `cut`).\nA verb that already says where its input comes from is not repeated: `find-model-gaps`, not\n`find-model-gaps-in-model`.\n\n**Agents** — `<domain>-<role>`, ending in a role noun (`code-reviewer`, `test-engineer`; ADR 004).\n\n**Tools** under `core/tools/` are folders, not commands, and the naming linter does not check them.\nThat is why the context tool may live in `core/tools/context/` although `context` is a reserved\ncommand name (ADR 076).",
+      "rank": 19
+     }
+    },
+    {
+     "id": "c1206-5fa94104c261",
+     "subject": "Debugging: reproduce, localise, fix the cause, guard it",
+     "heading": "Show the bug first",
+     "text": "For a reported bug, do not start with the fix. Start with a test that shows the bug:\n\n1. Write a test that reproduces the report.\n2. Run it and watch it **fail**. This confirms the bug exists and that the test sees it.\n3. Fix the code.\n4. Run it and watch it pass, then run the whole suite.\n\nA test that passes before the fix does not reproduce the bug: rewrite it. In `fix-work` the\nfailing test is written by an agent that has not seen the fix, so it tests the report and not\nthe patch. Find the project's own test command first; never assume one (\"Test First\").",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/debugging.md",
+      "version": "2e23448706b1",
+      "start": 26,
+      "end": 35,
+      "quote": "For a reported bug, do not start with the fix. Start with a test that shows the bug:\n\n1. Write a test that reproduces the report.\n2. Run it and watch it **fail**. This confirms the bug exists and that the test sees it.\n3. Fix the code.\n4. Run it and watch it pass, then run the whole suite.\n\nA test that passes before the fix does not reproduce the bug: rewrite it. In `fix-work` the\nfailing test is written by an agent that has not seen the fix, so it tests the report and not\nthe patch. Find the project's own test command first; never assume one (`standards/rules/test-first.md`).",
+      "rank": 20
+     }
+    }
+   ],
+   "conflicts": [],
+   "choices": [],
+   "unanswered": [
+    "How should a fresh reviewer try to disprove a product model, and what counts as a finding?"
+   ],
+   "missing_facts": [
+    "The technology the product is built with (its language or its framework). Only what holds for any technology is given."
+   ],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read.",
+    "No model looked at this. These are the sections whose words fit the request best, the best first. Whether each one holds for this work, and whether it answers a question, is for you to judge.",
+    "Rules that may hold here, if the project meets their conditions: Front-end architecture: what to decide, and in which order; Back-end architecture: what to decide, and in which order; Deployment and runtime: what to decide, and in which order."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 0,
+    "usd": 0,
+    "seconds": 0.893,
+    "tokens_in": 0,
+    "tokens_out": 0
+   }
+  }
+ ]
+}

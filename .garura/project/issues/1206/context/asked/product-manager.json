@@ -1,0 +1,378 @@
+{
+ "issue": 1206,
+ "role": "product-manager",
+ "asked": [
+  {
+   "work": "Add one business intent, one capability and six features to an existing product model, and change one feature page, for work on code that lives outside the home folder.",
+   "project": "Garura is a command-line framework whose commands take software from a written need to merged code, for software teams working with coding agents. It has no sign-in and no screens of its own.",
+   "want": [
+    "engineering-practices",
+    "domain-knowledge",
+    "templates"
+   ],
+   "questions": [
+    "What does a feature page hold, and how are its acceptance criteria and Must never lines written?",
+    "How does a decision keep its trace, and how does a stated decision replace what it changes?",
+    "When is a proposed answer left out because nothing backs it?",
+    "How is a person asked a question, and what counts as a yes?",
+    "What do products that run several agents at once in several code repositories have to settle about isolation, branches and issue ids in commits?"
+   ],
+   "search": "full",
+   "topics": [
+    "feature page",
+    "decision trace",
+    "branch naming",
+    "worktree"
+   ],
+   "facts": {},
+   "judged": true,
+   "at": "2026-12-24T17:12:57Z",
+   "near": "6ed25fd12ba80623",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1206-1f67cfe5a1a6",
+     "subject": "Feature: Record a decision with its trace",
+     "heading": "Expectation",
+     "text": "- What the person sees and enters: the issue, question, answer, who decided, the command, and one or more steps, each with what was looked for, what was found, and its source [3].\n- When it is refused:\n  - Record a decision > a source is gone\n  - Record a decision > its lines are gone\n  - Record a decision > a source changed\n  - Record a decision > outside its issue\n  - Record a decision > a line not whole\n- What the product keeps: a decision record [4].\n- What it sends: the record's id and where it is kept [4].\n- Rules:\n  - Every source is read first; one bad step keeps nothing [5].\n  - The id is the day and a number counted across every issue, so no two decisions share one [6].\n- Acceptance criteria:\n  - Given a step whose lines still match, when recorded, then the record is kept and listed [4] (proven by [7])\n  - Given two steps, when recorded, then each keeps what was looked for and found, its exact text, its version and up to three lines around it [4] (proven by [8])\n  - Given a step whose text changed, when recorded, then it is refused as changed [5] (proven by [9])\n  - Must never: a decision is kept when one of its sources is gone [5] (proven by [9])\n  - Must never: a step rests on a waiting draft or another decision [10] (proven by [11])\n- Example: an agent of issue 7 decides \"a reset link lasts one hour\" from line 5 of the sign-in page; the record keeps that line, lines 2 to 5 around it, and the page's version.",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-5168f30459a2",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/context/keep-decision-trace/record-decision-trace.md",
+      "version": "text-5168f30459a2",
+      "start": 15,
+      "end": 33,
+      "quote": "- What the person sees and enters: the issue, question, answer, who decided, the command, and one or more steps, each with what was looked for, what was found, and its source [3].\n- When it is refused:\n  - Record a decision > a source is gone\n  - Record a decision > its lines are gone\n  - Record a decision > a source changed\n  - Record a decision > outside its issue\n  - Record a decision > a line not whole\n- What the product keeps: a decision record [4].\n- What it sends: the record's id and where it is kept [4].\n- Rules:\n  - Every source is read first; one bad step keeps nothing [5].\n  - The id is the day and a number counted across every issue, so no two decisions share one [6].\n- Acceptance criteria:\n  - Given a step whose lines still match, when recorded, then the record is kept and listed [4] (proven by [7])\n  - Given two steps, when recorded, then each keeps what was looked for and found, its exact text, its version and up to three lines around it [4] (proven by [8])\n  - Given a step whose text changed, when recorded, then it is refused as changed [5] (proven by [9])\n  - Must never: a decision is kept when one of its sources is gone [5] (proven by [9])\n  - Must never: a step rests on a waiting draft or another decision [10] (proven by [11])\n- Example: an agent of issue 7 decides \"a reset link lasts one hour\" from line 5 of the sign-in page; the record keeps that line, lines 2 to 5 around it, and the page's version.",
+      "rank": 4
+     }
+    },
+    {
+     "id": "c1206-aaa344628ae5",
+     "subject": "Garura: the product model",
+     "heading": "Intents",
+     "text": "- bi-1 A brief becomes a model its owner trusts. Proof: judges rank it first as a record of what was asked and to build from.\n- bi-2 A change of mind reaches every page. Proof: no live page holds a replaced rule's words after the change.\n- bi-3 A product that exists gets its model from its code. Proof: every claim cites a line that is there at its page's commit.\n- bi-4 A person sees each screen before saying yes. Proof: every live feature is on a flow or a row of the page of screens.\n- bi-5 A builder builds each screen without asking. Proof: every screen has its four states and names each refusal by its row.\n- bi-6 A builder starts from the design without asking. Proof: every live action has an interface and every refusal one error code.\n- bi-7 A hard-to-undo choice holds only on a person's yes. Proof: every accepted record names who accepted it and when.\n- bi-8 Good enough to ship is a check, not a wish. Proof: every enforced row of the quality bar names its command.\n- bi-9 A builder takes one small task at a time. Proof: every live line of the planned features is covered by a task of one session.\n- bi-10 A pass is judged by checks no builder saw. Proof: every planned line has a scenario or a reason, kept outside the plan.\n- bi-11 Code is built to what was asked, not to its tests. Proof: every committed task has a red result before its code and a green one after.\n- bi-12 Each task can be taken back on its own. Proof: no task's commit holds a file changed before it or one nobody placed.\n- bi-13 Work git cannot undo waits for a person's yes. Proof: no risky task is committed without a yes or a reason on record.\n- bi-14 A defect is fixed at its cause, proved by a test that failed first. Proof: every fix commit holds a test red before it and green after, and no file outside its scope.\n- bi-15 A review finding is fixed where it was found. Proof: every finding's commit names it, and the next review counts it fixed.\n- bi-16 A change is judged by reviewers who did not write it. Proof: no verdict approves while a must-fix finding, a weakened bar or an untested promise stands unaccepted.\n- bi-17 A finding a person accepts stays owed. Proof: every acceptance is on the pull request and in the issue's record, with who, when and why.\n- bi-18 Only ready, reviewed work lands, on one yes. Proof: no pull request is merged with a blocker the ready check names, or a must-fix finding no person accepted.\n- bi-19 Every merge can be taken back from its plan. Proof: every merge leaves its rollback plan, naming the real merge commit, in the issue's records and on the pull request.\n- bi-20 Nothing of the work stays behind, and no secret lands. Proof: the tree is clean at the end of every run, apart from what the person left out.\n- bi-21 The team knows whether the built work does what was promised. Proof: no verdict reads pass while a scenario failed or did not run, or for more than was checked.\n- bi-22 Speed, accessibility and security are measured, never guessed. Proof: every number in a verdict was measured by a tool the quality bar names.\n- bi-23 What merged work taught reaches the next issue. Proof: every lesson cites what happened, and no page of the project's context is written without a plain yes.\n- bi-24 The person's acceptance of the work is on record. Proof: no sign-off is recorded on a reply that is not an explicit yes, or without what was checked.\n- bi-25 Anyone knows where the work stands and what comes next. Proof: the next command shown is always the fixed table's for the facts shown, and no run changes a file, a branch or the tracker.\n- bi-26 A team puts Garura in its project in one step. Proof: an install ends well only when the context tool reaches the project and every tool loads.\n- bi-27 An upgrade keeps everything the team made. Proof: every line a person set in the settings is still there after an upgrade.\n- bi-28 A team takes Garura out and keeps its own work. Proof: after an uninstall nothing the install record names is left, and every file of the team's own is where it was.\n- bi-29 Each role decides from what its work needs. Proof: every section a role is given names its tier and version, and no lookup answers from another issue, a waiting draft or another role's answers.\n- bi-30 What the work learns reaches the right context, with guardrails. Proof: no role is given a draft, an answer that waits or one that was refused, and an approved answer only in its own issue until it is kept; no rule reaches Phoenix context's reviewer while it names the project, a person or a client.\n- bi-31 A person sees what each decision rested on. Proof: no decision is recorded on a source that is gone or changed, and the check names every step whose source changed or went.\n- bi-32 A person decides each stop on one short page. Proof: no answer is recorded without a checked page of this run, and every yes is kept with who, when and the words as typed.\n- bi-33 A person can trust what a run says it did. Proof: no run closes as done with a step missing or out of order, a leak, or a stop not answered, and every run says what it used [147].\n- bi-34 A team chooses how much each run checks, and what it costs. Proof: every run says its depth, where it came from and what each setting comes to, and no setting or value Garura does not know is run as a default [150].\n- bi-35 A team keeps its work where it already tracks it. Proof: one piece of work goes from its issue to its lesson with no tracker and no remote, and no command calls a host; nothing guesses the host from the git remote [158] [159].",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-d9fd2b759153",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/README.md",
+      "version": "text-d9fd2b759153",
+      "start": 7,
+      "end": 41,
+      "quote": "- bi-1 A brief becomes a model its owner trusts. Proof: judges rank it first as a record of what was asked and to build from.\n- bi-2 A change of mind reaches every page. Proof: no live page holds a replaced rule's words after the change.\n- bi-3 A product that exists gets its model from its code. Proof: every claim cites a line that is there at its page's commit.\n- bi-4 A person sees each screen before saying yes. Proof: every live feature is on a flow or a row of the page of screens.\n- bi-5 A builder builds each screen without asking. Proof: every screen has its four states and names each refusal by its row.\n- bi-6 A builder starts from the design without asking. Proof: every live action has an interface and every refusal one error code.\n- bi-7 A hard-to-undo choice holds only on a person's yes. Proof: every accepted record names who accepted it and when.\n- bi-8 Good enough to ship is a check, not a wish. Proof: every enforced row of the quality bar names its command.\n- bi-9 A builder takes one small task at a time. Proof: every live line of the planned features is covered by a task of one session.\n- bi-10 A pass is judged by checks no builder saw. Proof: every planned line has a scenario or a reason, kept outside the plan.\n- bi-11 Code is built to what was asked, not to its tests. Proof: every committed task has a red result before its code and a green one after.\n- bi-12 Each task can be taken back on its own. Proof: no task's commit holds a file changed before it or one nobody placed.\n- bi-13 Work git cannot undo waits for a person's yes. Proof: no risky task is committed without a yes or a reason on record.\n- bi-14 A defect is fixed at its cause, proved by a test that failed first. Proof: every fix commit holds a test red before it and green after, and no file outside its scope.\n- bi-15 A review finding is fixed where it was found. Proof: every finding's commit names it, and the next review counts it fixed.\n- bi-16 A change is judged by reviewers who did not write it. Proof: no verdict approves while a must-fix finding, a weakened bar or an untested promise stands unaccepted.\n- bi-17 A finding a person accepts stays owed. Proof: every acceptance is on the pull request and in the issue's record, with who, when and why.\n- bi-18 Only ready, reviewed work lands, on one yes. Proof: no pull request is merged with a blocker the ready check names, or a must-fix finding no person accepted.\n- bi-19 Every merge can be taken back from its plan. Proof: every merge leaves its rollback plan, naming the real merge commit, in the issue's records and on the pull request.\n- bi-20 Nothing of the work stays behind, and no secret lands. Proof: the tree is clean at the end of every run, apart from what the person left out.\n- bi-21 The team knows whether the built work does what was promised. Proof: no verdict reads pass while a scenario failed or did not run, or for more than was checked.\n- bi-22 Speed, accessibility and security are measured, never guessed. Proof: every number in a verdict was measured by a tool the quality bar names.\n- bi-23 What merged work taught reaches the next issue. Proof: every lesson cites what happened, and no page of the project's context is written without a plain yes.\n- bi-24 The person's acceptance of the work is on record. Proof: no sign-off is recorded on a reply that is not an explicit yes, or without what was checked.\n- bi-25 Anyone knows where the work stands and what comes next. Proof: the next command shown is always the fixed table's for the facts shown, and no run changes a file, a branch or the tracker.\n- bi-26 A team puts Garura in its project in one step. Proof: an install ends well only when the context tool reaches the project and every tool loads.\n- bi-27 An upgrade keeps everything the team made. Proof: every line a person set in the settings is still there after an upgrade.\n- bi-28 A team takes Garura out and keeps its own work. Proof: after an uninstall nothing the install record names is left, and every file of the team's own is where it was.\n- bi-29 Each role decides from what its work needs. Proof: every section a role is given names its tier and version, and no lookup answers from another issue, a waiting draft or another role's answers.\n- bi-30 What the work learns reaches the right context, with guardrails. Proof: no role is given a draft, an answer that waits or one that was refused, and an approved answer only in its own issue until it is kept; no rule reaches Phoenix context's reviewer while it names the project, a person or a client.\n- bi-31 A person sees what each decision rested on. Proof: no decision is recorded on a source that is gone or changed, and the check names every step whose source changed or went.\n- bi-32 A person decides each stop on one short page. Proof: no answer is recorded without a checked page of this run, and every yes is kept with who, when and the words as typed.\n- bi-33 A person can trust what a run says it did. Proof: no run closes as done with a step missing or out of order, a leak, or a stop not answered, and every run says what it used [147].\n- bi-34 A team chooses how much each run checks, and what it costs. Proof: every run says its depth, where it came from and what each setting comes to, and no setting or value Garura does not know is run as a default [150].\n- bi-35 A team keeps its work where it already tracks it. Proof: one piece of work goes from its issue to its lesson with no tracker and no remote, and no command calls a host; nothing guesses the host from the git remote [158] [159].",
+      "rank": 10
+     }
+    },
+    {
+     "id": "c1206-928c26d7ca25",
+     "subject": "Feature Page",
+     "heading": "The parts, in order",
+     "text": "| Part | What it holds | Rule |\n|------|---------------|------|\n| Title | `# Feature: <verb phrase>` | One thing a person does. A title that needs \"and\" is two features. |\n| Header line | `Serves: bi-<n>` and `Stage: <stage>` | Names every business intent it serves. Stage is proposed, confirmed, superseded or dropped. |\n| **Intent** | One sentence | What the feature achieves for the person, and the limit it keeps. Exactly one goal. |\n| **Context** | Who, Depends on, Read first, Out of scope | Who acts and how they prove who they are, in plain words. Assumption tags once, on the Depends on line. |\n| **Expectation** | What the person sees and enters, when it is refused, what the product keeps, what it sends, rules, acceptance criteria, an example | Settles every product decision a builder would otherwise ask about. |\n| Sources | Source file and lines | Every page names the source lines it came from. |",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 16,
+      "end": 23,
+      "quote": "| Part | What it holds | Rule |\n|------|---------------|------|\n| Title | `# Feature: <verb phrase>` | One thing a person does. A title that needs \"and\" is two features. |\n| Header line | `Serves: bi-<n>` and `Stage: <stage>` | Names every business intent it serves. Stage is proposed, confirmed, superseded or dropped. |\n| **Intent** | One sentence | What the feature achieves for the person, and the limit it keeps. Exactly one goal. |\n| **Context** | Who, Depends on, Read first, Out of scope | Who acts and how they prove who they are, in plain words. Assumption tags once, on the Depends on line. |\n| **Expectation** | What the person sees and enters, when it is refused, what the product keeps, what it sends, rules, acceptance criteria, an example | Settles every product decision a builder would otherwise ask about. |\n| Sources | Source file and lines | Every page names the source lines it came from. |",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1206-f08fb70a3b71",
+     "subject": "Feature Page",
+     "heading": "The Expectation, in detail",
+     "text": "- **Allowed input:** kinds, sizes, limits and how many, each traced to a source line or tagged as\n  an assumption.\n- **Refusals:** each refusal, named by its row of the capability's Actions table, `Book a visit > the\n  time is taken`. The message the person sees is written once, in that row, and never on the page.\n- **What the product keeps:** the facts it records, named the way `DATA.md` names them.\n- **What it sends:** each message, to whom, and its wording when the wording matters.\n- **Acceptance criteria:** at most five Given / When / Then lines for what must work, and at least\n  two \"Must never\" lines for what must not happen. Each one is testable by someone who did not\n  build it. These lines are what a hidden eval covers (\"Eval format rules\").\n- **Example:** one concrete case, with personas, times and results.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 27,
+      "end": 36,
+      "quote": "- **Allowed input:** kinds, sizes, limits and how many, each traced to a source line or tagged as\n  an assumption.\n- **Refusals:** each refusal, named by its row of the capability's Actions table, `Book a visit > the\n  time is taken`. The message the person sees is written once, in that row, and never on the page.\n- **What the product keeps:** the facts it records, named the way `DATA.md` names them.\n- **What it sends:** each message, to whom, and its wording when the wording matters.\n- **Acceptance criteria:** at most five Given / When / Then lines for what must work, and at least\n  two \"Must never\" lines for what must not happen. Each one is testable by someone who did not\n  build it. These lines are what a hidden eval covers (`eval-format.md`).\n- **Example:** one concrete case, with personas, times and results.",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1206-e7673df3be1b",
+     "subject": "Feature Page",
+     "heading": "Numbering and ids",
+     "text": "Acceptance criteria and \"Must never\" lines are numbered by their order on the page, from 1, each\nkind on its own count. Their ids are `<feature-id>/criterion-<n>` and `<feature-id>/never-<n>`,\nwith the feature id as in `<product>/_index.yaml`, for example `fn-book-for-caller/criterion-2`.\nEvery command reads a page this way: an eval scenario carries `@criterion-<n>` or `@never-<n>`\nunder the feature's file (\"Eval format rules\"); a test carries `<feature-id> criterion-<n>` in its\ndocstring, or `test_<feature_id_with_underscores>__criterion_<n>` (`__never_<n>`) in its name; a\ndefect test with no criterion carries `defect`. Inserting or reordering lines moves the ids.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 51,
+      "end": 57,
+      "quote": "Acceptance criteria and \"Must never\" lines are numbered by their order on the page, from 1, each\nkind on its own count. Their ids are `<feature-id>/criterion-<n>` and `<feature-id>/never-<n>`,\nwith the feature id as in `<product>/_index.yaml`, for example `fn-book-for-caller/criterion-2`.\nEvery command reads a page this way: an eval scenario carries `@criterion-<n>` or `@never-<n>`\nunder the feature's file (`eval-format.md`); a test carries `<feature-id> criterion-<n>` in its\ndocstring, or `test_<feature_id_with_underscores>__criterion_<n>` (`__never_<n>`) in its name; a\ndefect test with no criterion carries `defect`. Inserting or reordering lines moves the ids.",
+      "rank": 9
+     }
+    },
+    {
+     "id": "c1206-d64a752a70d4",
+     "subject": "Feature Page",
+     "heading": "Trace or label",
+     "text": "Every rule, number and limit cites the source line that says it, `(brief.md:15)`, or carries an\nassumption tag, `(A7)`. A citation must point to a line that really says it; when the line only\nsuggests it, use an assumption tag instead.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 61,
+      "end": 63,
+      "quote": "Every rule, number and limit cites the source line that says it, `(brief.md:15)`, or carries an\nassumption tag, `(A7)`. A citation must point to a line that really says it; when the line only\nsuggests it, use an assumption tag instead.",
+      "rank": 8
+     }
+    },
+    {
+     "id": "c1206-204c772e0b42",
+     "subject": "Decision traces — every decision names what it rests on",
+     "heading": "What a decision records",
+     "text": "A decision keeps its trace: the question, the answer, and each step taken to reach it. Each step\nsays what was looked for, what was found, and the lines that said so — the tier, the file, the line range and the fingerprint of that text. The part that decides names the question, the answer, the\npage and the lines (`rests-on/<its name>.json` in the run's folder); the run check adds the tier and the\nfingerprint, and records it.\n\nThree kinds of backing are allowed, and each is marked:\n\n- **A source line**, of a page gathered for the run. This is the normal case.\n- **A person's answer**, from the issue's questions file (\"Questions a Command Asks a Person\"), cited by its\n  question ID.\n- **An assumption**, tagged as one and shown to the person. An assumption is never stated as a\n  fact, and a number or limit with no source is always an assumption (ADR 075, trace or label).",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/resolution.md",
+      "version": "2e23448706b1",
+      "start": 30,
+      "end": 41,
+      "quote": "A decision keeps its trace: the question, the answer, and each step taken to reach it. Each step\nsays what was looked for, what was found, and the lines that said so — the tier, the file, the line range and the fingerprint of that text. The part that decides names the question, the answer, the\npage and the lines (`rests-on/<its name>.json` in the run's folder); the run check adds the tier and the\nfingerprint, and records it.\n\nThree kinds of backing are allowed, and each is marked:\n\n- **A source line**, of a page gathered for the run. This is the normal case.\n- **A person's answer**, from the issue's questions file (`user-questions.md`), cited by its\n  question ID.\n- **An assumption**, tagged as one and shown to the person. An assumption is never stated as a\n  fact, and a number or limit with no source is always an assumption (ADR 075, trace or label).",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1206-ddbfe5133e52",
+     "subject": "No unbacked recommendation — the cardinal rule",
+     "heading": "The rule",
+     "text": "A command in scope meets all four:\n\n1. **Backed or blank.** Every recommendation traces to a named source the command can cite: a\n   table row, a context line read through the context tool, a rule, a person's earlier answer. An\n   entry the command cannot back carries no recommendation.\n2. **No substitute.** The blank is never filled: not with a default, a generic pointer, the most\n   common answer or another command's name. Text shown in place of a recommendation says what is\n   not known and names no action.\n3. **The gap is reported.** The command counts the entries it could not recommend for and shows\n   the count to the person. A gap no one sees is the same failure one step later.\n4. **It is in the command's intent.** The command's `reference/ice.md` states the rule as a limit\n   and as a \"fails if\" line, and a scenario checks it. Its check script fails a run that carries an\n   unbacked recommendation. A fix strips the recommendation; it never picks a different one,\n   because the blank is the right answer.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/no-unbacked-recommendation.md",
+      "version": "2e23448706b1",
+      "start": 30,
+      "end": 43,
+      "quote": "A command in scope meets all four:\n\n1. **Backed or blank.** Every recommendation traces to a named source the command can cite: a\n   table row, a context line read through the context tool, a rule, a person's earlier answer. An\n   entry the command cannot back carries no recommendation.\n2. **No substitute.** The blank is never filled: not with a default, a generic pointer, the most\n   common answer or another command's name. Text shown in place of a recommendation says what is\n   not known and names no action.\n3. **The gap is reported.** The command counts the entries it could not recommend for and shows\n   the count to the person. A gap no one sees is the same failure one step later.\n4. **It is in the command's intent.** The command's `reference/ice.md` states the rule as a limit\n   and as a \"fails if\" line, and a scenario checks it. Its check script fails a run that carries an\n   unbacked recommendation. A fix strips the recommendation; it never picks a different one,\n   because the blank is the right answer.",
+      "rank": 5
+     }
+    },
+    {
+     "id": "c1206-cea4183d713d",
+     "subject": "Questions a Command Asks a Person",
+     "heading": "An explicit yes, not \"whatever you think\"",
+     "text": "A command goes on only after an explicit yes. These replies are not a yes:\n\n- **\"Whatever you think is best.\"** The person is handing the choice back. Ask again with two\n  concrete options and say what each one costs.\n- **\"Sounds good.\"** It is unclear. Ask whether there is anything they would change.\n- **\"Sure, let's go.\"** Often a polite way out. Ask the same follow-up.\n- **Silence, then \"let's start\".** The person has stopped answering, not agreed. Say which\n  questions are still open and ask whether you missed something.\n\nWhen the person corrects an answer, fold the correction in and show the changed statement\nagain. A stop that a project has turned off in `.garura/core/config.yaml` (command standard,\nrule 7) is not a yes either: the command records that the stop was skipped.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [
+      "When the person corrects an answer, fold the correction in and show the changed statement again. A stop that a project has turned off in `.garura/core/config.yaml` (command standard, rule 7) is not a yes either: the command records that the stop was skipped."
+     ],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/user-questions.md",
+      "version": "2e23448706b1",
+      "start": 50,
+      "end": 61,
+      "quote": "A command goes on only after an explicit yes. These replies are not a yes:\n\n- **\"Whatever you think is best.\"** The person is handing the choice back. Ask again with two\n  concrete options and say what each one costs.\n- **\"Sounds good.\"** It is unclear. Ask whether there is anything they would change.\n- **\"Sure, let's go.\"** Often a polite way out. Ask the same follow-up.\n- **Silence, then \"let's start\".** The person has stopped answering, not agreed. Say which\n  questions are still open and ask whether you missed something.\n\nWhen the person corrects an answer, fold the correction in and show the changed statement\nagain. A stop that a project has turned off in `.garura/core/config.yaml` (command standard,\nrule 7) is not a yes either: the command records that the stop was skipped.",
+      "rank": 6
+     }
+    },
+    {
+     "id": "c1206-ebb923996c70",
+     "subject": "A person decides: few stops, each quick to answer, and nothing taken for a yes",
+     "heading": "Know what a yes is",
+     "text": "- Go on only after an explicit yes. \"Sounds good\", \"whatever you think is best\" and silence are not a yes.\n- When the person hands the choice back, ask again with two real options and what each costs.\n- When they correct something, change the page and show it again.\n- Write down who said yes, when, and in which words.\n\nMore on questions and answers is in user questions.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [
+      "Go on only after an explicit yes. \"Sounds good\", \"whatever you think is best\" and silence are not a yes."
+     ],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/human-in-the-loop.md",
+      "version": "2e23448706b1",
+      "start": 43,
+      "end": 48,
+      "quote": "- Go on only after an explicit yes. \"Sounds good\", \"whatever you think is best\" and silence are not a yes.\n- When the person hands the choice back, ask again with two real options and what each costs.\n- When they correct something, change the page and show it again.\n- Write down who said yes, when, and in which words.\n\nMore on questions and answers is in [user questions](../../standards/rules/user-questions.md).",
+      "rank": 7
+     }
+    },
+    {
+     "id": "c1206-7ce007c5c08d",
+     "subject": "Branch Naming Conventions",
+     "heading": "Branch Patterns",
+     "text": "| Pattern | Purpose | Example |\n|---------|---------|---------|\n| `feature/*` | New feature: `feature/<issue>-<slug>`, cut from main, one per issue | `feature/42-user-auth` |\n| `fix/*` | Bug fixes | `fix/login-redirect` |\n| `hotfix/*` | Urgent production fixes | `hotfix/security-patch` |\n| `release/*` | Release preparation | `release/v2.1.0` |\n| `experiment/*` | Exploration/POC | `experiment/new-cache` |\n| `spike/*` | Technical investigation | `spike/graphql-perf` |\n| `refactor/*` | Code improvements | `refactor/auth-module` |\n| `docs/*` | Documentation only | `docs/api-reference` |\n| `chore/*` | Maintenance tasks | `chore/upgrade-deps` |",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/git.md",
+      "version": "2e23448706b1",
+      "start": 12,
+      "end": 22,
+      "quote": "| Pattern | Purpose | Example |\n|---------|---------|---------|\n| `feature/*` | New feature: `feature/<issue>-<slug>`, cut from main, one per issue | `feature/42-user-auth` |\n| `fix/*` | Bug fixes | `fix/login-redirect` |\n| `hotfix/*` | Urgent production fixes | `hotfix/security-patch` |\n| `release/*` | Release preparation | `release/v2.1.0` |\n| `experiment/*` | Exploration/POC | `experiment/new-cache` |\n| `spike/*` | Technical investigation | `spike/graphql-perf` |\n| `refactor/*` | Code improvements | `refactor/auth-module` |\n| `docs/*` | Documentation only | `docs/api-reference` |\n| `chore/*` | Maintenance tasks | `chore/upgrade-deps` |",
+      "rank": 11
+     }
+    },
+    {
+     "id": "c1206-3ad67ec40dc7",
+     "subject": "Commit Rules",
+     "heading": "Part 2 — Commit Message Format",
+     "text": "See \"Commit Message Template\" for the canonical shape. The examples below remain for quick reference.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/commits.md",
+      "version": "2e23448706b1",
+      "start": 45,
+      "end": 45,
+      "quote": "See `templates/commit-message.md` for the canonical shape. The examples below remain for quick reference.",
+      "rank": 12
+     }
+    }
+   ],
+   "conflicts": [
+    {
+     "about": "Explicit yes needed; switched-off stop proceeds",
+     "separates": "A person decides: few stops, each quick to answer, and nothing taken for a yes: Applies when agents do work whose decisions belong to a person. Questions a Command Asks a Person: Whoever drafts a question for a person, judges the answer, or keeps the question and its answer as a record.",
+     "sides": [
+      {
+       "id": "c1206-249ea6e16c90",
+       "says": "Go on only after an explicit yes. \"Sounds good\", \"whatever you think is best\" and silence are not a yes.",
+       "subject": "A person decides: few stops, each quick to answer, and nothing taken for a yes",
+       "kind": "engineering-practices",
+       "from": "phoenix",
+       "version": "2e23448706b1",
+       "source": {
+        "tier": "phoenix",
+        "path": "knowledge/method/human-in-the-loop.md",
+        "version": "2e23448706b1",
+        "start": 43,
+        "end": 43,
+        "quote": "- Go on only after an explicit yes. \"Sounds good\", \"whatever you think is best\" and silence are not a yes."
+       }
+      },
+      {
+       "id": "c1206-5dca1858010b",
+       "says": "When the person corrects an answer, fold the correction in and show the changed statement again. A stop that a project has turned off in `.garura/core/config.yaml` (command standard, rule 7) is not a yes either: the command records that the stop was skipped.",
+       "subject": "Questions a Command Asks a Person",
+       "kind": "engineering-practices",
+       "from": "phoenix",
+       "version": "2e23448706b1",
+       "source": {
+        "tier": "phoenix",
+        "path": "standards/rules/user-questions.md",
+        "version": "2e23448706b1",
+        "start": 59,
+        "end": 61,
+        "quote": "When the person corrects an answer, fold the correction in and show the changed statement\nagain. A stop that a project has turned off in `.garura/core/config.yaml` (command standard,\nrule 7) is not a yes either: the command records that the stop was skipped."
+       }
+      }
+     ]
+    }
+   ],
+   "choices": [],
+   "unanswered": [
+    "What do products that run several agents at once in several code repositories have to settle about isolation, branches and issue ids in commits?",
+    "How is each repository's work isolated when several agents run at once?",
+    "How are branches named and matched across several code repositories?",
+    "How does a commit in another repository name the issue id?"
+   ],
+   "missing_facts": [
+    "The technology the product is built with (its language or its framework). Only what holds for any technology is given."
+   ],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read.",
+    "Left out of the finder's view by the word search: Managing Work on Garura; How this project writes its release notes; Assumptions; Recommendations; Domain: Building; Feature: Ask before building an unclear task; Feature: Build the code from what still fails; Feature: Build every open task in one run; Feature: Build the tasks of the branch's issue in turn; Feature: Build a set-up task by its own check; Capability: Build the tasks of the branch's issue test first, one commit per task; Feature: Check the whole change at each checkpoint; Feature: End each task in a commit of its own; Feature: Doubt the approach to risky work before its code; Feature: Stop a task that weakens the quality bar; Feature: Hold a feature fixed once its build has started; Feature: Name what a revert leaves behind; Feature: Pick the next open task; Feature: Go on after a stop; Feature: Send the writing and running of tests to another service; Feature: Tidy the code of a task; Feature: Write every test of the work before any of its code; Feature: Write the failing tests first; Feature: Write the tests and the code in one session; Feature: Write the usage guide the hidden eval reaches the work by; Domain: Context; Feature: Choose how the finder searches; Feature: Copy a run's practice pages once at its start; Feature: Download Phoenix context the first time it is needed; Feature: Hold the coding tool's own memory for a project to a written rule; Feature: Keep apart what roles must not share; Feature: Find and search the tiers in order; Feature: Name a page that is out of date before an agent uses it; Feature: Read Phoenix context only at its approved version; Feature: Read exact lines of one tier; Feature: Read only the issue's own short-term context; Feature: Say plainly when a tier or the finder cannot be reached; Feature: See what the context offers; Feature: Count what each role really used; Feature: List an issue's decisions with their traces; Feature: Name the decisions whose source changed; Feature: Record a run's decisions at its end; Feature: See every agent decision with its trace in a review tool; Feature: Say where a section a role was given came from; Capability: Learn while the work runs, into the right context, with guardrails; Feature: Decide each waiting context update in a review tool; Feature: Hand over an answer from the web or the model; Feature: Keep an approved answer for the project; Feature: List the context updates by state; Capability: Offer a lesson of the project to the shared Phoenix context; Feature: Draft what a worker learned as a rule; Feature: See what became of each rule; Feature: Refuse a rule that names the project, a person or a client; Feature: Show the project's lessons as the rules they would be; Feature: Submit the chosen lessons on one plain yes; Feature: Submit a rule to Phoenix context's reviewer; Feature: Word an approved answer as a rule; Domain: Fixing; Capability: Fix a reported defect, or a review finding, with a test that fails first; Feature: Commit the test and the fix together; Feature: Doubt the approach to a risky fix before its test; Feature: Find the root cause of a defect; Feature: Find the tests a defect already has, and why they pass; Feature: Fix the cause inside the named scope; Feature: Pick the review findings to fix; Feature: Prove a missing test by breaking the line it guards; Feature: Put a lowered quality bar back from git; Feature: Send the writing and running of a fix's tests to another service; Feature: Show the defect with a test that fails first; Feature: Start a fix from a reported defect; Feature: Stop and ask before a fix that cannot go on; Feature: Understand the defect again when the tries run out; Feature: Write the defect's test and the fix in one session; Domain: Human in the loop; Feature: Answer a stop's page as cards in a review tool; Capability: Decide what matters on one short page, and choose which stops the project needs; Feature: Check the page before the person sees it; Feature: Go on past a stop that is turned off; Feature: Keep what each way past a stop leaves owed, as one list; Feature: See the yeses that no setting turns off; Feature: Record the answer in the person's own words; Feature: Record every stop that is turned off, whenever evidence is on; Feature: Set whether a command stops for a person; Domain: Installing Garura; Capability: Install or upgrade Garura in a project; Feature: Check that the context tool runs and reaches the project; Feature: Choose a kind of install; Feature: Cut each release with notes on what it changes; Feature: Follow a renamed part in the settings; Feature: Keep each run's own files out of the project's history; Feature: Install Garura from a clone with the admin tool; Feature: Install Garura with one line in the project's folder; Feature: Keep a person's edits to an installed part; Feature: Keep the person's own instructions, agents and skills beside Garura's; Feature: Keep the person's settings and add only what they lack; Feature: Lay the commands, skills and agents where the coding tool finds them; Feature: Lay the context tool and its guide, with no practice pages; Feature: Lay guardrails with the install; Feature: Lay the tools, and stop when one does not load; Feature: Move aside the parts of a Garura before the 11 commands; Feature: Move the product model to the new version's shape on a yes; Feature: Name where issues live from the project's own remote; Feature: Install through one engine from either way in; Feature: Prepare Phoenix context in the background; Feature: Record what the install laid; Feature: Bring a copy of Phoenix context on the machine up to its source; Feature: Take out the parts the version dropped or renamed; Feature: Show what an upgrade changes and wait for a yes; Capability: Remove exactly what an install placed; Feature: Keep what the team made; Feature: Remove the coding tool's machine-wide settings only when asked; Feature: Give the person back what the install kept beside; Feature: Take out the context tool with its guide; Feature: Show what goes and what stays, and remove on a yes; Feature: Take out only the parts the install record names; Feature: Reverse a record an older install wrote; Feature: Show what an uninstall would remove, changing nothing; Feature: Take Garura out through the one line; A brief becomes a model its owner trusts; A pass is judged by checks no builder saw; Code is built to what was asked, not to its tests; Each task can be taken back on its own; Work git cannot undo waits for a person's yes; A defect is fixed at its cause, proved by a test that failed first; A review finding is fixed where it was found; A change is judged by reviewers who did not write it; A finding a person accepts stays owed; Only ready reviewed work lands, on one yes; Every merge can be taken back from its plan; A change of mind reaches every page; Nothing of the work stays behind and no secret lands; The team knows whether the built work does what was promised; Speed, accessibility and security are measured, never guessed; What merged work taught reaches the next issue; The person's acceptance of the work is on record; Anyone knows where the work stands and what comes next; A team puts Garura in its project in one step; An upgrade keeps everything the team made; Each role decides from what its work needs; A product that exists gets its model from its code; What the work learns reaches the right context, with guardrails; A person sees what each decision rested on; A person can trust what a run says it did; A team chooses how much each run checks and what it costs; A team keeps its work where it already tracks it; A person sees each screen before saying yes; A builder builds each screen without asking; A hard-to-undo choice holds only on a person's yes; Good enough to ship is a check, not a wish; A builder takes one small task at a time; Domain: Learning; Feature: Append the changelog, never rewrite it; Feature: Approve the lessons on one page; Capability: Learn from merged work, append the changelog and record the UAT sign-off; Feature: Check the lessons by script; Feature: Collect what happened in the merged work; Feature: Show what is still owed; Feature: Draft a decision record for a hard-to-undo choice; Feature: Draft each lesson as a rule with its evidence; Feature: Keep the learning run on record as the evidence setting says; Feature: Move an approved answer up to the project's context on a person's yes; Feature: Name the docs that drifted from the changed code; Feature: Record the sign-off only on an explicit yes; Feature: Say plainly when there is nothing to learn from; Feature: Sign off despite the QA verdict; Feature: Write the approved lessons to the project's context; Domain: Merging; Feature: Accept findings by name at the merge; Feature: Approve the merge on one page; Feature: Bring a branch that is behind up to date; Capability: Merge finished work to its base with one yes and a rollback plan; Feature: Check by script that the change is ready; Feature: Commit the work left uncommitted; Feature: Keep the docs and command pages in step with each change; Feature: Keep the merge on record; Feature: Show that every commit was reviewed when a plan's branch lands; Feature: Land several ready issues in one change; Feature: Merge only the commit that was checked; Feature: Review a head that has no verdict; Feature: Scan every push for client, company and personal references; Feature: Stop on a file that looks like a secret; Feature: Tidy up after the merge; Feature: Write the plan to roll the merge back; Domain: Product design; Capability: Design the screens and flows; Feature: Decide whether the product has a screen; Feature: Design a flow for every live feature; Feature: Draw screens a person clicks through; Feature: Draw the screens in text; Feature: Count a flow written before as words; Feature: Review the screens with fresh eyes; Feature: Show the screens in the product's own look; Feature: Show each refusal where it happens; Feature: State the accessibility floor of each flow; Feature: Write the design system the screens follow; Domain: Product engineering; Feature: Apply a change of mind; Capability: Specify the product; Feature: Check the model before anyone reads it; Feature: Confirm the model on one page; Feature: Correct the model at the last page; Feature: Interview the owner when the input is thin; Feature: Name the product a run writes; Feature: Refine an idea into a one-pager; Feature: Review the model with fresh eyes; Capability: Trust that each run did every step, and that each agent saw only what it may; Feature: Close the run as done or incomplete, in plain words; Feature: Find each agent that was told or opened what it may not; Feature: Keep what each start of an agent used and cost; Feature: Prove the run worked at the depth its settings or the person gave; Feature: Prove each role asked what it must know and handed its work in; Feature: Prove every step left its result, in this run and in order; Feature: Prove the person was shown the page and typed the answer; Feature: Say plainly what could not be checked; Feature: Start each run on record; Feature: Give each agent one brief that holds nothing it must never receive; Feature: Write the run record the evidence setting asks for; Domain: Reviewing; Feature: Accept a finding as it is, kept as owed; Capability: Review the committed work and give it a verdict by rule, without merging; Feature: Check the whole built work against its standards; Feature: Check the whole work again as the product changes; Feature: Check the work is ready before anything is pushed; Feature: Start as many reviewers as the depth asks; Feature: Decide the verdict by rule; Feature: Find a weakened quality bar in the change; Feature: Hand each reviewer only what it may see; Feature: Report a problem found twice once; Feature: Let the project's rubric say when a verdict stands without a person; Feature: Open the work's one pull request; Feature: Post the verdict once, and never merge; Feature: Review again only what changed since the last verdict; Feature: Review the change in fresh contexts, apart; Feature: Scan the change for places worth a look; Feature: Send each finding to whoever can fix it; Feature: Send a finding that keeps coming back to a person; Feature: Show the verdict to the person before it is posted; Feature: Make a missing test must-fix only for a promised criterion; Domain: Seeing the work; Capability: See where an issue's work stands and which command comes next; Feature: Change nothing while showing the work; Feature: Choose which piece of work is worked next; Feature: Draw each plan's branch against main; Feature: List every open issue with a branch or a plan; Feature: List the open work of one product; Feature: List what is still owed; Feature: Name the next command from the fixed table; Feature: Pick the issue the view shows; Feature: Print the view by script, the same every time; Feature: Say plainly when there is nothing to show; Feature: Set the status of each item and of its plan in one approved session; Feature: Show the last run of each command; Feature: Show the open questions of the work; Feature: Show one plan as a tree; Feature: Show where the pull request stands; Feature: Show the QA verdict; Feature: Show the task list with its ticks; Feature: Show the view from the files when the tracker is down; Feature: Show what a person approved; Domain: Settings; Capability: Set how deep the commands work, which model does each job and how many tries a builder gets; Feature: Change the model of any part in the settings; Feature: Choose each step's model and effort by its job when it runs; Feature: Give each agent the effort its job needs; Feature: Keep all of a run's evidence, or none, by one switch; Feature: Keep every other settings file in one folder; Feature: Move a part to another model on the record of its runs; Feature: Pick another depth for one run; Feature: Give a risky part the standard checks at light; Feature: Refuse a setting or a value Garura does not know; Feature: Say in one line what the run's settings come to; Feature: Say who reads each setting, and fail a setting nobody reads; Feature: Set how many tries a builder gets; Feature: Set how deep the commands work; Feature: Set how finished work lands on its base; Feature: Set which model does each job; Feature: Set one check on its own beside the depth; Feature: Set when an agent that stopped is woken again; answers c1 2026 12 16; answers c15 2026 12 17; answers c2 2026 12 16; answers c3 2026 12 16; answers c4 2026 12 16; answers c5 2026 12 17; statement 2026 12 16 c4b; statement 2026 12 16; statement 2026 12 17 c10; statement 2026 12 17 c12; statement 2026 12 17 c17; statement 2026 12 17 c7; statement 2026 12 17 q13; statement 2026 12 17 q14; statement 2026 12 17 q8; statement 2026 12 18 c18; statement 2026 12 21 c20; statement 2026 12 21 c21 recs; statement 2026 12 21 c21; statement 2026 12 21 c22; statement 2026 12 21 last; Domain: Technical design; Feature: Accept a record only on a person's yes; Feature: Approve the design on one page; Capability: Choose the technical design, the quality bar and the hard-to-undo decisions; Feature: Check the design before anyone reads it; Feature: Choose the stack; Feature: Give every action an interface; Feature: Go on past a missing architecture choice; Feature: Store every thing the product keeps; Feature: Name the test and build commands; Feature: Keep decision records to how the product is built; Feature: Review the design with fresh eyes; Feature: Say how the running product is watched; Feature: Set the quality bar; Feature: Settle the open areas of the architecture first; Feature: Update the architecture as the project changes; Domain: Tracking; Capability: Keep issues and pull requests on GitHub, GitLab or as plain files in the repository; Feature: Choose where issues and pull requests are kept; Feature: Count an approval only on the commit that is the head now; Feature: File a defect under the story that brought it in; Feature: Find the folder of the issue the work is on; Feature: Find every pull request of an issue or a branch; Feature: Keep an issue up to date as the work moves; Feature: Keep issues in Jira, ADO or Linear; Feature: Keep the local tracker's files out of git; Feature: Keep a pull request up to date; Feature: Land each approved tracker write once; Feature: Link each piece of work to its intent across trackers; Feature: Merge only the head that was checked; Feature: Merge on this machine without touching the person's files; Feature: Number local issues and pull requests; Feature: Open the one pull request of a branch; Feature: Open an issue with its kind; Feature: Read every changed file's name from git as it is; Feature: Read an issue, the open issues, or those that match words; Feature: Read the tracker an older settings file names; Feature: Read the checks of a pull request; Feature: Rename a place inside its own part of Garura's folder; Feature: Say what each kind of work item means; Feature: See the issues worth attention now; Feature: See where a pull request stands; Feature: Let a plan item's status follow its own issue; Feature: Stop plainly on a tracker that is not built yet; Domain: Validating; Feature: Approve the verdict before it is posted; Capability: Check by script and by auditors whether the built work does what was promised; Feature: Check accessibility against WCAG 2.2 AA; Feature: Check security on the code or the running product; Feature: Give one verdict per lens and overall, by script; Feature: Keep each auditor apart from the eval and the others; Feature: Keep the run on record as the evidence setting says; Feature: List what the eval could not run, never as a pass; Feature: Measure speed against the quality bar's numbers; Feature: Measure speed under the load the quality bar names; Feature: Name what the eval acts on, from the names alone; Feature: Plan which lenses run; Feature: Name each failure and point it to /fix-work; Feature: Post the verdict as one comment; Feature: Run the checks again as the product changes; Feature: Run the hidden eval by script; Feature: Run the project's own tests when the hidden tests are off; Feature: Say what was checked and what was not; Feature: Send each failure back as a symptom and a way back; Feature: Skip a lens it cannot check, with its reason; Feature: Trust a pass only when no build read the hidden eval; Feature: Walk the work with a keyboard alone and with a screen reader; Domain: Work planning; Feature: Add a step library for a kind of surface; Feature: Approve the plan on one page; Capability: Turn the features a person wants to work on into one issue and its plan; Feature: Cover every promised line with a task; Feature: Cut the work into vertical slices, one story per feature; Feature: Find or open the work's one issue; Feature: Keep the eval from everyone who builds; Feature: Keep each task small; Feature: Keep the work items in step with the model; Feature: Order the tasks riskiest first; Feature: Put the work on its own branch; Feature: Review the plan with fresh eyes; Feature: Split every task until it is an execution unit; Feature: Write the hidden eval of each planned feature; Feature: Write the plan in the shape every command reads."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.038006,
+    "seconds": 10.0,
+    "tokens_in": 19303,
+    "tokens_out": 1133
+   }
+  }
+ ]
+}

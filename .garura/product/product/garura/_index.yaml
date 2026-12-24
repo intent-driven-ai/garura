@@ -142,6 +142,10 @@ intents:
   title: A team keeps its work where it already tracks it
   stage: confirmed
   page: intents/bi-35.md
+- id: bi-36
+  title: Garura supports orchestrated ways of working across multiple repositories
+  stage: confirmed
+  page: intents/bi-36.md
 domains:
 - id: dom-product-engineering
   intents:
@@ -243,6 +247,10 @@ domains:
   intents:
   - bi-35
   page: tracking/domain.md
+- id: dom-repositories
+  intents:
+  - bi-36
+  page: repositories/domain.md
 capabilities:
 - id: cap-specify-product
   domain: dom-product-engineering
@@ -420,6 +428,13 @@ capabilities:
   page: tracking/keep-work-in-tracker/capability.md
   map: C21
   stage: confirmed - 2026-12-21
+- id: cap-work-outside-home
+  domain: dom-repositories
+  intents:
+  - bi-36
+  page: repositories/work-outside-home/capability.md
+  map: C23
+  stage: confirmed
 features:
 - id: fn-write-model-from-brief
   capability: cap-specify-product
@@ -2451,3 +2466,45 @@ features:
   stage: confirmed
   recommended: R73
   page: tracking/keep-work-in-tracker/say-what-each-kind-means.md
+- id: fn-say-where-code-is
+  capability: cap-work-outside-home
+  intents:
+  - bi-36
+  stage: confirmed
+  recommended: R80
+  page: repositories/work-outside-home/say-where-code-is.md
+- id: fn-stop-on-wrong-code-folder
+  capability: cap-work-outside-home
+  intents:
+  - bi-36
+  stage: confirmed
+  recommended: R81
+  page: repositories/work-outside-home/stop-on-wrong-code-folder.md
+- id: fn-give-executor-own-copy
+  capability: cap-work-outside-home
+  intents:
+  - bi-36
+  stage: confirmed
+  recommended: R82
+  page: repositories/work-outside-home/give-executor-own-copy.md
+- id: fn-judge-executor-by-own-changes
+  capability: cap-work-outside-home
+  intents:
+  - bi-36
+  stage: confirmed
+  recommended: R83
+  page: repositories/work-outside-home/judge-executor-by-own-changes.md
+- id: fn-name-issue-where-id-means
+  capability: cap-work-outside-home
+  intents:
+  - bi-36
+  stage: confirmed
+  recommended: R84
+  page: repositories/work-outside-home/name-issue-where-id-means.md
+- id: fn-find-issue-commits
+  capability: cap-work-outside-home
+  intents:
+  - bi-36
+  stage: confirmed
+  recommended: R85
+  page: repositories/work-outside-home/find-issue-commits.md
