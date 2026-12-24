@@ -155,6 +155,16 @@ test('the summary says where the issue is, what waits for the person and what co
   await it.ui.unmount()
 })
 
+test('each state has the colour it has in the other panel', async ($, on) => {
+  const states = [['doing', '#C4B5FD'], ['yours', '#FACC15'], ['held', '#FF8A65'], ['later', '#BAE6FD'], ['planned', '#BAE6FD'], ['again', '#FACC15'], ['done', 'success']] as const
+  const tasks = states.map(([state], n) => task('t' + n, 'Task ' + state, state))
+  const it = await opened($, on, { said: { ok: true, issues: [work('14', { phases: ['product', 'spec', 'design', 'code', 'validate', 'run'].map(id => phase(id, 'planned', id === 'spec' ? tasks : [])) })], loose: [], notes: [] } })
+  await it.press('p:spec')
+  for (const [state, colour] of states)
+    expect([state, ((await it.ui.find({ type: 'Text', text: new RegExp(`. Task ${state}$`) })) as any)?.props?.color]).toEqual([state, colour])
+  await it.ui.unmount()
+})
+
 // Left, Backspace and Esc run what the line "‹ Back" runs. A test cannot press them in a pane; a real session did.
 test('X24 Enter opens a phase and then a task, and back goes one level each time', async ($, on) => {
   const it = await opened($, on, {})

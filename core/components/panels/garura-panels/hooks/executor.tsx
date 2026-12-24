@@ -3,7 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { IssueWork, Phase, Sheet, Spot, Task } from '../types'
 import type { Lines, Place } from './shared'
-import { LIGHT, PURPLE, ask, goTo, placeOf, short, walk } from './shared'
+import { COMING, HELD, WAITING, WORKING, ask, goTo, placeOf, short, walk } from './shared'
 
 export const EXECUTOR = 'garura-executor'
 // A look asks whether anything is newer than the last one, about 10 ms. The tasks are worked out again only when something is.
@@ -26,12 +26,12 @@ const told = atom({ plugin: 'garura-panels', key: 'told' } as const, [] as strin
 
 /** One look for each state. A colour means the same in both panels. */
 const LOOK: Record<Phase['state'], { mark: string; color?: string; words: string }> = {
-  doing: { mark: '▶', color: PURPLE, words: 'In progress' },
-  yours: { mark: '■', color: 'warning', words: 'Blocked by you' },
-  held: { mark: '■', color: 'error', words: 'Blocked by other work' },
-  later: { mark: '□', color: LIGHT, words: 'Will be blocked' },
-  again: { mark: '↻', color: 'warning', words: 'Check again' },
-  planned: { mark: '·', color: LIGHT, words: 'Planned' },
+  doing: { mark: '▶', color: WORKING, words: 'In progress' },
+  yours: { mark: '■', color: WAITING, words: 'Blocked by you' },
+  held: { mark: '■', color: HELD, words: 'Blocked by other work' },
+  later: { mark: '□', color: COMING, words: 'Will be blocked' },
+  again: { mark: '↻', color: WAITING, words: 'Check again' },
+  planned: { mark: '·', color: COMING, words: 'Planned' },
   done: { mark: '✓', color: 'success', words: 'Done' },
   out: { mark: '–', words: 'Left out' },
   none: { mark: '–', words: 'not needed' },
@@ -332,7 +332,7 @@ export function drawExecutor(on: Parameters<Register>[0]) {
           </Box>
           {asks.length > 0 && (
             <Box flexDirection="column">
-              <Text bold color="warning">Needs you</Text>
+              <Text bold color={WAITING}>Needs you</Text>
               {asks.map(([phase, task]) => (
                 <Box flexDirection="column">
                   {row('n:' + task.id, () => update($, spot, () => ({ issue: one.number, phase: phase.id, task: task.id, was: one.now })), mark('yours', task.name))}
@@ -355,7 +355,7 @@ export function drawExecutor(on: Parameters<Register>[0]) {
                 </Box>
               </Box>
             ))}
-            {one.next && row('next', () => void offer(one.next!.command), [<Text>Next: </Text>, <Text bold color={PURPLE}>{one.next.command}</Text>])}
+            {one.next && row('next', () => void offer(one.next!.command), [<Text>Next: </Text>, <Text bold color={COMING}>{one.next.command}</Text>])}
             {one.next && (
               <Box paddingLeft={2}>
                 <Text dimColor>{one.next.why}</Text>
@@ -386,7 +386,7 @@ export function drawExecutor(on: Parameters<Register>[0]) {
 
     function moved(one: IssueWork, phase: Phase) {
       const there = one.phases.find(other => other.id === one.now)
-      return there && one.now !== at.was && one.now !== phase.id ? <Text color={PURPLE}>The work has moved to {there.name}.</Text> : null
+      return there && one.now !== at.was && one.now !== phase.id ? <Text color={WORKING}>The work has moved to {there.name}.</Text> : null
     }
 
     function tasksOf(one: IssueWork, phase: Phase) {
@@ -423,7 +423,7 @@ export function drawExecutor(on: Parameters<Register>[0]) {
                     {row('t:' + task.id, () => update($, spot, old => ({ ...old, task: task.id })), [
                       mark(state, task.name),
                       task.size && <Text dimColor>{'  ' + task.size}</Text>,
-                      task.who === 'you' && state !== 'done' && <Text color="warning">{'  you'}</Text>,
+                      task.who === 'you' && state !== 'done' && <Text color={WAITING}>{'  you'}</Text>,
                     ])}
                     {under(task)}
                   </Box>
@@ -467,11 +467,11 @@ export function drawExecutor(on: Parameters<Register>[0]) {
           {(task.asks ?? []).length > 0
             ? task.asks!.map(([question, answer]) => (
                 <Box flexDirection="column">
-                  <Text color="warning">{question}</Text>
+                  <Text color={WAITING}>{question}</Text>
                   {answer !== '' && <Text>Proposed: {answer}</Text>}
                 </Box>
               ))
-            : task.question && <Text color="warning">{task.question}</Text>}
+            : task.question && <Text color={WAITING}>{task.question}</Text>}
           {(task.asks ?? []).length > 0 && <Text dimColor>Answer in the chat.</Text>}
           <Box flexDirection="column">
             {fact('Delivers', task.delivers)}
@@ -482,7 +482,7 @@ export function drawExecutor(on: Parameters<Register>[0]) {
             {fact('Done when', task.proof)}
             {fact('Note', task.detail)}
           </Box>
-          {task.id === 'ship' && task.state !== 'done' && row('shipped', () => void shipped(one.number), <Text bold color={PURPLE}>It is shipped</Text>)}
+          {task.id === 'ship' && task.state !== 'done' && row('shipped', () => void shipped(one.number), <Text bold color={COMING}>It is shipped</Text>)}
         </Box>
       )
     }
