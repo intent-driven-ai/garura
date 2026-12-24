@@ -265,8 +265,10 @@ meets the project's numbers for speed, accessibility and security. It changes no
 
 Turns what merged work taught into rules for next time, and records the product owner's sign-off.
 
-- **Reads:** the merged commits and their tasks, the review and QA verdicts, the run records and
-  status files, `<arch>/CONSTRAINTS.md`, the docs, `CHANGELOG.md`, and what the context already says on the evidence. Works on one issue or a range of merged pull requests (`--prs`).
+- **Reads:** the merged commits, found with git alone and read with their whole messages, and their tasks; the questions,
+  answers and corrections in the issue's short-term context, never the hidden eval; the review and QA verdicts when the
+  tracker can be read; the run records and status files, `<arch>/CONSTRAINTS.md`, the docs, `CHANGELOG.md`, and what the context already says on the evidence. Works on one issue, a range of
+  commits (`--commits <first>..<last>`, both included) or a range of merged pull requests (`--prs`).
 - **Writes:** on the person's yes, each context lesson to project context
   (`.garura/core/context/<shelf>/<slug>.md`) through the context tool; without it, a waiting context update. Also
   proposed ADRs, new `CHANGELOG.md` entries (never a changed line), one UAT comment on the issue

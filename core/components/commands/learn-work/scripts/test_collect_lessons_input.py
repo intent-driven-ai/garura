@@ -241,5 +241,200 @@ class TestCollect(unittest.TestCase):
         self.assertEqual(cli.parse_prs("#17, 19-21"), [17, 19, 20, 21])
 
 
+NOTES = """# The questions of this work, and their answers.
+
+- id: "Q1"
+  source: "/design-tech, the tech lead"
+  question: "Where are the visits kept?"
+  proposed_answer: "In a file."
+  user_decision: "change"
+  user_answer: "In Postgres, the clinics share them."
+- id: "Q2"
+  source: "/shape-work, the eval engineer"
+  question: "EVALSECRET may the scenario use a past date?"
+  user_answer: "yes"
+- id: "Q3"
+  source: "/shape-work, the delivery lead"
+  question: "How long is a slot?"
+  proposed_answer: "15 minutes."
+  user_answer: null
+"""
+
+
+class TestWithoutPullRequests(unittest.TestCase):
+    """The commits come from git and the issue's short-term context from its files; the project keeps its tracker on `local`."""
+
+    write, collect, kinds = TestCollect.write, TestCollect.collect, TestCollect.kinds
+    ISSUE = ".garura/project/issues/42/"
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        git(self.root, "init", "-q", "-b", "main")
+        git(self.root, "config", "user.email", "t@example.com")
+        git(self.root, "config", "user.name", "Tester")
+        self.write(".garura/core/config.yaml", "tracker:\n  platform: local\n")
+        self.sha = {}
+        self.save("base", "chore: start", ("app/book.py", "0"), ("app/slot.py", "0"), ("README.md", "app/book.py and app/slot.py book a visit.\n"),
+                  ("docs/adr/001-files.md", "We keep visits in app/book.py.\n"), ("docs/how.md", "See app/book.py.\n"))
+        self.save("first", "feat: book a visit (#42) (#50)\n\nThe form compared dates as text,\nso a past date got through.\n\n"
+                  "Co-Authored-By: Someone <s@example.com>", ("app/book.py", "1"))
+        self.save("mention", "fix: the clinic list (#43) (#51)\n\nFound while #42 was built.", ("app/list.py", "1"))
+        self.save("closes", "The slots are 15 minutes\n\nCloses #42", ("app/slot.py", "1"))
+        git(self.root, "checkout", "-q", "-b", "feature/42-reminders")
+        self.save("branch", "remind the patient", ("app/remind.py", "1"))
+        git(self.root, "checkout", "-q", "main")
+        git(self.root, "merge", "-q", "--no-ff", "-m", "Merge branch 'feature/42-reminders'", "feature/42-reminders")
+        self.save("last", "chore: tidy up (#44) (#52)", ("app/tidy.py", "1"))
+
+    def tearDown(self):
+        shutil.rmtree(self.root)
+
+    def save(self, name, message, *files):
+        for rel, text in files:
+            self.write(rel, text)
+            git(self.root, "add", rel)
+        git(self.root, "commit", "-q", "-m", message)
+        self.sha[name] = git(self.root, "rev-parse", "HEAD").strip()
+
+    def subjects(self, data):
+        return sorted(e["text"] for e in self.kinds(data).get("commit", []))
+
+    def test_S1_an_issue_finds_its_commits_with_git_alone_and_a_passing_mention_does_not_count(self):
+        code, data, line = self.collect(Fake({}), "--issue", "42")
+        self.assertEqual((code, data["empty"]), (0, False))
+        self.assertEqual(self.subjects(data), ["The slots are 15 minutes", "feat: book a visit (#42) (#50)", "remind the patient"])
+        self.assertEqual(sum("No pull request could be read" in p for p in line["problems"]), 1)
+
+    def test_S1_the_whole_message_is_kept_without_the_lines_that_only_name_people(self):
+        _, data, _ = self.collect(Fake({}), "--issue", "42")
+        first = next(e for e in data["evidence"] if e["text"].startswith("feat: book"))
+        self.assertEqual(first["body"], "The form compared dates as text,\nso a past date got through.")
+        self.assertEqual(first["source"], "commit " + self.sha["first"][:12])
+
+    def test_S1_a_range_takes_both_ends_each_commit_with_its_issue_and_is_kept_under_the_newest_issue(self):
+        _, data, line = self.collect(Fake({}), "--commits", "%s..%s" % (self.sha["first"], self.sha["last"]))
+        self.assertEqual({e["text"]: e["issue"] for e in self.kinds(data)["commit"]},
+                         {"feat: book a visit (#42) (#50)": 42, "fix: the clinic list (#43) (#51)": 43, "The slots are 15 minutes": 42,
+                          "remind the patient": 42, "chore: tidy up (#44) (#52)": 44})
+        self.assertEqual(data["issues"], [42, 43, 44])
+        self.assertTrue(line["issue_dir"].endswith("/issues/44"))
+        _, data, line = self.collect(Fake({}), "--issue", "43", "--commits", "%s..%s" % (self.sha["first"], self.sha["last"]))
+        self.assertTrue(line["issue_dir"].endswith("/issues/43"))
+
+    def test_S1_a_range_may_start_at_the_first_commit_of_the_repository(self):
+        _, data, _ = self.collect(Fake({}), "--commits", "%s..%s" % (self.sha["base"], self.sha["first"]))
+        self.assertEqual(self.subjects(data), ["chore: start", "feat: book a visit (#42) (#50)"])
+
+    def test_S1_a_range_that_cannot_be_read_says_so_and_collects_nothing(self):
+        for text, why in ((self.sha["last"] + ".." + self.sha["first"], "does not come before"), ("nope..HEAD", "is not a commit"),
+                          ("--all..HEAD", "is not a commit"), (self.sha["base"], "no issue is named")):
+            code, data, line = self.collect(Fake({}), "--commits=" + text)
+            self.assertEqual((code, data, line["ok"]), (2, None, False), text)
+            self.assertIn(why, line["plain"])
+
+    def test_S1_a_commit_found_in_git_and_through_its_pull_request_counts_once_and_the_verdict_is_there(self):
+        self.write(".garura/core/config.yaml", "platform: github\n")
+        raw = {"number": 50, "title": "Book a visit", "body": "Closes #42", "url": "u", "state": "MERGED", "isDraft": False,
+               "mergeable": "UNKNOWN", "reviewDecision": "", "headRefName": "feature/42-x", "headRefOid": "abc", "baseRefName": "main",
+               "mergeCommit": {"oid": self.sha["first"]},
+               "comments": [{"author": {"login": "bot"}, "body": REVIEW, "createdAt": "t", "authorAssociation": "MEMBER"}]}
+        other = dict(raw, number=51, body="Closes #43. Found while #42 was built.", headRefName="fix/43-list", mergeCommit={"oid": self.sha["mention"]})
+        for args in (["--issue", "42"], ["--commits", self.sha["first"] + ".." + self.sha["closes"]]):
+            _, data, _ = self.collect(Fake({"50": raw, "51": other}, listed=[raw, other]), *args)
+            self.assertEqual(self.subjects(data).count("feat: book a visit (#42) (#50)"), 1)
+            self.assertIn("Review verdict: changes requested", [e["text"] for e in self.kinds(data)["review"]])
+            self.assertEqual("fix: the clinic list (#43) (#51)" in self.subjects(data), args[0] == "--commits")
+
+    def test_S1_a_tracker_out_of_reach_is_tried_once_over_a_range_and_said_once(self):
+        self.write(".garura/core/config.yaml", "platform: github\n")
+        calls = []
+
+        def down(argv):
+            if argv[0] == "git":
+                return Fake({})(argv)
+            calls.append(argv)
+            return 1, "", "could not connect to the host"
+        _, data, line = self.collect(down, "--commits", self.sha["first"] + ".." + self.sha["last"])
+        self.assertEqual(len(self.subjects(data)), 5)
+        self.assertEqual(len([c for c in calls if c[1] == "pr"]), 1)
+        self.assertEqual(sum("No pull request could be read" in p for p in line["problems"]), 1)
+
+    def test_S1_an_old_record_the_tracker_cannot_read_does_not_stop_the_collection(self):
+        self.write(self.ISSUE + "review/pr.json", '{"number": 7, "branch": "feature/42-x", "state": "merged"}')
+        code, data, _ = self.collect(Fake({}), "--issue", "42")
+        self.assertEqual((code, len(self.subjects(data))), (0, 3))
+
+    def keep_notes(self):
+        self.write(self.ISSUE + "context/grounding-questions.md", NOTES)
+        self.write(self.ISSUE + "context/answers/U-1.md", "# An answer\n\n## Answer\nA reminder goes out a day before.\n\n## Sources\nnone\n")
+        self.write(self.ISSUE + "context/answers/U-2.md", "## Answer\nNOTAPPROVED\n")
+        update = {"status": "applied", "decided_by": "the owner", "requested_by": "tech-lead", "missing": "When is a reminder sent?",
+                  "target_path": "42/context/answers/U-1.md"}
+        self.write(self.ISSUE + "review/context-updates/U-1.json", json.dumps(update))
+        self.write(self.ISSUE + "review/context-updates/U-2.json", json.dumps(dict(update, status="waiting", target_path="42/context/answers/U-2.md")))
+        self.write(self.ISSUE + "context/asked/tech-lead.json", json.dumps({"asked": [{"unanswered": ["Which region?"], "sections": ["PRACTICE"]}]}, indent=1))
+        self.write(self.ISSUE + "context/design-tech/corrections.md", '# What you said, in full\n\n- 2026-12-20 10:00, on the last page: "Use one\nstore."\n'
+                   '- 2026-12-20 11:00, on the last page: "Say why."\n')
+
+    def test_S1_the_questions_answers_and_corrections_are_facts_with_their_file_and_line(self):
+        self.keep_notes()
+        _, data, line = self.collect(Fake({}), "--issue", "42")
+        k = self.kinds(data)
+        self.assertEqual([(e["text"], e["line"]) for e in k["question"]], [
+            ("Asked: Where are the visits kept? The person answered: In Postgres, the clinics share them.", 3),
+            ("Asked: How long is a slot? Nobody answered; proposed: 15 minutes.", 13)])
+        self.assertEqual([e["text"] for e in k["answer"]], ["Asked: When is a reminder sent? Approved answer: A reminder goes out a day before."])
+        self.assertEqual([e["text"] for e in k["unanswered"]], ["The tech lead asked, and nothing in the context answered: Which region?"])
+        self.assertEqual([e["line"] for e in k["correction"]], [3, 5])
+        self.assertIn("Use one\nstore.", k["correction"][0]["text"])
+        self.assertTrue(all(e["path"].startswith(self.ISSUE + "context/") for kind in ("question", "answer", "unanswered", "correction") for e in k[kind]))
+        self.assertNotRegex(json.dumps(data), "NOTAPPROVED|PRACTICE")
+        self.assertNotIn("short-term context", " ".join(line["problems"]))
+
+    def test_S1_nothing_of_the_hidden_eval_is_ever_collected(self):
+        self.keep_notes()
+        self.write(self.ISSUE + "evidence/eval/fn-book.feature", "EVALSECRET")
+        self.write(self.ISSUE + "context/asked/eval-engineer.json", json.dumps({"asked": [{"unanswered": ["EVALSECRET"]}]}))
+        self.write(self.ISSUE + "context/answers/U-3.md", "## Answer\nEVALSECRET\n")
+        self.write(self.ISSUE + "review/context-updates/U-3.json", json.dumps({"status": "applied", "decided_by": "the owner", "missing": "x",
+                   "requested_by": "eval-engineer (shape-work)", "target_path": "42/context/answers/U-3.md"}))
+        for command in ("shape-work", "validate-work"):
+            self.write(self.ISSUE + "context/%s/corrections.md" % command, '- 2026-12-20 10:00, on the last page: "EVALSECRET"\n')
+        self.write(self.ISSUE + "context/shape-work/handoffs.json", '{"forms": "EVALSECRET"}')
+        os.makedirs(os.path.join(self.root, self.ISSUE, "context/design-ux"))
+        self.write(self.ISSUE + "evidence/eval/corrections.md", '- 2026-12-20 10:00, on the last page: "EVALSECRET"\n')
+        os.symlink(os.path.join(self.root, self.ISSUE, "evidence/eval/corrections.md"), os.path.join(self.root, self.ISSUE, "context/design-ux/corrections.md"))
+        for args in (["--issue", "42"], ["--commits", self.sha["first"] + ".." + self.sha["last"]]):
+            _, data, _ = self.collect(Fake({}), *args)
+            self.assertTrue(self.kinds(data)["question"])
+            self.assertNotIn("EVALSECRET", json.dumps(data))
+
+    def test_S1_context_that_was_not_kept_is_said_once(self):
+        _, _, line = self.collect(Fake({}), "--issue", "42")
+        self.assertEqual(sum("No short-term context was kept for #42" in p for p in line["problems"]), 1)
+        self.keep_notes()
+        _, _, line = self.collect(Fake({}), "--commits", self.sha["first"] + ".." + self.sha["last"])
+        self.assertEqual([p for p in line["problems"] if "hort-term" in p],
+                         ["Short-term context was kept for #42 only; for the other issues the lessons rest on the commits."])
+
+    def test_S11_short_term_context_alone_is_something_to_learn_from(self):
+        self.assertTrue(self.collect(Fake({}), "--issue", "60")[1]["empty"])
+        self.write(".garura/project/issues/60/context/grounding-questions.md", NOTES)
+        self.assertFalse(self.collect(Fake({}), "--issue", "60")[1]["empty"])
+
+    def test_S10_a_doc_is_one_fact_with_its_files_and_a_decision_record_is_none(self):
+        _, data, _ = self.collect(Fake({}), "--issue", "42")
+        self.assertEqual([e["text"] for e in self.kinds(data)["drift"]],
+                         ["README.md names app/book.py, app/slot.py: stale (the code changed after the doc)",
+                          "docs/how.md names app/book.py: stale (the code changed after the doc)"])
+
+    def test_without_an_out_file_the_facts_go_to_the_folder_of_the_runs_issue(self):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = cli.main(["--commits", self.sha["first"] + ".." + self.sha["last"], "--repo", self.root], run=Fake({}))
+        self.assertEqual(code, 0)
+        self.assertTrue(os.path.isfile(os.path.join(self.root, ".garura/project/issues/44/context/learn-work/lessons-input.json")))
+
+
 if __name__ == "__main__":
     unittest.main()
