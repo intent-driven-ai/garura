@@ -27,6 +27,9 @@ reads it. An older config's `none` is read as local. tracker_platform(data) read
 remote. An older config's `platform:` and `trackers.work.platform` still count until the install turns them
 into tracker.platform.
 
+The `code` block names the repositories that hold the code, when it is not in this one; code_of(root) reads it and
+where.py is the helper every script asks (#1206). Requests then open where each repository's own `platform` says.
+
 The `places` block of the same file says where Garura keeps its work. PLACES below holds the layout the
 product owner set on 2026-04-13, and places_of(root) reads the block and checks it against that layout;
 places.py is the helper every script asks.
@@ -238,6 +241,12 @@ def read(root="."):
     out = {name: None if given.get(name) in (None, {}, "") else value_of(name, given[name]) for name in AUTO}
     out["depth"] = None if given.get("depth") in (None, {}, "") else level(given["depth"], CONFIG)
     return out
+
+
+def code_of(root="."):
+    """The `code:` block, which names the repositories of the code when they are not the home; None when it is not there.
+    where.py checks its lines and is the one that uses it (#1206)."""
+    return config_of(root).get("code") or None
 
 
 def places_of(root="."):

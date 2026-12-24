@@ -42,6 +42,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import issue_id  # noqa: E402
 import review_record as rr  # noqa: E402
 import tracker  # noqa: E402
+import where  # noqa: E402
 
 KINDS = ("behaviour", "test", "bar")
 ID = re.compile(r"\bF\d+\b", re.I)
@@ -245,6 +246,9 @@ def main(argv=None, client=None):
         s.add_argument("--repo", default=".")
         s.add_argument("--config", default=".garura/core/config.yaml")
     args = p.parse_args(argv)
+    refused = where.refuse("fix-work", getattr(args, "repo", "."))
+    if refused:
+        return emit(refused)
     try:
         client = client or tracker.Tracker(tracker.read_config(args.config, root=args.repo))
         return emit((pick if args.cmd == "pick" else take)(args, client))

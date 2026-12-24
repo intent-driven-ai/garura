@@ -54,6 +54,7 @@ import git_plain  # noqa: E402
 import issue_id  # noqa: E402
 import places  # noqa: E402
 import tracker  # noqa: E402
+import where  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
 
@@ -256,6 +257,9 @@ def main(argv=None, client=None):
     s.add_argument("--finding")
     s.add_argument("--repo", default=".")
     args = p.parse_args(argv)
+    refused = where.refuse("fix-work", getattr(args, "repo", "."))
+    if refused:
+        return emit(refused)
     steps = {"issue": issue, "branch": branch, "settings": settings, "status": status,
              "tick": tick, "commit": commit, "check-commit": check_commit}
     try:

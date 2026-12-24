@@ -53,6 +53,10 @@ the site and the project's key. Each person installs Atlassian's command-line to
 
 `ado` and `linear` are accepted for `issues` and not built yet: a command that needs an issue stops and says so.
 
+**Code in repositories of its own.** Garura can stand in a folder of its own, its home, and work on code in other
+repositories: name each under `code:` in the config. This is being built. Until a command can do it, it says so and changes
+nothing, so leave the block out for now.
+
 An older config with `platform:` or `trackers:` keeps working, and the next install turns them into
 `tracker.platform` and says so.
 

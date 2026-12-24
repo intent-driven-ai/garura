@@ -36,6 +36,7 @@ its branch are never touched. What is kept for each repository inside an issue, 
     waits(home, issue_dir)                those whose work has not landed: the issue closes when none is left
     clear(place)                          remove the copy, never one that holds something unsaved
     issue_of_session(home, session)       the issue a session works on, where no branch of the home can say it
+    not_yet(command, home), refuse(...)   why a command cannot run with the code apart, or None; its first script asks
     not_the_teams(place, paths)           why these files may not go into the team's repository, or None
 
 A script takes its folders in one way, and guesses none:
@@ -176,7 +177,23 @@ def now():
 
 def setting(home="."):
     """The `code:` block of the home's config, as it stands there; None when there is none."""
-    return settings.config_of(home).get("code") or None
+    return settings.code_of(home)
+
+
+WORKS_APART = ()  # the commands built for code outside the home; #1206 adds each with its step
+
+
+def not_yet(command, home="."):
+    """The line that refuses a command that is not built for it, or None. Its first script asks, before it does anything."""
+    if command in WORKS_APART or not setting(home):
+        return None
+    return "/%s cannot work yet on code outside the home. Nothing was changed." % command
+
+
+def refuse(command, home="."):
+    """The answer such a script prints, or None."""
+    line = not_yet(command, home)
+    return {"ok": False, "next": "stop", "plain": line} if line else None
 
 
 def entries(code, home="."):

@@ -78,6 +78,7 @@ import places  # noqa: E402
 import review_record as rr  # noqa: E402
 import secret_check  # noqa: E402
 import tracker  # noqa: E402
+import where  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
 ISSUES = places.path("issues")
@@ -725,6 +726,10 @@ def main(argv, run=tracker.default_run):
     p.add_argument("--issue-dir")
     p.add_argument("--out")
     a = p.parse_args(argv)
+    refused = where.refuse("learn-work", a.repo)
+    if refused:
+        print(json.dumps(refused))
+        return 1
     if a.from_scope:
         try:
             with open(os.path.join(a.repo, a.from_scope), encoding="utf-8") as fh:

@@ -130,6 +130,40 @@ class TheSetting(Apart):
         self.assertIn("for #12,", self.open(12).says())
 
 
+class NotYet(Apart):
+    """A command that cannot work with the code apart says so before it does anything (each step of #1206 takes one off the list)."""
+
+    def setUp(self):
+        super().setUp()
+        text = "tracker:\n  platform: local\ncode:\n" + "".join(
+            "  %s:\n%s" % (n, "".join("    %s: %s\n" % kv for kv in e.items())) for n, e in self.code.items())
+        write(os.path.join(self.home, ".garura/core/config.yaml"), text)
+
+    def test_every_command_the_list_does_not_name_is_refused_in_one_plain_line(self):
+        self.assertEqual(where.not_yet("build-work", self.home), "/build-work cannot work yet on code outside the home. Nothing was changed.")
+        for command in where.WORKS_APART:
+            self.assertIsNone(where.not_yet(command, self.home))
+        os.remove(os.path.join(self.home, ".garura/core/config.yaml"))
+        self.assertIsNone(where.not_yet("build-work", self.home))
+
+    def test_the_first_script_of_each_command_refuses_and_writes_nothing(self):
+        commands = os.path.join(HERE, "..")
+        first = {c: ["_shared/run_check.py", "start", "--command", c, "--issue", "12"] for c in os.listdir(commands)
+                 if os.path.isfile(os.path.join(commands, c, "reference", "run.yaml"))}
+        first["shape-work"] = ["shape-work/scripts/resolve_issue.py", "resolve", "--title", "Book a visit", "--summary", "A person books a visit."]
+        first["fix-work"] = ["fix-work/scripts/fix_run.py", "file-issue", "--title", "x", "--body", "y"]
+        first["view-work"] = ["view-work/scripts/view.py", "all"]
+        first["learn-work"] = ["learn-work/scripts/collect_lessons_input.py", "--issue", "12", "--scope"]
+        self.assertGreaterEqual(len(first), 11)
+        for command, argv in first.items():
+            if command in where.WORKS_APART:
+                continue
+            ran = subprocess.run([sys.executable, os.path.join(commands, argv[0]), *argv[1:]], cwd=self.home, capture_output=True, text=True)
+            self.assertIn("/%s cannot work yet on code outside the home" % command, ran.stdout, ran.stderr[-300:])
+            self.assertNotEqual(ran.returncode, 0, command)
+        self.assertEqual([f for _, _, files in os.walk(self.home) for f in files], ["config.yaml"])
+
+
 class WrongFolder(Apart):
     def test_a_folder_that_is_missing(self):
         shutil.rmtree(os.path.join(self.top, "web-app"))

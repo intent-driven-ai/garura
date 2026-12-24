@@ -49,6 +49,7 @@ import places  # noqa: E402
 import rollback  # noqa: E402
 import review_record as rr  # noqa: E402
 import tracker  # noqa: E402
+import where  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
 COMMANDS = ("specify-product", "design-ux", "design-tech", "shape-work", "build-work", "fix-work",
@@ -510,6 +511,10 @@ def main(argv, run=tracker.default_run):
     p.add_argument("--config", default=".garura/core/config.yaml")
     p.add_argument("--json", action="store_true")
     a = p.parse_args(argv)
+    refused = where.refuse("view-work", a.repo)
+    if refused:
+        print(json.dumps(refused))
+        return 1
     repo = Repo(a.repo, run)
     client = tracker.Tracker(tracker.read_config(os.path.join(a.repo, a.config)), run=run)
     try:

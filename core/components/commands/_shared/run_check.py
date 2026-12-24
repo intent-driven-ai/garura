@@ -154,6 +154,7 @@ import stop_page  # noqa: E402
 import tasks as tasklist  # noqa: E402
 import tracker  # noqa: E402
 import usage  # noqa: E402
+import where  # noqa: E402
 
 WORDS, WORDS_OF_MINE = 150, 100  # of a short run record: the whole, and what the command writes of it
 SLACK = 1.0  # seconds: two files this close together have no order
@@ -1319,7 +1320,7 @@ def main(argv=None):
     a = p.parse_args(argv)
     if not a.issue_dir and a.do != "start":
         p.error("--issue-dir is needed; start prints it as issue_dir")
-    refused = other_issue(a.command, a.issue) if a.do == "start" else None
+    refused = where.refuse(a.command) or other_issue(a.command, a.issue) if a.do == "start" else None
     if refused:
         return emit(refused)
     run = Run(a.command, a.issue_dir or issue_dir(a.issue), manifest=a.manifest)
