@@ -11,7 +11,7 @@ Usage:
 plan    what will land: the pull request, its commits and files against the base, the merge
         style, and the rollback plan (_shared/rollback.py): when to take the change back, the exact command,
         what a revert does not undo and how long it takes (S3, S16). `rollback.page` is the part for the page
-        the person approves, `nobody_checked` what the last review says no one looked at and `no_notes` the line that says the issue has no notes (it stops nothing); with --issue-dir the whole plan is in <I>/context/merge-work/rollback.md.
+        the person approves, `nobody_checked` what the last review says no one looked at and `no_notes` the line that says the issue has no notes (it stops nothing) and `changelog` the line changelog.py wrote, or why there is none (S20); with --issue-dir the whole plan is in <I>/context/merge-work/rollback.md.
 merge   (S4, S5, S6, S9)
         0. merges nothing when the newest review holds a must-fix finding no person accepted (S1, S14); when the last
            ready check in <W> (ready-after.json, else ready.json) is missing, did not find the change ready or is of
@@ -144,9 +144,19 @@ def plan(client, ref, style, repo=".", issue_dir=None):
             "base": pr["base"], "head_sha": pr["head_sha"], "style": style, "commits": commits,
             "notes": [note] if note else [], "nobody_checked": nobody_checked(pr.get("comments")),
             "no_notes": keep_note.missing_in(repo, issue_dir) if issue_dir else None,
+            "changelog": changelog_said(read_json(os.path.join(repo, work_file(issue_dir, "changelog.json")))) if issue_dir else None,
             "files": files[:-1], "summary": files[-1].strip() if files else "no change",
             "rollback": {"command": how["command"], "signs": back["signs"], "flags": back["flags"], "time": back["time"],
                          "page": plans.page(back, how), "file": whole}}
+
+
+def changelog_said(kept):
+    """What the page says of the changelog, and how the person words the line another way (S20)."""
+    if not kept or not kept.get("ok"):
+        return None
+    said = "\"%s\"%s" % (kept["line"][2:], ", under %s" % kept["section"] if kept.get("section") else "") if kept.get("line") else "no line, because %s" % kept["why"]
+    return "The changelog: %s. To word it another way, type \"changelog: <your words>\"%s." % (
+        said, ", or \"no changelog line, because <why>\"" if kept.get("line") else "")
 
 
 def reread(client, ref, until, tries=3, wait=3):
@@ -330,7 +340,7 @@ def said_yes(repo, issue_dir, checked):
     if not yes or page and yes.get("page") and yes["page"] != page:
         return NO_YES
     shown = read_json(os.path.join(repo, work_file(issue_dir, "ready.json"))).get("head_sha")
-    if shown and not ready_check.verdict_is_fresh(repo, shown, checked.get("head_sha"))[0]:
+    if shown and not ready_check.verdict_is_fresh(repo, shown, checked.get("head_sha"), line=False)[0]:
         return "the change got new work after the person's yes; show the page again"
     return None
 
@@ -513,6 +523,7 @@ def page(repo, issue_dir):
     out += ["", "Nobody checked: %s" % " ".join(nobody) if nobody else "", "Nothing the depth asks for was left out." if not nobody else ""]
     out += ["Owed: %s" % "; ".join(owed) if owed else "Nothing is owed."]
     out += ["", planned["no_notes"]] if planned.get("no_notes") else []
+    out += ["", planned["changelog"]] if planned.get("changelog") else []
     import stop_page as pages
     waiting = pages.open_questions(pages.default_questions("merge-work", issue_dir))
     out += ["", "## What changed since last time", "First time.", "", "## Assumptions that matter most", "None.", "",

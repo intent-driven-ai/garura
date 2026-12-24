@@ -30,11 +30,13 @@ Every change has exactly one GitHub issue, one branch and one pull request off `
    and has it reviewed by reviewers who did not write the change. When they ask for changes it stops:
    `/fix-work`, then `/merge-work` again. When they approve, it lands the change on `main` only after
    a person's explicit yes, deletes the branch and closes the issue. Nothing reaches `main` any other
-   way. `/review-work` does the review alone, without the merge.
+   way. `/review-work` does the review alone, without the merge. `/merge-work` also writes the change's line in
+   `CHANGELOG.md`, the way `work-intelligence/release-notes.md` in this folder says.
 4. **Validate it.** `/validate-work` runs the hidden eval and the quality lenses; each failure
    becomes a `/fix-work`.
-5. **Learn from it.** `/learn-work` proposes what the work taught as context updates and ADRs, and
-   appends the changelog. A person approves each one.
+5. **Learn from it.** `/learn-work` reads what was built and proposes what this project should know from now on: its
+   standards, design, work intelligence and templates, the pages of the product model the work went ahead of, and ADRs.
+   A person approves them on one page.
 
 `/view-work` shows where any issue stands and which command comes next.
 

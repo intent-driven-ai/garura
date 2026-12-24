@@ -310,10 +310,14 @@ the change.
 /learn-work #42 --uat "Signed off. I booked, moved and cancelled visits as a patient and as the front desk."
 ```
 
-It collects what happened (review findings, fixes, what the builder noticed but did not touch) and
-drafts each lesson as a rule, such as "When a refusal has no quoted message in the feature page,
-propose one in design-ux, because the builder will otherwise invent it". You approve which lessons
-become context updates, which become ADRs, and which changelog lines are added. With `--uat`, it
+A sub-agent collects what happened (the files that were built, review findings, fixes, your corrections, what the
+builder noticed but did not touch) and drafts each lesson as a rule, such as "When a refusal has no quoted message in the
+feature page, propose one in design-ux, because the builder will otherwise invent it". Garura's context tool then says which
+are worth learning and why, and the product manager says which pages of the product model the work went ahead of. One page
+shows you what would be learned, where it goes, and what was left out with the reason. On your yes, lessons go to the
+project's context on one of four shelves (standards, design, work intelligence, templates), the product manager changes the
+model, and a choice that is hard to undo becomes a proposed ADR. When nothing is worth learning, it says why and asks you
+nothing. With `human.learn-work: off` it learns without asking. With `--uat`, it
 records the product owner's sign-off on the issue, with what they checked, the QA verdict and every
 review finding that was accepted and is still owed.
 

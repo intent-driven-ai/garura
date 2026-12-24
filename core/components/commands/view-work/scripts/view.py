@@ -182,8 +182,8 @@ def review_state(pr, git=None, accepted=(), head="HEAD"):
         left, done = left_to_fix(pr, git, accepted, head)
         if done:
             return "changes_requested" if left else "fixed"
-    if pr.get("head_sha") and pr["state"] == "open" and not rr.is_fresh(git or (lambda *a: (1, "")), found["sha"],
-                                                                        pr["head_sha"])[0]:
+    read = git or (lambda *a: (1, ""))
+    if pr.get("head_sha") and pr["state"] == "open" and not rr.is_fresh(read, found["sha"], pr["head_sha"], rr.base_ref(read, pr.get("base")))[0]:
         return "stale"
     if rr.not_accepted(found, accepted, pr.get("number")):
         return "changes_requested"

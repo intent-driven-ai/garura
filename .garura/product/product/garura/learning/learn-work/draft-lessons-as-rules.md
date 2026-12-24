@@ -38,7 +38,7 @@ A lessons analyst turns the evidence into lessons a future run would follow, eac
 - [5] code: garura:core/components/skills/author-lessons/SKILL.md:103-113
 - [6] code: garura:core/components/skills/author-lessons/SKILL.md:61-67
 - [7] code: garura:core/components/skills/author-lessons/SKILL.md:115-121
-- [8] document: garura:core/components/commands/learn-work/reference/ice.md:57
+- [8] document: garura:core/components/commands/learn-work/reference/ice.md:50
 - [9] test: garura:core/components/commands/learn-work/scripts/test_run_manifest.py:108-118
 - [10] code: garura:core/components/skills/author-lessons/SKILL.md:15-17
 - [11] code: garura:core/components/commands/learn-work/scripts/lessons.py:136-141
