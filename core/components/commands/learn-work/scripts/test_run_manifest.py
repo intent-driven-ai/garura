@@ -541,7 +541,10 @@ class LearnWorkRun(unittest.TestCase):
 
     def test_S21_the_no_of_the_skill_works_as_it_is_written(self):
         """The skill said "that same line", after a line of another script that knows no --declined."""
-        skill = self.skill()
+        self.assertIn("`reference/turned-down.md`", self.skill())
+        with open(os.path.join(HERE, "..", "reference", "turned-down.md"), encoding="utf-8") as fh:
+            skill = fh.read()
+        self.assertIn("lessons.py turned-down --issue-dir <I> --reply", skill)
         (line,) = re.findall(r'`(python3 <S>/run_check\.py stop [^`]*--declined[^`]*)`', skill)
         p = self.ready(self.project())
         p.show(p.cli("page")[1]["page"])

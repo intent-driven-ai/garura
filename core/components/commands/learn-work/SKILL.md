@@ -78,8 +78,8 @@ With `nothing: true`, skip this step. `python3 <S>/handoff.py page --command lea
 Only a plain yes goes on; "sounds good" or "whatever you think" is not one (S8). On a plain yes: `python3 <S>/run_check.py stop
 --command learn-work --issue-dir <I> --answer "<their words, as typed>"`. Not `ok`: do what `plain` says. When they want a
 lesson changed: `python3 <S>/handoff.py fix --command learn-work --issue-dir <I> --say "<their words, as typed>"`, the loop, Step 4
-and this step again. When they want none of it: `python3 <S>/run_check.py stop --command learn-work
---issue-dir <I> --answer "<their words, as typed>" --declined`, then `python3 <C>/scripts/lessons.py turned-down --issue-dir <I> --reply "<their words, as typed>"`, and Step 7 writes nothing but a sign-off they gave (S21).
+and this step again. When they want none of it: do what `reference/turned-down.md`
+says, in place of all that (S21).
 
 ## Step 7: Write, each in its own way (S3, S4, S6, S7, S20)
 
