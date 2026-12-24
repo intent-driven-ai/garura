@@ -54,7 +54,7 @@
       "skills": 15,
       "commands": 11
     },
-    "instruction_surface": "CLAUDE.md.new",
+    "instruction_surface": "CLAUDE.md",
     "config": ".garura/core/config.yaml",
     "global_files": [],
     "tools": [
