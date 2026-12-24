@@ -43,6 +43,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import approvals  # noqa: E402
+import keep_note  # noqa: E402
 import places  # noqa: E402
 import rollback  # noqa: E402
 import review_record as rr  # noqa: E402
@@ -357,7 +358,22 @@ def gather(repo, client, issue, ref=None, branch=None, problems=None, known=None
             "items": items, "runs": runs, "statuses": repo.statuses(issue), "last_run": last_run(runs),
             "questions": questions, "owed": [rr.owed_line(r) for r in rr.owed(accepted)], "not_checked": [unguarded] if unguarded else [],
             "rollback": "%s/%s" % (folder, rollback.FILE) if os.path.basename(rollback.FILE) in names else None,
-            "approvals": given, "next": command, "why": reason, "row": row}
+            "no_notes": no_notes(repo, issue, folder, ref, branch, pr), "approvals": given, "next": command, "why": reason, "row": row}
+
+
+def no_notes(repo, issue, folder, ref, branch, pr):
+    """The line that says nothing was kept (keep_note.missing), once the issue's work has begun: it has a pull request, or
+    its branch has a commit the default branch lacks. Notes count here or on the issue's branch."""
+    base = tracker.default_branch(repo.root, repo.run)
+    head = ref or (branch if BRANCH_ISSUE.search(branch or "") else None)
+    begun = pr or head and any((repo.git("rev-list", "--count", "%s..%s" % (b, head)) or "0").strip() != "0" for b in ("origin/" + base, base))
+    if not begun:
+        return None
+    here = keep_note.missing_in(repo.root, folder)
+    if not here or not ref:
+        return here
+    names = [n[len(folder) + 1:] for n in (repo.git("ls-tree", "-r", "--name-only", ref, "--", folder + "/") or "").splitlines()]
+    return keep_note.missing(names, repo.file("%s/%s" % (folder, keep_note.QUESTIONS), ref), issue)
 
 
 # --- the two views --------------------------------------------------------------------------
@@ -461,6 +477,8 @@ def render_current(view):
             out.append("  %s  %s: evidence is off, so it has no run record and no step is shown" % (c, step))
         elif c not in view["runs"]:
             out.append("  %s  no run record (status: step %s)" % (c, step))
+    if view["no_notes"]:
+        out += ["", view["no_notes"]]
     if view["approvals"]:
         out += ["", "Approved:"] + ["  - %s" % line for line in approvals.lines(view["approvals"])]
     if view["owed"]:

@@ -212,8 +212,8 @@ your-project/
 
 Garura's engineering practice lives only in Phoenix context: the context tool downloads it to
 `~/.phoenix/core/context` the first time a command needs it, and the install lays no copy. Run the
-same command again to upgrade: it replaces the commands, skills and agents, and
-writes `config.yaml.new` and `CLAUDE.md.new` beside your own files for you to compare. Settings your config
+same command again to upgrade: it replaces the commands, skills and agents,
+writes `config.yaml.new` beside your own file for you to compare, and brings Garura's own part of `CLAUDE.md` up to date. Settings your config
 lacks are added to it with their defaults; nothing you set is changed. Your
 `.garura/project/`, your config, your `CLAUDE.md` and your Claude Code settings are kept. An agent or a skill of your
 own under a name Garura needs is kept as `<name>.before-garura`, and uninstall puts it back. Updating from v3.0.0 or older moves

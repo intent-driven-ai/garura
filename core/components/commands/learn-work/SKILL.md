@@ -3,7 +3,7 @@ name: learn-work
 description: After work merges, for one issue, a range of commits or merged pull requests, write down what it taught and record the person's acceptance. A script collects what happened - the merged commits with their whole messages (found with git, no pull request needed) and their tasks, the issue's questions, answers and corrections, review-work's and validate-work's verdicts when they can be read, fix-work runs, the "Seen, left alone" and "Left open" lists, the "To set up" items, docs that drifted from the code. Each lesson is drafted as a rule ("when X, do Y, because Z") that cites that evidence, and sorted into the project's context (written there by script on the person's yes, where every later issue finds it), an ADR (drafted after the yes, proposed) or CHANGELOG.md (appended in Keep a Changelog style, never rewritten). With --promote-to-phx it submits lessons already in the project's context to Phoenix context as drafts its reviewer accepts or refuses, only when they name no project, client or person; nothing is written into Phoenix context itself. With --uat and the person's words, records the UAT sign-off on the issue (who, when, what was checked, the QA verdict it rests on) only on an explicit yes. Asks once. Steps 7 and 10 of doneness. Use when someone types /learn-work, asks "what did we learn", "update the changelog", "send this lesson to Phoenix" or "UAT is signed off".
 user-invocable: true
 model: sonnet
-argument-hint: "[<product>] [--depth light|standard|deep] [#issue] [--commits <first>..<last> | --prs 17,18-20] [--uat \"<your sign-off and what you checked>\"] | --promote-to-phx [<page> ...]"
+argument-hint: "[<product>] [--depth light|standard|deep] [#issue] [--unfiled] [--commits <first>..<last> | --prs 17,18-20] [--uat \"<your sign-off and what you checked>\"] | --promote-to-phx [<page> ...]"
 ---
 # /learn-work
 
@@ -29,9 +29,10 @@ paths `python3 <S>/places.py --issue <n>` and `start` print.
    the `#n` typed beside it, else the `#n` alone, else the number in the branch name (`feature/<n>-...`). On the
    default branch with none of these, ask for the issue or the commits and stop.
 2. **Collect, by script:** `python3 <C>/scripts/collect_lessons_input.py [--issue <n>] [--pr <p>] [--commits <first>..<last> |
-   --prs <list>]`. It writes `<W>/lessons-input.json` and prints `issue_dir`, the `<I>` of this run: the issue typed, else the
+   --prs <list>] [--unfiled, when typed]`. It writes `<W>/lessons-input.json` and prints `issue_dir`, the `<I>` of this run: the issue typed, else the
    newest issue of the range. It needs no pull request, and numbers every fact as evidence (S1): each merged commit with its
-   whole message, the tasks, the questions, answers and corrections kept for the issue, the verdicts when they can be read,
+   whole message, the tasks, the questions, answers and corrections kept for the issue, the notes of work
+   done by hand, with `--unfiled` those kept before the work had an issue number, the verdicts when they can be read,
    what the person approved, the run records when they are kept, the docs that drifted (S10), and in `owed` each finding a
    person accepted instead of fixing and a quality guard that was off (S14). Not `ok`: tell the person its `plain` and stop.
    Show the person `read` and each `problems` line.

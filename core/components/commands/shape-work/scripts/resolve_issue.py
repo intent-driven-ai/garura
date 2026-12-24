@@ -35,7 +35,8 @@ edit a body, it posts the link as a comment instead.
 `commit-docs` runs on the issue's branch, before shape-work's own commit. The earlier commands
 (specify-product, design-ux, design-tech) leave their files uncommitted. When <product>, <ux>, <arch>
 (the design, the quality bar and the decision records), <notes> or the earlier commands' run records
-and questions hold uncommitted
+questions
+and the person's corrections hold uncommitted
 changes, it commits exactly those as one commit,
 "docs: the product model and the design for #n", so build-work starts from a clean tree (S16).
 Any other uncommitted file (that is not ignored by git) is never committed: nothing is
@@ -199,7 +200,7 @@ def mark_plan(client, number, link):
 
 DOC_PATHS = tuple(places.top(w) + "/" for w in ("product", "ux", "arch"))  # every product's
 DOC_FILES = (places.path("notes"),)
-RECORD = re.compile(r"^%s/[^/]+/(%s/[^/]+\.md|%s/grounding-questions\.md)$" % (
+RECORD = re.compile(r"^%s/[^/]+/(%s/[^/]+\.md|%s/(?:grounding-questions|corrections/[^/]+)\.md)$" % (
     re.escape(places.path("issues")), re.escape(places.in_issue("evidence")), re.escape(places.in_issue("context"))))
 
 

@@ -138,6 +138,24 @@ class Precheck(unittest.TestCase):
         self.commit_work()
         self.assertFalse(self.run_check("# Tasks\n")["ok"])
 
+    def test_S1_an_issue_with_no_notes_is_said_and_stops_nothing(self):
+        folder = ".garura/project/issues/42/"
+        self.write(folder + "specs/todo.md", DONE)
+        for note, said in ((None, True), ("context/grounding-questions.md", False)):
+            if note:
+                self.write(folder + note, '- id: "Q1"\n  question: "Which?"\n  user_answer: "All"\n')
+            sh(self.repo, "add", "-A")
+            sh(self.repo, "commit", "-m", "feat: book a visit")
+            out, here = io.StringIO(), os.getcwd()
+            os.chdir(self.repo)
+            try:
+                with redirect_stdout(out):
+                    code = precheck.main(["--todo", folder + "specs/todo.md"])
+            finally:
+                os.chdir(here)
+            got = json.loads(out.getvalue())
+            self.assertEqual((code, got["ok"], bool(got["no_notes"])), (0, True, said), got)
+
     def test_main_exit_codes(self):
         """S1: exit 1 on a failed check, 2 when the task list cannot be read."""
         self.commit_work()

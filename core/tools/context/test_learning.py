@@ -626,6 +626,20 @@ class RolesThatAreKeptApart(Learning):
                 with self.subTest(by=by, role=role):
                     self.assertEqual(self.told_of(role, issue), role in seen)
 
+    def test_a_by_hand_note_reaches_no_role_and_a_question_kept_by_hand_reaches_all_but_fresh_eyes(self):
+        """keep_note.py: what a person answered is for whoever works on the issue; what was decided by hand is a run record."""
+        write(self.short, "7/evidence/by-hand-20261224-1030.md", "# Work done by hand\n\n- Decided: BYHANDNOTE about the data of customers\n")
+        write(self.short, "7/context/corrections/design-ux.md", "- 2026-12-20 10:00, on the last page: \"CORRECTIONNOTE\"\n")
+        write(self.short, "7/context/grounding-questions.md", "# The questions of this work, and their answers.\n\n- id: \"Q1\"\n  question: \"Where is it kept?\"\n"
+              "  source: \"by hand\"\n  user_answer: \"PERSONSAID in the country\"\n")
+        for role in ("code-builder", "test-engineer", "code-reviewer", "security-auditor", "coverage-reviewer", "tech-lead", "fresh-eyes-reviewer"):
+            with self.subTest(role=role):
+                fake = Model()
+                super().put(fake, role=role, issue=7, work=f"work of {role}")
+                told = self.told(fake) + json.dumps(self.ask("have", {"issue": 7, "role": role}))
+                self.assertNotRegex(told, "BYHANDNOTE|CORRECTIONNOTE")
+                self.assertEqual("PERSONSAID" in told, role != "fresh-eyes-reviewer")
+
     def test_fresh_eyes_see_the_ticket_and_no_question_of_the_issue(self):
         write(self.short, "7/specs/issue.md", "# Book a visit\nPatients book.\n")
         write(self.short, "7/context/grounding-questions.md", "# Questions\n- Where may the data be kept?\n")

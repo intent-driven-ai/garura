@@ -11,7 +11,7 @@ Usage:
 plan    what will land: the pull request, its commits and files against the base, the merge
         style, and the rollback plan (_shared/rollback.py): when to take the change back, the exact command,
         what a revert does not undo and how long it takes (S3, S16). `rollback.page` is the part for the page
-        the person approves, and `nobody_checked` what the last review says no one looked at; with --issue-dir the whole plan is in <I>/context/merge-work/rollback.md.
+        the person approves, `nobody_checked` what the last review says no one looked at and `no_notes` the line that says the issue has no notes (it stops nothing); with --issue-dir the whole plan is in <I>/context/merge-work/rollback.md.
 merge   (S4, S5, S6, S9)
         0. merges nothing when the newest review holds a must-fix finding no person accepted (S1, S14); when the last
            ready check in <W> (ready-after.json, else ready.json) is missing, did not find the change ready or is of
@@ -64,6 +64,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 sys.path.insert(0, HERE)
 import approvals  # noqa: E402
+import keep_note  # noqa: E402
 import places  # noqa: E402
 import tracker  # noqa: E402
 import ready_check  # noqa: E402
@@ -142,6 +143,7 @@ def plan(client, ref, style, repo=".", issue_dir=None):
     return {"pr": pr["number"], "title": pr["title"], "url": pr.get("url"), "head": pr["head"],
             "base": pr["base"], "head_sha": pr["head_sha"], "style": style, "commits": commits,
             "notes": [note] if note else [], "nobody_checked": nobody_checked(pr.get("comments")),
+            "no_notes": keep_note.missing_in(repo, issue_dir) if issue_dir else None,
             "files": files[:-1], "summary": files[-1].strip() if files else "no change",
             "rollback": {"command": how["command"], "signs": back["signs"], "flags": back["flags"], "time": back["time"],
                          "page": plans.page(back, how), "file": whole}}
@@ -510,6 +512,7 @@ def page(repo, issue_dir):
     nobody, owed = planned.get("nobody_checked") or [], ready.get("owed") or []
     out += ["", "Nobody checked: %s" % " ".join(nobody) if nobody else "", "Nothing the depth asks for was left out." if not nobody else ""]
     out += ["Owed: %s" % "; ".join(owed) if owed else "Nothing is owed."]
+    out += ["", planned["no_notes"]] if planned.get("no_notes") else []
     import stop_page as pages
     waiting = pages.open_questions(pages.default_questions("merge-work", issue_dir))
     out += ["", "## What changed since last time", "First time.", "", "## Assumptions that matter most", "None.", "",

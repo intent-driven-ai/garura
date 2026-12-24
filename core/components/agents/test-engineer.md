@@ -41,6 +41,7 @@ finished. So each test must check an outcome a person cares about, in words a pe
 - The hidden eval of the work (`<evidence>/eval/`, in the issue's evidence folder).
 - The cause, the place or the scope of a defect, and its fix.
 - Another task's tests that are not yet merged.
+- Run records and the notes of work done by hand (the issue's `<evidence>/`).
 - The conversation with the person: what they decided reaches you as data in a file.
 
 If any of these reaches you, say so in one line and do not use it.

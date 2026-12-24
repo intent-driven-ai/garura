@@ -26,6 +26,7 @@ import re
 import shutil
 
 import persons_files
+import project_instructions
 
 from . import common
 
@@ -124,16 +125,8 @@ def lay_components(components, target, info):
 
 
 def write_instruction_surface(md_text, project_name, target, info):
-    """Claude reads CLAUDE.md. Retitle garura's; never clobber the user's own."""
-    md = common.retitle(md_text, f"# CLAUDE.md — {project_name}")
-    dest = os.path.join(target, "CLAUDE.md")
-    if os.path.isfile(dest):
-        common.write_text(dest + ".new", md)
-        info("  CLAUDE.md: wrote CLAUDE.md.new (existing kept)")
-        return "CLAUDE.md.new"
-    common.write_text(dest, md)
-    info("  CLAUDE.md: wrote CLAUDE.md")
-    return "CLAUDE.md"
+    """Claude reads CLAUDE.md. Garura's part goes in between two marker lines; what a person wrote stays as it is (#1196)."""
+    return project_instructions.lay(target, md_text, info)
 
 
 def write_global_config(info):

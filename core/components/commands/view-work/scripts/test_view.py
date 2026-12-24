@@ -325,6 +325,21 @@ class TestCurrent(Base):
         self.write(".garura/project/issues/42/evidence/rollback.md", "# Rollback plan: Book a visit\n")
         self.assertIn("Rollback plan: .garura/project/issues/42/evidence/rollback.md, and on the pull request.", self.run_view(fake, "current")[1])
 
+    def test_S11_work_that_has_begun_with_no_note_is_said_here_and_from_another_branch(self):
+        fake, line = Fake({42: ("Book a visit", "open")}), "No notes are kept for #42"
+        git(self.root, "checkout", "-q", "-b", "feature/42-bookings")
+        self.assertNotIn(line, self.run_view(fake, "current")[1])  # nothing has begun
+        self.write("book.py", "x\n")
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-q", "-m", "feat: by hand")
+        self.assertIn(line, self.run_view(fake, "current")[1])
+        self.write(".garura/project/issues/42/evidence/by-hand-20261224-1030.md", "- Decided: x\n")
+        self.assertNotIn(line, self.run_view(fake, "current")[1])
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-q", "-m", "notes")
+        git(self.root, "checkout", "-q", "main")
+        self.assertNotIn(line, self.run_view(fake, "current", "--issue", "42")[1])
+
     def test_a_typed_issue_on_another_branch_is_read_from_that_branch(self):
         self.branch_with_plan(42)
         git(self.root, "checkout", "-q", "main")
@@ -456,7 +471,8 @@ class TestWritesNothing(Base):
         self.assertTrue(all(c[1:3] in (("issue", "view"), ("issue", "list"), ("pr", "view"), ("pr", "list"))
                             for c in tracker_calls), tracker_calls)
         git_verbs = {c[1] for c in fake.calls if c[0] == "git"}
-        self.assertTrue(git_verbs <= {"branch", "show", "ls-tree", "for-each-ref"}, git_verbs)
+        # the last three only read, as they are called here: symbolic-ref with one name asks for it and sets nothing
+        self.assertTrue(git_verbs <= {"branch", "show", "ls-tree", "for-each-ref", "rev-parse", "rev-list", "symbolic-ref"}, git_verbs)
 
 
 if __name__ == "__main__":

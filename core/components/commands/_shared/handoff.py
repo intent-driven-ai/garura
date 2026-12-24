@@ -93,7 +93,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import approvals  # noqa: E402
 import gather  # noqa: E402
+import keep_note  # noqa: E402
 import places  # noqa: E402
+import secret_check  # noqa: E402
 import stop_page  # noqa: E402
 
 RESEARCH = ("tech-lead", "code-builder", "test-engineer")  # who decides or writes may look outside; who reviews may not
@@ -1128,29 +1130,51 @@ def last_page(run, state):
              if w.get("always") or os.path.getmtime(f) + 1 >= (run.data.get("started") or 0)]
     tail = ["", "## Full files"] + ["- [%s](%s)%s" % (w["what"], os.path.relpath(f, run.root), ": " + w["how"] if w.get("how") else "") for w, f in files] + [
         "- [%s](%s)" % (f["what"], f["path"]) for f in named["files"]] + (
-        ["- [what you said, in full](%s)" % corrections_file(run)] if said else []) + ["- [every question in full](%s)" % questions]
+        ["- [what you said, in full](%s)" % f for f in dict.fromkeys(
+            local_corrections(run) if c.get("held") else corrections_file(run) for c in state["corrections"])] if said else []) + ["- [every question in full](%s)" % questions]
     return fitted(run, form, head, [], [e for e in open_asks(state) if e.get("q")], tail, question_files(run), written_questions(run))
 
 
 SAID_WORDS = 25  # a correction on a page is cut to this many words; its file holds it whole
 
 
+# their corrections are kept with the issue and committed; shape-work's stay in its working folder, since they may speak of the hidden eval
+KEEPS_CORRECTIONS = ("specify-product", "design-ux", "design-tech")
+
+
 def corrections_file(run):
+    return "/".join((run.dir, "context", "corrections", run.command + ".md")) if run.command in KEEPS_CORRECTIONS else local_corrections(run)
+
+
+def local_corrections(run):
+    """In the working folder, which git ignores."""
     return os.path.join(run.work, "corrections.md")
+
+
+NOT_KEPT = "One thing you said %s, so it is not kept with the issue. The run works by it all the same, and it stands only in this checkout's working folder."
 
 
 def note_correction(run, said, on=None):
     """Keep what the person said is wrong, as typed: in the run's state, for the page that is shown next, and whole in
-    <W>/corrections.md. `on` is the capability whose page it was said on (from code); none for the last page (S18)."""
+    corrections_file, after what earlier runs kept there, with no path as this machine holds it. That file is committed, so
+    one that looks like it holds a secret, or that a link would take elsewhere, stays in the working folder, and `held` says so
+    to the person. `on` is the capability whose page it was said on (from code); none for the last page (S18). Returns `held` or None."""
     state = read(run)
-    state.setdefault("corrections", []).append({"said": str(said).strip(), "at": time.time(), **({"on": on} if on else {})})
+    c = {"said": str(said).strip(), "at": time.time(), **({"on": on} if on else {})}
+    rel, words, why = corrections_file(run), places.shown(c["said"], run.root), None
+    if rel != local_corrections(run):
+        why = "looks like it holds a key or a password" if secret_check.in_words(words) else None if keep_note.own(run.root, rel) else "would have been written through a link"
+    if why:
+        rel, c["held"] = local_corrections(run), NOT_KEPT % why
+    state.setdefault("corrections", []).append(c)
     save(run, state)
-    lines = ["# What you said, in full", ""] + ['- %s, on %s: "%s"' % (
-        time.strftime("%Y-%m-%d %H:%M", time.localtime(c["at"])), "the page of %s" % c["on"] if c.get("on") else "the last page", c["said"])
-        for c in state["corrections"]]
-    with open(os.path.join(run.root, corrections_file(run)), "w", encoding="utf-8") as fh:
-        fh.write("\n".join(lines) + "\n")
-    return corrections_file(run)
+    path = os.path.join(run.root, rel)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    new = not os.path.isfile(path)
+    with open(path, "a", encoding="utf-8") as fh:
+        fh.write(("# What you said, in full\n\n" if new else "") + '- %s, on %s: "%s"\n' % (
+            time.strftime("%Y-%m-%d %H:%M", time.localtime(c["at"])), "the page of %s" % on if on else "the last page", words))
+    return c.get("held")
 
 
 def changed_lines(state, on=None):
@@ -1159,6 +1183,9 @@ def changed_lines(state, on=None):
     out = []
     for c in state.get("corrections") or []:
         if c.get("on") == on:
+            if c.get("held"):
+                out.append("- " + c["held"])
+                continue
             words = text_of(c["said"]).split()
             out.append('- "%s"' % (" ".join(words[:SAID_WORDS]) + (" ..." if len(words) > SAID_WORDS else "")))
     return out
@@ -1451,8 +1478,12 @@ def ask_again(run, say):
 
 
 def fix(run, check=None, say=None):
-    if not check and text_of(say):
-        note_correction(run, say)  # in their words, before anything else, so the last page shows it whichever way it goes (S18)
+    held = note_correction(run, say) if not check and text_of(say) else None  # first of all, so the last page shows it whichever way it goes (S18)
+    out = fix_it(run, check, say)
+    return dict(out, notice="Tell the person: " + held) if held else out
+
+
+def fix_it(run, check, say):
     state = read(run)
     if check:
         with open(check, encoding="utf-8") as fh:

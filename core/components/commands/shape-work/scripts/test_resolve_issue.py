@@ -202,13 +202,27 @@ class TestCommitDocs(unittest.TestCase):
     def test_S16_the_earlier_commands_run_records_and_questions_go_in_the_same_commit(self):
         """specify-product runs before any issue exists, so its record sits under _unfiled."""
         for rel in (".garura/product/product/a.md", ".garura/project/issues/_unfiled/evidence/specify-product-20261213-0900.md",
-                    ".garura/project/issues/_unfiled/context/grounding-questions.md"):
+                    ".garura/project/issues/_unfiled/context/grounding-questions.md", ".garura/project/issues/_unfiled/context/corrections/specify-product.md"):
             self.write(rel)
         result = ri.commit_docs(self.root, 7)
         self.assertEqual(result["action"], "committed", result)
-        self.assertEqual(len(result["files"]), 3)
+        self.assertEqual(len(result["files"]), 4)
         self.write(".garura/project/issues/_unfiled/context/other.md")   # not a record: stops
         self.assertEqual(ri.commit_docs(self.root, 7)["action"], "stop")
+
+    def test_S16_a_persons_corrections_outlive_the_worktree_they_were_said_in(self):
+        import shutil
+        import tempfile
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        tree, rel = os.path.join(folder, "wt"), ".garura/project/issues/7/context/corrections/design-ux.md"
+        self.git("worktree", "add", "-q", "-b", "feature/7-again", tree)
+        os.makedirs(os.path.dirname(os.path.join(tree, rel)))
+        with open(os.path.join(tree, rel), "w", encoding="utf-8") as fh:
+            fh.write('- 2026-12-20 10:00, on the last page: "Bigger buttons."\n')
+        self.assertEqual(ri.commit_docs(tree, 7)["files"], [rel])
+        self.git("worktree", "remove", tree)  # git refuses this while anything is uncommitted
+        self.assertIn("Bigger buttons.", self.git("show", "feature/7-again:" + rel))
 
     def test_S16_a_changed_tracked_file_and_a_deleted_one_are_committed_too(self):
         self.write(".garura/product/product/a.md")

@@ -31,6 +31,7 @@ from config_system import tracker  # noqa: E402
 os.environ["CONTEXT_FINDER_PREPARE"] = "off"  # no test starts a model in the background
 import install  # noqa: E402
 import context_system  # noqa: E402
+import project_instructions  # noqa: E402
 import tools_system  # noqa: E402
 import uninstall  # noqa: E402
 from adapters import claude, codex  # noqa: E402
@@ -163,20 +164,227 @@ class WritesTheProjectInstructions(Installed):
         self.install()
         with open(self.path("CLAUDE.md"), encoding="utf-8") as fh:
             text = fh.read()
-        self.assertTrue(text.startswith("# CLAUDE.md — shop"))
-        self.assertIn("Ask once, and wait for a plain yes", text)
+        self.assertTrue(text.startswith("<!-- garura:start"))
+        self.assertIn("Work on an issue always leaves notes in its folder", text)
+        self.assertLess(len(text), 2000)  # short, or nobody follows it
         for dev_only in ("Garura is an agentic framework", "core/components/", "fix-play", "Work Tracking"):
             self.assertNotIn(dev_only, text)
 
-    def test_the_how_commands_run_section_lists_the_eleven_commands(self):
+    def test_the_instructions_name_each_of_the_eleven_commands_once(self):
         self.install()
         with open(self.path("CLAUDE.md"), encoding="utf-8") as fh:
             text = fh.read()
-        self.assertIn("## How commands run", text)
-        self.assertNotIn("How plays run", text)
         for name in ("specify-product", "design-ux", "design-tech", "shape-work", "build-work", "fix-work",
                      "review-work", "merge-work", "validate-work", "learn-work", "view-work"):
-            self.assertEqual(len(re.findall(rf"^- `/{name}`", text, re.M)), 1, name)
+            self.assertEqual(text.count(f"`/{name}`"), 1, name)
+
+
+class TheInstructionsInAnInstalledProject(Installed):
+    """install.py from end to end: the person's CLAUDE.md, and the command the instructions name (#1196)."""
+
+    def test_two_installs_and_an_uninstall_give_the_persons_claude_md_back(self):
+        for theirs in ("my own rules\n", "no last line break", ""):
+            with self.subTest(theirs=theirs):
+                write(self.path("CLAUDE.md"), theirs)
+                for _ in range(2):
+                    self.run_main()
+                    text = text_of(self.path("CLAUDE.md"))
+                    self.assertTrue(text.startswith(theirs))
+                    self.assertEqual(text.count("This project uses Garura"), 1)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    uninstall.uninstall(self.target, purge=False, quiet=True, dry=False)
+                self.assertEqual(text_of(self.path("CLAUDE.md")), theirs)
+
+    def test_a_claude_md_that_cannot_be_written_does_not_stop_the_install(self):
+        write(self.path("CLAUDE.md"), "mine\n")
+        with mock.patch.object(project_instructions, "write", mock.Mock(side_effect=PermissionError("no"))):
+            self.run_main()
+        self.assertEqual(text_of(self.path("CLAUDE.md")), "mine\n")
+        self.assertTrue(os.path.isfile(self.path(".garura", "install-manifest.json")))
+
+    def test_the_command_the_instructions_name_runs_as_written_and_the_wall_stands_in_them(self):
+        shared = os.path.join(self.source_tree, "core", "components", "commands", "_shared")
+        shutil.rmtree(shared)
+        shutil.copytree(os.path.join(ROOT, "core", "components", "commands", "_shared"), shared, ignore=shutil.ignore_patterns("__pycache__"))
+        self.run_main()
+        text = text_of(self.path("CLAUDE.md"))
+        self.assertIn("Never open `evidence/eval/` in an issue's folder, and never give one sub-agent another's notes.", text)
+        command = re.search(r"`(python3 \.claude/skills/_shared/keep_note\.py --issue <n>)`", text).group(1).replace("<n>", "42").split()
+        for option in ("--asked", "--answered", "--decided", "--corrected", "--left-open"):
+            self.assertIn("`%s`" % option, text)
+            command += [option, "the words of " + option]
+        done = subprocess.run(command, cwd=self.target, capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        folder = self.path(".garura", "project", "issues", "42")
+        kept = "".join(text_of(os.path.join(at, n)) for at, _, names in os.walk(folder) for n in names)
+        for option in ("--asked", "--answered", "--decided", "--corrected", "--left-open"):
+            self.assertIn("the words of " + option, kept)
+
+
+class KeepsThePersonsClaudeMd(unittest.TestCase):
+    """Garura's part of CLAUDE.md goes in, is replaced and comes out, and no byte a person wrote changes (#1196)."""
+
+    def setUp(self):
+        self.target = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.target, ignore_errors=True)
+        self.md, self.said = os.path.join(self.target, "CLAUDE.md"), []
+
+    def put(self, data, path=None):
+        with open(path or self.md, "wb") as fh:
+            fh.write(data)
+
+    def bytes(self):
+        with open(self.md, "rb") as fh:
+            return fh.read()
+
+    def lay(self, text="## Garura\n\nthe rules\n"):
+        return project_instructions.lay(self.target, text, self.said.append)
+
+    def test_every_byte_a_person_wrote_is_there_after_install_reinstall_and_uninstall(self):
+        for theirs in (b"my own rules\n", b"no last line break", b"two\n\n", b"windows\r\nlines\r\n", b"", b"latin \xe9\n"):
+            with self.subTest(theirs=theirs):
+                self.put(theirs)
+                self.assertEqual(self.lay(), "CLAUDE.md")
+                once = self.bytes()
+                self.assertTrue(once.startswith(theirs))
+                self.lay()
+                self.assertEqual(self.bytes(), once)
+                self.lay("## Garura\n\nnewer rules\n")
+                self.assertTrue(self.bytes().startswith(theirs) and b"newer rules" in self.bytes() and b"the rules" not in self.bytes())
+                self.assertEqual(project_instructions.take_out(self.target), self.md)
+                self.assertEqual(self.bytes(), theirs)
+                self.assertFalse(os.path.exists(self.md + ".new"))
+
+    def test_what_a_person_adds_after_the_part_or_around_a_made_file_stays(self):
+        self.lay()
+        self.put(b"# Mine\n" + self.bytes() + b"below\n")
+        self.lay("newer\n")
+        self.assertTrue(self.bytes().startswith(b"# Mine\n<!-- garura:start") and self.bytes().endswith(b"garura:end -->\nbelow\n"))
+        project_instructions.take_out(self.target)
+        self.assertEqual(self.bytes(), b"# Mine\nbelow\n")
+
+    def test_a_file_the_install_made_goes_again_and_a_dry_run_changes_nothing(self):
+        self.lay()
+        before = self.bytes()
+        project_instructions.take_out(self.target, dry=True)
+        self.assertEqual(self.bytes(), before)
+        project_instructions.take_out(self.target)
+        self.assertFalse(os.path.exists(self.md))
+
+    def test_the_longer_text_of_an_earlier_install_is_replaced_only_when_nobody_edited_it(self):
+        old = subprocess.run(["git", "-C", ROOT, "show", "42732362:core/components/plays/install-garura/project-instructions.md"], capture_output=True)
+        if old.returncode:
+            self.skipTest("the commit is not in this clone")
+        text = old.stdout.replace(b"# CLAUDE.md\n", "# CLAUDE.md — shop\n".encode())
+        self.put(text)
+        self.put(text, self.md + ".new")
+        self.lay()
+        self.assertTrue(self.bytes().startswith(b"<!-- garura:start"))
+        self.assertFalse(os.path.exists(self.md + ".new"))
+        self.put(text + b"mine\n")
+        self.lay()
+        self.assertTrue(self.bytes().startswith(text + b"mine\n"))
+        self.assertIn("out of date", self.said[-1])
+
+    def test_a_marker_quoted_in_a_sentence_is_the_persons_and_keeps_every_byte(self):
+        start, end = project_instructions.START, project_instructions.END
+        for theirs in (b"We keep `" + start + b"` as the install wrote it.\nMore of mine.\n",
+                       b"See " + start + b" and " + end + b" here.\nMine.\n", b"> " + start + b"\n> " + end + b"\nMine.", b"  " + start + b"\n"):
+            with self.subTest(theirs=theirs):
+                self.put(theirs)
+                self.lay()
+                self.assertTrue(self.bytes().startswith(theirs) and b"the rules" in self.bytes())
+                self.lay("newer rules\n")
+                self.assertTrue(self.bytes().startswith(theirs) and b"newer rules" in self.bytes() and b"the rules" not in self.bytes())
+                project_instructions.take_out(self.target)
+                self.assertEqual(self.bytes(), theirs)
+
+    def test_a_line_break_the_person_typed_stays(self):
+        self.lay()
+        part = self.bytes()
+        for before, after in ((b"a\n", b"b\n"), (b"# Mine\n", b"below\n"), (b"a\n\n", b"b"), (b"a\n", b""), (b"", b"b\n"), (b"a\r\n", b"\r\nb\r\n")):
+            with self.subTest(before=before, after=after):
+                self.put(before + part + after)
+                self.lay("newer\n")
+                project_instructions.take_out(self.target)
+                self.assertEqual(self.bytes(), before + after)
+
+    def test_a_part_that_windows_saved_is_still_found(self):
+        self.put(b"mine\n")
+        self.lay()
+        self.put(self.bytes().replace(b"\n", b"\r\n"))
+        self.lay("newer\n")
+        self.assertEqual(self.bytes().count(b"garura:start"), 1)
+        project_instructions.take_out(self.target)
+        self.assertEqual(self.bytes(), b"mine\r\n")
+
+    def test_half_a_part_or_two_of_them_change_nothing_and_say_so(self):
+        start, end = project_instructions.START, project_instructions.END
+        one = start + b"\nrules\n" + end + b"\n"
+        for theirs in (b"mine\n" + start + b"\nrules\n", b"mine\n" + end + b"\n", one + b"between\n" + one, end + b"\nmine\n" + start + b"\n"):
+            with self.subTest(theirs=theirs):
+                self.put(theirs)
+                self.said.clear()
+                self.lay()
+                self.assertEqual(self.bytes(), theirs)
+                self.assertIn("nothing was changed", self.said[-1])
+                self.said.clear()
+                self.assertIsNone(project_instructions.take_out(self.target, info=self.said.append))
+                self.assertEqual(self.bytes(), theirs)
+                self.assertIn("nothing was changed", self.said[-1])
+
+    def test_a_read_only_file_is_replaced_whole_and_keeps_its_mode(self):
+        self.put(b"mine\n")
+        os.chmod(self.md, 0o444)
+        self.assertEqual(self.lay(), "CLAUDE.md")
+        self.assertTrue(self.bytes().startswith(b"mine\n") and b"the rules" in self.bytes())
+        self.assertEqual(os.stat(self.md).st_mode & 0o777, 0o444)
+        self.assertEqual(os.listdir(self.target), ["CLAUDE.md"])
+
+    def test_a_write_that_fails_leaves_the_file_whole_and_the_text_goes_beside_it(self):
+        self.put(b"mine\n")
+        real = os.replace
+
+        def no(src, dst):
+            if dst.endswith("CLAUDE.md"):
+                raise PermissionError("not here")
+            return real(src, dst)
+        with mock.patch.object(os, "replace", no):
+            self.assertEqual(self.lay(), "CLAUDE.md.new")
+        self.assertEqual(self.bytes(), b"mine\n")
+        self.assertIn("by hand", self.said[-1])
+        self.assertEqual(sorted(os.listdir(self.target)), ["CLAUDE.md", "CLAUDE.md.new"])
+        with mock.patch.object(os, "replace", mock.Mock(side_effect=PermissionError("nowhere"))):
+            self.assertIsNone(self.lay())  # not even beside it: said, and the install goes on
+        self.assertEqual(self.bytes(), b"mine\n")
+
+    def test_nothing_is_written_through_a_link_at_claude_md_new(self):
+        away = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, away, ignore_errors=True)
+        other = os.path.join(away, "theirs.md")
+        self.put(b"theirs\n", other)
+        os.symlink(other, self.md)
+        os.symlink(other, self.md + ".new")
+        self.assertIsNone(self.lay())
+        self.assertEqual(self.bytes(), b"theirs\n")
+        self.assertTrue(os.path.islink(self.md + ".new"))
+
+    def test_a_link_inside_the_project_stays_a_link(self):
+        self.put(b"shared\n", os.path.join(self.target, "AGENTS.md"))
+        os.symlink("AGENTS.md", self.md)
+        self.lay()
+        self.assertTrue(os.path.islink(self.md) and b"the rules" in self.bytes())
+        project_instructions.take_out(self.target)
+        self.assertTrue(os.path.islink(self.md))
+        self.assertEqual(self.bytes(), b"shared\n")
+
+    def test_a_file_outside_the_project_is_left_alone(self):
+        away = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, away, ignore_errors=True)
+        self.put(b"shared\n", os.path.join(away, "mine.md"))
+        os.symlink(os.path.join(away, "mine.md"), self.md)
+        self.assertEqual(self.lay(), "CLAUDE.md.new")
+        self.assertEqual(self.bytes(), b"shared\n")
 
 
 class LaysTheCommandsSkillsAndAgents(Installed):
@@ -1165,6 +1373,7 @@ class WorkingFoldersAreIgnored(unittest.TestCase):
         self.assertTrue(self.ignored(repo, ".garura/project/issues/9/context/citations.jsonl"))
         kept = (".garura/project/issues/9/context/grounding-questions.md",
                 ".garura/project/issues/9/context/lessons/a-lesson.md",
+                ".garura/project/issues/9/context/corrections/design-ux.md",
                 ".garura/project/issues/9/evidence/build-work-1.md",
                 ".garura/project/issues/9/specs/todo.md",
                 ".garura/project/issues/9/evidence/eval/eval.md")
@@ -1631,11 +1840,11 @@ class PublicInstaller(unittest.TestCase):
         for _ in range(2):  # a first install, and an upgrade after it
             run = self.run_installer(self.archive())
             self.assertEqual(run.returncode, 0, run.stderr)
-            self.assertEqual(text_of(self.path("CLAUDE.md")), "my own rules\n")
-            new = text_of(self.path("CLAUDE.md.new"))
-            self.assertTrue(new.startswith("# CLAUDE.md — shop"), new[:80])
-            self.assertIn("How commands run", new)
-            self.assertNotIn("core/components", new)  # not Garura's own development guide
+            text = text_of(self.path("CLAUDE.md"))
+            self.assertTrue(text.startswith("my own rules\n<!-- garura:start"), text[:80])
+            self.assertEqual(text.count("This project uses Garura"), 1)
+            self.assertNotIn("core/components", text)  # not Garura's own development guide
+            self.assertFalse(os.path.exists(self.path("CLAUDE.md.new")))
             self.assertEqual(text_of(self.path(".claude", "agents", "code-builder.md.before-garura")), "my own agent\n")
             self.assertEqual(text_of(self.path(".claude", "skills", "demo-command.before-garura", "SKILL.md.before-garura")), "my own skill\n")
             self.assertFalse(os.path.exists(self.path(".claude", "skills", "_shared", "mine.md")))
@@ -1650,7 +1859,7 @@ class PublicInstaller(unittest.TestCase):
 
     def test_a_project_with_no_claude_md_gets_the_project_instructions(self):
         self.assertEqual(self.run_installer(self.archive()).returncode, 0)
-        self.assertIn("How commands run", text_of(self.path("CLAUDE.md")))
+        self.assertIn("This project uses Garura", text_of(self.path("CLAUDE.md")))
         self.assertFalse(os.path.exists(self.path("CLAUDE.md.new")))
 
     def test_an_upgrade_over_an_install_that_left_no_list_loses_nothing(self):

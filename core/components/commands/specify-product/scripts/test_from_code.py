@@ -662,7 +662,7 @@ class OneCapabilityAtATime(FromCodeRun):
         self.assertIn('You corrected this page, in your words:\n- "orders also come by phone"', changed)
         self.assertNotIn("last page", changed)
         self.assertNotIn("another capability", changed)
-        self.assertIn('on the page of C1: "orders also come by phone"', read(os.path.join(self.p.work, "corrections.md")))
+        self.assertIn('on the page of C1: "orders also come by phone"', read(handoff.corrections_file(self.p.run)))
 
     def change_capability(self, old, new):
         path = PRODUCT + "/selling/ordering/capability.md"

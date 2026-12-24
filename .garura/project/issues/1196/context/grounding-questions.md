@@ -1,0 +1,16 @@
+# The questions of this work, and their answers.
+
+- id: "Q1"
+  asked_at: "2026-12-24T10:11:04"
+  question: "Where do the instructions go: a marked part of CLAUDE.md, or a file in .claude/rules/?"
+  source: "by hand"
+  user_decision: "answered"
+  user_answer: "1 yes (the marked part of CLAUDE.md, as recommended)"
+  resolved_at: "2026-12-24T10:11:04"
+- id: "Q2"
+  asked_at: "2026-12-24T10:11:04"
+  question: "Is the check inside the three commands enough, or should a Claude Code hook remind the AI at each commit?"
+  source: "by hand"
+  user_decision: "answered"
+  user_answer: "2 yes (the check in the three commands, as recommended)"
+  resolved_at: "2026-12-24T10:11:04"

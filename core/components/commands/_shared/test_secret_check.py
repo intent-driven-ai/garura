@@ -58,6 +58,13 @@ class Secrets(unittest.TestCase):
         for path, text in FINE:
             self.assertIsNone(sc.why(path, text), (path, text[:60]))
 
+    def test_a_sentence_that_gives_a_password_away_and_one_that_only_speaks_of_it(self):
+        value = "Sup3r" + "SecretPass99"
+        for text in ("log in with password=%s." % value, "db_password: %s, as before" % value, "`API_KEY=%s`" % value, 'the "secret": "%s"' % value):
+            self.assertTrue(sc.in_words(text), text)
+        for text in ("the password must have 12 characters", "password: required", "token=<token>", "reset_password=true", "set PASSWORD=changeme first"):
+            self.assertFalse(sc.in_words(text), text)
+
     def test_what_the_last_commit_holds_already_is_no_new_alarm(self):
         root = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, root, ignore_errors=True)

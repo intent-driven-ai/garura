@@ -41,6 +41,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "install-garura", "scripts"))
 import persons_files  # noqa: E402
+import project_instructions  # noqa: E402
 
 
 def fail(msg):
@@ -158,8 +159,11 @@ def uninstall(target, *, purge, quiet, dry):
                 rm_dir(p, removed, dry)
             else:
                 rm_file(p, removed, dry)
-        # instruction surface: only the .new variant we wrote (never the user's
-        # own CLAUDE.md / AGENTS.md)
+        # instruction surface: Garura's marked part of CLAUDE.md, and the .new variant we wrote;
+        # never a word the user wrote
+        part = project_instructions.take_out(target, dry, lambda m: info(quiet, m))
+        if part:
+            removed.append(f"{part} (Garura's part)")
         surface = rec.get("instruction_surface")
         if surface and surface.endswith(".new"):
             rm_file(persons_files.inside(target, surface), removed, dry)
