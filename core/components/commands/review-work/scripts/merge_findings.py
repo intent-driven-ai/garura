@@ -76,6 +76,7 @@ Python 3, standard library only.
 
 import argparse
 import datetime
+import functools
 import json
 import os
 import re
@@ -86,10 +87,11 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 sys.path.insert(0, HERE)
 import depth as depths  # noqa: E402
 import floor_guard  # noqa: E402
-import issue_id  # noqa: E402
+import issue_name  # noqa: E402
 import review_record as rr  # noqa: E402
 import reviewer_inputs  # noqa: E402
 import tracker  # noqa: E402
+import where  # noqa: E402
 
 ORDER = {"Critical": 0, "Required": 1, "Optional": 2, "Nit": 3}
 SECURITY = {"critical": "Critical", "high": "Required", "medium": "Optional", "low": "Nit"}
@@ -676,7 +678,7 @@ def comment(head, verdict, findings, model, level="standard", second=None, revie
         out += ["", "### What you can do", "",
                 "- **Fix** them: `/fix-work%s --finding %s`, which works on this pull request, then `/review-work` again. "
                 "That review checks these findings and what changed since, not the whole change." % (
-                    " %s" % issue_id.shown(issue) if issue else "", ",".join(ids)),
+                    " %s" % issue if issue else "", ",".join(ids)),
                 "- **Accept** it as it is, with your reason: `/review-work --accept %s --reason \"<why>\"`. It no longer "
                 "blocks the merge, it is not raised again, and it stays on the list of what is owed.%s" % (
                     ",".join(ids), " A weakened quality bar (%s) is accepted only until a day you name: add `--until "
@@ -750,6 +752,10 @@ def post(comment_text, head, pr, status_path, platform, run=tracker.default_run)
 # --- the commands -------------------------------------------------------------------------------
 
 def run_merge(ns):
+    try:
+        place = where.of(argparse.Namespace(home=ns.home, code=None, issue=ns.issue))
+    except (where.Stop, where.settings.BadSetting) as exc:
+        raise Missing(str(exc)) from exc
     if ns.reviewer_model and ns.reviewer_model == ns.builder_model:
         raise Missing("the reviewers ran on %s, the builder's own model" % ns.reviewer_model)
     try:
@@ -814,7 +820,7 @@ def run_merge(ns):
     data.update({} if guard else {"guard": "off"})
     with open(ns.comment_out, "w", encoding="utf-8") as fh:
         fh.write(comment(ns.head, verdict, findings, ns.reviewer_model or "the reviewer model", level, second, review,
-                         fixed, accepted, hints, dismissed, ns.issue, data, inputs.get("not_reviewed"), guard, apart))
+                         fixed, accepted, hints, dismissed, issue_name.said(ns.issue, place.home, place), data, inputs.get("not_reviewed"), guard, apart))
     return {"ok": True, "verdict": verdict, "reasons": reasons, "counts": counts, "must_fix": must,
             "fixed": result["fixed"], "uncovered": uncovered, "review": ns.out, "comment": ns.comment_out}
 
@@ -833,12 +839,14 @@ def main(argv=None, run=tracker.default_run):
         g.add_argument("--" + name, default="")
     g.add_argument("--floor-exit", type=int, default=0)
     g.add_argument("--criteria", default="")
+    g.add_argument("--home")  # --code is the code reviewer's report here, so the repository is the issue's
     g.add_argument("--reviewer-model", default="")
     g.add_argument("--builder-model", default="")
     p = sub.add_parser("post")
     for name in ("comment", "head", "pr", "status"):
         p.add_argument("--" + name, required=True)
     p.add_argument("--config", default=".garura/core/config.yaml")
+    where.arguments(p)
     ns = ap.parse_args(argv)
 
     if ns.cmd == "models":
@@ -859,7 +867,15 @@ def main(argv=None, run=tracker.default_run):
         return 0
     with open(ns.comment, encoding="utf-8") as fh:
         text = fh.read()
-    result = post(text, ns.head, ns.pr, ns.status, tracker.read_config(ns.config)["platform"], run)
+    try:
+        place = where.of(ns)
+        config = where.tracker_config(place) if place.apart else tracker.read_config(ns.config)
+        if place.apart and run is tracker.default_run:
+            run = functools.partial(run, cwd=place.code)
+    except (where.Stop, where.settings.BadSetting) as exc:
+        print(json.dumps({"ok": False, "posted": False, "error": str(exc)}))
+        return 1
+    result = post(text, ns.head, ns.pr, ns.status, config["platform"], run)
     print(json.dumps(result))
     return 0 if result["ok"] else 1
 

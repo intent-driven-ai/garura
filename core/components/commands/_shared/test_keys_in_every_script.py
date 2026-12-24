@@ -192,7 +192,7 @@ class Commits(Project):
         data = {"findings": [found], "last_id": 1}
         body = "<!-- review-work:verdict %s -->\n\n## Review: changes requested\n\n%s" % (self.git("rev-parse", "HEAD"), findings.rr.pack("findings", data))
         request = dict(keys.pr(), comments=[{"author": "dana", "at": "2026-12-01T10:00:00Z", "body": body}], head_sha=self.git("rev-parse", "HEAD"))
-        got = findings.pick(mock.Mock(typed="PAY-123 F1", issue=None, repo=self.root), keys.Client([request]))
+        got = findings.pick(keys.told(self.root, typed="PAY-123 F1", issue=None), keys.Client([request]))
         self.assertEqual((got["ok"], got["issue"], [f["id"] for f in got["findings"]]), (True, KEY, ["F1"]), got)
 
 

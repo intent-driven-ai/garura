@@ -41,6 +41,7 @@ import issue_name  # noqa: E402
 import places  # noqa: E402
 import secret_check  # noqa: E402
 import tasks as tasklist  # noqa: E402
+import where  # noqa: E402
 
 TEST = re.compile(r"(^|/)(tests?|__tests__|specs?|fixtures)/|(^|/)test_[^/]*$|_test\.\w+$|\.(test|spec)\.\w+$|Tests?\.(java|cs)$")
 DOCS = re.compile(r"\.(md|mdx|rst|txt|adoc)$|(^|/)docs?/", re.I)
@@ -84,17 +85,18 @@ def line(state, name, why):
     return "- [%s] %s: %s" % (state, name, why)
 
 
-def review(repo, base, plan_path, issue):
+def review(repo, base, plan_path, issue, home=None, place=None):
+    home = home or repo
     files = [f for f in git_plain.names(git(repo, "diff", "--name-only", "--no-renames", "-z", "--diff-filter=d", "%s..HEAD" % base)) if f]
     diff = git(repo, "diff", "--no-color", "%s..HEAD" % base)
     added = added_lines(diff)
     try:
-        with open(os.path.join(repo, plan_path), encoding="utf-8") as fh:
+        with open(os.path.join(home, plan_path), encoding="utf-8") as fh:
             blocks = tasklist.parse_plan(fh.read())["blocks"]
     except OSError:
         blocks = []
     planned = [f.split(" ")[0] for b in blocks for f in b.get("files") or []]
-    ours = (places.path("issues", repo) + "/",) + tuple(places.path(w, repo) + "/" for w in ("product", "ux", "arch"))
+    ours = (places.path("issues", home) + "/",) + tuple(places.path(w, home) + "/" for w in ("product", "ux", "arch"))
     subject = lambda p: re.sub(r"(?i)(^test[_-]?|[._-]?(tests?|spec)$)", "", re.sub(r"(\.(test|spec))?\.\w+$", "", os.path.basename(p))).lower()  # noqa: E731
     mapped = lambda p: p.startswith(ours) or p in ("CHANGELOG.md",) or any(  # noqa: E731
         p == f or p.startswith(f.rstrip("/*") + "/") for f in planned) or TEST.search(p) and any(subject(f) == subject(p) for f in planned)
@@ -118,9 +120,9 @@ def review(repo, base, plan_path, issue):
         out.append(line(" ", "Tests present", "%s changed and no test did" % named(code)))
     else:
         out.append(line("x", "Tests present", "%d test file(s) changed with the code" % len(tests) if code else "no code changed"))
-    commits = [c.split(" ", 1) for c in git(repo, "log", "--format=%h %s", "%s..HEAD" % base).splitlines() if c.strip()]
-    bad = [h for h, s in commits if not SUBJECT.match(s) or issue_name.said(issue, repo) not in s]
-    name = issue_name.said(issue, repo)
+    commits = [c.split(" ", 1) for c in git(repo, "log", "--format=%h %s %(trailers:key=Issue,separator=%x20)", "%s..HEAD" % base).splitlines() if c.strip()]
+    bad = [h for h, s in commits if not SUBJECT.match(s) or issue_name.said(issue, home, place) not in s]
+    name = issue_name.said(issue, home, place)
     out.append(line(" " if bad else "x", "Commits are clean", "%s lack the form type(scope): subject%s" % (named(bad), name and ", or " + name) if bad else
                     "%d commit(s), each in the conventional form%s" % (len(commits), name and " and naming " + name)))
     secrets = [s["file"] for s in secret_check.found(repo, files)]
@@ -138,15 +140,16 @@ def main(argv=None):
     ap.add_argument("--issue", type=issue_id.typed_text, required=True)
     ap.add_argument("--plan")
     ap.add_argument("--out", required=True)
-    ap.add_argument("--repo", default=".")
+    where.arguments(ap)
     ns = ap.parse_args(argv)
     try:
-        plan = ns.plan or tasklist.plan_of(ns.repo, issue_dir=os.path.join(places.path("issues", ns.repo), str(ns.issue)))
-        result = review(ns.repo, ns.merge_base, plan, ns.issue)
+        where.folders(ns)
+        plan = ns.plan or tasklist.plan_of(ns.home, issue_dir=os.path.join(places.path("issues", ns.home), str(ns.issue)))
+        result = review(ns.repo, ns.merge_base, plan, ns.issue, ns.home, ns.place)
         os.makedirs(os.path.dirname(os.path.abspath(ns.out)), exist_ok=True)
         with open(ns.out, "w", encoding="utf-8") as fh:
             fh.write(result["text"])
-    except (RuntimeError, OSError, ValueError) as exc:
+    except (RuntimeError, OSError, ValueError, where.Stop, places.settings.BadSetting) as exc:
         print(json.dumps({"ok": False, "error": str(exc)}))
         return 2
     print(json.dumps({"ok": True, "out": ns.out, "failed": result["failed"], "for_a_person": result["for_a_person"]}))

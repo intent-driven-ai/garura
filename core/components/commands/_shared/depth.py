@@ -264,7 +264,11 @@ def risks_of(command, issue_dir, root="."):
         return feature_risks(root)
     if command in TASK_COMMANDS:
         found = task_risks(root, issue_dir)
-        return found or ({WHOLE: "no task list says what it touches"} if command == "review-work" else {})
+        if found or command != "review-work":
+            return found
+        if read(os.path.join(root, issue_dir, "context", "fix-work", "report.md")) is not None:  # a fix has no task list, and its defect says it (#1155)
+            return {DEFECT: defect_risk(root, issue_dir)}
+        return {WHOLE: "no task list says what it touches"}
     return {DEFECT: defect_risk(root, issue_dir)} if command == "fix-work" else {}
 
 

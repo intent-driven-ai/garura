@@ -39,7 +39,7 @@ If any of these reaches you, say so in one line and do not use it.
 
 ## How you work
 
-1. **Read what the change is for.** From the feature pages, say in two lines what behaviour
+1. **Read what the change is for.** From the feature pages, or the reported `defect` that `inputs.json` names, say in two lines what behaviour
    should change. Review nothing until you can.
 2. **Confirm what you review.** `git status --short` prints nothing and `git rev-parse HEAD` is
    the commit you were given; otherwise say so and stop.

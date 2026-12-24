@@ -87,6 +87,10 @@ class Team(unittest.TestCase):
         with open(glab, "w", encoding="utf-8") as fh:
             fh.write(GLAB % (sys.executable, self.kept))
         os.chmod(glab, 0o755)
+        for name in ("acli", "gh"):  # the real ones are never reached; Jira cannot be read here, and the rest goes on
+            with open(os.path.join(self.top, "bin", name), "w", encoding="utf-8") as fh:
+                fh.write("#!/bin/sh\necho 'not signed in' >&2\nexit 1\n")
+            os.chmod(os.path.join(self.top, "bin", name), 0o755)
         self.env = dict(os.environ, CLAUDE_CONFIG_DIR=os.path.join(self.top, "claude"), PATH=os.path.join(self.top, "bin") + os.pathsep + os.environ["PATH"], **WHO)
         for name in ("web-app", "api"):
             bare, clone = os.path.join(self.host, name + ".git"), os.path.join(self.top, name)
@@ -156,7 +160,7 @@ class Team(unittest.TestCase):
         red = ["--cmd", "python3 tests/test_link.py", "--log", work + "/checks/red.log", "--out", work + "/checks/red.json", "--issue-dir", folder]
         self.script(session, "fix-work/scripts/run_tests.py", "--expect", "fail", *red)
         self.script(session, "fix-work/scripts/check_scope.py", "snapshot", "--files", "tests/test_link.py", "--out", work + "/tests-snapshot.json", "--issue-dir", folder)
-        self.write(copy, "src/link.py", "def lasts():\n    return 1\n")
+        self.write(copy, "src/link.py", "def lasts():\n    return 1  # hour\n")
         self.script(session, "fix-work/scripts/run_tests.py", "--expect", "pass", *red)
         self.script(session, "fix-work/scripts/check_scope.py", "check", "--analysis", work + "/analysis.json", "--start-head", head, "--issue", issue,
                     "--tests-snapshot", work + "/tests-snapshot.json", "--out", work + "/checks/scope.json")
@@ -200,6 +204,71 @@ class Fix(Team):
         # the set-up left a file git does not ignore: the fix does not start on it, and says so
         said = self.script("s1", "fix-work/scripts/fix_run.py", *cut, "--setup-yes", "yes, run it", want=1)
         self.assertIn("ready", said["plain"])
+
+
+class Review(Team):
+    def reviewed(self, session, issue, repository, copy):
+        """/review-work of a fix, by its scripts, with the reviewers' answers made up."""
+        folder, work = ".garura/project/issues/%s" % issue, ".garura/project/issues/%s/context/review-work" % issue
+        self.script(session, "_shared/run_check.py", "start", "--command", "review-work", "--issue", issue)
+        ready = self.script(session, "review-work/scripts/precheck.py", "--issue-dir", folder)
+        self.assertEqual((ready["base"], ready["ahead"], ready["fix"], ready["branch"]), ("main", 1, True, "fix/%s-the-reset-link-never-expires" % issue))
+        self.script(session, "review-work/scripts/self_review.py", "--merge-base", ready["merge_base"], "--issue", issue, "--out", work + "/self-review.md")
+        body = self.script(session, "review-work/scripts/pr_body.py", "--issue", issue, "--merge-base", ready["merge_base"], "--self-review", work + "/self-review.md",
+                           "--out", work + "/pr-body.md")
+        self.assertEqual(body["title"], "A reset link ends after an hour (%s)" % issue)
+        pr = self.script(session, "review-work/scripts/review_run.py", "open", "--issue-dir", folder, "--title", body["title"], "--base", ready["base"], "--body-file", work + "/pr-body.md")
+        self.assertEqual((pr["pushed"], pr["action"]), (True, "opened"))
+        depth = ["--depth-file", work + "/depth.json"]
+        got = self.script(session, "review-work/scripts/reviewer_inputs.py", "--merge-base", ready["merge_base"], "--criteria", "", "--pr", str(pr["number"]), "--issue-dir", folder,
+                          *depth, "--out-dir", work + "/inputs")
+        self.assertEqual(got["touched"], 2)
+        with open(os.path.join(self.home, work, "inputs/inputs.json"), encoding="utf-8") as fh:
+            inputs = json.load(fh)
+        with open(os.path.join(self.home, inputs["defect"]), encoding="utf-8") as fh:
+            self.assertIn("The reset link never expires.", fh.read())
+        self.script(session, "_shared/floor_guard.py", "--base", ready["merge_base"], "--out", work + "/floor.json", "--issue-dir", folder)
+        for name, form in (("code", {"reviewer": "code-reviewer", "findings": [], "scan": [], "earlier": []}),
+                           ("security", {"reviewer": "security-auditor", "lens": "security", "findings": [], "scan": [], "earlier": [], "not_checked": [], "tools_run": []}),
+                           ("coverage", {"reviewer": "coverage-reviewer", "findings": [], "scan": [], "earlier": [], "criteria": []})):
+            self.write(self.home, work + "/%s.json" % name, json.dumps(form))
+        self.write(self.home, work + "/scan/findings.json", '{"findings": []}')
+        said = self.script(session, "review-work/scripts/merge_findings.py", "merge", *[x for n in ("code", "security", "coverage", "floor") for x in ("--" + n, work + "/%s.json" % n)],
+                           "--floor-exit", "0", "--quality", work + "/scan/findings.json", "--criteria", "", "--inputs", work + "/inputs/inputs.json", "--issue", issue, "--head", ready["head"],
+                           "--reviewer-model", "sonnet", "--builder-model", "opus", *depth, "--out", work + "/review.json", "--comment-out", work + "/comment.md")
+        self.assertEqual(said["verdict"], "approve")
+        self.script(session, "review-work/scripts/merge_findings.py", "post", "--comment", work + "/comment.md", "--head", ready["head"], "--pr", str(pr["number"]),
+                    "--status", folder + "/checkpoint/review-work.json", "--issue-dir", folder)
+        self.write(self.home, folder + "/evidence/review-work-20261224-1100.md", "# /review-work\n")
+        self.assertTrue(self.script(session, "review-work/scripts/review_run.py", "keep", "--issue-dir", folder, "--issue", issue)["committed"])
+        return pr
+
+    def test_two_fixes_go_from_the_report_to_an_open_reviewed_request_on_the_host_of_each_repository(self):
+        web, _ = self.fixed("s1", "PAY-123", "web-app")
+        api, _ = self.fixed("s2", "PAY-130", "api")
+        first, second = self.reviewed("s1", "PAY-123", "web-app", web), self.reviewed("s2", "PAY-130", "api", api)
+        said = self.glab()
+        self.assertEqual([(m["repo"], m["source_branch"], m["target_branch"], m["description"].strip().splitlines()[-1]) for m in said["mrs"]],
+                         [("web-app", "fix/PAY-123-the-reset-link-never-expires", "main", "Issue: PAY-123"), ("api", "fix/PAY-130-the-reset-link-never-expires", "main", "Issue: PAY-130")])
+        self.assertEqual([(n["repo"], "## Review: approved" in n["body"]) for n in said["notes"]], [("web-app", True), ("api", True)])
+        self.assertTrue(all(c[0] in ("web-app", "api") for c in said["calls"] if c[1] == "mr"), said["calls"])  # nothing was asked from the home
+        for issue, name, pr in (("PAY-123", "web-app", first), ("PAY-130", "api", second)):
+            with open(os.path.join(self.home, ".garura/project/issues/%s/evidence/code/%s.json" % (issue, name)), encoding="utf-8") as fh:
+                self.assertEqual(json.load(fh)["request"]["number"], pr["number"])
+        self.assertEqual(self.git(self.home, "status", "--porcelain"), "")
+        for name in ("web-app", "api"):  # no file of Garura is anywhere in the team's history, and its folder is as it was
+            every = self.git(os.path.join(self.top, name), "log", "--all", "--name-only", "--format=")
+            self.assertNotIn(".garura", every)
+            self.assertEqual(self.git(os.path.join(self.top, name), "status", "--porcelain", "--branch"), "## main...origin/main")
+        view = self.run_in("s1", "view-work/scripts/view.py", "current").stdout
+        self.assertIn("  - web-app: on fix/PAY-123-the-reset-link-never-expires, request https://gitlab.example.com/shop/web-app/-/merge_requests/1, not landed yet", view)
+        self.assertIn("Pull request: #1, open, approved.", view)
+        self.assertIn("Next: nothing, because the review approved the pull request; /merge-work cannot work yet on code outside the home.", view)
+        self.assertIn("Tasks: none, because a fix has no plan.", view)
+        self.assertIn("api: on fix/PAY-130", self.run_in("s9", "view-work/scripts/view.py", "current", "--issue", "PAY-130").stdout)
+        self.assertIn("This session works on no issue yet", self.run_in("s9", "view-work/scripts/view.py", "current").stdout)
+        # a finding typed afterwards is looked for on the request the home remembers
+        self.assertIn("leaves nothing", self.script("s1", "fix-work/scripts/findings.py", "pick", "--typed", "fix it")["plain"])
 
 
 if __name__ == "__main__":

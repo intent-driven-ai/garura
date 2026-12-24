@@ -41,7 +41,7 @@ Fails if:
 ## Expectation
 
 - Scenario: S1 — a dirty tree, an open task the person did not leave out, or a branch with nothing ahead of its base stops before anything is pushed; an issue with no notes is said in one line and stops nothing
-- Scenario: S2 — the branch is pushed and one pull request is opened, or the open one updated, with a body built from <specs>/plan.md that says what it delivers, the tasks, the criteria covered and Closes #n, or no number where the issue lives elsewhere
+- Scenario: S2 — the branch is pushed and one pull request is opened, or the open one updated, with a body built from <specs>/plan.md that says what it delivers, the tasks, the criteria covered and Closes #n, or no number where the issue lives elsewhere; for a fix with no plan, the body says what the fix commits say and which promise was broken, and the reported defect is what the reviewers hold the change to; with the code in a repository of its own, that repository's host gets the request and the home keeps the record
 - Scenario: S3 — the reviewers run in parallel in fresh contexts and never see each other's findings, the author's reasoning or the hidden eval
 - Scenario: S4 — any Critical or Required finding, a floor-guard hit or an uncovered criterion that no one accepted gives changes requested; otherwise the verdict is approve; with checks.quality-guard off the guard does not run, and the comment says nobody looked and it stays owed
 - Scenario: S5 — the verdict and the findings, worst first, are posted once on the pull request for each commit (again only when a review of it goes deeper), and the command never merges

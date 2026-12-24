@@ -231,7 +231,7 @@ def _is_no_code(at):
         raise Stop("This folder holds code of the team and is not Garura's home. Run this from %s." % found.split(inside)[0])
 
 
-WORKS_APART = ("fix-work",)  # the commands built for code outside the home; #1206 adds each with its step
+WORKS_APART = ("fix-work", "review-work", "view-work")  # the commands built for code outside the home; #1206 adds each with its step
 
 
 def of_run(home, issue_dir, typed=None, session=None):
@@ -260,7 +260,7 @@ def tracker_config(place, path=None):
     host, path = _parts(place.entry.get("remote"))
     owner, _, name = path.rpartition("/")
     return dict(config, platform=place.entry["platform"], owner=owner or None, name=name or None, host=host, repo=place.entry.get("remote"),
-                notice=None, cwd=code_of(place))
+                notice=None, cwd=place.code or place.team)
 
 
 def commit_home(place, paths, subject):
@@ -459,6 +459,11 @@ def _check_team(place):
         " If they are the same, set `remote` under `code:` to the address `git remote -v` shows there." if _parts(first[0])[1].lower() == _parts(wanted)[1].lower() else "")))
 
 
+def remote_of(place):
+    """The name the clone gives the remote that is set; origin in one folder."""
+    return (_check_team(place) if place.apart else None) or "origin"
+
+
 def _common(at):
     code, out, _ = git(at, "rev-parse", "--git-common-dir")
     return os.path.realpath(os.path.join(at, out.strip())) if code == 0 else None
@@ -617,6 +622,11 @@ def needs(home, issue_dir, code, names):
             raise Stop(_not_set(name, known))
     for name in names:
         keep(Place(home, None, issue_dir, name, known[name]))
+
+
+def parts(home, issue_dir):
+    """{repository: its record} of the issue: one for each repository it needs."""
+    return _of_issue(home, issue_dir)
 
 
 def waits(home, issue_dir):

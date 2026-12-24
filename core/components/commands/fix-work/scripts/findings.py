@@ -218,8 +218,8 @@ def pick(args, client):
     return out
 
 
-def merge_base(repo, base):
-    for ref in ("refs/remotes/origin/%s" % base, base):
+def merge_base(repo, base, remote="origin"):
+    for ref in ("refs/remotes/%s/%s" % (remote, base), base):
         try:
             return git(repo, "merge-base", ref, "HEAD").strip()
         except BadInput:
@@ -242,7 +242,7 @@ def take(args, client):
     f = review.findings[fid]
     data = {k: f.get(k) for k in ("id", "severity", "file", "line", "what", "fix", "criterion", "move", "sources")}
     data.update(kind=args.kind or kind_of(f), pr=pr["number"], branch=branch, reviewed=review.last["sha"],
-                start_head=git(args.repo, "rev-parse", "HEAD").strip(), base=merge_base(args.repo, pr["base"]))
+                start_head=git(args.repo, "rev-parse", "HEAD").strip(), base=merge_base(args.repo, pr["base"], where.remote_of(args.place)))
     work = os.path.join(args.issue_dir, "context", "fix-work")
     os.makedirs(work, exist_ok=True)
     with open(os.path.join(work, "report.md"), "w", encoding="utf-8") as fh:

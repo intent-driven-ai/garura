@@ -39,6 +39,7 @@ import issue_name  # noqa: E402
 import review_record as rr  # noqa: E402
 import secret_check  # noqa: E402
 import tracker  # noqa: E402
+import where  # noqa: E402
 
 ID = re.compile(r"\bF\d+\b", re.I)
 UNTIL = re.compile(r"(?i)[\s,;(]*\buntil\s+(\d{4}-\d{2}-\d{2})\b[\s).]*")
@@ -166,6 +167,15 @@ def commit(repo, path, issue, names, fork=False):
     return "The push was refused: %s" % err[:200] if code else None
 
 
+def commit_apart(args, path, names):
+    """With the code in a repository of its own, the record is Garura's and stays in the home."""
+    rel = os.path.relpath(os.path.realpath(path), os.path.realpath(args.home))
+    if secret_check.refusal(args.home, [rel]):
+        return "The record in %s was not committed, because it looks like it holds a secret; look at it." % rel
+    where.commit_home(args.place, [rel], "docs(runs): %s accepted, still owed%s" % (", ".join(names), issue_name.run_of(args.issue, args.home)))
+    return None
+
+
 def accept(args, client):
     on = rr.today()
     if args.from_stop:
@@ -206,7 +216,7 @@ def accept(args, client):
     path = write_record(args.issue_dir, args.issue, body)
     names = [f["id"] for f in chosen]
     if not args.no_commit:
-        note = commit(args.repo, path, args.issue, names, pr.get("fork"))
+        note = commit_apart(args, path, names) if args.place.apart else commit(args.repo, path, args.issue, names, pr.get("fork"))
         result["notes"] += [note] if note else []
     left = [f["id"] for f in rr.not_accepted(review, before + [entry], pr["number"], on)]
     result.update(accepted=names, left=left, record=path, until=until, plain="%s accepted by %s, and still owed. %s" % (
@@ -224,16 +234,17 @@ def main(argv=None, client=None):
     ap.add_argument("--until")
     ap.add_argument("--from-stop")
     ap.add_argument("--by")
-    ap.add_argument("--repo", default=".")
+    where.arguments(ap, issue=False)
     ap.add_argument("--config", default=".garura/core/config.yaml")
     ap.add_argument("--no-commit", action="store_true")
     args = ap.parse_args(argv)
-    client = client or tracker.Tracker(tracker.read_config(args.config, root=args.repo))
     try:
+        where.folders(args)
+        client = client or tracker.Tracker(where.tracker_config(args.place) if args.place.apart else tracker.read_config(args.config, root=args.repo))
         result, code = accept(args, client), 0
     except Refused as exc:
         result, code = {"ok": False, "accepted": [], "plain": "Nothing was accepted: %s." % str(exc).rstrip(".")}, 1
-    except (tracker.HostError, tracker.Unsupported, ValueError, OSError) as exc:
+    except (tracker.HostError, tracker.Unsupported, where.Stop, where.settings.BadSetting, ValueError, OSError) as exc:
         result, code = {"ok": False, "accepted": [], "cannot_run": str(exc)}, 2
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as fh:

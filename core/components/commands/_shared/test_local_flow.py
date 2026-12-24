@@ -66,6 +66,41 @@ class LocalFlow(unittest.TestCase):
         except ValueError:
             return done.stdout
 
+    def test_a_fix_with_no_plan_and_no_task_list_is_reviewed(self):
+        """#1155: /fix-work leaves neither, and /review-work goes on from the fix's commit and the reported defect."""
+        self.git("switch", "-q", "-c", "fix/1-the-link-never-expires")
+        self.write(".garura/project/issues/1/context/fix-work/report.md", "The link never expires.\n")
+        self.write(".garura/project/issues/1/context/fix-work/analysis.json", json.dumps({"feature": {"id": "fn-reset", "criterion": "A link ends after an hour"}}))
+        self.write(".gitignore", "context/\n")
+        self.write("link.py", "HOURS = 1\n")
+        self.commit("fix(link): a reset link ends after an hour\n\nThe age was never set, and nothing asked for it.\n\nIssue: #1")
+        ready = self.script("review-work/scripts/precheck.py", "--todo", ".garura/project/issues/1/specs/todo.md")
+        self.assertEqual((ready["ok"], ready["fix"], ready["ahead"]), (True, True, 1))
+        body = os.path.join(self.root, "body.md")
+        said = self.script("review-work/scripts/pr_body.py", "--issue", "1", "--merge-base", ready["merge_base"], "--plan", ".garura/project/issues/1/specs/plan.md",
+                           "--todo", ".garura/project/issues/1/specs/todo.md", "--out", body)
+        self.assertEqual((said["title"], said["criteria"], said["features"]), ("A reset link ends after an hour (#1)", [], ["fn-reset"]))
+        with open(body) as fh:
+            self.assertEqual(fh.read(), "## What this fixes\n\n- A reset link ends after an hour. The age was never set, and nothing asked for it.\n\n"
+                                        "## What the product promises\n\n- `fn-reset`: A link ends after an hour\n\nCloses #1\n")
+        out = os.path.join(self.root, "inputs")
+        got = self.script("review-work/scripts/reviewer_inputs.py", "--merge-base", ready["merge_base"], "--out-dir", out, "--issue-dir", ".garura/project/issues/1")
+        self.assertTrue(got["ok"])
+        with open(os.path.join(out, "defect.md")) as fh:
+            self.assertEqual(fh.read(), "The link never expires.\n")
+        self.assertIn("Tasks: none, because a fix has no plan.", self.script("view-work/scripts/view.py", "current"))
+        # work with a plan still needs its task list, and so does a branch that is no fix
+        self.git("switch", "-q", "-c", "feature/2-a-map")
+        self.assertIn("todo.md", self.script("review-work/scripts/precheck.py", "--todo", ".garura/project/issues/2/specs/todo.md", want=2)["error"])
+
+    def test_a_fix_with_no_plan_is_as_deep_as_what_it_touches(self):
+        self.write(".garura/project/issues/1/context/fix-work/report.md", "The list is not sorted.\n")
+        sys.path.insert(0, HERE)
+        import depth
+        self.assertIsNone(depth.risks_of("review-work", ".garura/project/issues/1", self.repo)[depth.DEFECT])
+        self.write(".garura/project/issues/1/context/fix-work/report.md", "Anyone can sign in with an old password.\n")
+        self.assertTrue(depth.risks_of("review-work", ".garura/project/issues/1", self.repo)[depth.DEFECT])
+
     def test_from_the_issue_to_the_lesson(self):
         # shape-work: the issue, the branch, the plan's link
         made = self.script("shape-work/scripts/resolve_issue.py", "resolve", "--branch", "main",

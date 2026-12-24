@@ -40,6 +40,7 @@ import issue_name  # noqa: E402
 import places  # noqa: E402
 import secret_check  # noqa: E402
 import stop_page  # noqa: E402
+import where  # noqa: E402
 
 REPORTS = {("code-reviewer", "review"): "code.json", ("code-reviewer", "second-review"): "second.json",
            ("security-auditor", "review"): "security.json", ("coverage-reviewer", "review"): "coverage.json"}
@@ -169,19 +170,31 @@ def pusher():
     raise RuntimeError("the script that pushes a branch is not installed")
 
 
-def open_pr(issue_dir, title, base, body_file, repo="."):
+def open_pr(issue_dir, title, base, body_file, repo=".", place=None):
     out = os.path.join(work_of(issue_dir), "pr.json")
-    p = subprocess.run([sys.executable, pusher(), "open", "--title", title, "--base", base, "--body-file", body_file, "--out", out],
-                       capture_output=True, text=True, cwd=repo)
+    p = subprocess.run([sys.executable, pusher(), "open", "--title", title, "--base", base, "--body-file", body_file, "--out", out,
+                        *(["--issue-dir", issue_dir] if place else [])], capture_output=True, text=True, cwd=repo)
     said = (p.stdout.strip().splitlines() or ["{}"])[-1]
     try:
         answer = json.loads(said)
     except ValueError:
         answer = {"ok": False, "plain": p.stderr.strip()[-300:] or said}
-    return dict(answer, ok=p.returncode == 0 and answer.get("ok", True))
+    answer = dict(answer, ok=p.returncode == 0 and answer.get("ok", True))
+    if place and answer["ok"] and answer.get("number"):  # a request may not name its issue, so the home remembers which it is (#1207)
+        where.keep(place, request={"number": answer["number"], "url": answer.get("url")})
+    return answer
 
 
-def keep(issue_dir, issue, repo="."):
+def keep(issue_dir, issue, repo=".", place=None):
+    if place:
+        folders = [os.path.join(issue_dir, places.in_issue(w)) for w in ("evidence", "review")]
+        kept = [os.path.relpath(os.path.join(d, f), repo) for folder in folders for d, _, names in os.walk(os.path.join(repo, folder)) for f in names]
+        secret = secret_check.refusal(repo, kept)
+        if secret:
+            return {"ok": False, "committed": False, "plain": secret}
+        made = where.commit_home(place, kept, "docs(runs): review-work run%s" % issue_name.run_of(issue, repo))
+        where.leave(place)
+        return {"ok": True, "committed": bool(made), "files": kept, "pushed": False}
     folders = [os.path.join(issue_dir, places.in_issue(w)) for w in ("evidence", "review")]
     changed = [e[3:] for e in git(repo, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames", "--", *folders).split("\0") if len(e) > 3]
     if not changed:
@@ -204,12 +217,14 @@ def main(argv=None):
     ap.add_argument("--title")
     ap.add_argument("--base")
     ap.add_argument("--body-file")
-    ap.add_argument("--repo", default=".")
+    where.arguments(ap, issue=False)
     a = ap.parse_args(argv)
     try:
-        out = open_pr(a.issue_dir, a.title, a.base, a.body_file, a.repo) if a.do == "open" else reports(a.issue_dir) if a.do == "reports" else page(a.issue_dir, a.issue) if a.do == "page" else keep(a.issue_dir, a.issue, a.repo)
-    except (OSError, ValueError, KeyError, RuntimeError) as exc:
-        print(json.dumps({"ok": False, "cannot_run": str(exc)}))
+        where.folders(a)
+        place = a.place if a.place.apart else None
+        out = open_pr(a.issue_dir, a.title, a.base, a.body_file, a.home, place) if a.do == "open" else reports(a.issue_dir) if a.do == "reports" else page(a.issue_dir, a.issue) if a.do == "page" else keep(a.issue_dir, a.issue, a.home, place)
+    except (OSError, ValueError, KeyError, RuntimeError, where.Stop, places.settings.BadSetting) as exc:
+        print(json.dumps({"ok": False, "cannot_run": str(exc), "plain": str(exc)}))
         return 2
     print(json.dumps(out))
     return 0 if out["ok"] else 2 if a.do == "reports" else 1

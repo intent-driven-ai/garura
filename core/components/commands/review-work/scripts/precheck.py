@@ -42,6 +42,7 @@ import keep_note  # noqa: E402
 import places  # noqa: E402
 import tasks as tasklist  # noqa: E402
 import tracker  # noqa: E402
+import where  # noqa: E402
 
 LOCAL_ONLY = re.compile(r"^%s/[^/]+/%s/" % (re.escape(places.path("issues")), re.escape(places.in_issue("checkpoint"))))
 
@@ -71,18 +72,18 @@ def dirty_paths(porcelain):
     return out
 
 
-def resolve_base(git, repo, base):
+def resolve_base(git, repo, base, remote="origin"):
     """(base name, the ref to compare with)."""
     if not base:
         base = tracker.default_branch(repo, run=lambda argv: git(argv[3:], repo))
-    for ref in ("origin/%s" % base, base):
+    for ref in ("%s/%s" % (remote, base), base):
         code, _, _ = git(["rev-parse", "--verify", "--quiet", ref], repo)
         if code == 0:
             return base, ref
     return base, None
 
 
-def check(todo_text, git, repo=".", base=None, only=None):
+def check(todo_text, git, repo=".", base=None, only=None, remote="origin"):
     problems = []
     code, branch, err = git(["rev-parse", "--abbrev-ref", "HEAD"], repo)
     if code != 0:
@@ -98,9 +99,10 @@ def check(todo_text, git, repo=".", base=None, only=None):
     if dirty:
         problems.append("the tree has %d uncommitted change(s); commit or set them aside first" % len(dirty))
 
-    items, malformed = parse_todo(todo_text)
+    fix = todo_text is None and branch.startswith("fix/")  # /fix-work leaves no plan and no task list (#1155)
+    items, malformed = parse_todo(todo_text or "")
     problems.extend(malformed)
-    if not items:
+    if not items and not fix:
         problems.append("the task list (todo.md) lists no task; run /shape-work first")
     wanted = None
     if only:
@@ -115,7 +117,7 @@ def check(todo_text, git, repo=".", base=None, only=None):
         problems.append("open item(s) in the task list (todo.md): %s; finish them with /build-work, or name "
                         "the part to review" % ", ".join(open_tasks))
 
-    base, base_ref = resolve_base(git, repo, base)
+    base, base_ref = resolve_base(git, repo, base, remote)
     ahead, merge_base = 0, None
     if branch in (base, "HEAD"):
         problems.append("you are on %s, not on the issue's branch" % branch)
@@ -130,7 +132,7 @@ def check(todo_text, git, repo=".", base=None, only=None):
             problems.append("the branch has no commit ahead of %s; there is nothing to review" % base_ref)
 
     return {"ok": not problems, "branch": branch, "base": base, "base_ref": base_ref,
-            "merge_base": merge_base, "head": head, "ahead": ahead, "dirty": dirty,
+            "merge_base": merge_base, "head": head, "fix": fix, "ahead": ahead, "dirty": dirty,
             "open_tasks": open_tasks, "left_out": left_out, "partial": bool(wanted),
             "tasks": len(items), "problems": problems, "no_notes": None}
 
@@ -140,21 +142,34 @@ def main(argv=None, git=default_git):
     ap.add_argument("--todo")
     ap.add_argument("--only", help="the items the person named for review, comma-separated")
     ap.add_argument("--base")
-    ap.add_argument("--repo", default=".")
+    where.arguments(ap)
     ns = ap.parse_args(argv)
     try:
-        with open(ns.todo or os.path.join(ns.repo, tasklist.todo_of(ns.repo)), encoding="utf-8") as fh:
+        where.folders(ns)
+    except (where.Stop, places.settings.BadSetting) as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}))
+        return 2
+    if ns.place.apart:
+        ns.base = ns.base or where.record(ns.place)["base"]
+    issue_dir = ns.place.issue_dir if ns.place.apart else None
+    todo_file = ns.todo or os.path.join(ns.home, tasklist.todo_of(ns.home, issue_dir=issue_dir))
+    try:
+        with open(todo_file, encoding="utf-8") as fh:
             todo = fh.read()
+    except FileNotFoundError:
+        todo = None
     except OSError as exc:
         print(json.dumps({"ok": False, "error": "cannot read %s: %s" % (ns.todo, exc)}))
         return 2
     try:
-        result = check(todo, git, ns.repo, ns.base, ns.only)
+        result = check(todo, git, ns.repo, ns.base, ns.only, where.remote_of(ns.place))
+        if todo is None and not result["fix"]:
+            raise Unreadable("cannot read %s: it is not there" % todo_file)
     except Unreadable as exc:
         print(json.dumps({"ok": False, "error": str(exc)}))
         return 2
-    specs = os.path.dirname(ns.todo or tasklist.todo_of(ns.repo))  # <I>/<specs>/todo.md
-    result["no_notes"] = keep_note.missing_in(ns.repo, os.path.dirname(specs))  # said to the person, never a reason to stop
+    specs = os.path.dirname(ns.todo or tasklist.todo_of(ns.home, issue_dir=issue_dir))  # <I>/<specs>/todo.md
+    result["no_notes"] = keep_note.missing_in(ns.home, os.path.dirname(specs))  # said to the person, never a reason to stop
     print(json.dumps(result))
     return 0 if result["ok"] else 1
 
