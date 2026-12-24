@@ -752,7 +752,7 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [135] code: garura:core/components/commands/learn-work/scripts/lessons.py:19-24
 - [136] code: garura:core/components/commands/learn-work/scripts/lessons.py:274-311
 - [137] code: garura:core/components/commands/learn-work/scripts/lessons.py:205-211
-- [138] code: garura:core/components/commands/learn-work/scripts/changelog.py:13-21
+- [138] code: garura:core/components/commands/merge-work/scripts/changelog.py:22-27
 - [139] code: garura:core/components/commands/learn-work/scripts/record_uat.py:157-197
 - [140] code: garura:core/components/commands/learn-work/scripts/lessons.py:458-507
 - [141] code: garura:core/components/commands/learn-work/scripts/collect_lessons_input.py:89-95

@@ -41,7 +41,7 @@ A script checks every lesson against the evidence and its place's shape, and nam
 - [4] test: garura:core/components/commands/learn-work/scripts/test_lessons.py:87-92
 - [5] test: garura:core/components/commands/learn-work/scripts/test_lessons.py:94-100
 - [6] test: garura:core/components/commands/learn-work/scripts/test_lessons.py:110-116
-- [7] document: garura:core/components/commands/learn-work/reference/ice.md:58
+- [7] document: garura:core/components/commands/learn-work/reference/ice.md:51
 - [8] test: garura:core/components/commands/learn-work/scripts/test_run_manifest.py:165-172
 - [9] test: garura:core/components/commands/learn-work/scripts/test_lessons.py:76-85
 - [10] test: garura:core/components/commands/learn-work/scripts/test_lessons.py:102-108

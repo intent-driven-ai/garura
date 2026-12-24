@@ -26,7 +26,7 @@ Garura's rules and practice as the copies gathered for the run: the command give
 | `author-failing-tests` | The tests for one task (task mode) or for one defect (defect mode), each seen to fail for the right reason; or the missing test of code that is right (guard mode), which a script proves by breaking the line it guards in a copy | `test-engineer`, for `build-work` and `fix-work` |
 | `author-code` | The code for one task (build mode), a simplification that changes no behaviour (tidy mode), or the smallest fix (fix mode) | `code-builder`, for `build-work` and `fix-work` |
 | `author-defect-analysis` | The root cause of a defect: reproduced, located, reduced and traced, with the feature and criterion it breaks and the files a fix may change, in two parts for two readers | `defect-analyst`, for `fix-work` |
-| `author-lessons` | The lessons of merged work, each "When X, do Y, because Z" with its evidence, sorted into project context (written on the person's yes), an ADR or the changelog | `learn-work` |
+| `author-lessons` | The lessons of merged work, read from the files that were built, each "When X, do Y, because Z" with its evidence, on one of the four shelves of project context or as the brief of an ADR; and what the product now does differently | `learn-work` |
 
 ## Git and tracker skills
 

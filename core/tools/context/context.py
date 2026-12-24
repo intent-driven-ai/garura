@@ -131,6 +131,7 @@ import check_contract  # noqa: E402
 import pull as phoenix_git  # noqa: E402
 from pull import CONTRACT_VERSION, SAFE_PATH, Refusal, error, glob_regex  # noqa: E402
 import asking  # noqa: E402
+import judging  # noqa: E402
 import learning  # noqa: E402
 import library  # noqa: E402
 from citations import CitationStore  # noqa: E402
@@ -646,7 +647,8 @@ COMMANDS = {"health": cmd_health, "find": cmd_find, "search": cmd_search, "read"
             "propose": cmd_propose, "updates": cmd_updates,
             "decide": cmd_decide, "apply": cmd_apply, "cite": cmd_cite, "citations": cmd_citations,
             **{n: asked(n, getattr(asking, n)) for n in ("offers", "ask", "have", "gaps", "prepare", "trace", "used")},
-            **{n: asked(n, getattr(learning, n.replace("-", "_"))) for n in ("answer", "approve", "refuse", "keep", "rule-draft", "rule-submit", "rule-status")}}
+            **{n: asked(n, getattr(learning, n.replace("-", "_"))) for n in ("answer", "approve", "refuse", "keep", "rule-draft", "rule-submit", "rule-status")},
+            "judge": asked("judge", judging.judge)}
 
 
 def check_request(command, request):
@@ -674,7 +676,7 @@ def run(command, request, env=None):
         answers = error(command, r)
     except OSError as exc:
         # most writes are to short-term context: copies, decisions and context updates
-        if command in ("gather", "cite", "citations", "propose", "updates", "decide", "apply", "ask", "answer", "approve", "refuse"):
+        if command in ("gather", "cite", "citations", "propose", "updates", "decide", "apply", "ask", "answer", "approve", "refuse", "judge"):
             verb = "read" if command in ("citations", "updates") else "written"
             refusal = Refusal("tier_missing", f"Short-term context cannot be {verb}: {exc}.", "short-term")
         elif command in ("keep", "used", "rule-draft", "rule-submit", "rule-status"):

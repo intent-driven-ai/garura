@@ -39,7 +39,7 @@ Messages shortened from the code.
 - [1] code: garura:core/components/commands/learn-work/SKILL.md:10-13
 - [2] document: garura:core/components/commands/learn-work/reference/ice.md:5-18
 - [3] document: garura:core/components/commands/learn-work/reference/ice.md:32-33
-- [4] code: garura:core/components/commands/learn-work/SKILL.md:128-134
+- [4] code: garura:core/components/commands/learn-work/SKILL.md:127-134
 - [5] test: garura:core/components/commands/learn-work/scripts/test_run_manifest.py:174-184
 - [6] code: garura:core/config.yaml:148-149
 - [7] code: garura:core/components/commands/learn-work/SKILL.md:45-48

@@ -7,7 +7,7 @@ uncommitted and nothing landed that was not reviewed, and leave the checkout on 
 issue's branch gone. This is step 6 of doneness: merged.
 
 Limits:
-- It commits only what belongs to the work. A file nobody can place is the person's to decide, and one that looks like
+- It writes the change's changelog line, changes no earlier one, and commits only what belongs to the work. A file nobody can place is the person's to decide, and one that looks like
   a secret is never committed.
 - It reviews by `/review-work`'s own steps, with nothing left out of them, and never reviews one commit twice. It never
   fixes what a review finds.
@@ -34,8 +34,7 @@ Fails if:
 - What it reads: the uncommitted files, the issue's `<specs>`, the pull request on the host, git, `<arch>/DESIGN.md`, the feature
   pages' "Must never" lines, and the config.
 - What it writes: commits of the work, the merge, the base pulled here, the branch deleted, the issue closed, the
-  rollback plan, the approval, and its status and run record.
-- It starts no agent of its own; the review starts `/review-work`'s.
+  rollback plan, the changelog line, the approval, and its status and run record. It starts no agent of its own; the review starts `/review-work`'s.
 
 ## Expectation
 
@@ -49,12 +48,13 @@ Fails if:
 - Scenario: S8 — the run writes down about itself what `evidence` says: at off no run record, no status after each step and nothing checked at the end; at summary one record of at most 150 words and one check; at full a status, a full record and every step proved; the approval (who, when, their words) is kept in runs/approvals.md at each, and the merge, its commit id and the yes stay on record
 - Scenario: S9 — a re-run on a pull request already merged does no second merge and finishes the tidy-up
 - Scenario: S10 — in a project with no git remote the pull request is merged here with git, its issue closed and its branch deleted, and the skipped remote steps are named in one line
-- Scenario: S11 — run records committed after the verdict keep the approval standing; a later commit that changes anything else needs a new review
+- Scenario: S11 — run records, or this change's one changelog line under Unreleased and its heading, committed after the verdict keep the approval standing; a later commit that changes anything else needs a new review
 - Scenario: S12 — at summary and full, a run that skipped a step, or whose stop the person neither answered nor switched off, cannot close as done: the run check closes it as incomplete and names what is missing; it asks for no step a setting turned off, and names each check the person turned off
 - Scenario: S13 — with human.merge-work on, the person approves one page of at most 600 words that stop_page.py checked, shown exactly as it is, with the rollback command and links to the change, and with one line when the issue has no notes, which stops nothing
 - Scenario: S14 — when only the review's must-fix findings stand in the way, the page lists each and the two ways on, fix or accept, and says what to type; an answer that names the findings and a reason records the acceptance and the merge goes on with them owed; a plain "approved" accepts nothing; a quality guard that was off is on the page as owed
-- Scenario: S15 — the command holds the workflow, its one stop and the rollback plan: scripts commit the work by rule, write the question about the files nobody can place and write the page, so it reads no page of the context, none is copied and no gatherer starts
+- Scenario: S15 — the command holds the workflow, its one stop and the rollback plan: scripts commit the work by rule, write the question about the files nobody can place and write the page, so it reads no page of the context, none is copied and no gatherer starts; only the changelog's script asks the context
 - Scenario: S16 — before the yes the page, and after the merge one file in the issue's committed records and a comment on the pull request, say when to roll back (two to four signs from the design or the "Must never" lines), how (the exact steps, with the real merge commit), what a revert does not undo (what a script flagged, with what else to do or "not known: decide before you merge"), and how long it takes or "not measured"
 - Scenario: S17 — every uncommitted and untracked file is placed by a script: the work's own are committed in sensible groups before the review, the ones nobody can place are asked about once, in one question of at most 60 words a file with a proposed answer, a secret or an environment file is named and stops the run, what a person leaves out is back after the merge and never over a newer edit of theirs, and the tree is clean at the end
 - Scenario: S18 — a head with no approving verdict is reviewed by /review-work's own steps, as a run of its own with its record and its limits; a head that is approved or whose findings were accepted is not reviewed again, and the run says so
 - Scenario: S19 — when the review asks for changes the run lands nothing and fixes nothing: it says what must be fixed and the next command, and goes on only with each finding accepted by name
+- Scenario: S20 — a script writes the change's line under Unreleased before the review, in the words and shape the project's page on release notes gives, asked from the context, else the issue's title; a project with no changelog gets one, a line the work wrote is kept, a change no user notices gets none with the reason; the page shows it and the person's own words replace it; two branches that each added a line keep both

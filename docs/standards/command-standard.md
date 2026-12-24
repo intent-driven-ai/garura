@@ -136,6 +136,11 @@ command does. An agent never calls another agent; only the command composes them
     value or name stops the run and names what is allowed. A reviewer or an auditor is started at the `effort`
     `agent_brief.py` prints (the Agent tool's `effort`); the `effort:` line of its file is used when none is passed.
     What each value does is in the [usage guide](../usage/README.md#how-deep-to-work).
+16. **A command never calls another command** (ADR 080). It starts sub-agents, runs scripts and, through them, asks the context
+    tool and the tracker. Work that two commands need belongs to one sub-agent that both start: `specify-product` and
+    `learn-work` both start the product manager. The one who knows a thing decides about it, with the reason, and the command
+    passes that on. At its end a command may name the command a person could type next. `merge-work` still runs the steps of
+    `review-work` when a commit has no verdict; that is owed.
 
 ## Where the work is kept
 

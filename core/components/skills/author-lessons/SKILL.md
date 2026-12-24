@@ -1,146 +1,127 @@
 ---
 name: author-lessons
-description: 'Draft the lessons of merged work from the evidence a script collected (lessons-input.json) - each a rule a future run would follow, "When <situation>, <do this>, because <reason>", citing the evidence ids it rests on - and sort each one into the project''s context (a shelf entry in the context template, written there on a person''s yes), an ADR (a brief for the author-decision skill, a decision that is hard to undo and has no record yet) or the changelog (one line a user of the product notices). Reconciles each context lesson with what the project''s context already says, by what you were given to know of it, so a lesson repeats nothing and names what it supersedes. Drafts only: never writes context, an ADR or the changelog, and never asks a person. Fix mode changes only what the check named.'
+description: 'Draft the lessons of merged work from what a script collected (lessons-input.json, and the change of each file in change.diff) - each a rule a future run would follow, "When <situation>, <do this>, because <reason>", citing the evidence ids it rests on, on one of four shelves of the project''s context (standards, design, work-intelligence, templates) in the shape of an entry, or as the brief of a decision record for a choice that is hard to undo. Also lists what the product now does that it did not, for the product manager. Drafts only: never decides whether a lesson is worth learning or already known, never writes context, the product model, an ADR or the changelog, and never asks a person. Fix mode changes only what the check named.'
 user-invocable: false
 model: opus
 allowed-tools: Read, Write, Bash
 ---
 # author-lessons
 
-Work that merged taught the team something: a review finding that came up twice, a tool that had
-to be set up by hand, a bug whose cause will come back, a choice that will be argued again in six
-months. This skill writes each of those down where the next person or agent will find it, and
-nothing else. Document decisions and their reasons, not what the code already shows.
+A project learns from what it built. Each time work merges, the files show how things are done here: how a part is put together, what a
+name looks like, how a failure is told. Later work should not have to find that out again. This skill reads what was built and
+writes each practice down as a rule. It also says what the product does now that it did not.
 
-You draft; a person decides what is kept. You never write a context file, an
-ADR or the changelog yourself, and you never ask the person anything: hand your open questions
-back.
+You draft. The context says whether a lesson is worth learning, the product manager says what the product model needs, and a person
+says yes. So draft what the work shows, and never leave a lesson out because something may say it already. You never write a context
+file, a page of the model, an ADR or the changelog, and you never ask the person anything: hand your open questions back.
 
 ## Input
 
 | Field | Required | Meaning |
 |-------|----------|---------|
-| `issue` | yes | The issue the run works on |
-| `input` | yes | `lessons-input.json`, from `collect_lessons_input.py`: the issues, the pull requests, the changed files and the numbered `evidence` (each with `id`, `kind`, `issue`, `source`, `text`, and for a commit `body`, the message under its title) |
+| `input` | yes | `lessons-input.json`, from `collect_lessons_input.py`: the issues and the numbered `evidence` (each with `id`, `kind`, `issue`, `source`, `text`; a commit has `body`, the message under its title; a `file` has its `path` and the `issues` that changed it) |
+| `change` | yes | `change.diff`, beside it: what the work changed in each of those files |
 | `out` | yes | Where to write `lessons.json` |
 | `fix` | no | The errors `lessons.py check` gave, for fix mode |
 | `person` | no | The person's corrections, in their words, for fix mode |
 
 ## Process
 
-### 1. Read the evidence, every item
+### 1. Read the files that were built, then the notes
 
-Read `input` whole. Group the evidence by what it shows:
+Read `change` whole, with the `file` evidence that names each part. Open a file of the project whole where its change does not show how it
+is put together. Ask of each part: what did the builder do here that someone who builds the next thing should do too?
 
-- **Repeats** — the same review finding, QA failure or fix on more than one task or pull request.
-- **Causes** — a fix-work run's cause, the test that proved it, and why it was not caught earlier.
-- **Reasons** — the `body` of a commit, where the reason for a change usually stands: what went wrong before it, and what
-  was chosen. Read each one whole; a title alone seldom teaches anything.
-- **Asked and corrected** — a question with its answer (`question`, `answer`), one that nothing answered (`unanswered`), and
-  what a person said was wrong (`correction`) or was decided in work done by hand (`decision`): what the next run should know, or do, without being told.
-- **Set-up** — a "To set up" item of `<arch>/CONSTRAINTS.md`, and whether the first task installed it.
-- **Left alone** — the "Seen, left alone" and "Left open" lines: work someone saw and did
-  not do.
-- **Choices** — a commit or a finding that shows a choice that is expensive to reverse (a store,
-  a data shape, a sign-in method, an interface style, a host) made in this work.
-- **Shipped** — what a user of the product can now do, or what changed for them, from the commit
-  subjects, the tasks and the pull request titles.
+- **How it is built** — a step every script takes, how an error is caught and told, what a test is named after, where a file goes,
+  the order in which files change. What two files do the same way is a practice; what one file does with care, and with a test, may be.
+- **How it is put together** — which part calls which, what passes between them, what is kept apart, and why.
+- **What shape something is written in** — a record, a message, a page that others will write again.
+
+Then read the rest of the evidence, for the reasons and for what went wrong:
+
+- **Reasons** — the `body` of a commit: what went wrong before it, and what was chosen.
+- **Repeats and causes** — a review finding, a QA failure or a fix that came back; a fix-work run's cause and why it was not caught earlier.
+- **Asked and corrected** — a question with its answer (`question`, `answer`), one that nothing answered (`unanswered`), and what a person
+  said was wrong (`correction`) or was decided in work done by hand (`decision`).
+- **Set-up, left alone, left open** — a "To set up" item, and work someone saw and did not do.
 - **Drift** — a doc the collector marked stale or "can't tell". All of these together make at most one lesson.
 
 A fact with no evidence item is not a fact here. Never add one from memory or from the web.
 
 ### 2. Write each lesson as a rule
 
-A lesson is one rule a future run would follow:
+> When <the situation, specific enough to recognise>, <the action>, because <the reason, from the evidence>.
 
-> When <the situation, specific enough to recognise>, <the action>, because <the reason, from the
-> evidence>.
+For example: "When a form takes a date, parse it before comparing it, because a text comparison let a past date through and the review missed
+it." "When a batch job reads more than a day of records, page through them, because the nightly import ran out of memory on the first
+full month." "When a service sends a text message, put it on the one queue, because the provider limits how many go out in a second."
 
-For example: "When a form takes a date, parse it before comparing it, because a text comparison
-let a past date through and the review missed it." "When a task adds a linter, prove it fails on
-a known violation first, because the floor guard flagged a check that could never fail." "When a
-batch job reads more than a day of records, page through them, because the nightly import ran out
-of memory on the first full month."
+- **It must help someone who builds something else here.** Take away the issue and the name of the thing that was fixed: does the rule still
+  tell them what to do? "When /export runs, read the orders from the archive" retells a fix. "When a job reads records an older version
+  wrote, go on without a part that is missing and say so" is a practice. Find the practice behind the fix, or write no lesson.
+- One situation, one action, one reason. Split a rule that needs "and" in its action. The reason names what happened, never "best practice".
+- Cite every evidence id the rule rests on. A rule about standards, design or templates cites the `file` that shows it: a commit
+  message alone only retells the change.
+- Write roles and personas ("the clinic manager", "the reviewer"), never a person's, a client's or a company's name.
+- A line for the release notes ("a patient can book online") is no lesson. Another command writes those.
 
-- One situation, one action, one reason. Split a rule that needs "and" in its action.
-- The reason names what happened, never "best practice".
-- Cite every evidence id the rule rests on, in `evidence`. A rule with no evidence is dropped.
-- Write roles and personas ("the clinic manager", "the reviewer"), never a person's name, and
-  never a client's or company's name.
-- A one-off with no chance of coming back is not a lesson. Leave it out and say why in
-  `left_out`.
+Few good lessons beat many. Most changes teach none to three.
 
-### 3. Sort each lesson
+### 3. Put each on its shelf
 
-Each lesson goes to exactly one place, `goes_to`:
-
-| Place | When | What you write |
+| `shelf` | What it answers | Example |
 |---|---|---|
-| `context` | A rule that holds for later work on this project: a trap, a set-up step, a review finding that repeats, a doc that drifts | `context`: `shelf`, `slug`, `title`, `draft` |
-| `adr` | A choice made in this work that is expensive to reverse and has no ADR yet | `adr`: `decision`, `reasons`, `alternatives`, `affects` |
-| `changelog` | What a user of the product notices: something added, changed, deprecated, removed, fixed, or a security fix | `changelog`: `section`, `text`, `ref` |
+| `standards` | How do we build here? Practices, naming, ways of working | Prices are always stored in cents |
+| `design` | How is it put together, and why? The architecture and the screens | Reminders go through one queue, because the provider limits calls |
+| `work-intelligence` | What can the developer do better next time? | Date changes failed review twice: test the time zone first |
+| `templates` | What shape does it come back in? | The shape of an incident report |
 
-A shipped change still needs no rule: for a `changelog` item the `rule` is optional, and the
-`text` is one line in the product's words that a user understands ("A patient can book a visit
-online"), never a file or a function. `section` is one of Added, Changed, Deprecated, Removed,
-Fixed, Security. `ref` is the issue or pull request (`#42`).
+Work intelligence comes from what went wrong or took long: findings, corrections, fixes. The context keeps one that a single issue
+showed until another issue shows it too, so draft it all the same.
 
-An ADR brief is what the `author-decision` skill needs: the decision in one sentence; the reasons,
-each with its evidence id; each alternative with what it would have given and why it lost; and
-the files, interfaces and checks it affects. An ADR is for a choice, never for a trap or a fix.
+A choice made in this work that is expensive to reverse (a store, a data shape, a sign-in method, an interface style, a host) goes to
+`adr` instead: `decision` in one sentence, `reasons` each with its evidence id, `alternatives` with what each would have given and why it
+lost, and `affects`. An ADR is for a choice, never for a trap or a fix.
 
-### 4. Write a context lesson as a shelf entry
+### 4. Write a context lesson as an entry
 
-The shape of an entry of the context, as you were given to know it, goes first. Where you were given
-nothing on it, use this shape. The `draft` follows it: front matter with `id` (`<shelf without knowledge/>/<slug>`), `title`,
-`conditions` (the situation, as facets), `evolve_when` and `provenance: learned:<issue>`; then
-the sections Topic, Conditions, Recommendation (the action), Rationale (the reason and the
-evidence, in words: "the review of #42 found ..."), Evolve when, and Provenance (`learned from
-#<issue>`). `shelf` is the shelf it belongs on (`knowledge/technology`, `knowledge/architecture`,
-`knowledge/review`, or `standards/rules` for a rule every command must follow). `slug` is lower
-case words joined by `-`.
+The shape of an entry you were given goes first. Where you were given none, `draft` is: front matter with `id` (`<shelf>/<slug>`), `title`,
+`conditions` (when it holds, one `  <what>: <value>` on each line, such as `  part: a script that reads kept records`), `evolve_when` and
+`provenance: learned:<issue>`; then the sections Topic, Conditions, Recommendation, Rationale, Evolve when and Provenance (`learned from
+#<issue>`). `slug` is lower case words joined by `-`.
 
-The shelf is the project's own context, `core/context/<shelf>/<slug>.md`, written there on the person's yes. Never write
-a path in Garura's own components or in the global context: a lesson reaches Phoenix context only when a person submits
-it there later, on purpose.
+The **Recommendation** is what a later role is given, so it stands on its own: what to do, in full, and for a template the shape itself in a
+block of code under one sentence that says when to use it. When the project's context says something else today, only that section takes the
+place of the old one.
 
-### 5. Reconcile with what the context already says
+### 5. Say what the product now does
 
-Before you keep a context lesson, look at what you were given to know on its subject: the parts the context
-gave you for two or three of its key words, each with where it came from:
-
-- It already says the same: drop the lesson and name the entry in `left_out`.
-- It says something the evidence now contradicts: keep the lesson, add `supersedes` with the
-  entry's tier and path, and say in Rationale what changed. A page of the project's context
-  (`core/context/...`) is then changed in place, so the lesson holds that page's whole new text.
-- Nothing you were given speaks of it: keep the lesson, and never claim more than "nothing the context
-  gave says this".
+In `product`, one item for each thing a person who uses the product can now do, or that now behaves differently: `now`, `before` when the
+work shows it, and the evidence. The product manager compares each with the product model. Leave out what only says how it is built. When
+nothing changed for them, the list is empty.
 
 ### 6. Questions
 
-When only the person can settle something (whether a choice was deliberate, whether a "Left
-open" line is still wanted), write it in `questions`: `id`, `question` (one thing, plain words),
-`proposed_answer` with the evidence id it rests on, or none when nothing backs one, and
-`blocking`. Never ask what the evidence answers. Each question also goes back to whoever asked
-for the lessons, with its proposed answer, so a person sees it.
+When only the person can settle something (whether a choice was deliberate, whether a "Left open" line is still wanted), write it in
+`questions`: `id`, `question` (one thing, plain words), `proposed_answer` with the evidence id it rests on, or none when nothing backs
+one, and `blocking`. Never ask what the evidence answers. Each question also goes back to whoever asked for the lessons.
 
 ### 7. Fix mode
 
-With `fix`, change only the lessons each error names, then reread the whole file. With
-`person`, fold each correction in as they said it, and change nothing they did not mention.
+With `fix`, change only the lessons each error names, then reread the whole file. With `person`, fold each correction in as they said it,
+and change nothing they did not mention.
 
 ## Output
 
-`lessons.json`:
+`lessons.json`; each list may be empty:
 
 ```json
-{"lessons": [{"id": "L1", "issue": 42, "goes_to": "context",
-              "rule": "When ..., ..., because ...", "evidence": ["E3", "E7"],
-              "context": {"shelf": "knowledge/technology", "slug": "...", "title": "...", "draft": "..."},
-              "supersedes": null}],
- "left_out": [{"what": "...", "why": "..."}],
+{"lessons": [{"id": "L1", "goes_to": "context", "rule": "When ..., ..., because ...", "evidence": ["E3", "E7"],
+              "context": {"shelf": "standards", "slug": "...", "title": "...", "draft": "..."}},
+             {"id": "L2", "goes_to": "adr", "rule": "...", "evidence": ["E4"],
+              "adr": {"decision": "...", "reasons": ["..."], "alternatives": ["..."], "affects": ["..."]}}],
+ "product": [{"id": "P1", "now": "...", "before": "...", "evidence": ["E3"]}],
  "questions": [{"id": "Q-lessons-1", "question": "...", "proposed_answer": null, "basis": null, "blocking": false}]}
 ```
 
-And this to whoever asked: how many lessons for each place, the strongest one in one sentence, what
-was left out and why, and the questions.
+And this to whoever asked: how many lessons on each shelf, the strongest one in one sentence, and the questions.

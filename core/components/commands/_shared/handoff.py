@@ -1564,7 +1564,11 @@ def page(run):
     draft = os.path.join(run.work, "stop-draft.md")
     own = script_of(run, "page")
     if own is not None and own.returncode != 0:
-        raise Wrong("the command's own script could not make the last page: %s" % (own.stdout.strip() or own.stderr.strip())[-300:])
+        try:
+            said = json.loads(own.stdout.strip().splitlines()[-1])["plain"]
+        except (ValueError, IndexError, KeyError, TypeError):
+            said = "the command's own script could not make the last page: %s" % (own.stdout.strip() or own.stderr.strip())[-300:]
+        raise Wrong(said)
     if own is None:
         with open(os.path.join(run.root, draft), "w", encoding="utf-8") as fh:
             fh.write(last_page(run, state)[0])

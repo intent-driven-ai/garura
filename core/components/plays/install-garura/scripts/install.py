@@ -221,7 +221,7 @@ WORKING_FOLDERS = (
     "fix-work",         # report.md, analysis.json, parts/, repro/, checks/, the tests snapshot
     "review-work",      # inputs/, the reviewers' raw findings, scan/, the merge input, the comment
     "validate-work",    # lens plan, eval result, each lens's audit, the verdict and its comment
-    "learn-work",       # lessons-input.json, lessons.json, proposed.json, changelog.json, uat.json
+    "learn-work",       # scope.json, lessons-input.json, change.diff, lessons.json, judged.json, model.json, outcome.json, uat.json
     "merge-work",       # left.json and what was set aside, ready.json, the plan and the rollback plan before the merge
 )
 

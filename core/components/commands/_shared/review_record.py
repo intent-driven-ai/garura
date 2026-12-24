@@ -30,6 +30,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import changelog_parts  # noqa: E402
 import places  # noqa: E402
 
 MARK = re.compile(r"<!--\s*review-work:verdict\s+([0-9a-fA-F]{6,40})\s*-->")
@@ -182,9 +183,15 @@ def needs_end_date(finding):
     return "floor-guard" in (finding.get("sources") or [])
 
 
-def is_fresh(git, sha, head):
+def base_ref(git, name):
+    """The branch a pull request lands on, as git knows it here: the remote's, else this checkout's; None when it is not here."""
+    return next((r for r in ("origin/%s" % name, name) if name and git("rev-parse", "--verify", "--quiet", r)[0] == 0), None)
+
+
+def is_fresh(git, sha, head, base=None, line=True):
     """(is the verdict still about this head, why). `git` takes the arguments of one git call and
-    gives (exit code, text). Merges of the base and commits that hold only run records may follow."""
+    gives (exit code, text). Merges of the base and commits that hold only run records or the change's changelog line may follow. `base` names the branch
+    it lands on: with it, this change's line may get other words or go. With `line` False not even that line may follow (a yes to a page that showed it)."""
     if not sha:
         return False, "the verdict names no commit"
     if head and head.lower().startswith(sha):
@@ -194,14 +201,39 @@ def is_fresh(git, sha, head):
         return False, "the verdict names commit %s, which is not on this branch" % sha
     later = out.split()
     # review-work commits its own run record after it posts the verdict, and an acceptance is one too.
-    # A run record never ships, so it leaves the verdict standing. Anything else does not.
-    shipping = [c for c in later if not only_run_records(git, c)]
+    # A run record never ships, so it leaves the verdict standing, and so does the line of the change in the changelog, which
+    # the person reads on the merge page. Anything else does not.
+    shipping, lines = [], 0
+    for c in reversed(later):
+        more = None if only_run_records(git, c) else changelog_line(git, c, base) if line else None
+        lines += more or 0
+        if more is None and not only_run_records(git, c) or lines > 1:  # one change has one line, however many commits write it
+            shipping.append(c)
     if shipping:
         return False, "the verdict is on %s; %d commit(s) that change more than the run records came after it" \
             % (sha, len(shipping))
     if later:
-        return True, "only run records and merges of the base came after the verdict's commit"
+        return True, "only run records, the change's changelog line and merges of the base came after the verdict's commit"
     return True, "only merges of the base came after the verdict's commit"
+
+
+def changelog_line(git, commit, base=None):
+    """How many entries more the changelog has after a commit that touches nothing but this change's own line in it, 0 or less when that
+    line got other words or went; None for every other commit, and when CHANGELOG.md is no regular file."""
+    code, names = git("show", "--no-renames", "--name-only", "-z", "--format=", commit)
+    if code != 0 or [f.strip() for f in (names or "").split("\0") if f.strip()] != [changelog_parts.FILE]:
+        return None
+
+    def text_at(ref):
+        code, said = git("ls-tree", ref, "--", changelog_parts.FILE)
+        if code != 0 or not said.strip():
+            return None, code == 0
+        return git("show", "%s:%s" % (ref, changelog_parts.FILE))[1], said.startswith("100")
+    (old, was_file), (new, is_file) = text_at(commit + "^"), text_at(commit)
+    if not was_file or not is_file or new is None:
+        return None
+    code, left = git("merge-base", base, commit) if base else (1, "")
+    return changelog_parts.own_line_only(old, new, (text_at(left.strip())[0] or "") if code == 0 else None)
 
 
 def only_run_records(git, commit):
