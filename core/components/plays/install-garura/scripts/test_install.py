@@ -31,6 +31,7 @@ from config_system import tracker  # noqa: E402
 os.environ["CONTEXT_FINDER_PREPARE"] = "off"  # no test starts a model in the background
 import install  # noqa: E402
 import context_system  # noqa: E402
+import project_instructions  # noqa: E402
 import tools_system  # noqa: E402
 import uninstall  # noqa: E402
 from adapters import claude, codex  # noqa: E402
@@ -163,20 +164,97 @@ class WritesTheProjectInstructions(Installed):
         self.install()
         with open(self.path("CLAUDE.md"), encoding="utf-8") as fh:
             text = fh.read()
-        self.assertTrue(text.startswith("# CLAUDE.md — shop"))
-        self.assertIn("Ask once, and wait for a plain yes", text)
+        self.assertTrue(text.startswith("<!-- garura:start"))
+        self.assertIn("Work on an issue always leaves notes in its folder", text)
+        self.assertLess(len(text), 2000)  # short, or nobody follows it
         for dev_only in ("Garura is an agentic framework", "core/components/", "fix-play", "Work Tracking"):
             self.assertNotIn(dev_only, text)
 
-    def test_the_how_commands_run_section_lists_the_eleven_commands(self):
+    def test_the_instructions_name_each_of_the_eleven_commands_once(self):
         self.install()
         with open(self.path("CLAUDE.md"), encoding="utf-8") as fh:
             text = fh.read()
-        self.assertIn("## How commands run", text)
-        self.assertNotIn("How plays run", text)
         for name in ("specify-product", "design-ux", "design-tech", "shape-work", "build-work", "fix-work",
                      "review-work", "merge-work", "validate-work", "learn-work", "view-work"):
-            self.assertEqual(len(re.findall(rf"^- `/{name}`", text, re.M)), 1, name)
+            self.assertEqual(text.count(f"`/{name}`"), 1, name)
+
+
+class KeepsThePersonsClaudeMd(unittest.TestCase):
+    """Garura's part of CLAUDE.md goes in, is replaced and comes out, and no byte a person wrote changes (#1196)."""
+
+    def setUp(self):
+        self.target = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.target, ignore_errors=True)
+        self.md, self.said = os.path.join(self.target, "CLAUDE.md"), []
+
+    def put(self, data, path=None):
+        with open(path or self.md, "wb") as fh:
+            fh.write(data)
+
+    def bytes(self):
+        with open(self.md, "rb") as fh:
+            return fh.read()
+
+    def lay(self, text="## Garura\n\nthe rules\n"):
+        return project_instructions.lay(self.target, text, self.said.append)
+
+    def test_every_byte_a_person_wrote_is_there_after_install_reinstall_and_uninstall(self):
+        for theirs in (b"my own rules\n", b"no last line break", b"two\n\n", b"windows\r\nlines\r\n", b"", b"latin \xe9\n"):
+            with self.subTest(theirs=theirs):
+                self.put(theirs)
+                self.assertEqual(self.lay(), "CLAUDE.md")
+                once = self.bytes()
+                self.assertTrue(once.startswith(theirs))
+                self.lay()
+                self.assertEqual(self.bytes(), once)
+                self.lay("## Garura\n\nnewer rules\n")
+                self.assertTrue(self.bytes().startswith(theirs) and b"newer rules" in self.bytes() and b"the rules" not in self.bytes())
+                self.assertEqual(project_instructions.take_out(self.target), self.md)
+                self.assertEqual(self.bytes(), theirs)
+                self.assertFalse(os.path.exists(self.md + ".new"))
+
+    def test_what_a_person_adds_after_the_part_or_around_a_made_file_stays(self):
+        self.lay()
+        self.put(b"# Mine\n\n" + self.bytes() + b"below\n")
+        self.lay("newer\n")
+        self.assertTrue(self.bytes().startswith(b"# Mine\n\n<!-- garura:start") and self.bytes().endswith(b"garura:end -->\nbelow\n"))
+        project_instructions.take_out(self.target)
+        self.assertEqual(self.bytes(), b"# Mine\nbelow\n")
+
+    def test_a_file_the_install_made_goes_again_and_a_dry_run_changes_nothing(self):
+        self.lay()
+        before = self.bytes()
+        project_instructions.take_out(self.target, dry=True)
+        self.assertEqual(self.bytes(), before)
+        project_instructions.take_out(self.target)
+        self.assertFalse(os.path.exists(self.md))
+
+    def test_the_longer_text_of_an_earlier_install_is_replaced_only_when_nobody_edited_it(self):
+        old = subprocess.run(["git", "-C", ROOT, "show", "42732362:core/components/plays/install-garura/project-instructions.md"], capture_output=True)
+        if old.returncode:
+            self.skipTest("the commit is not in this clone")
+        text = old.stdout.replace(b"# CLAUDE.md\n", "# CLAUDE.md — shop\n".encode())
+        self.put(text)
+        self.put(text, self.md + ".new")
+        self.lay()
+        self.assertTrue(self.bytes().startswith(b"<!-- garura:start"))
+        self.assertFalse(os.path.exists(self.md + ".new"))
+        self.put(text + b"mine\n")
+        self.lay()
+        self.assertTrue(self.bytes().startswith(text + b"mine\n"))
+        self.assertIn("out of date", self.said[-1])
+
+    def test_half_a_part_or_a_file_outside_the_project_is_left_alone(self):
+        self.put(b"mine\n<!-- garura:start -->\nrules\n")
+        self.lay()
+        self.assertEqual(self.bytes(), b"mine\n<!-- garura:start -->\nrules\n")
+        os.remove(self.md)
+        away = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, away, ignore_errors=True)
+        self.put(b"shared\n", os.path.join(away, "mine.md"))
+        os.symlink(os.path.join(away, "mine.md"), self.md)
+        self.assertEqual(self.lay(), "CLAUDE.md.new")
+        self.assertEqual(self.bytes(), b"shared\n")
 
 
 class LaysTheCommandsSkillsAndAgents(Installed):
@@ -1165,6 +1243,7 @@ class WorkingFoldersAreIgnored(unittest.TestCase):
         self.assertTrue(self.ignored(repo, ".garura/project/issues/9/context/citations.jsonl"))
         kept = (".garura/project/issues/9/context/grounding-questions.md",
                 ".garura/project/issues/9/context/lessons/a-lesson.md",
+                ".garura/project/issues/9/context/corrections/design-ux.md",
                 ".garura/project/issues/9/evidence/build-work-1.md",
                 ".garura/project/issues/9/specs/todo.md",
                 ".garura/project/issues/9/evidence/eval/eval.md")
@@ -1631,11 +1710,11 @@ class PublicInstaller(unittest.TestCase):
         for _ in range(2):  # a first install, and an upgrade after it
             run = self.run_installer(self.archive())
             self.assertEqual(run.returncode, 0, run.stderr)
-            self.assertEqual(text_of(self.path("CLAUDE.md")), "my own rules\n")
-            new = text_of(self.path("CLAUDE.md.new"))
-            self.assertTrue(new.startswith("# CLAUDE.md — shop"), new[:80])
-            self.assertIn("How commands run", new)
-            self.assertNotIn("core/components", new)  # not Garura's own development guide
+            text = text_of(self.path("CLAUDE.md"))
+            self.assertTrue(text.startswith("my own rules\n\n<!-- garura:start"), text[:80])
+            self.assertEqual(text.count("This project uses Garura"), 1)
+            self.assertNotIn("core/components", text)  # not Garura's own development guide
+            self.assertFalse(os.path.exists(self.path("CLAUDE.md.new")))
             self.assertEqual(text_of(self.path(".claude", "agents", "code-builder.md.before-garura")), "my own agent\n")
             self.assertEqual(text_of(self.path(".claude", "skills", "demo-command.before-garura", "SKILL.md.before-garura")), "my own skill\n")
             self.assertFalse(os.path.exists(self.path(".claude", "skills", "_shared", "mine.md")))
@@ -1650,7 +1729,7 @@ class PublicInstaller(unittest.TestCase):
 
     def test_a_project_with_no_claude_md_gets_the_project_instructions(self):
         self.assertEqual(self.run_installer(self.archive()).returncode, 0)
-        self.assertIn("How commands run", text_of(self.path("CLAUDE.md")))
+        self.assertIn("This project uses Garura", text_of(self.path("CLAUDE.md")))
         self.assertFalse(os.path.exists(self.path("CLAUDE.md.new")))
 
     def test_an_upgrade_over_an_install_that_left_no_list_loses_nothing(self):

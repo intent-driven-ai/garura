@@ -40,7 +40,7 @@ branch deleted after merging still shows its pull request) and the QA verdict on
 current view shows each task and checkpoint with its tick, the last run of each command (and a step left mid-way in its
 status file), the open questions, the pull request and its review, and the QA verdict (S5). It also lists each review
 finding a person accepted instead of fixing: what is owed, who accepted it, why, and until when (S8), and, once the work
-is merged, where the rollback plan is (S9). The all view is one table: number, title, open tasks, last command run and
+is merged, where the rollback plan is (S9). When work has begun and no note is kept for it, one line says so (S11). The all view is one table: number, title, open tasks, last command run and
 next command, for every open issue with a branch or a plan; closed issues are left out (S3).
 
 The next command comes from the script's fixed table, read top to bottom; the first row that holds wins (S2). After a

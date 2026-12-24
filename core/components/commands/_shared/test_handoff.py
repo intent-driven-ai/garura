@@ -995,7 +995,7 @@ class TheLastPageAsItStands(unittest.TestCase):
         assumptions = page.split("## Assumptions that matter most\n", 1)[1].split("\n## ", 1)[0]
         self.assertIn("A1", assumptions)
         self.assertNotIn("A2", assumptions)  # replaced, so left out
-        self.assertIn("- [what you said, in full](%s/corrections.md)" % p.run.work, page)
+        self.assertIn("- [what you said, in full](%s/context/corrections/%s.md)" % (p.run.dir, p.run.command), page)
 
     def test_S18_a_long_correction_is_cut_on_the_page_and_whole_in_its_file(self):
         p, _ = self.project()
@@ -1004,10 +1004,25 @@ class TheLastPageAsItStands(unittest.TestCase):
         page = p.cli("page")[1]["show"]
         self.assertIn('- "%s ..."' % " ".join("word%d" % n for n in range(1, 26)), page)
         self.assertNotIn("word26", page)
-        kept = read(os.path.join(p.run.work, "corrections.md"))
+        kept = read(os.path.join(p.run.dir, "context", "corrections", p.run.command + ".md"))
         self.assertTrue(kept.startswith("# What you said, in full\n\n- "), kept)
         self.assertIn(', on the last page: "%s"' % said, kept)
         self.assertEqual([c["said"] for c in handoff.read(p.run)["corrections"]], [said])
+
+    def test_S18_a_later_run_adds_its_corrections_after_the_earlier_ones(self):
+        p, _ = self.project()
+        handoff.note_correction(p.run, "said in the first run")
+        handoff.forget(p.run)
+        handoff.note_correction(p.run, "said in the second run")
+        kept = read(handoff.corrections_file(p.run))
+        self.assertLess(kept.index("said in the first run"), kept.index("said in the second run"))
+        self.assertEqual([c["said"] for c in handoff.read(p.run)["corrections"]], ["said in the second run"])
+
+    def test_the_corrections_of_the_plan_stay_in_the_working_folder_which_git_ignores(self):
+        """They may speak of the hidden eval, so they are never committed."""
+        run = run_check.Run("design-tech", ".garura/project/issues/7")
+        run.command = "shape-work"
+        self.assertEqual(handoff.corrections_file(run), os.path.join(run.work, "corrections.md"))
 
 
 class ALeadWithNoNamesScript(Case):

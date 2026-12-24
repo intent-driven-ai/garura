@@ -46,7 +46,8 @@ Each only if the manifest recorded it:
 - every `.claude/agents/<id>.md` the manifest lists,
 - the shared files in `.claude/skills/_shared/` the manifest lists,
 - the target's `.garura/core/config.yaml`,
-- `CLAUDE.md.new` (only the variant the installer wrote, never the user's own `CLAUDE.md`),
+- Garura's part of `CLAUDE.md`, between its two marker lines, and nothing the user wrote; a `CLAUDE.md` the install made
+  and nobody added to goes too, and so does a `CLAUDE.md.new` the installer wrote,
 - the context tool (`.garura/core/tools/context/`, or the memory tool an older install laid,
   with its settings) and the context guide: the file `.claude/rules/garura-context.md` (or
   `garura-memory.md` from an older install), or the marked block in `AGENTS.md`. Only the

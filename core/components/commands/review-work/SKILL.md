@@ -35,7 +35,7 @@ the paths `start` prints in `places`. Nothing here ever comes from `<evidence>/e
 
 Exit 1: push nothing, and tell the person each `problems` line in plain words: commit or set aside the changes, or
 finish the open tasks with `/build-work` (or name the part to review). Exit 2: stop and say what cannot be read. Keep
-`base`, `merge_base`, `head` and `left_out` for the steps below.
+`base`, `merge_base`, `head` and `left_out` for the steps below. Say `no_notes` to the person when it holds a line, and go on.
 
 ## Step 2: The self-review and the body (S2)
 

@@ -29,7 +29,7 @@ github:
 
 # --- Where Garura keeps its work ---------------------------------------------------------------
 # Everything Garura writes sits under .garura/. At the project's root it adds only .claude/, .garura/ and
-# CLAUDE.md.new; the project's own CLAUDE.md is never changed, and what a command adds goes into .garura/CLAUDE.md.
+# its own marked part of CLAUDE.md, which only an install writes; what a command adds goes into .garura/CLAUDE.md.
 # Commands, skills and agents name each place by its word (<product>, <specs> ...); one script reads this block.
 # The layout is fixed: a place may take another name inside its own part of .garura/, never move out of it.
 # The first three hold one folder for each product (product/<name>/ and so on); a command works on the product named

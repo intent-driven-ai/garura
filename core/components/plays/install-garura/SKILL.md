@@ -48,7 +48,7 @@ host's model names or file layout belong in its adapter, never in the orchestrat
 or a `.claude/skills/.gitignore` that no earlier Garura manifest lists, it is the person's. The install moves it beside,
 as `<name>.before-garura`, says so in a line that starts with "KEPT YOURS", and `uninstall-garura` puts it back. A kept
 skill's `SKILL.md` gets the same ending, so the host does not load two skills of one name. `scripts/persons_files.py`
-does it, for the public installer too. An existing `CLAUDE.md` is never changed: Garura's goes to `CLAUDE.md.new`.
+does it, for the public installer too. In `CLAUDE.md`, Garura's part stands between two marker lines; every word a person wrote there stays as it is.
 
 `core/components/plays/` is never installed. The linters and tests of the repo are not either.
 
@@ -185,7 +185,7 @@ Keep it short. The detail lives in the manifest.
 - **Never edit an installed copy** under a target's `.claude/`. It is generated. Edit the garura
   source and install again.
 - **Do not delete the user's own files.** Install writes only the artifacts named above. It
-  never overwrites an existing `CLAUDE.md` (it writes `CLAUDE.md.new` instead), and into an
+  never changes what a person wrote in `CLAUDE.md` (only Garura's own part, between its two marker lines), and into an
   existing `AGENTS.md` it adds only the context guide's marked block. Removing them is
   `uninstall-garura`'s job, and it reverses only what the manifest records.
 - **Leave the machine's context alone.** The install never writes to `~/.garura/core/context` or to

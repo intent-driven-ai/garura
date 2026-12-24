@@ -37,7 +37,7 @@ Read `input` whole. Group the evidence by what it shows:
 - **Reasons** — the `body` of a commit, where the reason for a change usually stands: what went wrong before it, and what
   was chosen. Read each one whole; a title alone seldom teaches anything.
 - **Asked and corrected** — a question with its answer (`question`, `answer`), one that nothing answered (`unanswered`), and
-  what a person said was wrong (`correction`): what the next run should know, or do, without being told.
+  what a person said was wrong (`correction`) or was decided in work done by hand (`decision`): what the next run should know, or do, without being told.
 - **Set-up** — a "To set up" item of `<arch>/CONSTRAINTS.md`, and whether the first task installed it.
 - **Left alone** — the "Seen, left alone" and "Left open" lines: work someone saw and did
   not do.

@@ -742,6 +742,15 @@ class RollbackPlan(Repo):
         self.assertLess(text.index("## How to roll it back"), text.index("## Open questions"))
         self.assertIn("The verdict: the reviewers approve it.", text)
 
+    def test_S13_an_issue_with_no_notes_is_said_on_the_page_and_stops_nothing(self):
+        import stop_page
+        shutil.rmtree(os.path.join(self.repo, self.issue, "evidence"), ignore_errors=True)
+        text = self.page_text()
+        self.assertIn("No notes are kept for #12, so why it was done this way is only in its commits.", text)
+        self.assertEqual(stop_page.check(text, {}, self.repo)["errors"], [])
+        write(self.repo, self.issue + "/evidence/by-hand-20261224-1030.md", "- Decided: rooms are text\n")
+        self.assertNotIn("No notes are kept", self.page_text())
+
     def test_S14_with_must_fix_findings_the_page_says_so_first_and_what_to_type(self):
         self.host.comments = []
         plan = self.run_it("plan")

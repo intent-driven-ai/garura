@@ -40,7 +40,7 @@ Fails if:
 
 ## Expectation
 
-- Scenario: S1 — for one issue, a range of commits (both ends included) or of merged pull requests, a script collects each merged commit once, found with git alone and with its whole message, the tasks, the issue's questions, answers and corrections, the approvals, the fix-work runs, the noticed lists and the To set up items, and, when pull requests can be read, the verdicts of people who may write to the repository; it says once what was not kept or could not be read
+- Scenario: S1 — for one issue, a range of commits (both ends included) or of merged pull requests, a script collects each merged commit once, found with git alone and with its whole message, the tasks, the issue's questions, answers and corrections, the notes of work done by hand, with --unfiled also what was kept before the work had an issue number (else one line says it waits), the approvals, the fix-work runs, the noticed lists and the To set up items, and, when pull requests can be read, the verdicts of people who may write to the repository; it says once what was not kept or could not be read
 - Scenario: S2 — each lesson is a rule "when X, do Y, because Z" that cites evidence the script collected
 - Scenario: S3 — on the person's plain yes each context lesson is written to the project's context by script, where a later issue's lookup finds it, and one that supersedes a page changes that page; with no yes it only waits as a context update
 - Scenario: S4 — nothing is written to Phoenix context or Garura's own; a write there, and a write no person approved, is refused

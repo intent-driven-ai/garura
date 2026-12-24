@@ -1135,21 +1135,26 @@ def last_page(run, state):
 SAID_WORDS = 25  # a correction on a page is cut to this many words; its file holds it whole
 
 
+# their corrections are kept with the issue and committed; shape-work's stay in its working folder, since they may speak of the hidden eval
+KEEPS_CORRECTIONS = ("specify-product", "design-ux", "design-tech")
+
+
 def corrections_file(run):
-    return os.path.join(run.work, "corrections.md")
+    return "/".join((run.dir, "context", "corrections", run.command + ".md")) if run.command in KEEPS_CORRECTIONS else os.path.join(run.work, "corrections.md")
 
 
 def note_correction(run, said, on=None):
     """Keep what the person said is wrong, as typed: in the run's state, for the page that is shown next, and whole in
-    <W>/corrections.md. `on` is the capability whose page it was said on (from code); none for the last page (S18)."""
+    corrections_file, after what earlier runs kept there. `on` is the capability whose page it was said on (from code); none for the last page (S18)."""
     state = read(run)
     state.setdefault("corrections", []).append({"said": str(said).strip(), "at": time.time(), **({"on": on} if on else {})})
     save(run, state)
-    lines = ["# What you said, in full", ""] + ['- %s, on %s: "%s"' % (
-        time.strftime("%Y-%m-%d %H:%M", time.localtime(c["at"])), "the page of %s" % c["on"] if c.get("on") else "the last page", c["said"])
-        for c in state["corrections"]]
-    with open(os.path.join(run.root, corrections_file(run)), "w", encoding="utf-8") as fh:
-        fh.write("\n".join(lines) + "\n")
+    c, path = state["corrections"][-1], os.path.join(run.root, corrections_file(run))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    new = not os.path.isfile(path)
+    with open(path, "a", encoding="utf-8") as fh:
+        fh.write(("# What you said, in full\n\n" if new else "") + '- %s, on %s: "%s"\n' % (
+            time.strftime("%Y-%m-%d %H:%M", time.localtime(c["at"])), "the page of %s" % c["on"] if c.get("on") else "the last page", c["said"]))
     return corrections_file(run)
 
 

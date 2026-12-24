@@ -209,12 +209,21 @@ update_config() {
 
 # --- The project's instructions ---
 # The text is the project's own instructions, project-instructions.md, as install.py lays them, never Garura's
-# development guide. A CLAUDE.md the project has is never changed: Garura's goes beside it as CLAUDE.md.new.
-# A release made before that file falls back to its CLAUDE.md with the parts about Garura's source taken out.
+# development guide. They go into CLAUDE.md between two marker lines, by the same script install.py uses, and every
+# word a person wrote there stays (#1196). A release without that script writes CLAUDE.md.new beside a CLAUDE.md that
+# is there, as before. A release made before the text's own file falls back to its CLAUDE.md with the parts about Garura's source taken out.
 # (Only the Codex adapter writes an AGENTS.md, by the same rule.)
 
 write_claude_md() {
   local own="$COMPONENTS_DIR/plays/install-garura/project-instructions.md"
+  local lay="$COMPONENTS_DIR/plays/install-garura/scripts/project_instructions.py"
+  if [ -f "$lay" ] && [ -f "$own" ]; then
+    if ! SURFACE="$(python3 "$lay" --target "$TARGET_DIR" --text "$own")"; then
+      SURFACE=""
+      warn "  Could not write Garura's instructions into CLAUDE.md."
+    fi
+    return 0
+  fi
   SURFACE="CLAUDE.md"
   if [ -e "$TARGET_DIR/CLAUDE.md" ] || [ -L "$TARGET_DIR/CLAUDE.md" ] || [ "$MODE" = "upgrade" ]; then
     SURFACE="CLAUDE.md.new"
@@ -490,7 +499,7 @@ if [ "$MODE" = "init" ]; then
   mkdir -p "$TARGET_DIR/.garura/project/issues"
   move_layout
 
-  # 6. The project's instructions: CLAUDE.md, or CLAUDE.md.new beside one that is there
+  # 6. The project's instructions, in CLAUDE.md
   write_claude_md
 
   # 7. The context system
@@ -585,7 +594,7 @@ else
   # 5. Move earlier work into the layout under .garura/ (#1119)
   move_layout
 
-  # 5b. Write CLAUDE.md.new for user to diff/merge
+  # 5b. Garura's part of CLAUDE.md
   write_claude_md
 
   # 6. The context system (the tool is replaced; its settings are kept)
@@ -607,11 +616,13 @@ else
   ok ""
   ok "Review these files for changes:"
   ok "  .garura/core/config.yaml.new  — diff with config.yaml"
-  ok "  CLAUDE.md.new                     — diff with CLAUDE.md"
+  if [ "$SURFACE" = "CLAUDE.md.new" ]; then
+    ok "  CLAUDE.md.new                 — put its text into CLAUDE.md by hand"
+  fi
   ok ""
   ok "Preserved (not touched):"
   ok "  .garura/product/, .garura/project/ — Your product model, design, plans and records (moved, never changed)"
   ok "  .garura/core/config.yaml — Your config (settings it lacked were added with their defaults)"
-  ok "  CLAUDE.md                — Your AI instructions"
+  ok "  CLAUDE.md                — What you wrote (only Garura's own part, between its two marker lines, is updated)"
   ok "  .claude/settings.json    — Your Claude settings"
 fi

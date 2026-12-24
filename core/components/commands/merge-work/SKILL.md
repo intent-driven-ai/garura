@@ -65,7 +65,8 @@ names a verdict, an acceptance or an approval that does not count, and why)
 
 ## Step 5: One page, one yes (S3, S13, S16)
 
-`python3 <C>/scripts/merge_run.py plan --pr <pr> --issue-dir <I> > <W>/plan.json`. Show any line in its `notes`.
+`python3 <C>/scripts/merge_run.py plan --pr <pr> --issue-dir <I> > <W>/plan.json`. Show any line in its `notes`, and with
+`stop` off its `no_notes` (the issue has no notes; it stops nothing).
 
 - **`stop` is `on`** (the default): `python3 <C>/scripts/merge_run.py page --issue-dir <I>` writes the page, in the shape
   of `_shared/asking-a-person.md`, to `<W>/stop-draft.md`: what lands and on which base, the style, the verdict and the

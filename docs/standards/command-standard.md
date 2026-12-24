@@ -139,8 +139,8 @@ command does. An agent never calls another agent; only the command composes them
 ## Where the work is kept
 
 Everything Garura writes in a project sits under `.garura/`, in a layout the product owner set and no command
-changes. At the project's root Garura adds only `.claude/`, `.garura/` and, beside a `CLAUDE.md` the project
-already has, `CLAUDE.md.new`. The project's own `CLAUDE.md` is never changed: what a command adds to the
+changes. At the project's root Garura adds only `.claude/`, `.garura/` and, in `CLAUDE.md`, its own short part between two
+marker lines, which only an install writes. A command never changes `CLAUDE.md`: what a command adds to the
 project's instructions goes into `.garura/CLAUDE.md`.
 
 ```

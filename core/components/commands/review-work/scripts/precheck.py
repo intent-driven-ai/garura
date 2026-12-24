@@ -20,7 +20,8 @@ It answers three questions, the same way every time:
 The answer is one line of JSON:
     {"ok": true, "branch": "feature/42-x", "base": "main", "base_ref": "origin/main",
      "merge_base": "<sha>", "head": "<sha>", "ahead": 3, "dirty": [], "open_tasks": [],
-     "left_out": [], "partial": false, "tasks": 4, "problems": []}
+     "left_out": [], "partial": false, "tasks": 4, "problems": [], "no_notes": null}
+`no_notes` is the line to tell the person when the issue has no notes (keep_note.py). It stops nothing.
 Exit 0 every check passes, 1 a check fails (stop before pushing), 2 the repository or the task
 list cannot be read.
 
@@ -37,6 +38,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import git_plain  # noqa: E402
+import keep_note  # noqa: E402
 import places  # noqa: E402
 import tasks as tasklist  # noqa: E402
 import tracker  # noqa: E402
@@ -130,7 +132,7 @@ def check(todo_text, git, repo=".", base=None, only=None):
     return {"ok": not problems, "branch": branch, "base": base, "base_ref": base_ref,
             "merge_base": merge_base, "head": head, "ahead": ahead, "dirty": dirty,
             "open_tasks": open_tasks, "left_out": left_out, "partial": bool(wanted),
-            "tasks": len(items), "problems": problems}
+            "tasks": len(items), "problems": problems, "no_notes": None}
 
 
 def main(argv=None, git=default_git):
@@ -151,6 +153,8 @@ def main(argv=None, git=default_git):
     except Unreadable as exc:
         print(json.dumps({"ok": False, "error": str(exc)}))
         return 2
+    specs = os.path.dirname(ns.todo or tasklist.todo_of(ns.repo))  # <I>/<specs>/todo.md
+    result["no_notes"] = keep_note.missing_in(ns.repo, os.path.dirname(specs))  # said to the person, never a reason to stop
     print(json.dumps(result))
     return 0 if result["ok"] else 1
 

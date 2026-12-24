@@ -34,6 +34,10 @@ Code loads for every session and every sub-agent.
 | `updates`, `decide`, `apply` | List waiting updates; a person approves or rejects one; an approved one is written |
 | `cite`, `citations` | Record what a decision rested on; `citations --check` names every decision whose source changed |
 
+Work on an issue that no command ran leaves its notes too: `keep_note.py` writes a question with its answer to
+`context/grounding-questions.md`, and each decision, correction and open point to `evidence/by-hand-<time>.md`. A person's
+corrections of the product, the screens or the design are kept in `context/corrections/<command>.md`, and committed.
+
 Three rules hold everywhere:
 
 - **Every write goes to short-term context.** A person's answer to a question goes there too.

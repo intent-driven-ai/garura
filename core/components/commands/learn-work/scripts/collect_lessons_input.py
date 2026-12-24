@@ -5,6 +5,7 @@ Usage:
     python3 collect_lessons_input.py --issue 42 [--pr 17] [--repo .] [--config C] [--out lessons-input.json]
     python3 collect_lessons_input.py --commits 0d7692d..57b653d [--issue 42] ...
     python3 collect_lessons_input.py --prs 17,18,20-22 [--issue 42] ...
+    any of them with --unfiled: also what was kept before the work had an issue number (_unfiled)
 
 The merged commits come from git alone; no pull request is needed. For an issue they are the commits of the main
 branch whose title names #<n>, whose message closes it, or which a merge of its branch (<kind>/<n>-...) brought in;
@@ -20,8 +21,10 @@ merged is listed and left out. It collects:
   - the issue's short-term context, by a fixed list and nothing outside it: the questions and the person's answers
     (<context>/grounding-questions.md), the answers from outside a person approved (<context>/answers/), what a
     role asked the context and nothing answered (<context>/asked/<role>.json), and what the person said was wrong
-    while the product or the design was written (corrections.md of specify-product, design-ux and design-tech). The
+    while the product or the design was written (<context>/corrections/ of specify-product, design-ux and design-tech). The
     hidden eval is never read, nor what its author asked or was told;
+  - what a change built by hand left, with no command (<evidence>/by-hand-<time>.md, keep_note.py): each decision, each
+    correction and what was left open;
   - the tasks of the issue's <specs>/todo.md as they stood in the merge, done and open, read by the shared
     reader _shared/tasks.py;
   - review-work's verdict comments (marked "<!-- review-work:verdict ... -->") and validate-work's
@@ -60,6 +63,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import approvals  # noqa: E402
 import gather  # noqa: E402
 import git_plain  # noqa: E402
+import keep_note  # noqa: E402
 import places  # noqa: E402
 import review_record as rr  # noqa: E402
 import tracker  # noqa: E402
@@ -80,6 +84,9 @@ MERGED_BRANCH = re.compile(r"(?:^|[\s'\"/])[a-z]+/(\d+)-[\w.-]+")
 TRAILER = re.compile(r"(?i)^\s*(?:(?:co-authored|signed-off|reviewed|acked|tested)-by\s*:|\W*generated with\b)")
 RECORDS = re.compile(r"(?:^|/)(?:adrs?|decisions|decision-records)/")  # a decision record says what was decided on its day
 QUESTIONS = "grounding-questions.md"
+UNFILED = "_unfiled"  # the folder of work that had no issue number
+BY_HAND = re.compile(r"^\s*[-*]\s+(?:(Decided|Corrected|Left open):\s*)?(\S.*)$")
+BY_HAND_KINDS = {"Decided": "decision", "Corrected": "correction", "Left open": "left-open", None: "decision"}
 CORRECTED_IN = ("specify-product", "design-ux", "design-tech")  # never shape-work or validate-work: a correction there may speak of the hidden eval
 EVAL_AUTHOR = "eval-engineer"
 OF_THE_EVAL = re.compile(r"(?i)\beval")
@@ -100,6 +107,7 @@ class Collector:
         self.repo, self.client, self.run = repo, client, run
         self.evidence, self.problems, self.accepted, self.unguarded = [], [], [], None
         self.shas, self.tasked, self.changed, self.unread = set(), set(), set(), None
+        self.home = None  # the issue the notes without a number are learned under (--unfiled)
 
     # -- plumbing
     def git(self, *args):
@@ -114,7 +122,7 @@ class Collector:
             return None
 
     def add(self, kind, issue, source, text, path=None, line=None, **more):
-        item = {"id": "E%d" % (len(self.evidence) + 1), "kind": kind, "issue": issue,
+        item = {"id": "E%d" % (len(self.evidence) + 1), "kind": kind, "issue": self.home if issue == UNFILED else issue,
                 "source": source, "text": text.strip()}
         if path:
             item.update(path=path, line=line)
@@ -308,10 +316,11 @@ class Collector:
         self.answers(issue)
         self.unanswered(issue)
         for command in CORRECTED_IN:
-            path, text = self.note(issue, command + "/corrections.md")
-            for m in CORRECTION.finditer(text):
-                self.add("correction", issue, "%s:%d" % (path, line_of(text, m.start())), "The person said, on %s of /%s: \"%s\""
-                         % (m.group(2), command, m.group(3)), path, line_of(text, m.start()))
+            for rel in ("corrections/%s.md" % command, command + "/corrections.md"):  # the second is where an older Garura kept them
+                path, text = self.note(issue, rel)
+                for m in CORRECTION.finditer(text):
+                    self.add("correction", issue, "%s:%d" % (path, line_of(text, m.start())), "The person said, on %s of /%s: \"%s\""
+                             % (m.group(2), command, m.group(3)), path, line_of(text, m.start()))
         return len(self.evidence) > before
 
     def questions(self, issue):
@@ -378,6 +387,13 @@ class Collector:
             rel = "%s/%s" % (folder, name)
             lines = (self.read(rel) or "").splitlines()
             records.append({"command": m.group(1), "time": m.group(2), "path": rel})
+            if m.group(1) == "by-hand":
+                for n, line in enumerate(lines, 1):
+                    said = BY_HAND.match(line)
+                    if said and not keep_note.EVAL.search(line):
+                        self.add(BY_HAND_KINDS[said.group(1)], issue, "%s:%d" % (rel, n),
+                                 "By hand, %s: %s" % ((said.group(1) or "noted").lower(), said.group(2)), rel, n)
+                continue
             current = None
             for n, line in enumerate(lines, 1):
                 src = "%s:%d" % (rel, n)
@@ -414,6 +430,12 @@ class Collector:
             lines.append(self.unguarded)
             self.add("owed", issues[0] if issues else None, "the review's comment", self.unguarded)
         return lines
+
+    def waiting(self):
+        """True when work that had no issue number left notes."""
+        folder = os.path.join(self.repo, ISSUES, UNFILED)
+        return any(glob.glob(os.path.join(folder, places.in_issue(at), name)) for at, name in (
+            ("evidence", "*.md"), ("context", "grounding-questions.md"), ("context", "corrections/*.md"), ("asked", "*.json")))
 
     def approved(self, issue):
         """What the person approved, and what the issue keeps no record of."""
@@ -524,7 +546,7 @@ def parse_prs(text):
     return out
 
 
-def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run, commits=None):
+def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run, commits=None, unfiled=False):
     c = Collector(repo, client, run)
     if c.git("rev-parse", "--git-dir") is None:
         raise CannotRead("%s is not a git repository" % repo)
@@ -569,9 +591,10 @@ def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
     for i in issues:
         if not c.unread:
             c.issue_comments(i)
-        if c.notes(i):
-            kept.append(i)
+        noted = c.notes(i)
         records[i] = c.run_records(i)
+        if noted or any(r["command"] == "by-hand" for r in records[i]):
+            kept.append(i)
         c.approved(i)
     if c.unread:
         c.problems.append("The comments on the issues could not be read (%s)." % c.unread)
@@ -584,6 +607,16 @@ def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
     if bare:
         c.problems.append("No run record is kept for %s, so what the builders left alone, left open or decided on the way is "
                           "not here to learn from." % some(bare, issues))
+    waiting, c.home = c.waiting(), home
+    if unfiled and not waiting:
+        c.problems.append("No notes are kept without an issue number.")
+    elif unfiled:
+        unfiled = c.notes(UNFILED)
+        records[UNFILED] = c.run_records(UNFILED)
+        c.approved(UNFILED)
+    elif waiting:
+        c.problems.append("Notes kept before their work had an issue number are waiting, and are not read here. If they belong to #%s, type "
+                          "/learn-work #%s --unfiled." % (home, home))
     owed = c.owed(issues)
     c.to_set_up(home)
     c.drift(home, c.changed, not commits and not (prs and len(prs) > 1))
@@ -592,13 +625,13 @@ def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
     count = lambda kinds: sum(e["kind"] in kinds for e in c.evidence)  # noqa: E731
     read_line = "Read: %s, %s and %s. %s may be out of date." % (
         counted(len(c.shas), "commit"), counted(len(merged), "merged pull request"),
-        counted(count(("question", "answer", "unanswered", "correction")), "question, answer or correction", "questions, answers and corrections"),
+        counted(count(("question", "answer", "unanswered", "correction", "decision")), "question, answer, decision or correction", "questions, answers, decisions and corrections"),
         counted(count(("drift",)), "document").capitalize())
     out = {"ok": True, "issues": issues, "home": home, "read": read_line, "pull_requests": pulls, "run_records": records,
            "changed": sorted(c.changed), "owed": owed, "evidence": c.evidence, "problems": c.problems,
            "changelog": {"exists": changelog is not None,
                          "unreleased": bool(changelog and re.search(r"(?m)^## \[Unreleased\]", changelog))}}
-    if not c.shas and not merged and not any(records.values()) and not kept:
+    if not c.shas and not merged and not any(records.values()) and not kept and not (unfiled and waiting):
         out.update(empty=True, plain="Nothing to learn from yet: no merged commit, no merged pull request, no run record and no short-term "
                                      "context was found for %s." % (("#%s" % issue) if issue else "those pull requests"))
     else:
@@ -613,6 +646,7 @@ def main(argv, run=tracker.default_run):
     many = p.add_mutually_exclusive_group()
     many.add_argument("--commits")
     many.add_argument("--prs")
+    p.add_argument("--unfiled", action="store_true")
     p.add_argument("--repo", default=".")
     p.add_argument("--config", default=".garura/core/config.yaml")
     p.add_argument("--issue-dir")
@@ -623,7 +657,7 @@ def main(argv, run=tracker.default_run):
         return 2
     client = tracker.Tracker(tracker.read_config(os.path.join(a.repo, a.config)), run=run)
     try:
-        result = collect(a.repo, client, a.issue, a.pr, parse_prs(a.prs) if a.prs else None, run, a.commits)
+        result = collect(a.repo, client, a.issue, a.pr, parse_prs(a.prs) if a.prs else None, run, a.commits, a.unfiled)
     except CannotRead as exc:
         print(json.dumps({"ok": False, "plain": "Nothing was collected: %s." % exc}))
         return 2

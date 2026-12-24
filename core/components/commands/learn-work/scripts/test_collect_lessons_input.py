@@ -417,6 +417,45 @@ class TestWithoutPullRequests(unittest.TestCase):
         self.assertEqual([p for p in line["problems"] if "hort-term" in p],
                          ["Short-term context was kept for #42 only; for the other issues the lessons rest on the commits."])
 
+    def test_S1_work_done_by_hand_is_read_as_keep_note_writes_it(self):
+        import keep_note
+        keep_note.keep(self.root, 42, ["Which clinics?"], ["All of them."], [("Decided", "one store, because the clinics share visits"),
+                       ("Corrected", "no reminder on Sundays"), ("Left open", "the old export")])
+        _, data, line = self.collect(Fake({}), "--issue", "42")
+        k = self.kinds(data)
+        self.assertEqual([e["text"] for e in k["question"]], ["Asked: Which clinics? The person answered: All of them."])
+        self.assertEqual([e["text"] for e in k["decision"]], ["By hand, decided: one store, because the clinics share visits"])
+        self.assertEqual([e["text"] for e in k["correction"]], ["By hand, corrected: no reminder on Sundays"])
+        self.assertEqual([e["text"] for e in k["left-open"]], ["By hand, left open: the old export"])
+        self.assertTrue(all(e["line"] and "/evidence/by-hand-" in e["path"] for e in k["decision"] + k["correction"] + k["left-open"]))
+        self.assertNotIn("No short-term context", " ".join(line["problems"]))
+
+    def test_S1_corrections_kept_with_the_issue_are_read(self):
+        self.write(self.ISSUE + "context/corrections/design-ux.md", '# What you said, in full\n\n- 2026-12-20 10:00, on the last page: "Bigger buttons."\n')
+        self.write(self.ISSUE + "context/corrections/shape-work.md", '- 2026-12-20 10:00, on the last page: "EVALSECRET"\n')
+        self.write(self.ISSUE + "evidence/by-hand-20261220-1000.md", "- Decided: see evidence/eval/fn-book.feature EVALSECRET\n")
+        _, data, _ = self.collect(Fake({}), "--issue", "42")
+        self.assertEqual([e["text"] for e in self.kinds(data)["correction"]], ['The person said, on the last page of /design-ux: "Bigger buttons."'])
+        self.assertNotIn("EVALSECRET", json.dumps(data))
+
+    def test_S1_notes_without_an_issue_number_wait_until_the_person_says_whose_they_are(self):
+        bare = ".garura/project/issues/_unfiled/"
+        self.write(bare + "context/grounding-questions.md", NOTES)
+        self.write(bare + "context/corrections/specify-product.md", '- 2026-12-20 10:00, on the last page: "Clinics, not shops."\n')
+        self.write(bare + "context/asked/eval-engineer.json", json.dumps({"asked": [{"unanswered": ["EVALSECRET"]}]}))
+        self.write(bare + "evidence/eval/fn-book.feature", "EVALSECRET")
+        _, data, line = self.collect(Fake({}), "--issue", "42")
+        self.assertNotIn("question", self.kinds(data))
+        self.assertEqual(sum("/learn-work #42 --unfiled" in p for p in line["problems"]), 1)
+        _, data, line = self.collect(Fake({}), "--issue", "42", "--unfiled")
+        k = self.kinds(data)
+        self.assertEqual((len(k["question"]), len(k["correction"])), (2, 1))
+        self.assertEqual({e["issue"] for e in k["question"] + k["correction"]}, {42})
+        self.assertNotIn("EVALSECRET", json.dumps(data))
+        self.assertNotIn("are waiting", " ".join(line["problems"]))
+        _, data, _ = self.collect(Fake({}), "--issue", "77", "--unfiled")  # nothing else is there to learn from
+        self.assertFalse(data["empty"])
+
     def test_S11_short_term_context_alone_is_something_to_learn_from(self):
         self.assertTrue(self.collect(Fake({}), "--issue", "60")[1]["empty"])
         self.write(".garura/project/issues/60/context/grounding-questions.md", NOTES)
