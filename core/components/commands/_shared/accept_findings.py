@@ -34,6 +34,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import issue_id  # noqa: E402
 import review_record as rr  # noqa: E402
 import secret_check  # noqa: E402
 import tracker  # noqa: E402
@@ -46,7 +47,7 @@ LEAVES_OUT = re.compile(r"(?i)\b(?:but|except|not|without|apart from)\b")
 SAYS_NOTHING = {"ok", "yes", "fine", "sure", "approved", "whatever", "because", "none", "na", "lgtm",
                 "sounds good", "looks good", "whatever you think", "no reason", "your call", "up to you"}
 LONGEST = 366
-HEAD = ("# Accepted and owed: #%s\n\nFindings of the review that a person accepted instead of fixing. "
+HEAD = ("# Accepted and owed: %s\n\nFindings of the review that a person accepted instead of fixing. "
         "Each stays owed until it is done.\n")
 
 
@@ -144,7 +145,7 @@ def write_record(issue_dir, issue, body):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     new = not os.path.isfile(path)
     with open(path, "a", encoding="utf-8") as fh:
-        fh.write((HEAD % issue if new else "") + "\n" + body)
+        fh.write((HEAD % issue_id.shown(issue) if new else "") + "\n" + body)
     return path
 
 
@@ -152,8 +153,8 @@ def commit(repo, path, issue, names, fork=False):
     path = os.path.relpath(os.path.realpath(path), os.path.realpath(repo))
     if secret_check.refusal(repo, [path]):
         return "The record in %s was not committed, because it looks like it holds a secret; look at it." % path
-    if git(repo, "add", "--", path)[0] or git(repo, "commit", "-q", "-m", "docs(runs): %s accepted, still owed for #%s"
-                                              % (", ".join(names), issue), "--", path)[0]:
+    if git(repo, "add", "--", path)[0] or git(repo, "commit", "-q", "-m", "docs(runs): %s accepted, still owed for %s"
+                                              % (", ".join(names), issue_id.shown(issue)), "--", path)[0]:
         return "The record is written to %s but could not be committed; commit it." % path
     if "origin" not in git(repo, "remote")[1].split():
         return "There is no git remote, so the record was committed here and not pushed."

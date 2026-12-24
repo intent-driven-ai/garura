@@ -147,6 +147,7 @@ import approvals  # noqa: E402
 import depth as depths  # noqa: E402
 import gather  # noqa: E402
 import handoff  # noqa: E402
+import issue_id  # noqa: E402
 import places  # noqa: E402
 import session_reads  # noqa: E402
 import stop_page  # noqa: E402
@@ -258,7 +259,8 @@ class Run:
         return places.fill_all(data, self.root, self.dir)
 
     def fill(self, text, task=None):
-        out = text.replace("<I>", self.dir).replace("<W>", self.work).replace("<issue>", os.path.basename(self.dir))
+        issue = os.path.basename(self.dir)
+        out = text.replace("<I>", self.dir).replace("<W>", self.work).replace("#<issue>", issue_id.shown(issue)).replace("<issue>", issue)
         out = places.fill(out, self.root, self.dir)
         return out.replace("<task>", str(task)) if task is not None else out
 
@@ -337,17 +339,17 @@ def issue_dir(issue=None, root="."):
 def other_issue(command, issue, root="."):
     """None, or the refusal of a /build-work run whose typed #n is not the issue in the branch's name. On the default branch, or a
     branch whose name holds no number, the typed issue is used (S19 of build-work)."""
-    typed = str(issue or "").lstrip("#")
-    if command != "build-work" or not typed.isdigit():
+    ids = issue_id.of(root)
+    typed = ids.value(issue)
+    if command != "build-work" or typed is None:
         return None
     branch = places._git_branch(root)
-    m = places.BRANCH_ISSUE.match(branch)
-    if not m or int(m.group(1)) == int(typed):
+    held = ids.in_branch(branch)
+    if held in (None, typed):
         return None
-    held = int(m.group(1))
-    return {"ok": False, "next": "stop", "typed": int(typed), "branch_issue": held, "plain": (
-        "You typed #%s, but this branch, %s, holds the work of #%d. Switch to #%s's branch, or type /build-work without a number "
-        "to build #%d." % (typed, branch, held, typed, held))}
+    return {"ok": False, "next": "stop", "typed": typed, "branch_issue": held, "plain": (
+        "You typed %s, but this branch, %s, holds the work of %s. Switch to %s's branch, or type /build-work without a number "
+        "to build %s." % tuple(x if x == branch else issue_id.shown(x) for x in (typed, branch, held, typed, held)))}
 
 
 CREATES_PRODUCT = "specify-product"
@@ -1230,7 +1232,7 @@ def summary_file(run):
 def write_summary(run, words, result, decided):
     """The run record at `summary`: what the command says, the settings and what the check found."""
     raised = ", ".join(r["part"] for r in decided["raised"])
-    lines = ["# /%s, #%s" % (run.command, os.path.basename(run.dir)), " ".join(words.split()),
+    lines = ["# /%s, %s" % (run.command, issue_id.shown(os.path.basename(run.dir))), " ".join(words.split()),
              "Depth: %s%s." % (decided["depth"], ", and standard for %s" % raised if raised else "")]
     if result.get("turned_off"):
         lines.append("Turned off: %s." % ", ".join(result["turned_off"]))
@@ -1290,7 +1292,7 @@ def main(argv=None):
     p.add_argument("do", choices=("start", "stop", "skip", "check"))
     p.add_argument("--command", required=True)
     p.add_argument("--issue-dir")
-    p.add_argument("--issue")
+    p.add_argument("--issue", type=issue_id.typed_text)
     p.add_argument("--new", action="store_true")
     p.add_argument("--mode")
     p.add_argument("--summary")

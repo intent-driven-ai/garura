@@ -84,6 +84,7 @@ except ImportError:  # pragma: no cover - reported to the person, not a crash
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import depth as depths  # noqa: E402
+import issue_id  # noqa: E402
 import places  # noqa: E402
 import tasks as tasklist  # noqa: E402
 import word_limits  # noqa: E402
@@ -581,8 +582,8 @@ def check(args):
     named = r"%s(?:/[a-z0-9][a-z0-9-]*)?" % re.escape(places.top("product"))
     if not any(re.match(r"^Source spec:\s*`?%s/?`?\s*$" % named, l) for l in head):
         errors.append("[plan-head] %s does not start with 'Source spec: %s/'" % (plan_path, source))
-    if not any(re.match(r"^Issue:\s*#%d\b" % args.issue, l) for l in head):
-        errors.append("[plan-head] %s does not start with 'Issue: #%d'" % (plan_path, args.issue))
+    if not any(re.match(r"^Issue:\s*%s\b" % issue_id.shown(args.issue), l) for l in head):
+        errors.append("[plan-head] %s does not start with 'Issue: %s'" % (plan_path, issue_id.shown(args.issue)))
     for part in PLAN_SECTIONS:
         if not re.search(r"^##\s+%s" % re.escape(part), plan_text, re.M | re.I):
             errors.append("[plan-parts] %s has no '## %s' section" % (plan_path, part))
@@ -634,9 +635,9 @@ def run_places(issue_dir):
 
 def issue_number(issue_dir):
     name = os.path.basename(os.path.normpath(issue_dir))
-    if not name.isdigit():
+    if issue_id.of_folder(name) is None:
         raise SystemExit(json.dumps({"ok": False, "errors": ["[issue] %s is no issue's folder: the plan needs the issue's number" % issue_dir]}))
-    return int(name)
+    return issue_id.of_folder(name)
 
 
 def save(path, data):
@@ -696,14 +697,14 @@ def main(argv):
     c.add_argument("--features")
     g = sub.add_parser("guard")
     g.add_argument("--tasks")
-    g.add_argument("--issue", type=int, required=True)
+    g.add_argument("--issue", type=issue_id.argument, required=True)
     s = sub.add_parser("snapshot")
     s.add_argument("--out", required=True)
     s.add_argument("--paths", nargs="+")
     k = sub.add_parser("check")
     k.add_argument("--product")
     k.add_argument("--tasks")
-    k.add_argument("--issue", type=int)
+    k.add_argument("--issue", type=issue_id.argument)
     k.add_argument("--issue-dir")
     k.add_argument("--constraints")
     k.add_argument("--eval")

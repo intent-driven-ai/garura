@@ -59,6 +59,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import issue_id  # noqa: E402
 import places  # noqa: E402
 import secret_check  # noqa: E402
 import tracker  # noqa: E402
@@ -90,12 +91,11 @@ def slug(title, limit=40):
 
 
 def branch_for(number, title):
-    return "feature/%d-%s" % (int(number), slug(title))
+    return "feature/%s-%s" % (number, slug(title))
 
 
-def number_in_branch(branch):
-    m = re.match(r"^[\w.-]+/(\d+)-", branch or "")
-    return int(m.group(1)) if m else None
+def number_in_branch(branch, root="."):
+    return issue_id.of(root).in_branch(branch)
 
 
 def short_body(summary):
@@ -118,12 +118,9 @@ def from_product(root=".", product=None):
     return (head.group(1).strip() if head else None), (paragraphs[0] if paragraphs else None)
 
 
-BRANCH_NAME = re.compile(r"^(feature|fix)/\d+-[a-z0-9]+(?:-[a-z0-9]+)*$")
-
-
 def switch(root, branch, on_branch=False, default_branch=None, pull=True):
     """The work's branch (S2): stay, switch to it, or cut it from the default branch."""
-    if not BRANCH_NAME.match(branch or ""):
+    if not re.match(r"^(?:feature|fix)/%s-[a-z0-9]+(?:-[a-z0-9]+)*$" % issue_id.of(root).core, branch or ""):
         return {"ok": False, "action": "stop", "reason": "%r is no branch name of the rules: feature/<n>-<slug> or fix/<n>-<slug>, lower case" % branch}
     if on_branch:
         return {"ok": True, "action": "stayed", "branch": branch}
@@ -145,11 +142,11 @@ def resolve(client, issue=None, branch=None, title=None, summary=None):
     if number:
         found = client.view_issue(number)
         if not found:
-            return {"ok": False, "action": "missing", "reason": "issue #%s does not exist" % number}
+            return {"ok": False, "action": "missing", "reason": "issue %s does not exist" % issue_id.shown(number)}
         if found["state"] != "open":
             return {"ok": False, "action": "closed", "issue": found,
-                    "reason": "issue #%s is closed; name an open issue or none" % number}
-        on_it = number_in_branch(branch) == int(found["number"]) and branch.startswith("feature/")
+                    "reason": "issue %s is closed; name an open issue or none" % issue_id.shown(number)}
+        on_it = number_in_branch(branch) == found["number"] and branch.startswith("feature/")
         return {"ok": True, "action": "read", "issue": found, "on_branch": on_it,
                 "branch": branch if on_it else branch_for(found["number"], found["title"])}
     if not title or not title.strip():
@@ -183,7 +180,7 @@ def mark_plan(client, number, link):
     """One line in the issue body that links to the plan; replaced, never repeated (S10)."""
     issue = client.view_issue(number)
     if not issue:
-        return {"ok": False, "reason": "issue #%s does not exist" % number}
+        return {"ok": False, "reason": "issue %s does not exist" % issue_id.shown(number)}
     line = "%s Plan: %s" % (MARK, link)
     body = issue["body"] or ""
     kept = [l for l in body.splitlines() if MARK not in l]
@@ -254,7 +251,7 @@ def commit_docs(root, number):
         return {"ok": False, "action": "stop", "reason": secret}
     code, _, err = git(root, "add", "-A", "--", *mine)
     if code == 0:
-        code, _, err = git(root, "commit", "-m", "docs: the product model and the design for #%d" % number)
+        code, _, err = git(root, "commit", "-m", "docs: the product model and the design for %s" % issue_id.shown(number))
     if code != 0:
         return {"ok": False, "action": "stop", "reason": "git could not commit: %s" % err.strip()}
     _, head, _ = git(root, "rev-parse", "--short", "HEAD")
@@ -273,22 +270,22 @@ def main(argv, client=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("resolve")
-    r.add_argument("--issue", type=int)
+    r.add_argument("--issue", type=issue_id.argument)
     r.add_argument("--branch")
     r.add_argument("--title")
     r.add_argument("--summary")
     r.add_argument("--product")
     r.add_argument("--config", default=".garura/core/config.yaml")
     b = sub.add_parser("branch")
-    b.add_argument("--number", type=int, required=True)
+    b.add_argument("--number", type=issue_id.argument, required=True)
     b.add_argument("--title", required=True)
     m = sub.add_parser("mark-plan")
-    m.add_argument("--issue", type=int, required=True)
+    m.add_argument("--issue", type=issue_id.argument, required=True)
     m.add_argument("--branch")
     m.add_argument("--config", default=".garura/core/config.yaml")
     m.add_argument("--out")
     c = sub.add_parser("commit-docs")
-    c.add_argument("--issue", type=int, required=True)
+    c.add_argument("--issue", type=issue_id.argument, required=True)
     c.add_argument("--root", default=".")
     c.add_argument("--out")
     w = sub.add_parser("switch")

@@ -26,6 +26,7 @@ Garura deploys nothing, so the plan covers the code and what the flags name, not
 Python 3 with PyYAML. Not run on its own.
 """
 import glob
+import issue_id
 import os
 import re
 
@@ -313,7 +314,7 @@ def render(f, how, title, pr=None, merged=None):
     landed = ", merged into `%s` on %s as `%s`." % (f["base"], merged, how["merge_id"]) if merged and how.get("merge_id") else \
         ". The merge commit is filled in after the merge."
     out = ["# Rollback plan: %s" % title, "",
-           "%s%s%s" % ("Pull request #%s" % pr if pr else "This change", ", issue #%s" % how["issue"] if how.get("issue") else "", landed), "",
+           "%s%s%s" % ("Pull request #%s" % pr if pr else "This change", ", issue %s" % issue_id.shown(how["issue"]) if how.get("issue") else "", landed), "",
            "It covers the code and what is named below. It does not cover a release: Garura deploys nothing.", "",
            "## When to roll back", "", "Roll back when you see one of these after the merge:", ""]
     out += ["- %s" % s for s in f["signs"]]

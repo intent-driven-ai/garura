@@ -31,6 +31,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import issue_id  # noqa: E402
 import places  # noqa: E402
 import secret_check  # noqa: E402
 import stop_page  # noqa: E402
@@ -86,7 +87,7 @@ def page(issue_dir, issue):
         verdict = json.load(fh)
     rows = ["- %s: %s, %s." % (l["lens"], l["verdict"], (l.get("reason") or "no reason given").rstrip(".")) for l in verdict["lenses"]]
     waiting = stop_page.open_questions(stop_page.default_questions("validate-work", issue_dir))
-    lines = ["# Approve: the QA verdict of #%s, before it is posted" % issue, "", "## What you approve",
+    lines = ["# Approve: the QA verdict of %s, before it is posted" % issue_id.shown(issue), "", "## What you approve",
              "The checks the builder never saw say: %s. After your yes the verdict goes on the pull request, or on the issue, as one "
              "comment. No code changes." % verdict["overall"], "", *rows, "",
              "Checked: %s." % (verdict.get("checked") or "nothing"), "Not checked: %s." % (verdict.get("not_checked") or "nothing left out"), "",
@@ -119,7 +120,7 @@ def keep(issue_dir, issue, repo="."):
     if secret:
         return {"ok": False, "committed": False, "plain": secret}
     git(repo, "add", "--", *changed)
-    git(repo, "commit", "-q", "-m", "docs(runs): validate-work run for #%s" % issue, "--", *changed)
+    git(repo, "commit", "-q", "-m", "docs(runs): validate-work run for %s" % issue_id.shown(issue), "--", *changed)
     return {"ok": True, "committed": True, "files": changed}
 
 
@@ -127,7 +128,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="What the auditors handed in, the page, and the records of a QA run.")
     ap.add_argument("do", choices=("reports", "page", "keep"))
     ap.add_argument("--issue-dir", required=True)
-    ap.add_argument("--issue")
+    ap.add_argument("--issue", type=issue_id.typed_text)
     ap.add_argument("--repo", default=".")
     a = ap.parse_args(argv)
     try:

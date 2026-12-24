@@ -53,6 +53,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import issue_id  # noqa: E402
 import places  # noqa: E402
 
 
@@ -81,7 +82,6 @@ FIELD = re.compile(r"^\s*(?:[-*]\s+)?\*\*([^*:]+):\*\*\s*(.*)$")
 BULLET = re.compile(r"^\s*[-*]\s+(.*)$")
 COVER_ID = re.compile(r"[A-Za-z0-9][\w.-]*/(?:criterion|never)-\d+")
 SOURCE_SPEC = re.compile(r"^Source spec:\s*`?([^`]*?)`?\s*$", re.M)
-ISSUE = re.compile(r"^Issue:\s*#(\d+)\b", re.M)
 
 
 class Problem(Exception):
@@ -157,7 +157,7 @@ def parse_plan(text):
     covers, setup, files}; field names are lower case."""
     text = text or ""
     title = re.search(r"^#\s+(.*?)\s*$", text, re.M)
-    spec, issue = SOURCE_SPEC.search(text), ISSUE.search(text)
+    spec = SOURCE_SPEC.search(text)
     blocks, current, field, checkpoints = [], None, None, 0
     for n, line in enumerate(text.splitlines(), 1):
         task, cp = PLAN_TASK.match(line), PLAN_CHECKPOINT.match(line)
@@ -194,7 +194,7 @@ def parse_plan(text):
             files = re.split(r",|\s+and\s+", files[0])
         b["files"] = [f.strip(" `") for f in files if f.strip(" `")]
     return {"title": title.group(1) if title else None, "source_spec": spec.group(1).strip() if spec else None,
-            "issue": int(issue.group(1)) if issue else None, "blocks": blocks}
+            "issue": issue_id.of().on_line(text), "blocks": blocks}
 
 
 def field_text(block, name):

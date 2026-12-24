@@ -20,11 +20,12 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import issue_id  # noqa: E402
 import places  # noqa: E402
 import tracker  # noqa: E402
 
 FILE = os.path.join(places.in_issue("evidence"), "approvals.md")
-HEAD = "# Approvals: #%s\n\nWho approved what at each stop, when, and their own words.\n\n"
+HEAD = "# Approvals: %s\n\nWho approved what at each stop, when, and their own words.\n\n"
 LINE = re.compile(r'^- (\S+), /([\w-]+), (.+?): "(.*)"$')
 NOBODY_KNOWN = "the product owner"
 
@@ -72,7 +73,7 @@ def add(issue_dir, entry):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     new = not os.path.isfile(path)
     with open(path, "a", encoding="utf-8") as fh:
-        fh.write((HEAD % os.path.basename(issue_dir.rstrip("/")) if new else "") + line + "\n")
+        fh.write((HEAD % issue_id.shown(os.path.basename(issue_dir.rstrip("/"))) if new else "") + line + "\n")
     return path
 
 
