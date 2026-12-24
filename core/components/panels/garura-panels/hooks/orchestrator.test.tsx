@@ -146,7 +146,7 @@ test('S11 issues of one intent stand side by side under it, and what waits on th
   await it.ui.unmount()
 })
 
-test('S12 held up is coral with a session and light blue without one, and moves up when the other has landed', async ($, on) => {
+test('S12 held up is coral with a session and sky blue without one, and moves up when the other has landed', async ($, on) => {
   const world: World = {
     sessions: [session(1, 'working'), session(2, 'working'), session(5, 'working')],
     list: { next: ['Send a reminder (#3)'], under: { 2: 1, 3: 2 }, names: { 2: 'Cancel a visit' }, finalizing: { 5: 'tests 3 of 9, then merge' } },
@@ -259,6 +259,34 @@ test('S25 a group the person named stands whole under their words, in Next and i
     expect([String(words), await it.has(words)]).toEqual([String(words), true])
   expect([await it.has(/No capability named/), await it.has(/No business intent/)]).toEqual([false, false])
   expect(await it.letters(/#8 Work 8$/)).toBe('I-C-F-')
+  await it.ui.unmount()
+})
+
+test('S12 a session that waits for work nobody has started is held up, and not merely stopped', async ($, on) => {
+  const it = await opened($, on, { list: { under: { 9: 7 }, next: ['The first (#7)'] }, sessions: [session('#9: the second', 'done')] })
+  expect([await it.has(/^■ #9 the second$/), await it.has(/^it waits for #7$/), await it.has(/has not landed/)]).toEqual([true, true, false])
+  await it.ui.unmount()
+})
+
+test('S25 the words of the person and an intent of the model that says the same are one', async ($, on) => {
+  const it = await opened($, on, {
+    models: { clinic: MODEL }, sessions: [session('#6: the week', 'working'), session('#7: its page', 'working')],
+    list: { next: ['A (#8)', 'B (#9)'], home: { 6: ['a clinic knows its  week', ''], 8: ['A CLINIC knows its week', ''], 9: ['bi-3', 'cap-booking'] }, whole: ['A CLINIC knows its week'], serves: { 7: 'bi-3' },
+      groups: [{ intent: 'A CLINIC knows its week', capability: '', issues: ['8'], hurts: 'stops', blast: 'small', after: [] }, { intent: 'bi-3', capability: 'cap-booking', issues: ['9'], hurts: 'wastes', blast: 'small', after: [] }] },
+    minute: minute(),
+  })
+  const texts = await it.texts()
+  expect(texts.filter(one => /clinic knows its/i.test(one))).toEqual(['A clinic knows its week', '1. A clinic knows its week'])
+  await it.ui.unmount()
+})
+
+test('an intent is bold cyan, its issue stands one step in, and what it says is grey', async ($, on) => {
+  const it = await opened($, on, { models: { clinic: MODEL }, sessions: [session('#2: cancel', 'working')], asks: { 'j#2: cancel': { detail: 'running its tests' } }, minute: minute({ open: [issue(2, 'Cancel', { serves: ['fn-cancel'] })] }) })
+  const all = (await it.ui.findAll({ type: 'Text' })) as any[]
+  const of = (words: RegExp) => all.find(one => words.test(one.text)).props
+  expect([of(/^Patients book/).bold, of(/^Patients book/).color, of(/^running its tests$/).dimColor, of(/^running its tests$/).color]).toEqual([true, '#22D3EE', true, undefined])
+  const steps = ((await it.ui.findAll({ type: 'Box' })) as any[]).filter(one => /● #2 cancel/.test(one.text) && !/Patients book/.test(one.text)).map(one => one.props?.paddingLeft ?? 0)
+  expect(steps[0]).toBe(2)
   await it.ui.unmount()
 })
 

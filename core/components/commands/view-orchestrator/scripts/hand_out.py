@@ -90,7 +90,7 @@ def part_of(notes, heading):
 def brief_of(root, a, issues, data, notes, others, base):
     first = str(a.issues[0])
     names, trees = wl.models(root, data["products"])[1], copies.all_of(root)
-    parts = sorted({p for i in issues for p in wl.recorded(trees, i["number"], names) or wl.said(data, i["number"], i["body"], names)})
+    parts = sorted({p for i in issues for p in wl.recorded(trees, i["number"], names) or wl.said(data, i["number"], i["body"], names) or wl.by_group(data, i["number"])})
     slug = re.sub(r"[^a-z0-9]+", "-", a.words.lower()).strip("-")[:40].strip("-")
     kind = "fix" if any((i.get("type") or "").lower() == "bug" or "bug" in [l.lower() for l in i["labels"]] for i in issues) else "feature"
     commands, unread = commands_in(notes)

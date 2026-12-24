@@ -3,7 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Board, Group, Piece, Report } from '../types'
 import type { Model } from './model'
-import { modelOf, servedIn, wordsIn } from './model'
+import { intentBy, modelOf, servedIn, wordsIn } from './model'
 import type { Lines, Place } from './shared'
 import { FADE, INTENT, LOOK, WAITING, ask, idIn, idsIn, isOfAnother, parse, placeOf, read, short, shownId, strings, useKeys, walk, withoutIds } from './shared'
 
@@ -67,6 +67,9 @@ async function look($: EngineInterface): Promise<Board> {
   const got: Board = { ...EMPTY, now: [], idle: [], isOwnOrder: list.order === 'project', hasModel: parts.size > 0, drift: minute?.drift ?? [], notes: [...(minute?.notes ?? [])] }
   if (isAnothers && got.notes.length === 0) got.notes.push(`The list of this folder's name is of another project, ${kept.project}, so it is not shown.`)
 
+  /** The person's words, or the title of the model's intent that says the same: one intent, and never two of it. */
+  const titled = (words: string | undefined) => words && (intentBy(parts, words)?.title ?? words)
+
   /** A piece of work with what its issue serves. A short name kept in the list stands for an issue's long title. */
   const piece = (issue: string, called: string, rest: Partial<Piece>): Piece => {
     const known = issues.get(issue)
@@ -77,7 +80,7 @@ async function look($: EngineInterface): Promise<Board> {
     const own = home !== '' && !/^(?:[a-z0-9-]+:)?bi-\d+$/.test(home) ? home : undefined
     const said = [list.serves?.[issue] ?? []].flat().map(String)
     const names = known?.serves.length ? known.serves : said.length > 0 ? said : own ? ['intent: ' + own] : []
-    const theirs = own ?? names.map(wordsIn).find(Boolean)
+    const theirs = titled(own ?? names.map(wordsIn).find(Boolean))
     if (parts.size > 0) {
       const served = servedIn(parts, names)
       const first = parts.get(home)?.title
@@ -155,13 +158,16 @@ async function look($: EngineInterface): Promise<Board> {
     return false
   }
   const nested = [...all.values()].filter(isUnderNow)
-  const grow = (one: Piece, isTop: boolean): Piece => ({
-    ...one,
-    stands: isTop || one.stands === 'waiting' || one.stands === 'finishing' ? one.stands : one.session ? 'held' : 'queued',
-    // a session that is idle because it waits for other work says so
-    detail: !isTop && one.stands === 'stopped' ? `it waits for ${shownId(under.get(one.key)!)}` : one.detail,
-    children: nested.filter(child => under.get(child.key) === one.key).map(child => grow(child, false)),
-  })
+  const grow = (one: Piece, isTop: boolean): Piece => {
+    // a session that is idle because it waits for other work is held up and says so, also when nobody works on the other yet
+    const waitsIdle = one.stands === 'stopped' && all.has(under.get(one.key) ?? '')
+    return {
+      ...one,
+      stands: waitsIdle ? 'held' : isTop || one.stands === 'waiting' || one.stands === 'finishing' ? one.stands : one.session ? 'held' : 'queued',
+      detail: waitsIdle ? `it waits for ${shownId(under.get(one.key)!)}` : one.detail,
+      children: nested.filter(child => under.get(child.key) === one.key).map(child => grow(child, false)),
+    }
+  }
   const isNested = (one: Piece) => nested.some(other => other.key === one.key)
   const waits = (one: Piece): boolean => one.stands === 'waiting' || one.children.some(waits)
   got.now = got.now.filter(one => !isNested(one)).map(one => grow(one, true))
@@ -174,7 +180,7 @@ async function look($: EngineInterface): Promise<Board> {
     const pieces = strings(group.issues).flatMap(issue => free.filter(one => one.key === issue))
     if (pieces.length === 0) return []
     return [{
-      intent: parts.get(String(group.intent))?.title ?? (String(group.intent ?? '') || 'No business intent'),
+      intent: parts.get(String(group.intent))?.title ?? (titled(String(group.intent ?? '')) || 'No business intent'),
       isNamed: !group.capability && !!group.intent && !parts.has(String(group.intent)),
       capability: String(list.capabilities?.[group.capability] ?? parts.get(String(group.capability))?.title ?? group.capability ?? ''),
       why: !group.hurts ? 'not judged yet' : reasons(group.hurts, group.blast, group.after) + (strings(group.after).length > 0 ? '' : ' · can start now'),

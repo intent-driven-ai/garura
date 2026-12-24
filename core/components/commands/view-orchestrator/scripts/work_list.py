@@ -33,7 +33,8 @@ decides: can it start now (nothing in `after`), how badly it hurts (its worst is
 smaller first), and then the older. A pinned group stands first. An issue with no answers yet stands last.
 
 A group the person names themselves stays whole, whatever its size and however many issues it has, also under a project's own order.
-Their words stand where the business intent would: as the home of each of its issues, ["their words", ""], and once in `whole`. An issue
+Their words stand where the business intent would: as the home of each of its issues, ["their words", ""], and once in `whole`; the
+home an issue had before stays in `former`, and comes back when it leaves the group. An issue
 that serves an intent the model does not hold says so the same way, `intent: their words`. The person's own orchestrator writes both so
 too.
 
@@ -91,8 +92,8 @@ ORDER_WORDS = {"what can start": "start", "how badly it hurts": "hurts", "smalle
 DAYS = 7
 OPEN_MOST = 100
 EMPTY = {"orchestrator": "", "next": [], "later": [], "names": {}, "rank": {}, "home": {}, "serves": {}, "groups": [], "under": {},
-         "finalizing": {}, "sessions": {}, "drift": [], "products": [], "capabilities": {}, "whole": []}
-PER_ISSUE = ("rank", "home", "under", "finalizing")  # what an issue leaves behind when it has landed; its name and its parts stay
+         "finalizing": {}, "sessions": {}, "drift": [], "products": [], "capabilities": {}, "whole": [], "former": {}}
+PER_ISSUE = ("rank", "home", "former", "under", "finalizing")  # what an issue leaves behind when it has landed; its name and its parts stay
 SERVES = re.compile(r"(?im)^\W*serves\W*:\W*(?:([a-z0-9][a-z0-9-]*)\s+)?((?:(?:bi-\d+|cap-[a-z0-9-]+|fn-[a-z0-9-]+)[\s,]*)+)")
 PART = re.compile(r"\b(?:bi-\d+|cap-[a-z0-9-]+|fn-[a-z0-9-]+)\b")
 HARM = re.compile(r"(?im)^\W*(?:how badly it )?hurts\W*:\W*(.+)$")
@@ -296,10 +297,15 @@ def groups_of(issues, rank, home, rule=OWN_RULE):
     return sorted(out, key=lambda g: place(rule, g["pinned"], g["after"], g["hurts"], g["blast"], min(g["issues"], key=age)))
 
 
+def is_part(text):
+    """Is it the id of a part of a model, bi-1 or garura:bi-1, and no words of a person?"""
+    return bool(PART.fullmatch(text.split(":")[-1].strip()))
+
+
 def words_of(data, n):
     """What the person called the work an issue belongs to, when its home is their words and no intent of the model; else ""."""
     intent = (data["home"].get(str(n)) or [""])[0]
-    return "" if PART.fullmatch(intent.split(":")[-1]) else intent
+    return "" if is_part(intent) else intent
 
 
 def named_group(data, issues):
@@ -332,7 +338,7 @@ def order(data, rule=OWN_RULE):
 
 
 def is_words(g):
-    return bool(g["intent"]) and not PART.fullmatch(g["intent"].split(":")[-1])
+    return bool(g["intent"]) and not is_part(g["intent"])
 
 
 def in_words(data, rule=OWN_RULE):
@@ -353,7 +359,7 @@ def put(data, a, rule):
     if a.home:
         if len(a.home) != 2 or not a.home[0].split(":")[-1].startswith("bi-") or not a.home[1].split(":")[-1].startswith("cap-"):
             raise Wrong("A home is one intent and one capability, such as --home bi-1 cap-booking.")
-        data["home"][n] = a.home
+        data["former" if words_of(data, n) else "home"][n] = a.home  # a group of the person stays whole
     if a.name:
         data["names"][n] = a.name
     if a.serves:
@@ -383,20 +389,25 @@ def put(data, a, rule):
 
 
 def name_group(data, a, rule):
-    """The person's own group. An issue stands in one of them; words said again get the issues said now."""
+    """The person's own group. An issue stands in one of them; words said again get the issues said now. The home an issue had stays
+    in `former`, and comes back when it leaves the group."""
     words = " ".join(a.title.split())
+    if not words or is_part(words):
+        raise Wrong("A group carries the person's own words, and %s." % ("there are none" if not words else "%s is a part of the model" % words))
     if a.none and words not in data["whole"]:
         raise Wrong("There is no group \"%s\"." % words)
     if not a.none and not a.issues:
         raise Wrong("Say with --issues which issues the group holds.")
-    if PART.fullmatch(words):
-        raise Wrong("%s is a part of the model. A group carries the person's own words." % words)
-    for n in [n for n in data["home"] if words_of(data, n) == words]:
+    mine = [] if a.none else [str(n) for n in a.issues]
+    for n in [n for n in data["home"] if words_of(data, n) == words and n not in mine]:
         del data["home"][n]
-    data["whole"] = [w for w in data["whole"] if w != words]
-    if not a.none:
-        data["home"].update({str(n): [words, ""] for n in a.issues})
-        data["whole"].append(words)
+        if n in data["former"]:
+            data["home"][n] = data["former"].pop(n)
+    for n in mine:
+        if n in data["home"] and not words_of(data, n):
+            data["former"][n] = data["home"][n]
+        data["home"][n] = [words, ""]
+    data["whole"] = [w for w in data["whole"] if w != words] + ([words] if mine else [])
     tidy(data)
     order(data, rule)
 
@@ -500,8 +511,13 @@ def said(data, issue, body, names):
     m = SERVES.search(body or "")
     if m:
         return of_product(PART.findall(m.group(2)), m.group(1), names)
-    kept = data["serves"].get(str(issue)) or (["intent: " + words_of(data, issue)] if words_of(data, issue) else [])
+    kept = data["serves"].get(str(issue)) or []
     return [kept] if isinstance(kept, str) else list(kept)
+
+
+def by_group(data, issue):
+    """The person's words for the group an issue stands in. They say what it serves only when nothing else does."""
+    return ["intent: " + words_of(data, issue)] if words_of(data, issue) else []
 
 
 def as_words(part):
@@ -564,7 +580,7 @@ def done_in(recent, closed, still_open):
             continue
         seen.add(n)
         title = re.sub(r"^(?:\[\w+\]|[a-z]+(?:\([^)]*\))?!?:)\s+", "", d["title"])
-        title = re.sub(r"(?:\s*\(#?[\w-]+\))+$", "", title) if d["kind"] != "issue" else title
+        title = re.sub(r"(?:\s*\(%s\))+$" % issue_id.ANY, "", title) if d["kind"] != "issue" else title
         out.append({"number": n, "title": title[:1].upper() + title[1:], "is_part": about in still_open if about else False})
     return out
 
@@ -592,7 +608,7 @@ def minute(root, base, client, now):
     def about(n, body):
         """What an issue serves, and what it says itself when the commands recorded something else."""
         by_command, itself = recorded(trees, n, names), said(data, n, body, names)
-        return by_command or itself, itself if by_command and set(itself) - set(by_command) else []
+        return by_command or itself or by_group(data, n), itself if by_command and set(itself) - set(by_command) else []
 
     reported = {str(i["number"]): reported_harm(client, i["number"], i["body"], rule, memory) for i in found["open"]}
     better = {n: word for n, word in reported.items() if word and (data["rank"].get(n) or {}).get("said_by") == "session" and data["rank"][n].get("hurts") != word}
@@ -751,7 +767,10 @@ def main(argv=None, now=None, client=None):
                 elif a.do == "landed":
                     landed(data, a, now, rule)
                 elif a.do == "settled":
-                    data["drift"] = [d for d in data["drift"] if (d.get("issue") if isinstance(d, dict) else number(d)) != str(a.issue)]
+                    left = [d for d in data["drift"] if (d.get("issue") if isinstance(d, dict) else number(d)) != str(a.issue)]
+                    if len(left) == len(data["drift"]):
+                        raise Wrong("No kept line of the drift names %s. A gap the panel finds itself goes when the model has the part." % shown(a.issue))
+                    data["drift"] = left
                 elif a.do == "order":
                     order(data, rule)
                 print("\n".join(notes + [in_words(data, rule)]) if a.do not in ("doing", "waits") else "Kept.")
