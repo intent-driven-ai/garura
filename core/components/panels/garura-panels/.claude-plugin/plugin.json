@@ -1,0 +1,1 @@
+{ "name": "garura-panels", "version": "0.1.0", "description": "Garura's two side panels: a project's work across its sessions (/view-orchestrator) and the phases and tasks of one issue (/view-executor). They only show; nothing is read before one of the two is typed.", "types": "./types/index.d.ts" }

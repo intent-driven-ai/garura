@@ -238,6 +238,42 @@ class Issues(unittest.TestCase):
         with self.assertRaises(tracker.HostError):
             tracker.Tracker(GITHUB, run=run).list_issues()
 
+    def test_who_wrote_an_issue_counts_by_the_rule_of_comments(self):
+        for said, member in (("OWNER", True), ("MEMBER", True), ("COLLABORATOR", True), ("CONTRIBUTOR", False), ("NONE", False), (None, None)):
+            run, seen = runner([ok({"user": {"login": "sam"}, "author_association": said})])
+            self.assertEqual(tracker.Tracker(GITHUB, run=run).author_of(9), {"by": "sam", "member": member})
+        self.assertEqual((seen[0][:2], seen[0][2].endswith("/issues/9")), (["gh", "api"], True))
+        for level, member in ((40, True), (20, False)):
+            run, _ = runner([ok({"author": {"id": 4, "username": "sam"}}), ok({"access_level": level, "state": "active"})])
+            self.assertEqual(tracker.Tracker(GITLAB, run=run).author_of(9), {"by": "sam", "member": member})
+        run, _ = runner([(1, "", "could not connect")])
+        with self.assertRaises(tracker.HostError):
+            tracker.Tracker(GITHUB, run=run).author_of(9)
+
+    def test_latest_gives_what_is_open_and_what_was_finished_newest_first(self):
+        run, seen = runner([ok([{"number": 9, "title": "Open", "state": "OPEN", "labels": [], "body": "b", "url": "u"}]),
+                            ok([{"number": 5, "title": "Fixed", "closedAt": "2026-12-20T10:00:00Z", "stateReason": "COMPLETED", "body": "Serves: clinic fn-a"},
+                                {"number": 6, "title": "Not wanted", "closedAt": "2026-12-21T10:00:00Z", "stateReason": "NOT_PLANNED"}]),
+                            ok([{"number": 7, "title": "fix: it (#5)", "mergedAt": "2026-12-20T09:00:00Z", "body": "Closes #4. See #3."}])])
+        found = tracker.Tracker(GITHUB, run=run).latest()
+        self.assertEqual([i["number"] for i in found["open"]], [9])
+        self.assertEqual([(d["number"], d["kind"], d["names"]) for d in found["done"]], [(5, "issue", []), (7, "pull request", [4, 5])])
+        self.assertEqual(found["done"][0]["body"], "Serves: clinic fn-a")
+        self.assertEqual([a[:5] for a in seen], [["gh", "issue", "list", "--state", "open"], ["gh", "issue", "list", "--state", "closed"],
+                                                ["gh", "pr", "list", "--state", "merged"]])
+
+    def test_latest_on_gitlab_asks_for_the_newest_closed_and_merged(self):
+        run, seen = runner([ok([{"iid": 9, "title": "Open", "state": "opened"}]), ok([{"iid": 5, "title": "Done", "closed_at": "2026-12-20"}]),
+                            ok([{"iid": 2, "title": "Fix", "description": "Closes #5", "merged_at": "2026-12-19"}])])
+        found = tracker.Tracker(GITLAB, run=run).latest()
+        self.assertEqual(([i["number"] for i in found["open"]], [(d["number"], d["names"]) for d in found["done"]]), ([9], [(5, []), (2, [5])]))
+        self.assertTrue(all(argv[:2] == ["glab", "api"] for argv in seen))
+
+    def test_latest_that_cannot_be_reached_is_a_host_error(self):
+        run, _ = runner([(1, "", "could not connect")])
+        with self.assertRaises(tracker.HostError):
+            tracker.Tracker(GITHUB, run=run).latest()
+
     def test_issues_on_another_repository_name_it(self):
         config = dict(GITHUB, work={"platform": "github", "owner": "acme", "name": "tickets"})
         run, seen = runner([ok(), ok()])
@@ -509,6 +545,14 @@ class Local(unittest.TestCase):
         if text is not None:
             self.write(".garura/core/config.yaml", text)
         return tracker.read_config(path)
+
+    def test_latest_reads_the_issue_files(self):
+        first, second = self.t.create_issue("Book a visit", "b"), self.t.create_issue("Cancel a visit", "b")
+        self.t.close_issue(first["number"])
+        found = self.t.latest()
+        self.assertEqual([i["number"] for i in found["open"]], [second["number"]])
+        self.assertEqual([(d["number"], d["kind"]) for d in found["done"]], [(first["number"], "issue")])
+        self.assertRegex(found["done"][0]["at"], r"^\d{4}-\d\d-\d\dT")
 
     def test_local_is_chosen_by_the_config_or_when_nothing_is_set(self):
         self.assertEqual(self.config()["platform"], "local")                        # no config

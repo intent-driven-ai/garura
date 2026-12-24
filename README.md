@@ -149,6 +149,13 @@ The commands fit the tools your team already has, and the pace it works at.
 | 7 and 10 Knowledge updated, UAT recorded | `/learn-work` | Learns from what was built: standards, design, work intelligence and templates for the project's context, and what the product model has to say now. Drafts ADRs, and records the product owner's sign-off | project context, the product model, ADRs, a sign-off comment |
 | Any time | `/view-work` | Shows where the work stands and which command comes next, without changing anything | nothing |
 
+Two side panels stand beside them, in Claude Code:
+
+| Command | Type it in | What you see | What it writes |
+|---|---|---|---|
+| `/view-executor` | the session that does the work | The issue as six phases (Product, Spec, Design, Code, Validate, Run) and their tasks, what waits for you with its question, and the next command | its own notes, which git ignores |
+| `/view-orchestrator` | the session that runs the project's work | What every other session does now and which of it waits for you, what comes next and why, what landed, what was reported, and where the product model is behind. That session also learns how to run the work: a session for each group of issues, its own checks, and the merge | the list and the notes of the project, in your own profile |
+
 Deploying and releasing have no command yet.
 
 ## How a piece of work flows
@@ -159,6 +166,7 @@ specify-product -> design-ux -> design-tech -> shape-work -> build-work
 
 review-work: a review without a merge
 fix-work and view-work: any time
+view-executor and view-orchestrator: a side panel, open beside the work
 ```
 
 A product owner states the need with `/specify-product` and confirms the model. A designer runs
@@ -169,7 +177,8 @@ request, has it reviewed, waits for one yes and lands it; when the review asks f
 `/fix-work` and then `/merge-work` again. `/review-work` does the review alone. `/validate-work`
 runs the hidden eval and the quality lenses, and each failure points to `/fix-work`.
 `/learn-work` closes the loop. `/view-work` answers "where are we and what do I type next" at any
-point. [The usage guide](docs/usage/README.md) walks one example from brief to merge.
+point. `/view-executor` keeps that answer in sight beside the session that does the work, and `/view-orchestrator` does it for all
+the sessions of a project. [The usage guide](docs/usage/README.md) walks one example from brief to merge.
 
 ## Install
 
@@ -196,7 +205,7 @@ The installer lays these in your project:
 your-project/
 ├── .claude/
 │   ├── agents/                    # the 9 agents
-│   ├── skills/                    # the 11 commands and their skills
+│   ├── skills/                    # the 11 commands and their skills, /view-orchestrator and the side panels
 │   └── rules/garura-context.md    # how a run gets its practice pages: gathered once, read as copies
 ├── .garura/
 │   ├── core/

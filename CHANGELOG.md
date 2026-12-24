@@ -11,6 +11,7 @@
 - Issues and pull requests as local files, for a project with no GitHub or GitLab.
 
 - You see the screens before you say yes to them: drawn in text at `light`, as wireframes to click through in a browser at `standard`, and as designed pages at `deep`. Open `design/ux/index.html` with a double-click (#1104).
+- Two side panels in Claude Code: `/view-executor` shows each task of an issue in the session that does the work, and `/view-orchestrator` shows all of a project's sessions and makes that session run the work (#1199).
 
 **Changed**
 - An agent that saw none of the reasoning checks the product model, the screens, the design and the plan once at `standard` too; at `deep` it stays twice (#1104).

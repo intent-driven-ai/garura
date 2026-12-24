@@ -263,7 +263,7 @@ def component_kinds(components, paths):
         if os.path.basename(head) == "agents" and name.endswith(".md"):
             kinds[rel] = "agent"
             continue
-        for kind, folder in (("command", "commands"), ("skill", "skills"), ("agent", "agents")):
+        for kind, folder in (("command", "commands"), ("skill", "skills"), ("agent", "agents"), ("panel", "panels")):
             if os.path.isdir(os.path.join(components, folder, name)) or \
                     os.path.isfile(os.path.join(components, folder, name + ".md")):
                 kinds[rel] = kind

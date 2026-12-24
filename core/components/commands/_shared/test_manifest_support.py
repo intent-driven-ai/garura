@@ -4,7 +4,7 @@ command's own manifest, and the three things every command's manifest must prove
 
 Each command's scripts/test_run_manifest.py names its command and what is special about its run,
 and inherits the tests of ManifestCase. Run on its own, this file checks that every command but
-view-work, which only reads, has a manifest and that each agent in it has its limits.
+view-work and view-orchestrator, which work on no single issue, has a manifest and that each agent in it has its limits.
 """
 import atexit
 import contextlib
@@ -944,13 +944,13 @@ class RoleCase:
 
 
 class EveryCommandHasAManifest(unittest.TestCase):
-    def test_every_command_but_view_work_has_one_whose_agents_have_limits(self):
+    def test_every_command_that_works_on_one_issue_has_one_whose_agents_have_limits(self):
         known = agent_brief.read_limits()["agents"]
         for name in sorted(os.listdir(COMMANDS)):
             if name.startswith("_") or not os.path.isfile(os.path.join(COMMANDS, name, "SKILL.md")):
                 continue
             path = os.path.join(COMMANDS, name, "reference", "run.yaml")
-            if name == "view-work":
+            if name in ("view-work", "view-orchestrator"):  # the two that work on no single issue (ADR 081)
                 self.assertFalse(os.path.exists(path))
                 continue
             with open(path, encoding="utf-8") as fh:
