@@ -37,11 +37,18 @@ the site and the project's key. Each person installs Atlassian's command-line to
 
 - An issue is its key: `/fix-work PAY-123`, the branch `fix/PAY-123-reset-link`, the folder
   `.garura/project/issues/PAY-123/`.
-- Nothing is written to Jira until you have seen it. The command shows the text and the `acli` line that sends it, waits for
-  your yes, and runs that line in plain sight. With `tracker-writes: off` under `human:` it does not ask, and still shows it.
+- Nothing is written to Jira until you have seen it. The command shows the text, the site and the line that sends it, waits
+  for your yes, and runs that line in plain sight. The line first checks that you are signed in to the project's own site.
+- **Let your own tool ask you too.** A rule that looks for Jira's address, or for `POST`, does not match these lines. In
+  Claude Code, add these three to `permissions.ask` in your own settings, and it asks before each, also in auto mode:
+  `Bash(*acli jira workitem create*)`, `Bash(*acli jira workitem comment create*)`, `Bash(*acli jira workitem transition*)`.
+- `tracker-writes: off` under `human:` takes the question away, never the line in plain sight. It stands in a file the team
+  commits, so whoever can commit to the project can turn the question off for everyone. Your own three rules stay yours.
+- When Jira's answer to a write was lost, the command says that it may already be there and where to look. It never sends it
+  a second time by itself.
 - A finished issue moves to the state named in `jira.done`, or `Done`. When your workflow has no such move from where the
   issue stands, it stays open and the command says so.
-- Garura never rewrites an issue's description. A verdict in a Jira comment counts only in the checkout that sent it, because
+- Garura never rewrites an issue's description. A verdict in a Jira comment counts only in the repository on your machine that sent it, because
   Jira tells nobody but an administrator who may write in a project.
 
 `ado` and `linear` are accepted for `issues` and not built yet: a command that needs an issue stops and says so.

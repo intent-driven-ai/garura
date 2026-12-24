@@ -35,7 +35,7 @@ A skill runs it as a command, one verb at a time, and reads one line of JSON bac
     python3 .claude/skills/_shared/tracker.py merge-pr --number 7 --style squash --sha <head>
 
 Verbs: view-issue, list-issues, find-issues, create-issue, comment-issue, edit-issue-body,
-close-issue, open-pr, update-pr, view-pr, find-prs, comment-pr, merge-pr, pr-checks, and me (the username
+close-issue, signed-in (the site a write will go to; an error when it is not the project's), open-pr, update-pr, view-pr, find-prs, comment-pr, merge-pr, pr-checks, and me (the username
 of the person signed in to the host: {"ok": true, "me": "dwhitfield"}, or null on local or when the host
 cannot say).
 
@@ -484,9 +484,14 @@ class Tracker:
                 self.comment_issue(number, comment)
             self._call(["glab", "issue", "close", str(number)], "close-issue")
 
-    def closing_says(self, number):
-        """What closing this issue will write, one line for the page a person approves; None where the host does it itself."""
-        return self.jira.closing_says(number) if self.issues_on == "jira" and number else None
+    def closing_says(self, number, comment):
+        """What closing this issue will write, for the page a person approves: (the words, whether it can be done now), or None where no
+        write is shown first."""
+        return self.jira.closing_says(number, comment) if self.issues_on == "jira" and number else None
+
+    def owed(self, number, comment):
+        """One line on a comment that closing the issue was to leave and that is not known to be there, or None."""
+        return self.jira.owed(number, comment) if self.issues_on == "jira" and number else None
 
     # -- pull requests
     @gated(WRITE)
@@ -806,6 +811,7 @@ def main(argv=None, run=default_run):
     s = sub.add_parser("pr-checks")
     s.add_argument("--number", required=True)
     sub.add_parser("me")
+    sub.add_parser("signed-in")
     a = ap.parse_args(argv)
 
     try:
@@ -846,6 +852,10 @@ def main(argv=None, run=default_run):
         elif a.verb == "comment-pr":
             t.comment_pr(a.number, a.body)
             result = {"ok": True}
+        elif a.verb == "signed-in":  # the first half of a line that writes: the next half runs only when this exits 0
+            if t.issues_on != "jira":
+                raise HostError("The settings of this folder keep no issues in Jira, so nothing was written there.")
+            result = {"ok": True, "site": t.jira.signed_in()}
         elif a.verb == "me":
             result = {"ok": True, "me": t.me()}
         elif a.verb == "merge-pr":

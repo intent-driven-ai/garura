@@ -112,8 +112,17 @@ def blocks(lines):
             end = at
             while end < len(lines) and lines[end].startswith(">"):
                 end += 1
-            inside = [b for b in blocks([re.sub(r"^>\s?", "", l) for l in lines[at:end]]) if b["type"] in ("paragraph", "bulletList", "orderedList", "codeBlock")]
-            out += [{"type": "blockquote", "content": inside}] if inside else []
+            inside = []
+            for b in blocks([re.sub(r"^>\s?", "", l) for l in lines[at:end]]) + [None]:
+                if b and b["type"] == "heading":  # a quote holds no heading, table or rule in Jira: the one is set in bold, the others stand after it
+                    b = {"type": "paragraph", "content": [dict(n, marks=(n.get("marks") or []) + [{"type": "strong"}]) if n["type"] == "text" and
+                                                          not any(m["type"] in ("strong", "code") for m in n.get("marks") or []) else n for n in b["content"]]}
+                if b and b["type"] in ("paragraph", "bulletList", "orderedList", "codeBlock"):
+                    inside.append(b)
+                    continue
+                out += [{"type": "blockquote", "content": inside}] if inside else []
+                out += [b] if b else []
+                inside = []
             at = end
         elif ITEM.match(line):
             found, at = _list(lines, at)

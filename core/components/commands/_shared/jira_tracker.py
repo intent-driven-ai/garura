@@ -10,36 +10,43 @@ nothing here asks for, sees or keeps a token. Not run on its own.
       project: PAY       the word before the dash of its issues
       done: Done         the state a finished issue moves to; Done when nothing is set
 
-Reading is done here. **Nothing is ever written here.** A verb that writes first looks whether the write is in Jira already.
-If so, it answers as if it had just made it. If not, it raises `waiting` with
-    page   what would be written, in plain words, for the person to read
-    send   the `acli` lines that write it, each for a call of its own in plain sight, once the person said yes
-and the caller runs its script again after the lines ran. So a retry never writes twice, and a person's own rules on what an
-AI may run see every write. The text of a write, and what `acli` answered, stay in the issue's folder, in
-<context>/to-send/, which git never sees.
+Reading is done here. **Nothing is ever written here.** A verb that writes hands back what waits: it raises `waiting` with
+    page   what would be written and on which site, in plain words, for the person to read
+    send   the lines that write it, each for a call of its own in plain sight, once the person said yes. Each line first
+           checks that `acli` is signed in to the project's own site, and then holds the `acli` command itself
+and the caller runs its script again after the lines ran. That second run reads what `acli` answered. So a person's own rules
+on what an AI may run see every write, and a write whose answer was lost is never offered again.
 
-A search shows a new issue only after seconds or minutes, so a new issue is first known by what `acli` answered. When that
-answer was lost, nothing is sent again until the search had time to show it.
+What is prepared and what was answered stay in the repository's .git folder, in garura-to-send/<issue>/, which no commit,
+no branch and no other person can put a file into. An answer is one of three:
+    done      Jira took it. The id in the answer says which comment is this person's, and nothing else does: such a comment
+              counts as one of a `member`. Without an id it was sent, and whose it is stays unknown.
+    refused   Jira said no, and why. Only then may the same write be offered again.
+    unknown   the connection broke, or the answer says neither. It may be in Jira: that is said, and nothing new is offered.
 
-A comment counts as one of a person who may write (`member`) only when it was sent from this checkout: Jira tells nobody but
-an administrator what others may do.
+A search shows a new issue only after seconds or minutes, so a new issue is known by the key `acli` answered.
+
+Who may do what: Jira says who opened an issue and who wrote a comment (their name and account), and only an administrator can
+ask whether that person may write in the project. A question such as "who opened it, and are they a member" can be answered
+here with the name, and with "not known" for the rest.
 
 Python 3, standard library only.
 """
-import glob
 import hashlib
 import json
 import os
 import re
 import shlex
-import time
 from urllib.parse import urlsplit
 
 import issue_id
 import jira_text
 
 DONE = "Done"
-SHOWN_BY = 300  # seconds after which the search shows a new issue
+LONGEST_TITLE = 255
+LONGEST_TEXT = 30000  # Jira takes a little more than this in one comment or description
+CUT = "\n\n(Cut here: the whole text is with the work in the repository.)"
+HERE = os.path.dirname(os.path.abspath(__file__))
 TYPES = {"bug": ("Bug", "Task"), "feature": ("Feature", "Story", "Task")}  # what a kind is called, the best first
 FIELDS = "key,summary,status,issuetype,labels"
 SIGN_IN = "run `acli jira auth login --web` in your own terminal, and then the command again."
@@ -51,6 +58,11 @@ SAYS = (
     (r"no such host|timed? ?out|timeout|connection (?:refused|reset)|network is unreachable|\b50[0234]\b|dial tcp", "Jira did not answer."),
     (r"\b429\b|rate limit", "Jira asks to wait: too many calls were made. Try again in a minute."),
 )
+BROKE = re.compile(r"(?i)time[d ]*-?out|deadline exceeded|connection|reset by peer|\bEOF\b|broken pipe|no such host|network|dial tcp|\b50[0-9]\b|"
+                   r"internal server error|bad gateway|service unavailable|canceled|cancelled|interrupted|killed")
+NO = re.compile(r"(?i)\b(?:400|401|403|404|409|413|422|429)\b|unauthori[sz]ed|unauthenticated|forbidden|permission|is required|not allowed|"
+                r"no allowed|invalid|does not exist|cannot be|can't be|not found|rate limit|bad request")
+YES = re.compile(r"(?i)✓|\b(?:success(?:ful|fully)?|created|added|commented|transitioned|moved)\b")
 ABSENT = re.compile(r"(?i)does not exist|do not have permission to see|\b404\b|not found")
 
 
@@ -78,6 +90,47 @@ def rows_of(text, *names):
             page = next((page[n] for n in names if isinstance(page.get(n), list)), [page] if page.get("key") else [])
         out += [r for r in page or [] if isinstance(r, dict)]
     return out
+
+
+def dicts(value):
+    """Every dict inside a JSON value, the outer ones first."""
+    if isinstance(value, dict):
+        yield value
+    for v in value.values() if isinstance(value, dict) else value if isinstance(value, list) else ():
+        yield from dicts(v)
+
+
+def answers(text):
+    """The JSON values in what acli printed, also behind a line of warning."""
+    out, at, reader, opens = [], 0, json.JSONDecoder(), re.compile(r"(?m)^[ \t]*(?=[{\[])")
+    while True:
+        m = opens.search(text or "", at)
+        if not m:
+            return out
+        try:
+            value, at = reader.raw_decode(text, m.end())
+            out.append(value)
+        except ValueError:
+            at = m.end() + 1
+
+
+def outcome(said):
+    """What an answer of acli says: ("done", its dicts), ("refused", why) or ("unknown", why)."""
+    said, wrong = (said or "").strip(), []
+    found = [d for v in answers(said) for d in dicts(v)]
+    for d in found:
+        many, each = d.get("errorMessages"), d.get("errors")
+        wrong += [str(m) for m in many if m] if isinstance(many, list) else []
+        wrong += ["%s: %s" % kv for kv in each.items()] if isinstance(each, dict) else [str(e) for e in each] if isinstance(each, list) else []
+        wrong += [str(d["error"])] if d.get("error") and isinstance(d["error"], str) else []
+        if isinstance(d.get("status"), str) and re.match(r"(?i)fail|error", d["status"]):
+            wrong.append(str(d.get("message") or d["status"]))
+    text = " ".join(" ".join(w.split()) for w in dict.fromkeys(wrong)) or (" ".join(said.split()) if not found else "")
+    if BROKE.search(text):
+        return "unknown", text[:300]
+    if wrong or not found and NO.search(text):
+        return "refused", text[:300]
+    return ("done", found) if found or YES.search(text) else ("unknown", text[:300])
 
 
 def read(path):
@@ -111,30 +164,33 @@ class JiraTracker:
             raise self.error("The settings name jira, and jira.project is not set: give the word before the dash of its issues, such as PAY.")
         return where.hostname.lower()
 
-    def _signed_in(self, to_write=False):
-        """Is acli signed in to the site of the settings? Asked before anything is read or prepared."""
+    def signed_in(self):
+        """The site acli is signed in to, when it is this project's; else an error. Asked before anything is read or prepared,
+        and by each line that writes, right before it does. What acli printed is never repeated: it may hold more than a name."""
         ours = self._set_up()
         if self._status is None:
             code, out, err = self.run(["acli", "jira", "auth", "status"])
             if code != 0:
-                raise self._refusal(err or out or "not signed in", "auth status")
+                raise self.error(self._plain(err or out or "") or SAYS[1][1])
             self._status = out or err or ""
         named = re.search(r"(?im)^\W*(?:site|url)\s*:\s*(?:https?://)?([\w.-]+)", self._status)
         theirs = named.group(1).lower() if named else None
-        if theirs and theirs != ours:
+        if not theirs:
+            raise self.error("acli does not say which site you are signed in to, so nothing is read from Jira or prepared for it.")
+        if theirs != ours:
             raise self.error("You are signed in to %s, and this project keeps its issues on %s: %s" % (theirs, ours, SIGN_IN))
-        if to_write and not theirs:
-            raise self.error("acli does not say which site you are signed in to, so nothing was prepared for Jira.")
+        return ours
 
     def _refusal(self, said, what):
         said = " ".join(str(said).split())
-        for pattern, plain in SAYS:
-            if re.search("(?i)" + pattern, said):
-                return self.error(plain.replace("{project}", self.project or "this project"))
-        return self.error("Jira refused (%s): %s" % (what, said[:300] or "it gave no reason"))
+        return self.error(self._plain(said) or "Jira refused (%s): %s" % (what, said[:300] or "it gave no reason"))
 
-    def _call(self, *argv, to_write=False):
-        self._signed_in(to_write)
+    def _plain(self, said):
+        """The plain words for a failure this file knows, or None."""
+        return next((plain.replace("{project}", self.project) for pattern, plain in SAYS if re.search("(?i)" + pattern, said)), None)
+
+    def _call(self, *argv):
+        self.signed_in()
         return self.run(["acli", "jira"] + list(argv))
 
     def _rows(self, what, argv, *names):
@@ -191,21 +247,24 @@ class JiraTracker:
 
     def _comments(self, key):
         rows = self._rows("view-issue comments", ("workitem", "comment", "list", "--key", key, "--paginate", "--json"), "comments", "results", "values")
-        sent, out = self._sent(key), []
+        mine, out = set(self._ids(key)), []
         for c in rows:
             who, body = c.get("author"), jira_text.markdown(c.get("body"))
             out.append({"author": (who.get("displayName") or who.get("emailAddress")) if isinstance(who, dict) else who, "body": body,
-                        "at": c.get("created"), "member": True if any(jira_text.same(body, s) for s in sent) else None})
+                        "at": c.get("created"), "id": str(c.get("id") or ""),
+                        "member": True if str(c.get("id") or "") in mine else None})
         return out
 
     def _search(self, what, state, limit, fields=FIELDS, order="created DESC", extra=""):
         jql = 'project = "%s" AND statusCategory %s Done%s ORDER BY %s' % (self.project, "!=" if state == "open" else "=", extra, order)
-        return self._rows(what, ("workitem", "search", "--jql", jql, "--fields", fields, "--limit", str(limit), "--json"), "issues", "results", "values")
+        return self._rows(what, ("workitem", "search", "--jql", jql, "--fields", fields,
+                                 *(("--limit", str(limit)) if limit else ("--paginate",)), "--json"), "issues", "results", "values")
 
-    def list_issues(self, label=None, limit=100):
+    def list_issues(self, label=None, limit=None):
+        """Every open issue, over all pages: one left out here would look closed to a caller. `limit` is not used."""
         self._set_up()
         extra = ' AND labels = "%s"' % re.sub(r'[\s"\\]+', "-", label) if label else ""
-        return [self._issue(r) for r in self._search("list-issues", "open", limit, extra=extra)]
+        return [self._issue(r) for r in self._search("list-issues", "open", None, extra=extra)]
 
     def find_issues(self, query, limit=30):
         """Open issues whose title shares a word with the query."""
@@ -233,58 +292,76 @@ class JiraTracker:
                          "at": (r.get("fields") or {}).get("resolutiondate"), "body": i["body"], "url": i["url"]})
         return opened, done
 
-    def me(self):
-        """The address of the person signed in to Jira, or None."""
-        try:
-            self._signed_in()
-        except self.error:
-            return None
-        m = re.search(r"(?im)^\W*email\s*:\s*(\S+@\S+)", self._status)
-        return m.group(1) if m else None
-
     # -- what waits to be sent
-    def _folder(self, key=None):
-        import places  # it asks issue_id.py, as this file does
-        return "/".join((places.issue_dir(key, self.root) if key else "%s/_unfiled" % places.path("issues", self.root), places.in_issue("context", self.root), "to-send"))
+    def _path(self, key, name):
+        """Where a file of what waits stands: in the repository's own .git folder, shared by its worktrees. A link on the way
+        is refused, since it would lead a write somewhere else."""
+        code, out, _ = self.run(["git", "-C", self.root, "rev-parse", "--git-common-dir"])
+        if code != 0 or not (out or "").strip():
+            raise self.error("What waits for Jira is kept in the repository's .git folder, and this folder is no git repository.")
+        path = os.path.join(os.path.realpath(os.path.join(self.root, out.strip())), "garura-to-send", key or "new", name)
+        for each in (path, path + ".answer", path + ".seen"):
+            if os.path.realpath(each) != each:
+                raise self.error("A link stands at %s and leads out of the repository's .git folder, so nothing was prepared. Remove it." % self._shown(each))
+        return path
 
-    def _keep(self, rel, text):
-        path = os.path.join(self.root, rel)
+    def _shown(self, path):
+        return os.path.relpath(path, os.path.realpath(self.root))
+
+    def _write(self, path, value):
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        self._hide(os.path.dirname(rel))
         with open(path, "w", encoding="utf-8") as fh:
-            fh.write(text)
-        return rel
-
-    def _hide(self, folder):
-        """Keep what waits out of git, as the local tracker keeps its own files out."""
-        code, out, _ = self.run(["git", "-C", self.root, "rev-parse", "--git-path", "info/exclude"])
-        if code != 0:
-            return
-        path, line = os.path.join(self.root, out.strip()), "**/to-send/"
-        there = read(path) or ""
-        if line not in there.splitlines():
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "a", encoding="utf-8") as fh:
-                fh.write(("" if not there or there.endswith("\n") else "\n") + "# Garura: what waits for a yes before it is sent to the tracker\n%s\n" % line)
+            fh.write(json.dumps(value, ensure_ascii=False, indent=1) + "\n")
 
     @staticmethod
-    def _name(kind, *parts):
-        return "%s-%s" % (kind, hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()[:10])
+    def _held(path, empty):
+        try:
+            value = json.loads(read(path) or "")
+        except ValueError:
+            return empty
+        return value if isinstance(value, type(empty)) else empty
 
-    def _line(self, rel, *argv):
-        """An acli line whose answer goes to a file beside what it sends."""
-        return "%s > %s 2>&1" % (" ".join(shlex.quote(a) for a in ("acli", "jira") + argv), shlex.quote(rel + ".answer"))
+    def _ids(self, key):
+        """The ids of the comments this repository sent to the issue, each from an answer of Jira that it took it."""
+        return self._held(self._path(key, "ids.json"), [])
 
-    def _sent(self, key):
-        """The texts of the comments that were sent to this issue from here."""
-        found = glob.glob(os.path.join(glob.escape(os.path.join(self.root, self._folder(key))), "comment-*.md"))
-        return [read(p) for p in found if os.path.isfile(p[:-3] + ".json.answer")]
+    @staticmethod
+    def _hash(text):
+        return hashlib.sha256(text.encode("utf-8")).hexdigest()[:10]
 
-    # -- writing: prepared here, sent by the line
+    def _line(self, path, *argv):
+        """One line for a shell: the site is checked, then acli writes, and its answer goes to a file beside what it sends."""
+        check = "python3 %s signed-in" % shlex.quote(os.path.relpath(os.path.join(HERE, "tracker.py"), os.path.realpath(self.root)))
+        return "%s && %s > %s 2>&1" % (check, " ".join(shlex.quote(a) for a in ("acli", "jira") + argv), shlex.quote(self._shown(path) + ".answer"))
+
+    @staticmethod
+    def _forget(path):
+        for name in (path, path + ".answer", path + ".seen"):
+            if os.path.lexists(name):
+                os.remove(name)
+
+    def _may_be_there(self, what, where, path):
+        return self.error("%s was sent, and Jira's answer does not say whether it took it, so it may already be there. Look %s. If it is not there, "
+                          "remove %s and run this again." % (what, where, self._shown(path) + ".answer"))
+
+    def _why(self, said):
+        """What was wrong, in the plain words of this file where it has some, else in Jira's own."""
+        text = self._plain(said) or said or "it gave no reason"
+        return text if text.endswith((".", "!", "?")) else text + "."
+
+    def _on_site(self):
+        return "On %s:" % self.site
+
+    @staticmethod
+    def _cut(text):
+        text = text or ""
+        return text if len(text) <= LONGEST_TEXT else text[:LONGEST_TEXT].rstrip() + CUT
+
+    # -- a new issue
     def _type(self, kind):
         """What this project calls a kind: Bug, Story, Task."""
         want = TYPES.get(str(kind or "").lower(), ("Task", "Story"))
-        code, out, _ = self._call("project", "view", "--key", self.project, "--json", to_write=True)
+        code, out, _ = self._call("project", "view", "--key", self.project, "--json")
         try:
             found = documents(out)[0].get("issueTypes") if code == 0 else None
         except (ValueError, IndexError, AttributeError):
@@ -294,103 +371,154 @@ class JiraTracker:
             return want[1] if kind and want[0] == "Feature" else want[0]
         return next((w for w in want if w in have), have[0])
 
-    def _asked_before(self, title, answer):
-        """The key of the issue this title already became, or None when it was never sent. `answer` is the file acli's answer went to."""
-        said = read(answer)
-        key = None
-        if said is not None:
-            try:
-                key = next((self.ids.value(d.get("key")) for d in documents(said) if isinstance(d, dict) and d.get("key")), None)
-            except ValueError:
-                key = (self.ids.named(said) or [None])[0]
-        if key:
-            there = self.view_issue(key)
-            if there and there["state"] == "open":
-                return there
-            os.remove(answer)  # that one is finished: the same title is new work
-            return None
-        found = next((i for i in self.find_issues(title, 50) if " ".join(i["title"].split()) == " ".join(title.split())), None)
-        if found or said is None:
-            return found
-        if said.strip():
-            os.remove(answer)
-            raise self.error("Jira did not take the new issue: %s File it in Jira yourself and type its key, or try again." % self._why(said))
-        if time.time() - os.path.getmtime(answer) < SHOWN_BY:
-            raise self.error("The new issue was sent and Jira's answer was lost, so it may already be there. Look in %s, and type its key; "
-                             "or try again in five minutes." % self.project)
-        os.remove(answer)
-        return None
-
     @staticmethod
-    def _why(said):
-        """What Jira said was wrong, one sentence for each."""
-        try:
-            found = documents(said)[0]
-            lines = list(found.get("errorMessages") or []) + ["%s: %s" % kv for kv in (found.get("errors") or {}).items()]
-        except (ValueError, IndexError, AttributeError):
-            lines = []
-        text = " ".join(" ".join(str(l).split()) for l in lines or [said])[:300].strip()
-        return text if text.endswith((".", "!", "?")) else text + "."
+    def _title(text):
+        return " ".join((text or "").split())
+
+    def _with_title(self, title):
+        return next((i for i in self.find_issues(title, 50) if self._title(i["title"]) == title), None)
+
+    def _asked_before(self, title, path):
+        """The issue this title already became, or None when it may be offered."""
+        said = read(path + ".answer")
+        if said is None:
+            return self._with_title(title)
+        kind, what = outcome(said)
+        if kind == "refused":
+            self._forget(path)
+            raise self.error("Jira did not take the new issue: %s File it in Jira yourself and type its key, or try again." % self._why(what))
+        named = [self.ids.value(d.get("key")) for d in what if self.ids.value(d.get("key"))] if kind == "done" else []
+        for key in dict.fromkeys(named or self.ids.named(said)):
+            there = self.view_issue(key)
+            if there and self._title(there["title"]) == title:
+                if there["state"] == "open":
+                    return there
+                self._forget(path)  # that one is finished: the same title is new work
+                return None
+        found = self._with_title(title)
+        if found:
+            return found
+        raise self._may_be_there("The new issue%s" % (" (%s)" % ", ".join(named) if named else ""),
+                                 "in %s, and type its key when you find it" % self.project, path)
 
     def create_issue(self, title, body, kind=None, labels=()):
-        self._signed_in(to_write=True)
-        title = " ".join((title or "").split())
+        self.signed_in()
+        title, body = self._title(title), self._cut(body)
+        if len(title) > LONGEST_TITLE:
+            raise self.error("The title is %d characters, and Jira takes at most %d: give the issue a shorter one." % (len(title), LONGEST_TITLE))
         labels = [re.sub(r"\s+", "-", l.strip()) for l in labels if l and l.strip()]
-        rel = "%s/%s.json" % (self._folder(), self._name("issue", title))
-        there = self._asked_before(title, os.path.join(self.root, rel + ".answer"))
+        path = self._path(None, "issue-%s.json" % self._hash(title))
+        there = self._asked_before(title, path)
         if there:
             return there
         named = self._type(kind)
         if kind and named.lower() != kind.lower() and named == "Task" and kind.lower() not in labels:
             labels.append(kind.lower())
-        self._keep(rel, json.dumps({"projectKey": self.project, "type": named, "summary": title, "labels": labels,
-                                    "description": jira_text.document(body)}, ensure_ascii=False, indent=1) + "\n")
+        self._write(path, {"projectKey": self.project, "type": named, "summary": title, "labels": labels, "description": jira_text.document(body)})
         raise self.waiting("A new issue waits for a yes before it goes to %s." % self.project,
-                           "**New %s in %s: %s**%s\n\n%s" % (named, self.project, title, "\n\nLabels: %s" % ", ".join(labels) if labels else "", body or ""),
-                           [self._line(rel, "workitem", "create", "--from-json", rel, "--json")])
+                           "%s\n\n**New %s in %s: %s**%s\n\n%s" % (self._on_site(), named, self.project, title,
+                                                                  "\n\nLabels: %s" % ", ".join(labels) if labels else "", body),
+                           [self._line(path, "workitem", "create", "--from-json", self._shown(path), "--json")])
 
-    def _comment(self, key, body):
-        """(what to show, the line), or None when the comment is on the issue."""
-        if any(jira_text.same(c["body"], body) for c in self._comments(key)):
-            return None
-        rel = "%s/%s" % (self._folder(key), self._name("comment", key, body))
-        self._keep(rel + ".md", body)
-        self._keep(rel + ".json", json.dumps(jira_text.document(body), ensure_ascii=False) + "\n")
-        return "**Comment on %s:**\n\n%s" % (key, body), \
-            self._line(rel + ".json", "workitem", "comment", "create", "--key", key, "--body-file", rel + ".json", "--json")
+    # -- a comment
+    def _comment_line(self, key, path):
+        return self._line(path, "workitem", "comment", "create", "--key", key, "--body-file", self._shown(path), "--json")
+
+    def _comment(self, key, body, path):
+        """How this very comment stands: ("wait", None), ("done", None), ("refused", why) or ("unknown", why)."""
+        doc = jira_text.document(body)
+        said = read(path + ".answer") if self._held(path, {}) == doc else None  # else the answer is to other words that stood here
+        if said is not None:
+            kind, what = outcome(said)
+            if kind != "done":
+                return kind, what
+            number = next((str(d["id"]) for d in what if d.get("id") and ("body" in d or "author" in d or "/comment/" in str(d.get("self") or "") or len(what) == 1)), None)
+            if read(path + ".seen") is None:  # the first look after the line ran: this is the write that was asked for
+                if number and number not in self._ids(key):
+                    self._write(self._path(key, "ids.json"), self._ids(key) + [number])
+                self._write(path + ".seen", {"id": number})
+                return "done", None
+            if number and (self._comments(key) or [{}])[-1].get("id") == number:
+                return "done", None  # the script ran once more, and nothing was said since
+        self._forget(path)  # never sent, or the same words again after other words: a comment of its own
+        self._write(path, doc)
+        return "wait", None
 
     def comment_issue(self, number, body):
-        key = self._key(number)
-        self._signed_in(to_write=True)
-        waits = self._comment(key, body)
-        if waits:
-            raise self.waiting("A comment on %s waits for a yes before it goes to Jira." % key, waits[0], [waits[1]])
+        key, body = self._key(number), self._cut(body)
+        self.signed_in()
+        path = self._path(key, "comment-%s.json" % self._hash(body))
+        state, what = self._comment(key, body, path)
+        if state == "refused":
+            self._forget(path)
+            raise self.error("Jira did not take the comment on %s: %s" % (key, self._why(what)))
+        if state == "unknown":
+            raise self._may_be_there("The comment on %s" % key, "at %s/browse/%s" % (self.site, key), path)
+        if state == "wait":
+            raise self.waiting("A comment on %s waits for a yes before it goes to Jira." % key,
+                               "%s\n\n**Comment on %s:**\n\n%s" % (self._on_site(), key, body), [self._comment_line(key, path)])
+
+    # -- the end of an issue
+    def _closing(self, key):
+        """The files of the comment and the move that end an issue. They have one name each, so a page can show their lines before the merge."""
+        return self._path(key, "comment-closing.json"), self._path(key, "move.json")
+
+    def _move_line(self, key, path):
+        return self._line(path, "workitem", "transition", "--key", key, "--status", self.done, "--yes", "--json")
 
     def close_issue(self, number, comment=None):
+        """Move the issue to done, with a comment. None when it is there; owed() says what became of the comment."""
         key = self._key(number)
-        self._signed_in(to_write=True)
+        self.signed_in()
         raw = self._view(key)
         if not raw:
             raise self.error("There is no issue %s, or your Jira account may not see it." % key)
         fields = raw.get("fields") or {}
         if self._is_done(fields):
             return
-        waits = [w for w in [self._comment(key, comment) if comment else None] if w]
-        status = fields.get("status")
+        page, send, (words, move) = [self._on_site()], [], self._closing(key)
+        if comment and self._comment(key, comment, words)[0] == "wait":
+            page.append("**Comment on %s:**\n\n%s" % (key, comment))
+            send.append(self._comment_line(key, words))
+        status, said = fields.get("status"), read(move + ".answer")
         now = (status.get("name") if isinstance(status, dict) else status) or "its state"
-        rel = "%s/%s" % (self._folder(key), self._name("move", key, self.done))
-        said = read(os.path.join(self.root, rel + ".answer"))
-        self._keep(rel, "%s to %s\n" % (key, self.done))
-        waits.append(("**Move %s from %s to %s.**" % (key, now, self.done),
-                      self._line(rel, "workitem", "transition", "--key", key, "--status", self.done, "--yes", "--json")))
+        kind, why = outcome(said) if said is not None else (None, None)
+        self._forget(move)
+        self._write(move, {"from": now, "to": self.done})
+        page.append("**Move %s from %s to %s.**" % (key, now, self.done))
+        send.append(self._move_line(key, move))
         plain = "%s waits for a yes before it moves to %s." % (key, self.done)
-        if said and said.strip():
+        if kind == "refused":
             plain = "%s is still open: Jira did not move it from %s to %s. It said: %s Move it in Jira, or name the team's own state in jira.done." % (
-                key, now, self.done, self._why(said))
-        raise self.waiting(plain, "\n\n".join(w[0] for w in waits), [w[1] for w in waits])
+                key, now, self.done, self._why(why))
+        elif kind == "unknown":
+            plain = "%s is still open, and Jira did not answer when it was asked to move it to %s. Asking again does no harm." % (key, self.done)
+        raise self.waiting(plain, "\n\n".join(page), send)
 
-    def closing_says(self, number):
-        return "%s moves to %s in the tracker, with a comment that names the merge." % (self._key(number), self.done)
+    def owed(self, number, comment):
+        """What is still owed of the comment that was to go with the move, in one line, or None."""
+        key = self._key(number)
+        path = self._closing(key)[0]
+        if read(path + ".answer") is None or self._held(path, {}) != jira_text.document(comment):
+            return "The comment on %s was not sent." % key
+        kind, what = outcome(read(path + ".answer"))
+        if kind == "done":
+            if read(path + ".seen") is None:
+                self._comment(key, comment, path)  # its id is kept
+            return None
+        return ("The comment on %s is still owed, because Jira did not take it: %s" if kind == "refused" else
+                "The comment on %s may be missing, because Jira did not say whether it took it: %s") % (key, self._why(what))
+
+    def closing_says(self, number, comment):
+        """For the page a person approves before a merge: (what closing the issue will write and the lines that do, whether it can)."""
+        key = self._key(number)
+        try:
+            self.signed_in()
+        except self.error as exc:
+            return "%s will stay open after the merge: %s" % (key, exc), False
+        words, move = self._closing(key)
+        return "After the merge, on %s: %s moves to %s, with the comment \"%s\". Your yes covers these two lines, which run in plain sight:\n\n```\n%s\n%s\n```" % (
+            self.site, key, self.done, comment, self._comment_line(key, words), self._move_line(key, move)), True
 
     def edit_issue_body(self, number, body):
         raise NoSuchVerb("an issue's description in Jira is the team's own, and is never rewritten")

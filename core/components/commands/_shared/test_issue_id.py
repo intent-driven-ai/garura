@@ -129,7 +129,16 @@ class Settings(unittest.TestCase):
         self.assertIsNone(self.ids("tracker:\n  issues: jira\njira:\n  project: PAY 1\n").project)  # read_config refuses it, in one line
 
     def test_an_argument_is_a_number_or_a_key_wherever_the_script_runs(self):
-        self.assertEqual([issue_id.argument(t) for t in ("12", "#12", "pay-1", "PAY-1")], [12, 12, "PAY-1", "PAY-1"])
+        self.addCleanup(os.chdir, os.getcwd())
+        with tempfile.TemporaryDirectory() as root:  # a folder with no settings: another option says where the project is
+            os.chdir(root)
+            self.assertEqual([issue_id.argument(t) for t in ("12", "#12", "pay-1", "PAY-1")], [12, 12, "PAY-1", "PAY-1"])
+            os.makedirs(".garura/core")
+            with open(issue_id.CONFIG, "w", encoding="utf-8") as fh:
+                fh.write("tracker:\n  platform: github\n")
+            with self.assertRaisesRegex(argparse.ArgumentTypeError, "PAY-1 is no issue of this project: it is written 12"):
+                issue_id.argument("PAY-1")
+            os.chdir(tempfile.gettempdir())
         for text in ("the link", "PAY", "PAY-0", ""):
             with self.assertRaisesRegex(argparse.ArgumentTypeError, "PAY-123"):
                 issue_id.argument(text)

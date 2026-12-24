@@ -140,10 +140,11 @@ def plan(client, ref, style, repo=".", issue_dir=None):
     if issue_dir:
         whole = work_file(issue_dir, "rollback.md")
         write(os.path.join(repo, whole), plans.render(back, how, pr["title"], pr["number"]))
+    closing = client.closing_says(how["issue"], closing_words(pr["base"], "<the merge commit>")) if hasattr(client, "closing_says") else None
     return {"pr": pr["number"], "title": pr["title"], "url": pr.get("url"), "head": pr["head"],
             "base": pr["base"], "head_sha": pr["head_sha"], "style": style, "commits": commits,
-            "notes": [note] if note else [], "nobody_checked": nobody_checked(pr.get("comments")),
-            "closing": client.closing_says(how["issue"]) if hasattr(client, "closing_says") else None,
+            "notes": ([note] if note else []) + ([closing[0]] if closing and not closing[1] else []), "nobody_checked": nobody_checked(pr.get("comments")),
+            "closing": closing[0] if closing else None,
             "no_notes": keep_note.missing_in(repo, issue_dir) if issue_dir else None,
             "changelog": changelog_said(read_json(os.path.join(repo, work_file(issue_dir, "changelog.json")))) if issue_dir else None,
             "files": files[:-1], "summary": files[-1].strip() if files else "no change",
@@ -249,24 +250,36 @@ def delete_branch(repo, branch, merged, base, on_remote=True):
             "kept": kept}
 
 
+def closing_words(base, merge_id):
+    return "Landed on %s in %s (merge-work)." % (base, merge_id or "the merge")
+
+
 def close_issue(client, number, merge_id, base):
+    """Close the issue of a change that landed. Whatever the tracker says, the merge stands: a failure is a note, never an error (S6)."""
     if number is None:
         return {"issue": None, "closed_by": None, "note": "no issue is named by the pull request or its branch"}
-    issue = client.view_issue(number)
-    if issue is None:
-        return {"issue": number, "closed_by": None, "note": "issue %s cannot be read" % issue_id.shown(number)}
-    if issue["state"] == "closed":
-        return {"issue": number, "closed_by": "host"}
+    left = {"issue": number, "closed_by": None}
     try:
-        client.close_issue(number, comment="Landed on %s in %s (merge-work)." % (base, merge_id or "the merge"))
-    except tracker.Waiting as exc:
-        return {"issue": number, "closed_by": None, "note": str(exc), "waits": exc.waits()}
+        issue = client.view_issue(number)
     except tracker.HostError as exc:
-        again = client.view_issue(number)
+        return dict(left, note=str(exc))
+    if issue is None:
+        return dict(left, note="issue %s cannot be read" % issue_id.shown(number))
+    if issue["state"] == "closed":
+        return dict(left, closed_by="host")
+    try:
+        client.close_issue(number, comment=closing_words(base, merge_id))
+    except tracker.Waiting as exc:
+        return dict(left, note=str(exc), waits=exc.waits())
+    except tracker.HostError as exc:
+        try:
+            again = client.view_issue(number)
+        except tracker.HostError:
+            again = None
         if again and again["state"] == "closed":
-            return {"issue": number, "closed_by": "host"}
-        return {"issue": number, "closed_by": None, "note": str(exc)}
-    return {"issue": number, "closed_by": "merge-work"}
+            return dict(left, closed_by="host")
+        return dict(left, note=str(exc))
+    return dict(left, closed_by="merge-work")
 
 
 def landed_span(repo, merge_id, issue_dir, style):
@@ -432,7 +445,7 @@ def merge(client, ref, style, issue=None, repo=".", issue_dir=None, checked=None
     if still:
         out["problems"].append("The branch %s is still there %s." % (head, " and ".join(still)))
     out.update(close_issue(client, issue_of(pr, issue, repo), out["merge_id"], base))
-    if out.get("issue") and not out.get("closed_by") and not out.get("waits"):
+    if out.get("issue") and not out.get("closed_by"):
         out["problems"].append("Issue %s is still open: %s" % (issue_id.shown(out["issue"]), out.get("note") or "close it by hand"))
     out["ok"] = not out["problems"]
     return out
@@ -444,14 +457,17 @@ def close(client, repo, issue_dir, issue):
     out = read_json(path)
     if not out or not out.get("merged"):
         raise CannotRun("this run merged nothing, so no issue is closed")
-    out.pop("waits", None)
-    now = close_issue(client, issue_id.of(repo).value(issue), out.get("merge_id"), out["base"])
-    if now.get("closed_by") == "host":
-        now["closed_by"] = "merge-work"  # the lines of this run moved it
-    out.update(now)
-    out["problems"] = [p for p in out.get("problems") or [] if "is still open:" not in p]
-    if not out.get("closed_by"):
-        out["problems"].append("Issue %s is still open: %s" % (issue_id.shown(out["issue"]), out.get("note")))
+    for name in ("waits", "note", "owed"):
+        out.pop(name, None)
+    number = issue_id.of(repo).value(issue)
+    out.update(close_issue(client, number, out.get("merge_id"), out["base"]))
+    out["problems"] = [p for p in out.get("problems") or [] if "is still open:" not in p and not p.startswith("The comment on ")]
+    if not out["closed_by"]:
+        out["problems"].append("Issue %s is still open: %s" % (issue_id.shown(number), out.get("note")))
+    else:
+        out["closed_by"] = "merge-work"  # the lines of this run moved it
+        out["owed"] = client.owed(number, closing_words(out["base"], out.get("merge_id"))) if hasattr(client, "owed") else None
+        out["problems"] += [out["owed"]] if out["owed"] else []
     out["ok"] = not out["problems"]
     write(path, json.dumps(out) + "\n")
     return out

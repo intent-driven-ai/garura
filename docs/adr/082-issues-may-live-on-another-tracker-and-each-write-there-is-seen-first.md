@@ -18,7 +18,7 @@ A team may keep its issues in Jira and its pull requests on GitHub or GitLab. On
 1. **`tracker.issues` names the place of the issues when it is not `tracker.platform`.** Without it nothing changes. `platform` stays the place of the pull requests.
 2. **One file knows what an issue's id looks like,** `issue_id.py`: a number, or the key of the project the settings name. No other script assumes either.
 3. **Jira is reached through `acli` only,** from one file. Garura never asks for, sees or keeps a token. `acli` serves Jira Cloud, so Data Center is not built.
-4. **No script writes to Jira.** The client looks whether the write is there. When it is not, it hands back what would be written and the `acli` line that writes it. The command shows it, waits for the yes, runs the line in plain sight and runs its script again, which looks again. A retry therefore never writes twice.
+4. **No script writes to Jira.** The client hands back what would be written, on which site, and the line that writes it. The command shows both, waits for the yes, runs the line in plain sight and runs its script again, which reads what `acli` answered. Only a clear no from Jira lets the same write be offered again; when the answer was lost, the person is told that it may be there. What is prepared and answered stays in the repository's `.git` folder, and a comment counts as this person's only by the id in that answer.
 5. **A description in Jira is never rewritten.** The link to a plan is a comment.
 
 ## Alternatives

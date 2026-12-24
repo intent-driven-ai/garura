@@ -44,6 +44,7 @@ import run_eval  # noqa: E402
 import run_check  # noqa: E402
 import self_review  # noqa: E402
 import task_step  # noqa: E402
+import test_jira_tracker  # noqa: E402
 import test_merge_work as merging  # noqa: E402
 import tracker  # noqa: E402
 import verdict  # noqa: E402
@@ -268,6 +269,48 @@ class OneMerge(merging.Repo):
         self.assertEqual((need["already_merged"], need["pr"]), (True, 7))  # the branch is gone: the request is found by its issue
         again = merge_run.merge(self.host, 7, "squash", KEY, self.repo, FOLDER, checked=None, yes=True)
         self.assertEqual((again["already_merged"], again["closed_by"], len(self.host.merges)), (True, "host", 1), again)
+
+
+    def page(self):
+        """The page before the merge, as /merge-work writes it."""
+        plan = merge_run.plan(self.host, merging.BRANCH, "squash", self.repo, FOLDER)
+        merging.write(self.repo, FOLDER + "/context/merge-work/plan.json", json.dumps(plan))
+        self.keep_check(issue=FOLDER)
+        with open(os.path.join(self.repo, merge_run.page(self.repo, FOLDER)["draft"]), encoding="utf-8") as fh:
+            return plan, fh.read()
+
+    def with_jira(self, acli):
+        config = tracker.read_config(os.path.join(self.repo, ".garura/core/config.yaml"), self.repo)
+        client = tracker.Tracker(dict(config, issues={"site": "https://clinic.jira.example", "project": "PAY"}), run=acli)
+        for verb in ("closing_says", "view_issue", "close_issue", "owed"):
+            setattr(self.host, verb, getattr(client, verb))
+
+    def test_the_page_names_the_move_only_where_a_write_is_shown_first(self):
+        self.host.approve()
+        self.assertNotIn("moves to", self.page()[1])
+        self.with_jira(test_jira_tracker.MadeUpAcli())
+        plan, page = self.page()
+        self.assertIn("PAY-123 moves to Done", page)
+        self.assertEqual(page.count("signed-in && acli jira workitem"), 2)
+        self.assertFalse(any("PAY-123" in n for n in plan["notes"]))
+
+    def test_the_merge_stands_and_is_on_record_when_the_tracker_fails_after_it(self):
+        self.host.approve()
+        acli = test_jira_tracker.MadeUpAcli()
+        acli.fails = {"auth": (1, "", "unauthorized")}
+        self.with_jira(acli)
+        plan, page = self.page()
+        self.assertIn("PAY-123 will stay open after the merge", page)
+        self.assertTrue(any("will stay open" in n for n in plan["notes"]))
+        write = merging.write
+        write(self.repo, ".garura/core/config.yaml", keys.CONFIG)
+        code, out = said(merge_run.main, "merge", "--pr", merging.BRANCH, "--issue", KEY, "--issue-dir", FOLDER, "--repo", self.repo, client=self.host)
+        self.assertEqual((out["merged"], out["closed_by"], out["ok"]), (True, None, False), out)
+        self.assertRegex(" ".join(out["problems"]), "Issue PAY-123 is still open: Jira did not accept your sign-in")
+        with open(os.path.join(self.repo, FOLDER, approvals.FILE), encoding="utf-8") as fh:
+            self.assertIn("merge it", fh.read())
+        write(self.repo, FOLDER + "/context/merge-work/merge.json", json.dumps(out))
+        self.assertEqual(merge_run.close(self.host, self.repo, FOLDER, KEY)["closed_by"], None)
 
 
 class Lessons(Project):

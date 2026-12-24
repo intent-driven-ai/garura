@@ -194,6 +194,9 @@ def mark_plan(client, number, link):
         client.edit_issue_body(number, new_body)
         return {"ok": True, "action": "body"}
     except tracker.Unsupported:
+        said = client.view_issue(number, comments=True) or {}
+        if any(link in (c.get("body") or "") for c in said.get("comments") or []):
+            return {"ok": True, "action": "unchanged"}
         try:
             client.comment_issue(number, "Plan: %s" % link)
         except tracker.Waiting as exc:

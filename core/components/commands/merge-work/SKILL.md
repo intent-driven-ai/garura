@@ -116,8 +116,8 @@ a pull request that was merged already it merges nothing twice and finishes what
 
 - `ok: true`: go on. `merged: false`: stop and show its `plain` line; the person decides whether to run again.
 - `merged: true` with `problems`: go on, and name each in the reply.
-- `waits`: the issue is not closed yet. Follow `_shared/sending-to-the-tracker.md` (the page named it, so their yes covers
-  it), then `python3 <C>/scripts/merge_run.py close --issue <n> --issue-dir <I>` in place of the script again (S6).
+- `waits`: the issue is not closed yet. Follow `_shared/sending-to-the-tracker.md`; their yes to this run's merge page covers
+  the lines it showed, and with the stop `off` you ask. Then `python3 <C>/scripts/merge_run.py close --issue <n> --issue-dir <I>` in place of the script again (S6).
 
 Files set aside in Step 2 go back now: `python3 <C>/scripts/left_behind.py back --issue-dir <I>`. Then `check --issue-dir
 <I> --out <W>/clean-after.json`: the tree is clean, apart from what the person left out (S17).

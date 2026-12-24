@@ -147,7 +147,12 @@ def argument(text):
     found = re.match(r"#?(?:(\d+)|(%s))\Z" % KEY, str(text or "").strip(), re.I)
     if not found:
         raise argparse.ArgumentTypeError("%r is no issue: write its number, such as 12, or its key, such as PAY-123" % text)
-    return int(found.group(1)) if found.group(1) else found.group(2).upper()
+    if found.group(1):
+        return int(found.group(1))
+    key, project = found.group(2).upper(), of().project
+    if os.path.isfile(CONFIG) and key.rpartition("-")[0] != project:  # the settings are here, and they know no such key
+        raise argparse.ArgumentTypeError("%s is no issue of this project: it is written %s" % (key, of().example()))
+    return key
 
 
 def typed_text(text):

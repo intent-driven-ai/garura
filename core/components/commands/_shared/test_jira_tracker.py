@@ -20,6 +20,7 @@ import jira_text  # noqa: E402
 import jira_tracker  # noqa: E402
 
 SITE = "clinic.jira.example"
+TOKEN = "ATATT-made-up-token"
 
 
 class Refused(RuntimeError):
@@ -41,6 +42,8 @@ class MadeUpAcli:
         self.states = {"To Do": "new", "In Review": "indeterminate", "Done": "done", "Shipped": "done"}
         self.moves = {"Done", "Shipped", "In Review", "To Do"}
         self.fields = None  # when set, the search refuses any other field
+        self.printed = None  # (what a write prints, whether it reaches Jira): how a person's network or acli may bend an answer
+        self.last = 100     # the id of the newest comment
 
     def add(self, title, kind="Bug", status="To Do", body="", labels=(), at=None):
         key = "PAY-%d" % (len(self.issues) + 1)
@@ -66,7 +69,7 @@ class MadeUpAcli:
                 return said
         flags = {a: argv[n + 1] if n + 1 < len(argv) else "" for n, a in enumerate(argv) if a.startswith("--")}
         if words.startswith("auth status"):
-            return 0, "✓ Authenticated\n  Site: %s\n  Email: %s\n  Authentication Type: oauth\n" % (self.site, self.me), ""
+            return 0, "✓ Authenticated\n  Site: %s\n  Email: %s\n  Authentication Type: oauth\n  Token: %s\n" % (self.site, self.me, TOKEN), ""
         if words.startswith("project view"):
             return 0, json.dumps({"key": "PAY", "issueTypes": [{"name": t, "subtask": False} for t in self.types]}), ""
         if words.startswith("workitem view"):
@@ -84,10 +87,25 @@ class MadeUpAcli:
             rows = [self._row(k) for k in reversed(list(self.issues)) if k not in self.lag
                     and (self.states[self.issues[k]["status"]] == "done") == done
                     and (not asked or any(w in self.issues[k]["summary"].lower() for w in asked))]
-            return 0, json.dumps(rows[:int(flags["--limit"])]), ""
+            return 0, json.dumps(rows[:int(flags["--limit"])] if "--limit" in flags else rows if "--paginate" in flags else rows[:50]), ""
         return self.write(words, flags)
 
     def write(self, words, flags):
+        if self.printed:
+            said, taken = self.printed
+            if taken:
+                self.take(words, flags)
+            return 1, "", said
+        return self.take(words, flags)
+
+    def say(self, key, text, who="Dana"):
+        """A comment somebody writes in Jira."""
+        self.last += 1
+        body = text if isinstance(text, dict) else jira_text.document(text)
+        self.issues[key]["comments"].append({"id": str(self.last), "author": {"displayName": who}, "body": body, "created": "2026-12-01T10:00:00.000+0000"})
+        return self.issues[key]["comments"][-1]
+
+    def take(self, words, flags):
         if words.startswith("workitem create"):
             with open(flags["--from-json"], encoding="utf-8") as fh:
                 given = json.load(fh)
@@ -97,9 +115,7 @@ class MadeUpAcli:
             return 0, json.dumps({"key": key}), ""
         if words.startswith("workitem comment create"):
             with open(flags["--body-file"], encoding="utf-8") as fh:
-                self.issues[flags["--key"]]["comments"].append({"author": {"displayName": "Dana"}, "body": json.load(fh),
-                                                                "created": "2026-12-01T10:00:00.000+0000"})
-            return 0, "{}", ""
+                return 0, json.dumps(self.say(flags["--key"], json.load(fh))), ""
         if words.startswith("workitem transition"):
             if flags["--status"] not in self.moves:
                 return 1, "", "No allowed transitions found for given status"
@@ -113,8 +129,12 @@ class MadeUpAcli:
     def line(self, line, root="."):
         """Run a line as a shell does, with what it prints going to the file it names."""
         argv = shlex.split(line)
+        check, argv = argv[:argv.index("&&")], argv[argv.index("&&") + 1:]
+        assert check[0] == "python3" and check[1].endswith("tracker.py") and check[2:] == ["signed-in"], check
+        if self.site != SITE:
+            return 1, "another site"
         argv, out = argv[:argv.index(">")], argv[argv.index(">") + 1]
-        code, said, err = self([os.path.join(root, a) if a.startswith(".garura/") else a for a in argv])
+        code, said, err = self([os.path.join(root, a) if a.startswith(".git/") else a for a in argv])
         with open(os.path.join(root, out), "w", encoding="utf-8") as fh:
             fh.write(said + err)
         return code, err
@@ -140,6 +160,11 @@ class Base(unittest.TestCase):
 
     def answer_file(self, waiting):
         return os.path.join(self.root, shlex.split(waiting.send[0])[-2])
+
+    def sent_file(self, waiting, flag):
+        words = shlex.split(waiting.send[0])
+        with open(os.path.join(self.root, words[words.index(flag) + 1]), encoding="utf-8") as fh:
+            return json.load(fh)
 
 
 class Reading(Base):
@@ -223,12 +248,27 @@ class SignIn(Base):
         with self.assertRaises(Refused):
             self.client().view_issue("PAY-1")
 
-    def test_no_site_said_lets_a_read_go_on_and_no_write(self):
+    def test_no_site_said_stops_a_read_and_a_write(self):
         self.acli.add("a")
         self.acli.fails = {"auth status": (0, "ok", "")}
-        self.assertEqual(self.client().view_issue("PAY-1")["title"], "a")
-        with self.assertRaisesRegex(Refused, "does not say which site"):
-            self.client().create_issue("t", "b")
+        for verb in (lambda c: c.view_issue("PAY-1"), lambda c: c.list_issues(), lambda c: c.create_issue("t", "b")):
+            with self.assertRaisesRegex(Refused, "does not say which site"):
+                verb(self.client())
+
+    def test_no_token_that_acli_prints_is_kept_or_said(self):
+        self.acli.add("a")
+        said = []
+        for fails in ({}, {"auth status": (1, "Token: %s" % TOKEN, "")}, {"auth status": (0, "Token: %s" % TOKEN, "")}):
+            self.acli.fails = fails
+            for verb in (lambda c: c.create_issue("t", "b"), lambda c: c.close_issue("PAY-1", "x")):
+                with self.assertRaises(Refused) as caught:
+                    verb(self.client())
+                said.append(str(caught.exception) + repr(vars(caught.exception)))
+        self.assertNotIn(TOKEN, "".join(said))
+        for at, _, names in os.walk(self.root):
+            for name in names:
+                with open(os.path.join(at, name), "rb") as fh:
+                    self.assertNotIn(TOKEN.encode(), fh.read(), name)
 
     def test_no_right_and_no_answer(self):
         self.assertIn("may not", self.refused(said=(1, "", "403 Forbidden")))
@@ -238,9 +278,6 @@ class SignIn(Base):
         for own in ({"site": ""}, {"project": None}, {"site": "http://clinic.jira.example"}, {"site": "https://"}, {"project": "PAY 1"}):
             with self.assertRaises(Refused, msg=own):
                 self.client(**own).view_issue("PAY-1")
-
-    def test_who_is_signed_in(self):
-        self.assertEqual(self.client().me(), "dana@clinic.example")
 
 
 class Writing(Base):
@@ -256,8 +293,8 @@ class Writing(Base):
         asked = ("The link's text", "It `stays`", "Bug", ["bug", "from user"])
         w = self.waits(c.create_issue, *asked)
         self.assertEqual(len(w.send), 1)
-        self.assertTrue(w.send[0].startswith("acli jira workitem create --from-json "), w.send)
-        for words in ("The link's text", "It `stays`", "Bug", "PAY"):
+        self.assertRegex(w.send[0], r"^python3 \S+tracker\.py signed-in && acli jira workitem create --from-json \S+ --json > \S+ 2>&1$")
+        for words in ("https://" + SITE, "The link's text", "It `stays`", "Bug", "PAY"):
             self.assertIn(words, w.page)
         self.send(w)
         made = c.create_issue(*asked)  # the search does not show it yet
@@ -265,35 +302,20 @@ class Writing(Base):
         self.assertEqual(len(self.acli.writes()), 1)
 
     def test_the_line_runs_as_it_stands_in_a_real_shell(self):
+        os.makedirs(os.path.join(self.root, ".garura", "core"))
+        with open(os.path.join(self.root, ".garura", "core", "config.yaml"), "w", encoding="utf-8") as fh:
+            fh.write("tracker:\n  platform: github\n  issues: jira\njira:\n  site: https://%s\n  project: PAY\n" % SITE)
         w = self.waits(self.client(done="It's done").create_issue, "Tom's \"link\" $HOME", "b")
         bin_ = os.path.join(self.root, "bin")
         os.makedirs(bin_)
         with open(os.path.join(bin_, "acli"), "w", encoding="utf-8") as fh:
-            fh.write('#!/bin/sh\nprintf \'{"key": "PAY-1"}\'\necho "$@" >&2\n')
+            fh.write('#!/bin/sh\n[ "$2" = auth ] && { echo "Site: ' + SITE + '"; exit 0; }\nprintf \'{"key": "PAY-1"}\'\necho "$@" >&2\n')
         os.chmod(os.path.join(bin_, "acli"), 0o755)
         subprocess.run(["sh", "-c", w.send[0]], cwd=self.root, check=True, env=dict(os.environ, PATH=bin_ + os.pathsep + os.environ["PATH"]))
         with open(self.answer_file(w), encoding="utf-8") as fh:
-            self.assertIn("jira workitem create --from-json .garura/", fh.read())
+            self.assertIn("jira workitem create --from-json .git/garura-to-send/", fh.read())
         self.acli.add("Tom's \"link\" $HOME")
         self.assertEqual(self.client().create_issue("Tom's \"link\" $HOME", "b")["number"], "PAY-1")
-
-    def test_an_answer_that_was_lost_is_looked_up_and_never_sent_again(self):
-        c = self.client()
-        w = self.waits(c.create_issue, "Lost", "b", "Bug")
-        self.send(w)
-        open(self.answer_file(w), "w").close()
-        with self.assertRaisesRegex(Refused, "may already be there") as caught:
-            c.create_issue("Lost", "b", "Bug")
-        self.assertNotIsInstance(caught.exception, Waiting)
-        self.acli.lag.clear()
-        self.assertEqual(c.create_issue("Lost", "b", "Bug")["number"], "PAY-1")
-
-    def test_a_lost_answer_is_asked_again_once_the_search_has_caught_up(self):
-        c = self.client()
-        out = self.answer_file(self.waits(c.create_issue, "Never arrived", "b"))
-        open(out, "w").close()
-        os.utime(out, (1, 1))
-        self.assertEqual(len(self.waits(c.create_issue, "Never arrived", "b").send), 1)
 
     def test_a_create_jira_refused_says_why_and_may_be_tried_again(self):
         c = self.client()
@@ -317,8 +339,7 @@ class Writing(Base):
         def kind(asked, types):
             self.acli.types = types
             w = self.waits(self.client().create_issue, "t %s %s" % (asked, types), "b", asked)
-            with open(os.path.join(self.root, shlex.split(w.send[0])[5]), encoding="utf-8") as fh:
-                return json.load(fh)["type"]
+            return self.sent_file(w, "--from-json")["type"]
         self.assertEqual(kind("Bug", ("Bug", "Task")), "Bug")
         self.assertEqual(kind("Bug", ("Task",)), "Task")
         self.assertEqual(kind("Feature", ("Story", "Task")), "Story")
@@ -329,29 +350,18 @@ class Writing(Base):
         self.acli.add("a")
         c, body = self.client(), "## QA verdict for PAY-1: PASS\n\n- all of it"
         w = self.waits(c.comment_issue, "PAY-1", body)
-        self.assertRegex(w.send[0], r"^acli jira workitem comment create --key PAY-1 --body-file \S+ --json > \S+ 2>&1$")
+        self.assertRegex(w.send[0], r"&& acli jira workitem comment create --key PAY-1 --body-file \S+ --json > \S+ 2>&1$")
         self.assertIn("all of it", w.page)
         self.send(w)
         self.assertIsNone(c.comment_issue("PAY-1", body))
         self.assertEqual(len(self.acli.issues["PAY-1"]["comments"]), 1)
         self.assertEqual([(m["body"], m["member"]) for m in c.view_issue("PAY-1", comments=True)["comments"]], [(body, True)])
 
-    def test_another_persons_comment_never_counts_as_a_members(self):
-        self.acli.add("a")
-        self.acli.issues["PAY-1"]["comments"] = [{"author": {"displayName": "Sam"}, "body": "## QA verdict for PAY-1: PASS", "created": "t"}]
-        self.assertIsNone(self.client().view_issue("PAY-1", comments=True)["comments"][0]["member"])
-
-    def test_a_comment_that_was_only_prepared_never_counts(self):
-        self.acli.add("a")
-        self.waits(self.client().comment_issue, "PAY-1", "## QA verdict for PAY-1: PASS")
-        self.acli.issues["PAY-1"]["comments"] = [{"author": {"displayName": "Sam"}, "body": "## QA verdict for PAY-1: PASS", "created": "t"}]
-        self.assertIsNone(self.client().view_issue("PAY-1", comments=True)["comments"][0]["member"])
-
     def test_closing_is_a_comment_and_a_move_each_on_its_own_line(self):
         self.acli.add("a")
         c = self.client()
         w = self.waits(c.close_issue, "PAY-1", "Landed on main in abc123")
-        self.assertRegex(w.send[1], r"^acli jira workitem transition --key PAY-1 --status Done --yes --json > \S+ 2>&1$")
+        self.assertRegex(w.send[1], r"&& acli jira workitem transition --key PAY-1 --status Done --yes --json > \S+ 2>&1$")
         self.assertEqual(len(w.send), 2)
         self.send(w)
         self.assertIsNone(c.close_issue("PAY-1", "Landed on main in abc123"))
@@ -360,18 +370,6 @@ class Writing(Base):
     def test_the_teams_own_word_for_done(self):
         self.acli.add("a")
         self.assertIn("--status 'Ready to ship'", self.waits(self.client(done="Ready to ship").close_issue, "PAY-1").send[0])
-
-    def test_a_move_the_workflow_refuses_leaves_only_the_move(self):
-        self.acli.add("a")
-        self.acli.moves = set()
-        c = self.client()
-        sent = self.send(self.waits(c.close_issue, "PAY-1", "Landed"))
-        self.assertEqual([code for code, _ in sent], [0, 1])
-        again = self.waits(c.close_issue, "PAY-1", "Landed")
-        self.assertEqual(len(again.send), 1)
-        self.assertIn("still open", str(again))
-        self.assertIn("No allowed transitions", str(again))
-        self.assertIn("To Do", str(again))
 
     def test_an_issue_that_is_done_is_left_alone(self):
         self.acli.add("a", status="Shipped")
@@ -394,8 +392,192 @@ class Writing(Base):
         out = subprocess.run(["git", "-C", self.root, "status", "--porcelain", "-uall"], capture_output=True, text=True).stdout
         self.assertEqual(out, "")
 
-    def test_a_line_names_no_path_of_this_machine(self):
-        self.assertNotIn(self.root, self.waits(self.client().create_issue, "t", "b").send[0])
+    def test_a_line_names_what_it_sends_from_the_projects_folder(self):
+        self.assertIn(" .git/garura-to-send/", self.waits(self.client().create_issue, "t", "b").send[0])
+
+
+LOST = {"a timeout": 'Post "https://clinic.jira.example/rest/api/3/issue": context deadline exceeded (Client.Timeout exceeded while awaiting headers)',
+        "a reset connection": "Error: read tcp 10.0.0.1:5000: connection reset by peer", "a gateway": "502 Bad Gateway", "nothing": "",
+        "words nobody knows": "Something went on", "a JSON error of the network": '{"error": "net/http: TLS handshake timeout"}'}
+
+
+class WhatJiraAnswered(Base):
+    """A write is known by what acli answered, never by words that look the same."""
+
+    def test_a_new_issue_whose_answer_was_lost_is_never_offered_again(self):
+        for name, printed in LOST.items():
+            self.acli = MadeUpAcli()
+            title = "Lost to %s" % name
+            self.acli.printed = (printed, True)
+            self.send(self.waits(self.client().create_issue, title, "b", "Bug"))
+            for _ in range(3):
+                with self.assertRaisesRegex(Refused, "may already be there", msg=name) as caught:
+                    self.client().create_issue(title, "b", "Bug")
+                self.assertNotIsInstance(caught.exception, Waiting, name)
+            self.acli.lag.clear()  # the search shows it now
+            self.assertEqual(self.client().create_issue(title, "b", "Bug")["number"], "PAY-1", name)
+            self.assertEqual(len(self.acli.issues), 1, name)
+
+    def test_a_new_issue_is_known_by_its_key_in_any_shape(self):
+        for shape in ('{"results": [{"key": "PAY-1", "status": "SUCCESS"}]}', 'Warning: a new version is out.\n{"key": "PAY-1"}', "✓ Work item PAY-1 created",
+                      '{"key": "PAY-1"}\nTeamwork Graph CLI is now recommended.'):
+            self.acli = MadeUpAcli()
+            self.acli.printed = (shape, True)
+            title = "Shape %s" % len(shape)
+            self.send(self.waits(self.client().create_issue, title, "b"))
+            self.assertEqual(self.client().create_issue(title, "b")["number"], "PAY-1", shape)
+
+    def test_a_key_that_cannot_be_viewed_is_said_and_nothing_is_offered(self):
+        w = self.waits(self.client().create_issue, "Hidden", "b")
+        self.acli.printed = ('{"key": "PAY-44"}', False)
+        self.send(w)
+        for _ in range(2):
+            with self.assertRaisesRegex(Refused, r"\(PAY-44\).*may already be there"):
+                self.client().create_issue("Hidden", "b")
+        self.assertTrue(os.path.isfile(self.answer_file(w)))
+
+    def test_a_clear_refusal_says_why_and_may_be_tried_again(self):
+        for printed, why in (("403 Forbidden", "may not do this in PAY"), ("Error: 401 Unauthorized", "acli jira auth login --web"),
+                             ('{"errorMessages": ["The project is archived."], "errors": {}}', "The project is archived"), ("Summary is required", "Summary is required")):
+            self.acli.printed = (printed, False)
+            self.send(self.waits(self.client().create_issue, "t", "b"))
+            with self.assertRaisesRegex(Refused, why) as caught:
+                self.client().create_issue("t", "b")
+            self.assertNotIsInstance(caught.exception, Waiting)
+        self.waits(self.client().create_issue, "t", "b")
+
+    def test_a_refused_comment_says_why(self):
+        self.acli.add("a")
+        self.acli.printed = ("403 Forbidden", False)
+        self.send(self.waits(self.client().comment_issue, "PAY-1", "x"))
+        with self.assertRaisesRegex(Refused, "did not take the comment on PAY-1: Your Jira account may not") as caught:
+            self.client().comment_issue("PAY-1", "x")
+        self.assertNotIsInstance(caught.exception, Waiting)
+
+    def test_a_comment_whose_answer_was_lost_is_said_and_not_offered_again(self):
+        self.acli.add("a")
+        self.acli.printed = (LOST["a timeout"], True)
+        self.send(self.waits(self.client().comment_issue, "PAY-1", "x"))
+        with self.assertRaisesRegex(Refused, "may already be there. Look at https://clinic.jira.example/browse/PAY-1") as caught:
+            self.client().comment_issue("PAY-1", "x")
+        self.assertNotIsInstance(caught.exception, Waiting)
+        self.assertIsNone(self.client().view_issue("PAY-1", comments=True)["comments"][0]["member"])
+
+    def test_only_the_comment_with_the_answered_id_is_a_members(self):
+        self.acli.add("a")
+        body = "## QA verdict for PAY-1: PASS"
+        self.acli.say("PAY-1", body, who="Sam")
+        w = self.waits(self.client().comment_issue, "PAY-1", body)  # Sam's same words do not stand in for it
+        self.acli.say("PAY-1", body, who="Sam")
+        self.send(w)
+        self.assertIsNone(self.client().comment_issue("PAY-1", body))
+        self.assertEqual([(c["author"], c["member"]) for c in self.client().view_issue("PAY-1", comments=True)["comments"]], [("Sam", None), ("Sam", None), ("Dana", True)])
+
+    def test_an_answer_with_no_id_is_sent_and_never_a_members(self):
+        self.acli.add("a")
+        self.acli.printed = ("✓ Comment added to PAY-1", True)
+        self.send(self.waits(self.client().comment_issue, "PAY-1", "x"))
+        self.assertIsNone(self.client().comment_issue("PAY-1", "x"))
+        self.assertEqual([c["member"] for c in self.client().view_issue("PAY-1", comments=True)["comments"]], [None])
+
+    def test_a_file_somebody_committed_makes_no_comment_a_members(self):
+        self.acli.add("a")
+        self.acli.say("PAY-1", "pass", who="Sam")
+        for folder in (".garura/project/issues/PAY-1/context/to-send", "garura-to-send/PAY-1"):
+            os.makedirs(os.path.join(self.root, folder))
+            for name, text in (("ids.json", '["101"]'), ("comment-x.json", json.dumps(jira_text.document("pass"))), ("comment-x.json.answer", '{"id": "101"}')):
+                with open(os.path.join(self.root, folder, name), "w", encoding="utf-8") as fh:
+                    fh.write(text)
+        self.assertIsNone(self.client().view_issue("PAY-1", comments=True)["comments"][0]["member"])
+
+    def test_words_jira_gives_back_in_another_form_lead_to_no_second_comment(self):
+        self.acli.add("a")
+        self.send(self.waits(self.client().comment_issue, "PAY-1", "See [the plan](https://git.example.com/p) **now**"))
+        self.acli.issues["PAY-1"]["comments"][0]["body"] = "See https://git.example.com/p|smart-link now"
+        for _ in range(3):
+            self.assertIsNone(self.client().comment_issue("PAY-1", "See [the plan](https://git.example.com/p) **now**"))
+
+    def test_the_same_verdict_after_another_one_is_a_comment_of_its_own(self):
+        self.acli.add("a")
+        for word in ("pass", "fail", "pass"):
+            self.send(self.waits(self.client().comment_issue, "PAY-1", word))
+            self.assertIsNone(self.client().comment_issue("PAY-1", word))
+            self.assertIsNone(self.client().comment_issue("PAY-1", word))  # run once more: nothing new
+        self.assertEqual([c["body"] for c in self.client().view_issue("PAY-1", comments=True)["comments"]], ["pass", "fail", "pass"])
+
+    def test_a_refused_comment_beside_a_move_that_worked_is_still_owed(self):
+        self.acli.add("a")
+        w = self.waits(self.client().close_issue, "PAY-1", "Landed")
+        self.acli.printed = ("403 Forbidden", False)
+        self.acli.line(w.send[0], self.root)
+        self.acli.printed = None
+        self.acli.line(w.send[1], self.root)
+        self.assertIsNone(self.client().close_issue("PAY-1", "Landed"))
+        self.assertRegex(self.client().owed("PAY-1", "Landed"), "still owed, because Jira did not take it: Your Jira account may not")
+        self.assertRegex(self.client().owed("PAY-1", "Landed elsewhere"), "was not sent")
+
+    def test_a_comment_that_went_through_is_owed_no_more_and_is_a_members(self):
+        self.acli.add("a")
+        self.send(self.waits(self.client().close_issue, "PAY-1", "Landed"))
+        self.assertIsNone(self.client().owed("PAY-1", "Landed"))
+        self.assertTrue(self.client().view_issue("PAY-1", comments=True)["comments"][0]["member"])
+
+    def test_a_move_the_workflow_refuses_leaves_only_the_move_and_says_why(self):
+        self.acli.add("a")
+        self.acli.moves = set()
+        self.send(self.waits(self.client().close_issue, "PAY-1", "Landed"))
+        again = self.waits(self.client().close_issue, "PAY-1", "Landed")
+        self.assertEqual(len(again.send), 1)
+        for words in ("still open", "To Do", "No allowed transitions"):
+            self.assertIn(words, str(again))
+
+    def test_an_issue_reopened_after_its_move_is_not_a_refused_move(self):
+        self.acli.add("a")
+        self.send(self.waits(self.client().close_issue, "PAY-1"))
+        self.acli.issues["PAY-1"]["status"] = "In Review"
+        self.assertIn("waits for a yes before it moves to Done", str(self.waits(self.client().close_issue, "PAY-1")))
+
+
+class WhereItIsKept(Base):
+    def test_a_link_is_never_followed(self):
+        outside = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, outside)
+        self.acli.add("a")
+        folder = os.path.join(self.root, ".git", "garura-to-send")
+        os.symlink(outside, folder)
+        for verb in (lambda c: c.create_issue("t", "b"), lambda c: c.comment_issue("PAY-1", "x"), lambda c: c.close_issue("PAY-1", "x")):
+            with self.assertRaisesRegex(Refused, "A link stands at"):
+                verb(self.client())
+        os.remove(folder)
+        os.makedirs(os.path.join(folder, "PAY-1"))
+        os.symlink(os.path.join(outside, "x"), os.path.join(folder, "PAY-1", "move.json.answer"))
+        with self.assertRaisesRegex(Refused, "A link stands at"):
+            self.client().close_issue("PAY-1", "x")
+        self.assertEqual(os.listdir(outside), [])
+
+    def test_the_site_is_asked_again_right_before_the_line_writes(self):
+        w = self.waits(self.client().create_issue, "t", "b")
+        self.acli.site = "other.jira.example"
+        self.assertEqual(self.send(w), [(1, "another site")])
+        self.assertEqual(self.acli.issues, {})
+
+    def test_every_page_names_the_site(self):
+        self.acli.add("a")
+        for verb in (lambda c: c.create_issue("t", "b"), lambda c: c.comment_issue("PAY-1", "x"), lambda c: c.close_issue("PAY-1", "x")):
+            self.assertIn("https://" + SITE, self.waits(verb, self.client()).page)
+
+    def test_a_long_title_is_refused_and_a_long_text_is_cut(self):
+        with self.assertRaisesRegex(Refused, "300 characters, and Jira takes at most 255"):
+            self.client().create_issue("t" * 300, "b")
+        self.acli.add("a")
+        w = self.waits(self.client().comment_issue, "PAY-1", "word " * 9000)
+        self.assertIn("Cut here", w.page)
+        self.assertLess(len(json.dumps(self.sent_file(w, "--body-file"))), 32000)
+
+    def test_every_open_issue_is_listed_however_many(self):
+        for n in range(130):
+            self.acli.add("t%d" % n)
+        self.assertEqual(len(self.client().list_issues()), 130)
 
 
 if __name__ == "__main__":

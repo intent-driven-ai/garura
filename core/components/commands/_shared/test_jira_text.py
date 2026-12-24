@@ -60,6 +60,13 @@ class Text(unittest.TestCase):
     def test_a_note_for_scripts_is_not_shown_to_people(self):
         self.assertEqual(jira_text.markdown(jira_text.document("<!-- mark -->\nPlan: x")), "Plan: x")
 
+    def test_a_quote_loses_nothing_it_holds(self):
+        doc = jira_text.document("> ## Why\n> so\n>\n> | a |\n> |---|\n> | b |\n>\n> ---\n> end")
+        self.assertEqual(kinds(doc), ["blockquote", "table", "rule", "blockquote"])
+        said = json.dumps(doc)
+        for word in ("Why", "so", '"b"', "end"):
+            self.assertIn(word, said)
+
     def test_nothing_gives_a_document_jira_accepts(self):
         self.assertEqual(jira_text.document(""), {"type": "doc", "version": 1, "content": []})
 

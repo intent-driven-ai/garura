@@ -12,17 +12,21 @@ lays it beside the installed skills, at `_shared/sending-to-the-tracker.md`.
 
 ## What to do
 
-1. **Show `page` exactly as it is.** Say in one sentence what happens after a yes.
-2. **`ask` is true:** wait for the person's typed yes. "Sounds good" or "whatever you think" is not a yes. When
-   the page they just said yes to in this run named this very write, that yes counts and you do not ask again.
+1. **Show `page` exactly as it is, and under it each line of `send` as it is written,** in a block of code. Say in
+   one sentence what happens after a yes.
+2. **`ask` is true:** wait for the person's typed yes. "Sounds good" or "whatever you think" is not a yes. You need
+   not ask again only when a page of this run showed these same lines and the person said yes to that page. A stop
+   that was skipped showed nothing, so then you ask.
    **`ask` is false:** go on.
 3. **Run each line of `send` exactly as it stands,** each as a call of its own, in order. Never put it in a
    script, join it to another command or change a word: a person's own rules on what may be written look at the
-   line. When their tool refuses or they turn the line down, that is a no.
-4. **Run the same script again, with the same arguments.** It looks whether the write is there and goes on as
-   if it had just been made. Never run a line of `send` a second time yourself.
-5. **It answers with `waits` again:** the tracker did not take it. Tell the person the script's own plain line,
-   and do not try a third time in this run.
+   line. Its first half checks that they are signed in to the project's own site, and nothing is written when they
+   are not. When their tool refuses or they turn the line down, that is a no.
+4. **Run the script again, with the same arguments,** or the one the command names here. It reads what the tracker
+   answered and goes on. Never run a line of `send` a second time yourself.
+5. **It says no, or that the write may already be there:** tell the person its own plain line. Never write the
+   same thing another way.
+   **It answers with `waits` again:** say its plain line, and do not try a third time in this run.
 
 ## On a no
 

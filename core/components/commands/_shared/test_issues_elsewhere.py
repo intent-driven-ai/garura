@@ -135,6 +135,24 @@ class Client(Project):
         with self.assertRaises(tracker.Unsupported):
             self.client().edit_issue_body("PAY-1", "x")
 
+    def test_a_team_on_gitlab_keeps_its_issues_in_jira_too(self):
+        self.config(CONFIG.replace("platform: github", "platform: gitlab").replace("github:", "gitlab:"))
+        self.acli.add("a")
+        c = self.client()
+        self.assertEqual([i["number"] for i in c.list_issues()], ["PAY-1"])
+        self.assertEqual(c.find_prs(issue="PAY-1"), [])
+        self.assertEqual({a[0] for a in self.host}, {"glab"})
+
+    def test_the_first_half_of_a_line_stops_the_second_on_another_site(self):
+        def check():
+            with contextlib.redirect_stdout(io.StringIO()):
+                return tracker.main(["signed-in"], run=self.run_)
+        self.assertEqual(check(), 0)
+        self.acli.site = "other.jira.example"
+        self.assertEqual(check(), 1)
+        self.config("tracker:\n  platform: github\n")
+        self.assertEqual(check(), 1)
+
     def test_a_skill_reads_the_same_answer(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
@@ -168,7 +186,7 @@ class Commands(Project):
         first = resolve_issue.mark_plan(self.client(), "PAY-1", link)
         self.assertEqual((first["ok"], first["action"]), (False, "waits"))
         self.send(first["waits"])
-        self.assertEqual(resolve_issue.mark_plan(self.client(), "PAY-1", link), {"ok": True, "action": "comment"})
+        self.assertEqual(resolve_issue.mark_plan(self.client(), "PAY-1", link), {"ok": True, "action": "unchanged"})
         self.assertEqual(len(self.acli.issues["PAY-1"]["comments"]), 1)
 
     def test_validate_work_posts_on_the_issue(self):
@@ -181,9 +199,12 @@ class Commands(Project):
 
     def test_merge_work_says_what_the_yes_will_do_and_then_moves_the_issue(self):
         self.acli.add("a")
-        self.assertIn("PAY-1 moves to Done", self.client().closing_says("PAY-1"))
+        said, can = self.client().closing_says("PAY-1", "Landed on main in <the merge commit> (merge-work).")
         first = merge_run.close_issue(self.client(), "PAY-1", "abc", "main")
         self.assertEqual((first["closed_by"], len(first["waits"]["send"])), (None, 2))
+        self.assertTrue(can)
+        for words in ("https://" + SITE, "PAY-1 moves to Done", "Landed on main in <the merge commit>", *first["waits"]["send"]):
+            self.assertIn(words, said)  # the page shows the very lines that run
         self.send(first["waits"])
         self.assertEqual(merge_run.close_issue(self.client(), "PAY-1", "abc", "main")["closed_by"], "host")
         self.assertEqual(self.acli.issues["PAY-1"]["status"], "Done")
@@ -196,9 +217,43 @@ class Commands(Project):
         refused = merge_run.close(self.client(), ".", folder, "PAY-1")
         self.assertEqual((refused["ok"], len(refused["waits"]["send"])), (False, 2))
         self.send(refused["waits"])
+        self.assertIn("Issue PAY-1 is still open:", refused["problems"][0])  # and it stays so after a no
         done = merge_run.close(self.client(), ".", folder, "PAY-1")
-        self.assertEqual((done["ok"], done["closed_by"], done["problems"], "waits" in done), (True, "merge-work", [], False))
-        self.assertEqual(json.load(open(merge_run.work_file(folder, "merge.json"), encoding="utf-8")), done)
+        self.assertEqual((done["ok"], done["closed_by"], done["problems"], "waits" in done, "note" in done), (True, "merge-work", [], False, False))
+        with open(merge_run.work_file(folder, "merge.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh), done)
+
+    def test_merge_work_names_a_comment_jira_did_not_take(self):
+        self.acli.add("a")
+        folder = ".garura/project/issues/PAY-1"
+        waits = merge_run.close_issue(self.client(), "PAY-1", "abc", "main")
+        merge_run.write(merge_run.work_file(folder, "merge.json"), json.dumps(dict(waits, merged=True, ok=True, merge_id="abc", base="main", problems=[])))
+        self.acli.printed = ("403 Forbidden", False)
+        self.acli.line(waits["waits"]["send"][0], self.root)
+        self.acli.printed = None
+        self.acli.line(waits["waits"]["send"][1], self.root)
+        done = merge_run.close(self.client(), ".", folder, "PAY-1")
+        self.assertEqual((done["ok"], done["closed_by"], len(done["problems"])), (False, "merge-work", 1), done)
+        self.assertIn("still owed, because Jira did not take it", done["problems"][0])
+
+    def test_merge_work_never_fails_because_the_tracker_does(self):
+        self.acli.add("a")
+        for fails in ({"auth": (1, "", "unauthorized")}, {"workitem view": (1, "", "dial tcp: i/o timeout")}):
+            self.acli.fails = fails
+            got = merge_run.close_issue(self.client(), "PAY-1", "abc", "main")
+            self.assertEqual((got["issue"], got["closed_by"]), ("PAY-1", None))
+            self.assertTrue(got["note"])
+        self.acli.fails = {"auth": (1, "", "unauthorized")}
+        said, can = self.client().closing_says("PAY-1", "x")
+        self.assertFalse(can)
+        self.assertRegex(said, "PAY-1 will stay open after the merge: Jira did not accept your sign-in")
+
+    def test_the_link_to_the_plan_is_left_once_however_often_the_work_is_planned(self):
+        self.acli.add("a")
+        link = "[plan](https://git.example.com/plan.md)"
+        self.send(resolve_issue.mark_plan(self.client(), "PAY-1", link)["waits"])
+        self.acli.say("PAY-1", "Thanks", who="Sam")
+        self.assertEqual([resolve_issue.mark_plan(self.client(), "PAY-1", link)["ok"] for _ in range(3)], [True] * 3)
 
     def test_learn_work_signs_off_once_though_the_clock_moves_on(self):
         self.acli.add("a")
@@ -216,12 +271,15 @@ class Commands(Project):
 
 class Texts(unittest.TestCase):
     def test_no_command_skill_or_agent_names_the_tracker(self):
+        def read(path):
+            with open(path, encoding="utf-8") as fh:
+                return fh.read()
         found = []
         top = os.path.join(HERE, "..", "..")
         for folder in ("commands", "skills", "agents"):
             for at, _, names in os.walk(os.path.join(top, folder)):
                 found += [n for n in names if n.endswith((".md", ".yaml")) and
-                          re.search(r"(?i)\b(jira|acli)\b", open(os.path.join(at, n), encoding="utf-8").read())]
+                          re.search(r"(?i)\b(jira|acli)\b", read(os.path.join(at, n)))]
         self.assertEqual(found, [])
 
     def test_each_command_that_writes_to_the_tracker_says_what_to_do_when_a_write_waits(self):
