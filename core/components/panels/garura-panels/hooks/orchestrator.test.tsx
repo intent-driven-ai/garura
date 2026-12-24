@@ -1,0 +1,264 @@
+import { expect, mock, test } from 'claude-code/testing'
+
+// S<n> are the scenarios of commands/view-orchestrator/reference/ice.md.
+const AT = '/home/me/clinic'
+const PANE = {
+  plugin: 'garura-panels', component: 'Pane', requestId: 'garura-orchestrator', surface: 'terminal',
+  props: { title: '', isFocused: true, bodyColumns: 60, placement: 'dock', scroll: { offset: 0, bodyRows: 60 }, view: {} },
+} as const
+const MODEL = `intents:
+- id: bi-1
+  title: Patients book without calling
+- id: bi-2
+  title: The front desk is never surprised
+- id: bi-3
+  title: A clinic knows its week
+capabilities:
+- id: cap-booking
+  title: Book a visit
+  intents:
+  - bi-1
+  - bi-3
+- id: cap-old
+  stage: dropped
+  intents:
+  - bi-1
+features:
+- id: fn-cancel
+  capability: cap-booking
+  intents:
+  - bi-1
+- id: fn-remind
+  capability: cap-booking
+  intents:
+  - bi-1
+  - bi-2
+`
+type World = {
+  sessions?: any[]; asks?: Record<string, any>; list?: any; minute?: any; models?: Record<string, string>; tracker?: 'slow' | 'none'; isClosed?: boolean
+}
+const session = (n: string | number, state: string, more = {}) => ({ id: `j${n}`, pid: 1, sessionId: `s${n}`, cwd: AT, name: typeof n === 'number' ? `#${n}` : n, state, ...more })
+const issue = (number: number, title: string, more = {}) => ({ number, title, hurts: null, serves: [], says: [], ...more })
+const minute = (more = {}) => ({ ok: true, open: [], done: [], drift: [], notes: [], ...more })
+
+const engine = (on: any, world: World) => {
+  const seen = { ran: [] as string[], opened: [] as string[], wrote: 0, skill: 0 }
+  const clock = mock.clock(on)
+  on('ui.open', (_: any, e: any) => (seen.opened.push(e.id), { value: { isPlaced: true } }))
+  on('ui.focus', () => ({ value: {} }))
+  on('ui.panes', () => ({ value: world.isClosed ? [] : [{ id: 'garura-orchestrator', title: '', isPlaced: true }] }))
+  on('env.get', (_: any, e: any) => ({ value: e.name === 'HOME' ? '/home/me' : undefined }))
+  on('session.id', () => ({ value: 'me' }))
+  on('session.root', () => ({ value: AT + '/.claude/worktrees/x' }))
+  on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
+  on('command.run', () => (seen.skill++, { text: 'Claude read the command' }))
+  on('fs.write', () => (seen.wrote++, { value: undefined }))
+  on('fs.list', () => ({ value: Object.keys(world.models ?? {}).map(name => ({ name, kind: 'directory' })) }))
+  on('fs.stat', () => ({ value: { mtimeMs: 1 } }))
+  on('fs.read', (_: any, e: any) => {
+    const product = e.path.match(/product\/product\/([^/]+)\/_index/)?.[1]
+    const job = e.path.match(/jobs\/([^/]+)\/state/)?.[1]
+    return { value: product ? world.models?.[product] ?? '' : job ? JSON.stringify(world.asks?.[job] ?? {}) : e.path.includes('work-tracker') && world.list ? JSON.stringify(world.list) : '' }
+  })
+  on('process.run', async (_: any, e: any) => {
+    const what = e.argv[0] === 'python3' ? 'tracker' : e.argv[0]
+    seen.ran.push(what)
+    if (what === 'tracker' && world.tracker === 'slow') await new Promise(() => undefined)
+    return { value: { exitCode: 0, stderr: '', stdout: what === 'git' ? AT + '/.git\n' : what === 'claude' ? JSON.stringify(world.sessions ?? []) : world.tracker === 'none' ? '' : JSON.stringify(world.minute ?? minute()) } }
+  })
+  return { seen, clock }
+}
+const opened = async ($: any, on: any, world: World) => {
+  const it = engine(on, world)
+  await $.command.run({ command: 'view-orchestrator', args: '' })
+  for (let at = 0; at < 8; at++) await it.clock.settle()
+  const ui = await $.ui.mount(PANE as any)
+  const texts = async () => ((await ui.findAll({ type: 'Text' })) as any[]).map(one => one.text as string)
+  const colour = async (words: RegExp) => ((await ui.find({ type: 'Text', text: words })) as any)?.props?.color
+  const has = async (words: RegExp) => (await texts()).some(text => words.test(text))
+  /** The three letters after a piece of work, green when the model holds the part. */
+  const letters = async (words: RegExp) => {
+    const all = (await ui.findAll({ type: 'Text' })) as any[]
+    const from = all.findIndex(one => words.test(one.text))
+    return all.slice(from).filter(one => /^ +[ICF]$/.test(one.text)).slice(0, 3).map(one => one.text.trim() + (one.props?.color === 'success' ? '+' : '-')).join('')
+  }
+  return { ...it, ui, texts, colour, has, letters }
+}
+
+test('S1 in a project where it was never opened, Now, Reported and Done fill themselves', async ($, on) => {
+  const it = await opened($, on, {
+    sessions: [session(22, 'working')], asks: { j22: { detail: 'running its tests' } },
+    minute: minute({ open: [issue(22, 'Reminder sent twice'), issue(26, 'Reminders have stopped', { hurts: 'stops' }), issue(24, 'The day list prints twice')], done: [{ number: 14, title: 'Visits can be cancelled' }] }),
+  })
+  for (const words of [/^Now \(1\)$/, /● #22 Reminder sent twice$/, /^running its tests$/, /^Next, in order \(0\)$/, /^Reported lately \(2\)$/, /^• The day list prints twice \(#24\)$/, /^✓ Visits can be cancelled \(#14\)$/, /^Later \(0\)$/])
+    expect([String(words), await it.has(words)]).toEqual([String(words), true])
+  expect(await it.colour(/Reminders have stopped/)).toBe('error')
+  expect(await it.colour(/The day list prints twice/)).toBeUndefined()
+  expect(it.seen.skill).toBe(1)
+  expect(it.seen.wrote).toBe(0)
+  await it.ui.unmount()
+})
+
+test('S1 the sessions show without waiting for the tracker', async ($, on) => {
+  const it = await opened($, on, { sessions: [session(22, 'working')], tracker: 'slow' })
+  expect(await it.has(/● #22/)).toBe(true)
+  await it.ui.unmount()
+})
+
+test('S2 before the command is typed nothing opens and nothing is read, and a closed panel reads no more', async ($, on) => {
+  const world: World = {}
+  const { seen, clock } = engine(on, world)
+  await $.session.start({ cwd: AT, surface: 'terminal', isInteractive: true } as any)
+  await clock.advance(180_000)
+  expect([seen.opened.length, seen.ran.length]).toEqual([0, 0])
+  await $.command.run({ command: 'view-orchestrator', args: '' } as any)
+  await clock.advance(6_100)
+  expect(seen.ran.filter(one => one === 'claude').length).toBe(4)
+  await clock.advance(60_000)
+  expect(seen.ran.filter(one => one === 'tracker').length).toBe(2)
+  world.isClosed = true
+  const before = seen.ran.length
+  await clock.advance(180_000)
+  expect(seen.ran.length).toBe(before)
+})
+
+test('S2 another project and this session itself are never listed', async ($, on) => {
+  const it = await opened($, on, { sessions: [session('Other shop', 'working', { cwd: '/home/me/shop' }), session('Alike', 'working', { cwd: AT + '-two' }), session('Mine', 'working', { sessionId: 'me' }), session('In a worktree', 'working', { cwd: AT + '/.claude/worktrees/7' })] })
+  expect([await it.has(/Other shop/), await it.has(/Alike/), await it.has(/Mine/), await it.has(/● In a worktree/)]).toEqual([false, false, false, true])
+  await it.ui.unmount()
+})
+
+test('S11 issues of one intent stand side by side under it, and what waits on the person comes first', async ($, on) => {
+  const it = await opened($, on, {
+    models: { clinic: MODEL }, sessions: [session(1, 'working'), session(2, 'working'), session(3, 'blocked'), session(4, 'working')], asks: { j3: { needs: 'May a patient cancel on the same day?' } },
+    minute: minute({ open: [issue(1, 'Print', { serves: ['bi-2'] }), issue(2, 'Remind', { serves: ['fn-cancel'] }), issue(3, 'Cancel', { serves: ['fn-cancel'] }), issue(4, 'Tidy')] }),
+  })
+  const texts = await it.texts()
+  const at = (words: RegExp) => texts.findIndex(text => words.test(text))
+  const order = [/^Patients book without calling$/, /● #3 Cancel$/, /^May a patient cancel/, /● #2 Remind$/, /^The front desk is never surprised$/, /● #1 Print$/, /^No business intent$/, /● #4 Tidy$/].map(at)
+  expect(order.every(one => one >= 0)).toBe(true)
+  expect([...order].sort((a, b) => a - b)).toEqual(order)
+  expect(await it.has(/1 waiting on you/)).toBe(true)
+  expect([await it.colour(/^Patients book/), await it.colour(/^● #3/), await it.colour(/^● #2/)]).toEqual(['#F472B6', 'warning', '#A78BFA'])
+  await it.ui.unmount()
+})
+
+test('S12 held up is red with a session and light blue without one, and moves up when the other has landed', async ($, on) => {
+  const world: World = {
+    sessions: [session(1, 'working'), session(2, 'working'), session(5, 'working')],
+    list: { next: ['Send a reminder (#3)'], under: { 2: 1, 3: 2 }, names: { 2: 'Cancel a visit' }, finalizing: { 5: 'tests 3 of 9, then merge' } },
+  }
+  const it = await opened($, on, world)
+  expect([await it.colour(/^■ #2 Cancel a visit$/), await it.colour(/^○ #3 Send a reminder$/), await it.colour(/^◆ #5$/)]).toEqual(['error', '#BAE6FD', '#A78BFA'])
+  expect(await it.has(/^Next, in order \(0\)$/)).toBe(true)
+  world.sessions = [session(2, 'working')]
+  await it.clock.advance(2_100)
+  expect(await it.colour(/^● #2 Cancel a visit$/)).toBe('#A78BFA')
+  await it.ui.unmount()
+})
+
+test('an issue a session works on stands once, in Now, however many sessions have it', async ($, on) => {
+  const it = await opened($, on, {
+    sessions: [session(7, 'working'), session('Another look at #7', 'blocked')], asks: { 'jAnother look at #7': { needs: 'Is it right?' } },
+    list: { next: ['One (#7)', 'Two (#8)'], later: ['Three (#9)'], under: { 9: 7 }, rank: { 7: { hurts: 'stops', blast: 'small', after: [] }, 9: { hurts: 'wastes', blast: 'large', after: ['7', '8'] } },
+      groups: [{ intent: '', capability: '', issues: ['7', '8'], hurts: 'stops', blast: 'small', after: [] }] },
+  })
+  const texts = await it.texts()
+  expect(texts.filter(text => /#7/.test(text) && /●/.test(text))).toHaveLength(1)
+  expect(await it.colour(/^● #7/)).toBe('warning')
+  expect(texts.filter(text => /○ #9 Three/.test(text))).toHaveLength(1)
+  expect([await it.has(/^Now \(1\)$/), await it.has(/^Next, in order \(1\)$/), await it.has(/^Later \(0\)$/), await it.has(/^wastes · large · after #7, #8$/)]).toEqual([true, true, true, true])
+  await it.ui.unmount()
+})
+
+test('two that wait for each other stay where they are', async ($, on) => {
+  const it = await opened($, on, { sessions: [session(1, 'working'), session(2, 'working')], list: { under: { 1: 2, 2: 1 } } })
+  expect([await it.has(/^● #1$/), await it.has(/^● #2$/)]).toEqual([true, true])
+  await it.ui.unmount()
+})
+
+test('S10 I, C and F are green for what the model holds and red for what it does not', async ($, on) => {
+  const it = await opened($, on, {
+    models: { clinic: MODEL, shop: '- id: bi-1\n  title: Buy from a phone\n- id: fn-pay\n  intents:\n  - bi-1\n' }, sessions: [1, 2, 3, 4, 5, 6].map(n => session(n, 'working')),
+    minute: minute({ open: [issue(1, 'A', { serves: ['fn-cancel', 'fn-remind'] }), issue(2, 'B', { serves: ['cap-booking'] }), issue(3, 'C', { serves: ['fn-cancel', 'fn-gone'] }), issue(4, 'D'), issue(5, 'E', { serves: ['shop:fn-pay'] }), issue(6, 'F', { serves: ['cap-old'] })] }),
+  })
+  const all = await Promise.all([1, 2, 3, 4, 5, 6].map(n => it.letters(new RegExp(`● #${n} `))))
+  expect(all).toEqual(['I+C+F+', 'I+C+F-', 'I+C+F-', 'I-C-F-', 'I+C-F+', 'I-C-F-'])
+  expect(await it.has(/^Buy from a phone$/)).toBe(true)
+  await it.ui.unmount()
+})
+
+test('a project without a product model shows no letters and no gap', async ($, on) => {
+  const it = await opened($, on, { sessions: [session(1, 'working')] })
+  expect([await it.has(/^ +[ICF]$/), await it.has(/No business intent/)]).toEqual([false, false])
+  await it.ui.unmount()
+})
+
+test('S4 Next is numbered by intent, in fading cyan, with why each group stands where it stands', async ($, on) => {
+  const it = await opened($, on, {
+    models: { clinic: MODEL },
+    list: {
+      next: ['a (#7)', 'b (#8)', 'c (#9)', 'New (#5)'], names: { 7: 'One', 8: 'Two', 9: 'Three' }, serves: { 7: 'fn-cancel' },
+      groups: [{ intent: 'bi-1', capability: 'cap-booking', issues: ['7', '8'], hurts: 'stops', blast: 'small', after: ['15'] }, { intent: 'bi-2', capability: 'cap-x', issues: ['9'], hurts: 'annoys', blast: 'large', after: [] }],
+    },
+  })
+  const texts = await it.texts()
+  const at = (words: RegExp) => texts.findIndex(text => words.test(text))
+  const order = [/^Next, in order \(4\)$/, /^1\. Patients book without calling$/, /^Book a visit +stops · small · after #15$/, /^#7 One$/, /^#8 Two$/, /^2\. The front desk/, /^cap-x +annoys · large · can start now$/, /^#9 Three$/, /^Not judged yet$/, /^#5 New$/].map(at)
+  expect(order.every(one => one >= 0)).toBe(true)
+  expect([...order].sort((a, b) => a - b)).toEqual(order)
+  expect([await it.colour(/^1\. /), await it.colour(/^2\. /), await it.has(/Garura's own order/)]).toEqual(['#22D3EE', '#35C4DB', true])
+  await it.ui.unmount()
+})
+
+test('S7 the drift, the latest seven reports and what is left for later', async ($, on) => {
+  const it = await opened($, on, {
+    list: { later: ['Some day (#30)', 'An idea'] }, sessions: [session('Ended #14', 'done', { pid: undefined }), session('Ended alone', 'done', { pid: undefined }), session('Waits for a word', 'done')],
+    minute: minute({ open: [30, 29, 28, 27, 26, 25, 24, 23, 22].map(n => issue(n, 'Issue ' + n)), done: [{ number: 14, title: 'Cancel' }], drift: ['Cancel: no feature (#14)'], notes: ['#9 was not found in GitHub.'] }),
+  })
+  for (const [words, isThere] of [[/^Drift: the model is behind \(1\)$/, true], [/^✗ Cancel: no feature \(#14\)$/, true], [/^Reported lately \(7\)$/, true], [/Issue 23/, true], [/Issue 22/, false], [/^• Issue 30/, false],
+    [/^Later \(2\)$/, true], [/^Done lately \(2\)$/, true], [/^✓ Ended alone$/, true], [/^✓ Ended #14$/, false], [/^• Waits for a word$/, true], [/^#9 was not found/, true]] as [RegExp, boolean][])
+    expect([String(words), await it.has(words)]).toEqual([String(words), isThere])
+  await it.ui.unmount()
+})
+
+test('S13 Enter opens a piece of work whole, and back returns', async ($, on) => {
+  const long = 'May a patient cancel on the same day? ' + 'The front desk says yes. '.repeat(12) + 'Is that right?'
+  const it = await opened($, on, {
+    models: { clinic: MODEL }, sessions: [session(3, 'blocked')], asks: { j3: { needs: long } }, list: { next: ['Remind (#4)'], under: { 4: 3 } },
+    minute: minute({ open: [issue(3, 'Cancel', { serves: ['fn-remind', 'fn-gone'], says: ['fn-cancel'] })] }),
+  })
+  expect(await it.has(/Is that right\?$/)).toBe(false)
+  await it.ui.press({ key: 'w:3' })
+  for (const words of [/Is that right\?$/, /in the session "#3"/, /^Serves: Patients book without calling$/, /^Serves too: The front desk/, /^In the model: the intent, the capability$/, /^Not in the model: the feature \(fn-gone\)$/, /names something else: fn-cancel$/, /○ #4 Remind$/])
+    expect([String(words), await it.has(words)]).toEqual([String(words), true])
+  expect(await it.has(/A clinic knows its week/)).toBe(false)
+  await it.ui.press({ key: 'back' })
+  expect(await it.has(/^Now \(1\)$/)).toBe(true)
+  await it.ui.unmount()
+})
+
+test('S14 what was read stays when the tracker cannot be reached, with the reason', async ($, on) => {
+  const world: World = { minute: minute({ open: [issue(24, 'The day list')] }) }
+  const it = await opened($, on, world)
+  world.minute = { ok: false, open: [], done: [], drift: [], notes: ['The tracker could not be read: no network'] }
+  await it.clock.advance(60_100)
+  expect([await it.has(/The day list/), await it.has(/could not be read: no network/)]).toEqual([true, true])
+  await it.ui.unmount()
+})
+
+test('it says so when the sessions or the list cannot be read', async ($, on) => {
+  const it = await opened($, on, { sessions: 'no list' as any, tracker: 'none' })
+  expect([await it.has(/Could not list the sessions/), await it.has(/Garura's list could not be read/)]).toEqual([true, true])
+  await it.ui.unmount()
+})
+
+test('a panel on screen after its code was loaded again fills itself, without opening again', async ($, on) => {
+  const { seen, clock } = engine(on, { sessions: [session(22, 'working')] })
+  const ui = await $.ui.mount(PANE as any)
+  await clock.advance(10)
+  for (let at = 0; at < 8; at++) await clock.settle()
+  expect((await ui.find({ type: 'Text', text: /● #22/ }))?.text).toBeDefined()
+  expect(seen.opened.length).toBe(0)
+  await ui.unmount()
+})
