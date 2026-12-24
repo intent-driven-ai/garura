@@ -1,6 +1,6 @@
 ---
 name: merge-work
-description: Take an issue's finished work from the branch to its base with one command and one yes. A script finds every file left uncommitted, and the ones that belong to the work are committed; a file nobody can place is asked about once, and a secret is never committed. A commit with no approving verdict is reviewed first, the way /review-work does it; when the review asks for changes the run stops and says what to fix. Then one page shows what lands, the verdict, what nobody checked, what is owed and the rollback plan, and waits for the person's yes (human.merge-work, on by default). It merges in the project's style (squash by default), recovers from a host error by reading the pull request's state again, keeps the rollback plan with the real merge commit in it, pulls the base, deletes the branch here and on the remote, closes the issue and checks that the tree is clean. The person may accept a finding by name, with a reason, and the merge goes on with it kept as owed. Never fixes a finding, never force-pushes; never merges with failing checks, a conflict or a must-fix finding no one accepted. Step 6 of doneness, merged. Use when someone types /merge-work, says "merge it", "land it" or "we are done, get it in", or build-work has finished the tasks.
+description: Take an issue's finished work from the branch to its base with one command and one yes. A script finds every file left uncommitted, and the ones that belong to the work are committed; a file nobody can place is asked about once, and a secret is never committed. A commit with no approving verdict is reviewed first, the way /review-work does it; when the review asks for changes the run stops and says what to fix. Then one page shows what lands, the verdict, what nobody checked, what is owed and the rollback plan, and waits for the person's yes (human.merge-work, on by default). It merges in the project's style (squash by default), recovers from a host error by reading the pull request's state again, writes the change's line in CHANGELOG.md the way the project's context says it writes release notes, keeps the rollback plan with the real merge commit in it, pulls the base, deletes the branch here and on the remote, closes the issue and checks that the tree is clean. The person may accept a finding by name, with a reason, and the merge goes on with it kept as owed. Never fixes a finding, never force-pushes; never merges with failing checks, a conflict or a must-fix finding no one accepted. Step 6 of doneness, merged. Use when someone types /merge-work, says "merge it", "land it" or "we are done, get it in", or build-work has finished the tasks.
 user-invocable: true
 model: sonnet
 argument-hint: "[<product>] [--depth light|standard|deep] [#issue] [pull request number]"
@@ -24,8 +24,11 @@ One call: `python3 <S>/run_check.py start --command merge-work [--issue <n typed
 typed, else the issue's, else the only one), and prints the folder as `issue_dir`, `product`, `stop` (on unless the
 project turned `human.merge-work` off) and `evidence`. Not `ok`: tell the person its `plain` line and stop.
 
-## Step 2: Nothing left behind (S17)
+## Step 2: The changelog line, and nothing left behind (S17, S20)
 
+0. `python3 <C>/scripts/changelog.py line --issue-dir <I>` writes the change's line in `CHANGELOG.md`, the way this
+   project's context says it writes release notes, or says why it needs none. Say each line of `notes`. Not `ok`: say its
+   `plain` line and stop.
 1. `python3 <C>/scripts/left_behind.py sort --issue-dir <I> --out <W>/left.json`
    - Not `ok`: a file looks like a secret, or the checkout is on the base. Tell the person its `plain` line and stop;
      nothing was committed. Never print what is in such a file, and never commit it.
@@ -42,7 +45,8 @@ project turned `human.merge-work` off) and `evidence`. Not `ok`: tell the person
 - `review: true`: open `<C>/../review-work/SKILL.md`, the steps of `/review-work`, and do every one, from Step 0 to Step
   9, as a run of its own: its own start (with the depth typed here), working folder, briefs, models, stop and record.
   Only its reply is left out. Nothing of this run goes into a brief. When it stops, this run stops with the same words.
-- `review: false`: this exact commit has its verdict. Go on.
+- `review: false`: this exact commit has its verdict. Go on. When Step 2 committed the changelog line, push it first:
+  `python3 <C>/scripts/ready_check.py push --pr <pr>`, then `wait`. That line alone needs no new review.
 
 ## Step 4: Is it ready? (S1, S2, S14)
 
@@ -74,6 +78,9 @@ names a verdict, an acceptance or an approval that does not count, and why)
   <S>/stop_page.py --command merge-work --issue-dir <I> --draft <W>/stop-draft.md`, show `<W>/stop.md` exactly as it
   is, and wait for their explicit yes. "Sounds good" or "whatever you think" is not a yes; ask again.
 - **`off`**: the stop is skipped, with no page; go on.
+
+**Other words for the changelog line (S20):** when they type "changelog: <words>", run `changelog.py line --issue-dir <I>
+--say "<words>"`, or `--no-line "<why>"` when they want none; then `ready_check.py push` and `wait`, Step 4 and this step again.
 
 Record the yes: `python3 <S>/run_check.py stop --command merge-work --issue-dir <I> --answer "<their words, as typed>"`.
 Step 6 writes it into `<evidence>/approvals.md` on the base.

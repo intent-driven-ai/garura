@@ -184,7 +184,7 @@ def needs_end_date(finding):
 
 def is_fresh(git, sha, head):
     """(is the verdict still about this head, why). `git` takes the arguments of one git call and
-    gives (exit code, text). Merges of the base and commits that hold only run records may follow."""
+    gives (exit code, text). Merges of the base and commits that hold only run records or the change's changelog line may follow."""
     if not sha:
         return False, "the verdict names no commit"
     if head and head.lower().startswith(sha):
@@ -194,14 +194,26 @@ def is_fresh(git, sha, head):
         return False, "the verdict names commit %s, which is not on this branch" % sha
     later = out.split()
     # review-work commits its own run record after it posts the verdict, and an acceptance is one too.
-    # A run record never ships, so it leaves the verdict standing. Anything else does not.
-    shipping = [c for c in later if not only_run_records(git, c)]
+    # A run record never ships, so it leaves the verdict standing, and so does the line of the change in the changelog, which
+    # the person reads on the merge page. Anything else does not.
+    shipping = [c for c in later if not only_run_records(git, c) and not only_the_changelog_line(git, c)]
     if shipping:
         return False, "the verdict is on %s; %d commit(s) that change more than the run records came after it" \
             % (sha, len(shipping))
     if later:
-        return True, "only run records and merges of the base came after the verdict's commit"
+        return True, "only run records, the change's changelog line and merges of the base came after the verdict's commit"
     return True, "only merges of the base came after the verdict's commit"
+
+
+def only_the_changelog_line(git, commit):
+    """True when the commit touches CHANGELOG.md alone, takes away at most one entry of it and adds only entries and their headings."""
+    code, names = git("show", "--no-renames", "--name-only", "-z", "--format=", commit)
+    if code != 0 or [f.strip() for f in (names or "").split("\0") if f.strip()] != ["CHANGELOG.md"]:
+        return False
+    code, text = git("show", "--no-color", "--no-renames", "-U0", "--format=", commit)
+    body = [l for l in (text or "").splitlines() if l[:1] in "+-" and not l.startswith(("--- ", "+++ "))]
+    gone = [l[1:] for l in body if l[0] == "-"]
+    return code == 0 and len(gone) <= 1 and all(l.startswith("- ") for l in gone)
 
 
 def only_run_records(git, commit):
