@@ -180,7 +180,7 @@ def lay_tool(components=None, phoenix=None):
     components = fixture_pages() if components is None else components
     home = os.path.dirname(gather.TOOL)
     shutil.copytree(CONTEXT_TOOL, home, dirs_exist_ok=True, ignore=lambda folder, names: [
-        n for n in names if n.startswith("test_") or n.endswith(".md") or n in ("samples", "__pycache__", "v1.json", "v2.json", "v3.json", "v4.json")])
+        n for n in names if n.startswith("test_") or n in ("README.md", "GUIDE.md") or n in ("samples", "__pycache__", "v1.json", "v2.json", "v3.json", "v4.json")])
     os.environ["CONTEXT_FINDER_PREPARE"] = "off"  # no test starts a model in the background
     write(os.path.join(home, "settings.json"), {"short-term": "../../../project/issues", "project": os.path.realpath(components),
                                                 "project_folders": ["context"], "phoenix": phoenix or "none", "phoenix_ref": "main"})

@@ -1,62 +1,62 @@
 #!/usr/bin/env python3
-"""Check the drafted lessons, gate them on the person's word, write the approved ones to the project's context, submit
-lessons of the project's context to Phoenix context, and record the run (S2, S3, S4, S8, S9, S17, S18).
+"""Check the drafted lessons, have the context tool and the product manager say what is worth learning, write what they took on the
+person's word, submit lessons of the project's context to Phoenix context, and record the run (S2 to S4, S8, S9, S17 to S21).
 
-Usage:
-    python3 lessons.py check   --issue-dir <I>          the check below on the run's own files; kept as <W>/lessons-check.json
-    python3 lessons.py page    --issue-dir <I>          the one page a person approves, <W>/stop-draft.md (handoff.py page runs it)
+Usage (<I> is the issue's folder, <W> is <I>/context/learn-work):
+    python3 lessons.py check     --issue-dir <I>          the check below on the run's own files; kept as <W>/lessons-check.json
+    python3 lessons.py judge     --issue-dir <I>          what is worth learning: the context tool, then the product manager
+    python3 lessons.py page      --issue-dir <I>          the one page a person approves, <W>/stop-draft.md (handoff.py page runs it)
+    python3 lessons.py turned-down --issue-dir <I> --reply "<their words>"     the person wants none of it
+    python3 lessons.py write     --issue-dir <I>          what the yes writes to the project's context
     python3 lessons.py decisions --issue-dir <I>          after the yes: who drafts the decision records, then the list of them
-    python3 lessons.py check   --input lessons-input.json --lessons lessons.json
-    python3 lessons.py gate    --stop on|off [--reply "<the person's words>"]
-    python3 lessons.py propose --input lessons-input.json --lessons lessons.json
-                               --run <W>/run.json --out proposed.json
+    python3 lessons.py model     --issue-dir <I>          after the yes: who changes the product model, then its check
+    python3 lessons.py check     --input lessons-input.json --lessons lessons.json
+    python3 lessons.py gate      --stop on|off [--reply "<the person's words>"]
     python3 lessons.py to-phoenix [--page core/context/<shelf>/<slug>.md ...] [--by "<who>" --reply "<their words>"]
-    python3 lessons.py status  --issue-dir <I> --step <step>
-    python3 lessons.py record  --issue-dir <I> --time 20261212-1030 --input ... --lessons ...
-                               [--proposed proposed.json] [--changelog changelog.json]
-                               [--adr <arch>/adr/012-x.md ...] [--uat uat.json] --stop on|off [--reply "..."]
+    python3 lessons.py status    --issue-dir <I> --step <step>
+    python3 lessons.py record    --issue-dir <I> --time 20261212-1030 [--adr <arch>/adr/012-x.md ...] [--uat uat.json]
+                                 --stop on|off [--reply "..."]
 
-lessons.json: {"lessons": [{"id": "L1", "issue": 42, "goes_to": "context"|"adr"|"changelog",
+<W>/lessons.json, by the lessons analyst: {"lessons": [{"id": "L1", "goes_to": "context" | "adr",
   "rule": "When <situation>, <do this>, because <reason>.", "evidence": ["E3", "E7"],
-  "context": {"shelf": "knowledge/technology", "slug": "kebab-name", "title": "...", "draft": "<entry>"},
-  "supersedes": null | {"tier": "project", "path": "core/context/knowledge/technology/<page>.md"},
-  "adr": {"decision": "...", "reasons": [...], "alternatives": [...], "affects": [...]},
-  "changelog": {"section": "Fixed", "text": "...", "ref": "#42"}}], "questions": [...]}
+  "context": {"shelf": "standards", "slug": "kebab-name", "title": "...", "draft": "<entry>"},
+  "adr": {"decision": "...", "reasons": [...], "alternatives": [...], "affects": [...]}}],
+ "product": [{"id": "P1", "now": "<what the product does now that it did not>", "before": "<what it did>", "evidence": ["E3"]}],
+ "questions": [...]}
 
-check    every lesson cites evidence the collector found; a context or ADR lesson is a rule of the
-         form "When X, Y, because Z"; a context draft is a shelf entry (front matter with
-         provenance learned:<issue>, and Topic, Conditions, Recommendation, Rationale, Evolve when,
-         Provenance); nothing names Garura's own context (its components folder) or the global
-         context (~/.phoenix) as a place to write; a lesson that supersedes a page of the project's
-         context names a page inside core/context; lessons that rest only on out-of-date documents are
-         at most one (S2, S4, S10).
-gate     the stop: with --stop on, only a plain yes passes; "sounds good" or "whatever you think"
-         does not (S8). With --stop off, it passes and records the stop as skipped.
-propose  with --run, the run's file: nothing is proposed unless the answer run_check.py recorded there at
-         the stop is a plain yes, or the stop is off (S8). Each context lesson becomes one context update through the context
-         tool's `propose`: tier project, path core/context/<shelf>/<slug>.md (or the page of the project's context it
-         supersedes, so the page changes and no twin is added), draft source "context", and as sources the run-record lines
-         it rests on, each read through the tool for its fingerprint. When the person said a plain yes at the stop, that yes
-         is their approval: the tool's `decide` records it (who, their words, in this session) and `apply` writes the page
-         where every later lookup of the project's context finds it (S3). With the stop off nobody said yes, so the update
-         waits for a person and nothing is written. This script never writes a context file itself, and nothing goes to
-         Phoenix context (S4). A lesson already written (in --out) is not proposed again.
+check    every lesson and product change cites evidence the collector found; a lesson is a rule; a context lesson has one of the four
+         shelves, a slug and a draft in the shape of an entry, and rests on a file that was built, work intelligence apart, which may
+         rest on a finding or a correction; nothing names a person, a secret, the hidden eval or the global context; lessons that rest
+         only on out-of-date documents are at most one (S2, S4, S10).
+judge    this script decides nothing itself. The context tool says of each lesson, a choice for a decision record too: new, out-of-date,
+         already-said, seen-once or not-a-lesson (<W>/judged.json). When the run's product has a model and the product does something
+         differently, `start` with the line for a product manager, who says of each change: page-wrong, missing, already-said or
+         not-product (<W>/model.json); its answer is checked, and one new product manager puts right what is wrong with it. Then
+         <W>/outcome.json says what was taken, and `nothing` is true, with every reason in `plain`, when nobody took anything (S19, S21).
+write    nothing is written unless the answer run_check.py recorded at the stop is a plain yes, or the stop is off (S8): turning the
+         setting off is the person's standing yes, and the update says so. Each lesson the tool took becomes one context update through the
+         tool (`propose`, `decide`, `apply`): a new one on its shelf, core/context/<shelf>/<slug>.md, and an outdated one as the page it
+         stands on with only the outdated section replaced. This script never writes a context file itself, and nothing goes to
+         Phoenix context (S3, S4). What is written already (in <W>/proposed.json) is not written again.
+decisions with no choice taken for a decision record, `go-on`. Else, until a lessons analyst handed in the records, `start` with the line
+         to start a new one (job `records`), which drafts each record as proposed; once it did, <W>/adrs.json lists them (S6).
+model    with no change of the model taken, `go-on`. Else what the person approved is kept as a source of the model, and `start` gives the
+         line for a new product manager (job `model`), who changes the pages. Then the model's own check runs; what it finds goes to one new
+         product manager, once. The features it added are confirmed only by a person's yes. <W>/model-written.json holds the answer (S20).
+turned-down  the person said no to all of it: nothing is written, and the run may close as done (S21).
 to-phoenix  the lessons of the project's context (pages with provenance learned:<issue>), or those --page names, each as the
          rule it would be submitted as, with every name of the project, a client or a person found in it. With --by and
          --reply (a plain yes), each lesson that names nobody is drafted with the context tool's `rule draft` and handed
          to Phoenix context's reviewer with `rule submit`; one that names somebody is refused and named. Nothing is
          written into Phoenix context: its reviewer merges or closes the submission (S17, S18).
-page     what the yes writes where: the lessons by place, each as its rule, the changelog lines as they will read, each decision
-         record's decision, the sign-off as it would be posted, what is still owed and what QA did not check (<W>/uat-try.json, the
-         sign-off tried without posting), the lessons analyst's points for the person with their proposed answers, and links to the
-         lessons and the evidence. At most 600 words: what does not fit is named, and stands in the files (S7, S13, S14).
-decisions with no lesson for a decision record, `go-on`. Else, until a lessons analyst handed in the records, `start` with the line to
-         start a new one (job `records`), which drafts each record as proposed; once it did, <W>/adrs.json lists them and `go-on` (S6).
+page     what the yes writes where: the lessons by shelf, the pages of the model, each decision record's decision, what is not learned and
+         why, the sign-off as it would be posted, what is still owed and what QA did not check (<W>/uat-try.json), the points for the person
+         with their proposed answers, and links. At most 600 words: what does not fit is named, and stands in the files (S7, S13, S14).
 status   writes <checkpoint>/learn-work.json {"step", "updated"}, keeping what else it holds (S9).
 record   writes <evidence>/learn-work-<time>.md and sets the status to recorded (S9).
 
 Prints one line of JSON. Exit 0 ok, 1 refused or problems found, 2 bad input.
-Python 3, standard library only.
+Python 3 with PyYAML.
 """
 import argparse
 import datetime
@@ -68,25 +68,27 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import gather  # noqa: E402  (the context tool, which a command's script may ask)
+import keep_note  # noqa: E402
 import places  # noqa: E402
+import secret_check  # noqa: E402
 import tracker  # noqa: E402
 
-ROLE = "lessons-analyst"
-PLACE_NAMES = {"context": "To the project's context, written on your yes, where every later issue finds it",
-               "adr": "As a decision record, drafted after your yes and staying proposed", "changelog": "To the changelog, as one line each"}
-
-DESTINATIONS = ("context", "adr", "changelog")
-SECTIONS = ("Added", "Changed", "Deprecated", "Removed", "Fixed", "Security")
+ROLE, MANAGER = "lessons-analyst", "product-manager"
+SHELVES = {"standards": "Standards", "design": "Design", "work-intelligence": "Work intelligence", "templates": "Templates"}
+DESTINATIONS = ("context", "adr")
+TAKEN = ("new", "out-of-date")
+WRONG, MISSING = "page-wrong", "missing"
+SAID_BY_MANAGER = (WRONG, MISSING, "already-said", "not-product")
+MODEL_CHECK = os.path.join(HERE, "..", "..", "specify-product", "scripts")  # the model's own check and the script that sets a stage
 RULE = re.compile(r"^\s*When\b.+?,.+\bbecause\b.+\S", re.I | re.S)
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-SHELF = re.compile(r"^(knowledge|standards)(/[a-z0-9-]+)+$")
 ENTRY_HEADINGS = ("Topic", "Conditions", "Recommendation", "Rationale", "Evolve when", "Provenance")
 # phoenix-memory is the older name of the repository phoenix-context (#1103); it leads to the same place. ~/.garura is
 # where an older install laid Garura's own context
-FORBIDDEN_PLACES = re.compile(r"\.phoenix|phoenix-context|phoenix-memory|~/\.garura")
+FORBIDDEN_PLACES = re.compile(r"~/\.phoenix|/\.phoenix/|phoenix-context|phoenix-memory|~/\.garura")
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 PROJECT_CONTEXT = "core/context"  # the project's own context, inside its Garura folder, where the context tool reads it first
-PROJECT_PAGE = re.compile(r"^core/context/(?!learning/)(?:[a-z0-9-]+/)+[a-z0-9-]+\.md$")
 YES = {"yes", "y", "approved", "yes approved", "approve", "go", "yes go", "go ahead", "yes go ahead", "do it",
        "yes do it", "propose them", "yes propose them", "ok propose them", "record them", "yes record them"}
 
@@ -105,72 +107,79 @@ def write(path, text):
         fh.write(text)
 
 
-def superseded(lesson):
-    """The page of the project's context this lesson changes, or None."""
-    s = lesson.get("supersedes")
-    return s["path"] if isinstance(s, dict) and s.get("tier") == "project" and PROJECT_PAGE.match(str(s.get("path", ""))) else None
+def target_path(lesson, shelf):
+    return "%s/%s/%s.md" % (PROJECT_CONTEXT, shelf, lesson["context"]["slug"])
 
 
-def target_path(lesson):
-    """Where the lesson is written in the project's context: the page it supersedes, else its shelf and slug."""
-    c = lesson.get("context") or {}
-    return superseded(lesson) or "%s/%s/%s.md" % (PROJECT_CONTEXT, c.get("shelf", "?"), c.get("slug", "?"))
+def issues_of(entry, known):
+    """The issues that showed it: those of the facts it cites."""
+    return sorted({i for e in entry.get("evidence") or [] for i in (known.get(e) or {}).get("issues") or [(known.get(e) or {}).get("issue")] if i})
 
 
 # --- check (S2, S4) ---------------------------------------------------------------------------
 
 def check(inp, data):
     known = {e["id"]: e for e in inp.get("evidence") or []}
-    issues = set(inp.get("issues") or [])
-    errors, seen_ids, seen_rules = [], set(), set()
-    lessons = data.get("lessons")
-    if not isinstance(lessons, list):
-        return ["[shape] lessons.json holds no \"lessons\" list"]
-    for l in lessons:
+    errors, seen_ids, seen_rules, slugs = [], set(), set(), set()
+    lessons, product = data.get("lessons"), data.get("product")
+    if not isinstance(lessons, list) or not isinstance(product, list):
+        return ["[shape] lessons.json holds no \"lessons\" list or no \"product\" list; each may be empty"]
+    for l in lessons + product:
         lid = l.get("id") or "?"
         say = lambda msg: errors.append("[%s] %s" % (lid, msg))  # noqa: E731
         if lid in seen_ids:
             say("the id is used twice")
         seen_ids.add(lid)
-        if l.get("goes_to") not in DESTINATIONS:
-            say("goes_to must be one of %s" % ", ".join(DESTINATIONS))
         ev = l.get("evidence") or []
         if not ev:
-            say("cites no evidence: a lesson rests on what happened, or it is dropped")
+            say("cites no evidence: it rests on what happened, or it is dropped")
         for e in ev:
             if e not in known:
                 say("cites %s, which the collector did not find" % e)
-        if l.get("issue") not in issues:
-            say("names issue %s, which is not among the collected issues %s" % (l.get("issue"), sorted(issues)))
-        if FORBIDDEN_PLACES.search(json.dumps(l)):
-            say("names Garura's own or the global context; lessons go only to this project's context, "
-                "as proposals, and promotion is a person's act")
-        if EMAIL.search(json.dumps(l)):
+        text = json.dumps(l, ensure_ascii=False)
+        if FORBIDDEN_PLACES.search(text):
+            say("names Garura's own or the global context; lessons go only to this project's context, and promotion is a person's act")
+        if EMAIL.search(text):
             say("holds an email address; write roles, never people")
-        if l.get("goes_to") in ("context", "adr"):
-            rule = " ".join(str(l.get("rule", "")).split())
-            if not RULE.match(rule):
-                say("the rule is not \"When <situation>, <do this>, because <reason>\"")
-            if rule.lower() in seen_rules:
-                say("the same rule is written twice")
-            seen_rules.add(rule.lower())
+        if keep_note.EVAL.search(text):
+            say("names what is in the hidden eval")
+        if secret_check.held("lesson.md", text.replace("\\n", "\n")):
+            say("looks like it holds a key or a password")
+        if l in product:
+            if not str(l.get("now") or "").strip():
+                say("product changes say what the product does now, in `now`")
+            continue
+        if l.get("goes_to") not in DESTINATIONS:
+            say("goes_to must be one of %s; a line for the release notes is no lesson" % ", ".join(DESTINATIONS))
+        rule = " ".join(str(l.get("rule", "")).split())
+        if not RULE.match(rule):
+            say("the rule is not \"When <situation>, <do this>, because <reason>\"")
+        if rule.lower() in seen_rules:
+            say("the same rule is written twice")
+        seen_rules.add(rule.lower())
         if l.get("goes_to") == "context":
             c = l.get("context") or {}
             if not SLUG.match(str(c.get("slug", ""))):
                 say("context.slug must be lower-case words joined by -")
-            if not SHELF.match(str(c.get("shelf", ""))):
-                say("context.shelf must be a shelf such as knowledge/technology or standards/rules")
+            if (c.get("shelf"), c.get("slug")) in slugs:
+                say("two lessons have the same shelf and slug")
+            slugs.add((c.get("shelf"), c.get("slug")))
+            if c.get("shelf") not in SHELVES:
+                say("context.shelf must be one of %s" % ", ".join(SHELVES))
+            if not str(c.get("title") or "").strip():
+                say("context.title is empty")
+            if ev and c.get("shelf") != "work-intelligence" and not any((known.get(e) or {}).get("kind") == "file" for e in ev):
+                say("cites no file that was built: %s are learned from the files, and a commit message alone only retells the change" % (SHELVES.get(c.get("shelf")) or "they").lower())
             draft = str(c.get("draft", ""))
             if not re.search(r"(?m)^provenance:\s*learned:\S+", draft):
                 say("the draft's front matter needs provenance: learned:<issue>")
+            if not front_of(draft)[1]:
+                say("the draft's front matter needs conditions, each on its own line as \"  <what>: <value>\"")
             for h in ENTRY_HEADINGS:
                 if not re.search(r"(?m)^##\s+%s\b" % re.escape(h), draft):
                     say("the draft lacks the section ## %s" % h)
-            sup = l.get("supersedes")
-            if sup and not (isinstance(sup, dict) and sup.get("tier") in ("project", "phoenix") and sup.get("path")):
-                say("supersedes must be null or {\"tier\": \"project\" or \"phoenix\", \"path\": ...}")
-            elif sup and sup["tier"] == "project" and not PROJECT_PAGE.match(str(sup["path"])):
-                say("supersedes names %s: a lesson changes only a page of the project's context, inside core/context" % sup["path"])
+            if re.search(r"(?m)^##\s+Recommendation\b", draft) and not body_of(draft, "Recommendation"):
+                say("the section ## Recommendation is empty")
         if l.get("goes_to") == "adr":
             a = l.get("adr") or {}
             if not str(a.get("decision", "")).strip():
@@ -178,13 +187,6 @@ def check(inp, data):
             for k in ("reasons", "alternatives", "affects"):
                 if not isinstance(a.get(k), list) or not a.get(k):
                     say("adr.%s must be a list with at least one item" % k)
-        if l.get("goes_to") == "changelog":
-            c = l.get("changelog") or {}
-            if c.get("section") not in SECTIONS:
-                say("changelog.section must be one of %s" % ", ".join(SECTIONS))
-            text = str(c.get("text", ""))
-            if not text.strip() or "\n" in text:
-                say("changelog.text must be one line")
     drift = {i for i, e in known.items() if e.get("kind") == "drift"}
     only = [l.get("id") or "?" for l in lessons if l.get("evidence") and set(l["evidence"]) <= drift]
     if len(only) > 1:
@@ -207,13 +209,20 @@ def gate(stop, reply):
             "plain": "the reply is not a plain yes; ask again with what each choice changes, and write nothing"}
 
 
+STANDING = {"by": "the setting human.learn-work", "reply": "off: this project learns without asking, and the stop was skipped"}
+
+
 def the_yes(run_file):
-    """Who said the plain yes at the stop and their words, or None when the stop was skipped or nothing is recorded."""
+    """Who said the plain yes at the stop and their words. With the stop off that is the setting, which a person turned off."""
     stops = (read_json(run_file, {}) or {}).get("stops") or []
     last = stops[-1] if stops else {}
-    if last.get("skipped") or not plain_yes(last.get("answer")):
-        return None
+    if not plain_yes(last.get("answer")):
+        return dict(STANDING)
     return {"by": last.get("by") or "the person who ran /learn-work", "reply": last["answer"]}
+
+
+def a_person_said_yes(run_file):
+    return the_yes(run_file) != STANDING
 
 
 def held_back(run_file):
@@ -225,7 +234,7 @@ def held_back(run_file):
     if not stops:
         config = tracker.read_config()
         return None if tracker.human_stop(config, "learn-work") == "off" else {
-            "ok": False, "plain": "no answer of the person is recorded at the stop, so nothing was proposed"}
+            "ok": False, "plain": "no answer of the person is recorded at the stop, so nothing was written"}
     answer = gate("on", stops[-1].get("answer"))
     return None if answer["ok"] else answer
 
@@ -276,44 +285,58 @@ def written_by_yes(run, tool, uid, yes):
     return "approved", applied.get("error") or applied
 
 
-def propose(inp, data, tool, out_path, run=default_run, yes=None):
-    """Each context lesson as a context update to the project's context; with the person's yes, written there (S3)."""
-    errors = check(inp, data)
-    if errors:
-        return {"ok": False, "errors": errors}
-    known = {e["id"]: e for e in inp.get("evidence") or []}
+def replaced(page, says, words):
+    """A page with one of its sections in new words, and every other line as it was."""
+    lines = page.split("\n")
+    if "\n".join(lines[says["start"] - 1:says["end"]]) != says["text"]:
+        return None
+    return "\n".join(lines[:says["start"] - 1] + words.strip("\n").split("\n") + lines[says["end"]:])
+
+
+def seen_line(draft, issues):
+    """The entry with the issues it was seen on in its front matter."""
+    front = "seen_on: %s" % ", ".join("#%s" % i for i in issues)
+    return re.sub(r"(?m)^(provenance:.*)$", lambda m: m.group(1) + "\n" + front, re.sub(r"(?m)^seen_on:.*\n", "", draft), count=1)
+
+
+def write_context(inp, data, judged, issue, tool, out_path, yes, run=default_run):
+    """Each lesson the context tool took, written to the project's context through the tool (S3)."""
+    known, answers = {e["id"]: e for e in inp.get("evidence") or []}, {a["id"]: a for a in judged.get("answers") or []}
     done = read_json(out_path, {"proposed": []})
     kept = {p["lesson"]: p for p in done.get("proposed") or []}
     made, failed = [], []
     for l in data["lessons"]:
-        if l["goes_to"] != "context" or kept.get(l["id"], {}).get("status") == "applied":
+        a = answers.get(l["id"]) or {}
+        if l["goes_to"] != "context" or a.get("verdict") not in TAKEN or kept.get(l["id"], {}).get("status") == "applied":
             continue
-        entry = kept.get(l["id"])
-        if entry is not None and not yes:
-            continue
+        entry, c = kept.get(l["id"]), l["context"]
         if entry is None:
-            c = l["context"]
-            request = {"issue": int(l["issue"]),
-                       "missing": "A lesson of merged work for this project's context: %s." % (c.get("title") or l["rule"]).rstrip("."),
-                       "target_tier": "project", "target_path": target_path(l), "draft": c["draft"],
-                       "draft_source": "context", "sources": sources_for(l, known, run, tool), "requested_by": "learn-work"}
-            answer = tool_call(run, tool, "propose", request)
-            if not answer.get("ok"):
-                failed.append({"lesson": l["id"], "error": answer.get("error") or answer.get("message") or answer})
+            path, draft = target_path(l, a["shelf"]), seen_line(c["draft"], a["seen_on"])
+            if a["verdict"] == "out-of-date":
+                path = a["says"]["path"]
+                page = tool_call(run, tool, "read", {"tier": "project", "path": path})
+                draft = replaced((page.get("text") or "") + "\n", a["says"], body_of(c["draft"], "Recommendation")) if page.get("ok") else None
+                if draft is None:
+                    failed.append({"lesson": l["id"], "error": "%s changed since the context tool read it; run /learn-work again" % path})
+                    continue
+            elif tool_call(run, tool, "read", {"tier": "project", "path": path}).get("ok"):
+                failed.append({"lesson": l["id"], "error": "%s is there already, and it is not written over" % path})
                 continue
-            entry = {"lesson": l["id"], "update": answer["update"]["id"], "target_path": request["target_path"],
-                     "supersedes": superseded(l), "status": answer["update"]["status"]}
-            kept[l["id"]] = entry
-        if yes:
-            entry["status"], error = written_by_yes(run, tool, entry["update"], yes)
-            if error:
-                failed.append({"lesson": l["id"], "error": error})
+            answer = tool_call(run, tool, "propose", {
+                "issue": issue, "missing": "A lesson of merged work for this project's context: %s." % c["title"].rstrip("."), "target_tier": "project",
+                "target_path": path, "draft": draft, "draft_source": "context", "sources": sources_for(dict(l, issue=issue), known, run, tool), "requested_by": "learn-work"})
+            if not answer.get("ok"):
+                failed.append({"lesson": l["id"], "error": answer.get("error") or answer})
+                continue
+            entry = kept[l["id"]] = {"lesson": l["id"], "update": answer["update"]["id"], "target_path": path, "changes": a["verdict"] == "out-of-date",
+                                     "status": answer["update"]["status"]}
+        entry["status"], error = written_by_yes(run, tool, entry["update"], yes)
+        if error:
+            failed.append({"lesson": l["id"], "error": error})
         made.append(entry)
     done["proposed"] = list(kept.values())
     write(out_path, json.dumps(done, indent=1) + "\n")
-    return {"ok": not failed, "proposed": made, "failed": failed,
-            "written": [p["target_path"] for p in made if p["status"] == "applied"],
-            "already": sorted(k for k, p in kept.items() if p not in made)}
+    return {"ok": not failed, "failed": failed, "written": [p["target_path"] for p in made if p["status"] == "applied"]}
 
 
 # --- to Phoenix context, as a submission its reviewer decides (S17, S18) ---------------------------------
@@ -360,9 +383,20 @@ def named_in(text, names):
     return found
 
 
+def body_of(text, heading):
+    """What stands under a heading of an entry, as it is written. A line that starts with ## inside a block of code is no heading."""
+    out, inside, code = [], False, False
+    for line in text.split("\n"):
+        code = code != line.lstrip().startswith("```")
+        if line.startswith("## ") and not code:
+            inside = line[3:].strip() == heading
+        elif inside:
+            out.append(line)
+    return "\n".join(out).strip("\n")
+
+
 def section_of(text, heading):
-    m = re.search(r"(?ms)^##\s+%s\s*\n(.*?)(?=^##\s|\Z)" % re.escape(heading), text)
-    return " ".join(m.group(1).split()) if m else ""
+    return " ".join(body_of(text, heading).split())
 
 
 def front_of(text):
@@ -461,39 +495,30 @@ def status(issue_dir, step, extra=None):
 
 
 def record(a):
-    inp, data = read_json(a.input, {}), read_json(a.lessons, {"lessons": []})
-    proposed = (read_json(a.proposed, {}) or {}).get("proposed", []) if a.proposed else []
-    clog = read_json(a.changelog, {}) if a.changelog else {}
+    work = work_of(a.issue_dir)
+    inp, data, judged, outcome = (read_json(os.path.join(work, n), {}) or {} for n in ("lessons-input.json", "lessons.json", "judged.json", "outcome.json"))
+    proposed = (read_json(os.path.join(work, "proposed.json"), {}) or {}).get("proposed") or []
+    model = read_json(os.path.join(work, "model-written.json"), {}) or {}
     uat = read_json(a.uat, None) if a.uat else None
-    known = {e["id"]: e for e in inp.get("evidence") or []}
-    by_lesson = {p["lesson"]: p for p in proposed}
+    known, by_lesson = {e["id"]: e for e in inp.get("evidence") or []}, {p["lesson"]: p for p in proposed}
     lines = ["# learn-work run, %s" % a.time, "",
              "Issues: %s. Pull requests: %s." % (", ".join("#%s" % i for i in inp.get("issues") or []) or "none",
-                                                 ", ".join("#%s" % p["number"] for p in inp.get("pull_requests") or [])
-                                                 or "none"),
-             "Stop: human.learn-work %s (%s)." % (a.stop, "skipped" if a.stop == "off" else
-                                                  "the person replied: \"%s\"" % (a.reply or "")), "",
-             "## What it read", "",
-             "%d evidence items from the merged commits, the tasks, the issue's short-term context, the verdict comments, the run records, "
-             "the quality bar and the docs." % len(known)]
+                                                 ", ".join("#%s" % p["number"] for p in inp.get("pull_requests") or []) or "none"),
+             "Stop: human.learn-work %s (%s)." % (a.stop, "skipped" if a.stop == "off" else "nobody was asked, because nothing was worth learning" if outcome.get("nothing")
+                                                  else "the person replied: \"%s\"" % (a.reply or "")), "",
+             "## What it read", "", "%d facts. %s" % (len(known), inp.get("read") or "")]
     lines += ["- %s" % p for p in inp.get("problems") or []]
     lines += ["", "## Lessons", ""]
     for l in data.get("lessons") or []:
-        p = by_lesson.get(l["id"])
-        where = {"context": "not proposed" if not p else "written to the project's context: %s" % p["target_path"]
-                 if p.get("status") == "applied" else "a context update to %s, waiting for a person: %s" % (p["target_path"], p["update"]),
-                 "adr": "an ADR, proposed", "changelog": "the changelog"}[l["goes_to"]]
-        lines.append("- %s (%s): %s" % (l["id"], where, l.get("rule") or (l.get("changelog") or {}).get("text", "")))
-        for eid in l.get("evidence") or []:
-            e = known.get(eid, {})
-            lines.append("  - %s, %s: %s" % (eid, e.get("source", "?"), e.get("text", "")))
-    if not data.get("lessons"):
-        lines.append("None drafted.")
-    lines += ["", "## Changelog", ""]
-    lines += ["- added: %s" % t for t in clog.get("added") or []] or ["Nothing added."]
-    lines += ["- already there: %s" % t for t in clog.get("skipped_as_present") or []]
-    lines += ["", "## ADRs drafted (proposed, for a person to accept)", ""]
-    lines += ["- %s" % p for p in a.adr or []] or ["None."]
+        p, a_ = by_lesson.get(l["id"]), verdict_of(judged, l["id"])
+        where = "written to the project's context: %s" % p["target_path"] if p and p.get("status") == "applied" else "a decision record, proposed" if l["goes_to"] == "adr" and a_["verdict"] in TAKEN \
+            and not outcome.get("turned_down") else "%s: %s" % (a_["verdict"], a_["why"])
+        lines.append("- %s (%s): %s" % (l["id"], where, l.get("rule")))
+        lines += ["  - %s, %s: %s" % (e, known.get(e, {}).get("source", "?"), known.get(e, {}).get("text", "")) for e in l.get("evidence") or []]
+    lines += ["None drafted."] if not data.get("lessons") else []
+    lines += ["", "## Product model", ""] + (["- %s (%s): %s" % (c["id"], c["verdict"], c.get("change") or c["why"]) for c in outcome.get("product") or []] or [outcome.get("no_model") or "Nothing the product does changed."])
+    lines += ["Changed: %s." % ", ".join(model["changed"])] if model.get("changed") else []
+    lines += ["", "## ADRs drafted (proposed, for a person to accept)", ""] + (["- %s" % p for p in a.adr or []] or ["None."])
     lines += ["", "## UAT", ""]
     if uat is None:
         lines.append("No sign-off was given in this run.")
@@ -502,8 +527,7 @@ def record(a):
     else:
         lines.append("Not recorded: %s" % (uat.get("plain") or "already on the issue"))
     lines += ["", "## Left open", ""]
-    left = ["Context update %s waits for a person to approve it; on their yes it is written to %s."
-            % (p["update"], p["target_path"]) for p in proposed if p.get("status") != "applied"]
+    left = ["%s was not written: its context update %s is %s." % (p["target_path"], p["update"], p["status"]) for p in proposed if p.get("status") != "applied"]
     left += ["Question: %s" % (q.get("question") if isinstance(q, dict) else q) for q in data.get("questions") or []]
     lines += ["- %s" % x for x in left] or ["Nothing."]
     path = os.path.join(places.path("evidence", issue_dir=a.issue_dir), "learn-work-%s.md" % a.time)
@@ -512,29 +536,312 @@ def record(a):
     return {"ok": True, "run_record": path}
 
 
-# --- the run's own files: the check, the page, the records ------------------------------------------
+# --- the run's own files ----------------------------------------------------------------------------
 
-def run_of(issue_dir):
+def run_of(issue_dir, manifest=None):
     import run_check
-    return run_check.Run("learn-work", issue_dir)
+    return run_check.Run("learn-work", issue_dir, manifest=manifest)
 
 
 def work_of(issue_dir):
     return os.path.join(places.path("context", issue_dir=issue_dir), "learn-work")
 
 
+def file_in(issue_dir, name):
+    return os.path.join(work_of(issue_dir), name)
+
+
+def keep(issue_dir, name, data):
+    write(file_in(issue_dir, name), json.dumps(data, indent=1, ensure_ascii=False) + "\n")
+    return data
+
+
+def older(path, than):
+    return not os.path.isfile(path) or os.path.getmtime(path) < os.path.getmtime(than)
+
+
 def check_run(issue_dir):
     """The check on <W>/lessons-input.json and <W>/lessons.json, kept as <W>/lessons-check.json."""
-    work = work_of(issue_dir)
-    inp, data = read_json(os.path.join(work, "lessons-input.json")), read_json(os.path.join(work, "lessons.json"))
+    inp, data = read_json(file_in(issue_dir, "lessons-input.json")), read_json(file_in(issue_dir, "lessons.json"))
     if inp is None or data is None:
-        result = {"ok": False, "error": "%s cannot be read: write the lessons there" % os.path.join(work, "lessons.json" if inp else "lessons-input.json")}
+        result = {"ok": False, "error": "%s cannot be read: %s" % (file_in(issue_dir, "lessons.json" if inp else "lessons-input.json"),
+                                                                   "write the lessons there" if inp else "run the collecting script first")}
     else:
         errors = check(inp, data)
         result = {"ok": not errors, "errors": errors, "lessons": len(data.get("lessons") or [])}
-    write(os.path.join(work, "lessons-check.json"), json.dumps(result, indent=1) + "\n")
-    return result
+    return keep(issue_dir, "lessons-check.json", result)
 
+
+# --- what is worth learning (S19, S21) ------------------------------------------------------------------
+
+def verdict_of(judged, lid):
+    return next((a for a in judged.get("answers") or [] if a["id"] == lid), {"id": lid, "verdict": "not judged", "why": "nobody judged it"})
+
+
+def by_the_tool(issue_dir, run, inp, data):
+    """The context tool's word on each lesson, asked once for each version of the lessons."""
+    path, lessons = file_in(issue_dir, "judged.json"), data.get("lessons") or []
+    if not older(path, file_in(issue_dir, "lessons.json")):
+        return read_json(path)
+    for name in ("proposed.json", "model.json", "model-before.json", "model-written.json", "outcome.json", "adrs.json"):  # what an earlier draft led to
+        if os.path.exists(file_in(issue_dir, name)):
+            os.remove(file_in(issue_dir, name))
+    if not lessons:
+        return keep(issue_dir, "judged.json", {"answers": []})
+    known, home = {e["id"]: e for e in inp.get("evidence") or []}, int(inp["home"])
+    held = gather.ask(run.root, "have", {"issue": home, "role": ROLE})["held"] if gather.issue_of(run) else []
+    import handoff
+    answer = gather.ask(run.root, "judge", {
+        "issue": home, "work": "Decide which lessons of the merged work of %s this project keeps." % ", ".join("#%s" % i for i in inp.get("issues") or []),
+        "project": held[-1]["project"] if held else handoff.profile(run),
+        "lessons": [{"id": l["id"], "shelf": l["context"]["shelf"] if l["goes_to"] == "context" else "decision", "rule": " ".join(l["rule"].split()),
+                     "title": l["context"]["title"] if l["goes_to"] == "context" else l["adr"]["decision"], "seen_on": issues_of(l, known) or [home]} for l in lessons]})
+    return keep(issue_dir, "judged.json", {"answers": answer["answers"], "cost": answer["cost"]})
+
+
+def index_of(product):
+    import yaml
+    try:
+        with open(os.path.join(product, "_index.yaml"), encoding="utf-8") as fh:
+            idx = yaml.safe_load(fh) or {}
+    except (OSError, yaml.YAMLError):
+        return None
+    return {str(e["id"]): dict(e, kind=k) for k in ("intents", "domains", "capabilities", "features") for e in idx.get(k) or [] if isinstance(e, dict) and e.get("id")}
+
+
+def live(entry):
+    return bool(entry) and str(entry.get("stage") or "").split()[:1] not in (["superseded"], ["dropped"])
+
+
+def manager_errors(said, product, index):
+    """What is wrong with the product manager's word on each change of the product."""
+    answers = (said or {}).get("answers")
+    if not isinstance(answers, list) or not all(isinstance(a, dict) for a in answers):
+        return ["model.json holds no \"answers\" list"]
+    errors, wanted = [], [p["id"] for p in product]
+    if sorted(str(a.get("id")) for a in answers) != sorted(wanted):
+        errors.append("each of %s needs exactly one answer" % ", ".join(wanted))
+    for a in answers:
+        say = lambda msg: errors.append("[%s] %s" % (a.get("id"), msg))  # noqa: E731
+        if a.get("verdict") not in SAID_BY_MANAGER:
+            say("verdict must be one of %s" % ", ".join(SAID_BY_MANAGER))
+        if not str(a.get("why") or "").strip():
+            say("why is empty: the person reads the reason")
+        if a.get("verdict") in (WRONG, MISSING) and not str(a.get("change") or "").strip():
+            say("change is empty: say what the page will say")
+        parts = a.get("parts") or []
+        if a.get("verdict") in (WRONG, MISSING, "already-said") and not parts:
+            say("parts names no part of the model")
+        for part in parts:
+            if not live(index.get(part)):
+                say("%s is no live part of the model" % part)
+        if a.get("verdict") == MISSING and not (parts and index.get(parts[0], {}).get("kind") == "capabilities" and str(a.get("name") or "").strip()):
+            say("a missing feature needs its name, and in parts the capability it belongs to")
+    return errors
+
+
+JUDGE_TASK = ("Work was merged that may have gone ahead of the product model. `%s` lists what the product does now that it did not, each with the files that show it. "
+              "Compare each with the product model in %s and say what the model needs; change no page. Read the pages it could touch, and the files where the words leave a doubt. "
+              "Write your answer to `%s`: {\"answers\": [{\"id\": \"P1\", \"verdict\": ..., \"parts\": [ids of the model], \"name\": ..., \"change\": ..., \"why\": ...}]}, one for each.\n\n"
+              "- `page-wrong`: a live page says something that is no longer so. `parts` are the ids of the pages, `change` what they will say, in one or two plain sentences.\n"
+              "- `missing`: no page describes it, and a person who uses the product would expect one. `parts` is the capability it belongs to, `name` what the feature is called, `change` what its page will say.\n"
+              "- `already-said`: the model says it. `parts` names where.\n"
+              "- `not-product`: it is about how the product is built, or nobody who uses it notices.\n\n"
+              "`why` is one plain sentence for the person who approves. Take in only what the files show: propose nothing new. Hand in `done`.")
+WRITE_TASK = ("A person approved these changes of the product model in %s, because merged work had gone ahead of it. `%s` is the source: each line is a stated decision. Apply them, in the change "
+              "mode of your skill: change only the pages it names and what must follow from them (the index, the data, the README), cite its lines, and put nothing in it that it does not say. "
+              "The stage of a confirmed page stays as it is; a new feature starts as proposed. Do not copy the source again: it is in its place. Before you hand in, run `python3 %s %s` "
+              "and put every error right. Hand in `done`.")
+FIX_MODEL = "`%s` names what is wrong with it, every point at once. Put all of them right in one pass, and change nothing else."
+
+
+def start_manager(run, job, say, inputs):
+    """The line that starts a new product manager for one job of this run."""
+    import agent_brief
+    import handoff
+    args = argparse.Namespace(agent=MANAGER, job=job, run=run.work, input=inputs, text=None, say=[say], plain=None, task=None, plan=None, base=None,
+                              limits=agent_brief.LIMITS, manifest=run.manifest_file)
+    out = agent_brief.write_brief(args, run.root)
+    if not out["ok"]:
+        return {"ok": False, "plain": out["plain"]}
+    return {"ok": True, "next": "start", "agent": MANAGER, "prompt": out["prompt"], "model": handoff.model_of(run, MANAGER, "design"),
+            **({"effort": out["effort"]} if out.get("effort") else {})}
+
+
+def handed_in(run, job, since=None):
+    import handoff
+    return [f for f in handoff.read(run)["forms"] if f["role"] == MANAGER and f.get("job") == job and f["status"] in ("done", "stopped") and f["at"] >= (since or 0)]
+
+
+def by_the_manager(issue_dir, run, inp, product):
+    """(the product manager's word on each change, None) or (None, what comes next)."""
+    folder, path = run.fill("<product>"), file_in(issue_dir, "model.json")
+    index, asked = index_of(folder), file_in(issue_dir, "to-%s-changes.json" % MANAGER)
+    forms = handed_in(run, "judge-model", os.path.getmtime(file_in(issue_dir, "lessons.json")))
+    if forms and forms[-1]["status"] == "stopped":
+        return None, {"ok": False, "next": "stop", "plain": "The product manager could not work: %s" % forms[-1]["says"]}
+    known = {e["id"]: e for e in inp.get("evidence") or []}
+    if not forms:
+        keep(issue_dir, os.path.basename(asked), {"changes": [{"id": p["id"], "now": p["now"], "before": p.get("before"), "issues": issues_of(p, known),
+                                                               "files": sorted({known[e]["path"] for e in p["evidence"] if known.get(e, {}).get("kind") == "file"})} for p in product]})
+        if os.path.exists(path):
+            os.remove(path)
+        return None, start_manager(run, "judge-model", JUDGE_TASK % (asked, folder, path), ["what the product does now=" + asked, "the product model=" + folder])
+    errors = manager_errors(read_json(path), product, index)
+    if not errors:
+        return read_json(path)["answers"], None
+    if len(forms) > 1:
+        return None, {"ok": False, "next": "stop", "plain": "The product manager's answer still fails its check: %s" % "; ".join(errors)}
+    wrong = file_in(issue_dir, "to-%s-wrong.json" % MANAGER)
+    keep(issue_dir, os.path.basename(wrong), {"problems": errors})
+    return None, start_manager(run, "judge-model", JUDGE_TASK % (asked, folder, path) + " " + FIX_MODEL % wrong,
+                               ["what the product does now=" + asked, "the product model=" + folder, "what is wrong with the answer=" + wrong])
+
+
+def judge(issue_dir, manifest=None):
+    """What is worth learning: asked of the context tool and of the product manager, and never decided here."""
+    run = run_of(issue_dir, manifest)
+    inp, data = read_json(file_in(issue_dir, "lessons-input.json"), {}), read_json(file_in(issue_dir, "lessons.json"))
+    if data is None or not (read_json(file_in(issue_dir, "lessons-check.json"), {}) or {}).get("ok"):
+        return {"ok": False, "next": "stop", "plain": "The lessons did not pass their check, so nobody judges them."}
+    try:
+        judged = by_the_tool(issue_dir, run, inp, data)
+    except gather.BadGather as exc:
+        return {"ok": False, "next": "stop", "plain": "Nobody could say whether the lessons are worth learning, so nothing is learned: %s" % exc}
+    product, folder, no_model, said = data.get("product") or [], run.fill("<product>"), None, []
+    if product and index_of(folder) is None:
+        no_model = "This project has no product model, so what the product does differently was not compared with one."
+    elif product:
+        said, following = by_the_manager(issue_dir, run, inp, product)
+        if following:
+            return following
+    taken = [a for a in judged["answers"] if a["verdict"] in TAKEN]
+    changes = [a for a in said if a["verdict"] in (WRONG, MISSING)]
+    out = {"nothing": not taken and not changes, "turned_down": False, "context": any(a["shelf"] != "decision" for a in taken),
+           "decisions": any(a["shelf"] == "decision" for a in taken), "model": bool(changes), "asked_manager": bool(said), "product": said, "no_model": no_model}
+    reasons = not_learned(data, judged, said) + ([no_model] if no_model else [])
+    if out["nothing"]:
+        out["plain"] = "There is nothing to learn from %s. %s" % (", ".join("#%s" % i for i in inp.get("issues") or []),
+                                                                  " ".join(reasons) or inp.get("plain") or "The work showed no practice and no change of what the product does.")
+    keep(issue_dir, "outcome.json", out)
+    return {"ok": True, "next": "go-on", "nothing": out["nothing"], "plain": out.get("plain") or "Worth learning: %s." % ", ".join(
+        [w for w, n in ((counted(sum(a["shelf"] != "decision" for a in taken), "lesson"), out["context"]), (counted(len(changes), "change") + " of the product model", out["model"]),
+                        (counted(sum(a["shelf"] == "decision" for a in taken), "decision record"), out["decisions"])) if n])}
+
+
+def counted(n, what):
+    return "%d %s%s" % (n, what, "" if n == 1 else "s")
+
+
+def not_learned(data, judged, said):
+    """A line for each thing nobody took, with the reason of the one who decided."""
+    out = []
+    for l in data.get("lessons") or []:
+        a = verdict_of(judged, l["id"])
+        if a["verdict"] in TAKEN:
+            continue
+        name = l["context"]["title"] if l["goes_to"] == "context" else l["adr"]["decision"]
+        where = " It stands in %s, \"%s\"." % ("this project's context" if a["says"]["from"] == "this-project" else "Phoenix context", a["says"]["subject"]) if a.get("says") else ""
+        out.append("\"%s\": %s%s" % (name.rstrip("."), a["why"].rstrip(".") + ".", where))
+    product = {p["id"]: p for p in data.get("product") or []}
+    return out + ["\"%s\": %s" % (one_line(product[a["id"]]["now"], 14).rstrip("."), a["why"].rstrip(".") + ".") for a in said if a["verdict"] not in (WRONG, MISSING)]
+
+
+def turned_down(issue_dir, reply):
+    """The person wants none of it: nothing is written, and the run may close (S21)."""
+    outcome = read_json(file_in(issue_dir, "outcome.json"))
+    if not outcome or outcome.get("nothing") or not (reply or "").strip():
+        return {"ok": False, "plain": "There is nothing on a page to turn down, or no words of the person."}
+    if plain_yes(reply):
+        return {"ok": False, "plain": "That reply is a yes, so nothing is turned down."}
+    keep(issue_dir, "outcome.json", dict(outcome, turned_down=True, words=reply))
+    return {"ok": True, "plain": "Nothing was learned: the person turned it down. Nothing was written."}
+
+
+def refused_down(issue_dir):
+    outcome = read_json(file_in(issue_dir, "outcome.json"), {}) or {}
+    return {"ok": True, "next": "go-on", "plain": "Nothing is written: %s." % ("the person turned it down" if outcome.get("turned_down") else "nothing was worth learning")} \
+        if outcome.get("turned_down") or outcome.get("nothing") else None
+
+
+def write_run(issue_dir, tool, run=default_run):
+    held = refused_down(issue_dir) or held_back(file_in(issue_dir, "run.json"))
+    if held:
+        return held
+    inp, data, judged = (read_json(file_in(issue_dir, n)) for n in ("lessons-input.json", "lessons.json", "judged.json"))
+    if inp is None or data is None or judged is None:
+        return {"ok": False, "plain": "The lessons were not judged yet: run lessons.py judge first."}
+    errors = check(inp, data)
+    if errors:
+        return {"ok": False, "errors": errors, "plain": "The lessons fail their check, so nothing was written."}
+    return write_context(inp, data, judged, int(inp["home"]), tool, file_in(issue_dir, "proposed.json"), the_yes(file_in(issue_dir, "run.json")), run)
+
+
+# --- the product model (S20) ----------------------------------------------------------------------------
+
+def approved_changes(issue_dir, folder, outcome, inp, yes):
+    """The source of the change: what was approved, a line for each part of the model."""
+    path = os.path.join(folder, "sources", "learned-%s-%s.md" % (inp["home"], datetime.date.today().isoformat()))
+    lines = ["# What merged work taught the product model, %s" % datetime.date.today().isoformat(), "",
+             "Learned from %s. %s" % (", ".join("#%s" % i for i in inp.get("issues") or []), "A person approved each line." if yes else "The project learns without asking: human.learn-work is off."), ""]
+    for a in outcome["product"]:
+        if a["verdict"] in (WRONG, MISSING):
+            what = "A new feature of %s, \"%s\"" % (a["parts"][0], a["name"]) if a["verdict"] == MISSING else "Now, for %s" % ", ".join(a["parts"])
+            lines.append("- %s: %s" % (what, " ".join(a["change"].split())))
+    write(path, "\n".join(lines) + "\n")
+    return path
+
+
+def model_check(folder):
+    done = subprocess.run([sys.executable, os.path.join(MODEL_CHECK, "check_product_model.py"), folder], capture_output=True, text=True)
+    try:
+        return json.loads(done.stdout)["errors"]
+    except (ValueError, KeyError):
+        return ["the model's check could not run: %s" % (done.stderr or done.stdout).strip()[-200:]]
+
+
+def shown_script(run, name):
+    full, root = os.path.realpath(os.path.join(MODEL_CHECK, name)), os.path.realpath(run.root) + os.sep
+    return full[len(root):] if full.startswith(root) else ".claude/skills/specify-product/scripts/" + name
+
+
+def model(issue_dir, manifest=None):
+    """Who changes the product model, after the yes; then its check, and the stage of what is new."""
+    held = refused_down(issue_dir) or held_back(file_in(issue_dir, "run.json"))
+    if held:
+        return held
+    run, outcome, inp = run_of(issue_dir, manifest), read_json(file_in(issue_dir, "outcome.json"), {}) or {}, read_json(file_in(issue_dir, "lessons-input.json"), {})
+    if not outcome.get("model"):
+        return {"ok": True, "next": "go-on", "plain": "Nothing of the product model changes."}
+    folder, yes = run.fill("<product>"), a_person_said_yes(file_in(issue_dir, "run.json"))
+    forms, before = handed_in(run, "write-model"), read_json(file_in(issue_dir, "model-before.json"))
+    if not forms or before is None:
+        keep(issue_dir, "model-before.json", {"parts": sorted(index_of(folder) or {}), "source": approved_changes(issue_dir, folder, outcome, inp, yes)})
+        source = read_json(file_in(issue_dir, "model-before.json"))["source"]
+        return start_manager(run, "write-model", WRITE_TASK % (folder, source, shown_script(run, "check_product_model.py"), folder), ["the product model=" + folder, "what was approved=" + source])
+    if forms[-1]["status"] == "stopped":
+        return {"ok": False, "next": "stop", "plain": "The product manager could not work: %s" % forms[-1]["says"]}
+    changed = sorted({c for f in forms for c in f.get("changed") or [] if c.startswith(folder.rstrip("/") + "/")} - {before["source"]})
+    errors = model_check(folder)
+    if errors and len(forms) > 1:
+        keep(issue_dir, "model-written.json", {"ok": False, "errors": errors, "changed": changed})
+        return {"ok": False, "next": "stop", "plain": "The product model still fails its check: %s" % "; ".join(errors)}
+    if errors:
+        wrong = file_in(issue_dir, "to-%s-model.json" % MANAGER)
+        keep(issue_dir, os.path.basename(wrong), {"problems": errors})
+        return start_manager(run, "write-model", WRITE_TASK % (folder, before["source"], shown_script(run, "check_product_model.py"), folder) + " " + FIX_MODEL % wrong,
+                             ["the product model=" + folder, "what was approved=" + before["source"], "what is wrong=" + wrong])
+    new = [i for i, e in (index_of(folder) or {}).items() if i not in before["parts"] and e["kind"] in ("features", "capabilities") and str(e.get("stage") or "").startswith("proposed")]
+    if new and yes:  # the page named each of them, and the person said yes to that page
+        done = subprocess.run([sys.executable, os.path.join(MODEL_CHECK, "set_stage.py"), folder, "--stage", "confirmed", "--date", datetime.date.today().isoformat(), "--ids"] + new,
+                              capture_output=True, text=True)
+        if done.returncode:
+            return {"ok": False, "next": "stop", "plain": "The new parts of the model could not be marked as confirmed: %s" % (done.stdout or done.stderr).strip()[-200:]}
+    keep(issue_dir, "model-written.json", {"ok": True, "changed": changed + [before["source"]], "new": new})
+    return {"ok": True, "next": "go-on", "changed": changed + [before["source"]], "new": new}
+
+
+# --- the page ------------------------------------------------------------------------------------------
 
 def one_line(text, most=30):
     said = " ".join(str(text or "").split())
@@ -542,46 +849,60 @@ def one_line(text, most=30):
     return said if len(cut) <= most else " ".join(cut[:most]) + " ..."
 
 
-def said_of(lesson):
-    if lesson.get("goes_to") == "changelog":
-        c = lesson.get("changelog") or {}
-        return "%s: %s" % (c.get("section", "?"), c.get("text", ""))
-    if lesson.get("goes_to") == "adr":
-        return "%s The record decides: %s." % (str(lesson.get("rule") or "").rstrip(), str((lesson.get("adr") or {}).get("decision") or "").rstrip("."))
-    return lesson.get("rule")
+def page_parts(issue_dir):
+    """[(heading, [lines])] of what the yes writes, and the lines of what is not learned."""
+    data, judged, outcome = (read_json(file_in(issue_dir, n), {}) or {} for n in ("lessons.json", "judged.json", "outcome.json"))
+    by_id, parts = {l["id"]: l for l in data.get("lessons") or []}, []
+    taken = [a for a in judged.get("answers") or [] if a["verdict"] in TAKEN]
+    for shelf, name in SHELVES.items():
+        lines = []
+        for a in [a for a in taken if a["shelf"] == shelf]:
+            seen = " Seen on %s." % ", ".join("#%s" % i for i in a["seen_on"]) if shelf == "work-intelligence" else ""
+            place = " It takes the place of \"%s\", %s." % (a["says"]["subject"], a["says"]["heading"] or "its first lines") if a["verdict"] == "out-of-date" else ""
+            lines.append("- %s%s%s (%s)" % (one_line(by_id[a["id"]]["rule"], 45), seen, place, a["id"]))
+        if lines:
+            parts.append(("To the project's context, %s:" % name.lower(), lines))
+    index = index_of(run_of(issue_dir).fill("<product>")) or {}
+    title = lambda i: os.path.splitext(os.path.basename(str(index.get(i, {}).get("page") or i)))[0].replace("-", " ") if i in index else i  # noqa: E731
+    changes = ["- %s: %s (%s)" % ("A new feature, \"%s\"" % a["name"] if a["verdict"] == MISSING else ", ".join(title(i).capitalize() for i in a["parts"]), one_line(a["change"], 45), a["id"])
+               for a in outcome.get("product") or [] if a["verdict"] in (WRONG, MISSING)]
+    if changes:
+        parts.append(("To the product model:", changes))
+    records = ["- %s (%s)" % (one_line(by_id[a["id"]]["adr"]["decision"], 40), a["id"]) for a in taken if a["shelf"] == "decision"]
+    if records:
+        parts.append(("As a decision record, drafted after your yes and staying proposed:", records))
+    return parts, ["- %s" % one_line(x, 40) for x in not_learned(data, judged, outcome.get("product") or [])] + (["- %s" % outcome["no_model"]] if outcome.get("no_model") else [])
 
 
 def page_text(issue_dir, most=None):
-    """The page, and the lessons it shows in full; `most` caps how many."""
+    """The page; `most` caps how many lines of what is learned, then of what is not, are shown in full."""
     import handoff
-    run, work = run_of(issue_dir), work_of(issue_dir)
-    state = handoff.read(run)
-    lessons = (read_json(os.path.join(work, "lessons.json"), {}) or {}).get("lessons") or []
-    inp = read_json(os.path.join(work, "lessons-input.json"), {}) or {}
-    tried = read_json(os.path.join(work, "uat-try.json"))
+    run = run_of(issue_dir)
+    state, inp, tried = handoff.read(run), read_json(file_in(issue_dir, "lessons-input.json"), {}) or {}, read_json(file_in(issue_dir, "uat-try.json"))
     form = handoff.whole(run, state) or {"role": ROLE}
-    by = {k: [l for l in lessons if l.get("goes_to") == k] for k in ("context", "adr", "changelog")}
-    count = lambda n, what: "%d %s%s" % (n, what, "" if n == 1 else "s")  # noqa: E731
-    shown = lessons[:most] if most is not None else lessons
-    head = ["# Approve: what the merged work taught, and where each lesson goes", "", "## What you approve",
-            "Your yes writes %s to the project's context, where every later issue finds %s, adds %s to the changelog and has %s "
-            "drafted, staying proposed. Nothing goes to Phoenix context: `/learn-work --promote-to-phx` submits a lesson there later, "
-            "for its reviewer to accept." % (count(len(by["context"]), "lesson"), "it" if len(by["context"]) == 1 else "them",
-                                              count(len(by["changelog"]), "line"), count(len(by["adr"]), "decision record")), ""]
+    parts, left = page_parts(issue_dir)
+    total, room = sum(len(l) for _, l in parts) + len(left), most if most is not None else 10 ** 6
+    head = ["# Approve: what the merged work taught", "", "## What you approve",
+            "Your yes writes what stands under \"What was learned\", each to the place it names. Nothing goes to Phoenix context: `/learn-work --promote-to-phx` "
+            "submits a lesson there later, for its reviewer to accept. To take none of it, say so; to change a line, name it.", ""]
     if tried and tried.get("ok"):
         head.append("The sign-off is posted on the issue as it stands in the full sign-off below.")
     elif tried:
         head.append("Your sign-off is not recorded yet: %s" % one_line(tried.get("plain") or "it was not a plain yes; say \"signed off\" and what you checked."))
     else:
         head.append("No sign-off was given, so none is recorded.")
-    head += ["", "## The lessons, by place"]
-    for kind in ("context", "adr", "changelog"):
-        mine = [l for l in shown if l.get("goes_to") == kind]
-        if mine:
-            head += ["%s:" % PLACE_NAMES[kind]] + ["- %s (%s%s)" % (one_line(said_of(l), 45), l.get("id"),
-                                                                      ", changes %s" % superseded(l) if superseded(l) else "") for l in mine]
-    if len(shown) < len(lessons):
-        head.append("And %d more, each with its evidence, in the lessons file below." % (len(lessons) - len(shown)))
+    head += ["", "## What was learned"]
+    shown = 0
+    for name, lines in parts:
+        now = lines[:max(room - shown, 0)]
+        shown += len(now)
+        head += ["%s" % name] + now if now else []
+    head += ["", "## Not learned, and why"]
+    now = left[:max(room - shown, 0)]
+    shown += len(now)
+    head += now or (["Nothing was left out."] if not left else [])
+    if shown < total:
+        head.append("And %d more, each in full in the files below." % (total - shown))
     owed = list(inp.get("owed") or []) + [o for o in (tried or {}).get("owed") or [] if o not in (inp.get("owed") or [])]
     head += ["", "## Still owed", *(["- %s" % one_line(o, 40) for o in owed] or ["Nothing is owed."])]
     if tried and tried.get("not_checked"):
@@ -589,26 +910,28 @@ def page_text(issue_dir, most=None):
     head += ["", "## What changed since last time",
              "The lessons were drafted again after what you said." if sum(f["role"] == ROLE for f in state["forms"]) > 1 else "First time.",
              "", "## Assumptions that matter most"] + handoff.listed(dict(form, role=ROLE))
-    files = [("the lessons, each with the evidence it rests on", os.path.join(work, "lessons.json")),
-             ("what happened, as a script collected it", os.path.join(work, "lessons-input.json"))]
+    files = [("the lessons, each with the facts it rests on", "lessons.json"), ("what the context tool said of each", "judged.json"),
+             ("what the product manager said of the model", "model.json"), ("what happened, as a script collected it", "lessons-input.json")]
+    files = [(w, file_in(issue_dir, f)) for w, f in files]
     if tried and tried.get("body"):
-        sign = os.path.join(work, "uat-comment.md")
-        write(sign, tried["body"].rstrip() + "\n")
-        files.append(("the full sign-off, as it would be posted", sign))
+        write(file_in(issue_dir, "uat-comment.md"), tried["body"].rstrip() + "\n")
+        files.append(("the full sign-off, as it would be posted", file_in(issue_dir, "uat-comment.md")))
     tail = ["", "## Full files"] + ["- [%s](%s)" % f for f in files if os.path.isfile(f[1])] + ["- [every question in full](%s)" % handoff.ready_file(run)]
-    return handoff.fitted(run, form, head, [], [e for e in handoff.open_asks(state) if e.get("q")], tail)[0]
+    return handoff.fitted(run, form, head, [], [e for e in handoff.open_asks(state) if e.get("q")], tail)[0], total
 
 
 def page(issue_dir):
-    """<W>/stop-draft.md, at most 600 words: fewer lessons in full when they do not fit."""
+    """<W>/stop-draft.md, at most 600 words: fewer lines in full when they do not fit."""
     import stop_page
-    lessons = (read_json(os.path.join(work_of(issue_dir), "lessons.json"), {}) or {}).get("lessons") or []
-    for most in range(len(lessons), -1, -1):
-        text = page_text(issue_dir, most)
+    if not read_json(file_in(issue_dir, "outcome.json")):
+        return {"ok": False, "plain": "The lessons were not judged yet: run lessons.py judge first."}
+    text, total = page_text(issue_dir)
+    for most in range(total, -1, -1):
+        text = page_text(issue_dir, most)[0]
         if len(stop_page.LINK.sub(r"\1", text).split()) <= 600:
             break
-    write(os.path.join(work_of(issue_dir), "stop-draft.md"), text)
-    return {"ok": True, "page": os.path.join(work_of(issue_dir), "stop-draft.md")}
+    write(file_in(issue_dir, "stop-draft.md"), text)
+    return {"ok": True, "page": file_in(issue_dir, "stop-draft.md")}
 
 
 RECORDS_TASK = ("After the person's yes: for each lesson of `%s` that goes to a decision record (%s), draft one record with the decision-record "
@@ -622,10 +945,14 @@ def decisions(issue_dir, manifest=None):
     import argparse as ap
     import agent_brief
     import handoff
-    run, work = run_of(issue_dir), work_of(issue_dir)
-    lessons = [l for l in (read_json(os.path.join(work, "lessons.json"), {}) or {}).get("lessons") or [] if l.get("goes_to") == "adr"]
+    held = refused_down(issue_dir) or held_back(file_in(issue_dir, "run.json"))
+    if held:
+        return held
+    run, work, judged = run_of(issue_dir), work_of(issue_dir), read_json(file_in(issue_dir, "judged.json"), {}) or {}
+    lessons = [l for l in (read_json(os.path.join(work, "lessons.json"), {}) or {}).get("lessons") or []
+               if l.get("goes_to") == "adr" and verdict_of(judged, l["id"])["verdict"] in TAKEN]
     if not lessons:
-        return {"ok": True, "next": "go-on", "plain": "No lesson goes to a decision record."}
+        return {"ok": True, "next": "go-on", "plain": "No choice goes to a decision record."}
     done = [f for f in handoff.read(run)["forms"] if f["role"] == ROLE and f.get("job") == "records" and f["status"] == "done"]
     if done:
         adr_dir = places.path("adr") + "/"
@@ -652,19 +979,19 @@ def main(argv, run=default_run):
     c.add_argument("--input")
     c.add_argument("--lessons")
     c.add_argument("--issue-dir")
-    for name in ("page", "decisions"):
+    for name in ("page", "judge", "decisions", "model"):
         x = sub.add_parser(name)
         x.add_argument("--issue-dir", required=True)
         x.add_argument("--manifest")
+    td = sub.add_parser("turned-down")
+    td.add_argument("--issue-dir", required=True)
+    td.add_argument("--reply", required=True)
     g = sub.add_parser("gate")
     g.add_argument("--stop", choices=("on", "off"), required=True)
     g.add_argument("--reply")
-    pr = sub.add_parser("propose")
-    pr.add_argument("--input", required=True)
-    pr.add_argument("--lessons", required=True)
-    pr.add_argument("--tool", default=".garura/core/tools/context/context.py")
-    pr.add_argument("--out", required=True)
-    pr.add_argument("--run")
+    w = sub.add_parser("write")
+    w.add_argument("--issue-dir", required=True)
+    w.add_argument("--tool", default=".garura/core/tools/context/context.py")
     tp = sub.add_parser("to-phoenix")
     tp.add_argument("--page", action="append")
     tp.add_argument("--by")
@@ -674,10 +1001,8 @@ def main(argv, run=default_run):
     s.add_argument("--issue-dir", required=True)
     s.add_argument("--step", required=True)
     r = sub.add_parser("record")
-    for k in ("--issue-dir", "--time", "--input", "--lessons"):
+    for k in ("--issue-dir", "--time"):
         r.add_argument(k, required=True)
-    r.add_argument("--proposed")
-    r.add_argument("--changelog")
     r.add_argument("--adr", action="append")
     r.add_argument("--uat")
     r.add_argument("--stop", choices=("on", "off"), required=True)
@@ -687,8 +1012,10 @@ def main(argv, run=default_run):
         result = check_run(a.issue_dir)
         print(json.dumps(result))
         return 0 if result["ok"] else (2 if "error" in result else 1)
-    if a.cmd in ("page", "decisions"):
-        result = page(a.issue_dir) if a.cmd == "page" else decisions(a.issue_dir, a.manifest)
+    if a.cmd in ("page", "judge", "decisions", "model", "turned-down", "write"):
+        result = {"page": lambda: page(a.issue_dir), "judge": lambda: judge(a.issue_dir, a.manifest), "decisions": lambda: decisions(a.issue_dir, a.manifest),
+                  "model": lambda: model(a.issue_dir, a.manifest), "turned-down": lambda: turned_down(a.issue_dir, a.reply),
+                  "write": lambda: write_run(a.issue_dir, a.tool, run)}[a.cmd]()
         print(json.dumps(result))
         return 0 if result["ok"] else 1
     if a.cmd == "check" and not (a.input and a.lessons):
@@ -702,13 +1029,6 @@ def main(argv, run=default_run):
         result = {"ok": not errors, "errors": errors, "lessons": len(data.get("lessons") or [])}
     elif a.cmd == "gate":
         result = gate(a.stop, a.reply)
-    elif a.cmd == "propose":
-        inp, data = read_json(a.input), read_json(a.lessons)
-        if inp is None or data is None:
-            print(json.dumps({"ok": False, "error": "the input or the lessons cannot be read"}))
-            return 2
-        held = held_back(a.run) if a.run else None
-        result = held or propose(inp, data, a.tool, a.out, run, the_yes(a.run) if a.run else None)
     elif a.cmd == "to-phoenix":
         result = to_phoenix(a.tool, a.page or [], a.by, a.reply, run)
     elif a.cmd == "status":

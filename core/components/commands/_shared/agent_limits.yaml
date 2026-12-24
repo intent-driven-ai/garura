@@ -77,6 +77,7 @@ agents:
       - "<issues>/*/<context>/specify-product/input/**"   # what the person gave, as they gave it
       - "<issues>/*/<context>/specify-product/map/map.json"  # from code: the map it writes, then works from
       - "<issues>/*/<context>/specify-product/map/map.md"
+      - "<issues>/*/<context>/learn-work/model.json"  # what it says the model needs after merged work, which it writes
   ux-designer:
     never: [eval, run-records, working-files, conversation, author-words]
     may_open: ["<issues>/*/<context>/design-ux/depth.json"]  # what screen-flows says for each feature
@@ -88,7 +89,9 @@ agents:
   lessons-analyst:  # learn-work's role: what happened reaches it as the evidence a script collected, never as run records
     never: [eval, run-records, working-files, conversation]
     may_open:
+      - "<issues>/*/<context>/learn-work/scope.json"
       - "<issues>/*/<context>/learn-work/lessons-input.json"
+      - "<issues>/*/<context>/learn-work/change.diff"
       - "<issues>/*/<context>/learn-work/lessons.json"
   code-builder:
     never: [tests, eval, run-records, working-files, conversation]

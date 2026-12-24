@@ -1,65 +1,82 @@
 # What a run of /learn-work must leave, step by step. _shared/run_check.py reads it (its keys are explained there) and closes the
-# run as done only when all of it holds. It has no `context` list: the lessons analyst collects its own context (_shared/handoff.py).
-# A run that found nothing to learn from needs only its input and its record.
+# run as done only when all of it holds. It has no `context` list: its roles collect their own context (_shared/handoff.py).
+# The lessons analyst collects and drafts; the context tool and a product manager say what is worth learning; after the yes the
+# tool writes the context, a new analyst drafts the decision records and a new product manager changes the model. When nothing was
+# worth learning, or the person turned it all down, nothing after that is asked for.
 command: learn-work
-before: ["<W>/lessons-input.json"]
-jobs: {lessons: lessons-analyst, fix: lessons-analyst, records: lessons-analyst}
+before: ["<W>/scope.json"]
+jobs: {lessons: lessons-analyst, fix: lessons-analyst, records: lessons-analyst, judge-model: product-manager, write-model: product-manager}
 lead:
   role: lessons-analyst
   job: lessons
-  work: ["<W>/lessons-input.json"]
+  work: ["<W>/scope.json"]
   task: >-
-    Draw the lessons of the merged work from the evidence a script collected, and write them to <W>/lessons.json: each a rule "When
-    <situation>, <do this>, because <reason>." that cites the evidence ids it rests on, sorted into the project's context, a decision
-    record or the changelog, and reconciled with what the project's context already says. Draft; write no context, no decision record
-    and no changelog line.
+    First collect what happened: run `python3 .claude/skills/learn-work/scripts/collect_lessons_input.py --from-scope <W>/scope.json`. It
+    writes the facts to <W>/lessons-input.json and the change of each file to <W>/change.diff; what it could not read is in `problems`.
+    Then draw from them, into <W>/lessons.json, the lessons, each a rule "When <situation>, <do this>, because <reason>." that cites the
+    facts it rests on, and what the product now does that it did not. Whether the project or Phoenix context says a lesson already, and
+    whether the product model holds a change, is not yours to decide: the context tool and the product manager do that next. Write no
+    context, no decision record, no page of the model and no line of the changelog.
   cover:
     - the shape of an entry of the project's context
-    - what the project's context already says on each subject the evidence touches
-    - when a lesson is a decision that is hard to undo, and when it is a line a user of the product notices
+    - when a choice is hard to undo, so that it needs a decision record
   writes:
     - {path: "<W>/lessons.json", what: the lessons}
   check: scripts/lessons.py check --issue-dir <I>
   page: scripts/lessons.py page --issue-dir <I>
 steps:
   - id: collect
-    says: what happened is collected by script
-    outputs: ["<W>/lessons-input.json"]
-  - id: lessons
-    says: the lessons analyst drafted the lessons
-    unless: {path: "<W>/lessons-input.json", key: empty, is: true}
+    says: the lessons analyst collected what happened, by script
     agent: lessons-analyst
     job: lessons
+    outputs: ["<W>/lessons-input.json", "<W>/change.diff"]
+    order: free
+  - id: lessons
+    says: the lessons analyst drafted the lessons
     outputs: ["<W>/lessons.json"]
     order: free
   - id: check
     says: every lesson is a rule with its evidence
-    unless: {path: "<W>/lessons-input.json", key: empty, is: true}
     after: collect
     outputs: [{path: "<W>/lessons-check.json", key: ok, is: true}]
+  - id: judge
+    says: the context tool said of each lesson whether it is worth learning
+    outputs: ["<W>/judged.json", "<W>/outcome.json"]
+    order: free
+  - id: judge-model
+    says: the product manager said what the product model needs
+    when: {path: "<W>/outcome.json", key: asked_manager, is: true}
+    agent: product-manager
+    job: judge-model
+    outputs: ["<W>/model.json"]
+    order: free
   - id: stop
-    says: the person approves what is written where
-    unless: {path: "<W>/lessons-input.json", key: empty, is: true}
+    says: the person approves what is learned
+    unless: &nothing {path: "<W>/outcome.json", key: nothing, is: true}
     stop: human.learn-work
     default: "on"
     page: "<W>/stop.md"
-  - id: propose
-    says: on the yes, the context lessons are written to the project's context
-    unless: {path: "<W>/lessons-input.json", key: empty, is: true}
+  - id: write
+    says: on the yes, the lessons are written to the project's context
+    when: {path: "<W>/outcome.json", key: context, is: true}
+    unless: &down {path: "<W>/outcome.json", key: turned_down, is: true}
     outputs: ["<W>/proposed.json"]
-  - id: changelog
-    says: the changelog gained lines and lost none
-    unless: {path: "<W>/lessons-input.json", key: empty, is: true}
-    outputs: ["<W>/changelog.json", {path: "<W>/changelog-check.json", key: ok, is: true}]
   - id: decisions
     says: a new lessons analyst drafted each decision record after the yes, as proposed
-    when: {path: "<W>/lessons.json", key: "lessons[goes_to=adr].id"}
+    when: {path: "<W>/outcome.json", key: decisions, is: true}
+    unless: *down
     agent: lessons-analyst
     job: records
     outputs: ["<W>/adrs.json"]
+  - id: model
+    says: a new product manager changed the product model after the yes, and its check passes
+    when: {path: "<W>/outcome.json", key: model, is: true}
+    unless: *down
+    agent: product-manager
+    job: write-model
+    outputs: [{path: "<W>/model-written.json", key: ok, is: true}]
   - id: uat
     says: the person's sign-off is recorded
-    unless: {path: "<W>/lessons-input.json", key: empty, is: true}
     optional: the person gave no sign-off
     outputs: ["<W>/uat.json"]
   - id: record
