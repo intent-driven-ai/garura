@@ -48,14 +48,14 @@ class MadeUpAcli:
     def add(self, title, kind="Bug", status="To Do", body="", labels=(), at=None):
         key = "PAY-%d" % (len(self.issues) + 1)
         self.issues[key] = {"summary": title, "issuetype": {"name": kind}, "status": status, "labels": list(labels),
-                            "description": jira_text.document(body), "comments": [], "resolutiondate": at}
+                            "description": jira_text.document(body), "comments": [], "resolutiondate": at, "creator": {"displayName": "Sam", "accountId": "s1"}}
         return key
 
     def _row(self, key):
         i = self.issues[key]
         return {"key": key, "fields": {
             "summary": i["summary"], "issuetype": i["issuetype"], "labels": i["labels"], "description": i["description"],
-            "resolutiondate": i["resolutiondate"],
+            "resolutiondate": i["resolutiondate"], "creator": i["creator"],
             "status": {"name": i["status"], "statusCategory": {"key": self.states[i["status"]]}}}}
 
     def __call__(self, argv):
@@ -209,12 +209,21 @@ class Reading(Base):
         self.assertNotIn("= OPS", asked)
 
     def test_what_is_open_and_what_was_done_lately_with_keys(self):
-        self.acli.add("a", status="Done", body="why", at="2026-12-02T10:00:00.000+0000")
-        self.acli.add("b")
+        self.acli.add("a", status="Done", body="why", at="2026-12-02T10:00:00.000+0530")
+        self.acli.add("b", body="what")
         opened, done = self.client().latest(30)
         self.assertEqual([i["number"] for i in opened], ["PAY-2"])
         self.assertEqual({k: done[0][k] for k in ("number", "title", "kind", "names", "at")},
-                         {"number": "PAY-1", "title": "a", "kind": "issue", "names": [], "at": "2026-12-02T10:00:00.000+0000"})
+                         {"number": "PAY-1", "title": "a", "kind": "issue", "names": [], "at": "2026-12-02T04:30:00Z"})
+        self.assertEqual((done[0]["body"], opened[0]["body"]), ("why", "what"))
+
+    def test_who_opened_an_issue_and_whether_they_are_known_to_be_of_the_project(self):
+        self.acli.add("Sam's")
+        self.send(self.waits(self.client().create_issue, "Mine", "b"))
+        self.client().create_issue("Mine", "b")
+        self.assertEqual(self.client().author_of("PAY-1"), {"by": "Sam", "member": None})  # Jira tells only an administrator
+        self.assertEqual(self.client().author_of("PAY-2"), {"by": "Sam", "member": True})  # filed from this repository, by the answer Jira gave
+        self.assertEqual(self.client().author_of("PAY-9"), {"by": None, "member": None})
 
     def test_a_field_acli_does_not_give_leaves_the_rest(self):
         self.acli.fields = {"key", "issuetype", "summary", "status", "assignee", "priority", "labels"}

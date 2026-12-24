@@ -26,12 +26,13 @@ no branch and no other person can put a file into. An answer is one of three:
 
 A search shows a new issue only after seconds or minutes, so a new issue is known by the key `acli` answered.
 
-Who may do what: Jira says who opened an issue and who wrote a comment (their name and account), and only an administrator can
-ask whether that person may write in the project. A question such as "who opened it, and are they a member" can be answered
-here with the name, and with "not known" for the rest.
+Who may do what: Jira says who opened an issue and who wrote a comment, and only an administrator can ask whether that person
+may write in the project. So author_of gives the name, and `member` is True only for an issue filed from this repository, by
+the key Jira answered; for every other it is None, not known.
 
 Python 3, standard library only.
 """
+import datetime
 import hashlib
 import json
 import os
@@ -275,21 +276,40 @@ class JiraTracker:
         extra = " AND (%s)" % " OR ".join('summary ~ "%s"' % w for w in words)
         return [self._issue(r) for r in self._search("find-issues", "open", limit, extra=extra)]
 
-    def latest(self, limit=30):
-        """(the open issues, the ones done lately), newest first. `at` is None when acli does not give the time."""
-        self._set_up()
-        opened = [self._issue(r) for r in self._search("latest", "open", limit)]
+    def author_of(self, number):
+        """{"by": who opened the issue, "member": True when it was filed from this repository, else None: Jira does not say}."""
+        key = self._key(number)
+        rows = self._rows("author", ("workitem", "view", key, "--fields", "creator", "--json"), "issues") if self._view(key) else []
+        who = ((rows or [{}])[0].get("fields") or {}).get("creator") or {}
+        return {"by": who.get("displayName") or who.get("emailAddress"), "member": True if key in self._held(self._path(None, "filed.json"), []) else None}
+
+    def _with_more(self, state, limit, more, order):
+        """A search that also wants fields acli may not give; without them when it refuses."""
         try:
-            rows = self._search("latest", "done", limit, FIELDS + ",resolutiondate,description", "updated DESC")
+            return self._search("latest", state, limit, FIELDS + "," + more, order)
         except self.error as exc:
             if "field" not in str(exc):
                 raise
-            rows = self._search("latest", "done", limit, order="updated DESC")
+            return self._search("latest", state, limit, order=order)
+
+    @staticmethod
+    def _utc(text):
+        """Jira's time, with the person's own time zone, as the other trackers give it: 2026-12-02T04:30:00Z."""
+        try:
+            return datetime.datetime.strptime(text, "%Y-%m-%dT%H:%M:%S.%f%z").astimezone(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        except (TypeError, ValueError):
+            return None
+
+    def latest(self, limit=30):
+        """(the open issues, the ones done lately), newest first. `at` is None when acli does not give the time."""
+        self._set_up()
+        opened = [self._issue(r) for r in self._with_more("open", limit, "description", "created DESC")]
+        rows = self._with_more("done", limit, "resolutiondate,description", "updated DESC")
         done = []
         for r in rows:
             i = self._issue(r)
             done.append({"number": i["number"], "title": i["title"], "kind": "issue", "names": [],
-                         "at": (r.get("fields") or {}).get("resolutiondate"), "body": i["body"], "url": i["url"]})
+                         "at": self._utc((r.get("fields") or {}).get("resolutiondate")), "body": i["body"], "url": i["url"]})
         return opened, done
 
     # -- what waits to be sent
@@ -391,6 +411,9 @@ class JiraTracker:
         for key in dict.fromkeys(named or self.ids.named(said)):
             there = self.view_issue(key)
             if there and self._title(there["title"]) == title:
+                filed = self._path(None, "filed.json")
+                if named and key not in self._held(filed, []):
+                    self._write(filed, self._held(filed, []) + [key])
                 if there["state"] == "open":
                     return there
                 self._forget(path)  # that one is finished: the same title is new work

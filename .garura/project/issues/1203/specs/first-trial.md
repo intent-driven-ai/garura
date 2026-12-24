@@ -18,6 +18,7 @@ yours shows one.
    `labels`: is that field allowed?
 5. **The issue.** `acli jira workitem view PAY-1 --fields summary,status,issuetype,labels,description --json`
    Look for: the same shape, and the description as a document (`"type": "doc"`) or as plain text.
+   And `acli jira workitem view PAY-1 --fields creator --json`: a `creator` with a `displayName`?
 6. **A comment.** Put `{"type":"doc","version":1,"content":[{"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"Trial"}]}]}`
    in `comment.json`, then `acli jira workitem comment create --key PAY-1 --body-file comment.json --json > comment.txt 2>&1`
    Look for: an `id` in the answer. Without one, no verdict on the issue ever counts as yours. In Jira: is "Trial" a heading?
