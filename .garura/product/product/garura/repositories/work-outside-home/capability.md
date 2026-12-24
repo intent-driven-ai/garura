@@ -7,17 +7,17 @@ A person says once where the code is; every command then keeps Garura's files in
 **Words:** the *home* holds Garura's files; commands are typed there [2]. The *code* is one repository of the team [1]. An *executor* is one issue in one repository [3]. A *request* is a pull or merge request [1].
 **For:** a team lead (A9); a developer whose commands work on the code (A10).
 **Out:** where issues are kept (bi-35) [4]; starting executors by itself [5].
-**Recommended, approved:** R80 to R85.
+**Recommended, approved:** R85 to R90.
 **Never:** uses another folder than the one set [2]; puts Garura's files in the team's code; blames one executor for another [6].
 
 ## Rules
 
 - With home and code in one folder, only how an issue is named changes (fn-name-issue-where-id-means) [7].
 - Only code, tests, the line of a changelog the team keeps, and the request with its comments reach the team's repository [8]; all else stays in the home [9].
-- An issue is done, and closes, when the last repository it needs has landed, never at the first landing [3] (A17).
-- Each repository has a test command of its own (A26); /validate-work runs the product from the code [9].
-- Where another command's page takes the issue from the branch, closes it at the merge or writes "#<n>", these rules win once code repositories are set (A19).
-- Lines the design does not word are ours (A14).
+- An issue is done, and closes, when the last repository it needs has landed, never at the first landing [3] (A42).
+- Each repository has a test command of its own (A51); /validate-work runs the product from the code [9].
+- Where another command's page takes the issue from the branch, closes it at the merge or writes "#<n>", these rules win once code repositories are set (A44).
+- Lines the design does not word are ours (A39).
 
 ## Actions
 

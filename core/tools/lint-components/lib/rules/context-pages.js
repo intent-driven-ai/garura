@@ -29,7 +29,7 @@ const path = require('path');
 const yaml = require('js-yaml');
 
 const GATHERER = 'context-gatherer';
-const READS_ONLY = new Set(['view-work']); // it has no run.yaml, and it reads no page
+const NO_RUN = new Set(['view-work', 'view-orchestrator']); // they have no run.yaml, and read no page
 
 const TOOL = /context\.py\b|\bcontext tool\b/i;
 const PAGE = /(?<![\w./>-])(?:(<pages>\/|<W>\/pages\/))?((?:knowledge|standards)\/[\w./-]*[\w-]+\.(?:md|yaml))/g;
@@ -75,7 +75,7 @@ function checkText(file, text, part) {
 /** The context block of a command: { file, must, may } and what is wrong with its form. */
 function blockOf(command) {
   const file = path.join(command.dir, 'reference', 'run.yaml');
-  if (READS_ONLY.has(command.name) || !fs.existsSync(file)) return { file, must: [], may: [], out: [] }; // command/missing-run-manifest says it
+  if (NO_RUN.has(command.name) || !fs.existsSync(file)) return { file, must: [], may: [], out: [] }; // command/missing-run-manifest says it
   let data;
   try { data = yaml.load(read(file)); } catch (_) { return { file, must: [], may: [], out: [] }; }
   const block = data && data.context;

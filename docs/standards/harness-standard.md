@@ -25,7 +25,7 @@ stay unseen, the scripts that do the mechanical parts, and the context they all 
 
 There are 11 commands, from a scoped requirement to accepted work, and each finishes one step a
 team can name (ADR 072, ADR 073). A person learns the list once and always knows what to type
-next; `/view-work` tells them when they forget.
+next; `/view-work` tells them when they forget, and the side panels keep it in sight (ADR 081).
 
 *Why:* a bake-off on 2026-12-12 showed the heavier chain of plays, loops and plans cost the most
 and delivered the least. A small set of steps a person can see is easier to learn, test and trust.

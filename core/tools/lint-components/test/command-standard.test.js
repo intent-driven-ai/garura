@@ -75,6 +75,8 @@ t('missing-run-manifest: no run.yaml fails, and so does an agent with no limits;
   where('command/missing-run-manifest'), ['commands/fix-work/SKILL.md:error', 'commands/shape-work/SKILL.md:error']);
 t('missing-run-manifest names the agent with no limits',
   found.some((v) => v.rule === 'command/missing-run-manifest' && /agent test-reviewer/.test(v.message)), true);
+t('missing-run-manifest: view-orchestrator works on no single issue, so it needs none',
+  command.checkRunManifest({ name: 'view-orchestrator', dir: '/nowhere', file: '/nowhere/SKILL.md' }, []), []);
 t('missing-run-manifest: view-work only reads, so it needs none',
   command.checkRunManifest({ name: 'view-work', dir: '/nowhere', file: '/nowhere/SKILL.md' }, []), []);
 

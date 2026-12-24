@@ -30,7 +30,7 @@ class FakeTracker:
         self.calls = []
         self.can_edit_body = can_edit_body
 
-    def view_issue(self, number):
+    def view_issue(self, number, comments=False):
         self.calls.append(("view-issue", number))
         return self.issues.get(int(number))
 

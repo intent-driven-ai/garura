@@ -407,7 +407,7 @@ class NoScriptAssumesANumber(unittest.TestCase):
 
     def test_every_issue_option_reads_a_number_or_a_key(self):
         found = ["%s %s" % (at, line.strip()) for at, line in self.lines()
-                 if re.search(r"""add_argument\(["']--issue["']""", line) and not re.search(r"type=issue_id\.(?:argument|typed_text)", line)]
+                 if re.search(r"""add_argument\(["']--issue["']""", line) and not re.search(r"type=(?:issue_id\.(?:argument|typed_text)|(?:wl\.)?an_issue\b)", line)]
         self.assertEqual(found, [])
 
 

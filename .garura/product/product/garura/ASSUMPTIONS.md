@@ -11,18 +11,38 @@
 - A9 — A team lead changes these settings by editing the project's settings of Garura in the repository, with no sign-in; anyone who can change the repository can change them. Basis: code: garura:core/config.yaml:1-2; code: garura:core/components/commands/_shared/settings.py:4-6.
 - A10 — A developer types commands at the project; Garura reaches GitHub or GitLab through that machine's gh or glab tool, else keeps work in project files. Basis: code: garura:core/components/commands/_shared/tracker.py:2-3, 179-181.
 - A13 — A question or recommendation settled on a person's yes to its page stands, though sources/ holds no words of theirs: the stage script writes the settled line on that yes, which is its trace. Basis: code: garura:core/components/commands/specify-product/scripts/set_stage.py:15-17.
-- A14 — Where the design names no message, or no one who changes a fact, the words are ours: a script keeps the records, and each refusal says what happened. Basis: document: design-2026-12-24-code-apart.md:12, 52, 87.
-- A15 — The intent of work across repositories is bi-37, as the statement says; the bi-36 of the later clarifications went to the work that lands first. Basis: document: statement-2026-12-24-code-apart.md:34.
-- A16 — Where code repositories are set, the install adds one line to the coding tool's settings without asking and says so; it is the only exception to asking first. Basis: document: clarifications-2026-12-24.md:6.
-- A17 — An issue closes when the last repository it needs has landed; when it needs several, no request's own words close it. Basis: document: clarifications-2026-12-24.md:7.
-- A18 — With home and code in one folder the branch keeps the issue's number; with no git host at all, commits keep it too. Basis: document: clarifications-2026-12-24.md:8.
-- A19 — Pages of other commands that read the issue from the branch, close it at the merge or write #<n> change when each is built; until then C23 wins where repositories are set. Basis: document: clarifications-2026-12-24.md:9.
-- A20 — With home and code apart, an issue's request is found from the home's record, never by a branch's number. Basis: document: clarifications-2026-12-24.md:10.
-- A21 — Each executor has working files and a record of its own, named by its repository; what an issue shares is only added to or ticked, by one writer at a time. Basis: document: clarifications-2026-12-24.md:11.
-- A22 — Each run commits only its own records, in the home, on the branch the home is on; a home with no git keeps them as files. Basis: document: clarifications-2026-12-24.md:12.
-- A23 — An issue keeps the list of repositories it needs, from the yes to its plan, or from the cause of a defect. Basis: document: clarifications-2026-12-24.md:13.
-- A24 — A product's repositories are the ones its model lists; with several and nothing that says which, the person is asked once. Basis: document: clarifications-2026-12-24.md:14.
-- A25 — The platform set for a code repository decides where its requests open; the tracker setting then says only where the issues are. Basis: document: clarifications-2026-12-24.md:15.
-- A26 — Each code repository has a test command of its own, in the technical design of the product. Basis: document: clarifications-2026-12-24.md:16.
-- A27 — With no base branch given, work starts from the default branch of the repository's host. Basis: document: clarifications-2026-12-24.md:17.
-- A28 — When the set-up command of a new copy fails, the run stops, names the command and its last line, and runs it again next time. Basis: document: clarifications-2026-12-24.md:17.
+- A39 — Where the design names no message, or no one who changes a fact, the words are ours: a script keeps the records, and each refusal says what happened. Basis: document: design-2026-12-24-code-apart.md:12, 52, 87.
+- A40 — The intent of work across repositories is bi-37, as the statement says; the bi-36 of the later clarifications went to the work that lands first. Basis: document: statement-2026-12-24-code-apart.md:34.
+- A41 — Where code repositories are set, the install adds one line to the coding tool's settings without asking and says so; it is the only exception to asking first. Basis: document: clarifications-2026-12-24.md:6.
+- A42 — An issue closes when the last repository it needs has landed; when it needs several, no request's own words close it. Basis: document: clarifications-2026-12-24.md:7.
+- A43 — With home and code in one folder the branch keeps the issue's number; with no git host at all, commits keep it too. Basis: document: clarifications-2026-12-24.md:8.
+- A44 — Pages of other commands that read the issue from the branch, close it at the merge or write #<n> change when each is built; until then C26 wins where repositories are set. Basis: document: clarifications-2026-12-24.md:9.
+- A45 — With home and code apart, an issue's request is found from the home's record, never by a branch's number. Basis: document: clarifications-2026-12-24.md:10.
+- A46 — Each executor has working files and a record of its own, named by its repository; what an issue shares is only added to or ticked, by one writer at a time. Basis: document: clarifications-2026-12-24.md:11.
+- A47 — Each run commits only its own records, in the home, on the branch the home is on; a home with no git keeps them as files. Basis: document: clarifications-2026-12-24.md:12.
+- A48 — An issue keeps the list of repositories it needs, from the yes to its plan, or from the cause of a defect. Basis: document: clarifications-2026-12-24.md:13.
+- A49 — A product's repositories are the ones its model lists; with several and nothing that says which, the person is asked once. Basis: document: clarifications-2026-12-24.md:14.
+- A50 — The platform set for a code repository decides where its requests open; the tracker setting then says only where the issues are. Basis: document: clarifications-2026-12-24.md:15.
+- A51 — Each code repository has a test command of its own, in the technical design of the product. Basis: document: clarifications-2026-12-24.md:16.
+- A52 — With no base branch given, work starts from the default branch of the repository's host. Basis: document: clarifications-2026-12-24.md:17.
+- A53 — When the set-up command of a new copy fails, the run stops, names the command and its last line, and runs it again next time. Basis: document: clarifications-2026-12-24.md:17.
+- A14 — The person types both panels' commands in the coding tool at the project, with no sign-in; the tracker is read with that machine's own access. Basis: A2, A7.
+- A16 — A session in which either panel's command was typed keeps that part, its panel open or closed; typing the other command there says so and opens nothing. Basis: view-executor-definition-and-design.md:546-547.
+- A17 — The design gives the words for "No issue yet" alone; the other messages of the two panels, and of running a project's work, are this model's. Basis: view-executor-definition-and-design.md:128-132.
+- A18 — When something cannot be read, a panel shows the rest and says what was not read. Basis: bi-25, which never guesses a fact it could not read.
+- A22 — The yes to putting the model right is asked on /learn-work's one page, beside the lessons. Basis: view-executor-definition-and-design.md:509; the rule that /learn-work asks the person once, on one page.
+- A23 — The install lays the orchestrator's panel as it lays the executor's. Basis: view-executor-definition-and-design.md:286-287, which speaks of the executor's; view-executor-definition-and-design.md:546, the two share their parts.
+- A24 — Later holds work in the orchestrator's list that the person left for another time. Basis: view-executor-definition-and-design.md:407-417; statement-2026-12-24-panels.md:1.
+- A25 — A report is an open issue in the project's tracker that no session at work has and that stands in neither Next nor Later. Basis: view-executor-definition-and-design.md:416, 440; statement-2026-12-24-parts.md:1.
+- A26 — The session with the orchestrator panel works out the home of each issue it shows and which blast radius is large. Basis: statement-2026-12-24-next.md:6, 8, 13, which do not say who does.
+- A27 — More than 3 issues of one home fill their groups in the order of Next; a group already in Now takes no more. Basis: statement-2026-12-24-next.md:7-8, one design for each group.
+- A28 — An issue that names no capability stands alone, because nothing says which group is its home. Basis: statement-2026-12-24-next.md:6-7.
+- A29 — A pinned group stands at the top of Next and still waits for running work on the same files. Basis: statement-2026-12-24-next.md:14; view-executor-definition-and-design.md:520.
+- A31 — A report whose harm is not known yet shows grey. Basis: interview-2026-12-24.md:1, red means it stops a person's work and nothing else.
+- A32 — A session has several issues when its name starts with their numbers; the panel lists them all, whichever one was typed or runs now. Basis: statement-2026-12-24-next.md:16; interview-2026-12-24.md:1.
+- A33 — When a group lands, the session closes the issues the merge leaves open, on the same word. Basis: statement-2026-12-24-next.md:7, 23, one pull request for the group, while a command works on one issue.
+- A34 — Work that fails its check goes back to the session that has it, and the person is told. Basis: view-executor-definition-and-design.md:382, every change is a worker's.
+- A35 — A person changes a check, or takes a standing yes back, by saying so in the chat. Basis: view-executor-definition-and-design.md:383-384, the notes quote their own words.
+- A36 — What a session cannot say, such as which work waits for it or that it is being checked, Now adds from the orchestrator's list when there is one. Basis: view-executor-definition-and-design.md:421-430; statement-2026-12-24-parts.md:1.
+- A37 — Done lately goes back 7 days, and shows work once when its issue, its merge and its session all name it. Basis: statement-2026-12-24-parts.md:1, "an issue closed this week".
+- A38 — A session has finished when it has ended and nothing it did waits to be checked or landed. Basis: statement-2026-12-24-parts.md:1; view-executor-definition-and-design.md:575, 589.

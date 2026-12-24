@@ -135,6 +135,19 @@ class Client(Project):
         with self.assertRaises(tracker.Unsupported):
             self.client().edit_issue_body("PAY-1", "x")
 
+    def test_the_panels_two_questions(self):
+        self.acli.add("Done long ago", status="Done", at="2026-12-02T10:00:00.000+0530")
+        self.acli.add("Open")
+        rows = [{"number": 57, "title": "Reset link (PAY-1) (#56)", "body": "Issue: PAY-2\n\nReads UTF-8, as #9 did.", "url": "u", "mergedAt": "2026-12-03T00:00:00Z"}]
+        run = lambda argv: (0, json.dumps(rows), "") if argv[:3] == ["gh", "pr", "list"] else self.run_(argv)  # noqa: E731
+        client = tracker.Tracker(tracker.read_config(), run=run)
+        got = client.latest()
+        self.assertEqual([i["number"] for i in got["open"]], ["PAY-2"])
+        self.assertEqual([(d["kind"], d["number"], d["names"], d["at"]) for d in got["done"]],
+                         [("pull request", 57, ["PAY-1", "PAY-2"], "2026-12-03T00:00:00Z"), ("issue", "PAY-1", [], "2026-12-02T04:30:00Z")])
+        self.assertEqual(client.author_of("PAY-2"), {"by": "Sam", "member": None})
+        self.assertFalse(any(a[:2] == ["gh", "issue"] for a in self.host))
+
     def test_a_team_on_gitlab_keeps_its_issues_in_jira_too(self):
         self.config(CONFIG.replace("platform: github", "platform: gitlab").replace("github:", "gitlab:"))
         self.acli.add("a")

@@ -98,8 +98,9 @@ command does. An agent never calls another agent; only the command composes them
 13. **A run starts with one call and proves what it did.** `run_check.py start` is the one call at the start, at every
     value of `evidence`: the issue, the settings, the must pages, the gatherer's brief, and what the run begins with
     when the manifest names a script for it (`first`). At `off` at most one more follows, the person's answer; a task of
-    a build has one call of its own. `_shared/test_count_calls.py` holds each `SKILL.md` to that. Every command but `view-work` lists its steps in
-    `reference/run.yaml`, with the output each must leave. The command starts each agent with one
+    a build has one call of its own. `_shared/test_count_calls.py` holds each `SKILL.md` to that. Every command lists its steps in
+    `reference/run.yaml`, with the output each must leave, except the two that work on no single issue: `view-work`, which only
+    reads, and `view-orchestrator`, which runs a project's work (ADR 081). The command starts each agent with one
     sentence, "Read <brief> and do what it says", and `_shared/agent_brief.py` writes the brief and
     refuses what the agent must never receive (`_shared/agent_limits.yaml`, the **Never receives**
     lists as paths). It names what the brief is for with `--job`, one of the `jobs` in the command's

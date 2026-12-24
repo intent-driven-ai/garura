@@ -51,7 +51,7 @@
 - Facts: the person's words as typed, who and when [18].
 
 ## The technical design
-- Facts: the stack, each part with its version and an official source or UNVERIFIED; the structure; one storage entry for each thing the model keeps; one table of interfaces for each capability, each action with its retry; the one error list, each refusal under one code; the test and build commands, one test command for each code repository where they are set (A26); what someone running it watches; the decisions; the risks [20]; where each part came from: the issue's own context, the project's, Phoenix context, or beyond it (the web, the model) [44].
+- Facts: the stack, each part with its version and an official source or UNVERIFIED; the structure; one storage entry for each thing the model keeps; one table of interfaces for each capability, each action with its retry; the one error list, each refusal under one code; the test and build commands, one test command for each code repository where they are set (A51); what someone running it watches; the decisions; the risks [20]; where each part came from: the issue's own context, the project's, Phoenix context, or beyond it (the web, the model) [44].
 - States: draft -> approved, by the person's explicit yes, with the date, when it rests on Phoenix context or beyond it (the web, the model); a design that comes only from the issue's or the project's context needs no approval [21] [44].
 
 ## The quality bar
@@ -67,14 +67,14 @@
 - Facts: one line for each record that stands, with its number, title and status, and one line for each retired record, with what replaced it [29].
 
 ## The issue of the work
-- Facts: its number, its title, and a short body: one paragraph of what the work delivers, where its plan is kept, and, once the plan is approved, one line that links to it; the product the work is on [30] [31] [32]; where code repositories are set, the repositories it needs (A23) (recommended, R82).
+- Facts: its number, its title, and a short body: one paragraph of what the work delivers, where its plan is kept, and, once the plan is approved, one line that links to it; the product the work is on [30] [31] [32]; where code repositories are set, the repositories it needs (A48) (recommended, R87).
 - States: found or created -> linked to its plan, on the person's yes [31] [32].
 
 ## The plan
 - Facts: the product model it rests on, the issue, the features it plans, an overview, the decisions, a dependency graph, the risks, the open questions, and a block for each task and checkpoint in build order [33] [34].
 
 ## A task
-- Facts: its number and title, what it delivers, the criterion and "Must never" ids it covers or "setup", the files it likely touches, its check, the tasks it depends on, its size (XS, S, M or L) and its risk with why [33] [35]; where code repositories are set, the one it works in [285] (recommended, R82).
+- Facts: its number and title, what it delivers, the criterion and "Must never" ids it covers or "setup", the files it likely touches, its check, the tasks it depends on, its size (XS, S, M or L) and its risk with why [33] [35]; where code repositories are set, the one it works in [314] (recommended, R87).
 - States: open -> ticked in the task list, by the later command that finishes it [33].
 
 ## A checkpoint
@@ -119,7 +119,7 @@
 - Facts: the approach in three to five sentences and its contract; the findings of each look; the person's yes as typed, or why the task's words do not mean risk [53] [54].
 
 ## The commit of a task
-- Facts: the task's own files and its tick; a conventional message naming each criterion it meets, and the line "Issue: #<n>" [55] [56]. The line names the issue only as fn-name-issue-where-id-means says [284].
+- Facts: the task's own files and its tick; a conventional message naming each criterion it meets, and the line "Issue: #<n>" [55] [56]. The line names the issue only as fn-name-issue-where-id-means says [313].
 
 ## The approval of a build's start
 - Facts: the person's words as typed, who and when, when the stop of /build-work is on [57].
@@ -144,7 +144,7 @@
 - Facts: a short title, a body saying what the person did, saw and expected, in their words, and the type Bug or the label bug [64]; recommended, R71: the story whose work brought it in, as its parent, and its severity [277].
 
 ## A defect analysis
-- Facts: the outcome (fix, test, new need, cannot reproduce, needs a decision, needs a design), a one-sentence summary, the steps and what was seen and expected, the place, the cause (what and why), the feature and criterion it breaks, the scope (each file and what changes in it), for a missing test the one line that gives the behaviour and how it reads broken, the sources, what was tried, and the question for the person [65]; where code repositories are set, the one that holds the cause [285] (recommended, R82).
+- Facts: the outcome (fix, test, new need, cannot reproduce, needs a decision, needs a design), a one-sentence summary, the steps and what was seen and expected, the place, the cause (what and why), the feature and criterion it breaks, the scope (each file and what changes in it), for a missing test the one line that gives the behaviour and how it reads broken, the sources, what was tried, and the question for the person [65]; where code repositories are set, the one that holds the cause [314] (recommended, R87).
 - Who may see it: the analyst; the test writer sees only its part (the steps, the wrong and the right result), the builder only its part (the cause and the scope) [65] [66].
 
 ## The tests a defect already has (recommended, R16)
@@ -168,10 +168,10 @@
 - Facts: the files the finding may change, what was put back, the places left for a hand, whether the guard is clean, and what it still finds [70].
 
 ## The commit of a fix
-- Facts: a "fix" subject, ending with the finding and the issue for a finding; a body that opens with the cause and says how it was proved; the line "Issue: #<n>"; the tests and the scope's files [71] [72]. The line names the issue only as fn-name-issue-where-id-means says [284].
+- Facts: a "fix" subject, ending with the finding and the issue for a finding; a body that opens with the cause and says how it was proved; the line "Issue: #<n>"; the tests and the scope's files [71] [72]. The line names the issue only as fn-name-issue-where-id-means says [313].
 
 ## The pull request of the work
-- Facts: its number, address and base, whether the host's base is the one asked for, and whether it was opened or updated; its title and body: what it delivers, the tasks, the criteria covered, the self-review and "Closes #<n>" [76] [77]. It names the issue only as fn-name-issue-where-id-means says [284].
+- Facts: its number, address and base, whether the host's base is the one asked for, and whether it was opened or updated; its title and body: what it delivers, the tasks, the criteria covered, the self-review and "Closes #<n>" [76] [77]. It names the issue only as fn-name-issue-where-id-means says [313].
 - States: opened -> updated by a later review; merged only by /merge-work, on a person's yes unless the project turned that stop off [76] [78] [113] (Q9).
 
 ## The self-review
@@ -540,27 +540,100 @@
 - Facts: the tracker that holds the business intents, and the tracker that holds the work, which may differ [276].
 - Who may change it: a team lead, in the project's settings (A9) [276].
 
-## The repositories of the code (recommended, R80)
-- Facts: for each, its name, its folder as seen from the home, its address, where its requests open, its base branch, and what to run once in a new copy; the last two may be left out [278]. With no base, the default branch of its host (A27).
-- Who may change it: a team lead, in the project's settings (A9) [278].
+## The repositories of the code (recommended, R85)
+- Facts: for each, its name, its folder as seen from the home, its address, where its requests open, its base branch, and what to run once in a new copy; the last two may be left out [307]. With no base, the default branch of its host (A52).
+- Who may change it: a team lead, in the project's settings (A9) [307].
 
-## The repositories of a product (recommended, R80)
-- Facts: the names its model lists, each the same as in the settings; no folder and no host [286] (A24).
+## The repositories of a product (recommended, R85)
+- Facts: the names its model lists, each the same as in the settings; no folder and no host [315] (A49).
 
-## The copy of an executor (recommended, R82)
-- Facts: the issue, the repository, its branch, the files of the code, and whether its set-up command ended well (A28); kept on this machine and out of the home's history [279].
-- States: made at the executor's start -> removed after the merge, unless it holds unsaved or unpushed work [280].
+## The copy of an executor (recommended, R87)
+- Facts: the issue, the repository, its branch, the files of the code, and whether its set-up command ended well (A53); kept on this machine and out of the home's history [308].
+- States: made at the executor's start -> removed after the merge, unless it holds unsaved or unpushed work [309].
 
-## An issue's part in one repository (recommended, R82, R85)
-- Facts: the repository, the branch, its base, where the work started, its commits, its request and its landing; no folder of anyone's machine [281].
-- States: needed -> landed, by the merge; landed -> open again, by a later commit. The issue is done when every part has landed [282].
-- Who may change it: only the commands' scripts, in the home (A14).
+## An issue's part in one repository (recommended, R87, R90)
+- Facts: the repository, the branch, its base, where the work started, its commits, its request and its landing; no folder of anyone's machine [310].
+- States: needed -> landed, by the merge; landed -> open again, by a later commit. The issue is done when every part has landed [311].
+- Who may change it: only the commands' scripts, in the home (A39).
 
-## The session of an executor (recommended, R82, R83)
-- Facts: which session works on which issue and repository, and the changes a run left uncommitted; kept on this machine only [283].
+## The session of an executor (recommended, R87, R88)
+- Facts: which session works on which issue and repository, and the changes a run left uncommitted; kept on this machine only [312].
 
-## The records of an executor (recommended, R83)
-- Facts: the working files and the record of its run, named by its repository, committed in the home (A21, A22).
+## The records of an executor (recommended, R88)
+- Facts: the working files and the record of its run, named by its repository, committed in the home (A46, A47).
+## The phases and their tasks (asked for, R80)
+- Facts: the six phases in their order, the commands of each, its usual tasks, and what else the work may bring up; the short name of each command's steps, and which steps are housekeeping [292] [293].
+- Who may change it: the people who build Garura, in one file of the panel; each command's own steps are read each time, so a step added there shows in the command's own words [292] [294].
+
+The phases [293]:
+
+| Phase | Commands | Usual tasks | Found while working |
+|---|---|---|---|
+| 1. Product: what is wanted | /specify-product, its start | Open the issue. Keep what the person gave, word for word. | Each interview question. The choice between options, when it is still an idea. The yes to the restated need. |
+| 2. Spec: what the product must do | /specify-product | Research the subject. Write the needs. Write the capabilities and features. Write the data. Fresh eyes compare it with what was given. Yes to the model. Yes to the features. | One task per capability. One yes per capability's features. Each open question. Fixing what fresh eyes found. |
+| 3. Design: how it looks, and how it is built | /design-ux, /design-tech | Screens: design them, fresh eyes check them, draw the pages to click through, yes. Technical: settle what is still open, write the design, set the quality bar, record the decisions that are hard to undo, fresh eyes check it, yes. | One task per flow. One per open area, such as data or sign-in. One per decision record. |
+| 4. Code: built, reviewed and merged | /shape-work, /build-work, /fix-work, /review-work, /merge-work | Plan: cut the branch, commit the model and the design, split the work into tasks, fresh eyes check the plan, write the hidden tests, yes. Build: the tasks of the plan, then all tests and the quality bar. Review: open the pull request, the reviews, the verdict. Merge: commit what is left, write the rollback plan, yes, merge, clean up. | Each build task and checkpoint, with its size. Each finding that must be fixed. |
+| | /fix-work, in place of plan and build | Find the cause. Yes to the cause. Write the failing test. Fix the cause. Run the checks. Commit. | A question when the cause needs a decision. |
+| 5. Validate: does it do what was promised | /validate-work | Choose the checks. Give the verdict. | One task per check that applies: hidden tests, performance, accessibility, security. Each failure to fix. |
+| 6. Run: in use, signed off, learned from | /learn-work | Ship it (no command yet, so a person says when it is done). Collect what happened. Draft the lessons. Yes to the lessons. Save them. The sign-off. | Each decision record. A change of the product model. |
+
+The second Code row takes the place of plan and build for a bug. Shipping has no command yet, so a person says when it is done [293].
+
+The steps of each command as they stand today, by their short names; housekeeping shows only when it fails [295]:
+
+| Command | Step: what the panel calls it | Housekeeping |
+|---|---|---|
+| /specify-product | input: Keep what you gave. model: Write the needs, features and data. map: Map what the product does today. map-stop: Your yes to the map. capabilities: Write each capability. review, second-review: Fresh eyes. stop: Your yes to the model. features: Your yes to the features. | check, record |
+| /design-ux | design: Design the screens. no-surface: Say why there is no screen. flows: Write each flow. wires: Draw the screens in text. review, second-review: Fresh eyes. pages-to-open: Draw the pages to click through. stop: Your yes to the screens. | fingerprint, check, record |
+| /design-tech | design: Write the technical design. bar: Set the quality bar. review, second-review: Fresh eyes. stop: Your yes to the design. | fingerprint, check, record |
+| /shape-work | docs: Commit the model and the design. plan: Split the work into tasks. review, second-review: Fresh eyes. eval: Write the hidden tests. stop: Your yes to the plan. | snapshot, guard, check, mark, record |
+| /build-work | stop: Your yes to build them all. Inside each task: approach, doubt, second-doubt, risky-yes, red or light-red (tests), code or light-green (code), setup, guard and outside (checks), commit. bar, full-suite: Tests and quality bar. | tasks, record |
+| /fix-work | report: The report, word for word. analysis, guard-analysis: Find the cause. approach, doubt, second-doubt: Plan a risky fix. risky-yes, stop: Your yes. red, light-red, guard: Write the failing test. fix, light-green: Fix the cause. restore: Put the quality bar back. scope, floor, suite, full-suite: Run the checks. | finding, freeze, record |
+| /review-work | accept: Record what you accepted. pull-request: Open the pull request. review: Code review. more-reviewers: Security and test reviews. second-reviewer: Second code review. verdict: Give the verdict. stop: Your look at the verdict. post: Post the verdict. | precheck, body, inputs, scripts, guard, record |
+| /merge-work | changelog: Write the changelog line [305]. files: Commit what is left. files-yes: Your word on files nobody can place. review: the Review part. ready: Check that it is ready. plan: Write the rollback plan. stop: Your yes to the merge. accept: Record what you accepted. merge: Merge. clean-after: Clean up. | clean, need, record |
+| /validate-work | plan: Choose the checks. functional: Hidden tests. own-tests: The project's own tests. performance, accessibility, security: one task each. verdict: Give the verdict. stop: Your look at the verdict. post: Post the verdict. | names, record |
+| /learn-work | collect: Collect what happened. lessons: Draft the lessons. judge: Judge what is worth learning. judge-model: Ask what the product model needs. stop: Your yes to what is learned. write: Save the lessons. decisions: Draft the decision records. model: Put the product model right. uat: Your sign-off [305]. | check, record |
+
+Six tasks have no step in a command; each is done when what it leaves is there [296]:
+- Open the issue: the issue exists.
+- Cut the branch: the branch exists.
+- Research the subject: the research an agent asked for is on file.
+- Settle what is still open in the design: the open areas are on the page that asks about them.
+- Record the decisions that are hard to undo: the records are in their folder.
+- Commit a fix: the fix has its commit.
+
+## The executor's notes of an issue (asked for, R80)
+- Facts: the kind of work, feature or bug; each of the six phases with its state, and whether the agent or the person named it; each task with its state, who it waits on, and when it started and ended; the tasks the agent wrote down [278] [279].
+- States: a phase or a task is planned, in progress, done, blocked by the person or by other work, will be blocked, left out, or to check again; only a phase is not needed or skipped [280].
+- Who may change it: the panel; the person by naming the phase; no command reads it, and it stays out of git [279] [281].
+
+## The orchestrator's list and notes (asked for, R81, R84)
+- Facts: for each project, the work in Next and Later in its order, and the work handed out until it has landed [304]; each with its issue, its home (one capability and one intent), its group, how badly it hurts and its blast radius, each with whose word it is, the reporter's, the session's or the person's [301], and whether the person pinned its group [299], the session it was handed to, what it waits for, its brief, whether it was checked, and each page it made untrue [302]; how badly each report shown hurts [301]; the project's checks, and each standing yes, quoted, with the one kind of write it covers [303]; the person's own words and the session ids [283] [284].
+- States: a piece of work is later or next, then with a session, waiting on the person or held up by other work, then being checked, then landed, and out of the list [285]; what Drift still names stays noted [302]. The list starts empty, and is no source for what runs, what was reported or what is done [304]. Queued in the tree of Now, it has no session yet [302]. It moves on the person's word in the chat, or by a command they run [302]. A standing yes holds until the person takes it back (A35).
+- Who may change it: the session with the panel; the panel itself writes nothing else [282]; kept outside the repository, in the person's own profile [284].
+
+## What the panel reads for Now and Done lately (asked for, R81)
+- Facts: for Now, the project's other sessions at work, each with its name, its issues and the question it asks (A36); for Done lately, the tracker's closed issues, the merged work and the finished sessions (A37, A38) [304].
+- Who may change it: nobody in the panel; it is read each time and kept nowhere [282] [304].
+
+## The rule of Next (asked for, R83)
+- Facts: how the work to come is grouped and in which order the groups stand; Garura's own rule, or the project's page in place of it (Q35) [300].
+- The page: `work-intelligence/next-work.md`, with a list of how to group, the most in a group, what stands alone, the words for harm with the worst first, and the questions of the order; a line nobody understands makes the whole page not count [306].
+- Who may change it: the project's team, on a page of the project's own context, on its work intelligence shelf [300].
+
+## What an issue serves (asked for, R81, R84)
+- Facts: the product and the features the issue is about, or the capability or the intent when there is no feature yet, as one line in the issue [288].
+- Who may change it: whoever files the issue; the session that runs the project's work, on the person's yes [288] [302]; the panel only reads it [282].
+
+## A report (asked for, R81)
+- Facts: an open issue, read from the project's tracker through Garura's one tracker client [304], that no session has and that stands in neither Next nor Later (A25) [298], and how badly it hurts: it is red when it stops a person's work, whatever its priority [301].
+- States: reported -> later or next, only on the person's word in the chat [301].
+- Who may change it: nobody in the panel, which reads it from the tracker [282]; how badly it hurts the person may correct in the chat, and the list keeps their word [301].
+
+## A line of Drift (asked for, R81)
+- Facts: the piece of work that landed, and the part the model lacks or each page the work made untrue [290].
+- States: in, when the work lands -> out, when the model holds every named part or each noted page was changed after the landing [290].
+- Who may change it: nobody by hand [291]. The panel works it out at each look from the landed work, the pages noted in the orchestrator's list and the model, and it is kept nowhere else [282].
 
 ## Sources
 - Checked against: garura 025280d38acb23c0ac5fc551b6cdb2e9e61ebd1e
@@ -836,12 +909,37 @@
 - [275] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/track-execution/capability.md:35
 - [276] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/track-execution/capability.md:6
 - [277] history: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/track-execution/capability.md:32
-- [278] document: design-2026-12-24-code-apart.md:14-23
-- [279] document: design-2026-12-24-code-apart.md:33
-- [280] document: design-2026-12-24-code-apart.md:12
-- [281] document: design-2026-12-24-code-apart.md:35
-- [282] document: design-2026-12-24-code-apart.md:44
-- [283] document: design-2026-12-24-code-apart.md:36
-- [284] document: design-2026-12-24-code-apart.md:80-83
-- [285] document: design-2026-12-24-code-apart.md:38-40
-- [286] document: design-2026-12-24-code-apart.md:24-25
+- [307] document: design-2026-12-24-code-apart.md:14-23
+- [308] document: design-2026-12-24-code-apart.md:33
+- [309] document: design-2026-12-24-code-apart.md:12
+- [310] document: design-2026-12-24-code-apart.md:35
+- [311] document: design-2026-12-24-code-apart.md:44
+- [312] document: design-2026-12-24-code-apart.md:36
+- [313] document: design-2026-12-24-code-apart.md:80-83
+- [314] document: design-2026-12-24-code-apart.md:38-40
+- [315] document: design-2026-12-24-code-apart.md:24-25
+- [278] document: view-executor-definition-and-design.md:275-278
+- [279] document: view-executor-definition-and-design.md:72-73
+- [280] document: view-executor-definition-and-design.md:102-115
+- [281] document: view-executor-definition-and-design.md:275-276
+- [282] person: statement-2026-12-24-panels.md:1
+- [283] document: view-executor-definition-and-design.md:534
+- [284] document: view-executor-definition-and-design.md:533-535
+- [285] document: view-executor-definition-and-design.md:427-433
+- [288] document: view-executor-definition-and-design.md:467-472
+- [290] document: view-executor-definition-and-design.md:495-499
+- [291] document: view-executor-definition-and-design.md:501-502
+- [292] document: view-executor-definition-and-design.md:281-282
+- [293] document: view-executor-definition-and-design.md:79-94
+- [294] document: view-executor-definition-and-design.md:99-100
+- [295] document: view-executor-definition-and-design.md:594-608
+- [296] document: view-executor-definition-and-design.md:610-612
+- [298] document: view-executor-definition-and-design.md:416, 440
+- [299] person: statement-2026-12-24-next.md:5-14
+- [300] person: statement-2026-12-24-next.md:18
+- [301] person: interview-2026-12-24.md:1
+- [302] person: statement-2026-12-24-review.md:1
+- [303] document: view-executor-definition-and-design.md:383-384
+- [304] person: statement-2026-12-24-parts.md:1
+- [305] code: garura:core/components/panels/garura-panels/phases.yaml:108-148
+- [306] code: garura:core/components/commands/view-orchestrator/scripts/work_list.py:28-36
