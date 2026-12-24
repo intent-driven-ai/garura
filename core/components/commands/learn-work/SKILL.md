@@ -25,7 +25,7 @@ paths `python3 <S>/places.py --issue <n>` and `start` print.
 ## Step 1: Scope (S1)
 
 With `--promote-to-phx`, go to the section of that name and do nothing else. Else `--commits` (the first and the last commit, both
-included) or `--prs` (a list or range of pull request numbers), with the `#n` typed beside it, else the `#n` alone, else the number in the
+included) or `--prs` (a list or range of pull request numbers), with the issue typed beside it (#12, or a key such as PAY-123), else the issue alone, else the one in the
 branch name (`feature/<n>-...`). On the default branch with none of these, ask for the issue or the commits and stop. Then
 `python3 <C>/scripts/collect_lessons_input.py --scope [--issue <n>] [--pr <p>] [--commits <first>..<last> | --prs <list>] [--unfiled, when
 typed]`. It prints `issue_dir`, the `<I>` of this run: the issue typed, else the newest issue of the range. Not `ok`: say its `plain` line and stop.

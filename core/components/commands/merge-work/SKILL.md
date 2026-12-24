@@ -147,4 +147,4 @@ the command that rolls it back and where the plan is, and that `/validate-work` 
 - Never commit a file nobody placed, or one that looks like a secret. Never fix a finding here.
 - Never force-push, rebase a pushed branch or rewrite the base's history.
 - Never merge while the stop is on and the person has not said an explicit yes.
-- Never call `gh`, `glab` or git directly in this command's steps: the scripts do it.
+- Never call `gh`, `glab` or git directly in this command's steps: the scripts do it. A line of `waits` is run as it stands.

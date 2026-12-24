@@ -244,7 +244,7 @@ Garura does not deploy, so the plan covers the code, not a release.
 
 `/merge-work` does this for you. Run it on its own when you want the verdict and no merge yet.
 
-It checks every task is ticked, pushes the branch and opens the pull request with `Closes #42`.
+It checks every task is ticked, pushes the branch and opens the pull request with `Closes #42` (`Issue: PAY-42` when the issues are in Jira).
 A code reviewer, a security auditor and a coverage reviewer read the change at once, each without
 seeing the others. The verdict follows a rule: any Critical or Required finding, a floor-guard hit
 or an uncovered criterion means changes are requested. It is posted once on the pull request, worst
@@ -365,7 +365,9 @@ mistake is expensive.
 | `models.*` | which model does which job | a model's name | see the config | |
 | `build-work.tries`, `fix-work.tries` | rounds before a task that still fails comes back to you | a number | `3` | |
 | `merge-work.style` | how a pull request lands | `squash`, `merge`, `rebase` | `squash` | |
-| `tracker.platform` | where issues and pull requests are kept | `local`, `github`, `gitlab`, `jira`, `ado`, `linear` | `local` | |
+| `tracker.platform` | where issues and pull requests are kept | `local`, `github`, `gitlab` | `local` | |
+| `tracker.issues` | where the issues are kept, when it is another place | `jira` (`ado`, `linear`: not built yet) | the same as `tracker.platform` | |
+| `human.tracker-writes` | you say yes before each write to a tracker that shows it first | `on`, `off` | `on` | |
 
 **Change one thing.** Keep the preset and set what you want different:
 
