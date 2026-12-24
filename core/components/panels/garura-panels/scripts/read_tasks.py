@@ -691,6 +691,10 @@ class Work:
             why = str((data.get("why") or {}).get(self.issue) or "")
             first.update(state="held", waits=[shown(parent)], detail="Needs %s on main%s" % (shown(parent), ": " + why if why else ""))
 
+    def of_active(self, role):
+        """Is this reviewer a step of the command that runs? Then that step shows it."""
+        return bool(self.active) and any(role in rc.as_list(s.get("agent")) for s in self.active.check.steps)
+
     def hand(self, tasks):
         """The tasks Claude wrote down for work no command does. They stay in the notes when Claude Code drops them."""
         phase = self.notes.get("phase") or {}
@@ -700,8 +704,8 @@ class Work:
                 old = kept.get(t["key"], {})
                 kept[t["key"]] = dict({"phase": phase.get("id")}, **old, name=t["name"], state=t["state"])
         for role in REVIEWERS:  # a review the session started itself: it is a task of its own, and it ends when its reviewer does
-            key, runs = "review-" + role, role in self.agents and not self.active
-            if runs and kept.get(key, {}).get("state") != "doing":
+            key, runs = "review-" + role, role in self.agents
+            if runs and not self.of_active(role) and kept.get(key, {}).get("state") != "doing":
                 kept[key] = {"phase": phase.get("id") or "code", "name": "Review: " + role.replace("-", " "), "state": "doing", "since": time.time()}
             elif key in kept and not runs and kept[key]["state"] == "doing":
                 kept[key].update(state="done", ended=time.time())

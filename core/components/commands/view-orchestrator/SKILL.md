@@ -38,7 +38,8 @@ The panel already shows the sessions at work, what was reported and what is done
    (show the address)". Leave the others under Reported lately, and say how many there are.
 3. **Ask once, on the same page,** for what is particular to this project and what you did not find: which checks have to pass
    before anything lands (name the commands you found, and say that they run a worker's code on this machine, not in a sandbox), what an
-   executor may do without asking (a push, a pull request, a merge; propose none), how work lands here when that is not `/merge-work`, and
+   executor may do without asking (a push, a pull request, a merge where work
+   lands without `/merge-work`, whose own page always asks unless the project turned it off; propose none), how work lands here when that is not `/merge-work`, and
    what follows a merge, such as an install.
 4. Ask the way `_shared/asking-a-person.md` says, and wait. "Sounds good" decides nothing: say what each answer changes, and ask again.
 5. On their yes, write the notes from `<C>/reference/notes.md`, their words quoted as typed with the date. Then

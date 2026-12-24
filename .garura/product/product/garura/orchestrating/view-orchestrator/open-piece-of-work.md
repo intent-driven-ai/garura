@@ -14,7 +14,7 @@ A person gets the whole of one piece of work without going to its session [1].
 - Out of scope: answering its question, which the person does in the session that asks.
 
 ## Expectation
-- What the person sees and enters: Enter on a piece of work; then its business intent, the whole question it asks, the session's name, what waits for it, and its phase with the count, such as "Code, 4 of 11" [3].
+- What the person sees and enters: Enter on a piece of work; then its business intent, the whole question it asks, the session's name, what waits for it, a review that runs [12], and its phase with the count, such as "Code, 4 of 11" [3].
 - When it is refused: nothing is refused.
 - What the product keeps: nothing.
 - What it sends: nothing.
@@ -43,3 +43,4 @@ A person gets the whole of one piece of work without going to its session [1].
 - [9] document: view-executor-definition-and-design.md:484-485
 - [10] document: view-executor-definition-and-design.md:547
 - [11] document: view-executor-definition-and-design.md:590
+- [12] person: statement-2026-12-25-who-does-what.md:15

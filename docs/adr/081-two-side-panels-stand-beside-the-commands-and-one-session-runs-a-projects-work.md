@@ -49,7 +49,7 @@ The brief is the first thing a new session reads, and on a public tracker anybod
 
 ### Negative / Risks
 
-- The panels exist in Claude Code only, and so do sessions that another session opens. In Codex `/view-orchestrator` keeps the list, writes the briefs, checks and lands; the person starts each session. There is no `/view-executor` there.
+- The panels exist in Claude Code only, and so do sessions that another session opens. In Codex `/view-orchestrator` keeps the list and writes the briefs; the person starts each session. There is no `/view-executor` there.
 - A check runs the branch's code on the person's machine, and nothing holds it in. The session reads the change first; a sandbox would be better, and is not built.
 - After a long conversation the way of working is given back only while the panel is open. Who closes it types the command again.
 - They stand on Claude Code's plugin interface, which may change. Their tests run in the same repository, and need Claude Code installed.

@@ -1,43 +1,47 @@
-# Feature: Land checked work when the person's word allows it
+# Feature: Land ready work, whatever still waits
 
 Recommended: R84, from the person
 
 Serves: bi-36   ·   Stage: proposed
 
 ## Intent
-The session that runs the work owns the merge, and lands checked work on the person's word or their standing yes [1].
+The session that did the work lands it on the person's yes, and no other work's open question holds it up [1] [2].
 
 ## Context
-- Who: the person who runs the project's work, in the session where they typed /view-orchestrator [1].
+- Who: the person, in the executor's session [1].
 - Depends on: A14, A17, A33.
-- Read first: Check what a worker hands back before calling it done; Ask once for what is particular to a project.
+- Read first: Have finished work reviewed with fresh eyes; Ask once for what is particular to a project.
 - Out of scope: how /merge-work merges; choosing the project's merge style.
 
 ## Expectation
-- What the person sees and enters: in the chat, that the work is checked; their word, such as "land #17"; then that it landed and what follows [1].
+- What the person sees and enters: that the work is ready; their yes; then that it landed [1].
 - When it is refused:
-  - Land checked work > no word and no standing yes
-  - Land checked work > it is not checked
-  - Land checked work > the merge is refused
-- What the product keeps: the list, without the landed work [4].
-- What it sends: the merge, by /merge-work [2].
+  - Land ready work > no word and no standing yes
+  - Land ready work > it is not ready
+  - Land ready work > it is built on code that has not landed
+  - Land ready work > the merge is refused
+- What the product keeps: the list, without the landed work [3].
+- What it sends: the pull request and its merge [2].
 - Rules:
-  - /merge-work lands the work [2], and its own stop holds as the project set it (Q30).
-  - A group lands as one pull request, with a commit for each issue [3] (Q38). Every issue of it is closed (A33).
-  - What follows a merge: clean up, update the list [4], name the next command of the Validate and Run phases, and do what the project's notes add [1].
-  - Work with no plan lands the way the project's notes say, until the review and the merge take it (#1155) [2].
+  - The order is a recommendation: ready work lands while work before it waits [2], unless it is built on that work's unmerged code [4].
+  - When the base has moved, the executor brings it in and resolves the conflicts [2]; a fresh reviewer reads those [5].
+  - /merge-work lands the work [6]. A standing yes does not skip its page, which only the project's setting turns off; it counts where work lands without /merge-work [7].
+  - A group lands as one pull request, with a commit for each issue [8] (Q38). Every issue of it is closed (A33).
 - Acceptance criteria:
-  - Given checked work and no standing yes, when the person has said nothing, then it does not land and they are told it waits [1]
-  - Given checked work and a standing yes to merge, when the check passes, then it lands and the person is told [1]
-  - Given a landed group of #17 and #19, when the merge is done, then both are closed [3] and stand under Done lately [6]
-  - Must never: work lands before its check has passed [1]
-  - Must never: a standing yes for another kind of write lands work [5]
-- Example: Ravi reads that #17 and #19 are checked and says "land them". They land, and the group that waited for them moves up.
+  - Given ready work and no standing yes, when the person has said nothing, then it does not land and they are told it waits [1]
+  - Given #17 waiting for an answer and #19 ready, when the person says yes to #19, then #19 lands [2]
+  - Given a landed group of #17 and #19, when the merge is done, then both are closed [8]
+  - Must never: work lands before its tests and reviews are through [1]
+  - Must never: a standing yes for another kind of write lands work [9]
+- Example: #17 waits for Ravi's answer. He says yes in the session of #19, and it lands.
 
 ## Sources
-- [1] person: statement-2026-12-24-review.md:1
-- [2] document: view-executor-definition-and-design.md:527-529
-- [3] person: statement-2026-12-24-next.md:7
-- [4] document: view-executor-definition-and-design.md:524
-- [5] document: view-executor-definition-and-design.md:383-384
-- [6] person: statement-2026-12-24-parts.md:1
+- [1] person: statement-2026-12-25-who-does-what.md:3
+- [2] person: statement-2026-12-25-who-does-what.md:7
+- [3] document: view-executor-definition-and-design.md:524
+- [4] person: statement-2026-12-25-who-does-what.md:14
+- [5] person: statement-2026-12-25-who-does-what.md:5
+- [6] document: view-executor-definition-and-design.md:527-529
+- [7] person: statement-2026-12-25-who-does-what.md:13
+- [8] person: statement-2026-12-24-next.md:7
+- [9] document: view-executor-definition-and-design.md:383-384

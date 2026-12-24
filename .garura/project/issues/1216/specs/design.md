@@ -36,10 +36,22 @@ record of the agent names its role. So both panels can show a running review.
 
 ## The tasks
 
-- [ ] The scripts: `check_work.py` goes, files that others change are told and not refused, `waits` keeps the reason, the tests are
+- [x] The scripts: `check_work.py` goes, files that others change are told and not refused, `waits` keeps the reason, the tests are
       picked by the project's setting without a command's run
-- [ ] The brief, the way of working, S17 to S19 and S27
-- [ ] Both panels show a running review, and what waits says why
-- [ ] A test in which ready work lands while earlier work waits
-- [ ] ADR 084, the docs, the product model
+- [x] The brief, the way of working, S17 to S19 and S27
+- [x] Both panels show a running review, and what waits says why
+- [x] A test in which ready work lands while earlier work waits
+- [x] ADR 084, the docs, the product model
 - [ ] Reviews by fresh agents, the full test run, the pull request, the merge, the install
+
+## What the reviews changed
+
+Three fresh reviewers read the change: code, security, test coverage. What they found and what was done:
+
+- Work with no plan could not land the way the brief said, because /review-work and /merge-work do not take it (#1155). The brief now has a way for it.
+- The brief said "opens the pull request" and "close the issues" with no condition. A push and a pull request now ask first where no yes covers them.
+- An outsider could change their issue after the person read it. `--shown` now takes a digest of the text that was read.
+- One unreadable line of the checks dropped all of them without a word. The hand-out now stops and names the line.
+- The brief could leave out the very files both change. They now stand first, all of them.
+- A yes that was taken back, or stood in a comment of the notes, counted. It no longer does.
+- `--after` and "waits" said the same thing in two places. Only `waits` says that work is built on other work.

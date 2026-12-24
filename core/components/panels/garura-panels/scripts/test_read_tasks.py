@@ -230,8 +230,9 @@ class WherePhasesStand(Case):
 
     def test_another_issue_that_has_to_land_first_is_named(self):
         self.tracker()
-        self.write(os.path.join(self.profile, "work-tracker", re.sub(r"[^A-Za-z0-9]+", "-", self.root) + ".json"), {"under": {"14": "12"}})
+        self.write(os.path.join(self.profile, "work-tracker", re.sub(r"[^A-Za-z0-9]+", "-", self.root) + ".json"), {"under": {"14": "12"}, "why": {"14": "it is built on its code"}})
         self.look()
+        self.assertEqual(self.task("Cut the branch")["detail"], "Needs #12 on main: it is built on its code")
         self.assertEqual((self.states()["Code"], self.task("Cut the branch")["state"], self.task("Cut the branch")["waits"]), ("held", "held", ["#12"]))
         self.write(os.path.join(self.profile, "work-tracker", re.sub(r"[^A-Za-z0-9]+", "-", self.root) + ".json"), {"under": {"14": "12"}, "project": "/another/clinic"})
         self.assertEqual(self.look() and self.task("Cut the branch")["state"], "planned")
@@ -270,6 +271,8 @@ class ARunThatGoesOn(Case):
         self.forms("specify-product", {"role": "product-manager", "job": "write"})
         self.look("--agents", "fresh-eyes-reviewer")
         self.assertNotIn("hand/review-", json.dumps(self.said))
+        self.look("--agents", "code-reviewer")  # one the command has no step for was started beside it
+        self.assertEqual(self.task("Review: code reviewer")["state"], "doing")
 
     def test_a_page_that_waits_holds_the_later_tasks_until_it_is_answered(self):
         """X8."""

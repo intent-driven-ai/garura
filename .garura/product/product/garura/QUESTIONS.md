@@ -9,24 +9,6 @@
 - Example: The panel shows "1. Book a visit: stops, small" above "2. Print the day list: annoys, small", though the day list has the highest priority.
 - Blocking: no
 
-## Q41 — When the check starts
-- Question: A worker says its work is done. Does the check start at once, or only when you say so?
-- Feature: fn-check-work-before-done
-- Proposed answer: At once: it reads the change, runs the project's checks and tells you. The review, which opens a pull request, and the merge still wait for your word or standing yes.
-- Rests on: statement-2026-12-24-review.md:1, which says both that it checks when a worker is done and that nothing happens by itself
-- Why it matters: Otherwise finished work stands still until you notice it.
-- Example: You read "#17 is checked and waits for your word to land", without having asked for the check.
-- Blocking: no
-
-## Q30 — A standing yes at the merge's own page
-- Question: You gave a standing yes to merges. /merge-work also shows its own page and waits for a yes. Does your standing yes answer that page?
-- Feature: fn-land-checked-work
-- Proposed answer: No. The page is asked while the project has that stop on. With the stop turned off, your standing yes lands the work.
-- Rests on: statement-2026-12-24-review.md:1, no command changes; Q9, a project may turn that stop off
-- Why it matters: Otherwise work lands on a page nobody read.
-- Example: You said "merge what passed". #17 still shows its merge page once, unless the project turned that page off.
-- Blocking: no
-
 ## Q38 — A commit for each issue after the merge
 - Question: A group keeps a commit for each issue, so one can be taken back alone. The merge joins them into one, unless the project's setting keeps them. What happens for a group?
 - Feature: fn-land-checked-work
@@ -36,11 +18,22 @@
 - Example: #17 and #19 land together; #19 turns out wrong and is taken back, and #17 stays.
 - Blocking: no
 
+## Q42 — Who finds the pages that landed work made untrue
+- Question: Who finds the pages that landed work made untrue: the session that did the work, or the one that runs the project?
+- Feature: fn-hold-drift-until-model-catches-up
+- Proposed answer: The session that did the work names them, and the other notes them in its list.
+- Rests on: statement-2026-12-25-who-does-what.md:3; before, statement-2026-12-24-review.md:1 gave it to the session with the panel
+- Why it matters: If each leaves it to the other, a page stays wrong and Drift does not show it.
+- Example: #22 landed. Its session names the page that still says two reminders are sent, and Drift shows it.
+- Blocking: no
+
 ## Settled
+- Q41 — When the check starts: the session that runs the project's work checks nothing; the session that has the work tests it and has it reviewed before it says it is ready. Decided 2026-12-25
+- Q30 — A standing yes at the merge's own page: it does not skip the page of /merge-work, which has its own setting; it counts where work lands without /merge-work. Decided 2026-12-25
 - Q31 — The next command after the spec: /design-ux after an approved spec; until there is a plan the panel names the command of the next phase, and from then on the one /view-work names. Decided 2026-12-24
 - Q32 — A phase the person named: the panel moves on when they type a later command; otherwise it keeps the phase they named. Decided 2026-12-24
 - Q35 — A project with no rule of its own for Next: Garura's order is used and the panel says so; a project's page replaces it whole. Decided 2026-12-24
-- Q36 — Two groups that change the same file: the one that hurts more goes first, then the smaller, then the older; the other waits for it. Decided 2026-12-24
+- Q36 — Two groups that change the same file: the one that hurts more goes first, then the smaller, then the older. The other no longer waits for it. Decided 2026-12-24, changed 2026-12-25
 - Q39 — How an issue gets into Next: only when the person says so in the chat, Later too; until then it stays under Reported lately. Decided 2026-12-24
 - Q40 — Who says how badly an issue hurts and how big it is: the person who reports it; when the issue does not say, the coding agent judges it, and the person can correct it. Decided 2026-12-24
 - Q34 — When a reported issue is red: when it stops a person's work, and for no other reason. Decided 2026-12-24

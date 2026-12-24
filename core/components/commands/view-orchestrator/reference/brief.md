@@ -29,7 +29,7 @@ This is the scope, and nothing else. Another problem you find is one line at the
 Until the person types a yes in this session, only read: change no file, cut no branch, write nothing to the tracker. Then show
 them, in plain words and short, with one example: what will be different for the people who use it, how you would do it, which
 files change and what else that reaches, and only the decisions they truly have to make, each with what you would choose and why.
-Say what you could not confirm, and what their yes covers: the build alone, or the pull request, the merge and what follows it too. End
+Say what you could not confirm, and ask whether their yes covers the push and the pull request too. End
 with a line that starts `needs input:` and asks for their yes, and wait.
 {small}
 # After their yes
@@ -40,7 +40,7 @@ with a line that starts `needs input:` and asks for their yes, and wait.
   note of what was decided with `python3 .claude/skills/_shared/keep_note.py --issue {first}`.
 - Never open `evidence/eval/` in the issue's folder: it is the hidden check of this work, and neither you nor a reviewer may know it.
 - One commit for each issue, so that each can be taken back alone.
-- Other work that has not landed changes these files. Change what you need of them, and expect to bring that work in: {others}
+- {others}
 
 # Tests
 
@@ -53,9 +53,11 @@ failed in its own words:
 You never review your own work. Reviewers do: agents you start in a fresh context, who get the change and what it must meet, and never
 your reasoning, your report or another reviewer's findings.
 
+- Before anything is pushed or a pull request opens, look at "Your yeses" below: where no standing yes stands and their yes did not cover
+  it, ask first.
 - Work with a plan: /review-work starts them and opens the pull request.
-- Work without one: start the agents `code-reviewer`, `security-auditor` and `coverage-reviewer` yourself, each with the diff, the issue
-  and what was agreed. A document goes to `fresh-eyes-reviewer`.
+- Work without one: start the agents `code-reviewer`, `security-auditor` and `coverage-reviewer` yourself, each with the diff, its commit,
+  the issue and what was agreed, and ask for the findings in their reply. A document goes to `fresh-eyes-reviewer`.
 - Put right what must be fixed (/fix-work --finding, or by hand when no command ran), and have new reviewers look at what changed.
 
 # Landing
@@ -65,13 +67,17 @@ The order of the project's work is a recommendation. Work that is ready lands, a
 1. When `{base}` has moved, bring it into your branch, never with force. You resolve the conflicts, and a fresh reviewer reads what you
    resolved. Then run the tests again that your change touches: `python3 .claude/skills/_shared/pick_tests.py --base {base}` names them,
    or the whole suite where the project's settings ask for it. When it cannot pick them, run every check above.
-2. Land it with /merge-work, whose own page waits for the person unless the project turned that stop off. Where work lands another way,
-   the next part says how, and there the person's yes under "Your yeses" is needed.
-3. How work lands in this project, and what follows a merge:
+2. Work with a plan lands with /merge-work. Its own page waits for the yes the person types to that page: no yes given before, at the design or
+   in the notes, answers it. Only the project can turn that page off, with `human.merge-work`, and that is then their yes. When it finds
+   that `{base}` has moved, or a conflict, do step 1 here first, push, and run it again.
+3. Work without a plan is not taken by /review-work and /merge-work yet. Open its one pull request with the skill `open-pr`: what is different
+   for people, the issue it closes, who reviewed it and what they found. Merge it when the reviews and the project's checks on it pass, and the
+   person typed their yes to the merge here or a standing yes is quoted below: the way the next part says, else squashed, on the project's host.
+4. How work lands in this project, and what follows a merge:
 
 {lands}
 
-4. Close each issue of this work that the merge did not close.
+5. Close each issue of this work that the merge did not close. The yes to the merge covers that.
 
 # Your yeses
 

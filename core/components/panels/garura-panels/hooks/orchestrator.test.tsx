@@ -57,7 +57,7 @@ const engine = (on: any, world: World) => {
   on('fs.stat', () => ({ value: { mtimeMs: 1 } }))
   on('fs.read', (_: any, e: any) => {
     if (e.path === AT + '/.claude/skills/view-orchestrator/reference/way-of-working.md') return { value: world.way ?? '' }
-    const agent = e.path.match(/projects\/-home-me-clinic--claude-worktrees-7\/[^/]+\/subagents\/agent-([^/]+)\.meta\.json$/)?.[1]
+    const agent = e.path.match(/projects\/-home-me-clinic(?:--claude-worktrees-7\/s#7 #9: book a visit|\/s8|\/sAlso #7)\/subagents\/agent-([^/]+)\.meta\.json$/)?.[1]
     if (agent) return { value: world.roles?.[agent] ? JSON.stringify({ agentType: world.roles[agent] }) : '' }
     const work = e.path.match(/issues\/([^/]+)\/checkpoint\/executor\.json$/)?.[1]
     if (work) return { value: world.work?.[work] ? JSON.stringify(world.work[work]) : '' }
@@ -224,6 +224,24 @@ test('S27 a running review shows under its work, with who reviews and for how lo
   world.asks!['j#7 #9: book a visit']!.fan[0].doneAt = at + 2
   await it.clock.advance(2_100)
   expect(await reviews()).toEqual([])
+  await it.ui.unmount()
+})
+
+test('S27 two sessions on one issue show the reviews of both, each before the next piece of work', async ($, on) => {
+  const at = Date.now() - 2 * 60_000 - 5_000
+  const it = await opened($, on, {
+    sessions: [session('#7 #9: book a visit', 'working'), session('Also #7', 'working')], roles: { a1: 'code-reviewer', a2: 'coverage-reviewer' },
+    asks: { 'j#7 #9: book a visit': { fan: [{ id: 'a1', kind: 'agent', startedAt: at }] }, 'jAlso #7': { fan: [{ id: 'a2', kind: 'agent', startedAt: at }] } },
+  })
+  const texts = (await it.texts()).filter(text => /^● #|^Review: /.test(text))
+  expect(texts.map(text => text.replace(/^● (#\d+).*/, '$1'))).toEqual(['#7', 'Review: code reviewer, 2 min', 'Review: coverage reviewer, 2 min', '#9'])
+  await it.ui.unmount()
+})
+
+test('S12 work in Next that is built on other work nobody has started says so', async ($, on) => {
+  const it = await opened($, on, { list: {
+    next: ['One (#7)', 'Two (#8)'], under: { 8: 7 }, why: { 8: 'it is built on its code' }, groups: [{ intent: '', capability: '', issues: ['7', '8'], hurts: 'stops', blast: 'small', after: [] }] } })
+  expect(await it.has(/^Needs #7 on main: it is built on its code$/)).toBe(true)
   await it.ui.unmount()
 })
 

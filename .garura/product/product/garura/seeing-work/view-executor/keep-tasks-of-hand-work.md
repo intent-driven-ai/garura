@@ -18,17 +18,18 @@ When no command does the work, the agent names the phase and keeps its tasks, so
 - When it is refused:
   - Ask the agent to keep its tasks > a command does the work
 - What the product keeps: the phase, each task, and when it started and ended [3] [4].
-- What it sends: one short note to the agent, once: name the phase of this work, keep its tasks in your task list in a few words each, mark each as it starts and ends, and write none while a Garura command runs [5].
+- What it sends: one short note to the agent, once: name the phase, keep its tasks in your task list in a few words each, mark each start and end, and none while a command runs [5].
 - Rules:
   - The note goes at setup when the phase is not clear, or later, when work starts that no command does [6].
   - Each task is copied as the agent adds or finishes it [3].
   - Plain words that fit a command are no hand work: the agent picks the command and the panel follows it [7].
 - Acceptance criteria:
   - Given work that no command does, when the agent writes its tasks down, then they show in the phase it named, also after they are finished [8]
-  - Given an issue filed as a bug and a session that designs it by hand, when the panel opens, then the agent names the phase and the panel shows it, not Code [9]
+  - Given a bug that a session designs by hand, when the panel opens, then the agent names the phase and the panel shows it, not Code [9]
+  - Given a review the session started itself, when it runs, then it is a task: who reviews, how long, done when ended [12]
   - Must never: the agent gets the note while a command does the work [10]
   - Must never: the agent gets the note while the panel is closed [11]
-- Example: Priya designs the fix of bug #22 by hand. The panel shows Design, "named by Claude", with "Compare two ways" done and "Draw the flow" in progress.
+- Example: Priya designs the fix of bug #22 by hand. The panel shows Design, "named by Claude", with "Compare two ways" done.
 
 ## Sources
 - [1] document: view-executor-definition-and-design.md:261
@@ -42,3 +43,4 @@ When no command does the work, the agent names the phase and keeps its tasks, so
 - [9] document: view-executor-definition-and-design.md:352-353
 - [10] document: view-executor-definition-and-design.md:264
 - [11] document: view-executor-definition-and-design.md:25-26
+- [12] person: statement-2026-12-25-who-does-what.md:15

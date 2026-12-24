@@ -74,7 +74,7 @@ class Picks(test_depth.Base):
     def test_outside_a_commands_run_the_projects_own_setting_counts(self):
         self.commit("src/booking.py")
         for config, scope, by in (("", "changed", "the default"), ("checks:\n  test-scope: auto\n", "changed", "the default"),
-                                  ("checks:\n  test-scope: branch\n", "changed", "the config"), ("checks:\n  test-scope: full\n", "full", "the config")):
+                                  ("checks:\n  test-scope: checkpoint\n", "changed", "the config"), ("checks:\n  test-scope: branch\n", "changed", "the config"), ("checks:\n  test-scope: full\n", "full", "the config")):
             self.config(config)
             code, out = self.main("--base", self.base)
             self.assertEqual((code, out["scope"], out["decided_by"]), (0, scope, by), config)

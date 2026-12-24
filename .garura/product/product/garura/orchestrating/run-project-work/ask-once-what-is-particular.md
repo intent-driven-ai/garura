@@ -14,13 +14,13 @@ What only this project knows is asked of the person once, and then it holds in e
 - Out of scope: Garura's way of working, which is never asked about; the settings of Garura's commands.
 
 ## Expectation
-- What the person sees and enters: in the chat, at the first set-up, the checks found and the kinds of write it may do without asking; then their answer [1] [2].
+- What the person sees and enters: in the chat, at the first set-up, the checks found and the kinds of write that may be done without asking; then their answer [1] [2].
 - When it is refused: nothing is refused.
 - What the product keeps: in the notes, the project's checks and each standing yes in the person's own words [1] [3].
 - What it sends: nothing.
 - Rules:
   - It looks in the project first, and asks only what it did not find there [1] [2].
-  - A standing yes covers the one kind of write the person named, such as a push, and no other [3].
+  - A standing yes covers the one kind of write the person named, such as a push, and no other [3]. The brief of each session quotes it, because that session does the write [5].
   - With no answer there is no standing yes, so each write waits for the person's word [3].
   - The person changes a check, or takes a standing yes back, by saying so in the chat (A35).
 - Acceptance criteria:
@@ -36,3 +36,4 @@ What only this project knows is asked of the person once, and then it holds in e
 - [2] document: view-executor-definition-and-design.md:518-519
 - [3] document: view-executor-definition-and-design.md:383-384
 - [4] document: view-executor-definition-and-design.md:533-534
+- [5] person: statement-2026-12-25-who-does-what.md:3

@@ -20,13 +20,13 @@ A person sees first what can start now and hurts most [1].
 - What it sends: nothing.
 - Rules:
   - The first question that tells two groups apart decides [1].
-  - First, can it start now: only when it shares no file with running work or a group above it, and all its issues can start [4].
+  - First, can it start now: only when none of its issues is built on code that has not landed [9].
   - Then its harm, worst first: it stops a person's work, breaks a promise, wastes time or money, annoys. Its worst issue counts [5].
   - Then its blast radius, its issues added up; the smaller goes first [6]. All equal, the older goes first [3].
-  - Of two groups that would change the same file, the same order decides (harm, size, age); the other waits (Q36).
+  - Two groups that would change the same file keep this order, and neither waits for the other [10] (Q36).
   - The issue's priority in the tracker does not count (Q28).
 - Acceptance criteria:
-  - Given two groups, one sharing a file with running work, when ordered, then the other stands first [4]
+  - Given two groups, one built on code that has not landed, when ordered, then the other stands first [9]
   - Given two groups that can start, when one stops a person's work and one annoys, then the first leads [5]
   - Given groups that differ only in size, when ordered, then the smaller stands first [6]
   - Given a group the person pinned, when Next shows, then it stands at the top [3]
@@ -45,3 +45,5 @@ A person sees first what can start now and hurts most [1].
 - [6] person: statement-2026-12-24-next.md:13
 - [7] person: statement-2026-12-24-panels.md:1
 - [8] person: interview-2026-12-24.md:1
+- [9] person: statement-2026-12-25-who-does-what.md:14
+- [10] person: statement-2026-12-25-who-does-what.md:12

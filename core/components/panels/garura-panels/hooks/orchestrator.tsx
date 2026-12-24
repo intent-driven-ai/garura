@@ -33,6 +33,9 @@ let listNow = '', listAsked = ''
 let model: { at: string; parts: Model } = { at: '', parts: new Map() }
 /** What each agent a session started is, by its id: that never changes. */
 const roles = new Map<string, string>()
+/** How often an agent's role was looked for in vain: its record may come a moment after it, and not after a minute. */
+const looked = new Map<string, number>()
+const LOOKS = 30
 let timers: { cancel: () => void }[] = []
 let isLooking = false
 let isAsking = false
@@ -61,12 +64,13 @@ async function modelNow($: EngineInterface, list: any): Promise<Model> {
 async function reviewsOf($: EngineInterface, one: Session, state: any): Promise<string[]> {
   const running = one.pid === undefined || !Array.isArray(state?.fan) ? [] : state.fan.filter((it: any) => it?.kind === 'agent' && !it.doneAt && /^[\w-]+$/.test(String(it.id)))
   if (running.length === 0) return []
-  if (running.some((it: any) => !roles.has(it.id))) {
+  const unknown = running.filter((it: any) => !roles.has(it.id) && (looked.get(it.id) ?? 0) < LOOKS)
+  if (unknown.length > 0) {
     const all = `${place!.profile}/projects`
     const own = place!.project.replace(/[^A-Za-z0-9]/g, '-')
     const folders = (await $.fs.list(all).catch(() => [])).map((it: any) => String(it.name ?? it)).filter(name => name === own || name.startsWith(own + '--'))
-    for (const it of running) {
-      if (roles.has(it.id)) continue
+    for (const it of unknown) {
+      looked.set(it.id, (looked.get(it.id) ?? 0) + 1)
       const records = await Promise.all(folders.map(folder => read($, `${all}/${folder}/${one.sessionId}/subagents/agent-${it.id}.meta.json`)))
       const role = records.map(text => parse(text)?.agentType).find(type => typeof type === 'string')
       if (role) roles.set(it.id, role.split(':').pop())
@@ -178,12 +182,15 @@ async function look($: EngineInterface): Promise<Board> {
     return false
   }
   const nested = [...all.values()].filter(isUnderNow)
-  const grow = (one: Piece, isTop: boolean): Piece => {
-    // built on code that has not landed: it says so, also when nobody works on the other yet. While it builds it is at work, and
-    // it is held up once that is all it waits for. A question for the person stays in view.
+  /** Built on code that has not landed: which, and why. It says so also when nobody works on the other yet. */
+  const needsOf = (one: Piece): string | undefined => {
     const first = all.has(under.get(one.key) ?? '') ? under.get(one.key)! : undefined
     const why = String(list.why?.[one.key] ?? '')
-    const needs = first && `Needs ${shownId(first)} on main${why && ': ' + why}`
+    return first && `Needs ${shownId(first)} on main${why && ': ' + why}`
+  }
+  const grow = (one: Piece, isTop: boolean): Piece => {
+    // While it builds it is at work, and it is held up once that is all it waits for. A question for the person stays in view.
+    const needs = needsOf(one)
     const isAtWork = one.stands === 'waiting' || one.stands === 'working'
     return {
       ...one, needs,
@@ -199,7 +206,7 @@ async function look($: EngineInterface): Promise<Board> {
   got.now = [0, 1, 2].flatMap(at_ => got.now.filter(one => rowOf(one) === at_))
 
   // The groups the list's script made, in its order, each issue as it stands in the list.
-  const free = next.filter(one => !isNested(one))
+  const free = next.filter(one => !isNested(one)).map(one => ({ ...one, needs: needsOf(one) }))
   got.groups = (Array.isArray(list.groups) ? list.groups : []).flatMap((group: any): Group[] => {
     const pieces = strings(group.issues).flatMap(issue => free.filter(one => one.key === issue))
     if (pieces.length === 0) return []
@@ -212,7 +219,7 @@ async function look($: EngineInterface): Promise<Board> {
     }]
   })
   got.unjudged = free.filter(one => !got.groups.some(group => group.pieces.some(other => other.key === one.key)))
-  got.later = later.filter(one => !isNested(one))
+  got.later = later.filter(one => !isNested(one)).map(one => ({ ...one, needs: needsOf(one) }))
 
   const landed = (minute?.done ?? []).map(one => `${one.is_part ? 'part of ' : ''}${short(list.names?.[one.number] ?? one.title, 60)} (${shownId(one.number)})`)
   const known = new Set((minute?.done ?? []).map(one => String(one.number)))
@@ -395,7 +402,12 @@ export function drawOrchestrator(on: Parameters<Register>[0]) {
                     {group.isNamed ? '' : `${group.capability || 'No capability named'}  `}
                     <Text dimColor>{group.why}</Text>
                   </Text>
-                  {group.pieces.map((one, at) => <Box paddingLeft={4}>{line(one, at === group.pieces.length - 1 ? '└ ' : '├ ', true)}</Box>)}
+                  {group.pieces.map((one, at) => (
+                    <Box flexDirection="column" paddingLeft={4}>
+                      {line(one, at === group.pieces.length - 1 ? '└ ' : '├ ', true)}
+                      {one.needs && <Box paddingLeft={4}><Text dimColor>{one.needs}</Text></Box>}
+                    </Box>
+                  ))}
                 </Box>
               ))}
             </Box>
