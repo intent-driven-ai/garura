@@ -575,7 +575,7 @@ def main(argv=None, client=None):
     s.add_argument("--repo", default=".")
     s = sub.add_parser("close")
     s.add_argument("--issue-dir", required=True)
-    s.add_argument("--issue", required=True)
+    s.add_argument("--issue", type=issue_id.typed_text, required=True)
     s.add_argument("--repo", default=".")
     s.add_argument("--config", default=".garura/core/config.yaml")
     s = sub.add_parser("record")

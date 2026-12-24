@@ -8,7 +8,7 @@ import contextlib
 import io
 import json
 import os
-import subprocess
+import re
 import sys
 import unittest
 from unittest import mock
@@ -40,6 +40,7 @@ import resolve_issue  # noqa: E402
 import review_run  # noqa: E402
 import reviewer_inputs  # noqa: E402
 import rollback  # noqa: E402
+import run_eval  # noqa: E402
 import run_check  # noqa: E402
 import self_review  # noqa: E402
 import task_step  # noqa: E402
@@ -137,6 +138,11 @@ class Agents(Project):
                 started += 1
         self.assertGreater(started, 5)
 
+    def test_the_hidden_evals_steps_are_asked_for_the_issue(self):
+        with mock.patch.object(gather, "ask", return_value={"missing": ["x"]}) as ask:
+            run_eval.libraries(mock.Mock(steps=None, eval="no-such-folder", issue_dir=FOLDER, project=self.root))
+        self.assertEqual(ask.call_args[0][2]["issue"], KEY)
+
     def test_the_scan_asks_the_context_for_the_issue(self):
         with mock.patch.object(gather, "ask", return_value={"missing": ["x"]}) as ask, self.assertRaises(RuntimeError):
             reviewer_inputs.scan(FOLDER, "out")
@@ -171,6 +177,14 @@ class Commits(Project):
             text = fh.read()
         self.assertIn("- [ ] Task 1: Fix PAY-123", text)
         self.assertIn("- [x] Task 2: Fix PAY-12", text)
+
+    def test_a_fixed_findings_commit_ends_with_the_key(self):
+        def check(subject):
+            start = self.git("rev-parse", "HEAD")
+            self.commit(subject + "\n\nIssue: PAY-123", a__py=subject)
+            return fix_run.check_commit(mock.Mock(repo=self.root, start_head=start, issue=KEY, finding="F3", tests=[], scope=["a/py"]))["problems"]
+        self.assertEqual(check("fix(link): expire it (F3, PAY-123)"), [])
+        self.assertIn("does not end with (F3, PAY-123)", check("fix(link): expire it (F3)")[0])
 
     def test_a_finding_named_with_its_issue(self):
         found = {"id": "F1", "severity": "Required", "file": "a.py", "line": 1, "what": "The link stays.", "fix": "Expire it."}
@@ -328,6 +342,30 @@ class Pages(Project):
         self.write(FOLDER + "/review/accepted.md", "x\n")
         accept_findings.commit(".", FOLDER + "/review/accepted.md", KEY, ["F1"])
         self.assertEqual(self.git("log", "-1", "--format=%s"), "docs(runs): F1 accepted, still owed for PAY-123")
+
+
+class NoScriptAssumesANumber(unittest.TestCase):
+    """Read from the scripts themselves, so a message or an option added later is held to the rule too."""
+    # what a # before a number may still stand for: a pull request, a part of a page, a colour; and the local tracker's own numbers
+    OTHER = re.compile(r'[Pp]ull request|pull_requests|"\(#%d\)" % n in x')
+    OWN_NUMBERS = ("local_tracker.py", "issue_id.py", "build_screens.py", "check_ux_design.py")
+
+    def lines(self):
+        for at, _, names in os.walk(os.path.join(HERE, "..")):
+            for name in names:
+                if name.endswith(".py") and not name.startswith("test_") and name not in self.OWN_NUMBERS:
+                    with open(os.path.join(at, name), encoding="utf-8") as fh:
+                        for n, line in enumerate(fh, 1):
+                            yield "%s:%d" % (name, n), line.rstrip()
+
+    def test_no_message_puts_a_sign_before_an_issue(self):
+        found = ["%s %s" % (at, line.strip()) for at, line in self.lines() if re.search(r"#%[sd]", line) and not self.OTHER.search(line)]
+        self.assertEqual(found, [])
+
+    def test_every_issue_option_reads_a_number_or_a_key(self):
+        found = ["%s %s" % (at, line.strip()) for at, line in self.lines()
+                 if re.search(r"""add_argument\(["']--issue["']""", line) and not re.search(r"type=issue_id\.(?:argument|typed_text)", line)]
+        self.assertEqual(found, [])
 
 
 class WhatIsMeant(Project):
