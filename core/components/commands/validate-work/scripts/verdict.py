@@ -254,7 +254,7 @@ def plain_yes(reply):
 def keep_overall(issue_dir, body):
     """Keep the whole verdict, and what it did not check, in the local status file, so the sign-off finds
     them with no run record."""
-    m = re.search(r"(?m)^## QA verdict for #\S+: (\w+)", body)
+    m = re.search(r"(?m)^## QA verdict for \S+: (\w+)", body)
     left = re.search(r"(?m)^\*\*Not checked:\*\* (.+)$", body)
     path = os.path.join(places.path("checkpoint", issue_dir=issue_dir), "validate-work.json")
     write(path, json.dumps(dict(read_json(path) or {}, overall=m.group(1) if m else None,

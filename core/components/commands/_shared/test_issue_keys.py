@@ -210,6 +210,9 @@ class Keys(unittest.TestCase):
         self.assertTrue(said.startswith("## QA verdict for PAY-123: pass"))
         self.assertEqual(record_uat.verdict_in([{"body": said}])["overall"], "pass")
         self.assertEqual(view.qa_from_comments({"comments": [{"body": said}]}), "pass")
+        folder = ".garura/project/issues/PAY-123"
+        verdict.keep_overall(folder, said)
+        self.assertEqual(record_uat.last_verdict(folder)["overall"], "pass")
 
     def test_learn_work_tells_an_issue_from_a_pull_request(self):
         ids = collect.issue_id.of(self.root)
