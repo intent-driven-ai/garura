@@ -264,7 +264,8 @@ def _local_file(home, issue_dir):
 
 def _of_issue(home, issue_dir):
     """{repository: its record} of the issue."""
-    return {os.path.basename(f)[:-5]: read_json(f) for f in sorted(glob.glob(_record_file(glob.escape(home), issue_dir, "*")))}
+    found = {os.path.basename(f)[:-5]: read_json(f) for f in sorted(glob.glob(_record_file(glob.escape(home), issue_dir, "*")))}
+    return {name: data for name, data in found.items() if data.get("repository")}
 
 
 def _not_set(given, known):
@@ -421,6 +422,25 @@ def keep(place, commits=(), request=None, landed=None, **more):
             data["landed"] = dict({"at": now()[:19]}, **landed)
         write_json(_record_file(place.home, place.issue_dir, place.repository), data)
     return data
+
+
+ONE_FOLDER = "home"  # the record's name where home and code are one folder
+
+
+def landed_here(home, issue_dir, issue, merge):
+    """In one folder: keep the commit an issue landed as, when its commits may not name it (issue_name.py). None when they do."""
+    import issue_name  # it asks this file about addresses
+    if not merge or issue_name.said(issue, home):
+        return None
+    path = _record_file(home, issue_dir, ONE_FOLDER)
+    landed = [c for c in read_json(path).get("landed") or [] if c != merge] + [merge]
+    write_json(path, {"landed": landed})
+    return os.path.relpath(path, home)
+
+
+def landings_here(home, issue_dir):
+    """The commits landed_here kept, the oldest first."""
+    return read_json(_record_file(home, issue_dir, ONE_FOLDER)).get("landed") or []
 
 
 def needs(home, issue_dir, code, names):

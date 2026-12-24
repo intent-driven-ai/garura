@@ -37,6 +37,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import git_plain  # noqa: E402
 import issue_id  # noqa: E402
+import issue_name  # noqa: E402
 import places  # noqa: E402
 import secret_check  # noqa: E402
 import tasks as tasklist  # noqa: E402
@@ -118,9 +119,10 @@ def review(repo, base, plan_path, issue):
     else:
         out.append(line("x", "Tests present", "%d test file(s) changed with the code" % len(tests) if code else "no code changed"))
     commits = [c.split(" ", 1) for c in git(repo, "log", "--format=%h %s", "%s..HEAD" % base).splitlines() if c.strip()]
-    bad = [h for h, s in commits if not SUBJECT.match(s) or issue_id.shown(issue) not in s]
-    out.append(line(" " if bad else "x", "Commits are clean", "%s lack the form type(scope): subject, or %s" % (named(bad), issue_id.shown(issue)) if bad else
-                    "%d commit(s), each in the conventional form and naming %s" % (len(commits), issue_id.shown(issue))))
+    bad = [h for h, s in commits if not SUBJECT.match(s) or issue_name.said(issue, repo) not in s]
+    name = issue_name.said(issue, repo)
+    out.append(line(" " if bad else "x", "Commits are clean", "%s lack the form type(scope): subject%s" % (named(bad), name and ", or " + name) if bad else
+                    "%d commit(s), each in the conventional form%s" % (len(commits), name and " and naming " + name)))
     secrets = [s["file"] for s in secret_check.found(repo, files)]
     out.append(line(" " if secrets else "x", "No secrets", "%s looks like a secret" % named(secrets) if secrets else "no changed file looks like a secret"))
     out.append(line("?", "Docs in step", "a person checks that the docs and the README follow the change" if code else "only documents changed"))

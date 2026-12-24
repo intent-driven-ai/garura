@@ -35,6 +35,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import issue_id  # noqa: E402
+import issue_name  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
 TITLE = re.compile(r"^#\s+Plan:\s*(.+?)\s*$", re.M)
@@ -94,8 +95,9 @@ def build(plan, todo, issue, only=None, self_review=None):
     if self_review and self_review.strip():
         lines += ["", "## Self-review", "", "This checklist informs the reviewers' readers; the verdict "
                   "comes from the review comment.", "", self_review.strip()]
-    lines += ["", issue_id.closing(issue), ""]
-    return {"title": "%s (%s)" % (tm.group(1), issue_id.shown(issue)), "body_text": "\n".join(lines),
+    closing = issue_name.closing(issue)
+    lines += ["", closing, ""] if closing else [""]
+    return {"title": tm.group(1) + issue_name.tail(issue), "body_text": "\n".join(lines),
             "tasks": [i["id"] for i in reviewed], "criteria": criteria,
             "criteria_by_task": {t: by_task.get(t, []) for t in (i["id"] for i in reviewed)}}
 

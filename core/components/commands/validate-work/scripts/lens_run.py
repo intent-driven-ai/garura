@@ -32,6 +32,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import issue_id  # noqa: E402
+import issue_name  # noqa: E402
 import places  # noqa: E402
 import secret_check  # noqa: E402
 import stop_page  # noqa: E402
@@ -120,7 +121,7 @@ def keep(issue_dir, issue, repo="."):
     if secret:
         return {"ok": False, "committed": False, "plain": secret}
     git(repo, "add", "--", *changed)
-    git(repo, "commit", "-q", "-m", "docs(runs): validate-work run for %s" % issue_id.shown(issue), "--", *changed)
+    git(repo, "commit", "-q", "-m", "docs(runs): validate-work run%s" % issue_name.run_of(issue, repo), "--", *changed)
     return {"ok": True, "committed": True, "files": changed}
 
 

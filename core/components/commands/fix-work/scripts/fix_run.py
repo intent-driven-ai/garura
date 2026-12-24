@@ -52,6 +52,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import git_plain  # noqa: E402
 import issue_id  # noqa: E402
+import issue_name  # noqa: E402
 import places  # noqa: E402
 import tracker  # noqa: E402
 import where  # noqa: E402
@@ -119,7 +120,8 @@ def commit(args):
     said = "%s, and %s." % (cause["what"].rstrip(". "), cause["why"].rstrip(". ")) if cause.get("what") and cause.get("why") else ""
     body = " ".join(p for p in (said[:1].upper() + said[1:], (args.body or "").strip()) if p)
     git(args.repo, "add", "--", *files)
-    git(args.repo, "commit", "-q", "-m", args.subject.strip(), *(["-m", body] if body else []), "-m", "Issue: %s" % issue_id.shown(args.issue))
+    named = issue_name.line(args.issue, args.repo)
+    git(args.repo, "commit", "-q", "-m", args.subject.strip(), *[w for text in (body, named) if text for w in ("-m", text)])
     left = [norm(n[3:]) for n in git_plain.names(git(args.repo, "status", "--porcelain", "-z", "--no-renames", "--untracked-files=all"))]
     return {"ok": True, "commit": git(args.repo, "rev-parse", "--short", "HEAD").strip(), "files": files, "still_changed": left}
 
@@ -193,12 +195,12 @@ def check_commit(args):
     files = {norm(f) for f in git_plain.names(git(args.repo, "show", "--no-renames", "--name-only", "-z", "--format=", "HEAD"))}
     if not re.match(r"^fix(\([^)]*\))?!?: \S", message):
         problems.append("The commit message is not a conventional 'fix' commit.")
-    if not issue_id.names(args.issue).search(message):
+    named = issue_name.said(args.issue, args.repo)
+    if named and not issue_id.names(args.issue).search(message):
         problems.append("The commit message does not name %s." % issue_id.shown(args.issue))
-    if args.finding and not re.search(r"\(%s, %s\)$" % (re.escape(args.finding), re.escape(issue_id.shown(args.issue))),
-                                      message.splitlines()[0].strip()):
-        problems.append("The commit's subject does not end with (%s, %s), so the next review cannot tell what it fixed."
-                        % (args.finding, issue_id.shown(args.issue)))
+    ends = "(%s)" % ", ".join(x for x in (args.finding, named) if x)
+    if args.finding and not message.splitlines()[0].strip().endswith(ends):
+        problems.append("The commit's subject does not end with %s, so the next review cannot tell what it fixed." % ends)
     tests = {norm(t) for t in args.tests}
     scope = {norm(s) for s in args.scope}
     if not tests and not scope or not args.finding and not (tests and scope):

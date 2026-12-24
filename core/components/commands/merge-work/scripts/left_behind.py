@@ -55,6 +55,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import issue_id  # noqa: E402
+import issue_name  # noqa: E402
 import places  # noqa: E402
 import rollback  # noqa: E402
 import secret_check  # noqa: E402
@@ -317,7 +318,7 @@ def titles(root, issue_dir):
 
 
 def message(group, issue, kind_of_work, named):
-    tail = " (%s)" % issue_id.shown(issue) if issue else ""
+    tail = " (%s)" % issue if issue else ""
     if group["kind"] == "documents":
         return "docs: the product model, the design and the changelog of the work%s" % tail
     if group["kind"] == "plan":
@@ -345,7 +346,7 @@ def commit_work(root, issue_dir, files=(), ignore=()):
         return {"ok": False, "commits": [], "plain": "Nothing was committed. %s" % secret}
     kind, named, made = "fix" if here.startswith("fix/") else "feat", titles(root, issue_dir), []
     for group in groups:
-        said = message(group, issue, kind, named)
+        said = message(group, issue_name.said(issue, root), kind, named)
         git(root, "add", "--all", "--", *group["files"])
         git(root, "commit", "-q", "-m", said, "--", *group["files"])
         made.append({"message": said, "files": group["files"]})
@@ -354,7 +355,7 @@ def commit_work(root, issue_dir, files=(), ignore=()):
         before = open(path, encoding="utf-8").read() if os.path.isfile(path) else ""
         with open(path, "a", encoding="utf-8") as fh:
             fh.write(("" if not before or before.endswith("\n") else "\n") + "".join("/%s\n" % f for f in ignore))
-        said = "chore: ignore %s%s" % (", ".join(ignore), " (%s)" % issue_id.shown(issue) if issue else "")
+        said = "chore: ignore %s%s" % (", ".join(ignore), issue_name.tail(issue, root))
         git(root, "add", "--", ".gitignore")
         git(root, "commit", "-q", "-m", said, "--", ".gitignore")
         made.append({"message": said, "files": [".gitignore"]})

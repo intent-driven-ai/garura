@@ -145,6 +145,7 @@ class Repo(unittest.TestCase):
         sh(self.root, "git", "clone", "-q", self.origin, self.repo)
         sh(self.repo, "git", "checkout", "-q", "-b", "main")
         commit(self.repo, "README.md", "clinic\n", "start")
+        commit(self.repo, ".garura/core/config.yaml", "tracker:\n  platform: github\ngithub:\n  owner: acme\n  name: clinic\n", "settings")
         sh(self.repo, "git", "push", "-q", "-u", "origin", "main")
         sh(self.repo, "git", "checkout", "-q", "-b", BRANCH)
         commit(self.repo, "src/book.py", "def book():\n    return 1\n", "feat: book (#12)")

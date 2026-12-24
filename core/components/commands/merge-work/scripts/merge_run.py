@@ -66,9 +66,11 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 sys.path.insert(0, HERE)
 import approvals  # noqa: E402
 import issue_id  # noqa: E402
+import issue_name  # noqa: E402
 import keep_note  # noqa: E402
 import places  # noqa: E402
 import tracker  # noqa: E402
+import where  # noqa: E402
 import ready_check  # noqa: E402
 from ready_check import CannotRun, NO_REMOTE, ends_of, fetch, has_origin  # noqa: E402
 import review_record as rr  # noqa: E402
@@ -421,6 +423,7 @@ def merge(client, ref, style, issue=None, repo=".", issue_dir=None, checked=None
     span, before = landed_span(repo, out["merge_id"], issue_dir or "", style) if out["already_merged"] else (None, base_before)
     out["rollback"] = rollback("merge" if len(parents) > 1 else style, out["merge_id"], before)
     if issue_dir:
+        where.landed_here(repo, issue_dir, issue_of(pr, issue, repo), out["merge_id"])
         facts = facts or plans.facts(lambda *a: git(repo, *a), span or "no-such-commit", base, repo)
         how = dict(how_of(client, repo, style, out["merge_id"], issue_of(pr, issue, repo)), command=out["rollback"])
         problem = save_rollback(client, repo, issue_dir, dict(pr, title=title), facts, how)
@@ -500,6 +503,7 @@ def record(repo, record_path, issue):
     if branch == "HEAD":
         return {"ok": False, "committed": False, "plain": "The checkout is not on a branch; the record stays uncommitted."}
     beside = [os.path.join(os.path.dirname(record_path), os.path.basename(f)) for f in (approvals.FILE, plans.FILE)]
+    beside.append(os.path.join(os.path.dirname(record_path), "code", where.ONE_FOLDER + ".json"))
     paths = [record_path] + [p for p in beside if p != record_path and os.path.isfile(os.path.join(repo, p))]
     secret = secret_check.refusal(repo, paths)
     if secret:
@@ -507,7 +511,7 @@ def record(repo, record_path, issue):
     must(repo, "add", "--", *paths)
     if git(repo, "diff", "--cached", "--quiet")[0] == 0:
         return {"ok": True, "committed": False, "pushed": False, "plain": "The record was already committed."}
-    must(repo, "commit", "--quiet", "-m", "docs(runs): merge-work run for %s" % issue_id.shown(issue), "--", *paths)
+    must(repo, "commit", "--quiet", "-m", "docs(runs): merge-work run%s" % issue_name.run_of(issue, repo), "--", *paths)
     if not has_origin(repo):
         return {"ok": True, "committed": True, "pushed": False, "branch": branch,
                 "plain": "The record is committed on %s; there is no git remote to push it to." % branch}

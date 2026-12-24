@@ -18,7 +18,7 @@ start   the one call a run begins with, at every value of `evidence`. Without --
         began, its session and the tasks already ticked in <I>/context/<command>/run.json, has depth.py
         decide the settings, copies every practice page the command must have into
         <I>/context/<command>/pages/ (gather.py) and writes the gatherer's brief. It prints the issue's
-        folder, its places (`places`: each word of places.py and its path), the settings and what they come to in plain words, the stop, the models, the sentence to
+        folder, how a commit may name the issue (`named`, empty when it may not: issue_name.py), its places (`places`: each word of places.py and its path), the settings and what they come to in plain words, the stop, the models, the sentence to
         start the gatherer with (`gather`), and what the run begins with (`first`, build-work's next task). A
         run that never closed goes on from where it was; --new begins another one. --depth is the depth
         the person typed, --rc that they typed it (a release candidate: the whole test suite runs, depth.py),
@@ -148,6 +148,7 @@ import depth as depths  # noqa: E402
 import gather  # noqa: E402
 import handoff  # noqa: E402
 import issue_id  # noqa: E402
+import issue_name  # noqa: E402
 import places  # noqa: E402
 import session_reads  # noqa: E402
 import stop_page  # noqa: E402
@@ -457,9 +458,9 @@ def start(run, projects=None, new=False, level=None, mode=None, rc=False):
             out.update(ok=False, next="stop", plain=out["first"].get("plain") or "%s could not start." % run.command)
             return out
         out.update({k: v for k, v in handoff.begin(run, resumed).items()})
-        out["places"] = places.words(run.root, run.dir)
+        out["named"], out["places"] = issue_name.said(os.path.basename(run.dir), run.root), places.words(run.root, run.dir)
         return {k: v for k, v in out.items() if k != "pages"}
-    out["places"] = places.words(run.root, run.dir)
+    out["named"], out["places"] = issue_name.said(os.path.basename(run.dir), run.root), places.words(run.root, run.dir)
     asked = gatherer(run)
     out["gather"] = asked["prompt"]
     if asked.get("effort"):

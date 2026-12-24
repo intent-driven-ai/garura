@@ -60,6 +60,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import issue_id  # noqa: E402
+import issue_name  # noqa: E402
 import places  # noqa: E402
 import secret_check  # noqa: E402
 import tracker  # noqa: E402
@@ -261,7 +262,7 @@ def commit_docs(root, number):
         return {"ok": False, "action": "stop", "reason": secret}
     code, _, err = git(root, "add", "-A", "--", *mine)
     if code == 0:
-        code, _, err = git(root, "commit", "-m", "docs: the product model and the design for %s" % issue_id.shown(number))
+        code, _, err = git(root, "commit", "-m", "docs: the product model and the design%s" % issue_name.run_of(number, root))
     if code != 0:
         return {"ok": False, "action": "stop", "reason": "git could not commit: %s" % err.strip()}
     _, head, _ = git(root, "rev-parse", "--short", "HEAD")

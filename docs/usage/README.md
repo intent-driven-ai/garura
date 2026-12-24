@@ -255,7 +255,7 @@ Garura does not deploy, so the plan covers the code, not a release.
 
 `/merge-work` does this for you. Run it on its own when you want the verdict and no merge yet.
 
-It checks every task is ticked, pushes the branch and opens the pull request with `Closes #42` (`Issue: PAY-42` when the issues are in Jira).
+It checks every task is ticked, pushes the branch and opens the pull request with `Closes #42` (`Issue: PAY-42` when the issues are in Jira, and no number when they are files of the project: on the host it would be another issue's).
 A code reviewer, a security auditor and a coverage reviewer read the change at once, each without
 seeing the others. The verdict follows a rule: any Critical or Required finding, a floor-guard hit
 or an uncovered criterion means changes are requested. It is posted once on the pull request, worst

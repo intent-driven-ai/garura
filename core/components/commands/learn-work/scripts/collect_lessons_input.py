@@ -178,8 +178,9 @@ class Collector:
         """The issue's commits on the main branch, by their titles, what they close and the merges of its branch."""
         log = self.log(*self.main_refs())
         by_sha, mine = {c["sha"]: c for c in log}, []
+        kept = where.landings_here(self.repo, places.issue_dir(issue, self.repo))  # where a number in a title may be another issue's
         for c in log:
-            if issue in named(c, self.ids)[0]:
+            if c["sha"] in kept if kept else issue in named(c, self.ids)[0]:
                 mine += self.log("%s^1..%s" % (c["sha"], c["sha"])) if len(c["parents"]) > 1 else [by_sha[c["sha"]]]
         return [dict(c, issue=issue) for c in mine if len(c["parents"]) < 2]
 

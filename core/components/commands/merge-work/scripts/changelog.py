@@ -45,6 +45,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 from changelog_parts import FILE, HEADER, SECTIONS, SUB, UNRELEASED, VERSION, unreleased_bounds  # noqa: E402
 import gather  # noqa: E402  (the context tool, which a command's script may ask)
 import issue_id  # noqa: E402
+import issue_name  # noqa: E402
 import places  # noqa: E402
 import rollback  # noqa: E402
 import tasks as tasklist  # noqa: E402
@@ -247,7 +248,7 @@ def line(root, issue_dir, client, base, say=None, no_line=None):
     if not words:
         raise Refused("nothing says what this change is called; type the line")
     section = section_for(here, style)
-    text = shaped(style, words, issue)
+    text = shaped(style, words, issue_name.said(issue, root))
     if not write_new(os.path.join(root, FILE), [{"section": section, "line": text}])[1]:
         return answer("there", line=text, why="the changelog holds this line already", style=whose, notes=notes)
     return answer("written", section=section, line=text, style=whose, notes=notes)
@@ -257,10 +258,11 @@ def section_for(branch, style):
     return style["branches"].get(branch.split("/")[0], "Changed")
 
 
-def shaped(style, words, issue):
-    """The line, in the shape the project uses; with no issue the reference goes, with the brackets around it."""
-    text = style["line"] if issue else re.sub(r"\s*[(\[]?{ref}[)\]]?", "", style["line"])
-    return "- " + text.replace("{words}", " ".join(words.split())).replace("{ref}", issue_id.shown(issue))
+def shaped(style, words, named):
+    """The line, in the shape the project uses; `named` is how a reader finds the issue, and with none the reference goes, with
+    the brackets around it."""
+    text = style["line"] if named else re.sub(r"^\s*[(\[]?{ref}[)\]]?[\s:,-]*|\s*[(\[]?{ref}[)\]]?", "", style["line"])
+    return "- " + text.replace("{words}", " ".join(words.split())).replace("{ref}", named)
 
 
 def changed(root, issue, mine, style, branch, say, no_line, answer):
@@ -270,7 +272,7 @@ def changed(root, issue, mine, style, branch, say, no_line, answer):
     named = re.match(r"^\s*(%s)\s*:\s*(\S.*)$" % "|".join(SECTIONS), say or "", re.I | re.S)
     if named:
         section, words = named.group(1).capitalize(), named.group(2)
-    text = shaped(style, words, issue) if say else None
+    text = shaped(style, words, issue_name.said(issue, root)) if say else None
     if say and os.path.isfile(path):  # before anything is taken away: the new words may stand there as another line
         with open(path, encoding="utf-8") as fh:
             if any(same(l, text) and l not in mine[:1] for l in fh.read().splitlines()):
@@ -291,7 +293,7 @@ def changed(root, issue, mine, style, branch, say, no_line, answer):
         write_new(path, [{"section": section, "line": text}])
     if git(root, "status", "--porcelain", "--", FILE):
         git(root, "add", "--", FILE)
-        if git(root, "commit", "-q", "-m", "docs: the changelog line of the work%s" % (" (%s)" % issue_id.shown(issue) if issue else ""), "--", FILE) is None:
+        if git(root, "commit", "-q", "-m", "docs: the changelog line of the work%s" % issue_name.tail(issue, root), "--", FILE) is None:
             raise Refused("the changelog could not be committed")
     return answer("written", section=section, line=text) if say else answer("none", why="the person said: %s" % " ".join(no_line.split()))
 

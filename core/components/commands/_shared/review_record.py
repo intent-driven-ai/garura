@@ -45,7 +45,7 @@ RUN_RECORD = re.compile(r"^%s/[^/]+/(?:%s|%s)/[^/]+\.md$" % (
     re.escape(places.path("issues")), re.escape(places.in_issue("evidence")), re.escape(places.in_issue("review"))))
 ACCEPTED = os.path.join(places.in_issue("review"), "accepted.md")
 # What fix-work ends a commit's subject with: "fix(cart): pay a refund once (F3, #12)".
-FIXES = re.compile(r"^fix\b.*\((F\d+(?:,\s*F\d+)*),\s*%s\)" % issue_id.ANY)
+FIXES = re.compile(r"^fix\b.*\((F\d+(?:,\s*F\d+)*)(?:,\s*%s)?\)" % issue_id.ANY)
 
 
 def pack(kind, data):

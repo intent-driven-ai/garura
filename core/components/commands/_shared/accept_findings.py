@@ -35,6 +35,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import issue_id  # noqa: E402
+import issue_name  # noqa: E402
 import review_record as rr  # noqa: E402
 import secret_check  # noqa: E402
 import tracker  # noqa: E402
@@ -153,8 +154,8 @@ def commit(repo, path, issue, names, fork=False):
     path = os.path.relpath(os.path.realpath(path), os.path.realpath(repo))
     if secret_check.refusal(repo, [path]):
         return "The record in %s was not committed, because it looks like it holds a secret; look at it." % path
-    if git(repo, "add", "--", path)[0] or git(repo, "commit", "-q", "-m", "docs(runs): %s accepted, still owed for %s"
-                                              % (", ".join(names), issue_id.shown(issue)), "--", path)[0]:
+    if git(repo, "add", "--", path)[0] or git(repo, "commit", "-q", "-m", "docs(runs): %s accepted, still owed%s"
+                                              % (", ".join(names), issue_name.run_of(issue, repo)), "--", path)[0]:
         return "The record is written to %s but could not be committed; commit it." % path
     if "origin" not in git(repo, "remote")[1].split():
         return "There is no git remote, so the record was committed here and not pushed."

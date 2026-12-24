@@ -115,7 +115,7 @@ eval only gains scenarios), and this step again.
    says so. `full`: the status after each step and the run record, by `_shared/keeping-records.md`: the issue and how it was
    found, the branch, what each agent handed in (its `says`, decisions and notes), each finding and what was done with it,
    the questions and their answers. No record names an eval file.
-3. `git add <specs> <eval> <evidence>` (the eval only when there is one) and `git commit -m "chore(plan): tasks for <#12 or PAY-123>"`
+3. `git add <specs> <eval> <evidence>` (the eval only when there is one) and `git commit -m "chore(plan): tasks for <named>"`, or `"chore(plan): the tasks"` when `start` printed no `named`,
    on the branch. Nothing else rides along (S10).
 
 Reply in plain words: what the work is, how many tasks and checkpoints it holds, which task comes first and why, what waits on
