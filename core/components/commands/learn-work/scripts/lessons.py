@@ -90,7 +90,7 @@ ENTRY_HEADINGS = ("Topic", "Conditions", "Recommendation", "Rationale", "Evolve 
 # phoenix-memory is the older name of the repository phoenix-context (#1103); it leads to the same place. ~/.garura is
 # where an older install laid Garura's own context
 FORBIDDEN_PLACES = re.compile(r"~/\.phoenix|/\.phoenix/|phoenix-context|phoenix-memory|~/\.garura")
-EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
+EMAIL = re.compile(r"(?<![\w.+/-])(?!git@)[\w.+-]+@(?:[\w-]+\.)+[A-Za-z]{2,}(?![\w-])")  # a version (react@18.2.0) and a clone address (git@...) are none
 PROJECT_CONTEXT = "core/context"  # the project's own context, inside its Garura folder, where the context tool reads it first
 YES = {"yes", "y", "approved", "yes approved", "approve", "go", "yes go", "go ahead", "yes go ahead", "do it",
        "yes do it", "propose them", "yes propose them", "ok propose them", "record them", "yes record them"}
@@ -121,7 +121,7 @@ def issues_of(entry, known):
 
 # --- check (S2, S4) ---------------------------------------------------------------------------
 
-THIS_MACHINE = re.compile(r"/(?:Users|home)/[\w.-]|[A-Za-z]:\\+Users\\")
+THIS_MACHINE = re.compile(r"(?<![\w.])/(?:Users|home)/[\w.-]+/[\w.~-]|[A-Za-z]:\\+Users\\+[^\\\s]+\\+\w")  # something in a person's folder; /home/dashboard is a route
 
 
 def strings_of(value):
@@ -392,8 +392,28 @@ def people_here():
     return sorted({n.strip() for n in names if n.strip() and "[bot]" not in n})
 
 
+# first names and family names that are words of everyday English: at the start of a sentence nobody can tell which it is
+ALSO_WORDS = set("""angel april art august autumn bill bishop brook brooks carol carter chance chase chip christian cliff cook dale dawn dean
+dick drew duke earl faith ford forest frank gene glen grace grant guy harmony heath hope hunter iris ivy jack jay jean jewel joy june king lane
+lily mark mason max may melody miles miller olive page paris parker pat penny piper pierce ray read reed rich rob robin rose ruby rusty sage
+scout sky smith sterling stone sue summer taylor terry tony trace victor violet wade walker ward will win wood woods young""".split())
+STARTS = re.compile(r"(?:^|[.!?:;]|\n)[\s>*#\"'`(-]*$")
+
+
 def people_in(text, names):
-    """The names a text holds, however their words are joined; an ordinary word is none."""
+    """The names of people a text holds. A name of two words or more counts however they are joined; one of a single word only with its
+    capital, and never at the start of a sentence when it is an ordinary word too ("Will the visit move?")."""
+    found = joined_in(text, [n for n in names if len(re.findall(r"\w+", n)) > 1])
+    for name in [n.strip() for n in names if re.fullmatch(r"\w{3,}", n.strip()) and n.strip().lower() not in ORDINARY]:
+        for m in re.finditer(r"(?<!\w)%s(?!\w)" % re.escape(name[0].upper() + name[1:]), text):
+            if name.lower() not in ALSO_WORDS or not STARTS.search(text[:m.start()]):
+                found.append(name)
+                break
+    return found
+
+
+def joined_in(text, names):
+    """The names a text holds, however their words are joined and written; an ordinary word is none."""
     found = []
     for name in names:
         parts = [w for w in re.split(r"[\W_]+", name) if w]
@@ -418,7 +438,7 @@ def names_here(by=None):
 
 def named_in(text, names):
     """Every name of the project, a client or a person that a text holds, and each address or path of this machine."""
-    found = people_in(text, names)
+    found = joined_in(text, names)
     found += EMAIL.findall(text) + [m.group(0) for m in HOME_PATH.finditer(text)]
     found += [m.group(0).strip() for m in re.finditer(r"#\d+", text)]
     return found
@@ -704,7 +724,7 @@ JUDGE_TASK = ("Work was merged that may have gone ahead of the product model. `%
               "- `not-product`: it is about how the product is built, or nobody who uses it notices.\n\n"
               "`why` is one plain sentence for the person who approves. Take in only what the files show: propose nothing new. `person_said`, when it is there, holds what the person said is wrong with an earlier page: it goes before your own reading. " + DATA + " Hand in `done`.")
 WRITE_TASK = ("A person approved these changes of the product model in %s, because merged work had gone ahead of it. `%s` is the source: each line is a stated decision. Apply them, in the change "
-              "mode of your skill: change only the pages it names and what must follow from them (the index, the data, the README), cite its lines, and put nothing in it that it does not say. "
+              "mode of your skill: change only the pages it names and what must follow from them (the index, the data, the README, and an assumption or a question that only those pages name), cite its lines, and put nothing in it that it does not say. "
               "The stage of a confirmed page stays as it is; a new feature starts as proposed. Do not copy the source again: it is in its place. Before you hand in, run `python3 %s %s` "
               "and put every error right. A page the source does not name stops the run, and so does a new feature under another name. " + DATA + " Hand in `done`.")
 FIX_MODEL = "`%s` names what is wrong with it, every point at once. Put all of them right in one pass, and change nothing else."
@@ -845,16 +865,13 @@ def what_is_shown(issue_dir):
 
 
 def shown_mark(issue_dir):
-    """One fingerprint over everything the yes writes: the lessons, the verdicts, the product manager's words and the texts the page links."""
-    texts = {}
-    for name in sorted(what_is_shown(issue_dir)):
-        try:
-            with open(os.path.join(file_in(issue_dir, WILL_WRITE), name + ".md"), encoding="utf-8") as fh:
-                texts[name] = fh.read()
-        except OSError:
-            texts[name] = None
-    return fingerprint([texts, what_is_shown(issue_dir)] + [read_json(file_in(issue_dir, n)) for n in ("lessons.json", "judged.json", "model.json")]
-                       + [(read_json(file_in(issue_dir, "outcome.json"), {}) or {}).get("product")])
+    """One fingerprint over everything the yes writes, from what was kept when the page was made and never from the model as it is now, which
+    an approved change alters: the lessons, the verdicts, the product manager's words and the texts the page links."""
+    folder, texts = file_in(issue_dir, WILL_WRITE), {}
+    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        with open(os.path.join(folder, name), encoding="utf-8") as fh:
+            texts[name] = fh.read()
+    return fingerprint([texts] + [read_json(file_in(issue_dir, n)) for n in ("lessons.json", "judged.json", "model.json")] + [(read_json(file_in(issue_dir, "outcome.json"), {}) or {}).get("product")])
 
 
 MARK = re.compile(r"(?m)^The mark of what it writes: `([0-9a-f]{16})`\.$")
@@ -935,6 +952,51 @@ def model_files(run, folder):
     return out
 
 
+TAG = re.compile(r"\b[AQ]\d+\b")
+OF_A_TAG = re.compile(r"^\s*(?:#+|[-*])\s+\**([AQ]\d+)\b")
+TAGGED = ("ASSUMPTIONS.md", "QUESTIONS.md")
+
+
+def text_of(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return fh.read()
+    except OSError:
+        return ""
+
+
+def tags_of(run, folder, index):
+    """({an assumption or a question: the pages that name it}, {file: {its tag, or "" for the words around: the lines}}) of the model."""
+    pages, held = {}, {}
+    for e in index.values():
+        for tag in set(TAG.findall(text_of(os.path.join(run.root, folder, str(e.get("page")))))):
+            pages.setdefault(tag, []).append(os.path.join(folder, str(e.get("page"))))
+    for name in TAGGED:
+        tag, parts = "", {}
+        for line in text_of(os.path.join(run.root, folder, name)).splitlines():
+            m = OF_A_TAG.match(line)
+            tag = m.group(1) if m else "" if line.startswith("#") or tag and line.strip() and not line.startswith((" ", "-")) else tag
+            if line.strip() and not re.match(r"(?i)^none( are| is)? open\W*$", line.strip()):  # it goes when the first question comes
+                parts.setdefault(tag, []).append(line.rstrip())
+        held[name] = parts
+    return {t: sorted(set(p)) for t, p in pages.items()}, held
+
+
+def not_of_the_parts(folder, before, now, approved):
+    """What changed in the assumptions and the questions that does not belong to an approved part. An entry belongs when an approved page
+    names it, and no other page does."""
+    (was_pages, was), (pages, is_) = before, now
+    out = []
+    for name in TAGGED:
+        for tag in {**was[name], **is_[name]}:
+            if was[name].get(tag) == is_[name].get(tag):
+                continue
+            named = set(was_pages.get(tag, [])) | set(pages.get(tag, []))
+            if not tag or not named or named - approved:
+                out.append("%s in %s" % (tag, os.path.join(folder, name)) if tag else "words of no entry in %s" % os.path.join(folder, name))
+    return out
+
+
 def words_same(one, other):
     return " ".join(str(one).split()).rstrip(".").lower() == " ".join(str(other).split()).rstrip(".").lower()
 
@@ -952,7 +1014,9 @@ def what_changed(run, folder, before, outcome):
         absent += [] if mine else ["the new feature \"%s\" is not there under that name, in %s" % (a["name"], a["parts"][0])]
     inside = lambda name: os.path.join(folder, name)  # noqa: E731
     pages = {inside(str((index.get(i) or before["index"].get(i) or {}).get("page"))) for i in may | set(new)} | {inside(n) for n in ("_index.yaml", "DATA.md", "README.md")} | {before["source"]}
-    others = [p for p in changed if p not in pages]
+    tagged = {inside(n) for n in TAGGED}
+    others = [p for p in changed if p not in pages | tagged]
+    others += not_of_the_parts(folder, before["tags"], tags_of(run, folder, index), pages - {inside(n) for n in ("_index.yaml", "DATA.md", "README.md")})
     for i in {**before["index"], **index}:
         was, is_ = before["index"].get(i), index.get(i)
         if i in new or was == is_ or i in may and was and is_ and was.get("stage") == is_.get("stage"):
@@ -985,13 +1049,14 @@ def model(issue_dir, manifest=None):
     forms, before, script = handed_in(run, "write-model"), read_json(file_in(issue_dir, "model-before.json")), shown_script(run, "check_product_model.py")
     if before is None:  # once in a run, before anybody touches the model
         files, index = model_files(run, folder), index_of(folder) or {}
-        before = keep(issue_dir, "model-before.json", {"files": files, "index": index, "source": approved_changes(issue_dir, folder, outcome, inp, yes)})
+        before = keep(issue_dir, "model-before.json", {"files": files, "index": index, "tags": tags_of(run, folder, index), "source": approved_changes(issue_dir, folder, outcome, inp, yes)})
     source = before["source"]
     if not forms:
         return start_manager(run, "write-model", WRITE_TASK % (folder, source, script, folder), ["the product model=" + folder, "what was approved=" + source])
     if forms[-1]["status"] == "stopped":
         return {"ok": False, "next": "stop", "plain": "The product manager could not work: %s" % forms[-1]["says"]}
-    changed, new, others, absent = what_changed(run, folder, before, outcome)
+    whole = index_of(folder) is not None  # an index nobody can read is a fault of the model, for its check to name
+    changed, new, others, absent = what_changed(run, folder, before, outcome) if whole else ([], [], [], ["_index.yaml cannot be read"])
     if others:
         keep(issue_dir, "model-written.json", {"ok": False, "not_approved": others, "changed": changed})
         return {"ok": False, "next": "stop", "plain": "The product manager changed what was not on the page you approved, so nothing of the model is confirmed: %s. Put that back, or say what should "

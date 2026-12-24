@@ -43,7 +43,8 @@ def entries(lines):
 def own_line_only(old, new, base):
     """(how many entries more there are) when the two texts differ in one entry of the unreleased changes and its heading alone, else None.
     `old` is None when there was no file. An entry that goes has to be one of this change: `base`, the file where the branch left its base,
-    does not hold it; with no `base` known, none may go."""
+    does not hold it. A change has one entry: with a second one, the answer is None. With no `base` known none may go, and one may come only
+    where the unreleased changes hold none yet, since nobody can tell whose the others are."""
     (around, part), (around_now, part_now) = split(old), split(new)
     if old is None:
         around = [l for l in HEADER if l] if around_now == [l for l in HEADER if l] else around
@@ -54,6 +55,9 @@ def own_line_only(old, new, base):
         return None
     out, more = sum(gone.values()), len(entries(come.elements()))
     if out > 1 or more > 1 or out and (base is None or any(l in entries([x.rstrip() for x in base.splitlines()]) for l in gone)):
+        return None
+    held = entries([x.rstrip() for x in base.splitlines()]) if base is not None else []
+    if len([l for l in entries(part_now) if l not in held]) > 1 if base is not None else more and entries(part):
         return None
     left, kept = list(part), list(part_now)
     for lines, away in ((left, gone), (kept, come)):

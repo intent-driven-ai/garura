@@ -139,8 +139,8 @@ newest_verdict = rr.newest_review  # the marked comment, and no other words
 
 def verdict_is_fresh(repo, verdict_sha, head_sha, base=None, line=True):
     """True when the verdict names the head, or only run records, its changelog line and merges of the base came after it (S11, S20)."""
-    ref = next((r for r in ("origin/%s" % base, base) if git(repo, "rev-parse", "--verify", "--quiet", r)[0] == 0), None) if base else None
-    return rr.is_fresh(lambda *args: git(repo, *args)[:2], verdict_sha, head_sha, ref, line)
+    read = lambda *args: git(repo, *args)[:2]  # noqa: E731
+    return rr.is_fresh(read, verdict_sha, head_sha, rr.base_ref(read, base), line)
 
 
 def open_tasks(todo):

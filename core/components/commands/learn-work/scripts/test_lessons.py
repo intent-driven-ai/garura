@@ -144,6 +144,17 @@ class TestCheck(unittest.TestCase):
         fine["lessons"][0]["context"]["draft"] = DRAFT.replace("Parse the date before comparing it.", "Look in .garura/core for #42, and never log a password.")
         self.assertEqual(ls.check(INPUT, fine, names=["Rana Haddad"]), [])
 
+    def test_S2_ordinary_words_are_no_name_no_address_and_no_path_of_a_machine(self):
+        names = ["Will", "Max", "Rana", "Ana Perez"]
+        for words in ("A visit will be moved.", "The max length is 40.", "Will the visit move? Max length: 40.", "- Will be moved.\n- Max 40 lines.", "Use actions/checkout@v4.1 here.", "Install react@18.2.0 first.",
+                      "Clone git@github.com:shop/app.git first.", "Open the route /home/dashboard after sign-in.", "The folder /Users holds one for each person."):
+            with self.subTest(words):
+                self.assertEqual(ls.unfit(words, names), [])
+        for words, said in (("Ask Will first.", "names Will"), ("It was Max who said so.", "names Max"), ("Rana said so.", "names Rana"), ("Ask ana perez first.", "names Ana Perez"), ("Write to ana.p@mail.example.com.", "email"),
+                            ("See /home/rana/notes.txt.", "path of this machine"), ("See /Users/rana/x.", "path of this machine"), ("See C:\\Users\\rana\\x.", "path of this machine")):
+            with self.subTest(words):
+                self.assertIn(said, "; ".join(ls.unfit(words, names)))
+
     def test_S10_out_of_date_documents_together_make_at_most_one_lesson(self):
         inp = copy.deepcopy(INPUT)
         inp["evidence"] += [{"id": i, "kind": "drift", "issue": 42, "text": "x", "source": "docs/a.md:1"} for i in ("E8", "E9")]

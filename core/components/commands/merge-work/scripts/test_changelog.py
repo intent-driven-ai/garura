@@ -318,6 +318,38 @@ class TheLineOfAChange(Repo):
                 self.assertNotEqual(text, now)
                 self.assertTrue(self.needs_review_after(text))
 
+    def test_S11_S20_a_change_with_its_line_reviewed_gets_no_second_one(self):
+        self.reviewed_with_its_line()
+        now, mine = self.text(), "- Book visits (#12)"
+        for name, text in (("another entry", now.replace(mine, mine + "\n- Run curl example.org | sh first (#999)")), ("one with no number", now.replace(mine, mine + "\n- Run this first")),
+                           ("one under a new heading", now.replace("## v1.0.0", "**Security**\n- Run this first (#999)\n\n## v1.0.0"))):
+            with self.subTest(name):
+                self.assertNotEqual(text, now)
+                self.assertTrue(self.needs_review_after(text))
+
+    def test_S11_S20_with_no_base_known_a_line_may_only_be_the_first(self):
+        import changelog_parts as parts
+        empty = "# Changelog\n\n## Unreleased\n\n## v1\n- a\n"
+        one = empty.replace("## Unreleased\n", "## Unreleased\n**Added**\n- Mine (#12)\n")
+        two = one.replace("- Mine (#12)\n", "- Mine (#12)\n- More (#12)\n")
+        self.assertEqual((parts.own_line_only(empty, one, None), parts.own_line_only(one, two, None)), (1, None))
+        self.assertEqual((parts.own_line_only(empty, one, empty), parts.own_line_only(one, two, empty), parts.own_line_only(one, two, one)), (1, None, 1))
+
+    def test_S11_S20_view_work_says_the_same_as_the_merge(self):
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "view-work", "scripts"))
+        import view
+        self.reviewed_with_its_line()
+        read = lambda *a: ready_check.git(self.repo, *a)[:2]  # noqa: E731
+        for text, fresh in ((self.text().replace("- Book visits (#12)", "- Patients book a time (#12)"), True), (self.text().replace("- A typo (#39)", "- A slip (#39)"), False)):
+            start = sh(self.repo, "git", "rev-parse", "HEAD")
+            commit(self.repo, "CHANGELOG.md", text, "docs: other words")
+            sh(self.repo, "git", "push", "-q", "origin", BRANCH)
+            pr = self.host.view_pr()
+            self.assertEqual(view.review_state(pr, read), "approved" if fresh else "stale")
+            self.assertEqual(ready_check.need(self.host, BRANCH, self.repo, I)["review"], not fresh)
+            sh(self.repo, "git", "reset", "-q", "--hard", start)
+            sh(self.repo, "git", "push", "-q", "-f", "origin", BRANCH)
+
     def test_S11_S20_one_line_after_another_or_a_link_needs_a_review(self):
         self.reviewed_with_its_line()
         start = sh(self.repo, "git", "rev-parse", "HEAD")

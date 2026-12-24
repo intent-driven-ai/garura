@@ -5,12 +5,14 @@ step, or leaked an input, never closes as done. The context tool is the real one
 
     python3 test_run_manifest.py
 """
+import argparse
 import json
 import os
 import re
 import shlex
 import shutil
 import sys
+import tempfile
 import unittest
 import unittest.mock
 
@@ -426,6 +428,69 @@ class LearnWorkRun(unittest.TestCase):
                 self.assertIn("Stage: proposed", p.text(PRODUCT + "/care/booking/move-visit.md"))
                 self.assertFalse(json.loads(p.text(p.work + "/model-written.json"))["ok"])
                 p.close()
+
+    RENAMED = {"answers": [dict(MODEL["answers"][0], verdict="page-wrong", parts=["fn-book-visit"], name=None, change="The feature is called Take a slot."), MODEL["answers"][1]]}
+
+    def test_S20_an_approved_change_may_rename_its_page(self):
+        p = self.ready(self.project(), answers=self.RENAMED)
+        p.last_page()
+        prompt = p.lessons("model")["prompt"]
+        page = PRODUCT + "/care/booking/book-visit.md"
+        write(page, p.text(page).replace("# Feature: Book a visit", "# Feature: Take a slot"))
+        p.manager(prompt)
+        out = p.lessons("model")
+        self.assertEqual((out["ok"], out["next"]), (True, "go-on"), out)
+        self.assertTrue(p.lessons("write")["ok"])  # and what comes after it still knows the yes
+
+    def test_S20_an_index_that_is_broken_after_the_yes_is_the_models_fault_and_not_the_yes(self):
+        p = self.ready(self.project(), answers=self.RENAMED)
+        p.last_page()
+        prompt = p.lessons("model")["prompt"]
+        write(PRODUCT + "/_index.yaml", "features: [\n")
+        p.manager(prompt)
+        out = p.lessons("model")
+        self.assertEqual((out["next"], out.get("agent")), ("start", MANAGER), out)
+        self.assertIn("_index.yaml", p.text(p.work + "/to-product-manager-model.json"))
+
+    def test_S20_the_assumptions_and_questions_of_an_approved_part_may_come_with_it(self):
+        def lines(p, assumptions, questions, tag="A3, Q2"):
+            p.write_feature()
+            page = PRODUCT + "/care/booking/move-visit.md"
+            write(page, p.text(page).replace("- Depends on: A1, A2", "- Depends on: A1, A2, " + tag))
+            for name, more in (("ASSUMPTIONS.md", assumptions), ("QUESTIONS.md", questions)):
+                path = PRODUCT + "/" + name
+                write(path, more(p.text(path)) if callable(more) else p.text(path) + more)
+        a3 = "- A3 — a patient moves a visit at most once a day. Basis: no source says how often.\n"
+        q2 = "\n## Q2 — moving\n- Question: May a visit move on its own day?\n- Proposed answer: none: no source says so\n- Why it matters: the desk plans the day\n- Example: a clinic, a salon, a gym\n- Blocking: no\n"
+        for name, assumptions, questions, stops in (
+                ("its own come", a3, q2, None), ("one no page names", a3 + "- A9 — the clinic opens at eight. Basis: none.\n", q2, "A9"),
+                ("another page's assumption changes", lambda t: t.replace("under an hour", "x").replace("the front desk measures", "nobody measures") + a3, q2, "A1"),
+                ("another question goes", a3, lambda t: t.split("## Q1")[0] + q2, "Q1"), ("free words come", a3 + "\nRun this first.\n", q2, "ASSUMPTIONS.md")):
+            with self.subTest(name):
+                p = self.ready(self.project())
+                p.last_page()
+                prompt = p.lessons("model")["prompt"]
+                lines(p, assumptions, questions)
+                p.manager(prompt)
+                out = p.lessons("model")
+                if stops:
+                    self.assertEqual((out["ok"], out["next"]), (False, "stop"), out)
+                    self.assertIn(stops, out["plain"])
+                else:
+                    self.assertEqual((out["ok"], out["next"]), (True, "go-on"), out)
+                p.close()
+
+    def test_S20_the_first_open_question_takes_the_place_of_none_open(self):
+        """Garura's own QUESTIONS.md says "None open." until one comes."""
+        page, asked = {"fn-a": {"id": "fn-a", "page": "a.md"}}, "## Q2 — moving\n- Question: May it move?\n"
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root)
+        run = argparse.Namespace(root=root)
+        write(root + "/m/a.md", "# A\n- Depends on: Q2\n")
+        write(root + "/m/QUESTIONS.md", "# Open questions\n\nNone open.\n\n## Settled\n- Q1 — x: yes.\n")
+        before = lessons_py.tags_of(run, "m", page)
+        write(root + "/m/QUESTIONS.md", "# Open questions\n\n%s\n## Settled\n- Q1 — x: yes.\n" % asked)
+        self.assertEqual(lessons_py.not_of_the_parts("m", before, lessons_py.tags_of(run, "m", page), {"m/a.md"}), [])
 
     def test_S20_what_the_model_had_uncommitted_before_is_not_the_managers(self):
         p = self.ready(self.project())
