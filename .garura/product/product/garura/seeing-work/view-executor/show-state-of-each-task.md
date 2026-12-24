@@ -19,9 +19,9 @@ Each task shows one state that rests on proof, never on an agent saying it is do
 - What the product keeps: when each task started and ended [4].
 - What it sends: nothing.
 - Rules:
-  - In progress, purple: its agent or script runs, or it is the running command's first unfinished task [5].
-  - Done, green: its proof is there and newer than the task before it, and its agent has ended [6].
-  - Planned, light blue. Will be blocked, hollow light blue: it waits for a blocked task. Blocked by the person, yellow, also when its tries ran out. Blocked by another issue, red. Left out, grey: a setting or the person's answer left it out [7]. Check again, yellow: done, and an earlier phase changed since [14].
+  - In progress, violet [15]: its agent or script runs, or it is the running command's first unfinished task [5].
+  - Done, green: its proof is there, newer than the task before it, its agent ended [6].
+  - Planned, sky blue. Will be blocked, hollow sky blue: it waits for a blocked task. Blocked by the person, yellow, also when its tries ran out. Blocked by another issue, coral [15]. Left out, grey: by a setting or the person's answer [7]. Check again, yellow: done, and an earlier phase changed since [14].
   - Whether a step is done comes from the reader that checks a run at its end [8].
   - A question asked only in chat blocks only when the coding tool says it waits [9].
 - Acceptance criteria:
@@ -31,7 +31,7 @@ Each task shows one state that rests on proof, never on an agent saying it is do
   - Given a done Design task, when the spec changes, then it says "check again" [14]
   - Must never: a half-written page counts as done [1]
   - Must never: the panel records a result for a command [13]
-- Example: Three questions wait on Priya; five later tasks will be blocked.
+- Example: Three questions wait on Priya; five tasks will be blocked.
 
 ## Sources
 - [1] document: view-executor-definition-and-design.md:119
@@ -48,3 +48,4 @@ Each task shows one state that rests on proof, never on an agent saying it is do
 - [12] document: view-executor-definition-and-design.md:252
 - [13] document: view-executor-definition-and-design.md:249
 - [14] document: view-executor-definition-and-design.md:115
+- [15] document: statement-2026-12-24-colours.md:1

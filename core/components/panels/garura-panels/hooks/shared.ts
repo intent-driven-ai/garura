@@ -2,21 +2,26 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Stands } from '../types'
 
-// Phoenix purple (#7C3AED) and cyan (#0891B2), each in a lighter shade that reads on a dark terminal.
-export const PURPLE = '#A78BFA'
-export const PINK = '#F472B6'
-export const LIGHT = '#BAE6FD'
+// A LEVEL is told by its form: an intent is bold cyan, the same in Now as in Next, an issue stands one step in, and what it says is
+// grey. White blurs for the person, and a filled band drowns the issue under it. A STATE is told by its own hue, each light enough
+// for a dark terminal and far from the others: violet has an agent on it, yellow waits on the person, coral is held up by other
+// work, and sky blue comes next. A colour means the same in both panels.
+export const INTENT = '#22D3EE'
+export const WORKING = '#C4B5FD'
+export const WAITING = '#FACC15'
+export const HELD = '#FF8A65'
+export const COMING = '#BAE6FD'
 /** The intents of Next, first to last, from strong to soft, so that the eye lands on what comes first. */
-export const FADE = ['#22D3EE', '#35C4DB', '#48B5C8', '#5CA6B6', '#6F97A3']
+export const FADE = [INTENT, '#35C4DB', '#48B5C8', '#5CA6B6', '#6F97A3']
 
-/** One look for each way a piece of work stands. A colour means the same in both panels. */
+/** One look for each way a piece of work stands. */
 export const LOOK: Record<Stands, { mark: string; color?: string }> = {
-  waiting: { mark: '●', color: 'warning' },
-  working: { mark: '●', color: PURPLE },
-  finishing: { mark: '◆', color: PURPLE },
+  waiting: { mark: '●', color: WAITING },
+  working: { mark: '●', color: WORKING },
+  finishing: { mark: '◆', color: WORKING },
   stopped: { mark: '●' },
-  held: { mark: '■', color: 'error' },
-  queued: { mark: '○', color: LIGHT },
+  held: { mark: '■', color: HELD },
+  queued: { mark: '○', color: COMING },
   listed: { mark: '' },
 }
 

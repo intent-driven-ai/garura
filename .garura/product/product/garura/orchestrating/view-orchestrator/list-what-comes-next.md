@@ -22,16 +22,16 @@ A person sees the work to come in its order, by what it is for, and why it stand
   - The intents are numbered, with an empty line between. Under each stands the capability with why it stands there, then its issues with I, C and F [1].
   - An intent stands where its best group stands [1].
   - Why it stands there: how badly it hurts, its size [6], what it waits for [1].
-  - The numbered intents are cyan, fading from strong to soft. Pink is only for started work [5].
+  - The numbered intents are cyan, fading from strong to soft [5] [7].
   - The capability is white; why it stands there and its issues are grey; I, C and F stay green and red [1].
   - It shows which rule gave the order when that is not the project's own (Q35).
 - Acceptance criteria:
-  - Given two intents, when Next shows, then they are numbered 1 and 2 with an empty line between [1]
-  - Given a group that waits for #15, when Next shows, then its capability's line says so [1]
+  - Given two intents, when Next shows, then they are numbered, with an empty line between [1]
+  - Given a group that waits for #15, when Next shows, then its line says so [1]
   - Given three intents, when Next shows, then the first is the strongest cyan and the third the softest [5]
   - Given #24 under Reported lately, when the person says "put #24 in Next", then it stands in Next under its capability [6]
   - Must never: an issue enters Next without the person's word [6]
-  - Must never: Next shows light blue [1] or pink [5]
+  - Must never: an issue in Next has a state's colour; it is grey [1] [7]
   - Must never: the panel starts a group [4]
 - Example: "1. Patients book without calling" in cyan; under it "Book a visit: stops, small, after #15"; under that, #17 and #19.
 
@@ -42,3 +42,4 @@ A person sees the work to come in its order, by what it is for, and why it stand
 - [4] person: statement-2026-12-24-panels.md:1
 - [5] person: statement-2026-12-24-next-colour.md:1
 - [6] person: interview-2026-12-24.md:1
+- [7] document: statement-2026-12-24-colours.md:1
