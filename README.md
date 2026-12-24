@@ -125,7 +125,7 @@ person approves about 2,300 words; before, it was 49,000.*
 The commands fit the tools your team already has, and the pace it works at.
 
 - **Bring Your Own Tooling (BYOT).** Garura connects to the SDLC tools you already use. The same commands
-  open the issues, branches, pull requests and reviews on GitHub or GitLab, or keep them as plain files
+  open the issues, branches, pull requests and reviews on GitHub or GitLab, keep the issues in Jira, or keep it all as plain files
   in the repository when there is no tracker. The quality bar runs your project's own test, build and
   lint tools.
 - **Developer Agnostic.** The plan, the tasks, the decisions and the approvals are in the repository, not
@@ -174,7 +174,7 @@ point. [The usage guide](docs/usage/README.md) walks one example from brief to m
 ## Install
 
 You need Claude Code, git, Python 3.10 or newer with PyYAML (`python3 -m pip install pyyaml`), Node with npm, and
-the GitHub CLI (`gh`) or the GitLab CLI (`glab`).
+the GitHub CLI (`gh`) or the GitLab CLI (`glab`), and for issues in Jira Atlassian's CLI (`acli`).
 A project with no git remote needs neither: see [Without a tracker](docs/usage/README.md#before-you-start).
 
 Run the installer in your project's folder:
@@ -249,6 +249,8 @@ Everything a team changes is in `.garura/core/config.yaml`:
   failing task goes back to the person (3 by default).
 - **`merge-work.style`:** `squash`, `merge` or `rebase`.
 - **`tracker.platform`** says where issues and pull requests are kept: `local` (files here, the default), `github`, or `gitlab`.
+- **`tracker.issues`** is for a team that keeps its issues in Jira and its pull requests on one of those: set it to `jira`.
+  Nothing is written to Jira before you saw it and said yes.
 
 ## Documentation
 
