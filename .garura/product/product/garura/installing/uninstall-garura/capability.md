@@ -43,7 +43,7 @@ Messages as the code words them.
 - [9] code: garura:core/components/plays/install-garura/scripts/persons_files.py:56-60
 - [10] code: garura:core/components/plays/uninstall-garura/SKILL.md:87
 - [11] code: garura:core/components/plays/uninstall-garura/scripts/uninstall.py:161-165
-- [12] code: garura:core/components/plays/install-garura/scripts/adapters/claude.py:126-136
+- [12] code: garura:core/components/plays/install-garura/scripts/adapters/claude.py:127-129
 - [13] code: garura:core/components/plays/uninstall-garura/scripts/uninstall.py:56-58
 - [14] code: garura:core/components/plays/uninstall-garura/scripts/uninstall.py:210-227
 - [15] test: garura:core/components/plays/install-garura/scripts/test_install.py:901-905

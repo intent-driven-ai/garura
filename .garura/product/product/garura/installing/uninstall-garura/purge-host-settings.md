@@ -34,7 +34,7 @@ With the purge, uninstall also removes the coding tool's machine-wide settings t
 - [1] code: garura:core/components/plays/uninstall-garura/SKILL.md:9-12
 - [2] code: garura:core/components/plays/uninstall-garura/SKILL.md:71-72
 - [3] code: garura:core/components/plays/uninstall-garura/scripts/uninstall.py:166-173
-- [4] code: garura:core/components/plays/install-garura/scripts/adapters/claude.py:139-141
+- [4] code: garura:core/components/plays/install-garura/scripts/adapters/claude.py:132-134
 - [5] code: garura:core/components/plays/install-garura/scripts/persons_files.py:178
 - [6] code: garura:core/components/plays/uninstall-garura/scripts/uninstall.py:235-236
 - [7] code: garura:core/components/plays/uninstall-garura/scripts/uninstall.py:198-202
