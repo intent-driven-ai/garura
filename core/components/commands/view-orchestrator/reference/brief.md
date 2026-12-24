@@ -67,9 +67,11 @@ The order of the project's work is a recommendation. Work that is ready lands, a
 1. When `{base}` has moved, bring it into your branch, never with force. You resolve the conflicts, and a fresh reviewer reads what you
    resolved. Then run the tests again that your change touches: `python3 .claude/skills/_shared/pick_tests.py --base {base}` names them,
    or the whole suite where the project's settings ask for it. When it cannot pick them, run every check above.
-2. Work with a plan lands with /merge-work. Its own page waits for the yes the person types to that page: no yes given before, at the design or
-   in the notes, answers it. Only the project can turn that page off, with `human.merge-work`, and that is then their yes. When it finds
-   that `{base}` has moved, or a conflict, do step 1 here first, push, and run it again.
+2. Work with a plan lands with /merge-work, unless the part below on how work lands here names another way: then that way, and only on the
+   yes the person typed here or a standing yes quoted below. The page of /merge-work waits for the yes the person types to that page: no yes given before, at the design or
+   in the notes, answers it. Only the project can turn that page off, with `human.merge-work`, and that is then their yes. When it
+   brings `{base}` in itself, run the tests again that your change touches before you show its page. When it stops at a conflict, do step 1
+   here, push, and run it again.
 3. Work without a plan is not taken by /review-work and /merge-work yet. Open its one pull request with the skill `open-pr`: what is different
    for people, the issue it closes, who reviewed it and what they found. Merge it when the reviews and the project's checks on it pass, and the
    person typed their yes to the merge here or a standing yes is quoted below: the way the next part says, else squashed, on the project's host.

@@ -346,6 +346,13 @@ export function drawOrchestrator(on: Parameters<Register>[0]) {
         {letters(one)}
       </Button>
     )
+    /** A line of work nobody has started, and what it is built on. */
+    const listedLine = (one: Piece, before: string) => (
+      <Box flexDirection="column">
+        {line(one, before, true)}
+        {one.needs && <Box paddingLeft={4}><Text dimColor>{one.needs}</Text></Box>}
+      </Box>
+    )
     const tree = (pieces: Piece[], isTop: boolean): any =>
       pieces.map((one, at) => (
         <Box flexDirection="column" paddingLeft={isTop && one.intent === undefined ? 0 : 2}>
@@ -403,10 +410,7 @@ export function drawOrchestrator(on: Parameters<Register>[0]) {
                     <Text dimColor>{group.why}</Text>
                   </Text>
                   {group.pieces.map((one, at) => (
-                    <Box flexDirection="column" paddingLeft={4}>
-                      {line(one, at === group.pieces.length - 1 ? '└ ' : '├ ', true)}
-                      {one.needs && <Box paddingLeft={4}><Text dimColor>{one.needs}</Text></Box>}
-                    </Box>
+                    <Box paddingLeft={4}>{listedLine(one, at === group.pieces.length - 1 ? '└ ' : '├ ')}</Box>
                   ))}
                 </Box>
               ))}
@@ -415,7 +419,7 @@ export function drawOrchestrator(on: Parameters<Register>[0]) {
           {now.unjudged.length > 0 && (
             <Box flexDirection="column">
               <Text dimColor>Not judged yet</Text>
-              {now.unjudged.map(one => <Box paddingLeft={2}>{line(one, '', true)}</Box>)}
+              {now.unjudged.map(one => <Box paddingLeft={2}>{listedLine(one, '')}</Box>)}
             </Box>
           )}
         </Box>
@@ -437,7 +441,7 @@ export function drawOrchestrator(on: Parameters<Register>[0]) {
         </Box>
         <Box flexDirection="column">
           {title('Later', now.later.length)}
-          {now.later.map(one => line(one, '• ', true))}
+          {now.later.map(one => listedLine(one, '• '))}
         </Box>
         {now.idle.length > 0 && (
           <Box flexDirection="column">

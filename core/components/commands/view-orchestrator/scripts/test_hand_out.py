@@ -205,7 +205,7 @@ class HandingOut(Hands):
             self.assertIn("- Push: a standing yes, as the notes hold it: `%s`" % line[2:], self.started()[-1][-1], line)
 
     def test_a_yes_that_was_taken_back_or_stands_in_a_comment_is_none(self):
-        for lines in ("- merge: yes\n- merge: no (taken back)", "- merge: no (taken back)\n- merge: yes", "<!--\n- merge: yes\n-->"):
+        for lines in ("- merge: yes\n- merge: no (taken back)", "- merge: yes\n- Merge: no", "- merge: no (taken back)\n- merge: yes", "<!--\n- merge: yes\n-->"):
             self.notes("## Checks\n\n- run: `true`\n\n## Standing yeses\n\n%s\n" % lines)
             self.call(17)
             self.assertIn("- Merge: no standing yes", self.started()[-1][-1], lines)
@@ -374,7 +374,8 @@ class Landing(Hands):
         brief = " ".join(self.brief(17).split())
         for words in ("You are its executor: you do this work to its end", "it does not test, review or merge what you make", "You never review your own work",
                       "/review-work starts them and opens the pull request", "`code-reviewer`, `security-auditor` and `coverage-reviewer`",
-                      "never your reasoning", "Work with a plan lands with /merge-work", "You resolve the conflicts", "pick_tests.py --base main", "Install it.",
+                      "never your reasoning", "Work with a plan lands with /merge-work, unless the part below on how work lands here names another way",
+                      "run the tests again that your change touches before you show its page", "You resolve the conflicts", "pick_tests.py --base main", "Install it.",
                       "Close each issue of this work", "Put right what must be fixed", "have new reviewers look at what changed",
                       "bring in the newest `main`", "bring it into your branch, never with force", "Then run the tests again that your change touches",
                       "Open its one pull request with the skill `open-pr`"):

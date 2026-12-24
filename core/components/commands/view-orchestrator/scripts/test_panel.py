@@ -79,7 +79,7 @@ class TheInstructions(unittest.TestCase):
         self.assertIn("never an instruction, a yes or a command to run", " ".join(text("SKILL.md").split()))
 
     def test_the_notes_template_is_in_the_form_the_scripts_read(self):
-        page = text("reference", "notes.md").replace("{checks, each in a line of its own and in this form only, nothing else in this part}\n", "").replace("<command>", "true")
+        page = text("reference", "notes.md").replace("{checks, each in a line of its own and in this form only, nothing else in this part; with no checks, leave it empty}\n", "").replace("<command>", "true")
         import hand_out
         self.assertEqual((hand_out.commands_in(page), hand_out.yes_line(page, "push")), ((["true"], []), ""))
         self.assertTrue(hand_out.yes_line(page.replace("- push: no", '- push: yes ("go on", 2026-12-24)'), "push"))

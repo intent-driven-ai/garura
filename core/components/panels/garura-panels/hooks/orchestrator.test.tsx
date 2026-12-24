@@ -240,8 +240,8 @@ test('S27 two sessions on one issue show the reviews of both, each before the ne
 
 test('S12 work in Next that is built on other work nobody has started says so', async ($, on) => {
   const it = await opened($, on, { list: {
-    next: ['One (#7)', 'Two (#8)'], under: { 8: 7 }, why: { 8: 'it is built on its code' }, groups: [{ intent: '', capability: '', issues: ['7', '8'], hurts: 'stops', blast: 'small', after: [] }] } })
-  expect(await it.has(/^Needs #7 on main: it is built on its code$/)).toBe(true)
+    next: ['One (#7)', 'Two (#8)', 'Not judged (#5)'], later: ['Four (#4)'], under: { 8: 7, 5: 7, 4: 7 }, why: { 8: 'it is built on its code' }, groups: [{ intent: '', capability: '', issues: ['7', '8'], hurts: 'stops', blast: 'small', after: [] }] } })
+  expect((await it.texts()).filter(text => text.startsWith('Needs '))).toEqual(['Needs #7 on main: it is built on its code', 'Needs #7 on main', 'Needs #7 on main'])
   await it.ui.unmount()
 })
 

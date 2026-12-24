@@ -171,7 +171,7 @@ def commands_in(notes):
 def yes_line(notes, what):
     """The line of a standing yes, or "". It counts only as "- push: yes", with the person's words in brackets behind it or without them.
     No yes is ever read out of a sentence: "never push without asking" holds the word push too."""
-    lines = [m.group(1) for m in re.finditer(r"(?m)^[-*] (%s:.*?)\s*$" % re.escape(what), part_of(as_seen(notes), "Standing yeses"))]
+    lines = [m.group(1) for m in re.finditer(r"(?mi)^[-*] (%s:.*?)\s*$" % re.escape(what), part_of(as_seen(notes), "Standing yeses"))]
     are_yes = [re.fullmatch(r"%s: yes(?: \(.*\))?" % re.escape(what), l) for l in lines]
     return lines[-1] if lines and all(are_yes) else ""  # a line that says something else takes the yes back
 
