@@ -128,7 +128,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="What the auditors handed in, the page, and the records of a QA run.")
     ap.add_argument("do", choices=("reports", "page", "keep"))
     ap.add_argument("--issue-dir", required=True)
-    ap.add_argument("--issue")
+    ap.add_argument("--issue", type=issue_id.typed_text)
     ap.add_argument("--repo", default=".")
     a = ap.parse_args(argv)
     try:

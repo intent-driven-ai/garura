@@ -1292,7 +1292,7 @@ def main(argv=None):
     p.add_argument("do", choices=("start", "stop", "skip", "check"))
     p.add_argument("--command", required=True)
     p.add_argument("--issue-dir")
-    p.add_argument("--issue")
+    p.add_argument("--issue", type=issue_id.typed_text)
     p.add_argument("--new", action="store_true")
     p.add_argument("--mode")
     p.add_argument("--summary")

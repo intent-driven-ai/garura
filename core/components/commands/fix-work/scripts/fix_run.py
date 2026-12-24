@@ -67,7 +67,7 @@ def issue(args):
         branch = git(args.repo, "rev-parse", "--abbrev-ref", "HEAD").strip()
     except BadInput:
         branch = ""
-    found = ids.in_branch(branch)
+    found = ids.in_branch(branch, strict=True)
     if found is not None:
         return {"ok": True, "issue": str(found), "from": "branch", "branch": branch}
     return {"ok": True, "issue": "_unfiled", "from": "none", "branch": branch}
@@ -217,7 +217,7 @@ def main(argv=None, client=None):
     s.add_argument("--typed", default="")
     s.add_argument("--repo", default=".")
     s = sub.add_parser("read-issue")
-    s.add_argument("--issue", required=True)
+    s.add_argument("--issue", type=issue_id.typed_text, required=True)
     s.add_argument("--config", default=".garura/core/config.yaml")
     s = sub.add_parser("file-issue")
     s.add_argument("--title", required=True)
@@ -225,12 +225,12 @@ def main(argv=None, client=None):
     s.add_argument("--analysis")
     s.add_argument("--config", default=".garura/core/config.yaml")
     s = sub.add_parser("branch")
-    s.add_argument("--issue", required=True)
+    s.add_argument("--issue", type=issue_id.typed_text, required=True)
     s.add_argument("--title", required=True)
     s.add_argument("--cut", action="store_true")
     s.add_argument("--repo", default=".")
     s = sub.add_parser("commit")
-    s.add_argument("--issue", required=True)
+    s.add_argument("--issue", type=issue_id.typed_text, required=True)
     s.add_argument("--subject", required=True)
     s.add_argument("--body")
     s.add_argument("--analysis")
@@ -243,11 +243,11 @@ def main(argv=None, client=None):
     s.add_argument("--step", required=True)
     s.add_argument("--set", nargs="*")
     s = sub.add_parser("tick")
-    s.add_argument("--issue", required=True)
+    s.add_argument("--issue", type=issue_id.typed_text, required=True)
     s.add_argument("--todo")
     s = sub.add_parser("check-commit")
     s.add_argument("--start-head", required=True)
-    s.add_argument("--issue", required=True)
+    s.add_argument("--issue", type=issue_id.typed_text, required=True)
     s.add_argument("--tests", nargs="+", default=[])
     s.add_argument("--scope", nargs="+", default=[])
     s.add_argument("--finding")

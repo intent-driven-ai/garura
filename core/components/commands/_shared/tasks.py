@@ -194,7 +194,7 @@ def parse_plan(text):
             files = re.split(r",|\s+and\s+", files[0])
         b["files"] = [f.strip(" `") for f in files if f.strip(" `")]
     return {"title": title.group(1) if title else None, "source_spec": spec.group(1).strip() if spec else None,
-            "issue": issue_id.on_line(text), "blocks": blocks}
+            "issue": issue_id.of().on_line(text), "blocks": blocks}
 
 
 def field_text(block, name):

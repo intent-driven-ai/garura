@@ -29,7 +29,7 @@ import os
 import time
 
 import local_finder
-from gathered import folder_of, issue_of, write_whole
+from gathered import folder_of, issue_of, order, write_whole
 from library import KINDS
 from model import unavailable
 from updates import fingerprint, now
@@ -155,7 +155,7 @@ def answer_for(engine, finder, lesson, said, called, earlier):
         verdict, why = "new", f"It goes against an accepted decision record, so a new record has to replace that one. {why}"
     shelf = said["shelf"] if said.get("shelf") in SHELVES and lesson["shelf"] != "decision" else lesson["shelf"]
     same = [earlier[int(n) - 1] for n in said.get("same_as") or [] if str(n).isdigit() and 1 <= int(n) <= len(earlier)] if isinstance(said.get("same_as"), list) else []
-    seen_on = sorted(set(lesson["seen_on"]) | ({i for n in same for i in n["issues"]} if shelf == "work-intelligence" else set()))
+    seen_on = sorted(set(lesson["seen_on"]) | ({i for n in same for i in n["issues"]} if shelf == "work-intelligence" else set()), key=order)
     if verdict == "new" and shelf == "work-intelligence" and len(seen_on) < 2:
         verdict, why = "seen-once", f"Only issue {seen_on[0]} showed it so far, so it waits there until another one does. {why}"
     return {"id": lesson["id"], "verdict": verdict, "shelf": shelf, "seen_on": seen_on, "why": why,

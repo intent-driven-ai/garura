@@ -37,10 +37,10 @@ With no tracker, a merge is made with git apart from the person's files, and the
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
 - [1] code: garura:core/components/commands/_shared/local_tracker.py:24-26
 - [2] code: garura:core/components/commands/_shared/local_tracker.py:390-409
-- [3] code: garura:core/components/commands/_shared/issue_id.py:39
+- [3] code: garura:core/components/commands/_shared/issue_id.py:41
 - [4] code: garura:core/components/commands/_shared/local_tracker.py:411-437
 - [5] code: garura:core/components/commands/_shared/local_tracker.py:71-76
-- [6] code: garura:core/components/commands/_shared/local_tracker.py:438-450
+- [6] code: garura:core/components/commands/_shared/local_tracker.py:440-452
 - [7] test: garura:core/components/commands/_shared/test_tracker.py:626-641
 - [8] test: garura:core/components/commands/_shared/test_tracker.py:643-649
 - [9] test: garura:core/components/commands/_shared/test_tracker.py:651-657

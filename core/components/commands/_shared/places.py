@@ -291,7 +291,7 @@ def shown(text, root="."):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="Print where Garura keeps its work in this project.")
-    p.add_argument("--issue")
+    p.add_argument("--issue", type=issue_id.typed_text)
     p.add_argument("--issue-dir")
     p.add_argument("--product")
     p.add_argument("--root", default=".")

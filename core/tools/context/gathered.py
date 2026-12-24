@@ -34,6 +34,12 @@ def issue_of(name):
     return int(name) if name.isdigit() else name if re.fullmatch(KEY, name) else None
 
 
+def order(issue):
+    """To sort issues by: a number before a key, and PAY-9 before PAY-10."""
+    word, _, number = str(issue).rpartition("-")
+    return (word, int(number)) if number.isdigit() else (str(issue), 0)
+
+
 def folder_of(issue):
     """The folder of an issue in short-term context; work that has no issue yet has one of its own."""
     return UNFILED if issue is None else str(issue)

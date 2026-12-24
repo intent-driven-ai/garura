@@ -133,7 +133,7 @@ def review(repo, base, plan_path, issue):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="The author's self-review of a change, by script.")
     ap.add_argument("--merge-base", required=True)
-    ap.add_argument("--issue", required=True)
+    ap.add_argument("--issue", type=issue_id.typed_text, required=True)
     ap.add_argument("--plan")
     ap.add_argument("--out", required=True)
     ap.add_argument("--repo", default=".")

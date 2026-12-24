@@ -117,7 +117,7 @@ def target_path(lesson, shelf):
 
 def issues_of(entry, known):
     """The issues that showed it: those of the facts it cites."""
-    return sorted({i for e in entry.get("evidence") or [] for i in (known.get(e) or {}).get("issues") or [(known.get(e) or {}).get("issue")] if i})
+    return sorted({i for e in entry.get("evidence") or [] for i in (known.get(e) or {}).get("issues") or [(known.get(e) or {}).get("issue")] if i}, key=issue_id.order)
 
 
 # --- check (S2, S4) ---------------------------------------------------------------------------

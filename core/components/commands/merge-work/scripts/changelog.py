@@ -200,7 +200,7 @@ def words_of(source, root, issue, issue_dir, client):
     for name in [source] + [n for n in ways if n != source]:
         said = " ".join(str(ways[name]() or "").split())
         said = re.sub(r"^[a-z]+(?:\([^)]*\))?!?:\s+", "", said)      # feat(x): ...
-        said = re.sub(r"(?:\s*\(%s\))+$" % issue_id.ANY, "", said).rstrip(".")
+        said = re.sub(r"(?:\s*\(%s\))+$" % issue_id.of(root).reference, "", said).rstrip(".")
         if said:
             return said[0].upper() + said[1:] if said[0].isalpha() else said
     return None

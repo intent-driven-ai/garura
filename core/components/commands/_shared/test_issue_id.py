@@ -39,12 +39,26 @@ class Numbers(unittest.TestCase):
         self.assertEqual([NUMBERS.in_branch(b) for b in ("chore/12-x", "bug.fix/12-x", "12-x", "dana/fix/12-x", "feature/x-12-y")], [12, 12, None, None, None])
         self.assertEqual([NUMBERS.in_branch(b, loose=True) for b in ("chore/12-x", "12-x", "dana/fix/12-x", "feature/12-x/y")], [12, 12, 12, None])
 
+    def test_where_only_a_plain_word_may_stand_before_the_issue(self):
+        names = ("john.smith/404-page", "sam_dev/2-factor-login", "hotfix-v2/500-errors", "chore/12-x", "feature/12-x", "release/2026-12-cut")
+        self.assertEqual([NUMBERS.in_branch(b, strict=True) for b in names], [None, None, None, 12, 12, None])
+        self.assertEqual([NUMBERS.in_branch(b) for b in names[:3]], [404, 2, 500])
+
+    def test_a_number_with_a_letter_behind_it(self):
+        self.assertEqual((NUMBERS.named("#12a and #13"), NUMBERS.named("#12a and #13", whole=True)), ([12, 13], [13]))
+
+    def test_an_issue_kept_as_a_person_typed_it(self):
+        with mock.patch.object(issue_id, "of", lambda: NUMBERS):
+            self.assertEqual([issue_id.typed_text(t) for t in ("12", "#12", "_unfiled", "pay-1")], ["12", "#12", "_unfiled", "pay-1"])
+        with mock.patch.object(issue_id, "of", lambda: KEYS):
+            self.assertEqual([issue_id.typed_text(t) for t in ("pay-1", "#PAY-1", "_unfiled", "utf-8")], ["PAY-1", "PAY-1", "_unfiled", "utf-8"])
+
     def test_a_merge_names_its_branch(self):
         self.assertEqual([NUMBERS.in_merge(t) for t in ("Merge branch 'feature/12-x' into 'main'", "Merge pull request #5 from acme/fix/7-y", "Merge branch 'release/2026-12-cut'")], [12, 7, None])
 
     def test_named_closed_and_on_its_line(self):
         text = "Fixes #12 and closes #7, see #9\n\nIssue: #12"
-        self.assertEqual((NUMBERS.named(text), NUMBERS.closed(text), issue_id.on_line(text)), ([12, 7, 9, 12], [12, 7], 12))
+        self.assertEqual((NUMBERS.named(text), NUMBERS.closed(text), NUMBERS.on_line(text)), ([12, 7, 9, 12], [12, 7], 12))
 
     def test_how_it_is_written(self):
         self.assertEqual((issue_id.shown(12), issue_id.shown("#12"), issue_id.closing("12")), ("#12", "#12", "Closes #12"))
@@ -80,14 +94,15 @@ class Keys(unittest.TestCase):
 
     def test_where_only_an_issue_can_stand_any_key_is_read(self):
         self.assertEqual([issue_id.of_folder(n) for n in ("PAY-123", "12", "pay-123", "_unfiled", None)], ["PAY-123", 12, None, None, None])
-        self.assertEqual([issue_id.on_line(t) for t in ("# Plan\n\nIssue: PAY-7\n", "Issue: 7", "The Issue: #7", "")], ["PAY-7", None, None, None])
+        self.assertEqual([KEYS.on_line(t) for t in ("# Plan\n\nIssue: PAY-7\n", "Issue: #7", "Issue: UTF-8", "Issue: 7", "The Issue: #7", "")], ["PAY-7", 7, None, None, None, None])
+        self.assertEqual([NUMBERS.on_line(t) for t in ("Issue: #7", "Issue: UTF-8 names break", "Issue: PAY-7")], [7, None, None])
 
     def test_a_text_that_names_one_issue(self):
         self.assertEqual([bool(issue_id.names("PAY-12").search(t)) for t in ("(PAY-12)", "PAY-123", "XPAY-12", "PAY-12: x")], [True, False, False, True])
         self.assertEqual([bool(issue_id.names(12).search(t)) for t in ("(#12)", "#123", "12")], [True, False, False])
 
     def test_the_order_of_issues(self):
-        self.assertEqual((sorted(["PAY-10", "PAY-9"], key=issue_id.order), sorted([10, 9], key=issue_id.order)), (["PAY-9", "PAY-10"], [9, 10]))
+        self.assertEqual((sorted(["PAY-10", "PAY-9", 12], key=issue_id.order), sorted([10, 9], key=issue_id.order)), ([12, "PAY-9", "PAY-10"], [9, 10]))
 
     def test_a_key_like_a_pattern_is_read_as_it_is(self):
         self.assertEqual(issue_id.Ids("A_1").value("a_1-4"), "A_1-4")
