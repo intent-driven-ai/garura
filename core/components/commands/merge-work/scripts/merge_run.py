@@ -146,7 +146,7 @@ def plan(client, ref, style, repo=".", issue_dir=None):
     return {"pr": pr["number"], "title": pr["title"], "url": pr.get("url"), "head": pr["head"],
             "base": pr["base"], "head_sha": pr["head_sha"], "style": style, "commits": commits,
             "notes": ([note] if note else []) + ([closing[0]] if closing and not closing[1] else []), "nobody_checked": nobody_checked(pr.get("comments")),
-            "closing": closing[0] if closing else None,
+            "closing": closing[0] if closing else None, "closing_lines": closing[1] if closing else [],
             "no_notes": keep_note.missing_in(repo, issue_dir) if issue_dir else None,
             "changelog": changelog_said(read_json(os.path.join(repo, work_file(issue_dir, "changelog.json")))) if issue_dir else None,
             "files": files[:-1], "summary": files[-1].strip() if files else "no change",
@@ -250,6 +250,11 @@ def delete_branch(repo, branch, merged, base, on_remote=True):
         git(repo, "fetch", "--quiet", "--prune", "origin")
     return {"local_deleted": local_tip(repo, branch) is None, "remote_deleted": remote_tip(repo, branch) is None if on_remote else None,
             "kept": kept}
+
+
+def still_open(number, note):
+    said, note = "%s is still open: " % issue_id.shown(number), note or "close it by hand"
+    return "Issue %s%s" % (said, note[len(said):] if note.startswith(said) else note)
 
 
 def closing_words(base, merge_id):
@@ -449,7 +454,7 @@ def merge(client, ref, style, issue=None, repo=".", issue_dir=None, checked=None
         out["problems"].append("The branch %s is still there %s." % (head, " and ".join(still)))
     out.update(close_issue(client, issue_of(pr, issue, repo), out["merge_id"], base))
     if out.get("issue") and not out.get("closed_by"):
-        out["problems"].append("Issue %s is still open: %s" % (issue_id.shown(out["issue"]), out.get("note") or "close it by hand"))
+        out["problems"].append(still_open(out["issue"], out.get("note")))
     out["ok"] = not out["problems"]
     return out
 
@@ -466,7 +471,11 @@ def close(client, repo, issue_dir, issue):
     out.update(close_issue(client, number, out.get("merge_id"), out["base"]))
     out["problems"] = [p for p in out.get("problems") or [] if "is still open:" not in p and not p.startswith("The comment on ")]
     if not out["closed_by"]:
-        out["problems"].append("Issue %s is still open: %s" % (issue_id.shown(number), out.get("note")))
+        out["problems"].append(still_open(number, out.get("note")))
+        owed = client.owed(number, closing_words(out["base"], out.get("merge_id"))) if hasattr(client, "owed") else None
+        if owed and not owed.endswith("was not sent."):  # one that waits beside the move is offered with it
+            out["owed"] = owed
+            out["problems"].append(owed)
     else:
         out["closed_by"] = "merge-work"  # the lines of this run moved it
         out["owed"] = client.owed(number, closing_words(out["base"], out.get("merge_id"))) if hasattr(client, "owed") else None
@@ -562,6 +571,8 @@ def page(repo, issue_dir):
     out += ["", planned["closing"]] if planned.get("closing") else []
     out += ["", planned["no_notes"]] if planned.get("no_notes") else []
     out += ["", planned["changelog"]] if planned.get("changelog") else []
+    if planned.get("closing_lines"):  # a part of its own: what a person approves is said in words, never in file names
+        out += ["", "## The lines that write to the tracker", "They run in plain sight after the merge, one at a time:", "", "```"] + planned["closing_lines"] + ["```"]
     import stop_page as pages
     waiting = pages.open_questions(pages.default_questions("merge-work", issue_dir))
     out += ["", "## What changed since last time", "First time.", "", "## Assumptions that matter most", "None.", "",

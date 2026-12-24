@@ -145,6 +145,13 @@ After three reviews of the change, one more round in the same project:
 | "land #6 when it passes" | The check passed, and the review found two pages of the product model the change had made untrue. It asked before it landed |
 | The clean-up after a landing by hand | It kept the copy, because notes had grown in the landing commit. Landed now means that the base held all of the work at some time since its branch was cut |
 
+**Beside the person's own local panel (2026-12-24).** Both panels were drawn from the same copy of the real list, sessions, models and
+tracker of this project. That showed what would have surprised them on the day they switch, and it was put right: a group they had named
+themselves was split and lost its words, Drift stood above Next, Next counted issues and not groups, and Done showed the raw titles of
+pull requests. What stays different, on purpose: Reported lately leaves out what already stands in Now, Next or Later; Done lately comes
+from the tracker, and says "part of" while its issue is open; each issue of a session has its own line; Drift has one line more, for landed issues that name
+nothing; and the panel says whose order Next stands in.
+
 Not tried live: /shape-work and /build-work with the executor open, a merge on GitHub from the orchestrator, and issues in Jira. The
 first two are tested with files as those commands leave them.
 

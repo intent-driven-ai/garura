@@ -55,7 +55,7 @@ class MadeUpAcli:
         i = self.issues[key]
         return {"key": key, "fields": {
             "summary": i["summary"], "issuetype": i["issuetype"], "labels": i["labels"], "description": i["description"],
-            "resolutiondate": i["resolutiondate"], "creator": i["creator"],
+            "resolutiondate": i["resolutiondate"], "creator": i["creator"], "resolution": i.get("resolution"),
             "status": {"name": i["status"], "statusCategory": {"key": self.states[i["status"]]}}}}
 
     def __call__(self, argv):
@@ -87,6 +87,8 @@ class MadeUpAcli:
             rows = [self._row(k) for k in reversed(list(self.issues)) if k not in self.lag
                     and (self.states[self.issues[k]["status"]] == "done") == done
                     and (not asked or any(w in self.issues[k]["summary"].lower() for w in asked))]
+            wanted = flags["--fields"].split(",")  # only what was asked for comes back, as in Jira
+            rows = [dict(r, fields={k: v for k, v in r["fields"].items() if k in wanted}) for r in rows]
             return 0, json.dumps(rows[:int(flags["--limit"])] if "--limit" in flags else rows if "--paginate" in flags else rows[:50]), ""
         return self.write(words, flags)
 
@@ -217,6 +219,13 @@ class Reading(Base):
                          {"number": "PAY-1", "title": "a", "kind": "issue", "names": [], "at": "2026-12-02T04:30:00Z"})
         self.assertEqual((done[0]["body"], opened[0]["body"]), ("why", "what"))
 
+    def test_work_that_was_called_off_is_not_finished(self):
+        for title, resolution, status in (("Built", "Done", "Done"), ("Never", "Won't Do", "Done"), ("Twice", "Duplicate", "Done"), ("Shipped", None, "Shipped"),
+                                          ("Off", None, "Cancelled")):
+            self.acli.states["Cancelled"] = "done"
+            self.acli.issues[self.acli.add(title, status=status)]["resolution"] = {"name": resolution} if resolution else None
+        self.assertEqual([d["title"] for d in self.client().latest(30)[1]], ["Shipped", "Built"])
+
     def test_who_opened_an_issue_and_whether_they_are_known_to_be_of_the_project(self):
         self.acli.add("Sam's")
         self.send(self.waits(self.client().create_issue, "Mine", "b"))
@@ -229,6 +238,11 @@ class Reading(Base):
         self.acli.fields = {"key", "issuetype", "summary", "status", "assignee", "priority", "labels"}
         self.acli.add("a", status="Done")
         self.assertEqual([(d["number"], d["at"]) for d in self.client().latest(30)[1]], [("PAY-1", None)])
+
+    def test_a_refused_resolution_costs_neither_the_dates_nor_the_text(self):
+        self.acli.fields = {"key", "issuetype", "summary", "status", "labels", "resolutiondate", "description"}
+        self.acli.add("a", status="Done", body="why", at="2026-12-02T10:00:00.000+0000")
+        self.assertEqual([(d["at"], d["body"]) for d in self.client().latest(30)[1]], [("2026-12-02T10:00:00Z", "why")])
 
 
 class SignIn(Base):
@@ -436,6 +450,29 @@ class WhatJiraAnswered(Base):
             self.send(self.waits(self.client().create_issue, title, "b"))
             self.assertEqual(self.client().create_issue(title, "b")["number"], "PAY-1", shape)
 
+    def test_a_number_in_a_key_is_no_answer_of_the_network(self):
+        for key in ("PAY-401", "PAY-403", "PAY-404", "PAY-502"):
+            self.assertEqual(jira_tracker.outcome("✓ Work item %s created" % key)[0], "done", key)
+            self.assertEqual(jira_tracker.outcome("Error: %s: context deadline exceeded" % key)[0], "unknown", key)
+        self.acli.add("a")
+        self.acli.issues["PAY-404"] = self.acli.issues.pop("PAY-1")
+        self.acli.fails = {"workitem view": (1, "", "PAY-404: i/o timeout")}
+        with self.assertRaisesRegex(Refused, "did not answer"):  # and not "there is no such issue"
+            self.client().view_issue("PAY-404")
+
+    def test_what_a_mixed_or_unreadable_answer_says(self):
+        for said, want in (("Warning: you lack permission to see the board.\n✓ Work item PAY-7 created", "done"),
+                           ("Error: work item could not be created: 403 Forbidden", "refused"),
+                           ("Error: failed to parse: invalid character '<' looking for beginning of value", "unknown"),
+                           ("Comment can't be added", "refused"), ("Comment can’t be added", "refused"), ("Summary is required when a work item is created", "refused"),
+                           ("401 Unauthorized: the token created for this app has expired", "refused"),
+                           ("✓ Work item PAY-7 created: the 404 page is not found", "done"), ("Work item PAY-403 created", "done"),
+                           ("The comment wasn't added", "unknown"), ("The work item isn't created yet", "unknown"),
+                           ("✓ Signed in\nError: the write broke off", "unknown"), ("PAY-403 is in an odd state", "unknown"),
+                           ("unexpected end of JSON input", "unknown"), ("Error: the issue was not created", "unknown"),
+                           ('{"errorMessages": ["Field network is required."]}', "refused")):
+            self.assertEqual(jira_tracker.outcome(said)[0], want, said)
+
     def test_a_key_that_cannot_be_viewed_is_said_and_nothing_is_offered(self):
         w = self.waits(self.client().create_issue, "Hidden", "b")
         self.acli.printed = ('{"key": "PAY-44"}', False)
@@ -486,7 +523,8 @@ class WhatJiraAnswered(Base):
         self.acli.add("a")
         self.acli.printed = ("✓ Comment added to PAY-1", True)
         self.send(self.waits(self.client().comment_issue, "PAY-1", "x"))
-        self.assertIsNone(self.client().comment_issue("PAY-1", "x"))
+        for _ in range(3):
+            self.assertIsNone(self.client().comment_issue("PAY-1", "x"))
         self.assertEqual([c["member"] for c in self.client().view_issue("PAY-1", comments=True)["comments"]], [None])
 
     def test_a_file_somebody_committed_makes_no_comment_a_members(self):
@@ -513,6 +551,34 @@ class WhatJiraAnswered(Base):
             self.assertIsNone(self.client().comment_issue("PAY-1", word))
             self.assertIsNone(self.client().comment_issue("PAY-1", word))  # run once more: nothing new
         self.assertEqual([c["body"] for c in self.client().view_issue("PAY-1", comments=True)["comments"]], ["pass", "fail", "pass"])
+
+    def test_a_remark_or_a_bot_after_a_comment_leads_to_no_second_one(self):
+        self.acli.add("a")
+        for body in ("## QA verdict for PAY-1: pass", "Plain words"):
+            self.send(self.waits(self.client().comment_issue, "PAY-1", body))
+            self.assertIsNone(self.client().comment_issue("PAY-1", body))
+            self.acli.say("PAY-1", "A pull request was merged.", who="A bot")
+            for _ in range(2):
+                self.assertIsNone(self.client().comment_issue("PAY-1", body))
+
+    def test_a_colleagues_newer_verdict_makes_the_same_verdict_a_new_one(self):
+        self.acli.add("a")
+        body = "## QA verdict for PAY-1: pass"
+        self.send(self.waits(self.client().comment_issue, "PAY-1", body))
+        self.assertIsNone(self.client().comment_issue("PAY-1", body))
+        self.acli.say("PAY-1", "## QA verdict for PAY-1: fail", who="Sam")
+        self.assertEqual(len(self.waits(self.client().comment_issue, "PAY-1", body).send), 1)
+
+    def test_a_comment_with_no_id_is_not_owed_after_the_move(self):
+        self.acli.add("a")
+        w = self.waits(self.client().close_issue, "PAY-1", "Landed")
+        self.acli.printed = ("✓ Comment added", True)
+        self.acli.line(w.send[0], self.root)
+        self.acli.printed = None
+        for _ in range(2):  # the move was turned down at first
+            self.assertEqual(len(self.waits(self.client().close_issue, "PAY-1", "Landed").send), 1)
+        self.acli.line(w.send[1], self.root)
+        self.assertEqual([self.client().owed("PAY-1", "Landed") for _ in range(3)], [None] * 3)
 
     def test_a_refused_comment_beside_a_move_that_worked_is_still_owed(self):
         self.acli.add("a")

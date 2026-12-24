@@ -1,9 +1,9 @@
 # ADR 081 — Two Side Panels Stand Beside the Commands, and One Session Runs a Project's Work
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-24
 **Level:** framework
-**Decided by:** the product owner, who approved the design · **Decided in:** #1199 (the executor and orchestrator panels)
+**Decided by:** the product owner, who accepted the proposal · **Decided in:** #1199 (the executor and orchestrator panels)
 **Affects:** `core/components/panels/` (new); `/view-orchestrator` (new); `commands/_shared/tracker.py` (one more question); the install for Claude Code and the uninstall; the command standard (rule 13); the component linter
 **ICE impact:** None for the 11 commands. `/view-orchestrator` has its own `reference/ice.md`; what `/view-executor` guarantees is in `panels/garura-panels/ice.md`.
 **Business intent check:** instance — business intent 25 (a person knows where the work stands) is widened to several sessions, and business intent 36 (one person runs a project's work in several sessions) is new; both are proposed in the model.

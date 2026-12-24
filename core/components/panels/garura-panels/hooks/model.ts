@@ -34,8 +34,21 @@ export const modelOf = (indexes: [product: string, index: string][]): Model => {
 
 export type Served = { parts: Parts; intents: string[]; capability: string; missing: string[] }
 
+/** An intent named by the person's words, `intent: their words`: the words, or undefined for any other part. */
+export const wordsIn = (id: string): string | undefined => (id.startsWith('intent:') ? id.slice('intent:'.length).trim() : undefined)
+const flat = (text: string): string => text.toLowerCase().split(/\s+/).join(' ').trim()
+
+/** The intent of the model that has these words as its title, once it is there. */
+export const intentBy = (model: Model, words: string): Part | undefined =>
+  [...model.values()].find(part => kind(part.id) === 'bi' && flat(part.title) === flat(words))
+
 /** What the model holds of the parts a piece of work names. Nothing is guessed: what nobody named is not there. */
-export const servedIn = (model: Model, named: string[]): Served => {
+export const servedIn = (model: Model, names: string[]): Served => {
+  // words count as the intent of the model that has them as its title, once it is there
+  const named = names.map(id => {
+    const words = wordsIn(id)
+    return words === undefined ? id : (intentBy(model, words)?.id ?? id)
+  })
   const found = named.flatMap(id => model.get(id) ?? [])
   const features = found.filter(part => kind(part.id) === 'fn')
   const capabilities = [...found.filter(part => kind(part.id) === 'cap'), ...features.flatMap(part => model.get(part.capability) ?? [])]
@@ -52,6 +65,6 @@ export const servedIn = (model: Model, named: string[]): Served => {
     parts: { intent: intents.length > 0, capability: capabilities.length > 0, feature: wanted.length > 0 && wanted.every(id => model.has(id)) },
     intents,
     capability: capabilities[0]?.title ?? '',
-    missing: named.filter(id => !model.has(id)),
+    missing: named.filter(id => !model.has(id)).map(id => wordsIn(id) ?? id),
   }
 }

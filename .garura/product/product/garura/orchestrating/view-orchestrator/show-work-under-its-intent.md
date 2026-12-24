@@ -23,14 +23,14 @@ A person sees what is worked on by what it is for, in the model's present words 
   - An issue stands under the intent its features serve [8]; one that names nothing the model holds, under "No business intent" [4].
   - One that serves two intents stands under the intent of its home [5] [14].
   - Each part is looked up in today's model, in every product of the repository [6].
-  - What waits on an issue is its child, and moves up by itself once that has landed [7]; until then it is red, or light blue with no session yet [15].
+  - What waits on an issue is its child, and moves up by itself once that has landed [7]; until then it is coral, or sky blue with no session yet [15].
 - Acceptance criteria:
   - Given two issues that serve one intent, when they show, then both stand side by side under it [9]
   - Given two products with a bi-1, when an issue of the second shows, then its title is the second's intent [10]
   - Given work that waits for other work, when the other has landed, then it moves up by itself [11]
   - Must never: the panel shows an intent, a capability or a feature that nothing written names [12]
   - Must never: a part that was dropped from the model counts as there [13]
-- Example: "Patients book without calling" stands in pink; under it #14 and #15 side by side, and under #14 the reminder that waits for it.
+- Example: "Patients book without calling" stands in cyan; under it #14 and #15 side by side, and under #14 the reminder that waits for it.
 
 ## Sources
 - [1] document: view-executor-definition-and-design.md:420-421
