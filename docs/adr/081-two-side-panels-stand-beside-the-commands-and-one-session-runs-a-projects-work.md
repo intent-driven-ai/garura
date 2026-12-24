@@ -41,11 +41,11 @@ A group of issues gets a session of its own that a person can see, with a brief 
 
 - A person sees what waits for them without asking, and comes back to a session after days and finds its tasks.
 - A new project is run as well as the one the way of working grew in.
-- A project whose tool cannot draw a panel still gets the way of working.
+- A project whose tool cannot draw a panel still gets the way of working, the list and the checks.
 
 ### Negative / Risks
 
-- The panels exist in Claude Code only. In Codex `/view-orchestrator` works without a panel, and there is no `/view-executor`.
+- The panels exist in Claude Code only, and so do sessions that another session opens. In Codex `/view-orchestrator` keeps the list, writes the briefs, checks and lands; the person starts each session. There is no `/view-executor` there.
 - They stand on Claude Code's plugin interface, which may change. Their tests run in the same repository, and need Claude Code installed.
 - The panel reads the commands' folders. A change to what a command leaves shows in the panel's tests, not in the command's.
 - `/view-work` and the executor both say what comes next. They ask the same table, so they give the same answer.

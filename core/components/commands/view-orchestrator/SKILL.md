@@ -8,8 +8,8 @@ argument-hint: ""
 ---
 # /view-orchestrator
 
-The panel is open by now: Garura's panels heard the command, and draw it. It shows, and changes nothing. You run the work behind it,
-on the person's word. What this command must do and never do is in `reference/ice.md`.
+In Claude Code the panel is open by now: Garura's panels heard the command, and draw it. It shows, and changes nothing. You run the
+work behind it, on the person's word. Another coding tool draws no panel: say so once, and show the list in the chat. What this command must do and never do is in `reference/ice.md`.
 
 `<C>` is this command's folder, `.claude/skills/view-orchestrator`. Run every command from the project's main folder.
 

@@ -42,7 +42,8 @@ The panel draws it. Change it only with the script, in the same turn as the thin
    `--small`: the brief then asks for no design.
 3. `python3 <C>/scripts/hand_out.py --issues 17 19 --words "<a crisp title, 5 to 7 words at most>" --agreed <the file> --files <each file or folder>`.
    It refuses more than 3 issues, an issue that has a session, and files that running work changes. Tell the person why, and
-   what it waits for. Else it opens a session they can see, with its brief, and prints its name.
+   what it waits for. Else it opens a session they can see, with its brief, and prints its name. Where the coding tool cannot open
+   one, add `--dry-run`: it writes the brief, and the person starts a session with it.
 4. Ask to be told when that session stops (SendMessage to it, with `notify_when_idle` and no message). You are told once, so ask
    again each time you are told, until its work has landed: it stops at its design, and again when it is done. Tell the person
    the session's name, that it shows its design first, and that `/view-executor` typed there shows its phase and its tasks.

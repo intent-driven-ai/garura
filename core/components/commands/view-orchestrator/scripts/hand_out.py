@@ -9,7 +9,8 @@ It refuses, and starts nothing, when
   - running work changes one of the files named, committed on its branch or not yet.
 Else it writes the brief from reference/brief.md, with the issues in full, what was agreed, what they serve, the project's checks and
 its standing yeses as the notes hold them, and opens a session the person can see. The session's name starts with the issues'
-numbers and says what it is in at most 7 words: "#17 #19: book a visit". --small leaves the design out of the brief, for a fix with one obvious answer. --dry-run writes the brief and starts nothing.
+numbers and says what it is in at most 7 words: "#17 #19: book a visit". --small leaves the design out of the brief, for a fix with one obvious answer. --dry-run writes the brief and starts nothing: where the coding tool cannot open a session, the
+person starts one with it.
 
 It prints one line of JSON: {"ok", "name", "brief", "session", "plain"}. Exit 0 started, 1 refused. Python 3 with PyYAML.
 """
@@ -31,7 +32,10 @@ WORDS = 7  # of a session's name
 
 
 def default_run(argv, cwd):
-    ran = subprocess.run(argv, capture_output=True, text=True, cwd=cwd)
+    try:
+        ran = subprocess.run(argv, capture_output=True, text=True, cwd=cwd)
+    except FileNotFoundError:
+        return 127, "", "%s is not installed" % argv[0]
     return ran.returncode, ran.stdout, ran.stderr
 
 
@@ -132,7 +136,8 @@ def hand_out(root, a, run, client):
         raise wl.Wrong("A group holds at most %d issues, and this one has %d. Start the others as a group of their own." % (MOST, len(set(a.issues))))
     if len(a.words.split()) > WORDS:
         raise wl.Wrong("A session's name has at most %d words after its issues, and \"%s\" has %d." % (WORDS, a.words, len(a.words.split())))
-    taken = sessions_of(root, run)
+    # a brief alone starts nothing, so it can be written where the coding tool lists no sessions
+    taken = {} if a.dry_run else sessions_of(root, run)
     for n in a.issues:
         if str(n) in taken:
             raise wl.Wrong("%s is already at work in the session \"%s\"." % (wl.shown(n), taken[str(n)]))

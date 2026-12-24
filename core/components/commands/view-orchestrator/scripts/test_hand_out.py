@@ -134,6 +134,7 @@ class HandingOut(Hands):
         self.assertEqual(self.started(), [])
 
     def test_a_dry_run_writes_the_brief_and_starts_nothing(self):
+        self.fake = lambda argv, cwd: self.fail("a brief alone asks for no session")
         said = self.call(17, more=["--dry-run"])
         self.assertTrue(os.path.exists(said["brief"]))
         self.assertEqual(self.started(), [])
