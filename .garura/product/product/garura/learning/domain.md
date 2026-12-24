@@ -7,5 +7,5 @@ After work merges, what it taught is written down where the next person or agent
 - [1] document: garura:core/components/commands/learn-work/reference/ice.md:5-6
 - [2] code: garura:core/components/commands/learn-work/SKILL.md:11-13
 - [3] code: garura:core/components/commands/learn-work/scripts/record_uat.py:9-28
-- [4] code: garura:core/components/commands/learn-work/SKILL.md:126-133
+- [4] code: garura:core/components/commands/learn-work/SKILL.md:127-134
 - [5] person: statement-2026-12-17-c10.md:1

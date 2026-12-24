@@ -128,6 +128,22 @@ class TestCheck(unittest.TestCase):
             bad["lessons"][0]["context"].update(change)
             self.assertIn(said, "\n".join(ls.check(INPUT, bad)))
 
+    def test_S2_no_name_no_path_of_this_machine_and_no_secret_in_a_lesson_or_a_change_of_the_product(self):
+        """This repository is public, and so may the next one be."""
+        for words, said in (("Ask Rana Haddad first.", "names Rana Haddad"), ("See /Users/rana/notes.", "path of this machine"), ("See /home/rana/notes.", "path of this machine"),
+                            ("The password: hunter2hunter2 was in the log.", "key or a password"), ("Use api_key=abc123def456ghi first.", "key or a password")):
+            for place in ("draft", "now"):
+                bad = copy.deepcopy(LESSONS)
+                if place == "draft":
+                    bad["lessons"][0]["context"]["draft"] = DRAFT.replace("Parse the date before comparing it.", words)
+                else:
+                    bad["product"][0]["now"] = words
+                with self.subTest(words=words, place=place):
+                    self.assertIn(said, "\n".join(ls.check(INPUT, bad, names=["Rana Haddad"])))
+        fine = copy.deepcopy(LESSONS)  # its own folders, an issue's number and words about passwords are no such thing
+        fine["lessons"][0]["context"]["draft"] = DRAFT.replace("Parse the date before comparing it.", "Look in .garura/core for #42, and never log a password.")
+        self.assertEqual(ls.check(INPUT, fine, names=["Rana Haddad"]), [])
+
     def test_S10_out_of_date_documents_together_make_at_most_one_lesson(self):
         inp = copy.deepcopy(INPUT)
         inp["evidence"] += [{"id": i, "kind": "drift", "issue": 42, "text": "x", "source": "docs/a.md:1"} for i in ("E8", "E9")]

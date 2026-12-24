@@ -72,14 +72,14 @@ With `nothing: true`, skip this step. `python3 <S>/handoff.py page --command lea
 - **`on`:** a script makes the one page of at most 600 words, `<W>/stop.md`, checked as `python3 <S>/stop_page.py --command
   learn-work` checks it, and says `ask` (S13): what the yes writes where, what is not learned and why, the sign-off as it would be posted,
   what is still owed and what QA did not check (S7, S14), every open question with its proposed answer, and links. Your reply is `show`,
-  exactly as it is. Then wait.
+  exactly as it is. Then wait. Not `ok`: say its `plain` line and stop; a run too large for one page asks for a smaller range.
 - **`off`:** nobody is asked, because the project learns without asking; the reply says so. The sign-off still needs the person's own words (S7).
 
 Only a plain yes goes on; "sounds good" or "whatever you think" is not one (S8). On a plain yes: `python3 <S>/run_check.py stop
 --command learn-work --issue-dir <I> --answer "<their words, as typed>"`. Not `ok`: do what `plain` says. When they want a
 lesson changed: `python3 <S>/handoff.py fix --command learn-work --issue-dir <I> --say "<their words, as typed>"`, the loop, Step 4
-and this step again. When they want none of it: that same line with `--declined`, then `python3 <C>/scripts/lessons.py turned-down
---issue-dir <I> --reply "<their words, as typed>"`, and Step 7 writes nothing but a sign-off they gave (S21).
+and this step again. When they want none of it: `python3 <S>/run_check.py stop --command learn-work
+--issue-dir <I> --answer "<their words, as typed>" --declined`, then `python3 <C>/scripts/lessons.py turned-down --issue-dir <I> --reply "<their words, as typed>"`, and Step 7 writes nothing but a sign-off they gave (S21).
 
 ## Step 7: Write, each in its own way (S3, S4, S6, S7, S20)
 
@@ -89,6 +89,7 @@ and this step again. When they want none of it: that same line with `--declined`
    `failed` line: tell the person what it says, and go on.
 2. **Decision records (S6).** `python3 <C>/scripts/lessons.py decisions --issue-dir <I>`, and the loop: a new lessons analyst drafts each
    as proposed. Never accept a record; accepting is the person's act.
+   Each of these three writes only what the page showed: when something changed after the yes it says so, and Step 6 comes again.
 3. **The product model (S20).** `python3 <C>/scripts/lessons.py model --issue-dir <I>`, and the loop: a new product manager changes the pages the
    person approved, and the model's own check runs. Never change a page of the model yourself.
 4. **UAT (S7).** When Step 5 gave an explicit yes, run the same `record_uat.py` line without `--dry-run` and the redirect

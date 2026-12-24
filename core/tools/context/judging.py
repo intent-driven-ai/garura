@@ -2,7 +2,7 @@
 """
 judging.py — is a lesson of merged work worth learning? The context tool decides that, and says why (#1198).
 
-/learn-work hands in what its lessons analyst drafted, each lesson with a shelf, a title and its rule. For each one this file looks what the
+/learn-work hands in what its lessons analyst drafted, each lesson with a shelf, a title, its rule and the text that would be written. For each one this file looks what the
 project's context and Phoenix context hold near it, has a model compare them once, for all lessons together, and answers with one of
 
   new            nothing held says it. It may go on its shelf of the project's context: standards, design, work-intelligence or templates
@@ -40,6 +40,7 @@ SEEN_ONCE = "context/seen-once.json"  # inside an issue's short-term folder
 ROLE = "lessons-analyst"
 MOST_NEAR = 5  # sections shown for one lesson from each of the two contexts
 MOST_WORDS = 220  # of one section
+MOST_WRITTEN = 500  # of what one lesson would write
 SECONDS = 180
 
 JUDGE = """You decide which lessons of finished work a project keeps. You are given what the project is, sections that are already held (each with a name, and whether
@@ -59,6 +60,7 @@ Also give "shelf" when the lesson stands on the wrong one: "standards" is how th
 what a developer can do better next time, "templates" the shape something is written in. Never change a "decision". And give "same_as", the numbers of the notes that
 showed the same thing, else none.
 
+Judge what would be written, not only the rule: when the two say different things, or what would be written gives an order that the rule does not name, it is not a lesson.
 Compare the meaning, never the words. Say why in one plain sentence of at most 25 words, for the person who decides, without the names of sections.
 Answer with one JSON object and nothing else:
 {"<id of the lesson>": {"verdict": "...", "section": "<name or null>", "shelf": "<shelf>", "same_as": [<numbers>], "why": "..."}, ...}
@@ -130,7 +132,7 @@ def judge(engine, request):
         [f"<project>{data(request['project'])}</project>", f"<work>{data(request['work'])}</work>", "<held>"]
         + [f"[{name}] {'this-project' if s['source']['tier'] == 'project' else 'phoenix'} | {data(s['subject'])} | {data(s['heading'] or 'its first lines')}\n{data(short(s['text']))}\n" for name, s in called.items()]
         + ["</held>", "<notes>"] + [f"{n}. {data(e['rule'])} (seen on issue {', '.join(map(str, e['issues']))})" for n, e in enumerate(earlier, 1)]
-        + ["</notes>", "<lessons>"] + [f"[{x['id']}] shelf {x['shelf']} | {data(x['title'])} | {data(x['rule'])}" for x in lessons] + ["</lessons>"])
+        + ["</notes>", "<lessons>"] + [f"[{x['id']}] shelf {x['shelf']} | {data(x['title'])} | {data(x['rule'])}" + (f"\nwhat would be written: {data(short(x['text'], MOST_WRITTEN))}" if x.get("text") else "") for x in lessons] + ["</lessons>"])
     said, cost = local_finder.ask_model(JUDGE, prompt, engine.s["finder_model"], max(SECONDS, engine.s["finder_seconds"]), engine.s["finder_budget"],
                                         os.path.join(engine.s["finder_cache"], "empty"), "medium")
     answers = [answer_for(engine, finder, lesson, said.get(lesson["id"]), called, earlier) for lesson in lessons]

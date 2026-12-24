@@ -12,7 +12,8 @@
         "rule": "When a price is stored, store it in cents, because rounding lost money.",
         "seen_on": [
           42
-        ]
+        ],
+        "text": "Store every price in cents."
       },
       {
         "id": "L2",

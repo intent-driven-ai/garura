@@ -434,7 +434,15 @@ class TestWithoutPullRequests(unittest.TestCase):
         self.assertEqual((files[0]["path"], files[0]["issues"]), ("app/slot.py", [42, 44]))
         self.assertLessEqual(len(self.change()), 400)
         self.assertGreater(data["left_out"], 0)
-        self.assertEqual(sum("of the 5 changed files are left out" in p for p in line["problems"]), 1)
+        (said,) = [p for p in line["problems"] if "of the 5 changed files are left out" in p]
+        with open(os.path.join(self.root, "left-out.md"), encoding="utf-8") as fh:
+            named = fh.read()
+        gone = {"app/book.py", "app/list.py", "app/slot.py", "app/remind.py", "app/tidy.py"} - {e["path"] for e in files}
+        self.assertEqual(len(gone), data["left_out"])
+        for path in gone:  # each one is named: a few in the line, and all of them in the file it links
+            self.assertIn("- %s\n" % path, named)
+        self.assertIn(sorted(gone)[0], said)
+        self.assertIn("left-out.md", said)
 
     def test_S1_what_an_earlier_run_of_this_command_left_is_no_fact_of_the_work(self):
         """The person's "nothing to learn" on #1194 came back as an approval, and the analyst's own questions as unanswered."""
@@ -453,6 +461,51 @@ class TestWithoutPullRequests(unittest.TestCase):
             _, data, _ = self.collect(Fake({}), *args)
             self.assertNotIn("EVALSECRET", json.dumps(data) + self.change())
             self.assertNotIn("eval", " ".join(e.get("path", "") for e in data["evidence"]))
+
+    def test_S1_what_an_earlier_run_committed_is_no_fact_of_the_work(self):
+        self.save("learned", "docs(learn): lessons of #42 (#60)\n\nOWNWORDS", (".garura/product/product/book.md", "OWNWORDS\n"),
+                  (".garura/product/product/sources/learned-42-2026-12-24.md", "OWNWORDS\n"), ("docs/adr/002-x.md", "OWNWORDS\n"))
+        self.save("with", "feat: more (#42) (#61)", ("app/more.py", "1"), (".garura/product/product/sources/learned-42-2026-12-25.md", "OWNWORDS\n"))
+        for args in (["--issue", "42"], ["--commits", self.sha["first"] + ".." + self.sha["with"]]):
+            _, data, _ = self.collect(Fake({}), *args)
+            self.assertNotIn("OWNWORDS", json.dumps(data) + self.change())
+            self.assertIn("app/more.py", [e["path"] for e in self.kinds(data)["file"]])
+
+    def test_S1_a_link_brings_in_nothing_from_elsewhere(self):
+        outside = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, outside)
+        secret = os.path.join(outside, "notes.md")
+        with open(secret, "w") as fh:
+            fh.write('## Left open\n- OUTSIDE\nVerdict: OUTSIDE\n- Decided: OUTSIDE\n- 2026-12-23T04:04:44Z, /shape-work, the owner: "OUTSIDE"\n## To set up\n- OUTSIDE\napp/book.py OUTSIDE\n')
+        self.write(self.ISSUE + "evidence/eval/fn-book.feature", "- Decided: EVALSECRET\n")
+        links = [self.ISSUE + "evidence/" + n for n in ("build-work-20261210-0900.md", "by-hand-20261210-0900.md", "approvals.md", "merge-work-20261210-0900.md")]
+        for rel in links + [self.ISSUE + "review/accepted.md", ".garura/product/arch/CONSTRAINTS.md", "docs/linked.md", "app/link.py"]:
+            self.link(rel, secret)
+        self.link(self.ISSUE + "evidence/by-hand-20261211-0900.md", os.path.join(self.root, self.ISSUE, "evidence/eval/fn-book.feature"))
+        git(self.root, "add", "app/link.py")
+        git(self.root, "commit", "-q", "-m", "feat: a link (#42) (#62)")
+        _, data, _ = self.collect(Fake({}), "--issue", "42")
+        said = json.dumps(data) + self.change()
+        self.assertNotRegex(said, "OUTSIDE|EVALSECRET|" + outside)
+        self.assertNotIn("app/link.py", [e.get("path") for e in data["evidence"]])
+
+    def link(self, rel, to):
+        full = os.path.join(self.root, rel)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        os.symlink(to, full)
+
+    def test_S1_no_secret_is_handed_over_also_one_that_was_taken_out_since(self):
+        key = "AKIA" + "ABCDEFGH12345678"
+        block = "-----BEGIN RSA " + "PRIVATE KEY-----\nMIIBOgIBAAJBAKj34\nSECONDLINEOFIT\n-----END RSA " + "PRIVATE KEY-----\n"
+        self.save("in", "feat: a key (#42) (#63)\n\nIt used password=hunter2hunter2 for a while.", ("app/conf.yaml", "db_password: s3cretvalue9\nregion: eu\n"),
+                  ("app/aws.py", "k = '%s'\n" % key), ("app/tls.py", "pem = [\n" + block + "]\nafter = 1\n"), ("deploy/prod.env", "TOKEN=1\n"))
+        self.save("out", "fix: no key (#42) (#64)", ("app/conf.yaml", "region: eu\n"), ("app/aws.py", "k = None\n"))
+        _, data, _ = self.collect(Fake({}), "--issue", "42")
+        said = json.dumps(data) + self.change()
+        for part in (key, "s3cretvalue9", "MIIBOgIBAAJBAKj34", "SECONDLINEOFIT", "hunter2hunter2", "prod.env"):
+            self.assertNotIn(part, said)
+        for part in ("region: eu", "after = 1", "looks like a key or a password"):
+            self.assertIn(part, self.change())
 
     def test_S1_the_scope_says_the_issues_and_collects_nothing(self):
         code, data, line = self.collect(Fake({}), "--scope", "--commits", self.sha["first"] + ".." + self.sha["last"])

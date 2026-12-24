@@ -7,6 +7,7 @@ Usage:
     why(path, text, before)  the reason in plain words, or None
     found(repo, paths)     [{"file", "why"}] of the paths that look like one
     refusal(repo, paths)   one line for the person, or None
+    blank(path, text)      the text, or the change of a file, with a note in the place of each value that looks like one
     in_words(text)         does a person's sentence hold one? There a value may stand unquoted, in the middle of a line
 
 By its name: an environment file (.env, prod.env, .envrc), *.tfvars, .aws/credentials, a key (*.pem,
@@ -83,6 +84,30 @@ def held(path, text):
 def in_words(text):
     """True when a sentence holds what looks like a key or a password, written as name=value or name: value."""
     return bool(held("a note", text)) or any(is_secret_value(m.group(1), m.group(3).rstrip(".)]"), m.group(2) == ":") for m in IN_WORDS.finditer(text))
+
+
+GONE = "[left out: it looks like a key or a password]"
+KEY_BEGINS, KEY_ENDS = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY( BLOCK)?-----"), re.compile(r"-----END [A-Z ]*PRIVATE KEY( BLOCK)?-----")
+
+
+def blank(path, text):
+    """The text with GONE in the place of each value that looks like a secret, and of every line of a private key. It reads the change
+    of a file too, where each line starts with a sign."""
+    plain = "\n".join(l[1:] if l[:1] in ("+", "-", " ") else l for l in text.split("\n"))
+    values = held(path, text) | held(path, plain) | {m.group(3).rstrip(".)]") for m in IN_WORDS.finditer(text) if is_secret_value(m.group(1), m.group(3).rstrip(".)]"), m.group(2) == ":")}
+    out, inside = [], False
+    for line in text.split("\n"):
+        if inside and line.startswith(("@@ ", "diff --git ")):
+            inside = False
+        begins, ends = KEY_BEGINS.search(line), KEY_ENDS.search(line)
+        if begins or inside:
+            out += [(line[:1] if line[:1] in ("+", "-", " ") else "") + GONE] if begins else []
+            inside = not ends
+            continue
+        for value in sorted(values, key=len, reverse=True):
+            line = line.replace(value, GONE)
+        out.append(line)
+    return "\n".join(out)
 
 
 def why(path, text="", before=""):

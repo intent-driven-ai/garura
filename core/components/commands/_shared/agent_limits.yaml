@@ -92,6 +92,7 @@ agents:
       - "<issues>/*/<context>/learn-work/scope.json"
       - "<issues>/*/<context>/learn-work/lessons-input.json"
       - "<issues>/*/<context>/learn-work/change.diff"
+      - "<issues>/*/<context>/learn-work/left-out.md"
       - "<issues>/*/<context>/learn-work/lessons.json"
   code-builder:
     never: [tests, eval, run-records, working-files, conversation]

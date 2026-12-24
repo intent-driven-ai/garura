@@ -2046,7 +2046,7 @@
       }
     },
     "judge": {
-      "summary": "Say for each lesson of merged work whether it is worth learning, and why: new, out-of-date (a section of this project's context says what is no longer so), already-said, seen-once (work intelligence that only one issue showed; it is kept with that issue) or not-a-lesson. Nothing is written to project context: that is an update a person approves. Without a model nobody judged, and the request is refused.",
+      "summary": "Say for each lesson of merged work whether it is worth learning, and why: new, out-of-date (a section of this project's context says what is no longer so), already-said, seen-once (work intelligence that only one issue showed; it is kept with that issue) or not-a-lesson. Nothing is written to project context: that is an update a person approves. Without a model nobody judged, and the request is refused. text is what would be written for a lesson, in full; without it the rule is judged alone.",
       "request": {
         "type": "object",
         "properties": {
@@ -3562,6 +3562,9 @@
           "items": {
             "$ref": "#/$defs/issue"
           }
+        },
+        "text": {
+          "type": "string"
         }
       },
       "required": [

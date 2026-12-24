@@ -340,7 +340,7 @@ def said_yes(repo, issue_dir, checked):
     if not yes or page and yes.get("page") and yes["page"] != page:
         return NO_YES
     shown = read_json(os.path.join(repo, work_file(issue_dir, "ready.json"))).get("head_sha")
-    if shown and not ready_check.verdict_is_fresh(repo, shown, checked.get("head_sha"))[0]:
+    if shown and not ready_check.verdict_is_fresh(repo, shown, checked.get("head_sha"), line=False)[0]:
         return "the change got new work after the person's yes; show the page again"
     return None
 

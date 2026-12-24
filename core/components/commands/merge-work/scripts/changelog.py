@@ -42,24 +42,17 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+from changelog_parts import FILE, HEADER, SECTIONS, SUB, UNRELEASED, VERSION, unreleased_bounds  # noqa: E402
 import gather  # noqa: E402  (the context tool, which a command's script may ask)
 import places  # noqa: E402
 import rollback  # noqa: E402
 import tasks as tasklist  # noqa: E402
 import tracker  # noqa: E402
 
-FILE = "CHANGELOG.md"
 STYLE_PAGE = "core/context/work-intelligence/release-notes.md"
 WORDS_FROM = {"the issue's title": "issue", "the plan's title": "plan", "the last commit": "commit"}
 DEFAULT = {"words": "issue", "line": "{words} ({ref})", "branches": {"feature": "Added", "fix": "Fixed"},
            "quiet": ["docs/", "README.md", "tests", ".garura/", ".claude/", FILE]}
-SECTIONS = ("Added", "Changed", "Deprecated", "Removed", "Fixed", "Security")
-HEADER = ["# Changelog", "",
-          "All notable changes to this project are written down in this file.", "",
-          "The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).", ""]
-UNRELEASED = re.compile(r"^## \[?Unreleased\b", re.I)
-VERSION = re.compile(r"^## ")
-SUB = re.compile(r"^(?:### |\*\*)(%s)(?:\*\*)?\s*$" % "|".join(SECTIONS))
 
 
 class Refused(Exception):
@@ -82,19 +75,9 @@ def entry_line(e):
     return "- %s%s" % (text, " (%s)" % ref if ref and ref not in text else "")
 
 
-def core(line):
-    """An entry's words, without the bullet and a trailing (ref), for spotting a repeat."""
-    text = line.strip()[2:].strip()
-    text = re.sub(r"\s*\([^()]*\)$", "", text)
-    return " ".join(text.lower().split())
-
-
-def unreleased_bounds(lines):
-    start = next((i for i, l in enumerate(lines) if UNRELEASED.match(l)), None)
-    if start is None:
-        return None, None
-    end = next((i for i in range(start + 1, len(lines)) if VERSION.match(lines[i])), len(lines))
-    return start, end
+def same(one, other):
+    """Is it the same entry? The same words with another number are another change's."""
+    return " ".join(one.lower().split()) == " ".join(other.lower().split())
 
 
 def add(old_text, entries):
@@ -111,7 +94,7 @@ def add(old_text, entries):
     for e in entries:
         line = e["line"] if e.get("line") else entry_line(e)
         start, end = unreleased_bounds(lines)
-        if any(core(l) == core(line) for l in lines[start:end] if l.strip().startswith("- ")):
+        if any(same(l, line) for l in lines[start:end] if l.startswith("- ")):
             skipped.append(line)
             continue
         subs = {SUB.match(lines[i]).group(1): i for i in range(start, end) if SUB.match(lines[i])}
@@ -128,9 +111,9 @@ def add(old_text, entries):
             block = ["**%s**" % e["section"] if bold else "### %s" % e["section"], line, ""]
             if at > 0 and lines[at - 1].strip():
                 block = [""] + block
-            lines[at:at] = block
+            lines[at:at] = block[:-1] if at == len(lines) else block  # at the end of the file no blank line follows
         added.append(line)
-    new_text = "\n".join(lines).rstrip("\n") + "\n"
+    new_text = "\n".join(lines) + "\n"
     if old_text is not None and not only_added(old_text.splitlines(), new_text.splitlines()):
         raise Refused("the new changelog would change or remove an existing line; nothing was written")
     return new_text, added, skipped
@@ -264,7 +247,8 @@ def line(root, issue_dir, client, base, say=None, no_line=None):
         raise Refused("nothing says what this change is called; type the line")
     section = section_for(here, style)
     text = shaped(style, words, issue)
-    write_new(os.path.join(root, FILE), [{"section": section, "line": text}])
+    if not write_new(os.path.join(root, FILE), [{"section": section, "line": text}])[1]:
+        return answer("there", line=text, why="the changelog holds this line already", style=whose, notes=notes)
     return answer("written", section=section, line=text, style=whose, notes=notes)
 
 
@@ -285,6 +269,11 @@ def changed(root, issue, mine, style, branch, say, no_line, answer):
     named = re.match(r"^\s*(%s)\s*:\s*(\S.*)$" % "|".join(SECTIONS), say or "", re.I | re.S)
     if named:
         section, words = named.group(1).capitalize(), named.group(2)
+    text = shaped(style, words, issue) if say else None
+    if say and os.path.isfile(path):  # before anything is taken away: the new words may stand there as another line
+        with open(path, encoding="utf-8") as fh:
+            if any(same(l, text) and l not in mine[:1] for l in fh.read().splitlines()):
+                raise Refused("it holds \"%s\" already; type other words" % text[2:])
     if mine:
         with open(path, encoding="utf-8", newline="") as fh:
             lines = fh.read().split("\n")
@@ -293,12 +282,11 @@ def changed(root, issue, mine, style, branch, say, no_line, answer):
             raise Refused("the line of this change is not once in %s; nothing was written" % FILE)
         if say and not named:
             head = next((SUB.match(l.rstrip("\r")).group(1) for l in reversed(lines[:at[0]]) if SUB.match(l.rstrip("\r"))), section)
-            section = head
-        del lines[at[0]]
+            section = head  # and it takes the place of the old line, so no other one moves
+        lines[at[0]:at[0] + 1] = [text + ("\r" if lines[at[0]].endswith("\r") else "")] if say and not named else []  # the same section: in its place
         with open(path, "w", encoding="utf-8", newline="") as fh:
             fh.write("\n".join(lines))
-    text = shaped(style, words, issue) if say else None
-    if say:
+    if say and (named or not mine):
         write_new(path, [{"section": section, "line": text}])
     if git(root, "status", "--porcelain", "--", FILE):
         git(root, "add", "--", FILE)

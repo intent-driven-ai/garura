@@ -42,10 +42,10 @@ Each changelog lesson becomes one line under its part of the unreleased changes,
 - [5] test: garura:core/components/commands/merge-work/scripts/test_changelog.py:39-45
 - [6] test: garura:core/components/commands/merge-work/scripts/test_changelog.py:59-63
 - [7] test: garura:core/components/commands/merge-work/scripts/test_changelog.py:65-69
-- [8] code: garura:core/components/commands/merge-work/scripts/changelog.py:139-151
+- [8] code: garura:core/components/commands/merge-work/scripts/changelog.py:122-134
 - [9] test: garura:core/components/commands/merge-work/scripts/test_changelog.py:124-136
 - [10] test: garura:core/components/commands/merge-work/scripts/test_changelog.py:47-57
-- [11] code: garura:core/components/commands/merge-work/scripts/changelog.py:338-350
+- [11] code: garura:core/components/commands/merge-work/scripts/changelog.py:326-338
 - [12] test: garura:core/components/commands/merge-work/scripts/test_changelog.py:96-116
 - [13] test: garura:core/components/commands/merge-work/scripts/test_changelog.py:75-79
 - [14] test: garura:core/components/commands/merge-work/scripts/test_changelog.py:118-121

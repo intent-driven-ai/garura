@@ -29,7 +29,8 @@ merged is listed and left out. It collects:
     the tests, the docs, the product model, the screens and the design. Never what else sits under .garura/ (so never the hidden
     eval), a file an install of Garura laid, the changelog, a lock file or one that is no text. At most MOST_CHANGE characters in a
     run; the files that the most issues changed come first, because there a practice shows, and
-    `problems` says how many are left out;
+    `problems` names the first ones that are left out, and left-out.md all of them. A file whose name is that of a secret is
+    left out, a value that looks like one is blanked, and nothing is read through a link;
   - what a change built by hand left, with no command (<evidence>/by-hand-<time>.md, keep_note.py): each decision, each
     correction and what was left open;
   - the tasks of the issue's <specs>/todo.md as they stood in the merge, done and open, read by the shared
@@ -74,6 +75,7 @@ import git_plain  # noqa: E402
 import keep_note  # noqa: E402
 import places  # noqa: E402
 import review_record as rr  # noqa: E402
+import secret_check  # noqa: E402
 import tracker  # noqa: E402
 import tasks as tasklist  # noqa: E402
 
@@ -100,8 +102,12 @@ EVAL_AUTHOR = "eval-engineer"
 OF_THE_EVAL = re.compile(r"(?i)\beval")
 CORRECTION = re.compile(r'(?ms)^- (\d{4}-\d\d-\d\d \d\d:\d\d), on (.*?): "(.*?)"(?=\n- \d{4}-\d\d-\d\d |\s*\Z)')
 OWN = "learn-work"  # what this command itself left is no fact of the work
+OWN_COMMIT = re.compile(r"^docs\(learn\): lessons of ")
+OWN_SOURCE = re.compile(r"(^|/)sources/learned-[\d-]+\.md$")
+LINK_MODE = re.compile(r"(?m)^(?:(?:new|deleted) file mode|old mode|new mode|index \S+) 120000$")
 OWN_ROLE = "lessons-analyst"
 MOST_CHANGE = 200000  # characters of the change that one run hands over
+LEFT_OUT = "left-out.md"  # beside the facts: every changed file that did not fit
 MOST_OF_A_FILE, MOST_OF_MANY = 40000, 8000  # characters of one file in it; fewer when all of them do not fit, so that more files are read
 MODEL = tuple(places.top(w) + "/" for w in ("product", "ux", "arch"))  # every product's: the only parts of .garura/ that are the work
 NO_TEXT = re.compile(r"(^|/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|poetry\.lock|Cargo\.lock|composer\.lock|Gemfile\.lock|go\.sum|uv\.lock|CHANGELOG\.md)$|"
@@ -130,7 +136,13 @@ class Collector:
         code, out, _ = self.run(["git", "-C", self.repo] + list(args))
         return out if code == 0 else None
 
+    def linked(self, rel):
+        """True when a link stands on the way to a path: what it leads to is not this file, and may lie outside the project or in the hidden eval."""
+        return os.path.realpath(os.path.join(self.repo, rel)) != os.path.join(os.path.realpath(self.repo), *os.path.normpath(rel).split(os.sep))
+
     def read(self, rel):
+        if self.linked(rel):
+            return None
         try:
             with open(os.path.join(self.repo, rel), encoding="utf-8") as fh:
                 return fh.read()
@@ -139,7 +151,7 @@ class Collector:
 
     def add(self, kind, issue, source, text, path=None, line=None, **more):
         item = {"id": "E%d" % (len(self.evidence) + 1), "kind": kind, "issue": self.home if issue == UNFILED else issue,
-                "source": source, "text": text.strip()}
+                "source": source, "text": secret_check.blank("a note", text.strip())}
         if path:
             item.update(path=path, line=line)
         item.update(more)
@@ -203,11 +215,11 @@ class Collector:
         return [c for c in log if len(c["parents"]) < 2], prs
 
     def commit(self, c, issue):
-        """One merged commit as one fact, however often it is found."""
-        if c["sha"] in self.shas:
+        """One merged commit as one fact, however often it is found. A commit that holds what an earlier run of this command wrote is none."""
+        if c["sha"] in self.shas or OWN_COMMIT.match(c["subject"]):
             return
         self.shas.add(c["sha"])
-        self.add("commit", issue, "commit %s" % c["sha"][:12], c["subject"], **({"body": c["body"]} if c["body"] else {}))
+        self.add("commit", issue, "commit %s" % c["sha"][:12], c["subject"], **({"body": secret_check.blank("a note", c["body"])} if c["body"] else {}))
         names = git_plain.names(self.git("diff-tree", "--root", "--no-commit-id", "--name-only", "--no-renames", "-r", "-z", c["sha"]))
         self.changed.update(names)
         for name in names:
@@ -219,7 +231,7 @@ class Collector:
         """Each file the work changed as one fact, and their changes as one text (S1)."""
         laid = garura_install.read(self.repo, self.main_refs()[0])
         mine = [p for p in self.touched if (p.startswith(MODEL) or not p.startswith(".garura/")) and not re.search(r"(^|/)eval/", p)
-                and not NO_TEXT.search(p) and not garura_install.ours(p, laid)]
+                and not NO_TEXT.search(p) and not garura_install.ours(p, laid) and not OWN_SOURCE.search(p) and not self.linked(p) and not secret_check.why(p)]
         parts = {p: [] for p in mine}
         for sha in reversed(list(dict.fromkeys(s for p in mine for s in self.touched[p]["commits"]))):  # each commit is read once, however many files it changed
             shown = self.git("-c", "core.quotepath=false", "show", "--format=", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", sha) or ""
@@ -227,7 +239,7 @@ class Collector:
                 m = re.match(r"diff --git a/(.*) b/\1\n", piece)
                 if m and m.group(1) in parts and "\n@@ " in piece:  # a file that is no text, or is empty, has no part that changed
                     parts[m.group(1)].append(piece)
-        found = [(p, "".join(texts)) for p, texts in parts.items() if texts]
+        found = [(p, secret_check.blank(p, "".join(texts))) for p, texts in parts.items() if texts and not any(LINK_MODE.search(x) for x in texts)]
         most = MOST_OF_A_FILE if sum(len(x) for _, x in found) <= MOST_CHANGE else MOST_OF_MANY
         found.sort(key=lambda f: (-len(self.touched[f[0]]["issues"]), f[0].endswith(".md"), len(f[1]), f[0]))
         out, size, left = [], 0, []
@@ -247,7 +259,8 @@ class Collector:
                      path, 1, issues=issues)
         if left:
             self.problems.append("%s of the %d changed files are left out, because one run reads at most %s characters of changes; the files most issues "
-                                 "changed came first. A smaller range reads them all." % (len(left), len(found), format(MOST_CHANGE, ",")))
+                                 "changed came first. Left out: %s%s, all listed in %s. A smaller range reads them all." % (
+                                     len(left), len(found), format(MOST_CHANGE, ","), ", ".join(sorted(left)[:5]), " and %d more" % (len(left) - 5) if len(left) > 5 else "", LEFT_OUT))
         return "".join(out), left
 
     # -- which pull requests
@@ -276,8 +289,7 @@ class Collector:
                 return int(data["pr"])
         for path in sorted(glob.glob(os.path.join(self.repo, places.path("evidence", issue_dir=folder), "*-work-*.md")), reverse=True):
             if os.path.basename(path).split("-")[0] in ("merge", "review"):
-                with open(path, encoding="utf-8") as fh:
-                    m = re.search(r"(?i)pull request\s+#?(\d+)", fh.read())
+                m = re.search(r"(?i)pull request\s+#?(\d+)", self.read(os.path.relpath(path, self.repo)) or "")
                 if m:
                     return int(m.group(1))
         return None
@@ -399,8 +411,7 @@ class Collector:
         folder = os.path.join(self.repo, places.path("review", issue_dir=os.path.join(ISSUES, str(issue))), "context-updates")
         for name in sorted(glob.glob(os.path.join(folder, "*.json"))):
             try:
-                with open(name, encoding="utf-8") as fh:
-                    update = json.load(fh)
+                update = json.loads(self.read(os.path.relpath(name, self.repo)) or "")
                 target = str(update.get("target_path") or "")
             except (OSError, ValueError, AttributeError):
                 continue
@@ -692,7 +703,7 @@ def collect(repo, client, issue=None, pr=None, prs=None, run=tracker.default_run
         counted(count(("question", "answer", "unanswered", "correction", "decision")), "question, answer, decision or correction", "questions, answers, decisions and corrections"),
         counted(count(("drift",)), "document").capitalize())
     out = {"ok": True, "issues": issues, "home": home, "read": read_line, "pull_requests": pulls, "run_records": records,
-           "owed": owed, "evidence": c.evidence, "problems": c.problems, "left_out": len(left)}
+           "owed": owed, "evidence": c.evidence, "problems": c.problems, "left_out": len(left), "left_out_files": sorted(left)}
     if not c.shas and not merged and not any(records.values()) and not kept and not (unfiled and waiting):
         out.update(empty=True, plain="Nothing to learn from yet: no merged commit, no merged pull request, no run record and no short-term "
                                      "context was found for %s." % (("#%s" % issue) if issue else "those pull requests"))
@@ -747,6 +758,9 @@ def main(argv, run=tracker.default_run):
     else:
         with open(os.path.join(os.path.dirname(os.path.abspath(out)), "change.diff"), "w", encoding="utf-8") as fh:
             fh.write(change)
+        names = result.pop("left_out_files", [])
+        with open(os.path.join(os.path.dirname(os.path.abspath(out)), LEFT_OUT), "w", encoding="utf-8") as fh:
+            fh.write("# Changed files this run did not read\n\n%s\n" % ("\n".join("- %s" % n for n in names) or "None: every changed file was read."))
     with open(out, "w", encoding="utf-8") as fh:
         json.dump(result, fh, indent=1)
         fh.write("\n")

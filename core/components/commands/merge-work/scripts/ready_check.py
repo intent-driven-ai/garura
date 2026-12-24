@@ -137,9 +137,10 @@ def view(client, ref, tries=3, wait=2):
 newest_verdict = rr.newest_review  # the marked comment, and no other words
 
 
-def verdict_is_fresh(repo, verdict_sha, head_sha):
+def verdict_is_fresh(repo, verdict_sha, head_sha, base=None, line=True):
     """True when the verdict names the head, or only run records, its changelog line and merges of the base came after it (S11, S20)."""
-    return rr.is_fresh(lambda *args: git(repo, *args)[:2], verdict_sha, head_sha)
+    ref = next((r for r in ("origin/%s" % base, base) if git(repo, "rev-parse", "--verify", "--quiet", r)[0] == 0), None) if base else None
+    return rr.is_fresh(lambda *args: git(repo, *args)[:2], verdict_sha, head_sha, ref, line)
 
 
 def open_tasks(todo):
@@ -204,7 +205,7 @@ def check(client, ref, repo=".", todo=None, issue_dir=None, stop_on=True, settin
     result["behind"] = is_behind(client, repo, pr)  # fetches both, so the verdict's commit is here
 
     verdict = newest_verdict(pr.get("comments"))
-    fresh, why = verdict_is_fresh(repo, verdict["sha"], pr["head_sha"]) if verdict else (False, "")
+    fresh, why = verdict_is_fresh(repo, verdict["sha"], pr["head_sha"], pr["base"]) if verdict else (False, "")
     result["verdict"] = {k: verdict[k] for k in ("value", "sha", "at")} if verdict else None
     if verdict:
         result["verdict"].update(fresh=fresh, why=why)
@@ -285,7 +286,7 @@ def need(client, ref, repo=".", issue_dir=None):
     if not pr or pr["state"] != "open":
         return dict(out, why="No pull request is open for it yet, so nobody has reviewed it.")
     verdict = newest_verdict(pr.get("comments"))
-    fresh, why = verdict_is_fresh(repo, verdict["sha"], head) if verdict else (False, "")
+    fresh, why = verdict_is_fresh(repo, verdict["sha"], head, pr["base"]) if verdict else (False, "")
     if verdict and fresh:
         left = rr.not_accepted(verdict, rr.acceptances(pr.get("comments")), pr["number"])
         if left or verdict["value"] == "changes_requested" and not verdict["data"]:
