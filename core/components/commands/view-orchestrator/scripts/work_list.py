@@ -25,6 +25,16 @@ The order. Issues with one home are one group: at most 3, and a large one alone.
 decides: can it start now (nothing in `after`), how badly it hurts (its worst issue), how much code it changes (added up, the
 smaller first), and then the older. A pinned group stands first. An issue with no answers yet stands last.
 
+A project may have an order of its own: the page work-intelligence/next-work.md of its context, read through the context tool. Under
+"## Recommendation" it holds a list, of which each line may be left out:
+    - Group by: capability                (or intent, or nothing: each issue alone)
+    - Most in a group: 3
+    - Alone: large                        (or medium, or nothing: the size from which an issue is a group of its own)
+    - Hurts, worst first: safety, stops, promise, wastes, annoys       (the words `put --hurts` then takes)
+    - Order by: what can start, how badly it hurts, smaller first, older first       (also larger first and newer first)
+It takes the place of Garura's order whole. A page with a line that cannot be understood is not followed at all: Garura's order is
+used, and the panel says so and names the line.
+
 Who said how badly it hurts counts: the person before the reporter, the reporter before the session. A weaker word never replaces a
 stronger one.
 
@@ -48,6 +58,7 @@ import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
+import gather  # noqa: E402  (the context tool, which a command's script may ask)
 import places  # noqa: E402
 import tasks  # noqa: E402
 import tracker  # noqa: E402
@@ -57,6 +68,10 @@ BLAST = ("small", "medium", "large")
 SAID_BY = ("session", "reporter", "person")  # the weakest first
 SIZE = {"small": 1, "medium": 3, "large": 9}
 IN_A_GROUP = 3
+RULE_PAGE = "core/context/work-intelligence/next-work.md"
+OWN_RULE = {"from": "garura", "group": "capability", "most": IN_A_GROUP, "alone": "large", "hurts": HURTS, "order": ("start", "hurts", "smaller", "older")}
+ORDER_WORDS = {"what can start": "start", "how badly it hurts": "hurts", "smaller first": "smaller", "larger first": "larger", "older first": "older", "newer first": "newer"}
+ID = r"#\d+|[A-Z][A-Z0-9]+-\d+"  # an issue as text names it: #12, or a key such as PAY-123
 DAYS = 7
 OPEN_MOST = 100
 EMPTY = {"orchestrator": "", "next": [], "later": [], "names": {}, "rank": {}, "home": {}, "serves": {}, "groups": [], "under": {},
@@ -124,62 +139,127 @@ def changing(base):
 # --- the order -----------------------------------------------------------------------------------
 
 def number(line):
-    m = re.search(r"\(#(\d+)\)$", line) or re.match(r"#(\d+)", line)
-    return m.group(1) if m else None
+    """The issue a line of the list is about: "Book a visit (#12)", or "... (PAY-123)"."""
+    m = re.search(r"\((%s)\)$" % ID, line) or re.match(r"(%s)\b" % ID, line)
+    return m.group(1).lstrip("#") if m else None
 
 
-def is_ranked(rank):
-    return bool(rank) and rank.get("hurts") in HURTS and rank.get("blast") in BLAST
+def shown(n):
+    """An issue as a person reads it: #12, and PAY-123 as it is."""
+    return "#%s" % n if str(n).isdigit() else str(n)
 
 
-def place(issue, rank):
-    r = rank[issue]
-    return (not r.get("pinned"), bool(r.get("after")), HURTS.index(r["hurts"]), BLAST.index(r["blast"]), int(issue))
+def an_issue(text):
+    if not re.fullmatch(r"#?\d+|[A-Z][A-Z0-9]+-\d+", text):
+        raise argparse.ArgumentTypeError("%s is no issue; give its number, or its key" % text)
+    return text.lstrip("#")
 
 
-def group(issues, intent, capability, rank):
+def age(n):
+    """What tells the older of two issues: the number in its id, which a tracker only counts up."""
+    m = re.match(r"(.*?)(\d+)$", str(n))
+    return (m.group(1), int(m.group(2))) if m else (str(n), 0)
+
+
+def rule_in(text):
+    """The order a project's page asks for, or the line of it that cannot be understood, as text."""
+    part = re.search(r"(?ms)^## Recommendation\s*\n(.*?)(?=^## |\Z)", text)
+    lines = re.findall(r"(?m)^\s*[-*]\s+(.+?)\s*$", part.group(1) if part else "")
+    if not lines:
+        return "it has no list under \"## Recommendation\""
+    rule = dict(OWN_RULE, **{"from": "project"})
+    for line in lines:
+        key, _, value = line.replace("`", "").partition(":")
+        key, value = key.strip("* ").lower(), value.strip(" .").lower()
+        words = [w.strip() for w in value.split(",") if w.strip()]
+        if key == "group by" and value in ("capability", "intent", "nothing"):
+            rule["group"] = value
+        elif key == "most in a group" and re.fullmatch(r"[1-9]", value):
+            rule["most"] = int(value)
+        elif key == "alone" and value in ("large", "medium", "nothing"):
+            rule["alone"] = value
+        elif key == "hurts, worst first" and words and len(set(words)) == len(words) and all(re.fullmatch(r"[a-z][a-z-]*", w) for w in words):
+            rule["hurts"] = tuple(words)
+        elif key == "order by" and words and len(set(words)) == len(words) and all(w in ORDER_WORDS for w in words):
+            rule["order"] = tuple(ORDER_WORDS[w] for w in words)
+        else:
+            return "\"%s\"" % line
+    return rule
+
+
+def rule_of(root):
+    """(the order of this project, what to say about it). A page is followed whole or not at all."""
+    if not os.path.exists(os.path.join(root, ".garura", RULE_PAGE)):
+        return OWN_RULE, []
+    try:
+        page = gather.ask(root, "read", {"tier": "project", "path": RULE_PAGE})["text"]
+    except gather.BadGather as exc:
+        return OWN_RULE, ["This project's own order for Next could not be read, so Garura's is used: %s" % exc]
+    rule = rule_in(page)
+    if isinstance(rule, str):
+        return OWN_RULE, ["This project's own order for Next cannot be understood, so Garura's is used: %s." % rule]
+    return rule, []
+
+
+def is_ranked(rank, rule=OWN_RULE):
+    return bool(rank) and rank.get("hurts") in rule["hurts"] and rank.get("blast") in BLAST
+
+
+def place(rule, pinned, after, hurts, blast, first):
+    """Where work stands: a pinned one first, and then the questions of the rule, one after the other."""
+    (prefix, count), size = age(first), BLAST.index(blast)
+    answers = {"start": bool(after), "hurts": rule["hurts"].index(hurts), "smaller": size, "larger": -size, "older": (prefix, count), "newer": (prefix, -count)}
+    return (not pinned, *[answers[q] for q in rule["order"]], (prefix, count))
+
+
+def group(issues, intent, capability, rank, rule):
     size = sum(SIZE[rank[n]["blast"]] for n in issues)
     after = {a for n in issues for a in rank[n].get("after") or []} - set(issues)
-    return {"intent": intent, "capability": capability, "issues": issues,
-            "hurts": min((rank[n]["hurts"] for n in issues), key=HURTS.index),
+    return {"intent": intent, "capability": capability, "issues": issues, **({"by": "intent"} if rule["group"] == "intent" and intent else {}),
+            "hurts": min((rank[n]["hurts"] for n in issues), key=rule["hurts"].index),
             "blast": "small" if size < SIZE["medium"] else "medium" if size < SIZE["large"] else "large",
-            "after": sorted(after, key=int), "pinned": any(rank[n].get("pinned") for n in issues)}
+            "after": sorted(after, key=age), "pinned": any(rank[n].get("pinned") for n in issues)}
 
 
-def groups_of(issues, rank, home):
+def groups_of(issues, rank, home, rule=OWN_RULE):
     """The issues as groups, in the order the questions give. An issue with no home stands alone."""
     homes = {}
-    for n in sorted(issues, key=lambda n: place(n, rank)):
-        homes.setdefault(tuple(home.get(n) or ("", "#" + n)), []).append(n)
-    out = []
-    for (intent, capability), mine in homes.items():
-        small = [n for n in mine if rank[n]["blast"] != "large"]
-        parts = [[n] for n in mine if rank[n]["blast"] == "large"] + [small[i:i + IN_A_GROUP] for i in range(0, len(small), IN_A_GROUP)]
-        out += [group(part, intent, "" if capability.startswith("#") else capability, rank) for part in parts]
-    return sorted(out, key=lambda g: (not g["pinned"], bool(g["after"]), HURTS.index(g["hurts"]), BLAST.index(g["blast"]),
-                                      min(map(int, g["issues"]))))
+    for n in sorted(issues, key=lambda n: place(rule, rank[n].get("pinned"), rank[n].get("after"), rank[n]["hurts"], rank[n]["blast"], n)):
+        intent, capability = home.get(n) or ("", "")
+        key = {"capability": (intent, capability), "intent": (intent, ""), "nothing": (intent, capability, n)}[rule["group"]]
+        homes.setdefault(key if intent else ("", "", n), []).append(n)
+    out, from_size = [], BLAST.index(rule["alone"]) if rule["alone"] in BLAST else len(BLAST)
+    for (intent, capability, *_), mine in homes.items():
+        alone = [n for n in mine if BLAST.index(rank[n]["blast"]) >= from_size]
+        rest = [n for n in mine if n not in alone]
+        parts = [[n] for n in alone] + [rest[i:i + rule["most"]] for i in range(0, len(rest), rule["most"])]
+        out += [group(part, intent, capability, rank, rule) for part in parts]
+    return sorted(out, key=lambda g: place(rule, g["pinned"], g["after"], g["hurts"], g["blast"], min(g["issues"], key=age)))
 
 
-def order(data):
+def order(data, rule=OWN_RULE):
     rank = data["rank"]
-    lines = {number(line): line for line in data["next"] if is_ranked(rank.get(number(line)))}
-    data["groups"] = groups_of(list(lines), rank, data["home"])
+    lines = {number(line): line for line in data["next"] if is_ranked(rank.get(number(line)), rule)}
+    data["groups"] = groups_of(list(lines), rank, data["home"], rule)
     data["next"] = [lines[n] for g in data["groups"] for n in g["issues"]] + [l for l in data["next"] if number(l) not in lines]
+    data.pop("order", None)
+    if rule["from"] == "project":
+        data["order"] = "project"
 
 
-def in_words(data):
-    out = []
+def in_words(data, rule=OWN_RULE):
+    out = ["In this project's own order."] if rule["from"] == "project" and data["groups"] else []
     for at, g in enumerate(data["groups"], 1):
-        why = [g["hurts"], g["blast"], "after " + ", ".join("#" + a for a in g["after"]) if g["after"] else "can start now"]
-        out.append("%d. %s: %s" % (at, data["capabilities"].get(g["capability"], g["capability"] or "no capability named"), ", ".join(why)))
+        why = [g["hurts"], g["blast"], "after " + ", ".join(map(shown, g["after"])) if g["after"] else "can start now"]
+        out.append("%d. %s: %s" % (at, data["capabilities"].get(g["capability"], g["capability"] or (g["intent"] if g.get("by") else "no capability named")), ", ".join(why)))
         out += ["     " + next(l for l in data["next"] if number(l) == n) for n in g["issues"]]
-    left = [l for l in data["next"] if not is_ranked(data["rank"].get(number(l)))]
+    left = [l for l in data["next"] if not is_ranked(data["rank"].get(number(l)), rule)]
     return "\n".join(out + (["Not judged yet, so last:"] + ["     " + l for l in left] if left else [])) or "Next is empty."
 
 
 # --- changing it ---------------------------------------------------------------------------------
 
-def put(data, a):
+def put(data, a, rule):
     n = str(a.issue)
     if a.home:
         if len(a.home) != 2 or not a.home[0].split(":")[-1].startswith("bi-") or not a.home[1].split(":")[-1].startswith("cap-"):
@@ -191,6 +271,8 @@ def put(data, a):
         data["serves"][n] = a.serves
     rank = data["rank"].setdefault(n, {})
     if a.hurts:
+        if a.hurts not in rule["hurts"]:
+            raise Wrong("%s is no word for how badly it hurts. This project uses: %s." % (a.hurts, ", ".join(rule["hurts"])))
         if SAID_BY.index(a.said_by) >= SAID_BY.index(rank.get("said_by", SAID_BY[0])):
             rank.update(hurts=a.hurts, said_by=a.said_by)
     if a.blast:
@@ -205,10 +287,10 @@ def put(data, a):
         old = next((l for l in data["next"] + data["later"] if number(l) == n), None)
         words = a.title or a.name or data["names"].get(n)
         if not old and not words:
-            raise Wrong("Say with --title what #%s is, so that its line can be read." % n)
+            raise Wrong("Say with --title what %s is, so that its line can be read." % shown(n))
         take_out(data, n)
-        data[a.where].append("%s (#%s)" % (words, n) if words else old)
-    order(data)
+        data[a.where].append("%s (%s)" % (words, shown(n)) if words else old)
+    order(data, rule)
 
 
 def take_out(data, n):
@@ -228,14 +310,14 @@ def forget(data, landed):
     data["under"] = {k: v for k, v in data["under"].items() if str(v) not in landed}
 
 
-def landed(data, a, now):
+def landed(data, a, now, rule):
     n = str(a.issue)
     forget(data, {n})
     if a.page:
         if not a.says:
             raise Wrong("Say with --says what the pages of the model do not say yet.")
         data["drift"].append({"issue": n, "says": a.says, "pages": a.page, "at": now})
-    order(data)
+    order(data, rule)
 
 
 # --- the product model ---------------------------------------------------------------------------
@@ -320,13 +402,14 @@ def lacks(parts, model):
 
 # --- the panel's minute --------------------------------------------------------------------------
 
-def harm_of(data, issue, body):
+def harm_of(data, issue, body, rule=OWN_RULE):
     """How badly an issue hurts: what the list holds, else the reporter's own line `Hurts: stops ...`, else None."""
     known = (data["rank"].get(str(issue)) or {}).get("hurts")
-    if known in HURTS:
+    if known in rule["hurts"]:
         return known
     m = HARM.search(body or "")
-    return next((word for start, word in HARM_WORDS if m and start in m.group(1).lower()), None)
+    own = [w for w in rule["hurts"] if w not in HURTS and m and w in m.group(1).lower()]
+    return own[0] if own else next((word for start, word in HARM_WORDS if m and start in m.group(1).lower()), None)
 
 
 def changed_since(root, page, at):
@@ -339,11 +422,12 @@ def minute(root, base, client, now):
     kept = read_json(base + ".json", None)
     data = dict({k: type(v)() for k, v in EMPTY.items()}, **(kept or {}))
     memory = read_json(base + ".panel.json", {"landed": {}})
-    out = {"ok": True, "open": [], "done": [], "drift": [], "notes": []}
+    rule, notes = rule_of(root)
+    out = {"ok": True, "open": [], "done": [], "drift": [], "notes": notes}
     try:
         found = client.latest(OPEN_MOST)
     except (tracker.HostError, tracker.Unsupported) as exc:
-        return dict(out, ok=False, notes=["The tracker could not be read: %s" % exc])
+        return dict(out, ok=False, notes=notes + ["The tracker could not be read: %s" % exc])
     since = datetime.datetime.fromtimestamp(now - DAYS * 86400, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     recent = [d for d in found["done"] if (d["at"] or "") >= since]
     closed = {d["number"] for d in recent if d["kind"] == "issue"}
@@ -358,7 +442,7 @@ def minute(root, base, client, now):
 
     for i in found["open"]:
         serves, says_too = about(i["number"], i["body"])
-        out["open"].append({"number": i["number"], "title": i["title"], "hurts": harm_of(data, i["number"], i["body"]), "serves": serves, "says": says_too})
+        out["open"].append({"number": i["number"], "title": i["title"], "hurts": harm_of(data, i["number"], i["body"], rule), "serves": serves, "says": says_too})
 
     # what stands in the list and is no longer open has landed, or is not where the project's setting says
     known, gone = {str(i["number"]) for i in found["open"]}, {str(d["number"]) for d in found["done"] if d["kind"] == "issue"}
@@ -372,12 +456,12 @@ def minute(root, base, client, now):
                 gone.add(n)
     if lost:
         out["notes"].append("%s%s not found in %s. To look elsewhere, change tracker.platform in Garura's settings." % (
-            ", ".join("#" + n for n in lost[:3]), " was" if len(lost) == 1 else " were" if len(lost) < 4 else " and %d more were" % (len(lost) - 3),
+            ", ".join(map(shown, lost[:3])), " was" if len(lost) == 1 else " were" if len(lost) < 4 else " and %d more were" % (len(lost) - 3),
             where(client)))
-    if kept is not None and gone:
+    if kept is not None and (gone or "project" in (rule["from"], kept.get("order"))):  # the project may have changed its order
         with changing(base) as mine:
             forget(mine, gone)
-            order(mine)
+            order(mine, rule)
 
     # the drift
     if model:
@@ -387,10 +471,10 @@ def minute(root, base, client, now):
             unnamed += not parts
             if parts:
                 memory["landed"][str(d["number"])] = {"title": data["names"].get(str(d["number"])) or d["title"], "parts": parts}
-        for n, work in sorted(memory["landed"].items(), key=lambda kv: -int(kv[0])):
+        for n, work in sorted(memory["landed"].items(), key=lambda kv: age(kv[0]), reverse=True):
             missing = lacks(work["parts"], model)
             if missing:
-                out["drift"].append("%s: %s (#%s)" % (work["title"], missing, n))
+                out["drift"].append("%s: %s (%s)" % (work["title"], missing, shown(n)))
             else:
                 del memory["landed"][n]
         if unnamed:
@@ -399,7 +483,7 @@ def minute(root, base, client, now):
         if isinstance(line, str):
             out["drift"].append(line)
         elif not all(changed_since(root, p, line["at"]) for p in line["pages"]):
-            out["drift"].append("%s: %d %s out of date (#%s)" % (line["says"], len(line["pages"]), "page" if len(line["pages"]) == 1 else "pages", line["issue"]))
+            out["drift"].append("%s: %d %s out of date (%s)" % (line["says"], len(line["pages"]), "page" if len(line["pages"]) == 1 else "pages", shown(line["issue"])))
     if os.path.isdir(os.path.dirname(base)) or memory["landed"]:
         write_json(base + ".panel.json", memory)
     return out
@@ -417,8 +501,9 @@ def show(root, base):
                                                          "" if os.path.exists(base + ".md") else " (none yet)"))
     if data:
         full = dict({k: type(v)() for k, v in EMPTY.items()}, **data)
-        order(full)  # as it would stand; showing it changes nothing
-        print("orchestrator: %s\n\nNext\n%s\n\nLater\n%s" % (full["orchestrator"] or "none", in_words(full), "\n".join(full["later"]) or "Nothing."))
+        rule, notes = rule_of(root)
+        order(full, rule)  # as it would stand; showing it changes nothing
+        print("orchestrator: %s\n\nNext\n%s\n\nLater\n%s" % (full["orchestrator"] or "none", "\n".join(notes + [in_words(full, rule)]), "\n".join(full["later"]) or "Nothing."))
 
 
 def start(root, base):
@@ -439,28 +524,28 @@ def main(argv=None, now=None, client=None):
     for verb in ("show", "start", "order", "minute"):
         sub.add_parser(verb)
     s = sub.add_parser("put")
-    s.add_argument("--issue", type=int, required=True)
+    s.add_argument("--issue", type=an_issue, required=True)
     s.add_argument("--in", dest="where", choices=("next", "later"))
     s.add_argument("--title")
     s.add_argument("--name")
-    s.add_argument("--hurts", choices=HURTS)
+    s.add_argument("--hurts", metavar="|".join(HURTS))
     s.add_argument("--said-by", dest="said_by", choices=SAID_BY, default="session")
     s.add_argument("--blast", choices=BLAST)
-    s.add_argument("--after", nargs="*", type=int)
+    s.add_argument("--after", nargs="*", type=an_issue)
     s.add_argument("--home", nargs="+")
     s.add_argument("--serves", nargs="+")
     s.add_argument("--pin", dest="pin", action="store_true", default=None)
     s.add_argument("--no-pin", dest="pin", action="store_false")
     s = sub.add_parser("out")
-    s.add_argument("--issue", type=int, required=True)
+    s.add_argument("--issue", type=an_issue, required=True)
     s = sub.add_parser("doing")
-    s.add_argument("--issue", type=int, required=True)
+    s.add_argument("--issue", type=an_issue, required=True)
     s.add_argument("--says", required=True)
     s = sub.add_parser("waits")
-    s.add_argument("--issue", type=int, required=True)
+    s.add_argument("--issue", type=an_issue, required=True)
     s.add_argument("--on", required=True)
     s = sub.add_parser("landed")
-    s.add_argument("--issue", type=int, required=True)
+    s.add_argument("--issue", type=an_issue, required=True)
     s.add_argument("--says")
     s.add_argument("--page", nargs="+", default=[])
     a = p.parse_args(argv)
@@ -475,12 +560,13 @@ def main(argv=None, now=None, client=None):
             client = client or tracker.Tracker(tracker.read_config(os.path.join(root, ".garura", "core", "config.yaml"), root))
             print(json.dumps(minute(root, base, client, now), ensure_ascii=False))
         else:
+            rule, notes = rule_of(root) if a.do not in ("doing", "waits") else (OWN_RULE, [])
             with changing(base) as data:
                 if a.do == "put":
-                    put(data, a)
+                    put(data, a, rule)
                 elif a.do == "out":
                     take_out(data, str(a.issue))
-                    order(data)
+                    order(data, rule)
                 elif a.do == "doing":
                     data["finalizing"][str(a.issue)] = a.says
                 elif a.do == "waits":
@@ -488,10 +574,10 @@ def main(argv=None, now=None, client=None):
                     if a.on != "none":
                         data["under"][str(a.issue)] = a.on.lstrip("#")
                 elif a.do == "landed":
-                    landed(data, a, now)
-                else:
-                    order(data)
-                print(in_words(data))
+                    landed(data, a, now, rule)
+                elif a.do == "order":
+                    order(data, rule)
+                print("\n".join(notes + [in_words(data, rule)]) if a.do not in ("doing", "waits") else "Kept.")
     except (Wrong, ValueError) as exc:
         print(str(exc) if a.do != "minute" else json.dumps({"ok": False, "open": [], "done": [], "drift": [], "notes": [str(exc)]}))
         return 1

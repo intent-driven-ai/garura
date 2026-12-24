@@ -139,7 +139,7 @@ test('the summary says where the issue is, what waits for the person and what co
   await it.ui.unmount()
 })
 
-// Left, Backspace and Esc run what the line "← Back" runs. A test cannot press them in a pane; a real session did.
+// Left, Backspace and Esc run what the line "‹ Back" runs. A test cannot press them in a pane; a real session did.
 test('X24 Enter opens a phase and then a task, and back goes one level each time', async ($, on) => {
   const it = await opened($, on, {})
   await it.press('p:spec')

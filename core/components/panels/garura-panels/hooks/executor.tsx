@@ -174,7 +174,7 @@ function keepCurrent($: EngineInterface) {
 
 /** What was typed after the command: issues, or the phase the work is in. Gives a sentence when it is neither. */
 export async function showExecutor($: EngineInterface, args: string): Promise<string | undefined> {
-  const typed = [...args.matchAll(/#?(\d+)\b|\b([A-Z][A-Z0-9]+-\d+)\b/g)].map(one => (one[1] ?? one[2])!)
+  const typed = [...args.matchAll(/#?(\d+)\b|\b([A-Z][A-Z0-9]+-\d+)\b/g)].map(one => (one[2] ?? one[1])!)
   const word = args.replace(/#?\d+\b|\b[A-Z][A-Z0-9]+-\d+\b/g, '').trim().toLowerCase()
   if (typed.length > 0) {
     await update($, given, () => typed)
@@ -377,7 +377,7 @@ export function drawExecutor(on: Parameters<Register>[0]) {
     }
 
     function back() {
-      return row('back', () => void goBack($), <Text dimColor>← Back</Text>)
+      return row('back', () => void goBack($), <Text>‹ Back</Text>)
     }
 
     function moved(one: IssueWork, phase: Phase) {

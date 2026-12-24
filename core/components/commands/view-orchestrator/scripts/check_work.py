@@ -41,9 +41,9 @@ def git(at, *args):
 
 def branch_of(root, issue):
     names = [b.strip() for b in git(root, "branch", "--format=%(refname:short)").splitlines()]
-    mine = [b for b in names if re.match(r"^[\w.-]+/%s-" % issue, b)]
+    mine = [b for b in names if re.match(r"^[\w.-]+/%s-" % re.escape(issue), b)]
     if len(mine) != 1:
-        raise wl.Wrong("#%s has %s branch here%s. Name it with --branch." % (issue, "no" if not mine else "more than one", ": " + ", ".join(mine) if mine else ""))
+        raise wl.Wrong("%s has %s branch here%s. Name it with --branch." % (wl.shown(issue), "no" if not mine else "more than one", ": " + ", ".join(mine) if mine else ""))
     return mine[0]
 
 
@@ -78,7 +78,7 @@ def run(root, base_path, issue, branch):
         git(root, "worktree", "add", "-q", "--detach", tree, onto)
         merged = subprocess.run(["git", "-C", tree, "merge", "--no-commit", "--no-ff", "-q", commit], capture_output=True, text=True)
         if merged.returncode != 0:
-            raise wl.Wrong("#%s does not go on the newest %s without a conflict: %s" % (issue, base, merged.stdout.strip()[:300]))
+            raise wl.Wrong("%s does not go on the newest %s without a conflict: %s" % (wl.shown(issue), base, merged.stdout.strip()[:300]))
         for part in INSTALLED:
             if os.path.isdir(os.path.join(root, part)) and not os.path.exists(os.path.join(tree, part)):
                 shutil.copytree(os.path.join(root, part), os.path.join(tree, part), symlinks=True)
@@ -91,9 +91,9 @@ def run(root, base_path, issue, branch):
         shutil.rmtree(folder, ignore_errors=True)
     out = {"ok": not failed, "failed": failed, "commit": commit, "base": onto}
     if failed:
-        return dict(out, plain="#%s is not ready to land: %s failed." % (issue, ", ".join("`%s`" % f["check"] for f in failed)))
+        return dict(out, plain="%s is not ready to land: %s failed." % (wl.shown(issue), ", ".join("`%s`" % f["check"] for f in failed)))
     keep(base_path, issue, {"branch": branch, "commit": commit, "base": onto})
-    return dict(out, plain="#%s passed %d %s on the newest %s." % (issue, len(checks), "check" if len(checks) == 1 else "checks", base))
+    return dict(out, plain="%s passed %d %s on the newest %s." % (wl.shown(issue), len(checks), "check" if len(checks) == 1 else "checks", base))
 
 
 def keep(base_path, issue, result):
@@ -107,18 +107,18 @@ def keep(base_path, issue, result):
 def stands(root, base_path, issue, branch):
     known = wl.read_json(base_path + ".checked.json", {}).get(str(issue))
     if not known:
-        raise wl.Wrong("#%s has not passed its check: run it first." % issue)
+        raise wl.Wrong("%s has not passed its check: run it first." % wl.shown(issue))
     now = git(root, "rev-parse", branch or known["branch"])
     if now != known["commit"]:
-        raise wl.Wrong("#%s has not passed its check: it changed after it was checked. Check it again." % issue)
-    return {"ok": True, "failed": [], "commit": now, "base": known["base"], "plain": "#%s is checked and waits for your word to land." % issue}
+        raise wl.Wrong("%s has not passed its check: it changed after it was checked. Check it again." % wl.shown(issue))
+    return {"ok": True, "failed": [], "commit": now, "base": known["base"], "plain": "%s is checked and waits for your word to land." % wl.shown(issue)}
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="Check finished work as it would land.")
     p.add_argument("do", choices=("run", "stands"))
     p.add_argument("--project", default=".")
-    p.add_argument("--issue", type=int, required=True)
+    p.add_argument("--issue", type=wl.an_issue, required=True)
     p.add_argument("--branch")
     a = p.parse_args(argv)
     root = wl.project_of(a.project)

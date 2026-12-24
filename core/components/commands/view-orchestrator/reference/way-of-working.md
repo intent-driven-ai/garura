@@ -28,7 +28,9 @@ The panel draws it. Change it only with the script, in the same turn as the thin
   `annoys`: the reporter's own word when the issue has one (`--said-by reporter`), else yours. `--blast` is how much code it
   changes. `--after` names each issue that must land first, because it would change the same files. `--home` is the intent and
   the capability whose features it changes most.
-- The script makes the groups and the order. Never argue with it from memory: change an answer and run it again.
+- The script makes the groups and the order. Never argue with it from memory: change an answer and run it again. A project may
+  have an order of its own, the page `work-intelligence/next-work.md` of its context, which a yes in `/learn-work` writes; the
+  head of the script says what its list may hold.
 - **A gap in the product model never holds work back.** Say which comes first, the model or the work.
 - **What an issue serves** is one line in it, `Serves: <product> <features>`. Propose it when you take an issue in, only parts the
   model holds, and write it in the issue on the person's yes. Until then the panel shows the gap.
@@ -43,7 +45,7 @@ The panel draws it. Change it only with the script, in the same turn as the thin
    what it waits for. Else it opens a session they can see, with its brief, and prints its name.
 4. Ask to be told when that session stops (SendMessage to it, with `notify_when_idle` and no message). You are told once, so ask
    again each time you are told, until its work has landed: it stops at its design, and again when it is done. Tell the person
-   the session's name and that it shows its design first.
+   the session's name, that it shows its design first, and that `/view-executor` typed there shows its phase and its tasks.
 
 **A worker asks something.** The panel shows it in yellow. Never answer for the person. When they ask, give the whole question.
 

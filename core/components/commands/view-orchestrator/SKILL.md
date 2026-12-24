@@ -59,7 +59,8 @@ The command ends here. What the person says next is a new request each time, and
 - An issue says which features it serves only after the person's yes (S10, S21).
 
 What the panel draws by itself: what waits on the person first (S11), what is held up and what is only queued (S12), a piece of work
-opened whole (S13), what it could not read (S22), and nothing before the command was typed (S2).
+opened whole (S13), what it could not read (S22), whose order Next stands in (S23), each issue
+as its tracker names it (S24), and nothing before the command was typed (S2).
 
 ## Boundaries
 

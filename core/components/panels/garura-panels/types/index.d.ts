@@ -13,6 +13,8 @@ export type Piece = {
   session?: string
   /** The first issue of the session it shares: what that session says is drawn there, once. */
   sameAs?: string
+  /** The phase the work is in and its count, as the executor panel of its session found them last. */
+  phase?: string
   intent?: string
   otherIntents?: string[]
   capability?: string
@@ -25,7 +27,7 @@ export type Piece = {
 /** Work that is done together, under the capability it changes. */
 export type Group = { intent: string; capability: string; why: string; pieces: Piece[] }
 
-export type Report = { number: number; title: string; stops: boolean }
+export type Report = { number: number | string; title: string; stops: boolean }
 
 export type Board = {
   now: Piece[]
@@ -38,6 +40,8 @@ export type Board = {
   drift: string[]
   notes: string[]
   hasModel: boolean
+  /** Next stands in the order the project's own page asks for, and not in Garura's. */
+  isOwnOrder: boolean
 }
 
 /** How a task stands, as scripts/read_tasks.py says it. */

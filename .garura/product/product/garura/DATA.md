@@ -554,7 +554,7 @@ The phases [293]:
 | 4. Code: built, reviewed and merged | /shape-work, /build-work, /fix-work, /review-work, /merge-work | Plan: cut the branch, commit the model and the design, split the work into tasks, fresh eyes check the plan, write the hidden tests, yes. Build: the tasks of the plan, then all tests and the quality bar. Review: open the pull request, the reviews, the verdict. Merge: commit what is left, write the rollback plan, yes, merge, clean up. | Each build task and checkpoint, with its size. Each finding that must be fixed. |
 | | /fix-work, in place of plan and build | Find the cause. Yes to the cause. Write the failing test. Fix the cause. Run the checks. Commit. | A question when the cause needs a decision. |
 | 5. Validate: does it do what was promised | /validate-work | Choose the checks. Give the verdict. | One task per check that applies: hidden tests, performance, accessibility, security. Each failure to fix. |
-| 6. Run: in use, signed off, learned from | /learn-work | Ship it (no command yet, so a person says when it is done). Collect what happened. Draft the lessons. Yes to the lessons. Save them. The sign-off. | Each decision record. The changelog lines. |
+| 6. Run: in use, signed off, learned from | /learn-work | Ship it (no command yet, so a person says when it is done). Collect what happened. Draft the lessons. Yes to the lessons. Save them. The sign-off. | Each decision record. A change of the product model. |
 
 The second Code row takes the place of plan and build for a bug. Shipping has no command yet, so a person says when it is done [293].
 
@@ -569,9 +569,9 @@ The steps of each command as they stand today, by their short names; housekeepin
 | /build-work | stop: Your yes to build them all. Inside each task: approach, doubt, second-doubt, risky-yes, red or light-red (tests), code or light-green (code), setup, guard and outside (checks), commit. bar, full-suite: Tests and quality bar. | tasks, record |
 | /fix-work | report: The report, word for word. analysis, guard-analysis: Find the cause. approach, doubt, second-doubt: Plan a risky fix. risky-yes, stop: Your yes. red, light-red, guard: Write the failing test. fix, light-green: Fix the cause. restore: Put the quality bar back. scope, floor, suite, full-suite: Run the checks. | finding, freeze, record |
 | /review-work | accept: Record what you accepted. pull-request: Open the pull request. review: Code review. more-reviewers: Security and test reviews. second-reviewer: Second code review. verdict: Give the verdict. stop: Your look at the verdict. post: Post the verdict. | precheck, body, inputs, scripts, guard, record |
-| /merge-work | files: Commit what is left. files-yes: Your word on files nobody can place. review: the Review part. ready: Check it is ready. plan: Write the rollback plan. stop: Your yes to the merge. accept: Record what you accepted. merge: Merge. clean-after: Clean up. | clean, need, record |
+| /merge-work | changelog: Write the changelog line [305]. files: Commit what is left. files-yes: Your word on files nobody can place. review: the Review part. ready: Check that it is ready. plan: Write the rollback plan. stop: Your yes to the merge. accept: Record what you accepted. merge: Merge. clean-after: Clean up. | clean, need, record |
 | /validate-work | plan: Choose the checks. functional: Hidden tests. own-tests: The project's own tests. performance, accessibility, security: one task each. verdict: Give the verdict. stop: Your look at the verdict. post: Post the verdict. | names, record |
-| /learn-work | collect: Collect what happened. lessons: Draft the lessons. stop: Your yes to the lessons. propose: Save the lessons. changelog: Update the changelog. decisions: Draft the decision records. uat: Your sign-off. | check, record |
+| /learn-work | collect: Collect what happened. lessons: Draft the lessons. judge: Judge what is worth learning. judge-model: Ask what the product model needs. stop: Your yes to what is learned. write: Save the lessons. decisions: Draft the decision records. model: Put the product model right. uat: Your sign-off [305]. | check, record |
 
 Six tasks have no step in a command; each is done when what it leaves is there [296]:
 - Open the issue: the issue exists.
@@ -597,6 +597,7 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 
 ## The rule of Next (asked for, R83)
 - Facts: how the work to come is grouped and in which order the groups stand; Garura's own rule, or the project's page in place of it (Q35) [300].
+- The page: `work-intelligence/next-work.md`, with a list of how to group, the most in a group, what stands alone, the words for harm with the worst first, and the questions of the order; a line nobody understands makes the whole page not count [306].
 - Who may change it: the project's team, on a page of the project's own context, on its work intelligence shelf [300].
 
 ## What an issue serves (asked for, R81, R84)
@@ -910,3 +911,5 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [302] person: statement-2026-12-24-review.md:1
 - [303] document: view-executor-definition-and-design.md:383-384
 - [304] person: statement-2026-12-24-parts.md:1
+- [305] code: garura:core/components/panels/garura-panels/phases.yaml:108-148
+- [306] code: garura:core/components/commands/view-orchestrator/scripts/work_list.py:28-36

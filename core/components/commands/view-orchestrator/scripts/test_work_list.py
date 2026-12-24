@@ -7,10 +7,12 @@ import contextlib
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -213,6 +215,84 @@ class TheOrder(Project):
     def test_a_new_line_needs_words_and_a_home_needs_both_parts(self):
         self.assertEqual(self.run_it("put", "--issue", 1, "--in", "next")[0], 1)
         self.assertEqual(self.run_it("put", "--issue", 1, "--home", "cap-booking")[0], 1)
+
+
+class TheProjectsOwnOrder(Project):
+    """S23: a page of the project's context takes the place of Garura's order, whole or not at all."""
+
+    PAGE = "---\nid: work-intelligence/next-work\n---\n\n# How this project orders its work\n\n## Topic\n- Not: a rule\n\n## Recommendation\nThe script follows this list:\n\n%s\n\n## Rationale\n- Nor: this\n"
+
+    def setUp(self):
+        super().setUp()
+        self.ok("start")
+        for n, hurts, blast, home in ((1, "annoys", "small", "cap-a"), (2, "stops", "large", "cap-a"), (3, "wastes", "small", "cap-b"), (4, "wastes", "small", "cap-b")):
+            self.ok("put", "--issue", n, "--in", "next", "--title", "Work %d" % n, "--hurts", hurts, "--blast", blast, "--home", "bi-1", home)
+
+    def rule(self, *lines):
+        self.write(".garura/" + wl.RULE_PAGE, self.PAGE % "\n".join("- " + l for l in lines))
+        real = {"text": wl.read_text(os.path.join(self.root, ".garura", wl.RULE_PAGE))}
+        with mock.patch.object(wl.gather, "ask", lambda root, verb, request: real):
+            said = self.ok("order")
+            self.said = self.minute([issue(n) for n in (1, 2, 3, 4)])
+        return [g["issues"] for g in self.list()["groups"]], said
+
+    def test_without_a_page_garuras_order_holds(self):
+        self.assertEqual([g["issues"] for g in self.list()["groups"]], [["2"], ["3", "4"], ["1"]])
+        self.assertNotIn("order", self.list())
+
+    def test_a_page_that_puts_the_oldest_first_is_followed(self):
+        groups, said = self.rule("Order by: older first")
+        self.assertEqual((groups, self.list()["order"], self.said["notes"]), ([["1"], ["2"], ["3", "4"]], "project", []))
+        self.assertIn("In this project's own order.", said)
+
+    def test_how_work_is_grouped_and_what_stands_alone_is_the_projects_too(self):
+        self.assertEqual(self.rule("Group by: intent", "Most in a group: 4", "Alone: nothing", "Order by: older first")[0], [["1", "2", "3", "4"]])
+        self.assertEqual(self.rule("Group by: nothing", "Order by: newer first")[0], [["4"], ["3"], ["2"], ["1"]])
+
+    def test_a_projects_own_word_for_harm_comes_where_it_says(self):
+        self.write(".garura/" + wl.RULE_PAGE, self.PAGE % "- Hurts, worst first: safety, stops, promise, wastes, annoys")
+        real = {"text": wl.read_text(os.path.join(self.root, ".garura", wl.RULE_PAGE))}
+        with mock.patch.object(wl.gather, "ask", lambda root, verb, request: real):
+            self.ok("put", "--issue", 1, "--hurts", "safety", "--said-by", "person")
+            self.assertEqual(self.list()["groups"][0]["issues"], ["1"])
+            code, said = self.run_it("put", "--issue", 1, "--hurts", "sometimes")
+            self.assertEqual((code, said.strip()), (1, "sometimes is no word for how badly it hurts. This project uses: safety, stops, promise, wastes, annoys."))
+            self.assertEqual(self.minute([issue(9, body="Hurts: patient safety")])["open"][0]["hurts"], "safety")
+        self.assertEqual(self.run_it("put", "--issue", 1, "--hurts", "safety")[0], 1)
+
+    def test_a_page_that_cannot_be_understood_is_not_followed_in_part(self):
+        for wrong in ("Order by: whoever shouts", "Most in a group: many", "Colour: red", "Hurts, worst first: stops, stops"):
+            groups, said = self.rule("Group by: nothing", wrong)
+            self.assertEqual(groups, [["2"], ["3", "4"], ["1"]])
+            self.assertIn('This project\'s own order for Next cannot be understood, so Garura\'s is used: "%s".' % wrong, said)
+            self.assertEqual((len(self.said["notes"]), "order" in self.list()), (1, False))
+
+    def test_the_page_is_read_with_the_real_context_tool_and_a_changed_one_holds_at_the_next_look(self):
+        tool = os.path.join(self.root, ".garura/core/tools/context")
+        shutil.copytree(os.path.join(HERE, "..", "..", "..", "..", "tools", "context"), tool, ignore=shutil.ignore_patterns("test_*", "__pycache__"))
+        self.write(".garura/core/tools/context/settings.json", json.dumps({
+            "short-term": "../../../project/issues", "project": "../../..", "project_folders": ["core/context"], "phoenix": "none", "phoenix_ref": "main"}))
+        self.write(".garura/" + wl.RULE_PAGE, self.PAGE % "- Order by: newer first")
+        every = [issue(n) for n in (1, 2, 3, 4)]
+        self.assertEqual(self.minute(every)["notes"], [])
+        self.assertEqual([g["issues"] for g in self.list()["groups"]], [["4", "3"], ["2"], ["1"]])
+        self.write(".garura/" + wl.RULE_PAGE, self.PAGE % "- Order by: older first")
+        self.minute(every)
+        self.assertEqual([g["issues"] for g in self.list()["groups"]], [["1"], ["2"], ["3", "4"]])
+
+
+class KeysInPlaceOfNumbers(Project):
+    """S24: an issue is named as its tracker names it."""
+
+    def test_a_key_is_kept_shown_and_ordered_like_a_number(self):
+        self.ok("start")
+        for n in ("PAY-123", "PAY-9"):
+            self.ok("put", "--issue", n, "--in", "next", "--title", "Work", "--hurts", "wastes", "--blast", "small", "--after", *(["PAY-9"] if n == "PAY-123" else []))
+        self.assertEqual((self.list()["next"], [g["after"] for g in self.list()["groups"]]), (["Work (PAY-9)", "Work (PAY-123)"], [[], ["PAY-9"]]))
+        said = self.minute([issue("PAY-123")], [done("PAY-9", "Paid")])
+        self.assertEqual((said["done"][0]["number"], self.list()["next"], self.list()["groups"][0]["after"]), ("PAY-9", ["Work (PAY-123)"], []))
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            self.run_it("put", "--issue", "pay it", "--in", "next")
 
 
 class WhatLanded(Project):

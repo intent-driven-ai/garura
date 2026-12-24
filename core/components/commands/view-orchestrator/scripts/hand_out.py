@@ -67,8 +67,8 @@ def sessions_of(root, run):
 
 def numbers_in(name):
     """The issues a session's name says it has: all it starts with, else the one it names."""
-    start = re.match(r"((?:#\d+[\s,]*)+)", name)
-    return re.findall(r"#(\d+)", start.group(1)) if start else re.findall(r"#(\d+)", name)[:1]
+    start = re.match(r"((?:(?:%s)[\s,:]*)+)" % wl.ID, name)
+    return [n.lstrip("#") for n in (re.findall(wl.ID, start.group(1)) if start else re.findall(wl.ID, name)[:1])]
 
 
 def changed_by_others(root, base):
@@ -103,8 +103,8 @@ def brief_of(root, a, issues, data, notes, others, base):
     kind = "fix" if any((i.get("type") or "").lower() == "bug" or "bug" in [l.lower() for l in i["labels"]] for i in issues) else "feature"
     yeses = part_of(notes, "Standing yeses")
     fill = {
-        "issues_in_words": " and ".join("#%s (%s)" % (i["number"], i["title"]) for i in issues),
-        "issues": "\n\n".join("## #%s: %s\n\n%s" % (i["number"], i["title"], i["body"].strip() or "The issue says no more than its title.") for i in issues),
+        "issues_in_words": " and ".join("%s (%s)" % (wl.shown(i["number"]), i["title"]) for i in issues),
+        "issues": "\n\n".join("## %s: %s\n\n%s" % (wl.shown(i["number"]), i["title"], i["body"].strip() or "The issue says no more than its title.") for i in issues),
         "agreed": a.said, "serves": ", ".join(parts) or "nothing is named yet; say which feature it is, or that the model has none",
         "small": "", "base": base, "branch": "%s/%s-%s" % (kind, first, slug), "first": first,
         "others": "; ".join("`%s` (%s)" % (f, b) for f, b in sorted(others.items())[:20]) or "none now",
@@ -135,12 +135,12 @@ def hand_out(root, a, run, client):
     taken = sessions_of(root, run)
     for n in a.issues:
         if str(n) in taken:
-            raise wl.Wrong("#%s is already at work in the session \"%s\"." % (n, taken[str(n)]))
+            raise wl.Wrong("%s is already at work in the session \"%s\"." % (wl.shown(n), taken[str(n)]))
     issues = []
     for n in a.issues:
         found = client.view_issue(n)
         if not found or found["state"] == "closed":
-            raise wl.Wrong("#%s %s." % (n, "is closed" if found else "was not found in " + wl.where(client)))
+            raise wl.Wrong("%s %s." % (wl.shown(n), "is closed" if found else "was not found in " + wl.where(client)))
         issues.append(found)
     base = base_branch(root)
     others = changed_by_others(root, base)
@@ -148,10 +148,10 @@ def hand_out(root, a, run, client):
         both = next((o for o in sorted(others) if is_same(f, o)), None)
         if both:
             raise wl.Wrong("%s changes the same files as the branch %s, which has not landed (%s). It can start when that has landed." % (
-                " and ".join("#%s" % n for n in a.issues), others[both], both))
+                " and ".join(map(wl.shown, a.issues)), others[both], both))
     with open(a.agreed, encoding="utf-8") as fh:
         a.said = fh.read().strip()
-    name = "%s: %s" % (" ".join("#%s" % n for n in a.issues), a.words)
+    name = "%s: %s" % (" ".join(map(wl.shown, a.issues)), a.words)
     brief = os.path.join(os.path.dirname(base_path), "briefs", os.path.basename(base_path), "-".join(map(str, a.issues)) + ".md")
     os.makedirs(os.path.dirname(brief), exist_ok=True)
     with open(brief, "w", encoding="utf-8") as fh:
@@ -169,7 +169,7 @@ def hand_out(root, a, run, client):
 def main(argv=None, run=default_run, client=None):
     p = argparse.ArgumentParser(description="Give a group of issues a session of its own.")
     p.add_argument("--project", default=".")
-    p.add_argument("--issues", nargs="+", type=int, required=True)
+    p.add_argument("--issues", nargs="+", type=wl.an_issue, required=True)
     p.add_argument("--words", required=True)
     p.add_argument("--agreed", required=True)
     p.add_argument("--files", nargs="+", required=True)

@@ -1,6 +1,7 @@
 # Commands
 
-Garura has 11 commands, one for each step of doneness. A person types a command; the command runs
+Garura has 11 commands, one for each step of doneness, and two side panels beside them
+([below](#view-orchestrator--running-a-projects-work)). A person types a command; the command runs
 its own steps, uses worker [skills](skills.md) for practice and scripts for mechanical work, and
 starts an [agent](agents.md) only where something must stay unseen. How a command is built and
 checked is in the [command standard](../standards/command-standard.md).
@@ -298,3 +299,35 @@ Shows where an issue's work stands and which command comes next, without changin
 - **Scripts:** `view.py` prints the view; the next command comes from one fixed table, read top to
   bottom.
 - **Stop:** none.
+
+## view-orchestrator — running a project's work
+
+Makes a session the one that runs the project's work, and shows all of that work in a side panel. The session does no work itself.
+
+- **Reads:** the project's sessions, as Claude Code lists them; what is open and what was finished in the last 7 days, through the one
+  tracker client; the product model's index; the issues' folders in every worktree; the project's own order for its work, the page
+  `work-intelligence/next-work.md` of its context, when it has one.
+- **Writes:** the list and the notes of the project, in the person's own profile (`~/.claude/work-tracker/`). On the person's word, a
+  session for a group of issues, and what `/merge-work` writes.
+- **The panel:** Now, Reported lately and Done lately fill by themselves in any project. Next and Later hold what the person said comes
+  next, in groups of one capability, ordered by what can start, how badly it hurts, how much code it changes, and age. Drift names
+  landed work the product model does not say yet. It shows and changes nothing.
+- **Scripts:** `work_list.py` (the list, the groups and their order, and what the panel shows), `hand_out.py` (one session for a group,
+  with its brief; it refuses an issue that has a session, more than three, and files that running work changes), `check_work.py` (every
+  check of the project on the newest base, in a folder of its own; and whether that still holds before the work lands).
+- **Pages:** `reference/way-of-working.md`, which holds for the session from then on and is given back to it when its conversation was
+  shortened; `reference/brief.md` and `reference/notes.md`.
+- **Stop:** the first time in a project, once, for the order and for what is particular to the project.
+
+## view-executor — a session's own work
+
+The panel's own command, so it has no `SKILL.md`: it opens at once, also while Claude works, and costs no turn. What it guarantees is in
+`core/components/panels/garura-panels/ice.md`.
+
+- **Shows:** the issue's six phases, the tasks of each with one state, what waits for the person with its question and the proposed
+  answer, and the next command. Enter opens a phase and then a task; Left, Backspace or Esc goes back.
+- **Reads:** each command's `reference/run.yaml` and what it left, through the reader that checks a run at its end; the plan and the task
+  list; the approvals; the tracker, once a minute. Never the hidden eval.
+- **Writes:** `checkpoint/executor.json` of the issue, in the project's main folder, which git ignores.
+- **Typed with words:** `/view-executor #14` for an issue, `/view-executor design` when it has the phase wrong.
+- **Files:** `phases.yaml` (the phases and the short names), `scripts/read_tasks.py`, and the panels' code in `hooks/`.

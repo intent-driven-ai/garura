@@ -36,6 +36,26 @@ export const short = (text: string, most: number): string => {
   return flat.length > most ? flat.slice(0, most - 1).trimEnd() + '…' : flat
 }
 
+/** An issue as text names it: #12, or a key such as PAY-123 where a tracker gives keys. */
+const ID = '(?:#\\d+|\\b[A-Z][A-Z0-9]+-\\d+\\b)'
+const bare = (id: string): string => id.replace('#', '')
+
+/** An issue as a person reads it: #12, and PAY-123 as it is. */
+export const shownId = (id: string | number): string => (/^\d+$/.test(String(id)) ? `#${id}` : String(id))
+
+/** The issue a line is about: the one it starts with, else the one it ends with in brackets, else the first it names. */
+export const idIn = (line: string): string =>
+  bare(line.match(new RegExp(`^${ID}`))?.[0] ?? line.match(new RegExp(`\\((${ID})\\)$`))?.[1] ?? line.match(new RegExp(ID))?.[0] ?? '')
+
+/** The issues a session has: every one its name starts with, else the one it names. */
+export const idsIn = (called: string): string[] => {
+  const start = called.match(new RegExp(`^(?:${ID}[\\s,:]*)+`))?.[0]
+  return start ? [...start.matchAll(new RegExp(ID, 'g'))].map(one => bare(one[0])) : [idIn(called)].filter(Boolean)
+}
+
+/** A session's name or a line of the list without the issues it names. */
+export const withoutIds = (text: string): string => text.replace(new RegExp(`\\(?${ID}\\)?[,:]?`, 'g'), '').trim()
+
 export async function read($: EngineInterface, path: string): Promise<string> {
   return $.fs.read(path).catch(() => '')
 }

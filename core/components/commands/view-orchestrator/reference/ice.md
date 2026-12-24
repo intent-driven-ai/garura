@@ -49,3 +49,5 @@ Fails if:
 - Scenario: S20 — a report says first what waits on the person and what that holds up
 - Scenario: S21 — what an issue serves is written in it only after the person's yes
 - Scenario: S22 — what cannot be read is said, with the reason, and what was read before stays
+- Scenario: S23 — a project's own page on the order of Next takes the place of Garura's, whole or not at all, and the panel says whose it is
+- Scenario: S24 — an issue is named as its tracker names it, by a number or by a key such as PAY-123

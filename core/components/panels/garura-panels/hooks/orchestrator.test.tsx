@@ -35,7 +35,7 @@ features:
   - bi-2
 `
 type World = {
-  sessions?: any[]; asks?: Record<string, any>; list?: any; minute?: any; models?: Record<string, string>; tracker?: 'slow' | 'none'; isClosed?: boolean; way?: string
+  sessions?: any[]; asks?: Record<string, any>; list?: any; minute?: any; models?: Record<string, string>; tracker?: 'slow' | 'none'; isClosed?: boolean; way?: string; work?: Record<string, any>
 }
 const session = (n: string | number, state: string, more = {}) => ({ id: `j${n}`, pid: 1, sessionId: `s${n}`, cwd: AT, name: typeof n === 'number' ? `#${n}` : n, state, ...more })
 const issue = (number: number, title: string, more = {}) => ({ number, title, hurts: null, serves: [], says: [], ...more })
@@ -57,6 +57,8 @@ const engine = (on: any, world: World) => {
   on('fs.stat', () => ({ value: { mtimeMs: 1 } }))
   on('fs.read', (_: any, e: any) => {
     if (e.path === AT + '/.claude/skills/view-orchestrator/reference/way-of-working.md') return { value: world.way ?? '' }
+    const work = e.path.match(/issues\/([^/]+)\/checkpoint\/executor\.json$/)?.[1]
+    if (work) return { value: world.work?.[work] ? JSON.stringify(world.work[work]) : '' }
     const product = e.path.match(/product\/product\/([^/]+)\/_index/)?.[1]
     const job = e.path.match(/jobs\/([^/]+)\/state/)?.[1]
     return { value: product ? world.models?.[product] ?? '' : job ? JSON.stringify(world.asks?.[job] ?? {}) : e.path.includes('work-tracker') && world.list ? JSON.stringify(world.list) : '' }
@@ -213,6 +215,33 @@ test('S6 when the list changes the tracker is asked at once, and not again until
   await it.clock.advance(4_000)
   for (let i = 0; i < 8; i++) await it.clock.settle()
   expect([asked(), await it.has(/A default clinic \(#7\)$/), await it.has(/^Done lately \(1\)$/)]).toEqual([before + 1, true, true])
+  await it.ui.unmount()
+})
+
+test('S23 the panel says whose order Next stands in', async ($, on) => {
+  const list = { next: ['Work (#4)'], groups: [{ issues: ['4'], hurts: 'stops', blast: 'small', after: [] }], order: 'project' }
+  const it = await opened($, on, { list })
+  expect([await it.has(/this project's own order$/), await it.has(/Garura's own order$/)]).toEqual([true, false])
+  await it.ui.unmount()
+})
+
+test('S24 a tracker that gives keys shows them as they are', async ($, on) => {
+  const it = await opened($, on, {
+    sessions: [session('PAY-123 PAY-7: book a visit', 'working')], list: { next: ['Remind (PAY-9)'], groups: [{ issues: ['PAY-9'], hurts: 'stops', blast: 'small', after: ['PAY-7'] }] },
+    minute: minute({ open: [{ ...issue(0, 'Cancel a visit'), number: 'PAY-8' }], done: [{ number: 'PAY-6', title: 'Paid' }] }),
+  })
+  for (const words of [/^● PAY-123/, /^● PAY-7/, /^• Cancel a visit \(PAY-8\)$/, /^✓ Paid \(PAY-6\)$/, /after PAY-7/, /PAY-9 Remind$/])
+    expect([String(words), await it.has(words)]).toEqual([String(words), true])
+  await it.ui.unmount()
+})
+
+test('S13 an opened piece of work says the phase its own session found', async ($, on) => {
+  const it = await opened($, on, { sessions: [session('#7 #9: book a visit', 'working')], work: { 9: { summary: { phase: 'Code', done: 4, total: 11, yours: 0 } } } })
+  await it.ui.press({ key: 'w:9' })
+  expect(await it.has(/^Code, 4 of 11 done$/)).toBe(true)
+  await it.ui.press({ key: 'back' })
+  await it.ui.press({ key: 'w:7' })
+  expect(await it.has(/ done$/)).toBe(false)
   await it.ui.unmount()
 })
 
