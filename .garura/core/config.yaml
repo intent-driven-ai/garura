@@ -13,7 +13,12 @@ project:
 #   jira, ado, linear   accepted, not built yet: a command that needs the tracker stops and says so.
 # The code itself (branches, pushes, pull or merge requests on a git host) goes to the git remote.
 tracker:
-  platform: local
+  platform: github
+
+github:
+  repo: https://github.com/intent-driven-ai/garura.git
+  owner: intent-driven-ai   # the account or organisation in the repo URL
+  name: garura
 
 # Schema documentation: uncomment and populate to switch to GitLab.
 # GitLab owner is a group path (may be nested, e.g. dx_innovations/phoenix).
