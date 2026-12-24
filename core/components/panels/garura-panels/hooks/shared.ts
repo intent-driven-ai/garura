@@ -36,25 +36,33 @@ export const short = (text: string, most: number): string => {
   return flat.length > most ? flat.slice(0, most - 1).trimEnd() + '…' : flat
 }
 
-/** An issue as text names it: #12, or a key such as PAY-123 where a tracker gives keys. */
-const ID = '(?:#\\d+|\\b[A-Z][A-Z0-9]+-\\d+\\b)'
+/** An issue as it is written where nothing else can stand: #12, or a key such as PAY-123. */
+const ANY = '(?:#\\d+|[A-Z][A-Z0-9_]*-[1-9]\\d*)'
 const bare = (id: string): string => id.replace('#', '')
+
+/** The word before the dash where this project's tracker names its issues by a key, as its settings say; '' where they are numbers. */
+let keyWord = ''
+export function useKeys(word: unknown) {
+  keyWord = typeof word === 'string' ? word : ''
+}
+/** An issue in a name somebody wrote. A key counts only with the project's own word, so ADR-081 and UTF-8 are never issues. */
+const own = (): string => (keyWord === '' ? '#\\d+' : `(?<![\\w-])${keyWord}-[1-9]\\d*(?!\\w)`)
 
 /** An issue as a person reads it: #12, and PAY-123 as it is. */
 export const shownId = (id: string | number): string => (/^\d+$/.test(String(id)) ? `#${id}` : String(id))
 
-/** The issue a line is about: the one it starts with, else the one it ends with in brackets, else the first it names. */
+/** The issue a line of the list is about: the one it starts with, or ends with in brackets. */
 export const idIn = (line: string): string =>
-  bare(line.match(new RegExp(`^${ID}`))?.[0] ?? line.match(new RegExp(`\\((${ID})\\)$`))?.[1] ?? line.match(new RegExp(ID))?.[0] ?? '')
+  bare(line.match(new RegExp(`^${ANY}`))?.[0] ?? line.match(new RegExp(`\\((${ANY})\\)$`))?.[1] ?? '')
 
 /** The issues a session has: every one its name starts with, else the one it names. */
 export const idsIn = (called: string): string[] => {
-  const start = called.match(new RegExp(`^(?:${ID}[\\s,:]*)+`))?.[0]
-  return start ? [...start.matchAll(new RegExp(ID, 'g'))].map(one => bare(one[0])) : [idIn(called)].filter(Boolean)
+  const start = called.match(new RegExp(`^(?:${own()}[\\s,:]*)+`))?.[0]
+  return [...(start ?? called).matchAll(new RegExp(own(), 'g'))].slice(0, start === undefined ? 1 : undefined).map(one => bare(one[0]))
 }
 
-/** A session's name or a line of the list without the issues it names. */
-export const withoutIds = (text: string): string => text.replace(new RegExp(`\\(?${ID}\\)?[,:]?`, 'g'), '').trim()
+/** A session's name without the issues it names. */
+export const withoutIds = (text: string): string => text.replace(new RegExp(`\\(?(?:${own()})\\)?[,:]?`, 'g'), '').trim()
 
 export async function read($: EngineInterface, path: string): Promise<string> {
   return $.fs.read(path).catch(() => '')

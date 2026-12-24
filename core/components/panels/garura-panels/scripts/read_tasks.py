@@ -53,6 +53,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "view-work", "scripts"))
 import approvals  # noqa: E402
 import handoff  # noqa: E402
+import issue_id  # noqa: E402
 import places  # noqa: E402
 import review_record as rr  # noqa: E402
 import run_check as rc  # noqa: E402
@@ -70,9 +71,9 @@ if hasattr(yaml, "CSafeLoader"):
     yaml.safe_load = lambda text: yaml.load(text, Loader=yaml.CSafeLoader)
 
 PHASES = os.path.join(HERE, "..", "phases.yaml")
-ID = re.compile(r"#(\d+)\b|\b([A-Z][A-Z0-9]+-\d+)\b")
 YOURS = "you"
 SCRIPT = "Garura"
+shown = issue_id.shown
 PAGE_ASKS = re.compile(r"(?ms)^###\s+(?:Q\d+|[A-Z]\d+)?[:.]?\s*([^\n]+)\n(.*?)(?=^#|\Z)")
 PROPOSED = re.compile(r"(?mi)^\s*(?:[-*]\s+)?\**(?:Answer(?:\s*\(proposed\))?|Proposed(?: answer)?)\**:\**\s*(.+)$")
 
@@ -116,16 +117,10 @@ def git(root, *args):
     return ran.stdout if ran.returncode == 0 else ""
 
 
-def shown(issue):
-    return "#%s" % issue if str(issue).isdigit() else str(issue)
-
-
-def ids_in(text, only_first=False):
-    """The issues a session's name says it has: all it starts with, else the first it names."""
-    text = str(text or "")
-    start = re.match(r"(?:(?:#\d+|[A-Z][A-Z0-9]+-\d+)[\s,:]*)+", text)
-    found = [a or b for a, b in ID.findall(start.group(0) if start else text)]
-    return found if start and not only_first else found[:1]
+def ids_in(text, ids):
+    """The issues a session's name says it has: all it starts with, else the first it names. Only what is an id in this project counts."""
+    start = re.match(r"(?:%s[\s,:]*)+" % ids.reference, text or "")
+    return [str(n) for n in (ids.named(start.group(0)) if start else ids.named(text)[:1])]
 
 
 def sentence(text, most=90):
@@ -169,14 +164,15 @@ def runs_of(root, session):
 def issues_of(root, session, named, given):
     if given:
         return list(dict.fromkeys(str(g).lstrip("#") for g in given))
-    mine = ids_in(named)
+    ids = issue_id.of(root)
+    mine = ids_in(named, ids)
     running = next((i for _at, i, _c in runs_of(root, session) if not i.startswith("_")), None)
     if running:
         return mine if running in mine else [running]
     if mine:
         return mine
-    branch = re.search(r"(?:^|/)(\d+|[A-Z][A-Z0-9]+-\d+)-", git(root, "branch", "--show-current").strip())
-    return [branch.group(1)] if branch else []
+    branch = ids.in_branch(git(root, "branch", "--show-current").strip())
+    return [str(branch)] if branch else []
 
 
 def asks_on(page):

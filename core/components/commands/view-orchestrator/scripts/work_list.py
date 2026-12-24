@@ -70,6 +70,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 sys.path.insert(0, HERE)
 import copies  # noqa: E402
+import issue_id  # noqa: E402
 import gather  # noqa: E402  (the context tool, which a command's script may ask)
 import places  # noqa: E402
 import tasks  # noqa: E402
@@ -83,7 +84,6 @@ IN_A_GROUP = 3
 RULE_PAGE = "core/context/work-intelligence/next-work.md"
 OWN_RULE = {"from": "garura", "group": "capability", "most": IN_A_GROUP, "alone": "large", "hurts": HURTS, "order": ("start", "hurts", "smaller", "older")}
 ORDER_WORDS = {"what can start": "start", "how badly it hurts": "hurts", "smaller first": "smaller", "larger first": "larger", "older first": "older", "newer first": "newer"}
-ID = r"#\d+|[A-Z][A-Z0-9]+-\d+"  # an issue as text names it: #12, or a key such as PAY-123
 DAYS = 7
 OPEN_MOST = 100
 EMPTY = {"orchestrator": "", "next": [], "later": [], "names": {}, "rank": {}, "home": {}, "serves": {}, "groups": [], "under": {},
@@ -196,25 +196,24 @@ def changing(base, root):
 
 def number(line):
     """The issue a line of the list is about: "Book a visit (#12)", or "... (PAY-123)"."""
-    m = re.search(r"\((%s)\)$" % ID, line) or re.match(r"(%s)\b" % ID, line)
+    m = re.search(r"\((%s)\)$" % issue_id.ANY, line) or re.match(r"(%s)\b" % issue_id.ANY, line)
     return m.group(1).lstrip("#") if m else None
 
 
-def shown(n):
-    """An issue as a person reads it: #12, and PAY-123 as it is."""
-    return "#%s" % n if str(n).isdigit() else str(n)
+def in_name(name, ids):
+    """The issues a session's name says it has: all it starts with, else the one it names. Only what is an id in this project counts, so
+    a session named after ADR-081 has no issue."""
+    start = re.match(r"(?:%s[\s,:]*)+" % ids.reference, name or "")
+    return [str(n) for n in (ids.named(start.group(0)) if start else ids.named(name)[:1])]
 
 
 def an_issue(text):
-    if not re.fullmatch(r"#?\d+|[A-Z][A-Z0-9]+-\d+", text):
+    if not re.fullmatch(r"\d+|%s" % issue_id.ANY, text):
         raise argparse.ArgumentTypeError("%s is no issue; give its number, or its key" % text)
     return text.lstrip("#")
 
 
-def age(n):
-    """What tells the older of two issues: the number in its id, which a tracker only counts up."""
-    m = re.match(r"(.*?)(\d+)$", str(n))
-    return (m.group(1), int(m.group(2))) if m else (str(n), 0)
+shown, age = issue_id.shown, issue_id.order  # as a person reads it; what tells the older of two
 
 
 def rule_in(text):
@@ -536,7 +535,7 @@ def minute(root, base, client, now):
     memory = memory if memory.get("project", root) == root else {}  # what another folder of almost the same name left
     memory = {"landed": {}, **memory, "project": root}
     rule, notes = rule_of(root)
-    out = {"ok": True, "open": [], "done": [], "drift": [], "notes": notes}
+    out = {"ok": True, "open": [], "done": [], "drift": [], "notes": notes, "key": issue_id.of(root).project}
     try:
         found = client.latest(OPEN_MOST)
     except (tracker.HostError, tracker.Unsupported) as exc:

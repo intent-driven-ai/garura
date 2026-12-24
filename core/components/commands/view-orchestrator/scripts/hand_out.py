@@ -54,18 +54,12 @@ def sessions_of(root, run):
     rows = copies.sessions(root, run)
     if rows is None:
         raise wl.Wrong("The sessions could not be listed, so nothing was started: a second session on the same issue could not be ruled out.")
-    out = {}
+    out, ids = {}, wl.issue_id.of(root)
     for s in rows:
         if s.get("sessionId") != os.environ.get("CLAUDE_CODE_SESSION_ID"):
-            for n in numbers_in(s.get("name") or ""):
+            for n in wl.in_name(s.get("name"), ids):
                 out[n] = s["name"]
     return out
-
-
-def numbers_in(name):
-    """The issues a session's name says it has: all it starts with, else the one it names."""
-    start = re.match(r"((?:(?:%s)[\s,:]*)+)" % wl.ID, name)
-    return [n.lstrip("#") for n in (re.findall(wl.ID, start.group(1)) if start else re.findall(wl.ID, name)[:1])]
 
 
 def changed_by_others(root, base):

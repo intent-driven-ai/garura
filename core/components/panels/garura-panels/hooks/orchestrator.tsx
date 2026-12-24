@@ -5,7 +5,7 @@ import type { Board, Group, Piece, Report } from '../types'
 import type { Model } from './model'
 import { modelOf, servedIn } from './model'
 import type { Lines, Place } from './shared'
-import { FADE, LOOK, PINK, ask, idIn, idsIn, isOfAnother, parse, placeOf, read, short, shownId, strings, walk, withoutIds } from './shared'
+import { FADE, LOOK, PINK, ask, idIn, idsIn, isOfAnother, parse, placeOf, read, short, shownId, strings, useKeys, walk, withoutIds } from './shared'
 
 export const ORCHESTRATOR = 'garura-orchestrator'
 // Listing the sessions takes about 0.1 s, and it runs only while the panel is open.
@@ -179,7 +179,7 @@ async function look($: EngineInterface): Promise<Board> {
 
   const landed = (minute?.done ?? []).map(one => `${short(list.names?.[one.number] ?? one.title, 60)} (${shownId(one.number)})`)
   const known = new Set((minute?.done ?? []).map(one => String(one.number)))
-  got.done = [...landed, ...finished.filter(called => !known.has(idIn(called)))].slice(0, DONE)
+  got.done = [...landed, ...finished.filter(called => !idsIn(called).some(issue => known.has(issue)))].slice(0, DONE)
   got.reported = (minute?.open ?? []).filter(one => !all.has(String(one.number))).slice(0, REPORTED).map((one): Report => ({
     number: one.number, title: short(list.names?.[one.number] ?? one.title, 60), stops: one.hurts === 'stops',
   }))
@@ -221,7 +221,10 @@ async function askTracker($: EngineInterface) {
     place ??= await placeOf($)
     const found = await ask($, place, SCRIPT, ['minute'])
     // What was read before stays while the tracker cannot be reached, with the reason beside it.
-    if (found?.ok) minute = found
+    if (found?.ok) {
+      minute = found
+      useKeys(found.key)
+    }
     else minute = { ...(minute ?? { open: [], done: [], drift: [] }), ok: false, notes: strings(found?.notes).length ? found.notes : ["Garura's list could not be read."] }
     listAsked = await read($, place.list)
   } finally {

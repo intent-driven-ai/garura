@@ -114,6 +114,12 @@ class HandingOut(Hands):
         self.assertEqual(self.call(17, 19)["plain"], '#19 is already at work in the session "#12 #19 Something".')
         self.assertEqual(self.started(), [])
 
+    def test_a_record_in_the_name_of_a_session_is_no_issue(self):
+        """S24."""
+        for named, taken in (("ADR-017: the panels", False), ("the panels (#17)", True)):
+            self.sessions = [{"sessionId": "x", "cwd": self.root, "name": named}]
+            self.assertEqual(self.call(17)["ok"], not taken, named)
+
     def test_a_session_of_another_project_does_not_count(self):
         self.sessions = [{"sessionId": "x", "cwd": self.root + "-two", "name": "#17"}]
         self.assertTrue(self.call(17)["ok"])

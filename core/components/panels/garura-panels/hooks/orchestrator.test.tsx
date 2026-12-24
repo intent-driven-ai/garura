@@ -228,7 +228,7 @@ test('S23 the panel says whose order Next stands in', async ($, on) => {
 test('S24 a tracker that gives keys shows them as they are', async ($, on) => {
   const it = await opened($, on, {
     sessions: [session('PAY-123 PAY-7: book a visit', 'working')], list: { next: ['Remind (PAY-9)'], groups: [{ issues: ['PAY-9'], hurts: 'stops', blast: 'small', after: ['PAY-7'] }] },
-    minute: minute({ open: [{ ...issue(0, 'Cancel a visit'), number: 'PAY-8' }], done: [{ number: 'PAY-6', title: 'Paid' }] }),
+    minute: minute({ key: 'PAY', open: [{ ...issue(0, 'Cancel a visit'), number: 'PAY-8' }], done: [{ number: 'PAY-6', title: 'Paid' }] }),
   })
   for (const words of [/^● PAY-123/, /^● PAY-7/, /^• Cancel a visit \(PAY-8\)$/, /^✓ Paid \(PAY-6\)$/, /after PAY-7/, /PAY-9 Remind$/])
     expect([String(words), await it.has(words)]).toEqual([String(words), true])
@@ -272,6 +272,12 @@ test('S4 an issue in Next is grey, as in the panel the person had: its colour co
   const it = await opened($, on, { list: { next: ['Work (#4)'], groups: [{ issues: ['4'], hurts: 'stops', blast: 'small', after: [] }] } })
   const line = (await it.ui.find({ type: 'Text', text: /^#4 Work$/ })) as any
   expect([line.props.color, line.props.dimColor]).toEqual([undefined, true])
+  await it.ui.unmount()
+})
+
+test('S24 a record or a standard in the name of a session is no issue', async ($, on) => {
+  const it = await opened($, on, { sessions: [session('ADR-081: the panels', 'working'), session('UTF-8 in names (#7)', 'working')], minute: minute({ key: null }) })
+  expect([await it.has(/^● ADR-081: the panels$/), await it.has(/^● #7 UTF-8 in names$/)]).toEqual([true, true])
   await it.ui.unmount()
 })
 

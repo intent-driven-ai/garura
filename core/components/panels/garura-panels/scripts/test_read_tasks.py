@@ -540,10 +540,15 @@ class WhichIssue(Case):
         self.assertEqual(self.numbers(), ["21"])
         self.assertEqual(self.numbers("--named", "#17 #19: Book a visit"), ["17", "19"])
         self.assertEqual(self.numbers("--named", "Book a visit (#17), not #19"), ["17"])
-        self.assertEqual(self.numbers("--named", "PAY-123: support for jira"), ["PAY-123"])
+        self.assertEqual(self.numbers("--named", "ADR-081: the panels"), ["21"])
         self.run_of("design-tech")
         self.assertEqual(self.numbers("--named", "Something (#17)"), ["14"])
         self.assertEqual(self.numbers("--issue", "#30"), ["30"])
+
+    def test_in_a_project_with_keys_only_its_own_keys_are_issues(self):
+        with mock.patch.object(rt.issue_id, "of", lambda root=".": rt.issue_id.Ids("PAY")):
+            for named, found in (("PAY-123: support for jira", ["PAY-123"]), ("PAY-7 PAY-9: book", ["PAY-7", "PAY-9"]), ("ADR-081 and #4", [])):
+                self.assertEqual(rt.issues_of(self.root, "me", named, []), found)
 
     def test_an_issue_that_is_not_there_is_said_with_the_setting_and_keeps_nothing(self):
         """X23."""
