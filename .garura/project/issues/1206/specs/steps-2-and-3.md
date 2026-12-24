@@ -78,3 +78,13 @@ a line for each repository the issue needs: its branch, its request, landed or n
 **Tests, each seen to fail first:** the table above, a row each; no number reaches a host it means nothing on; two executors at once, and neither
 is judged by the other's change; a run in one folder is the same as before; a fix with no plan from report to open request, in one folder and
 apart; a run stops on each wrong folder before it changes anything.
+
+## Added by the reviews of step 1
+
+- **Step 3** wires the yes to a repository's `setup` line: `open_copy` raises `NeedsYes`, the command shows its line and the repository, and after
+  the person's typed yes (checked in the session, as `run_check.py stop` checks one) calls `allow_setup`.
+- **Step 4** settles work that goes on after a landing: the record still holds the old request's number and the branch that was deleted.
+- **The install's step** tries `worktree.bgIsolation` in `.claude/settings.local.json` first, since `.claude/settings.json` reaches everybody's
+  clone of the home. An executor may not write `.garura/core/config.yaml` or `.claude/settings*.json`.
+- **The product pages** do not say yet that a set-up line waits for a yes, that a copy with an environment file is kept, and that a remote with a
+  login is refused. The product manager adds them with step 3, and the product owner confirms them.

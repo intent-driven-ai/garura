@@ -26,6 +26,8 @@ its branch are never touched. What is kept for each repository inside an issue, 
 
     find(home, issue_dir, code, typed, session, of_product)   the Place of one issue: the repository typed, else the one this
                                           session works in, else the only one the issue has, else the product's, else the only one set
+    allow_setup(home, repository, line)   the person said yes to the repository's `setup` line, on this machine; until then open_copy
+                                          raises NeedsYes, which holds the line to show
     open_copy(place, branch)              the same Place with its copy, made when it is not there: the branch is cut from the newest base
     begin(place)                          what a run starts with: no change in the copy that this work did not make
     leave(place)                          what a run ends with: remembers the changes it leaves
@@ -60,6 +62,7 @@ import hashlib
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 
@@ -67,18 +70,31 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import garura_install  # noqa: E402
 import places  # noqa: E402
+import secret_check  # noqa: E402
 import settings  # noqa: E402
 import tracker  # noqa: E402
+import issue_id  # noqa: E402
 from issue_id import shown  # noqa: E402
 
 COPIES = ".garura/copies"
 KEYS = ("path", "remote", "platform", "base", "setup")
 PLATFORMS = ("github", "gitlab", "local")
+LOGIN = re.compile(r"(?i)(?:https?://[^/@\s]+@|\w[\w+.-]*://[^/@:\s]*:[^/@\s]+@)")  # a name or a password in an address
+FULL = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?\Z")
 AT = "@"  # between a command and a repository in the name of a working folder: neither can hold it
 
 
 class Stop(Exception):
     """The run stops here, and this is what the person is told."""
+
+
+class NeedsYes(Stop):
+    """The person has not seen the set-up line of a repository on this machine. `line` is what they say yes to: allow_setup()."""
+
+    def __init__(self, repository, line):
+        super().__init__("%s sets a command that runs once in each new copy, and nobody has said yes to it on this machine:\n\n    %s\n\n"
+                         "Say yes to run it, or take `setup` out under `code:` in %s." % (repository, line, settings.CONFIG))
+        self.repository, self.line = repository, line
 
 
 class Place:
@@ -104,7 +120,7 @@ class Place:
     @property
     def team(self):
         """The team's own clone."""
-        return os.path.normpath(os.path.join(self.home, self.entry["path"]))
+        return os.path.realpath(os.path.join(self.home, self.entry["path"]))
 
     @property
     def copy(self):
@@ -119,16 +135,34 @@ def command_of(name):
 
 # --- plumbing --------------------------------------------------------------------------------------
 
+NETWORK, HERE_ONLY, SET_UP = 300, 120, 1800  # seconds before a call that hangs, for a password or a host, is ended
+
+
+def run(command, cwd, limit):
+    """(exit code, what it printed, what it complained of). It asks nobody anything, and after `limit` seconds it is ended with all
+    it started. A command that is a text runs in a shell."""
+    made = subprocess.Popen(command, shell=isinstance(command, str), cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            text=True, errors="replace", start_new_session=True, env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
+    try:
+        out, err = made.communicate(timeout=limit)
+    except subprocess.TimeoutExpired:
+        with contextlib.suppress(OSError):
+            os.killpg(made.pid, signal.SIGKILL)
+        made.communicate()
+        return 124, "", "it did not end within %d seconds" % limit
+    return made.returncode, out, err
+
+
 def git(at, *args):
-    """(exit code, what it printed, what it complained of)."""
-    done = subprocess.run(["git", "-C", at, *args], capture_output=True, text=True)
-    return done.returncode, done.stdout, done.stderr.strip()
+    """(exit code, what it printed, what it complained of, with no login in it)."""
+    code, out, err = run(["git", "-C", at, *args], None, NETWORK if args[0] in ("fetch", "ls-remote") else HERE_ONLY)
+    return code, out, no_login(err.strip())
 
 
 def must(what, at, *args):
     code, out, err = git(at, *args)
     if code != 0:
-        raise Stop("%s: %s" % (what, no_login(err or out.strip() or "git gave no reason")[-300:]))
+        raise Stop("%s: %s" % (what, (err or no_login(out.strip()) or "git gave no reason")[-300:]))
     return out.strip()
 
 
@@ -176,8 +210,20 @@ def now():
 # --- the setting -----------------------------------------------------------------------------------
 
 def setting(home="."):
-    """The `code:` block of the home's config, as it stands there; None when there is none."""
+    """The `code:` block of the home's config, as it stands there; None when there is none. Started in a copy, or in a clone that has
+    copies, this is no home with one folder for both: it stops."""
+    _is_no_code(home)
     return settings.code_of(home)
+
+
+def _is_no_code(at):
+    real, inside = os.path.realpath(at), "/%s/" % COPIES
+    found = real if inside in real + "/" else None
+    if not found and not os.path.isfile(os.path.join(at, settings.CONFIG)) and os.path.isdir(at):
+        listed = git(at, "worktree", "list", "--porcelain")[1].splitlines()
+        found = next((l for l in listed if l.startswith("worktree ") and inside in l), "")[len("worktree "):]
+    if found:
+        raise Stop("This folder holds code of the team and is not Garura's home. Run this from %s." % found.split(inside)[0])
 
 
 WORKS_APART = ()  # the commands built for code outside the home; #1206 adds each with its step
@@ -192,7 +238,10 @@ def not_yet(command, home="."):
 
 def refuse(command, home="."):
     """The answer such a script prints, or None."""
-    line = not_yet(command, home)
+    try:
+        line = not_yet(command, home)
+    except (Stop, settings.BadSetting) as exc:
+        line = str(exc)
     return {"ok": False, "next": "stop", "plain": line} if line else None
 
 
@@ -218,6 +267,8 @@ def entries(code, home="."):
         for key in ("path",) + (("remote",) if entry["platform"] != "local" else ()):
             if key not in entry:
                 raise Stop("%s%s needs `%s`." % (say, name, key))
+        if LOGIN.match(entry.get("remote", "")):
+            raise Stop("%sthe remote of %s holds a login. Take it out, and let git's own credential helper sign in." % (say, name))
         folder = os.path.realpath(os.path.join(home, entry["path"]))
         if folder == here:
             raise Stop("%s%s is the home itself. When home and code are one folder, leave `code:` out." % (say, name))
@@ -249,7 +300,7 @@ def same_remote(a, b):
 
 def slug(remote):
     host, path = _parts(remote)
-    return path if host else os.path.basename(path)
+    return "%s/%s" % (host, path) if host else os.path.basename(path)
 
 
 # --- which repository ------------------------------------------------------------------------------
@@ -277,8 +328,19 @@ def which(home, issue_dir, known, typed=None, session=None, of_product=None):
         if typed not in known:
             raise Stop(_not_set(typed, known))
         return typed
+    def gone(name):
+        return Stop("%s is in %s, which is no longer set under `code:` in %s. Those set are %s." % (
+            shown(os.path.basename(issue_dir)), name, settings.CONFIG, ", ".join(known)))
     mine = ((read_json(_local_file(home, issue_dir)).get("sessions") or {}).get(session or "") or {}).get("repository")
-    for found in ([mine], _of_issue(home, issue_dir), of_product or [], known):
+    if mine and mine not in known:
+        raise gone(mine)
+    of_issue = [n for n, data in _of_issue(home, issue_dir).items() if n in known or not data.get("landed")]
+    for name in of_issue:
+        if name not in known:
+            raise gone(name)
+    if of_product and not set(of_product) & set(known):
+        raise Stop("The product's repositories are %s, and none of them is set under `code:` in %s." % (", ".join(of_product), settings.CONFIG))
+    for found in ([mine], of_issue, of_product or [], known):
         found = [n for n in found if n in known]
         if len(found) == 1:
             return found[0]
@@ -287,11 +349,22 @@ def which(home, issue_dir, known, typed=None, session=None, of_product=None):
     raise Stop("No code repository is set under `code:` in %s." % settings.CONFIG)
 
 
+def _inside(home, issue_dir):
+    """The issue's folder from the home; Stop when it is no folder of an issue there."""
+    issues = os.path.realpath(os.path.join(home, places.path("issues", home)))
+    real = os.path.realpath(os.path.join(home, issue_dir or ""))
+    name = os.path.basename(real)
+    if os.path.dirname(real) != issues or name != "_unfiled" and issue_id.of_folder(name) is None:
+        raise Stop("%s is not the folder of an issue in %s." % (issue_dir or "Nothing", places.path("issues", home)))
+    return "%s/%s" % (places.path("issues", home), name)
+
+
 def find(home, issue_dir, code, typed=None, session=None, of_product=None):
     """The Place of an issue. With no `code` setting, home and code are one folder. A copy that is there is checked."""
     known = entries(code, home)
     if not known:
         return Place(home, home, issue_dir, session=session)
+    issue_dir = _inside(home, issue_dir)
     name = which(home, issue_dir, known, typed, session, of_product)
     place = Place(home, None, issue_dir, name, known[name], session)
     if os.path.lexists(place.copy):
@@ -304,6 +377,7 @@ def find(home, issue_dir, code, typed=None, session=None, of_product=None):
 # --- each way a folder can be wrong ------------------------------------------------------------------
 
 def _check_team(place):
+    """The name of the clone's remote that is the one set, or None where none is set."""
     path, wanted = place.entry["path"], place.entry.get("remote")
     if not os.path.isdir(place.team):
         raise Stop("%s is not at %s. Clone it there, or correct `path` under `code:` in %s." % (place.repository, path, settings.CONFIG))
@@ -311,13 +385,22 @@ def _check_team(place):
     if code != 0 or os.path.realpath(top.strip()) != os.path.realpath(place.team):
         raise Stop("%s is not a git repository." % path)
     if not wanted:
-        return
-    found = [git(place.team, *args)[1].strip() for args in (("config", "remote.origin.url"), ("remote", "get-url", "origin"))]
-    if not any(found):
-        raise Stop("%s has no remote named origin, so nothing says that it is %s." % (path, slug(wanted)))
-    beside = [os.path.join(place.team, f) if _parts(f)[0] is None and not os.path.isabs(f) else f for f in found if f]
-    if not any(same_remote(f, wanted) for f in beside):
-        raise Stop("%s is a clone of %s, not of %s." % (path, slug(found[0] or found[1]), slug(wanted)))
+        return None
+    theirs = {}
+    for name in git(place.team, "remote")[1].split():
+        for args in (("config", "remote.%s.url" % name), ("remote", "get-url", name)):
+            address = git(place.team, *args)[1].strip()
+            if address:
+                local = _parts(address)[0] is None and not os.path.isabs(address)
+                theirs.setdefault(name, []).append(os.path.join(place.team, address) if local else address)
+    right = [n for n, found in theirs.items() if any(same_remote(f, wanted) for f in found)]
+    if right:
+        return "origin" if "origin" in right else right[0]
+    if not theirs:
+        raise Stop("%s has no remote, so nothing says that it is a clone of %s." % (path, slug(wanted)))
+    first = theirs.get("origin") or next(iter(theirs.values()))
+    raise Stop("%s is a clone of %s, not of %s.%s" % (path, slug(first[0]), slug(wanted), (
+        " If they are the same, set `remote` under `code:` to the address `git remote -v` shows there." if _parts(first[0])[1].lower() == _parts(wanted)[1].lower() else "")))
 
 
 def _common(at):
@@ -392,8 +475,12 @@ def not_the_teams(place, paths):
     """Garura's own files never go into the team's repository."""
     if not place.apart:
         return None
-    laid = garura_install.read(place.home)
-    bad = [p for p in paths if p == ".garura" or p.startswith(".garura/") or garura_install.ours(p, laid)]
+    laid = {p.casefold() for p in garura_install.read(place.home)}
+
+    def ours(path):
+        parts = os.path.normpath(path).replace(os.sep, "/").casefold().split("/")
+        return ".garura" in parts or any(garura_install.ours("/".join(parts[n:]), laid) for n in range(len(parts)))
+    bad = [p for p in paths if ours(p)]
     return "This commit holds files of Garura: %s. They stay in the home. Nothing was committed." % ", ".join(bad) if bad else None
 
 
@@ -403,7 +490,24 @@ def record(place):
     if not place.apart:
         return {}
     found = read_json(_record_file(place.home, place.issue_dir, place.repository))
-    return dict({"repository": place.repository, "branch": None, "base": None, "start": None, "commits": [], "request": None, "landed": None}, **found)
+    data = dict({"repository": place.repository, "branch": None, "base": None, "start": None, "commits": [], "request": None, "landed": None}, **found)
+    ids = [data["start"], (data["landed"] or {}).get("head"), (data["landed"] or {}).get("merge"), *data["commits"]]
+    if any(i is not None and not FULL.match(str(i)) for i in ids) or data["branch"] and _wrong_branch(place, data["branch"], data["base"]):
+        raise Stop("The record of %s for %s does not hold what Garura wrote there: %s. Put it back from git." % (
+            place.repository, shown(place.issue), os.path.relpath(_record_file(place.home, place.issue_dir, place.repository), place.home)))
+    return data
+
+
+def _wrong_branch(place, branch, base):
+    """Why a branch cannot be this issue's, or None."""
+    import issue_name  # it asks this file about addresses
+    kind = re.match(r"(?:feature|fix)/([A-Za-z0-9][\w.-]*)\Z", str(branch))
+    if not kind or branch == base or ".." in branch or branch.endswith((".", ".lock")):
+        return "it is no branch of an issue, feature/<a few words> or fix/<a few words>"
+    named = issue_name.said(place.issue, place.home, place).lstrip("#")
+    if named:
+        return None if kind[1].startswith(named + "-") else "it does not start with %s" % named
+    return "its number means nothing in %s" % place.repository if re.match(r"\d+(?:-|\Z)", kind[1]) else None
 
 
 def keep(place, commits=(), request=None, landed=None, **more):
@@ -474,33 +578,64 @@ def _has(at, ref):
     return git(at, "rev-parse", "--verify", "--quiet", ref + "^{commit}")[0] == 0
 
 
-def _add(place, branch):
-    """Make the worktree: on the branch the issue already has, else on a new one from the newest base."""
-    team, kept, hosted = place.team, record(place), "remote" in place.entry
-    if hosted:
-        must("The host of %s could not be reached" % place.repository, team, "fetch", "--quiet", "origin")
-    base = kept["base"] or place.entry.get("base") or tracker.default_branch(team)
-    onto = "origin/" + base if hosted else base
-    if not _has(team, onto):
-        raise Stop("%s has no branch %s to start from. Correct `base` under `code:` in %s." % (place.repository, base, settings.CONFIG))
-    mine = kept["branch"]
-    branch = mine or branch
-    here, there = _has(team, "refs/heads/" + branch), hosted and _has(team, "refs/remotes/origin/" + branch)
-    if hosted and not there and not mine:  # a name just made on the host, which a clone may not fetch
-        there = bool(must("The host of %s could not be asked for its branches" % place.repository, team, "ls-remote", "--heads", "origin", "refs/heads/" + branch))
+def _asked(place, remote, *branches):
+    """(the host's own default branch or None, those of `branches` it holds)."""
+    said = must("The host of %s could not be asked for its branches" % place.repository, place.team, "ls-remote", "--symref", remote, "HEAD",
+                *["refs/heads/" + b for b in branches if b])
+    default = re.search(r"(?m)^ref: refs/heads/(\S+)\tHEAD$", said)
+    return default and default[1], {m for m in re.findall(r"(?m)^[0-9a-f]+\trefs/heads/(\S+)$", said)}
+
+
+def _fetch(place, remote, branch):
+    """One branch by its name, also in a clone that fetches only some. Nothing the team has checked out moves."""
+    must("The host of %s could not be reached" % place.repository, place.team, "fetch", "--quiet", "--no-tags", remote,
+         "+refs/heads/%s:refs/remotes/%s/%s" % (branch, remote, branch))
+    return "%s/%s" % (remote, branch)
+
+
+def _add(place, branch, remote):
+    """Make the worktree: on the branch the issue already has, else on a new one from the newest base. The record is written once
+    something is there, so a copy that could not be made leaves nothing for the issue to wait for."""
+    team, kept = place.team, record(place)
+    mine, base = kept["branch"], kept["base"] or place.entry.get("base")
+    branch, there = mine or branch, False
+    no_base = "%s has no branch %s to start from. Correct `base` under `code:` in %s."
+    if remote:
+        default, held_there = _asked(place, remote, base, branch)
+        base = base or default
+        if not base:
+            raise Stop("The host of %s does not say which branch work starts from. Write it as `base` under `code:` in %s." % (place.repository, settings.CONFIG))
+        if base not in held_there and base != default:
+            raise Stop(no_base % (place.repository, base, settings.CONFIG))
+        onto, there = _fetch(place, remote, base), branch in held_there
+    else:
+        base = onto = base or tracker.default_branch(team)
+        if not _has(team, "refs/heads/" + base):
+            raise Stop(no_base % (place.repository, base, settings.CONFIG))
+    wrong = _wrong_branch(place, branch, base)
+    if wrong:
+        raise Stop("%s cannot be the branch of %s: %s." % (branch, shown(place.issue), wrong))
+    here = _has(team, "refs/heads/" + branch)
     if (here or there) and not mine:
         raise Stop("%s has a branch %s there already, and this work did not make it. It is never reused, reset or deleted." % (place.repository, branch))
-    git(team, "worktree", "prune")
+    if mine and not here and not there and not kept["landed"]:
+        raise Stop("The branch %s of %s is neither in %s nor on its host, so its work cannot be found. Bring the branch back." % (
+            branch, shown(place.issue), place.entry["path"]))
+    if mine and there and not here:
+        onto = _fetch(place, remote, branch)
+    start = must("The base cannot be read", team, "rev-parse", onto + "^{commit}")
+    if any(l == "worktree " + place.copy for l in git(team, "worktree", "list", "--porcelain")[1].splitlines()):
+        git(team, "worktree", "remove", "--force", place.copy)  # our own copy, whose folder is gone; the team's own entries are left
     os.makedirs(os.path.dirname(place.copy), exist_ok=True)
-    if not mine:
-        keep(place, branch=branch, base=base, start=must("The base cannot be read", team, "rev-parse", onto + "^{commit}"))
-    args = [place.copy, branch] if here else ["--no-track", "-b", branch, place.copy, "origin/" + branch if there else onto]
-    code, _, err = git(team, "worktree", "add", "--quiet", *args)
+    args = [place.copy, branch] if here else ["--no-track", "-b", branch, place.copy, onto]
+    code, out, err = git(team, "worktree", "add", "--quiet", *args)
+    if not mine and (os.path.isdir(place.copy) or _has(team, "refs/heads/" + branch)):  # also when a hook of theirs failed after it
+        keep(place, branch=branch, base=base, start=start)
     if code != 0:
-        if not mine:  # nothing was made, so nothing is claimed
-            with held(place.home, "record"):
-                write_json(_record_file(place.home, place.issue_dir, place.repository), kept)
-        raise Stop("The copy of %s for %s could not be made: %s" % (place.repository, shown(place.issue), err[-300:]))
+        with contextlib.suppress(OSError):
+            os.rmdir(os.path.dirname(place.copy))
+        raise Stop("The copy of %s for %s could not be made: %s" % (
+            place.repository, shown(place.issue), (err or no_login(out.strip()) or "git, or a hook of the repository, failed and gave no reason")[-300:]))
 
 
 def open_copy(place, branch):
@@ -509,13 +644,17 @@ def open_copy(place, branch):
         return place
     if not place.issue or place.issue == "_unfiled":
         raise Stop("Work on %s needs an issue first, so that it gets a copy of its own." % place.repository)
+    line = place.entry.get("setup")
+    ready = os.path.isdir(place.copy) and (read_json(_local_file(place.home, place.issue_dir)).get("ready") or {}).get(place.repository)
+    if line and not ready and read_json(_yes_file(place.home)).get(place.repository) != _hash(line):
+        raise NeedsYes(place.repository, line)
     with held(place.home, "copies"):
-        _check_team(place)
+        remote = _check_team(place)
         if os.path.lexists(place.copy):
             _check_copy(place)
         else:
-            _add(place, branch)
-            _remember(place, left={}, ready=False)
+            _add(place, branch, remote)
+            _remember(place, left={}, ready=False, made=[])
     out = Place(place.home, place.copy, place.issue_dir, place.repository, place.entry, place.session)
     with held(place.home, "%s-%s" % (place.issue, place.repository)):
         if not (read_json(_local_file(place.home, place.issue_dir)).get("ready") or {}).get(place.repository):
@@ -524,21 +663,52 @@ def open_copy(place, branch):
     return out
 
 
+def _yes_file(home):
+    return os.path.join(home, COPIES, ".setup.json")  # on this machine only: git ignores the whole folder
+
+
+def _hash(line):
+    return hashlib.sha256(line.encode("utf-8")).hexdigest()
+
+
+def allow_setup(home, repository, line):
+    """The person said yes to this line, on this machine. Another line asks again."""
+    with held(home, "record"):
+        write_json(_yes_file(home), dict(read_json(_yes_file(home)), **{repository: _hash(line)}))
+
+
+def _ignored(place):
+    """The files of the copy that git leaves out."""
+    return [f for f in git(place.code, "ls-files", "-z", "--others", "--ignored", "--exclude-standard")[1].split("\0") if f]
+
+
 def _set_up(place):
+    """Run the set-up line, which the person said yes to, and know what it changed for its own. The line is never said back: it may
+    hold a token."""
     command = place.entry.get("setup")
-    if command:
-        done = subprocess.run(command, shell=True, cwd=place.code, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
-        if done.returncode != 0:
-            last = [ln.strip() for ln in done.stdout.splitlines() if ln.strip()]
-            raise Stop("The copy of %s for %s could not be set up: `%s` failed%s" % (
-                place.repository, shown(place.issue), command, ": " + no_login(last[-1])[:300] if last else "."))
-    _remember(place, ready=True, left={p: _print_of(place, p) for p in changed(place)})
+    if not command:
+        return _remember(place, ready=True)
+    state = read_json(_local_file(place.home, place.issue_dir))
+    before = {p: _print_of(place, p) for p in changed(place)}
+    code, out, err = run(command, place.code, SET_UP)
+    after = {p: _print_of(place, p) for p in changed(place)}
+    left = {p: f for p, f in dict((state.get("left") or {}).get(place.repository) or {}, **{p: f for p, f in after.items() if before.get(p) != f}).items() if p in after}
+    _remember(place, ready=code == 0, left=left, made=sorted({f.split("/")[0] for f in _ignored(place)}))
+    if code != 0:
+        last = [ln.strip() for ln in (out + "\n" + err).splitlines() if ln.strip()]
+        program = next((w for w in command.split() if "=" not in w), "the command")
+        said = no_login(secret_check.blank("a note", last[-1]))[:300] if last else "it gave no reason"
+        for word in command.split():
+            if len(word) > 11 and re.search(r"\d", word):
+                said = said.replace(word, secret_check.GONE)
+        raise Stop("Setting up the copy of %s for %s failed: %s: %s" % (place.repository, shown(place.issue), program, said))
 
 
 def clear(place):
-    """Remove the copy. One with a change nobody committed, or a commit that is nowhere else, is kept."""
+    """Remove the copy, and say which files git did not know went with it. One with a change nobody committed, a commit that is nowhere
+    else, or an environment file somebody put there is kept: those cannot be made again, what a build made can."""
     if not place.apart or not place.code:
-        return
+        return []
     says = "The copy of %s for %s is kept: it holds work that is not saved or not pushed." % (place.repository, shown(place.issue))
     left = changed(place)
     if left:
@@ -550,11 +720,20 @@ def clear(place):
     alone = int(must("Its commits cannot be read", place.code, "rev-list", "--count", "HEAD", "--not", *safe))
     if alone:
         raise Stop(says + " Not pushed: %d commit%s." % (alone, "" if alone == 1 else "s"))
+    made = (read_json(_local_file(place.home, place.issue_dir)).get("made") or {}).get(place.repository) or []
+    unknown = [f for f in _ignored(place) if f.split("/")[0] not in made]
+    own = [f for f in unknown if secret_check.why(f)]
+    if own:
+        raise Stop(says + " Git does not know %s, which somebody put there." % ", ".join(own))
+    if os.path.isfile(os.path.join(place.code, ".gitmodules")):
+        raise Stop("The copy of %s for %s holds submodules, and git does not remove such a copy by itself. When you no longer need it: "
+                   "git -C %s worktree remove --force %s" % (place.repository, shown(place.issue), place.entry["path"], os.path.relpath(place.copy, os.path.realpath(place.home))))
     with held(place.home, "copies"):
         must("git could not remove the copy of %s for %s" % (place.repository, shown(place.issue)), place.team, "worktree", "remove", place.copy)
         with contextlib.suppress(OSError):  # another repository's copy of this issue is still there
             os.rmdir(os.path.dirname(place.copy))
     place.code = None
+    return sorted({f.split("/")[0] for f in unknown})
 
 
 # --- one way for every script ------------------------------------------------------------------------
@@ -600,10 +779,11 @@ def main(argv=None):
         home, session = a.home or ".", os.environ.get("CLAUDE_CODE_SESSION_ID")
         code = setting(home)
         place = find(home, _issue_dir(a, home, session) if code else a.issue_dir, code, a.code, session)
-        if a.do == "clear":
-            clear(place)
+        gone = clear(place) if a.do == "clear" else []
         out = {"ok": True, "apart": place.apart, "home": place.home, "code": place.code, "repository": place.repository,
                "plain": place.says() or "Home and code are one folder."}
+        if gone:
+            out["plain"] = "The copy is gone, and with it what git did not know: %s." % ", ".join(gone)
         if place.apart:
             out.update(record(place), waits=waits(place.home, place.issue_dir))
     except (Stop, settings.BadSetting) as exc:

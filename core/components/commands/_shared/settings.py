@@ -246,7 +246,10 @@ def read(root="."):
 def code_of(root="."):
     """The `code:` block, which names the repositories of the code when they are not the home; None when it is not there.
     where.py checks its lines and is the one that uses it (#1206)."""
-    return config_of(root).get("code") or None
+    data = config_of(root)
+    if "code" in data and not data["code"]:
+        raise BadSetting("%s holds `code:` with nothing under it. Indent each repository under it, or take the line out." % CONFIG)
+    return data.get("code") or None
 
 
 def places_of(root="."):

@@ -107,7 +107,7 @@ class Waiting(HostError):
 
 def _scalar(value):
     value = re.sub(r"\s+#.*$", "", value).strip()
-    return value.strip("\"'")
+    return value[1:-1] if len(value) > 1 and value[0] == value[-1] and value[0] in "\"'" else value  # a pair, never a quote inside the value
 
 
 def parse_config(text):

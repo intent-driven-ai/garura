@@ -77,7 +77,21 @@ class Apart(unittest.TestCase):
         return where.find(self.home, self.folder(issue), self.code, typed=typed, session=session, **more)
 
     def open(self, issue="PAY-123", typed="web-app", session="s1", branch=None):
-        return where.open_copy(self.find(issue, typed, session), branch or "fix/%s-reset-link" % issue)
+        # a local number means nothing in the team's repository, so its branch has none (#1207)
+        return where.open_copy(self.find(issue, typed, session), branch or ("fix/reset-link" if str(issue).isdigit() else "fix/%s-reset-link" % issue))
+
+    def yes(self, typed="web-app"):
+        where.allow_setup(self.home, typed, self.code[typed]["setup"])
+
+    def team(self, name="web-app"):
+        return os.path.join(self.top, name)
+
+    def of_the_team(self, name="web-app"):
+        """All that must stay as it was in the team's own folder."""
+        at = self.team(name)
+        index = git(at, "ls-files", "--stage")  # what is staged; its times change whenever somebody asks for the status
+        return (git(at, "rev-parse", "HEAD"), git(at, "symbolic-ref", "HEAD"), git(at, "rev-parse", "main"), git(at, "status", "--porcelain"),
+                git(at, "stash", "list"), index, sorted(os.listdir(at)))
 
     def refused(self, call, *args, **more):
         with self.assertRaises(where.Stop) as got:
@@ -101,7 +115,8 @@ class TheSetting(Apart):
 
     def test_a_setting_that_lacks_a_line_or_holds_a_wrong_one_is_named(self):
         for change, said in (({"path": None}, "path"), ({"remote": None}, "remote"), ({"platform": "jira"}, "github, gitlab or local"),
-                             ({"pth": "x"}, "pth"), ({"path": "."}, "leave `code:` out"), ({"path": ".."}, "holds the home")):
+                             ({"pth": "x"}, "pth"), ({"path": "."}, "leave `code:` out"), ({"path": ".."}, "holds the home"),
+                             ({"remote": "https://dana:glpat@gitlab.example.com/shop/api.git"}, "holds a login"), ({"remote": "https://token@gitlab.example.com/shop/api.git"}, "holds a login")):
             code = dict(self.code, api={k: v for k, v in dict(self.code["api"], **change).items() if v is not None})
             self.assertIn(said, self.refused(where.entries, code, self.home))
         self.assertIn("Web App", self.refused(where.entries, {"Web App": self.code["api"]}, self.home))
@@ -118,6 +133,21 @@ class TheSetting(Apart):
         self.assertEqual(self.find("PAY-9", None, "s9", of_product=["api"]).repository, "api")
         only = where.find(self.home, self.folder("PAY-8"), {"api": self.code["api"]})
         self.assertEqual(only.repository, "api")
+
+    def test_a_way_to_reach_a_host_that_is_no_login_is_taken(self):
+        for remote in ("git@gitlab.example.com:shop/api.git", "ssh://git@gitlab.example.com:2222/shop/api.git"):
+            where.entries(dict(self.code, api=dict(self.code["api"], remote=remote)), self.home)
+
+    def test_a_block_with_nothing_under_it_stops_and_is_not_one_folder(self):
+        for text in ("code:\nweb-app:\n  path: ../web-app\n", "code:\n"):
+            write(os.path.join(self.home, ".garura/core/config.yaml"), text)
+            with self.assertRaises(where.settings.BadSetting):
+                where.setting(self.home)
+            self.assertIn("nothing under it", where.refuse("fix-work", self.home)["plain"])
+
+    def test_quotes_inside_a_value_stay(self):
+        write(os.path.join(self.home, ".garura/core/config.yaml"), "code:\n  api:\n    setup: sh -c \"npm ci\"\n    base: \"main\"\n")
+        self.assertEqual(where.setting(self.home)["api"], {"setup": "sh -c \"npm ci\"", "base": "main"})
 
     def test_several_repositories_and_none_known_asks_and_names_them(self):
         said = self.refused(self.find, typed=None, session="s9")
@@ -151,11 +181,13 @@ class NotYet(Apart):
         first = {c: ["_shared/run_check.py", "start", "--command", c, "--issue", "12"] for c in os.listdir(commands)
                  if os.path.isfile(os.path.join(commands, c, "reference", "run.yaml"))}
         first["shape-work"] = ["shape-work/scripts/resolve_issue.py", "resolve", "--title", "Book a visit", "--summary", "A person books a visit."]
-        first["fix-work"] = ["fix-work/scripts/fix_run.py", "file-issue", "--title", "x", "--body", "y"]
+        first["fix-work"] = ["fix-work/scripts/findings.py", "pick", "--typed", "x"]
         first["view-work"] = ["view-work/scripts/view.py", "all"]
         first["learn-work"] = ["learn-work/scripts/collect_lessons_input.py", "--issue", "12", "--scope"]
         self.assertGreaterEqual(len(first), 11)
-        for command, argv in first.items():
+        every = list(first.items()) + [("fix-work", ["fix-work/scripts/fix_run.py", *more]) for more in (
+            ["issue", "--typed", "x"], ["file-issue", "--title", "x", "--body", "y"], ["branch", "--issue", "12", "--title", "x", "--cut"])]
+        for command, argv in every:
             if command in where.WORKS_APART:
                 continue
             ran = subprocess.run([sys.executable, os.path.join(commands, argv[0]), *argv[1:]], cwd=self.home, capture_output=True, text=True)
@@ -178,7 +210,62 @@ class WrongFolder(Apart):
     def test_another_repository_than_the_named_one(self):
         git(os.path.join(self.top, "web-app"), "remote", "set-url", "origin", "git@gitlab.example.com:shop/old-web.git")
         self.code["web-app"]["remote"] = "https://gitlab.example.com/shop/web-app.git"
-        self.assertEqual(self.refused(self.open), "../web-app is a clone of shop/old-web, not of shop/web-app.")
+        self.assertEqual(self.refused(self.open), "../web-app is a clone of gitlab.example.com/shop/old-web, not of gitlab.example.com/shop/web-app.")
+
+    def test_the_same_name_on_another_host_is_another_repository_and_the_line_says_how_to_put_it_right(self):
+        git(self.team(), "remote", "set-url", "origin", "git@github.com:shop/web-app.git")
+        self.code["web-app"]["remote"] = "https://gitlab.example.com/shop/web-app.git"
+        said = self.refused(self.open)
+        self.assertIn("is a clone of github.com/shop/web-app, not of gitlab.example.com/shop/web-app.", said)
+        self.assertIn("set `remote`", said)
+
+    def test_a_clone_whose_remote_has_another_name(self):
+        git(self.team(), "remote", "rename", "origin", "upstream")
+        git(self.team(), "remote", "add", "fork", "git@gitlab.example.com:dana/web-app.git")
+        place = self.open()
+        self.assertEqual(where.record(place)["base"], "main")
+        git(self.team("api"), "remote", "remove", "origin")
+        self.assertIn("has no remote", self.refused(self.open, typed="api"))
+
+    def test_a_folder_that_is_no_issues_is_refused(self):
+        for folder in ("..", ".garura/project/issues/..", ".garura/project/issues/../..", self.top, "/tmp", ".garura/project/issues/x/y", "", ".garura/project/issues/not-an-id"):
+            self.assertIn("is not the folder of an issue", self.refused(where.find, self.home, folder, self.code, typed="web-app"), folder)
+
+    def test_started_in_a_copy_or_in_the_teams_clone_it_is_no_home(self):
+        place = self.open()
+        for at in (place.code, os.path.join(place.code, "src"), self.team()):
+            os.makedirs(at, exist_ok=True)
+            said = self.refused(where.setting, at)
+            self.assertIn("is not Garura's home. Run this from %s." % self.home, said)
+            self.assertIn("Run this from", where.refuse("fix-work", at)["plain"])
+        self.assertIsNone(where.setting(self.top))
+
+    def test_a_repository_that_is_no_longer_set_stops_and_another_one_is_never_taken(self):
+        self.open(typed="web-app", session="s1")
+        left = {"api": self.code["api"]}
+        for session in ("s1", "other"):
+            said = self.refused(where.find, self.home, self.folder("PAY-123"), left, session=session)
+            self.assertIn("PAY-123 is in web-app, which is no longer set", said)
+        self.assertIn("none of them is set", self.refused(where.find, self.home, self.folder("PAY-9"), left, of_product=["shop"]))
+
+    def test_a_record_changed_by_hand_is_refused(self):
+        place = self.open()
+        path = os.path.join(self.home, self.folder("PAY-123"), "evidence/code/web-app.json")
+        with open(path, encoding="utf-8") as fh:
+            kept = json.load(fh)
+        for change in ({"start": "--output=x"}, {"start": "main"}, {"landed": {"head": "HEAD"}}, {"branch": "main"}, {"branch": "fix/PAY-9-else"}, {"branch": "-x"},
+                       {"commits": ["abc"]}):
+            write(path, json.dumps(dict(kept, **change)))
+            self.assertIn("does not hold what Garura wrote", self.refused(where.record, place), change)
+
+    def test_the_teams_folder_is_as_it_was_after_each_stop(self):
+        self.code["web-app"]["setup"] = "false"
+        before = self.of_the_team()
+        self.refused(self.open)                             # nobody said yes
+        self.yes()
+        self.refused(self.open)                             # the set-up failed
+        self.refused(self.open, "PAY-124", branch="main")   # no branch of an issue
+        self.assertEqual(self.of_the_team(), before)
 
     def test_one_repository_written_in_two_ways_is_the_same(self):
         same = where.same_remote
@@ -279,16 +366,119 @@ class TheCopy(Apart):
 
     def test_the_setup_runs_once_and_one_that_fails_is_said_and_run_again(self):
         self.code["web-app"]["setup"] = "mkdir -p made && echo x >> made/count && test -f ../../../../ready"
-        self.assertIn("could not be set up", self.refused(self.open))
+        self.yes()
+        self.assertEqual(self.refused(self.open), "Setting up the copy of web-app for PAY-123 failed: mkdir: it gave no reason")
         write(os.path.join(self.home, "ready"), "")
         place = self.open()
         self.open()
         with open(os.path.join(place.code, "made", "count"), encoding="utf-8") as fh:
             self.assertEqual(fh.read(), "x\nx\n")
 
-    def test_what_the_setup_leaves_is_no_change_of_a_stranger(self):
-        self.code["web-app"]["setup"] = "echo x > lock.json"
-        where.begin(self.open())
+    def test_nobody_runs_a_set_up_line_the_person_has_not_seen(self):
+        self.code["web-app"]["setup"] = "touch ran && echo %s" % "secret-line"
+        with self.assertRaises(where.NeedsYes) as got:
+            self.open()
+        self.assertEqual((got.exception.repository, got.exception.line), ("web-app", self.code["web-app"]["setup"]))
+        self.assertIn("web-app", str(got.exception))
+        self.assertIn(self.code["web-app"]["setup"], str(got.exception))
+        self.assertFalse(os.path.exists(os.path.join(self.home, ".garura/copies/PAY-123")))  # nothing was made yet
+        self.yes()
+        self.assertTrue(os.path.isfile(os.path.join(self.open().code, "ran")))
+        self.code["web-app"]["setup"] += " && true"
+        self.open()                                                     # the copy is set up, so nothing runs
+        self.assertRaises(where.NeedsYes, self.open, "PAY-124")          # another line asks again
+        git(self.home, "init", "-q")
+        self.assertNotIn("setup", git(self.home, "status", "--porcelain", "-uall"))  # the yes stays on this machine
+
+    def test_a_set_up_that_fails_never_says_the_line_or_a_token(self):
+        token = "glpat-" + "a1B2c3D4" * 3
+        self.code["web-app"]["setup"] = "TOKEN=%s sh -c 'echo no access with %s >&2; exit 3'" % (token, token)
+        self.yes()
+        said = self.refused(self.open)
+        self.assertTrue(said.startswith("Setting up the copy of web-app for PAY-123 failed: sh: no access with "), said)
+        self.assertNotIn(token, said)
+
+    def test_a_set_up_that_waits_is_ended_and_gets_no_answer_from_the_keyboard(self):
+        self.code["web-app"]["setup"] = "read x; echo got $x; exit 4"
+        self.yes()
+        self.assertIn("got", self.refused(self.open))
+        code, _, err = where.run("sleep 30 & sleep 30", self.top, 1)
+        self.assertEqual((code, err), (124, "it did not end within 1 seconds"))
+
+    def test_what_the_setup_leaves_is_this_works_own_and_what_was_there_is_not(self):
+        self.code["web-app"]["setup"] = "echo x > lock.json; test -f ../../../../ready"
+        self.yes()
+        self.refused(self.open)
+        write(os.path.join(self.home, ".garura/copies/PAY-123/web-app/strange.ts"), "x\n")
+        write(os.path.join(self.home, "ready"), "")
+        place = self.open()
+        self.assertIn("make: strange.ts.", self.refused(where.begin, place))
+        os.remove(os.path.join(place.code, "strange.ts"))
+        where.begin(place)
+
+    def test_a_copy_that_could_not_be_made_leaves_nothing_the_issue_waits_for(self):
+        for bad in ("fix/PAY-123-a..b", "PAY-123", "main", "feature/PAY-9-else"):
+            self.refused(self.open, branch=bad)
+        self.assertEqual(where.waits(self.home, self.folder("PAY-123")), [])
+        self.assertEqual(self.open(12, branch="fix/reset").issue, "12")
+        self.assertIn("means nothing in web-app", self.refused(self.open, 13, branch="fix/13-reset"))
+
+    def test_a_hook_of_the_team_that_fails_after_the_copy_was_made_is_said_and_the_next_start_goes_on(self):
+        write(os.path.join(self.team(), ".git/hooks/post-checkout"), "#!/bin/sh\nexit 1\n")
+        os.chmod(os.path.join(self.team(), ".git/hooks/post-checkout"), 0o755)
+        self.assertIn("a hook of the repository, failed and gave no reason", self.refused(self.open))
+        place = self.open()
+        self.assertEqual(where.record(place)["branch"], "fix/PAY-123-reset-link")
+
+    def test_a_clone_that_fetches_only_main_gets_the_issues_own_commits(self):
+        place = self.open()
+        sha = self.commit(place)
+        git(place.code, "push", "-q", "origin", "HEAD")
+        where.clear(place)
+        git(self.team(), "branch", "-D", "fix/PAY-123-reset-link")
+        git(self.team(), "update-ref", "-d", "refs/remotes/origin/fix/PAY-123-reset-link")
+        git(self.team(), "config", "remote.origin.fetch", "+refs/heads/main:refs/remotes/origin/main")
+        self.assertEqual(git(self.open().code, "rev-parse", "HEAD"), sha)
+
+    def test_a_branch_that_is_nowhere_any_more_stops_and_is_not_made_again_from_the_base(self):
+        place = self.open()
+        where.clear(place)
+        git(self.team(), "branch", "-D", "fix/PAY-123-reset-link")
+        self.assertIn("cannot be found", self.refused(self.open))
+
+    def test_with_no_base_set_the_host_says_which_branch_work_starts_from(self):
+        host = self.code["web-app"]["remote"]
+        git(host, "branch", "develop", "main")
+        git(host, "symbolic-ref", "HEAD", "refs/heads/develop")
+        del self.code["web-app"]["base"]
+        git(self.team(), "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")  # what the clone still thinks
+        self.assertEqual(where.record(self.open())["base"], "develop")
+        git(host, "symbolic-ref", "HEAD", "refs/heads/gone")
+        self.assertIn("does not say which branch", self.refused(self.open, "PAY-124"))
+
+    def test_the_teams_folder_is_as_it_was_through_a_whole_piece_of_work(self):
+        write(os.path.join(self.team(), "README.md"), "half done\n")
+        git(self.team(), "stash")
+        write(os.path.join(self.team(), "staged.ts"), "x\n")
+        git(self.team(), "add", "staged.ts")
+        self.code["web-app"]["setup"] = "echo x > made.txt; mkdir -p made"
+        self.yes()
+        before = self.of_the_team()
+        place = self.open()
+        self.commit(place)
+        os.remove(os.path.join(place.code, "made.txt"))
+        git(place.code, "push", "-q", "origin", "HEAD")
+        where.clear(place)
+        self.assertEqual(self.of_the_team(), before)
+
+    def test_an_entry_of_the_teams_own_whose_folder_is_away_is_never_dropped(self):
+        theirs = os.path.join(self.top, "theirs")
+        git(self.team(), "worktree", "add", "-q", theirs, "-b", "their-own")
+        os.rename(theirs, theirs + ".away")  # a disk that is not plugged in
+        place = self.open()
+        shutil.rmtree(place.code)
+        self.open()
+        self.assertIn(theirs, git(self.team(), "worktree", "list"))
 
     def test_two_sessions_that_open_at_the_same_moment_both_get_their_copy(self):
         got, errors = [], []
@@ -304,6 +494,38 @@ class TheCopy(Apart):
         self.assertEqual(errors, [])
         self.assertEqual(len(set(got)), 4)
 
+    def test_two_sessions_on_one_issue_and_repository_share_one_copy_set_up_once(self):
+        self.code["web-app"]["setup"] = "mkdir -p made && echo x >> made/count && sleep 1"
+        self.yes()
+        got, errors = [], []
+
+        def one(session):
+            try:
+                got.append(self.open(session=session).code)
+            except Exception as exc:  # noqa: BLE001 - shown by the assertion
+                errors.append(exc)
+        threads = [threading.Thread(target=one, args=("s%d" % n,)) for n in range(2)]
+        [t.start() for t in threads]
+        [t.join() for t in threads]
+        self.assertEqual((errors, len(set(got))), ([], 1))
+        with open(os.path.join(got[0], "made", "count"), encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), "x\n")
+
+    def test_two_repositories_of_one_issue_write_what_they_share_at_once(self):
+        a, b = self.open(typed="web-app", session="s1"), self.open(typed="api", session="s2")
+
+        def many(place):
+            for n in range(20):
+                where.keep(place, commits=["%040x" % n])
+                where.leave(place)
+        threads = [threading.Thread(target=many, args=(p,)) for p in (a, b)]
+        [t.start() for t in threads]
+        [t.join() for t in threads]
+        self.assertEqual([len(where.record(p)["commits"]) for p in (a, b)], [20, 20])
+        with open(os.path.join(self.home, self.folder("PAY-123"), "checkpoint/code.json"), encoding="utf-8") as fh:
+            kept = json.load(fh)
+        self.assertEqual((set(kept["sessions"]), set(kept["left"])), ({"s1", "s2"}, {"web-app", "api"}))
+
     def test_work_with_no_issue_gets_no_copy(self):
         self.assertIn("issue", self.refused(self.open, "_unfiled"))
 
@@ -311,6 +533,10 @@ class TheCopy(Apart):
         place = self.open()
         self.assertIsNone(where.not_the_teams(place, ["src/a.ts", "CLAUDE.md"]))
         self.assertIn(".garura/x.md", where.not_the_teams(place, ["src/a.ts", ".garura/x.md"]))
+        write(os.path.join(self.home, ".garura/install-manifest.json"), json.dumps({"record": {"components": [".claude/skills/build-work", ".claude/agents/code-builder.md"]}}))
+        for bad in (".Garura/x", "sub/.garura/x", "./.garura/x", ".claude/skills/build-work/SKILL.md", ".Claude/Skills/build-work/x", "sub/.claude/agents/code-builder.md"):
+            self.assertIn(bad, where.not_the_teams(place, ["src/a.ts", bad]) or "", bad)
+        self.assertIsNone(where.not_the_teams(place, [".claude/skills/their-own/SKILL.md", "src/garura/x.ts"]))
         self.assertIsNone(where.not_the_teams(where.find(self.home, self.folder(12), None), [".garura/x.md"]))
 
 
@@ -379,6 +605,23 @@ class Clearing(Apart):
         folder = place.code
         where.clear(place)
         self.assertFalse(os.path.exists(folder))
+
+    def test_an_environment_file_somebody_put_there_keeps_the_copy_and_what_a_build_made_is_named(self):
+        write(os.path.join(self.team(), ".git/info/exclude"), ".env\nout/\n")
+        place = self.open()
+        write(os.path.join(place.code, "out/a.js"), "x\n")
+        write(os.path.join(place.code, ".env"), "x\n")
+        self.assertIn("Git does not know .env", self.refused(where.clear, place))
+        os.remove(os.path.join(place.code, ".env"))
+        self.assertEqual(where.clear(place), ["out"])
+
+    def test_a_copy_with_submodules_is_kept_and_the_line_says_how_to_remove_it(self):
+        place = self.open()
+        write(os.path.join(place.code, ".gitmodules"), "")
+        git(place.code, "add", ".gitmodules")
+        git(place.code, "commit", "-q", "-m", "feat: parts")
+        git(place.code, "push", "-q", "origin", "HEAD")
+        self.assertIn("holds submodules", self.refused(where.clear, place))
 
     def test_one_folder_for_both_is_never_cleared(self):
         where.clear(where.find(self.home, self.folder(12), None))
