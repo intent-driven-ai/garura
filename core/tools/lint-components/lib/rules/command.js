@@ -10,7 +10,7 @@
 //   command/missing-check            a command has scripts but no test_*.py among them, or a .py script
 //                                    (not a test, not under fixtures/) with no test_*.py in its folder that
 //                                    imports it or names <script>.py (rule 2)
-//   command/missing-run-manifest     a command other than view-work, which only reads, has no
+//   command/missing-run-manifest     a command that works on one issue (all but those in NO_RUN) has no
 //                                    reference/run.yaml, or it cannot be read or holds no steps; or
 //                                    an agent the command uses has no entry in
 //                                    _shared/agent_limits.yaml (rule 13)
@@ -21,7 +21,8 @@ const yaml = require('js-yaml');
 
 const LIMITS = { command: 150, skill: 250, agent: 120 };
 const ICE_LIMIT = 60;
-const READS_ONLY = new Set(['view-work']);
+// view-work only reads, and view-orchestrator runs a whole project's work: neither belongs to one issue, so neither has a run to prove
+const NO_RUN = new Set(['view-work', 'view-orchestrator']);
 const ICE_HEADINGS = ['Intent', 'Context', 'Expectation'];
 const SCENARIO = /^\s*(?:[-*]\s+)?(?:\*\*)?Scenario\b[^:\n]*:/m;
 const NEVER_RECEIVES = /^\s*(?:#{1,6}\s+|[-*]\s+)?(?:\*\*)?Never receives\b/im;
@@ -128,7 +129,7 @@ function limitedAgents(command) {
 }
 
 function checkRunManifest(command, agents) {
-  if (READS_ONLY.has(command.name)) return [];
+  if (NO_RUN.has(command.name)) return [];
   const rule = 'command/missing-run-manifest';
   const file = path.join(command.dir || path.dirname(command.file), 'reference', 'run.yaml');
   const out = [];

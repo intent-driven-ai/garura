@@ -21,8 +21,9 @@ else takes the one its issue keeps, else the only one (`_shared/places.py`). How
 
 ```
 core/components/           # the source: edit here
-├── commands/              # the 11 commands: SKILL.md, reference/ice.md, scripts/
+├── commands/              # the 11 commands and view-orchestrator: SKILL.md, reference/ice.md, scripts/
 │   └── _shared/           # check_command.py, tracker.py, tasks.py, floor_guard.py
+├── panels/                # the side panels of Claude Code: /view-executor, and what /view-orchestrator draws (ADR 081)
 ├── skills/                # worker skills (not user-invocable); _shared/asking-a-person.md
 ├── agents/                # 16 role agents, each with its model, its `wake:` line and a "Never receives" list
 └── plays/                 # only the admin tools install-garura and uninstall-garura
@@ -133,6 +134,9 @@ python3 core/components/commands/_shared/ramp_tests.py --log /tmp/garura-tests.l
 # one command's intent coverage
 python3 core/components/commands/_shared/check_command.py core/components/commands/<command>
 
+# the side panels' own tests (they need Claude Code; the runner above starts them too, through view-orchestrator's test_panel.py)
+claude plugin test core/components/panels/garura-panels
+
 # the component linter, and its own tests
 node core/tools/lint-components/index.js --target core/components
 (cd core/tools/lint-components && npm install && npm test)
@@ -168,7 +172,7 @@ the way that is outside the issue becomes its own issue. Read
 - `docs/standards/harness-standard.md` — the principles
 - `core/grounding/glossary.md` — what each word means
 - `docs/components/` — commands, skills, agents and context
-- `docs/adr/_index.md` — decision records (ADR 072 to 080 for the 11 commands)
+- `docs/adr/_index.md` — decision records (ADR 072 to 080 for the 11 commands, ADR 081 for the side panels)
 <!-- garura:start — written by the Garura install; a re-install replaces this part, uninstall removes it -->
 ## Garura
 

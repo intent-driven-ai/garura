@@ -6,7 +6,7 @@ The admin tool uninstall reads the install record a project holds and takes out 
 
 **For:** a team leaving Garura; the person runs the admin tool from a clone of Garura, as it is never installed into a project [1] [6].
 **Out:** an install that stopped before its record was written, which uninstall cannot see (D19); installing and upgrading, which the install does.
-**Recommended, not built, approved:** show what goes and what stays, and remove on a yes (R47); take Garura out through the one line, with no clone (R48).
+**Recommended, not built, approved:** show what goes and what stays, and remove on a yes (R47); take Garura out through the one line, with no clone (R48). The side panels (R80, R81), once laid, go like any part the record names.
 **Never:** removes a file the record does not name, or one outside the project's folder; removes Phoenix context or the pages an older install laid on the machine [7] [8] [9].
 
 ## Rules

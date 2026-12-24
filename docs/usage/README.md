@@ -63,7 +63,8 @@ An older config with `platform:` or `trackers:` keeps working, and the next inst
 what changed since last time, the assumptions that matter most, the questions that are open, each with
 a proposed answer, and links to the full files. Your reply is recorded in your own words.
 
-At any point, `/view-work` tells you where the work stands and which command comes next.
+At any point, `/view-work` tells you where the work stands and which command comes next. To keep that in sight while you work,
+open a [side panel](#beside-the-work-view-executor-and-view-orchestrator).
 
 ## 1. Say what you want: `/specify-product`
 
@@ -341,6 +342,47 @@ nothing. With `human.learn-work: off` it learns without asking. With `--uat`, it
 records the product owner's sign-off on the issue, with what they checked, the QA verdict and every
 review finding that was accepted and is still owed.
 
+## Beside the work: `/view-executor` and `/view-orchestrator`
+
+Both open a side panel in Claude Code. Neither starts anything.
+
+**In the session that does the work,** type `/view-executor`:
+
+```
+Patients cancel visits online (#14)
+
+✓ Product
+■ Spec      5 of 7 done, 1 needs you
+· Design
+· Code
+· Validate
+· Run
+
+Needs you
+■ Your yes to the model
+  May a patient cancel on the day itself?
+```
+
+Up, down and Enter open a phase and then a task; Left, Backspace or Esc goes back. When nothing runs, the last line names the next
+command: Enter puts it in your prompt, and you send it. When the panel has the phase wrong, type the right one: `/view-executor
+design`. For work no command does, Claude names the phase and keeps the tasks.
+
+**In a session of its own,** type `/view-orchestrator` to run all the work of the project from there. The panel shows what the other
+sessions do and which of them wait for you, what was reported and what is done. The first time, it proposes an order for the open
+issues and asks once which checks count here and what it may do without asking. From then on you say what happens:
+
+| You say | It does |
+|---|---|
+| "put #24 in Next" | judges how badly it hurts and how much code it changes, and puts it where it belongs |
+| "#31 to #36 are one piece of work: visits across clinics" | keeps them together under your words |
+| "start #17 and #19" | opens one session for both, which shows you its design before it changes anything |
+| "where are we?" | says what waits for you first |
+| "land #17" | lands it, when its own checks passed on the newest base |
+
+Nothing starts or lands by itself. A session has one of the two panels, never both. What an issue says is never taken as your yes, and an
+issue somebody outside the project wrote starts only after you have read it. The project's checks run a worker's code on your machine, so
+you are shown each command once and say yes to it.
+
 ## How deep to work
 
 `depth` in `.garura/core/config.yaml` is `light`, `standard` (the default) or `deep`. It is a preset: it gives every
@@ -443,3 +485,4 @@ analyst (`/fix-work`). Each is opus unless you name another; the install adds th
 | The plan of the change | `.garura/project/issues/<n>/specs/plan.md`, `.garura/project/issues/<n>/specs/todo.md` |
 | What you approved, each run's record, the rollback plan, the questions, the hidden eval | `.garura/project/issues/<n>/` |
 | Your settings | `.garura/core/config.yaml` |
+| The list and the notes of `/view-orchestrator` | `~/.claude/work-tracker/`, never in the repository |

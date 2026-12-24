@@ -300,6 +300,11 @@ class JiraTracker:
         except (TypeError, ValueError):
             return None
 
+    def ids_in(self, title, body):
+        """The issues a pull request is about: those its title names, and the ones its body has on a line of their own."""
+        self._set_up()
+        return self.ids.named(title) + self.ids.closed(body)
+
     def latest(self, limit=30):
         """(the open issues, the ones done lately), newest first. `at` is None when acli does not give the time."""
         self._set_up()
