@@ -253,10 +253,14 @@ def _of_issue(home, issue_dir):
     return {os.path.basename(f)[:-5]: read_json(f) for f in sorted(glob.glob(_record_file(glob.escape(home), issue_dir, "*")))}
 
 
+def _not_set(given, known):
+    return "%s is not set under `code:` in %s. Name one that is: %s." % (given, settings.CONFIG, ", ".join(known) or "there is none")
+
+
 def which(home, issue_dir, known, typed=None, session=None, of_product=None):
     if typed:
         if typed not in known:
-            raise Stop("There is no code repository %s. Those set are %s." % (typed, ", ".join(known)))
+            raise Stop(_not_set(typed, known))
         return typed
     mine = ((read_json(_local_file(home, issue_dir)).get("sessions") or {}).get(session or "") or {}).get("repository")
     for found in ([mine], _of_issue(home, issue_dir), of_product or [], known):
@@ -375,8 +379,7 @@ def not_the_teams(place, paths):
         return None
     laid = garura_install.read(place.home)
     bad = [p for p in paths if p == ".garura" or p.startswith(".garura/") or garura_install.ours(p, laid)]
-    return "Nothing was committed: %s %s Garura's own and never %s into %s." % (
-        ", ".join(bad), "is" if len(bad) == 1 else "are", "goes" if len(bad) == 1 else "go", place.repository) if bad else None
+    return "This commit holds files of Garura: %s. They stay in the home. Nothing was committed." % ", ".join(bad) if bad else None
 
 
 # --- the record ------------------------------------------------------------------------------------
@@ -411,7 +414,7 @@ def needs(home, issue_dir, code, names):
     known = entries(code, home)
     for name in names:
         if name not in known:
-            raise Stop("There is no code repository %s. Those set are %s." % (name, ", ".join(known) or "none"))
+            raise Stop(_not_set(name, known))
     for name in names:
         keep(Place(home, None, issue_dir, name, known[name]))
 
@@ -502,19 +505,19 @@ def clear(place):
     """Remove the copy. One with a change nobody committed, or a commit that is nowhere else, is kept."""
     if not place.apart or not place.code:
         return
-    says = "The copy of %s for %s is kept: " % (place.repository, shown(place.issue))
+    says = "The copy of %s for %s is kept: it holds work that is not saved or not pushed." % (place.repository, shown(place.issue))
     left = changed(place)
     if left:
-        raise Stop(says + "nobody committed %s." % ", ".join(left))
+        raise Stop(says + " Not saved: %s." % ", ".join(left))
     kept = record(place)
     safe = ["--remotes"] + ([kept["base"]] if "remote" not in place.entry and kept["base"] else [])
     landed = (kept.get("landed") or {}).get("head")
     safe += [landed] if landed and _has(place.code, landed) else []
     alone = int(must("Its commits cannot be read", place.code, "rev-list", "--count", "HEAD", "--not", *safe))
     if alone:
-        raise Stop(says + "%d commit%s in it %s not pushed." % (alone, "" if alone == 1 else "s", "is" if alone == 1 else "are"))
+        raise Stop(says + " Not pushed: %d commit%s." % (alone, "" if alone == 1 else "s"))
     with held(place.home, "copies"):
-        must(says + "git could not remove it", place.team, "worktree", "remove", place.copy)
+        must("git could not remove the copy of %s for %s" % (place.repository, shown(place.issue)), place.team, "worktree", "remove", place.copy)
         with contextlib.suppress(OSError):  # another repository's copy of this issue is still there
             os.rmdir(os.path.dirname(place.copy))
     place.code = None
@@ -550,7 +553,7 @@ def of(args, code=None, session=None):
     typed = args.code in known
     code_of(place)
     if args.code and not typed and os.path.realpath(args.code) != os.path.realpath(place.code):
-        raise Stop("%s is another folder than the copy of %s that is set for %s." % (args.code, place.repository, shown(place.issue)))
+        raise Stop(_not_set(args.code, known))
     return place
 
 

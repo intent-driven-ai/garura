@@ -379,7 +379,7 @@ class OneWayForScripts(Apart):
         self.assertEqual(self.of("--home", self.home, "--issue-dir", folder, "--code", "web-app", code=self.code).code, opened.code)
         self.assertEqual(self.of("--home", self.home, "--issue-dir", folder, "--code", opened.code, code=self.code).code, opened.code)
         said = self.refused(self.of, "--home", self.home, "--issue-dir", folder, "--code", os.path.join(self.top, "web-app"), code=self.code)
-        self.assertIn("another folder", said)
+        self.assertIn("is not set under `code:`", said)
 
     def test_apart_with_no_issue_known_a_script_stops(self):
         self.assertIn("--issue-dir", self.refused(self.of, "--home", self.home, code=self.code))
