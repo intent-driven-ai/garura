@@ -24,6 +24,14 @@
    "average_written": 42539,
    "average_largest": 193389
   },
+  "lessons-analyst": {
+   "times": 1,
+   "compacted": 0,
+   "average_read": 66301,
+   "average_from_cache": 265415,
+   "average_written": 4142,
+   "average_largest": 66289
+  },
   "product-manager": {
    "times": 65,
    "compacted": 0,
@@ -42,6 +50,14 @@
   }
  },
  "commands": {
+  "learn-work": {
+   "times": 1,
+   "compacted": 0,
+   "average_read": 158666,
+   "average_from_cache": 1545202,
+   "average_written": 12056,
+   "average_largest": 112383
+  },
   "specify-product": {
    "times": 2,
    "compacted": 0,
@@ -773,6 +789,26 @@
     "from_cache": 3948189,
     "written": 19824,
     "largest": 130080,
+    "compacted": 0
+   }
+  ],
+  "learn-work 2026-12-24T09:28:39": [
+   {
+    "who": "the command itself",
+    "job": null,
+    "read": 92365,
+    "from_cache": 1279787,
+    "written": 7914,
+    "largest": 112383,
+    "compacted": 0
+   },
+   {
+    "who": "lessons-analyst",
+    "job": "lessons",
+    "read": 66301,
+    "from_cache": 265415,
+    "written": 4142,
+    "largest": 66289,
     "compacted": 0
    }
   ]
