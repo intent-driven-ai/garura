@@ -20,7 +20,7 @@ Work is called ready only after its own session has tested it and reviewers who 
 - What the product keeps: nothing beside what the commands keep.
 - What it sends: to each reviewer, the change and what it must meet [2].
 - Rules:
-  - The executor brings in the newest base and runs the project's checks before the reviews [4].
+  - The executor brings in the newest base and runs its touched tests before the reviews [4].
   - It starts the reviewers inside its own session, in the roles that exist: code, security, test coverage and fresh eyes [5]. Each starts fresh, without the executor's reasoning [2].
   - Work with a plan is reviewed by /review-work [6]. That opens the pull request, so it needs the person's word or their standing yes [7].
   - The executor puts right what must be fixed [1], and new reviewers look at what changed [2].

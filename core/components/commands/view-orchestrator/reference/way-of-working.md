@@ -65,7 +65,7 @@ starts it, and it never sees how the work was made.
 
 ## When a worker is done
 
-The executor does its work to its end: the tests, the reviews by reviewers it starts, the fixes, the pull request, the merge, what follows
+The executor does its work to its end: the tests its change touches (the whole suite belongs to a release), the reviews by reviewers it starts, the fixes, the pull request, the merge, what follows
 a merge, and closing its issues. You test nothing, review nothing and merge nothing, also when the person asks: say in which session to
 say it. When it is not clear that something was done, ask that session. Never do it again yourself.
 

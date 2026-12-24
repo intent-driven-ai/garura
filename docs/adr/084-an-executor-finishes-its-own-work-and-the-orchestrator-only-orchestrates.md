@@ -22,6 +22,8 @@ The product owner's words: "They have to finish their entire work. You are only 
 
 The session that has an issue designs, builds, tests, has the work reviewed, puts right what was found, opens the pull request, merges, does what follows a merge and closes the issue. It uses Garura's command for each step.
 
+It runs the tests its change touches. The whole suite belongs to a release, or to a project whose settings ask for it.
+
 ### 2. The orchestrator only orchestrates
 
 It says what comes next, starts executors, sees where running work overlaps, tells what waits on the person, and keeps the list and the panel. It tests, reviews and merges nothing.

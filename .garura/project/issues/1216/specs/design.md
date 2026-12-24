@@ -42,7 +42,8 @@ record of the agent names its role. So both panels can show a running review.
 - [x] Both panels show a running review, and what waits says why
 - [x] A test in which ready work lands while earlier work waits
 - [x] ADR 084, the docs, the product model
-- [ ] Reviews by fresh agents, the full test run, the pull request, the merge, the install
+- [x] Reviews by fresh agents, the tests the change touches
+- [ ] The pull request, the merge, the install
 
 ## What the reviews changed
 

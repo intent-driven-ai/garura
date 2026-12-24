@@ -377,7 +377,7 @@ class Landing(Hands):
                       "never your reasoning", "Work with a plan lands with /merge-work, unless the part below on how work lands here names another way",
                       "run the tests again that your change touches before you show its page", "You resolve the conflicts", "pick_tests.py --base main", "Install it.",
                       "Close each issue of this work", "Put right what must be fixed", "have new reviewers look at what changed",
-                      "bring in the newest `main`", "bring it into your branch, never with force", "Then run the tests again that your change touches",
+                      "bring in the newest `main`", "You run the tests your change touches", "The whole test suite belongs to a release", "bring it into your branch, never with force", "Then run the tests again that your change touches",
                       "Open its one pull request with the skill `open-pr`"):
             self.assertIn(words, brief)
         self.assertNotIn("Never merge", brief)

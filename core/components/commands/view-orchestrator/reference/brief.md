@@ -44,8 +44,10 @@ with a line that starts `needs input:` and asks for their yes, and wait.
 
 # Tests
 
-While you work, run the tests of what you touched. Before the reviews, bring in the newest `{base}` and run each of these, and say what
-failed in its own words:
+You run the tests your change touches, while you work and again before the reviews, when you bring in the newest `{base}`:
+`python3 .claude/skills/_shared/pick_tests.py --base {base}` names them. The whole test suite belongs to a release: run it only where the
+project's settings ask for it (`checks.test-scope: full`). These are the project's checks. Run each that is no test suite as it stands, and
+of a test suite only the tests your change touches. Say which ran, and what failed in its own words:
 {checks}
 
 # Reviews
@@ -65,11 +67,10 @@ your reasoning, your report or another reviewer's findings.
 The order of the project's work is a recommendation. Work that is ready lands, also when work before it waits for the person.
 
 1. When `{base}` has moved, bring it into your branch, never with force. You resolve the conflicts, and a fresh reviewer reads what you
-   resolved. Then run the tests again that your change touches: `python3 .claude/skills/_shared/pick_tests.py --base {base}` names them,
-   or the whole suite where the project's settings ask for it. When it cannot pick them, run every check above.
+   resolved. Then run the tests again that your change touches. When the script cannot name them, choose them yourself and say which.
 2. Work with a plan lands with /merge-work, unless the part below on how work lands here names another way: then that way, and only on the
-   yes the person typed here or a standing yes quoted below. The page of /merge-work waits for the yes the person types to that page: no yes given before, at the design or
-   in the notes, answers it. Only the project can turn that page off, with `human.merge-work`, and that is then their yes. When it
+   yes the person typed here or a standing yes quoted below. The page of /merge-work waits for the yes the person types to that page: no yes
+   given before, at the design or in the notes, answers it. Only the project can turn that page off, with `human.merge-work`, and that is then their yes. When it
    brings `{base}` in itself, run the tests again that your change touches before you show its page. When it stops at a conflict, do step 1
    here, push, and run it again.
 3. Work without a plan is not taken by /review-work and /merge-work yet. Open its one pull request with the skill `open-pr`: what is different
@@ -92,5 +93,5 @@ These lines were read from the project's notes, {notes}. Each counts for that ki
 # Where you stop
 
 When it has landed and what follows a merge is done, or when only the person can go on. Your last message says what is different for the
-people who use it, what you ran and what failed, who reviewed it and what they found, the pull request, what is left open, and which pages of
+people who use it, which tests you ran and what failed, who reviewed it and what they found, the pull request, what is left open, and which pages of
 the product model this work made untrue.

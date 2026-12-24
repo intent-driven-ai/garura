@@ -119,7 +119,8 @@ draft, and letting it in is the reviewer's act.
 
 ## How to run every test
 
-Run each from the repository root unless it says otherwise.
+Run each from the repository root unless it says otherwise. While a change is built and before it lands, run the test files it
+touches, by name; the full run belongs to a release.
 
 **Run the test files in parallel, adding one only while the machine has room** (#1187), with the
 same runner the commands use. It starts one file, and every 5 seconds starts one more only while the
