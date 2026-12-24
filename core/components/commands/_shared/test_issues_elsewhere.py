@@ -215,9 +215,9 @@ class Commands(Project):
         said, can = self.client().closing_says("PAY-1", "Landed on main in <the merge commit> (merge-work).")
         first = merge_run.close_issue(self.client(), "PAY-1", "abc", "main")
         self.assertEqual((first["closed_by"], len(first["waits"]["send"])), (None, 2))
-        self.assertTrue(can)
-        for words in ("https://" + SITE, "PAY-1 moves to Done", "Landed on main in <the merge commit>", *first["waits"]["send"]):
-            self.assertIn(words, said)  # the page shows the very lines that run
+        self.assertEqual(can, first["waits"]["send"])  # the page shows the very lines that run
+        for words in ("https://" + SITE, "PAY-1 moves to Done", "Landed on main in <the merge commit>"):
+            self.assertIn(words, said)
         self.send(first["waits"])
         self.assertEqual(merge_run.close_issue(self.client(), "PAY-1", "abc", "main")["closed_by"], "host")
         self.assertEqual(self.acli.issues["PAY-1"]["status"], "Done")
@@ -248,6 +248,18 @@ class Commands(Project):
         done = merge_run.close(self.client(), ".", folder, "PAY-1")
         self.assertEqual((done["ok"], done["closed_by"], len(done["problems"])), (False, "merge-work", 1), done)
         self.assertIn("still owed, because Jira did not take it", done["problems"][0])
+
+    def test_merge_work_names_both_when_both_are_refused(self):
+        self.acli.add("a")
+        folder = ".garura/project/issues/PAY-1"
+        waits = merge_run.close_issue(self.client(), "PAY-1", "abc", "main")
+        merge_run.write(merge_run.work_file(folder, "merge.json"), json.dumps(dict(waits, merged=True, ok=True, merge_id="abc", base="main", problems=[])))
+        self.acli.printed = ("403 Forbidden", False)
+        self.send(waits["waits"])
+        done = merge_run.close(self.client(), ".", folder, "PAY-1")
+        self.assertEqual(len(done["problems"]), 2, done)
+        self.assertIn("is still open", done["problems"][0])
+        self.assertIn("The comment on PAY-1 is still owed", done["problems"][1])
 
     def test_merge_work_never_fails_because_the_tracker_does(self):
         self.acli.add("a")

@@ -545,7 +545,7 @@ class Tracker:
             self._call(["glab", "issue", "close", str(number)], "close-issue")
 
     def closing_says(self, number, comment):
-        """What closing this issue will write, for the page a person approves: (the words, whether it can be done now), or None where no
+        """What closing this issue will write, for the page a person approves: (the words, the lines that write it, none when it cannot be done now), or None where no
         write is shown first."""
         return self.jira.closing_says(number, comment) if self.issues_on == "jira" and number else None
 

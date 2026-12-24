@@ -9,6 +9,7 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 import unittest
 from unittest import mock
@@ -293,6 +294,26 @@ class OneMerge(merging.Repo):
         self.assertIn("PAY-123 moves to Done", page)
         self.assertEqual(page.count("signed-in && acli jira workitem"), 2)
         self.assertFalse(any("PAY-123" in n for n in plan["notes"]))
+
+    def test_the_page_can_be_approved(self):
+        """The whole way of the stop: the page is checked, shown, and the yes is kept, at each value of evidence."""
+        self.host.approve()
+        self.with_jira(test_jira_tracker.MadeUpAcli())
+        _, draft = self.page()
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.repo)
+        for evidence in ("off", "summary"):
+            merging.write(self.repo, ".garura/core/config.yaml", keys.CONFIG + "evidence: %s\n" % evidence)
+            started = run_check.start(run_check.Run("merge-work", FOLDER), new=True)
+            self.assertTrue(started["ok"], started)
+            self.page()
+            for script, more in (("stop_page.py", ["--draft", FOLDER + "/context/merge-work/stop-draft.md"]), ("run_check.py", ["--answer", "yes, merge it"])):
+                argv = [sys.executable, os.path.join(HERE, script)] + (["stop"] if script == "run_check.py" else []) + ["--command", "merge-work", "--issue-dir", FOLDER] + more
+                ran = subprocess.run(argv, cwd=self.repo, capture_output=True, text=True)
+                self.assertEqual(ran.returncode, 0, (evidence, script, ran.stdout[-900:], ran.stderr[-300:]))
+        approve = draft.split("## What you approve")[1].split("\n## ")[0]
+        self.assertIn("PAY-123 moves to Done", approve)
+        self.assertNotIn("acli", approve)
 
     def test_the_merge_stands_and_is_on_record_when_the_tracker_fails_after_it(self):
         self.host.approve()

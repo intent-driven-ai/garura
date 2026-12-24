@@ -44,6 +44,7 @@ import issue_id
 import jira_text
 
 DONE = "Done"
+NOT_SENT = "The comment on %s was not sent."
 LONGEST_TITLE = 255
 LONGEST_TEXT = 30000  # Jira takes a little more than this in one comment or description
 CUT = "\n\n(Cut here: the whole text is with the work in the repository.)"
@@ -59,10 +60,13 @@ SAYS = (
     (r"no such host|timed? ?out|timeout|connection (?:refused|reset)|network is unreachable|\b50[0234]\b|dial tcp", "Jira did not answer."),
     (r"\b429\b|rate limit", "Jira asks to wait: too many calls were made. Try again in a minute."),
 )
-BROKE = re.compile(r"(?i)time[d ]*-?out|deadline exceeded|connection|reset by peer|\bEOF\b|broken pipe|no such host|network|dial tcp|\b50[0-9]\b|"
-                   r"internal server error|bad gateway|service unavailable|canceled|cancelled|interrupted|killed")
+BROKE = re.compile(r"(?i)time[d ]*-?out|deadline exceeded|connection (?:was |is )?(?:refused|reset|closed|lost|aborted)|reset by peer|\bEOF\b|broken pipe|"
+                   r"no such host|network is (?:unreachable|down)|network error|dial tcp|\b50[0-9]\b|internal server error|bad gateway|service unavailable|"
+                   r"context canceled|interrupted|killed|invalid character|looking for beginning|unexpected end|cannot unmarshal|unmarshal")
 NO = re.compile(r"(?i)\b(?:400|401|403|404|409|413|422|429)\b|unauthori[sz]ed|unauthenticated|forbidden|permission|is required|not allowed|"
                 r"no allowed|invalid|does not exist|cannot be|can't be|not found|rate limit|bad request")
+NOT = re.compile(r"(?i)\b(?:not|no|never|fail(?:ed|ure)?|error|unable|cannot|could not|couldn't|refused|denied)\b")
+OFF = re.compile(r"(?i)won['’]?t|will not|not planned|duplicate|declined|cancel|cannot reproduce|incomplete|rejected|obsolete|abandon|withdrawn")
 YES = re.compile(r"(?i)✓|\b(?:success(?:ful|fully)?|created|added|commented|transitioned|moved)\b")
 ABSENT = re.compile(r"(?i)does not exist|do not have permission to see|\b404\b|not found")
 
@@ -115,8 +119,14 @@ def answers(text):
             at = m.end() + 1
 
 
+def bare(text):
+    """The text without the keys in it: the 403 of PAY-403 is no answer of the network."""
+    return re.sub(r"\b[A-Za-z][A-Za-z0-9_]*-\d+\b", "", text or "")
+
+
 def outcome(said):
-    """What an answer of acli says: ("done", its dicts), ("refused", why) or ("unknown", why)."""
+    """What an answer of acli says: ("done", its dicts), ("refused", why) or ("unknown", why). A line that says it worked stands above a
+    warning beside it, and what cannot be read is unknown, never a no."""
     said, wrong = (said or "").strip(), []
     found = [d for v in answers(said) for d in dicts(v)]
     for d in found:
@@ -126,12 +136,13 @@ def outcome(said):
         wrong += [str(d["error"])] if d.get("error") and isinstance(d["error"], str) else []
         if isinstance(d.get("status"), str) and re.match(r"(?i)fail|error", d["status"]):
             wrong.append(str(d.get("message") or d["status"]))
-    text = " ".join(" ".join(w.split()) for w in dict.fromkeys(wrong)) or (" ".join(said.split()) if not found else "")
-    if BROKE.search(text):
-        return "unknown", text[:300]
-    if wrong or not found and NO.search(text):
-        return "refused", text[:300]
-    return ("done", found) if found or YES.search(text) else ("unknown", text[:300])
+    if wrong:
+        text = " ".join(" ".join(w.split()) for w in dict.fromkeys(wrong))[:300]
+        return "unknown" if BROKE.search(bare(text)) else "refused", text
+    if found or any(YES.search(line) and not NOT.search(line) for line in said.splitlines()):
+        return "done", found
+    text = " ".join(said.split())[:300]
+    return "refused" if NO.search(bare(text)) and not BROKE.search(bare(text)) else "unknown", text
 
 
 def read(path):
@@ -188,7 +199,7 @@ class JiraTracker:
 
     def _plain(self, said):
         """The plain words for a failure this file knows, or None."""
-        return next((plain.replace("{project}", self.project) for pattern, plain in SAYS if re.search("(?i)" + pattern, said)), None)
+        return next((plain.replace("{project}", self.project) for pattern, plain in SAYS if re.search("(?i)" + pattern, bare(said))), None)
 
     def _call(self, *argv):
         self.signed_in()
@@ -228,7 +239,7 @@ class JiraTracker:
         """The issue as acli gives it, or None when there is none, or none this person may see."""
         code, out, err = self._call("workitem", "view", key, "--fields", "summary,status,issuetype,labels,description", "--json")
         if code != 0:
-            if ABSENT.search(err or out or ""):
+            if ABSENT.search(bare(err or out)):
                 return None
             raise self._refusal(err or out, "view-issue")
         try:
@@ -305,11 +316,19 @@ class JiraTracker:
         self._set_up()
         return self.ids.named(title) + self.ids.closed(body)
 
+    @staticmethod
+    def _called_off(raw):
+        """Closed as not wanted, by its resolution, else by the name of its state: that is no finished work."""
+        fields = raw.get("fields") or {}
+        said = [f.get("name") if isinstance(f, dict) else f for f in (fields.get("resolution") or fields.get("status"),)]
+        return bool(OFF.search(str(said[0] or "")))
+
     def latest(self, limit=30):
-        """(the open issues, the ones done lately), newest first. `at` is None when acli does not give the time."""
+        """(the open issues, the ones done lately), newest first. `at` is None when acli does not give the time. Work that was called off is
+        in neither."""
         self._set_up()
         opened = [self._issue(r) for r in self._with_more("open", limit, "description", "created DESC")]
-        rows = self._with_more("done", limit, "resolutiondate,description", "updated DESC")
+        rows = [r for r in self._with_more("done", limit, "resolution,resolutiondate,description", "updated DESC") if not self._called_off(r)]
         done = []
         for r in rows:
             i = self._issue(r)
@@ -346,9 +365,12 @@ class JiraTracker:
             return empty
         return value if isinstance(value, type(empty)) else empty
 
+    def _comments_sent(self, key):
+        """[{"words": the hash of its text, "id": the id Jira answered, or None}] of each comment this repository sent, in order."""
+        return [c for c in self._held(self._path(key, "comments-sent.json"), []) if isinstance(c, dict)]
+
     def _ids(self, key):
-        """The ids of the comments this repository sent to the issue, each from an answer of Jira that it took it."""
-        return self._held(self._path(key, "ids.json"), [])
+        return [c["id"] for c in self._comments_sent(key) if c.get("id")]
 
     @staticmethod
     def _hash(text):
@@ -461,16 +483,28 @@ class JiraTracker:
             if kind != "done":
                 return kind, what
             number = next((str(d["id"]) for d in what if d.get("id") and ("body" in d or "author" in d or "/comment/" in str(d.get("self") or "") or len(what) == 1)), None)
+            words = self._hash(json.dumps(doc, sort_keys=True))
             if read(path + ".seen") is None:  # the first look after the line ran: this is the write that was asked for
-                if number and number not in self._ids(key):
-                    self._write(self._path(key, "ids.json"), self._ids(key) + [number])
+                self._write(self._path(key, "comments-sent.json"), self._comments_sent(key) + [{"words": words, "id": number}])
                 self._write(path + ".seen", {"id": number})
                 return "done", None
-            if number and (self._comments(key) or [{}])[-1].get("id") == number:
-                return "done", None  # the script ran once more, and nothing was said since
+            if (self._comments_sent(key) or [{}])[-1].get("words") == words and not self._said_since(key, body, number):
+                return "done", None  # the script ran once more
         self._forget(path)  # never sent, or the same words again after other words: a comment of its own
         self._write(path, doc)
         return "wait", None
+
+    def _said_since(self, key, body, number):
+        """Did somebody give another verdict after ours? One of the same heading, such as "## QA verdict for PAY-1", with other words. A
+        remark or a bot's line is none, and with no id nobody can tell what came after."""
+        heading = lambda text: re.match(r"#+ [^:\n]+:", (text or "").lstrip())  # noqa: E731
+        mine, after = heading(body), False
+        for c in self._comments(key) if mine and number else []:
+            theirs = heading(c["body"])
+            if after and theirs and theirs.group(0) == mine.group(0) and not jira_text.same(c["body"], body):
+                return True
+            after = after or c["id"] == number
+        return False
 
     def comment_issue(self, number, body):
         key, body = self._key(number), self._cut(body)
@@ -528,7 +562,7 @@ class JiraTracker:
         key = self._key(number)
         path = self._closing(key)[0]
         if read(path + ".answer") is None or self._held(path, {}) != jira_text.document(comment):
-            return "The comment on %s was not sent." % key
+            return NOT_SENT % key
         kind, what = outcome(read(path + ".answer"))
         if kind == "done":
             if read(path + ".seen") is None:
@@ -538,15 +572,15 @@ class JiraTracker:
                 "The comment on %s may be missing, because Jira did not say whether it took it: %s") % (key, self._why(what))
 
     def closing_says(self, number, comment):
-        """For the page a person approves before a merge: (what closing the issue will write and the lines that do, whether it can)."""
+        """For the page a person approves before a merge: (what closing the issue will write, in one sentence, the lines that write it)."""
         key = self._key(number)
         try:
             self.signed_in()
         except self.error as exc:
-            return "%s will stay open after the merge: %s" % (key, exc), False
+            return "%s will stay open after the merge: %s" % (key, exc), []
         words, move = self._closing(key)
-        return "After the merge, on %s: %s moves to %s, with the comment \"%s\". Your yes covers these two lines, which run in plain sight:\n\n```\n%s\n%s\n```" % (
-            self.site, key, self.done, comment, self._comment_line(key, words), self._move_line(key, move)), True
+        return "After the merge, on %s: %s moves to %s, with the comment \"%s\". Your yes covers the two lines below that write this." % (
+            self.site, key, self.done, comment), [self._comment_line(key, words), self._move_line(key, move)]
 
     def edit_issue_body(self, number, body):
         raise NoSuchVerb("an issue's description in Jira is the team's own, and is never rewritten")
