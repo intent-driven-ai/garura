@@ -2607,6 +2607,13 @@ features:
   stage: proposed
   recommended: R83
   page: orchestrating/view-orchestrator/group-work-to-come.md
+- id: fn-name-own-group
+  capability: cap-view-orchestrator
+  intents:
+  - bi-25
+  stage: proposed
+  recommended: R83
+  page: orchestrating/view-orchestrator/name-own-group.md
 - id: fn-order-groups-of-work
   capability: cap-view-orchestrator
   intents:

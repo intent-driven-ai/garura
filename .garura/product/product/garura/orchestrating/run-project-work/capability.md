@@ -4,7 +4,7 @@ Serves: bi-36
 
 The session in which a person typed /view-orchestrator sets the project's work up, hands it to sessions of its own, checks what comes back and lands it [1].
 
-**Asked for, not built** (R84).
+**Built, not confirmed yet** (R84).
 **For:** the person who runs a project in several sessions (A14).
 **Out:** showing the work (the orchestrator panel); the tasks inside one session (the executor panel); the agents of a whole team (Argus) [2].
 **Never:** acts without the person's word or their standing yes [1]; builds anything itself; calls work done on a worker's word; answers a worker's question for the person [3]; opens another project's work [4].

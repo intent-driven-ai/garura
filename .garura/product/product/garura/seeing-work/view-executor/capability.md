@@ -4,7 +4,7 @@ Serves: bi-25
 
 A person whose session works on an issue types /view-executor. A side panel shows which of six phases the work is in and where each task of it stands, whether a command or plain words do the work [1] [2].
 
-**Asked for, not built** (R80).
+**Built, not confirmed yet** (R80).
 **The six phases:** Product, Spec, Design, Code, Validate, Run [3].
 **For:** the person whose session does the work (A14).
 **Out:** other sessions, which the orchestrator panel shows [4] [5]; doing the work, which the commands do.
