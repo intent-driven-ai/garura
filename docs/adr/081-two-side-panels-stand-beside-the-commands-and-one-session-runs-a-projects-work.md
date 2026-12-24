@@ -1,6 +1,6 @@
 # ADR 081 — Two Side Panels Stand Beside the Commands, and One Session Runs a Project's Work
 
-**Status:** Accepted
+**Status:** Accepted — amended in part by [ADR 084](084-an-executor-finishes-its-own-work-and-the-orchestrator-only-orchestrates.md): §4 and §5, what the session that runs the work does
 **Date:** 2026-12-24
 **Level:** framework
 **Decided by:** the product owner, who accepted the proposal · **Decided in:** #1199 (the executor and orchestrator panels)

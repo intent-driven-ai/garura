@@ -57,7 +57,8 @@ keeps it. Written by `adr.py index`: do not edit by hand.
 | [078](078-how-much-a-run-checks-and-writes-down-is-a-setting.md) | How Much a Run Checks and Writes Down Is a Setting | Accepted |
 | [079](079-a-command-holds-the-workflow-and-a-sub-agent-does-the-work-of-its-role.md) | A Command Holds the Workflow, and a Sub-Agent Does the Work of Its Role | Accepted; amended in part by 080 |
 | [080](080-a-command-never-calls-another-command.md) | A Command Never Calls Another Command | Accepted |
-| [081](081-two-side-panels-stand-beside-the-commands-and-one-session-runs-a-projects-work.md) | Two Side Panels Stand Beside the Commands, and One Session Runs a Project's Work | Accepted |
+| [081](081-two-side-panels-stand-beside-the-commands-and-one-session-runs-a-projects-work.md) | Two Side Panels Stand Beside the Commands, and One Session Runs a Project's Work | Accepted; amended in part by 084 |
+| [084](084-an-executor-finishes-its-own-work-and-the-orchestrator-only-orchestrates.md) | An Executor Finishes Its Own Work, and the Orchestrator Only Orchestrates | Accepted |
 
 ## Retired
 

@@ -154,7 +154,7 @@ Two side panels stand beside them, in Claude Code:
 | Command | Type it in | What you see | What it writes |
 |---|---|---|---|
 | `/view-executor` | the session that does the work | The issue as six phases (Product, Spec, Design, Code, Validate, Run) and their tasks, what waits for you with its question, and the next command | its own notes, which git ignores |
-| `/view-orchestrator` | the session that runs the project's work | What every other session does now and which of it waits for you, what comes next and why, what landed, what was reported, and where the product model is behind. That session also learns how to run the work: a session for each group of issues, its own checks, and the merge | the list and the notes of the project, in your own profile |
+| `/view-orchestrator` | the session that runs the project's work | What every other session does now and which of it waits for you, what comes next and why, what landed, what was reported, and where the product model is behind. That session only orchestrates: it opens a session for each group of issues, and each of those does its work to its end, with its tests, fresh reviewers, pull request and merge | the list and the notes of the project, in your own profile |
 
 Deploying and releasing have no command yet.
 

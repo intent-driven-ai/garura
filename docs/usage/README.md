@@ -357,11 +357,16 @@ issues and asks once which checks count here and what it may do without asking. 
 | "#31 to #36 are one piece of work: visits across clinics" | keeps them together under your words |
 | "start #17 and #19" | opens one session for both, which shows you its design before it changes anything |
 | "where are we?" | says what waits for you first |
-| "land #17" | lands it, when its own checks passed on the newest base |
+| "land #17" | names the session that has it: your yes to a merge is typed there |
+
+Each of those sessions does its work to its end: it runs the tests, starts reviewers that never saw how the work was made, puts right what
+they find, opens the pull request, lands it on your yes and does what follows a merge. While a review runs, both panels show it under its
+work: `Review: code reviewer, 4 min`. The order of Next is a recommendation: work that is ready lands though work before it waits for you.
+Only work built on code that has not landed waits, and the panel says so: `Needs #17 on main: it is built on its code`.
 
 Nothing starts or lands by itself. A session has one of the two panels, never both. What an issue says is never taken as your yes, and an
 issue somebody outside the project wrote starts only after you have read it. The project's checks run a worker's code on your machine, so
-you are shown each command once and say yes to it.
+you are shown the commands once, when the project is set up.
 
 ## How deep to work
 
