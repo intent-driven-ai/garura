@@ -190,12 +190,11 @@ Run the installer in your project's folder:
 
 ```bash
 cd /path/to/your-project
-curl -fsSL https://raw.githubusercontent.com/intent-driven-ai/garura/main/installer/install.sh | bash -s -- --version main
+curl -fsSL https://raw.githubusercontent.com/intent-driven-ai/garura/main/installer/install.sh | bash
 ```
 
-The 11 commands are on `main` and not in a release yet, so the line asks for `main`. With no `--version` the
-installer takes the latest published release, v3.0.0, which holds the earlier plays and not these commands.
-Name a release with `--version v3.0.0`. A version that does not exist stops the install;
+With no `--version` the installer takes the latest published release. Name one with `bash -s -- --version v3.1.0`, or take the
+newest work, not released yet, with `--version main`. A version that does not exist stops the install;
 it never falls back to `main`. `--project-name my-app` sets the project's name. The releases are
 listed at [github.com/intent-driven-ai/garura/releases](https://github.com/intent-driven-ai/garura/releases).
 
