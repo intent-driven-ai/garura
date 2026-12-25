@@ -242,7 +242,7 @@ class Plan(Two):
 
     def test_a_design_may_give_each_repository_a_command_of_its_own(self):
         self.write("design/DESIGN.md", "# D\n\n## Tests\n\nTest command (api): `a`\nBuild command (api): `b`\nTest files run apart (api): yes\n")
-        with mock.patch.object(check_tech_design.where, "clones", return_value={}):
+        with mock.patch.object(check_tech_design.code_folders, "clones", return_value={}):
             os.makedirs("product", exist_ok=True)
             errors = check_tech_design.check("product", "design")["errors"]
         self.assertFalse([e for e in errors if "test command" in str(e) or "build command" in str(e) or "run apart" in str(e)], errors)

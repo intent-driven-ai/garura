@@ -66,7 +66,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import actions as actions_table  # noqa: E402
 import issue_id  # noqa: E402
 import places  # noqa: E402
-import where  # noqa: E402
+import where as code_folders  # noqa: E402  (`where` names a place in the checks below)
 import word_limits  # noqa: E402
 from actions import cells, split_refusals as refusals  # noqa: E402
 
@@ -435,7 +435,7 @@ def check(product, design_dir, constraints=None, snapshot=None, repo=None):
                 err("S2", "stack line with neither a source nor UNVERIFIED: %s" % line[:120])
 
     # S3: what the repository already uses is named
-    for at, called in ([(p, n) for n, p in where.clones(repo).items()] or [(".", "the repository")]) if repo else []:
+    for at, called in ([(p, n) for n, p in code_folders.clones(repo).items()] or [(".", "the repository")]) if repo else []:
         for name in detect(os.path.join(repo, at))["runtime"]:
             if not holds(design, name) and not holds(design, name.split("/")[-1]):
                 warnings.append({"scenario": "S3", "problem": "%s already uses %s; "
@@ -570,7 +570,7 @@ def begin(issue_dir):
         return {"ok": False, "plain": "There is no product model yet, so there is nothing to design. /specify-product comes first."}
     prints, work = run_places(issue_dir)
     write(prints, json.dumps(fingerprints(product), indent=1, sort_keys=True))
-    write(os.path.join(work, "detected.json"), json.dumps({n: detect(at) for n, at in where.clones().items()} or detect("."), indent=1))
+    write(os.path.join(work, "detected.json"), json.dumps({n: detect(at) for n, at in code_folders.clones().items()} or detect("."), indent=1))
     return {"ok": True}
 
 
