@@ -34,7 +34,8 @@ typed]`. It prints `issue_dir`, the `<I>` of this run: the issue typed, else the
 
 `python3 <S>/run_check.py start --command learn-work --issue-dir <I> [--product <the product typed first>] [--depth <the level
 typed>]`. It prints `product` (the one typed, else the issue's, else the only one), `stop`, `evidence`, in `depth` what the
-settings come to (say that line), and the line that starts the lessons analyst. Not `ok`: tell the person its `plain` line and stop.
+settings come to (say that line), and the line that starts the lessons analyst. Not `ok`: tell the person its `plain` line and stop. When it prints `repositories`, read
+`<S>/code-apart.md` first: the code is in repositories of its own, and what landed in each comes from the issue's record (S22).
 
 ## Step 3: The lessons analyst collects and drafts (S1, S2, S5, S10, S11, S14, S15, S16)
 

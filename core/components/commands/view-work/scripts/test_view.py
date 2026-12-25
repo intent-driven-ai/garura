@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from contextlib import redirect_stdout
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -473,6 +474,13 @@ class TestWritesNothing(Base):
         git_verbs = {c[1] for c in fake.calls if c[0] == "git"}
         # the last three only read, as they are called here: symbolic-ref with one name asks for it and sets nothing
         self.assertTrue(git_verbs <= {"branch", "show", "ls-tree", "for-each-ref", "rev-parse", "rev-list", "symbolic-ref"}, git_verbs)
+
+
+class SeveralRepositories(unittest.TestCase):
+    def test_S12_each_repository_of_the_issue_has_its_line(self):
+        parts = {"api": {"branch": "feature/x", "landed": {"merge": "1"}, "request": {"number": 4}}, "web-app": {}}
+        with mock.patch.object(view.where, "parts", return_value=parts), mock.patch.object(view.tasklist, "of_place", return_value=("", "- [ ] Task 2: b\n")):
+            self.assertEqual(view.code_lines(".", "x"), ["api: on feature/x, request number 4, 1 of its tasks open, landed", "web-app: not started, 1 of its tasks open, not landed yet"])
 
 
 if __name__ == "__main__":

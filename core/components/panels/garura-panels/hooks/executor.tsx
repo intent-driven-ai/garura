@@ -69,18 +69,18 @@ async function isStillOpen($: EngineInterface): Promise<boolean> {
 }
 
 /** Whether a file of the work is newer than the last look. The names inside the hidden eval are not even listed. */
-async function isNewer($: EngineInterface, root: string, issues: string[]): Promise<boolean> {
+async function isNewer($: EngineInterface, root: string, issues: string[], notesAt?: string): Promise<boolean> {
   const first = issues[0]
   if (first === undefined) return ++looks % LOOSE_EVERY === 0
-  const notes = `${place!.project}/.garura/project/issues/${first}/checkpoint/executor.json`
+  const notes = notesAt ?? `${place!.project}/.garura/project/issues/${first}/checkpoint/executor.json`
   const git = (await $.process.run(['git', '-C', root, 'rev-parse', '--absolute-git-dir']).catch(() => undefined))?.stdout.trim()
   const watched = [...issues.map(issue => `${root}/.garura/project/issues/${issue}`), `${root}/.garura/product`, `${place!.profile}/tasks/${await $.session.id()}`, git && `${git}/logs/HEAD`]
   const found = await $.process
-    .run(['find', ...watched.filter((one): one is string => Boolean(one)), '-path', '*/evidence/eval', '-prune', '-o', '-type', 'f', '-not', '-name', 'executor.json*', '-newer', notes, '-print', '-quit'])
+    .run(['find', ...watched.filter((one): one is string => Boolean(one)), '-path', '*/evidence/eval', '-prune', '-o', '-type', 'f', '-not', '-name', 'executor*.json*', '-newer', notes, '-print', '-quit'])
     .catch(() => undefined)
   if (found?.stdout.trim()) return true
   // An issue nobody confirmed has no notes to compare with. A folder that is not there yet is no reason to look.
-  return Boolean(found?.stderr.includes('executor.json')) && ++looks % LOOSE_EVERY === 0
+  return Boolean(found?.stderr.includes('/checkpoint/executor')) && ++looks % LOOSE_EVERY === 0
 }
 
 async function look($: EngineInterface) {
@@ -93,7 +93,7 @@ async function look($: EngineInterface) {
     const running = [...new Set(agents.filter(one => one.status === 'running').map(one => one.type))].sort()
     const status = info.state?.status ?? 'idle'
     const signature = [root, status, ...running].join()
-    if (!isDue && signature === agentsThen && !(await isNewer($, root, before.issues.map(one => one.number)))) return
+    if (!isDue && signature === agentsThen && !(await isNewer($, root, before.issues.map(one => one.number), before.issues[0]?.notes_at))) return
     isDue = false
     agentsThen = signature
     const typed = await see($, given)

@@ -13,6 +13,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 COMMAND = os.path.dirname(HERE)
@@ -769,6 +770,21 @@ class TestTheRunsOwnPlaces(unittest.TestCase):
         self.assertEqual(self.cli("check-eval", "--issue-dir", self.issue)[0], 0)
         with open(self.issue + "/context/shape-work/eval-check.json", encoding="utf-8") as fh:
             self.assertTrue(json.load(fh)["ok"])
+
+
+class SeveralRepositories(unittest.TestCase):
+    def test_S24_each_task_names_one_repository_that_is_set_and_each_repository_ends_with_a_checkpoint(self):
+        def of(*blocks, known=("api", "web-app")):
+            errors = []
+            with mock.patch.object(ctp.where, "setting", return_value={"x": 1}), mock.patch.object(ctp.where, "entries", return_value=dict.fromkeys(known)):
+                ctp.check_repositories([{"id": str(i), "kind": k, "title": "t", "repository": r} for i, (k, r) in enumerate(blocks, 1)], errors)
+            return " ".join(errors)
+        self.assertEqual(of(("task", "api"), ("checkpoint", "api"), ("task", "web-app"), ("checkpoint", "web-app")), "")
+        self.assertIn("Task 1 has no **Repository:** line", of(("task", None), ("checkpoint", "api")))
+        self.assertIn("names shop, which is not set", of(("task", "shop"), ("checkpoint", "shop")))
+        self.assertIn("the last task of api has no checkpoint", of(("task", "api"), ("task", "web-app"), ("checkpoint", "web-app")))
+        self.assertEqual(of(("task", None), ("checkpoint", None), known=("api",)), "")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -451,13 +451,13 @@ def check(product, design_dir, constraints=None, snapshot=None, repo=None):
             err("S8", "the thing %r in DATA.md has no storage entry (a ### heading under ## Data)" % thing)
 
     tests = section(design, "Test")
-    if tests is None or not re.search(r"(?i)test command\W*:?\W*`[^`]+`", tests):
+    if tests is None or not re.search(r"(?i)test command(?:\s*\([a-z0-9-]+\))?\W*:?\W*`[^`]+`", tests):
         err("DESIGN", "## Tests does not name the project's test command (Test command: `...`)")
-    elif not re.search(r"(?im)^\W*build command\W*:?\W*(?:`[^`]+`|none\s*[-\u2014\u2013:]+\s*\S+)", tests):
+    elif not re.search(r"(?im)^\W*build command(?:\s*\([a-z0-9-]+\))?\W*:?\W*(?:`[^`]+`|none\s*[-\u2014\u2013:]+\s*\S+)", tests):
         err("DESIGN", "## Tests does not name the build command (Build command: `...`, or "
                     "Build command: none - <why>)")
     # S24: whether the test files can run apart, and why not when they cannot (#1187)
-    if tests is not None and not re.search(r"(?im)^\W*test files run apart\W*:?\W*(?:yes\b|no[ \t]*[-\u2014\u2013:]+[ \t]*\S+)", tests):
+    if tests is not None and not re.search(r"(?im)^\W*test files run apart(?:\s*\([a-z0-9-]+\))?\W*:?\W*(?:yes\b|no[ \t]*[-\u2014\u2013:]+[ \t]*\S+)", tests):
         err("S24", "## Tests does not say whether the test files can run apart (Test files run apart: yes, or "
                    "Test files run apart: no - <why>)")
 

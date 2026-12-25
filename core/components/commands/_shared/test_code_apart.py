@@ -476,7 +476,7 @@ class Several(Team):
         self.script("a", "_shared/run_check.py", "start", "--command", "build-work", "--issue-dir", self.folder, "--code", "api")
         api, done = self.build("a", "api", "1")
         self.assertEqual((done["committed"]["files"], done["open_left"]), (["src/link.py", "tests/test_link.py", self.folder + "/specs/todo.md"], 1), done)
-        self.assertEqual(self.git(api, "log", "-1", "--format=%s|%(trailers:key=Issue)|%D").split("|")[:2], ["feat(link): a person gets a link", "Issue: PAY-200"])
+        self.assertEqual(self.git(api, "log", "-1", "--format=%s|%(trailers:key=Issue,separator=%x20)").split("|"), ["feat(link): a person gets a link", "Issue: PAY-200"])
         self.assertEqual(self.git(api, "branch", "--show-current"), "feature/PAY-200-a-person-resets-a-password")
         self.assertEqual(self.git(api, "show", "--name-only", "--format=", "HEAD").split(), ["src/link.py", "tests/test_link.py"])
         self.assertEqual(self.git(self.home, "log", "-1", "--format=%s"), "chore(tasks): task 1 is done in api for PAY-200")
@@ -489,7 +489,7 @@ class Several(Team):
         ready = self.script("a", "review-work/scripts/precheck.py", "--issue-dir", self.folder, want=1)
         self.assertEqual((ready["tasks"], ready["open_tasks"]), (2, ["checkpoint-1"]))
         self.write(self.home, self.folder + "/specs/todo.md", TODO.replace("[ ] Checkpoint: the api", "[x] Checkpoint: the api").replace("[ ] Task 1", "[x] Task 1"))
-        body = self.script("a", "review-work/scripts/pr_body.py", "--issue", "PAY-200", "--out", self.folder + "/context/review-work@api/body.md")
+        body = self.script("a", "review-work/scripts/pr_body.py", "--issue", "PAY-200", "--out", self.folder + "/context/build-work@api/body.md")
         self.assertEqual((body["tasks"], body["criteria"]), (["1", "checkpoint-1"], ["fn-reset/criterion-1"]))
         view = self.run_in("a", "view-work/scripts/view.py", "current").stdout
         for line in ("  - api: on feature/PAY-200-a-person-resets-a-password, not landed yet", "  - web-app: on feature/PAY-200-a-person-resets-a-password, 2 of its tasks open, not landed yet",

@@ -423,7 +423,7 @@ def draft_of(run):
     return path if os.path.exists(path) and os.path.getmtime(path) + SLACK >= began else None
 
 
-def start(run, projects=None, new=False, level=None, mode=None, rc=False):
+def start(run, projects=None, new=False, level=None, mode=None, rc=False, setup_yes=""):
     session = session_reads.current_session(projects, run.root)
     if run.place.whole:
         where.chosen(run.place)
@@ -490,7 +490,7 @@ def start(run, projects=None, new=False, level=None, mode=None, rc=False):
         return out
     first = run.manifest().get("first")
     if first:
-        out["first"] = run_first(run, first, mode)
+        out["first"] = run_first(run, first, mode, setup_yes)
     if asks:
         if not out.get("first", {}).get("ok", True):
             out.update(ok=False, next="stop", plain=out["first"].get("plain") or "%s could not start." % run.command, **{
@@ -509,11 +509,12 @@ def start(run, projects=None, new=False, level=None, mode=None, rc=False):
     return out
 
 
-def run_first(run, first, mode):
+def run_first(run, first, mode, setup_yes=""):
     """The answer of the command's own script that says what the run begins with, so it needs no call."""
     script, _, do = first.partition(" ")
     path = os.path.join(os.path.dirname(os.path.abspath(run.manifest_file)), "..", script)
-    p = subprocess.run([sys.executable, path] + do.split() + ["--issue-dir", run.dir] + (["--auto"] if mode == "auto" else []),
+    p = subprocess.run([sys.executable, path] + do.split() + ["--issue-dir", run.dir] + (["--auto"] if mode == "auto" else []) +
+                       (["--setup-yes", setup_yes] if setup_yes else []),
                        capture_output=True, text=True, cwd=run.root)
     try:
         return json.loads(p.stdout.splitlines()[-1])
@@ -1357,6 +1358,7 @@ def main(argv=None):
     p.add_argument("--projects-dir")
     p.add_argument("--product")
     p.add_argument("--code", help="the code repository, where the home's config names several")
+    p.add_argument("--setup-yes", default="", help="the person's words, after they were shown the line that sets a new copy up")
     p.add_argument("--first-word", dest="first_word")
     a = p.parse_args(argv)
     if not a.issue_dir and a.do != "start":
@@ -1373,7 +1375,7 @@ def main(argv=None):
             run.manifest()
             if run.command == "merge-work" and run.place.apart:
                 where.code_of(run.place)  # it lands what stands in a copy, and one that is gone has landed
-            out = start(run, a.projects_dir, a.new, a.depth, a.mode, a.rc)
+            out = start(run, a.projects_dir, a.new, a.depth, a.mode, a.rc, a.setup_yes)
             return emit(dict(out, **{k: v for k, v in chosen.items() if k != "ok"}))
         if a.do == "stop" and (a.doubt or a.files):
             return emit(record_beside(run, a.answer, a.task, a.files))

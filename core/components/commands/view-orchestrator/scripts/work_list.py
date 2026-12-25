@@ -62,6 +62,7 @@ import argparse
 import contextlib
 import datetime
 import fcntl
+import glob
 import json
 import os
 import re
@@ -486,7 +487,7 @@ def recorded(trees, issue, names):
         plan = read_text(os.path.join(tree, places.path("plan", tree, issue=issue)))
         parts = [c.split("/")[0] for b in tasks.parse_plan(plan)["blocks"] for c in b["covers"]] if plan else []
         if not parts:
-            cause = read_text(os.path.join(folder, places.in_issue("context"), "fix-work", "analysis.json"))
+            cause = "\n".join(map(read_text, sorted(glob.glob(os.path.join(glob.escape(folder), places.in_issue("context"), "fix-work*", "analysis.json")))))  # one for each repository
             parts = re.findall(r'"feature"\s*:\s*\{\s*"id"\s*:\s*"(fn-[a-z0-9-]+)"', cause)
         if not parts:
             parts = re.findall(r"\bfeatures-(cap-[a-z0-9-]+?)-\d+\b", read_text(os.path.join(tree, approvals_of(tree, issue))))

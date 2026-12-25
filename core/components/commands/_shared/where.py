@@ -282,7 +282,7 @@ def of_run(home, issue_dir, typed=None, session=None, command=None):
 
 
 _OWN = re.compile(r"/(?:(?:%s|%s)/(?:%s)(?=/|$|\.json$|-task\.json$)|%s/rollback(?=\.md$))" % (
-    re.escape(places.in_issue("context")), re.escape(places.in_issue("checkpoint")), "|".join(IN_ONE), re.escape(places.in_issue("evidence"))))
+    re.escape(places.in_issue("context")), re.escape(places.in_issue("checkpoint")), "|".join(IN_ONE + ("executor",)), re.escape(places.in_issue("evidence"))))
 
 
 def mine(path, home=".", typed=None):

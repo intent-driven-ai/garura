@@ -47,3 +47,4 @@ Fails if:
 - Scenario: S9 — once the work is merged, the view says where its rollback plan is
 - Scenario: S10 — a product named (`/view-work argus`) lists only the open issues kept for that product, and the view of one issue names the product it is on
 - Scenario: S11 — once work on an issue has begun and nothing was kept for it, neither here nor on its branch, the current view says so in one line
+- Scenario: S12 — with the code in repositories of its own, the view says for each one the issue needs its branch, its request, its open tasks and whether it landed, and the next command names the repository when there are several

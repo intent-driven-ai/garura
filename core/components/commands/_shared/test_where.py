@@ -174,11 +174,11 @@ class NotYet(Apart):
         write(os.path.join(self.home, ".garura/core/config.yaml"), text)
 
     def test_every_command_the_list_does_not_name_is_refused_in_one_plain_line(self):
-        self.assertEqual(where.not_yet("build-work", self.home), "/build-work cannot work yet on code outside the home. Nothing was changed.")
+        self.assertEqual(where.not_yet("design-tech", self.home), "/design-tech cannot work yet on code outside the home. Nothing was changed.")
         for command in where.WORKS_APART:
             self.assertIsNone(where.not_yet(command, self.home))
         os.remove(os.path.join(self.home, ".garura/core/config.yaml"))
-        self.assertIsNone(where.not_yet("build-work", self.home))
+        self.assertIsNone(where.not_yet("design-tech", self.home))
 
     def test_the_first_script_of_each_command_refuses_and_writes_nothing(self):
         commands = os.path.join(HERE, "..")
@@ -650,6 +650,43 @@ class TheRecord(Apart):
         self.assertEqual(where.waits(self.home, self.folder("PAY-123")), [])
         where.keep(a, commits=[self.commit(a, "b.ts")])
         self.assertEqual(where.waits(self.home, self.folder("PAY-123")), ["web-app"])
+
+    def test_a_repository_an_earlier_plan_named_is_needed_no_more_unless_work_began_there(self):
+        folder = self.folder("PAY-123")
+        where.needs(self.home, folder, self.code, ["web-app", "api"])
+        self.assertEqual(where.waits(self.home, folder), ["api", "web-app"])
+        where.needs(self.home, folder, self.code, ["web-app"])
+        self.assertEqual(where.waits(self.home, folder), ["web-app"])
+        self.open()
+        where.needs(self.home, folder, self.code, ["api"])
+        self.assertEqual(where.waits(self.home, folder), ["api", "web-app"])
+
+    def test_a_commands_own_files_carry_the_repository_of_the_session_and_others_do_not(self):
+        folder = self.folder("PAY-123")
+        with mock.patch.object(where, "setting", return_value=self.code), mock.patch.dict(os.environ, {"CLAUDE_CODE_SESSION_ID": "s1"}):
+            path = folder + "/context/build-work/task-1/red.json"
+            self.assertEqual(where.mine(path, self.home), path)  # nothing says which repository yet
+            where.chosen(self.find())
+            self.assertEqual(where.mine(path, self.home), folder + "/context/build-work@web-app/task-1/red.json")
+            self.assertEqual(where.mine(where.mine(path, self.home), self.home), folder + "/context/build-work@web-app/task-1/red.json")
+            self.assertEqual(where.mine(folder + "/evidence/rollback.md", self.home), folder + "/evidence/rollback@web-app.md")
+            for shared in ("/context/shape-work/run.json", "/context/grounding-questions.md", "/evidence/approvals.md"):
+                self.assertEqual(where.mine(folder + shared, self.home), folder + shared)
+            args = where.own_paths(argparse.Namespace(input=["the cause=" + folder + "/context/fix-work/a.md"], run=folder + "/context/fix-work"), self.home)
+            self.assertEqual((args.input, args.run), (["the cause=" + folder + "/context/fix-work@web-app/a.md"], folder + "/context/fix-work@web-app"))
+        self.assertEqual(where.mine(path, self.home + "/nowhere"), path)
+
+    def test_what_was_written_before_the_repository_was_known_goes_to_its_folder(self):
+        folder = os.path.join(self.home, self.folder("PAY-123"))
+        write(folder + "/context/fix-work/report.md", "new\n")
+        write(folder + "/context/fix-work@web-app/report.md", "old\n")
+        write(folder + "/context/fix-work@web-app/run.json", "{}\n")
+        write(folder + "/checkpoint/fix-work.json", "{}\n")
+        where.settle(self.find(), "fix-work")
+        self.assertEqual(sorted(os.listdir(folder + "/context/fix-work@web-app")), ["report.md", "run.json"])
+        with open(folder + "/context/fix-work@web-app/report.md", encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), "new\n")
+        self.assertEqual((os.path.exists(folder + "/context/fix-work"), os.listdir(folder + "/checkpoint")), (False, ["fix-work@web-app.json"]))
 
     def test_the_issue_of_a_session_is_the_one_it_opened_last(self):
         self.open("PAY-123", session="s1")

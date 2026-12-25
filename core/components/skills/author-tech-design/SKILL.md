@@ -43,7 +43,7 @@ never reading `<product>/sources/` as rules. Code, a lockfile or an earlier desi
   one row per code, naming each refusal as `<action> > <case>`. Each refusal sits under exactly one code; one with `no message`
   needs none. Messages stay in the Actions table; never expose internals. A later change adds and never changes a meaning; a
   change that must break callers is a migration with its own ADR.
-- **Tests.** `Test command: \`...\`` and `Build command: \`...\`` (or `Build command: none — <why>`), and `Test files run
+- **Tests.** Where the code is in several repositories, one set of these lines for each, with its name: `Test command (api): \`...\``. `Test command: \`...\`` and `Build command: \`...\`` (or `Build command: none — <why>`), and `Test files run
   apart: yes` when each test file can run on its own beside the others, else `Test files run apart: no — <why>` (they
   share one database, a port, a fixed file). Most tests check the rules
   fast, fewer the parts together, a few whole journeys; each "Must never" line becomes a test; tests check outcomes, not calls.

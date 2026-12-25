@@ -3,7 +3,7 @@ name: build-work
 description: Build the open tasks of an issue's task list and plan (written by shape-work) into working, tested code, one task at a time - failing tests first, by a test writer whose tests the builder never sees (with checks.test-writer on same, one builder writes both, the tests first), then the code; a script runs the project's tests and build, a floor guard stops any weakening of the quality bar, and each task ends in its own commit with its tick. /build-work does the next open task and stops; /build-work auto checks the tree is clean, gets one approval and does every open task in dependency order. Stops and asks when a task cannot pass, is ambiguous, or cannot be undone with git revert. Step 5 of doneness. Use when someone types /build-work, says "build the next task" or "build it all", or the task list is approved and code comes next.
 user-invocable: true
 model: sonnet
-argument-hint: "[<product>] [auto] [--depth light|standard|deep] [--rc] [#issue]"
+argument-hint: "[<product>] [--code <repository>] [auto] [--depth light|standard|deep] [--rc] [#issue]"
 ---
 # /build-work
 
@@ -20,10 +20,10 @@ hand in. Only you speak to the person. What it must do and never do is in `refer
 
 1. **Mode.** `auto` or `all` in the arguments: auto mode; else one task (S1).
 2. **Start**, in one call (S13): `python3 <S>/run_check.py start --command build-work --mode <auto or one> [--issue <n
-   typed>] [--product <the product typed first>] [--depth <the level typed>] [--rc, when typed]`. It prints the issue's folder as `issue_dir`
+   typed>] [--product <the product typed first>] [--depth <the level typed>] [--code <the repository typed>] [--rc, when typed]`. It prints the issue's folder as `issue_dir`
    (the number typed, else the branch's), `product` (the one typed, else the issue's, else the only one), `stop`, `tries`,
    `models`, the settings with the risky tasks, and in `depth` what they come to: say that line, and never decide a setting
-   yourself (S14). Not `ok` (also a typed #n another issue's branch holds, S19): tell its `plain` line and stop. No gatherer starts (S16).
+   yourself (S14). Not `ok` (also a typed #n another issue's branch holds, S19): tell its `plain` line and stop. No gatherer starts (S16). When it prints `repository`, read `<S>/code-apart.md` first (S20).
 3. `first`, which start printed, is the next open item with its plan block (`section`), `risk_words`, `revert_flags` and
    `start_head`; in auto mode with every open item in `order`. A run left mid-way goes on from the next open task (S8). Not
    `ok`: tell the person its `plain` line (no task list yet: `/shape-work` comes first) and stop. `"all_done": true`: say

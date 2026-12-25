@@ -129,7 +129,8 @@ class Step:
             return out
         if self.team:
             self.copy(setup_yes)
-            out.update(code=where.seen(self.team), where=self.team.says(), repository=self.team.repository)
+            out.update(code=where.seen(self.team), where=self.team.says(), repository=self.team.repository, base="%s/%s" % (
+                where.remote_of(self.team), where.record(self.team)["base"]) if self.team.entry.get("remote") else where.record(self.team)["base"])
         plan = tasklist.parse_plan(tasklist.read(self.plan))
         block = next((b for b in plan["blocks"] if b["id"] == item["id"]), None)
         out["resumed"] = self.start_of(item["id"])
