@@ -10,7 +10,9 @@ The command writes none of it: it starts the agents, runs the scripts and shows 
 person said yes in an earlier run and nothing it was given to changed. Say that line, do none of the steps below, write no
 approach, and go straight to the tests; the approach stands in `<T>/approach.md`. Only when the person wants another
 approach do the steps follow. Without that line they all follow, also when an older yes is there: a changed approach is
-doubted anew, `checks.doubt-check` times, before the person is asked.
+doubted anew, `checks.doubt-check` times, before the person is asked. A later run takes a yes only when the session records on this
+computer show it as the person's first whole reply to that page; else the person is asked again, and of a yes nobody can prove
+the page quotes nothing.
 
 1. **The author writes the approach**, or says the work is not risky. Its brief asks for `<T>/approach.md` with two parts
    and nothing else. `## Approach`: what it means to do, in three to five sentences. `## Contract`: what it must meet, a
