@@ -1,6 +1,6 @@
 # Feature: Accept a finding as it is, kept as owed
 
-Serves: bi-17   ·   Stage: confirmed - 2026-12-21
+Serves: bi-17   ·   Stage: proposed
 
 ## Intent
 A person who goes on with a must-fix finding gives their reason, and it blocks no longer but stays owed.
@@ -34,7 +34,8 @@ A person who goes on with a must-fix finding gives their reason, and it blocks n
   - Given a weakened bar and an end day, when accepted, then it is kept until that day [2] (proven by [3])
   - Must never: a refused acceptance writes anything [2] (proven by [8])
   - Must never: an acceptance is recorded that no person made in their own words [1] (proven by [9])
-- Example: "--accept F2 --reason 'the export is rebuilt next sprint'"; F2 no longer blocks, and /view-work lists it as owed.
+  - Must never: an acceptance counts for another repository than its request's [10] (not proven by a test)
+- Example: "--accept F2 --reason 'the export is rebuilt next sprint'"; F2 is owed.
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344
@@ -47,3 +48,4 @@ A person who goes on with a must-fix finding gives their reason, and it blocks n
 - [7] code: garura:core/components/commands/_shared/review_record.py:142-144
 - [8] test: garura:core/components/commands/_shared/test_accept_findings.py:91-102
 - [9] test: garura:core/components/commands/review-work/scripts/test_run_manifest.py:36-40
+- [10] person: statement-2026-12-25.md:18

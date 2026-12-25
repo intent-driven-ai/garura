@@ -26,7 +26,7 @@ The session that did the work lands it on the person's yes, and no other work's 
   - The order is a recommendation: ready work lands while work before it waits [2], unless it is built on that work's unmerged code [4].
   - When the base has moved, the executor brings it in and resolves the conflicts [2]; a fresh reviewer reads those [5].
   - /merge-work lands the work [6]. A standing yes does not skip its page, which only the project's setting turns off; it counts where work lands without /merge-work [7].
-  - A group lands as one pull request, with a commit for each issue [8] (Q38). Every issue of it is closed (A33).
+  - A group lands as one pull request, with a commit for each issue [8] (Q38). Its issues close (A33).
 - Acceptance criteria:
   - Given ready work and no standing yes, when the person has said nothing, then it does not land and they are told it waits [1]
   - Given #17 waiting for an answer and #19 ready, when the person says yes to #19, then #19 lands [2]

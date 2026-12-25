@@ -1,6 +1,6 @@
 # Capability: Run a project's work across its sessions, on the person's word
 
-Serves: bi-36
+Serves: bi-36, bi-37
 
 The session in which a person typed /view-orchestrator sets the project's work up and hands it to sessions of its own [1]. Each of these, the executor of its work, does it to its end: tests, reviews, fixes, pull request, merge and what follows [7].
 
@@ -26,7 +26,7 @@ The session in which a person typed /view-orchestrator sets the project's work u
 |---|---|---|---|---|
 |Set up a project's work|person|/view-orchestrator for the first time there; then their yes|a proposed order; the issues they agreed to, in Next|no session is at work and no issue is open: "No work yet in this project. Give an issue number, or say what you want done."|
 |Ask what is particular to the project|product|the project's own pages, the person's answers|the checks and the standing yeses, in the notes|none|
-|Hand out a group|person|the group, in the chat|a new session, with its brief; the files that running work changes too, named|a session has it: "#<n> is already at work in the session <name>."|
+|Hand out a group|person|the group, or an issue in one repository|a new session, with its brief; the files running work changes too|a session has it: "#<n> is already at work in the session <name>."|
 |Have finished work reviewed|product|the change, what was agreed, the project's checks|what the tests and the reviewers found|a test fails or a finding must be fixed: "#<n> is not ready to land: <what is open>."|
 |Land ready work|person|their word in the executor's session, or a standing yes|the work on its base, its issues closed and out of Next|no word and no standing yes: "#<n> is ready and waits for your word to land."; it is not ready: "#<n> cannot land yet: <what is open>."; it is built on code that has not landed: "Needs #<m> on main: it is built on its code."; the merge is refused: no message, because /merge-work says why itself|
 |Tell what waits|product|the list, the sessions|what waits on the person, then next, then done|none|

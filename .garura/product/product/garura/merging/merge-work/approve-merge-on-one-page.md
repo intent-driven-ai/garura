@@ -9,7 +9,7 @@ Before anything lands, the person reads one page of what will land, its verdict,
 - Who: a developer or a tech lead types their answer [1].
 - Depends on: none.
 - Read first: bi-18; bi-19; the capability's rules.
-- Out of scope: the files nobody can place, asked about earlier.
+- Out of scope: the files nobody can place; an issue in several repositories (fn-close-issue-when-all-landed).
 
 ## Expectation
 - What the person sees and enters: at most 600 words: the title and base, the style and how many commits, that the branch is deleted and the issue closed, the verdict and the checks, what nobody checked, what is owed, the rollback part, the open questions and links to the pull request and the whole plan [2] [3] (proven by [4]).

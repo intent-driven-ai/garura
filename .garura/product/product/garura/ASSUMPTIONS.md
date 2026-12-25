@@ -14,16 +14,16 @@
 - A39 — Where the design names no message, or no one who changes a fact, the words are ours: a script keeps the records, and each refusal says what happened. Basis: document: design-2026-12-24-code-apart.md:12, 52, 87.
 - A40 — The intent of work across repositories is bi-37, as the statement says; the bi-36 of the later clarifications went to the work that lands first. Basis: document: statement-2026-12-24-code-apart.md:34.
 - A41 — Where code repositories are set, the install adds one line to the coding tool's settings without asking and says so; it is the only exception to asking first. Basis: document: clarifications-2026-12-24.md:6.
-- A42 — An issue closes when the last repository it needs has landed; when it needs several, no request's own words close it. Basis: document: clarifications-2026-12-24.md:7.
+- A42 — While another repository of the issue waits, a request only names the issue, where the id means something there. Basis: person: statement-2026-12-25.md:10; document: clarifications-2026-12-24.md:7.
 - A43 — With home and code in one folder the branch keeps the issue's number; with no git host at all, commits keep it too. Basis: document: clarifications-2026-12-24.md:8.
-- A44 — Pages of other commands that read the issue from the branch, close it at the merge or write #<n> change when each is built; until then C26 wins where repositories are set. Basis: document: clarifications-2026-12-24.md:9.
+- A44 — Where code repositories are set, C26 and C27 win over what another command's page says of branch, copy, closing, tasks, tests and verdict. Basis: person: statement-2026-12-25.md:5; document: clarifications-2026-12-24.md:9.
 - A45 — With home and code apart, an issue's request is found from the home's record, never by a branch's number. Basis: document: clarifications-2026-12-24.md:10.
 - A46 — Each executor has working files and a record of its own, named by its repository; what an issue shares is only added to or ticked, by one writer at a time. Basis: document: clarifications-2026-12-24.md:11.
-- A47 — Each run commits only its own records, in the home, on the branch the home is on; a home with no git keeps them as files. Basis: document: clarifications-2026-12-24.md:12.
-- A48 — An issue keeps the list of repositories it needs, from the yes to its plan, or from the cause of a defect. Basis: document: clarifications-2026-12-24.md:13.
+- A47 — With the code apart the home gets no branch for an issue: each run commits only its own records, on the branch the home is on; with no git they stay files. Basis: document: clarifications-2026-12-24.md:12.
+- A48 — An issue keeps the list of repositories it needs, from the yes to its plan, or from the cause of a defect. Basis: person: statement-2026-12-25.md:7; document: clarifications-2026-12-24.md:13.
 - A49 — A product's repositories are the ones its model lists; with several and nothing that says which, the person is asked once. Basis: document: clarifications-2026-12-24.md:14.
 - A50 — The platform set for a code repository decides where its requests open; the tracker setting then says only where the issues are. Basis: document: clarifications-2026-12-24.md:15.
-- A51 — Each code repository has a test command of its own, in the technical design of the product. Basis: document: clarifications-2026-12-24.md:16.
+- A51 — Each code repository may have a test and a build command of its own, in the technical design of the product. Basis: person: statement-2026-12-25.md:14; document: clarifications-2026-12-24.md:16.
 - A52 — With no base branch given, the repository's host is asked which branch work starts from; when it does not say, the run stops. Basis: document: statement-2026-12-25-what-the-reviews-settled.md:15.
 - A53 — When a set-up command fails, the run stops, names the program and its last line without a password, and runs it again next time. Basis: document: statement-2026-12-25-what-the-reviews-settled.md:8-9; clarifications-2026-12-24.md:17.
 - A54 — A set-up command runs only after the person's yes to that line on that machine, which no setting turns off; a changed line is asked again, an unchanged one is not. Basis: document: statement-2026-12-25-what-the-reviews-settled.md:6-7; clarifications-2026-12-25.md:20-22.
@@ -34,10 +34,17 @@
 - A59 — An issue whose repository is no longer set stops the run, before any other way of choosing one. Basis: document: statement-2026-12-25-what-the-reviews-settled.md:17; clarifications-2026-12-25.md:18-19.
 - A60 — /view-work shows, for each repository an issue needs, the branch, the request and whether it landed. Basis: document: statement-2026-12-25-what-the-reviews-settled.md:22; clarifications-2026-12-25.md:16-17.
 - A61 — A fix with no plan is reviewed on the criterion it broke, when one is named, and beside it the defect as reported; other pages' rules on plans do not hold there. Basis: document: statement-2026-12-25-what-the-reviews-settled.md:23-24; clarifications-2026-12-25.md:7-12.
-- A62 — A copy is cleared once the issue's work in that one repository has landed; its other repositories do not hold it back. Basis: document: clarifications-2026-12-25.md:15.
+- A62 — A copy that waited for its issue to close is cleared by the next /merge-work typed for it. Basis: code: garura:core/components/commands/merge-work/scripts/merge_run.py:555-570.
 - A63 — /view-work sends a committed fix with no plan to its review, by the row that holds for other finished work, never to planning. Basis: document: clarifications-2026-12-25.md:16.
-- A64 — That the first version refuses a second repository is a step of the build, not a rule, so no page or action holds it; Q44 asks. Basis: document: clarifications-2026-12-25.md:13-14.
 - A65 — A promise is what the close of a run already checks: every step done in order, no leak, every stop answered, every agent checked. Basis: statement-2026-12-25-own-files.md:6, 8, which changes no other page.
+- A66 — The worst verdict: a fail, then an incomplete one or a repository nobody checked, then a pass. Basis: code: garura:core/components/commands/learn-work/scripts/record_uat.py:87-95.
+- A67 — A repository the design gives no command of its own uses the design's one. Basis: code: garura:core/components/commands/_shared/pick_tests.py:79-93.
+- A68 — With several code repositories, the next command and the QA verdict shown are those of the repository the session works in, else of the first that has not landed. Basis: code: garura:core/components/commands/view-work/scripts/view.py:329-336.
+- A69 — More work goes on in the landed copy while that is there; once it is gone, in a new one from the newest base (Q49). Basis: the builder's word, 2026-12-25; code: garura:core/components/commands/_shared/where.py:906-920.
+- A70 — When a defect must also be fixed elsewhere, the run names that repository, and the person starts its executor. Basis: code: garura:core/components/commands/_shared/code-apart.md:34-35.
+- A71 — A landed copy goes at once, also while another repository waits; it stays with something unsaved, or when the last one landed and the issue stayed open (Q51). Basis: the builder's word, 2026-12-25; clarifications-2026-12-25.md:15.
+- A72 — Each session has its own working files; the issue's one task list is shared, ticked by one session at a time, each its own tasks (Q48). Basis: the builder's word, 2026-12-25; clarifications-2026-12-24.md:11.
+- A73 — A review and a landing of one repository, and the next command there, look only at its tasks; an open task elsewhere holds none up. Basis: code: garura:core/components/commands/_shared/tasks.py:320-335.
 - A14 — The person types both panels' commands in the coding tool at the project, with no sign-in; the tracker is read with that machine's own access. Basis: A2, A7.
 - A16 — A session in which either panel's command was typed keeps that part, its panel open or closed; typing the other command there says so and opens nothing. Basis: view-executor-definition-and-design.md:546-547.
 - A17 — The design gives the words for "No issue yet" alone; the other messages of the two panels, and of running a project's work, are this model's. Basis: view-executor-definition-and-design.md:128-132.
@@ -52,7 +59,7 @@
 - A29 — A pinned group stands at the top of Next and still waits for code it is built on that has not landed. Basis: statement-2026-12-24-next.md:14; statement-2026-12-25-who-does-what.md:14.
 - A31 — A report whose harm is not known yet shows grey. Basis: interview-2026-12-24.md:1, red means it stops a person's work and nothing else.
 - A32 — A session has several issues when its name starts with their numbers; the panel lists them all, whichever one was typed or runs now. Basis: statement-2026-12-24-next.md:16; interview-2026-12-24.md:1.
-- A33 — When a group lands, the session that did it closes the issues the merge leaves open, on the same word. Basis: statement-2026-12-24-next.md:7, 23, one pull request for the group, while a command works on one issue.
+- A33 — When a group lands, its session closes the issues the merge leaves open, on the same word, each once no other repository of it waits. Basis: statement-2026-12-24-next.md:7, 23, one pull request for the group.
 - A35 — A person changes a check, or takes a standing yes back, by saying so in the chat. Basis: view-executor-definition-and-design.md:383-384, the notes quote their own words.
 - A36 — What a session cannot say, such as which work waits for it and why, Now adds from the orchestrator's list when there is one. Basis: view-executor-definition-and-design.md:421-430; statement-2026-12-24-parts.md:1.
 - A37 — Done lately goes back 7 days, and shows work once when its issue, its merge and its session all name it. Basis: statement-2026-12-24-parts.md:1, "an issue closed this week".

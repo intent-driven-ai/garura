@@ -51,7 +51,7 @@
 - Facts: the person's words as typed, who and when [18].
 
 ## The technical design
-- Facts: the stack, each part with its version and an official source or UNVERIFIED; the structure; one storage entry for each thing the model keeps; one table of interfaces for each capability, each action with its retry; the one error list, each refusal under one code; the test and build commands, one test command for each code repository where they are set (A51); what someone running it watches; the decisions; the risks [20]; where each part came from: the issue's own context, the project's, Phoenix context, or beyond it (the web, the model) [44].
+- Facts: the stack, each part with its version and an official source or UNVERIFIED; the structure; one storage entry for each thing the model keeps; one table of interfaces for each capability, each action with its retry; the one error list, each refusal under one code; the test and build commands, where code repositories are set, a test and a build command for each that needs its own (A51); what someone running it watches; the decisions; the risks [20]; where each part came from: the issue's own context, the project's, Phoenix context, or beyond it (the web, the model) [44].
 - States: draft -> approved, by the person's explicit yes, with the date, when it rests on Phoenix context or beyond it (the web, the model); a design that comes only from the issue's or the project's context needs no approval [21] [44].
 
 ## The quality bar
@@ -78,7 +78,7 @@
 - States: open -> ticked in the task list, by the later command that finishes it [33].
 
 ## A checkpoint
-- Facts: its name and what to check there: the tests pass, the build is clean [33].
+- Facts: its name and what to check there: the tests pass, the build is clean [33]; where several code repositories are set, the one it is in [317] (recommended, R92).
 
 ## The task list
 - Facts: one line for each task and checkpoint of the plan, in the same order; any other line is a note [33].
@@ -171,7 +171,7 @@
 - Facts: a "fix" subject, ending with the finding and the issue for a finding; a body that opens with the cause and says how it was proved; the line "Issue: #<n>"; the tests and the scope's files [71] [72]. The line names the issue only as fn-name-issue-where-id-means says [313].
 
 ## The pull request of the work
-- Facts: its number, address and base, whether the host's base is the one asked for, and whether it was opened or updated; its title and body: what it delivers, the tasks, the criteria covered, the self-review and "Closes #<n>" [76] [77]. It names the issue only as fn-name-issue-where-id-means says [313]. For a fix with no plan, its title is what the commit says now works, and its text says what the commits say and, when one is named, the promise that was broken (A61).
+- Facts: its number, address and base, whether the host's base is the one asked for, and whether it was opened or updated; its title and body: what it delivers, the tasks, the criteria covered, the self-review and "Closes #<n>" [76] [77], which stands there only when no other repository of the issue waits [322] (A42). It names the issue only as fn-name-issue-where-id-means says [313]. For a fix with no plan, its title is what the commit says now works, and its text says what the commits say and, when one is named, the promise that was broken (A61).
 - States: opened -> updated by a later review; merged only by /merge-work, on a person's yes unless the project turned that stop off [76] [78] [113] (Q9).
 
 ## The self-review
@@ -200,7 +200,7 @@
 - Facts: the person's words as typed, who and when, when the stop of /review-work is on [90].
 
 ## An acceptance of findings
-- Facts: the pull request, who, when, why, until when, and each finding accepted; the same text on the pull request and in the issue's record, committed on its branch [91].
+- Facts: the pull request, who, when, why, until when, and each finding accepted; the same text on the pull request and in the issue's record, committed on its branch [91]; where code repositories are set, the one it counts for [318].
 - States: standing -> ended, on its end day [92].
 
 ## A check of the whole built work (recommended, R19, R21)
@@ -270,7 +270,7 @@
 - Who may see it: its auditor and the script that decides the verdict; never another auditor [123].
 
 ## The QA verdict
-- Facts: the issue; pass, fail, incomplete or skipped for each lens and overall, each with its reason; what was checked and what was not; the comment [124].
+- Facts: the issue; pass, fail, incomplete or skipped for each lens and overall, each with its reason; what was checked and what was not; the comment [124]; where code repositories are set, one verdict for each repository of the issue [319] (recommended, R92).
 - Who may change it: only the script that decides it [124].
 - States: decided -> posted as one comment on the pull request or the issue, or not posted with its reason [125].
 
@@ -314,7 +314,7 @@
 - States: added; never changed or removed [138].
 
 ## The sign-off
-- Facts: who, when, what was checked, their words, the QA verdict it rests on and what that verdict did not check, the verdict it was given despite, what is still owed, and a fingerprint of what was posted [139].
+- Facts: who, when, what was checked, their words, the QA verdict it rests on (with several repositories the worst, and each nobody checked [319]) and what that verdict did not check, the verdict it was given despite, what is still owed, and a fingerprint of what was posted [139].
 - States: tried -> posted as one comment on the issue; or refused, with its reason [139].
 
 ## The record of a learning run
@@ -331,7 +331,7 @@
 - Who may change it: only a person; nothing works a status out from the work under it [152] [155].
 
 ## The view of one issue (printed, never kept)
-- Facts: the issue's number, title and state, its product, each task and checkpoint with its tick, the last run of each command with a step left mid-way, the open questions, the pull request's number, state and review, the QA verdict and what it did not check, what a person approved, what is owed, what was not checked, where the rollback plan is, the next command, why and the row of the table, each note [144], and, where code repositories are set, for each one the issue needs its branch, its request and whether it landed (A60).
+- Facts: the issue's number, title and state, its product, each task and checkpoint with its tick, the last run of each command with a step left mid-way, the open questions, the pull request's number, state and review, the QA verdict and what it did not check, what a person approved, what is owed, what was not checked, where the rollback plan is, the next command, why and the row of the table, each note [144], and, where code repositories are set, for each one the issue needs its branch, its request and whether it landed (A60); the QA verdict is that of the one repository the view looks at (A68, Q50).
 - Who may change it: nobody; it is printed and never kept [145].
 
 ## The view of all open work (printed, never kept)
@@ -558,7 +558,11 @@
 
 ## The copy of an executor (recommended, R87)
 - Facts: the issue, the repository, its branch, the files of the code, whether its set-up command ended well, and what the set-up made, so that a later change to it shows (A53, A55); kept on this machine and out of the home's history [308].
-- States: made at the executor's start -> removed once its work landed in its repository (A62), unless it holds unsaved or unpushed work [309], or a file nobody can make again (A55).
+- States: made at the executor's start -> removed with its branch at once when its work landed, also while another repository of the issue waits (A71, Q51); kept when it holds unsaved or unpushed work [309] or a file nobody can make again (A55), or when the last repository landed and the issue could not be closed yet [321].
+
+## What landed, laid out to be checked (recommended, R92)
+- Facts: the issue, the repository and the files as they landed; on this machine only [319].
+- States: laid out when the copy is gone and a check starts -> gone when the check ends [319].
 
 ## An issue's part in one repository (recommended, R87, R90)
 - Facts: the repository, the branch, its base, where the work started, its commits, its request and its landing; no folder of anyone's machine [310].
@@ -617,7 +621,7 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - Who may change it: the panel; the person by naming the phase; no command reads it, and it stays out of git [279] [281].
 
 ## The orchestrator's list and notes (asked for, R81, R84)
-- Facts: for each project, the work in Next and Later in its order, and the work handed out until it has landed [304]; each with its issue, its home (one capability and one intent), its group, how badly it hurts and its blast radius, each with whose word it is, the reporter's, the session's or the person's [301], and whether the person pinned its group [299], the session it was handed to, what it waits for [302] and why [307], its brief, and each page it made untrue [302]; how badly each report shown hurts [301]; the project's checks, and each standing yes, quoted, with the one kind of write it covers [303]; the person's own words and the session ids [283] [284].
+- Facts: for each project, the work in Next and Later in its order, and the work handed out until it has landed [304]; each with its issue, its home (one capability and one intent), its group, how badly it hurts and its blast radius, each with whose word it is, the reporter's, the session's or the person's [301], and whether the person pinned its group [299], the session it was handed to and, where code repositories are set, the repository it has there [320], what it waits for [302] and why [307], its brief, and each page it made untrue [302]; how badly each report shown hurts [301]; the project's checks, and each standing yes, quoted, with the one kind of write it covers [303]; the person's own words and the session ids [283] [284].
 - States: a piece of work is later or next, then with a session, waiting on the person or for other work it is built on, then landed, and out of the list [285] [307]; what Drift still names stays noted [302]. The list starts empty, and is no source for what runs, what was reported or what is done [304]. Queued in the tree of Now, it has no session yet [302]. It moves on the person's word in the chat, or by a command they run [302]. A standing yes holds until the person takes it back (A35).
 - Who may change it: the session with the panel; the panel itself writes nothing else [282]; kept outside the repository, in the person's own profile [284].
 
@@ -928,6 +932,12 @@ Six tasks have no step in a command; each is done when what it leaves is there [
 - [314] document: design-2026-12-24-code-apart.md:38-40
 - [315] document: design-2026-12-24-code-apart.md:24-25
 - [316] document: statement-2026-12-25-what-the-reviews-settled.md:6-7
+- [317] person: statement-2026-12-25.md:7
+- [318] person: statement-2026-12-25.md:18
+- [319] person: statement-2026-12-25.md:13
+- [320] person: statement-2026-12-25.md:17
+- [321] person: statement-2026-12-25.md:12
+- [322] person: statement-2026-12-25.md:10
 - [278] document: view-executor-definition-and-design.md:275-278
 - [279] document: view-executor-definition-and-design.md:72-73
 - [280] document: view-executor-definition-and-design.md:102-115

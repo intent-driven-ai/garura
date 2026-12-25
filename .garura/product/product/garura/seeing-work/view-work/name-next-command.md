@@ -3,11 +3,11 @@
 Serves: bi-25   ·   Stage: proposed
 
 ## Intent
-The view names the one command to type next and why, from the first row of one fixed table that holds.
+The view names the next command and why, from the first row of one fixed table that holds.
 
 ## Context
 - Who: the product, for the person who typed /view-work [1].
-- Depends on: A63.
+- Depends on: A63, A73, A68.
 - Read first: the capability's rules.
 - Out of scope: running it; choosing the next issue (R37).
 
@@ -18,17 +18,18 @@ The view names the one command to type next and why, from the first row of one f
 - What it sends: nothing.
 - Rules:
   - Rows, top first: no plan, /shape-work; open tasks, /build-work; no pull request, closed unmerged, no verdict for the latest commit, or findings fixed since, /merge-work; changes requested, /fix-work --finding with the ids left, or accept them, or /build-work for a task never built; all must-fix accepted, or approved, /merge-work; merged, no QA verdict, /validate-work; QA ran no check, /learn-work; QA not a pass, /fix-work, suspected defect D17; validated, /learn-work; learned, nothing [3] [4] [5] (proven by [6] [7]).
+  - With several code repositories, the rows read one's tasks, request and verdicts: the session's, else the first not landed (A73, A68).
   - A committed fix with no plan skips the first row, so it is reviewed first (A63).
   - Learned means a learn-work run record, or a yes given at /learn-work [8] (proven by [9]).
-  - The reply adds one line, the command and why as the table gave it; asked why, it quotes the row [10] [11].
+  - The reply adds the command and why as the table gave it [10] [11].
 - Acceptance criteria:
-  - Given an open task and an approved pull request, when viewed, then /build-work [3] (proven by [12])
-  - Given two must-fix findings and a commit naming F1, when viewed, then /fix-work --finding F2 [3] (proven by [7])
-  - Given a merged change with no QA verdict, when viewed, then /validate-work [3] (proven by [6])
-  - Given a committed fix with no plan or verdict, when viewed, then /merge-work, which reviews it (A63)
+  - Given an open task and an approval, when viewed, then /build-work [3] (proven by [12])
+  - Given two must-fix findings and a commit naming F1, then /fix-work --finding F2 [3] (proven by [7])
+  - Given a merged change with no QA verdict, then /validate-work [3] (proven by [6])
+  - Given a committed fix with no plan or verdict, then /merge-work, which reviews it (A63)
   - Must never: a command other than the first row that holds is named [5] (proven by [6])
   - Must never: the reply rewords the table's reason [10] (not proven by a test)
-- Example: #42 has every task ticked and #9 has no verdict; the view names /merge-work.
+- Example: #42's tasks are ticked, #9 has no verdict: /merge-work.
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344

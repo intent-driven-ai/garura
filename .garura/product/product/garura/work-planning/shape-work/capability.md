@@ -2,23 +2,24 @@
 
 Serves: bi-9, bi-10
 
-A feature a person wants worked on becomes one issue, planned here, then built with the design; the model and the design never become the issue [15].
+A feature a person wants worked on becomes one issue, planned here; neither the model nor the design does [15].
 
 **For:** a tech lead or developer, after the design [1] [2].
 **Out:** code, tests, running the eval [2].
-**Never:** changes the model, screens or design (its check fails [3], proven by [4]); overwrites an open plan of other work; gives the eval to a planner, reviewer or builder [2].
+**Never:** changes the model, screens or design (its check fails [3], proven by [4]); overwrites other work's open plan; gives the eval to a planner, reviewer or builder [2].
 
 ## Rules
 
-- Each check names every problem at once to one new agent, once a run, then stops on what fails [5] [6] (proven by [7]).
-- The product is the one named, else the issue's, else the only one [2] (proven by [8]); see D5 [9] [10].
+- Each check names every problem to one new agent, once, then stops on what fails [5] [6] (proven by [7]).
+- The product: the one named, else the issue's, else the only one [2] (proven by [8]); see D5 [9] [10].
+- With code repositories set, the home gets no branch; commits go on the one it is on (A47).
 - Its roles ask the context tool for the issue's, the project's, then Phoenix context [11] [12].
 
 ## Actions
 
 | Action | Who | Gives | Gets back | Refused when (and the message) |
 |---|---|---|---|---|
-| Shape the work | tech lead, developer | features to work on (issue or words), product, depth | issue, branch, plan, eval | no model: "There is no product model yet, so there is nothing to plan. /specify-product comes first."; no design: "There is no technical design yet, so there is nothing to plan from. /design-tech comes first."; the plan still fails its check: "The work still fails its check after one round of fixes, so it stops here for you."; several products and none named: as in Name the product |
+| Shape the work | tech lead, developer | features (issue or words), product, depth | issue, branch, plan, eval | no model: "There is no product model yet, so there is nothing to plan. /specify-product comes first."; no design: "There is no technical design yet, so there is nothing to plan from. /design-tech comes first."; the plan still fails its check: "The work still fails its check after one round of fixes, so it stops here for you."; several products and none named: as in Name the product |
 | Find the issue | the product | number, branch, or title and summary | the issue | closed: "issue #<n> is closed; name an open issue or none"; missing: "issue #<n> does not exist"; no match and no summary: "no issue matches; a one-paragraph summary is needed to create one"; two equal matches: no message, because Garura asks which |
 | Put the work on its branch | the product | its name | the branch | a name outside the rules: "<name> is no branch name of the rules: feature/<n>-<slug> or fix/<n>-<slug>, lower case"; git refuses: "git <step> failed: <why>" |
 | Commit the model and the design | the product | uncommitted files | one commit | off the issue's branch: "not on the issue's feature branch; switch to it first"; another file: "uncommitted files outside the product model, the design, the quality bar, the decision records and the run records; commit or set them aside, and run again"; a secret: "<file> looks like a secret: <why>" |
