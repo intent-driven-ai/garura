@@ -131,6 +131,7 @@ Python 3 with PyYAML.
 """
 import argparse
 import datetime
+import fnmatch
 import glob
 import json
 import os
@@ -984,6 +985,19 @@ class Check:
             files = [os.path.realpath(f) for f in files]
             made = {f for f in files if self.made_itself(agent, f)}
             return bool(made) and all(f in made or f in own or f.startswith(folders) or not limits.why(f) for f in files)
+
+        def under_glob(pattern):
+            """The files a glob names on disk, and those anyone in the session wrote there even if gone before now."""
+            found = glob.glob(pattern, recursive=True)
+            if glob.has_magic(pattern):
+                for other in self.session.main + self.session.agents:
+                    for path, cwd, act in other.acts:
+                        if act.how != "open" and not glob.has_magic(path):
+                            leaf = os.path.realpath(os.path.join(cwd or self.run.root, os.path.expanduser(path)))
+                            if leaf not in found and fnmatch.fnmatchcase(leaf, pattern):
+                                found.append(leaf)
+            return found or [pattern]
+
         shown = [(p, cwd, "Read", False) for path, cwd, paths in agent.read_back if paths and self.made_itself(agent, place(path, cwd))
                  for p in paths]  # what a file of its own shows is no more its own than what a search shows
         for path, cwd, tool, listed in agent.opened + shown:
@@ -992,7 +1006,7 @@ class Check:
                 continue
             full = place(path, cwd)
             reason = None if full in own or full.startswith(folders) else limits.why(path, cwd)
-            if reason and its_own(glob.glob(full, recursive=True) or [full]):
+            if reason and its_own(under_glob(full)):
                 continue
             if reason and listed:
                 note(self.warnings, "it listed names, and read no text, in %s (%s)" % (reason, tool), limits.relative(path, cwd))
@@ -1063,7 +1077,11 @@ class Check:
         if reason and reason == limits.says.get("eval") and not listed:
             return leak("it opened %s (%s)" % (reason, tool), limits.relative(path, cwd))
         pattern = re.sub(r"\$\{[^}]*\}|\$\([^)]*\)|\$\w+", "*", path)
-        files = glob.glob(os.path.join(cwd or self.run.root, pattern)) if "/" in pattern and not pattern.startswith("*") else []
+        base, root = cwd or self.run.root, os.path.realpath(self.run.root)
+        joined = pattern if os.path.isabs(pattern) else os.path.join(base, pattern)
+        target = os.path.realpath(joined)
+        files = (glob.glob(joined) if "/" in pattern and not pattern.startswith("*") and
+                 (target == root or target.startswith(root + os.sep)) else [])
         if its_own(files):
             return None
         shown, closed = "\n".join(agent.shown), []
