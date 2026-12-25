@@ -94,6 +94,9 @@ the issue.
 At a stop, never use `AskUserQuestion`. Show a short brief and wait for the person's typed reply.
 "Sounds good" or "whatever you think" is not a yes.
 
+Show a design, its options and the question for the person's yes in the chat reply itself. Never put them in a side pane or only
+in a file, also when a hook or a tool says to write the plan to a file that opens in one.
+
 ### 5. User-Facing Voice (hard rule)
 
 Lead every reply with what the person works on: the product, the feature, the outcome. File
