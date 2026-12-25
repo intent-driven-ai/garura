@@ -522,6 +522,18 @@ class Session:
                     out.append(words)
         return out
 
+    def answered(self, page, words, words_of):
+        """Did the person type exactly these words, and nothing beside them, after Claude had shown them this page?"""
+        seen = False
+        for f in self.files:
+            for rec in records(f):
+                content = (rec.get("message") or {}).get("content") if rec.get("type") == "assistant" else None
+                parts = [content] if isinstance(content, str) else [p.get("text", "") for p in content or [] if isinstance(p, dict) and p.get("type") == "text"]
+                seen = seen or bool(parts) and " %s " % page in " %s " % words_of("\n".join(parts))
+                if seen and words_of(said(rec, people_only=True) or "") == words:
+                    return True
+        return False
+
     def showed(self, wanted, words_of):
         """Did Claude show the person these words, in one message of the main conversation?"""
         for f in self.files:

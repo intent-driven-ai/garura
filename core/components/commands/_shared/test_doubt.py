@@ -234,14 +234,21 @@ class TheYes(unittest.TestCase):
             self.assertEqual(plain.count(name), 2, plain)
         self.assertTrue(says_what_changed(plain, "never removed", "after thirty days"), plain)
         self.assertIn("taken times", plain)
+        p.approach(APPROACH.replace("cancels their own visit.", "cancels their own visit, " + "and is told so in a message, " * 8 + "each time.")
+                   .replace("a visit row is never removed", "a visit row is deleted"), "2")
+        self.assertTrue(says_what_changed(doubt.changed(p.work, "2"), "never removed", "a visit row is deleted"))
 
     def test_the_same_computer_is_known_whatever_is_plugged_in(self):
         self.assertEqual(doubt.computer(), doubt.computer())
         with unittest.mock.patch("uuid.getnode", return_value=0x0200DEADBEEF):
             here = doubt.computer()
         self.assertEqual(here, doubt.computer())
+        if sys.platform == "darwin":
+            self.assertRegex(here, r"^[\w-]{30,}$")
         with unittest.mock.patch.object(doubt.subprocess, "run", side_effect=OSError), unittest.mock.patch.object(doubt.sys, "platform", "darwin"):
-            self.assertIsNone(doubt.computer())  # nothing names it, so no yes counts on it
+            self.assertIsNone(doubt.computer())
+        with unittest.mock.patch.object(doubt.sys, "platform", "linux"), unittest.mock.patch.object(doubt.rollback, "read", return_value="abc\n"):
+            self.assertEqual(doubt.computer(), "abc")
 
     def test_an_approach_that_changed_after_the_yes_is_doubted_anew_and_no_yes_is_taken_before_that_look(self):
         """fn-doubt-risky-approach never-4, fn-doubt-risky-fix never-1"""

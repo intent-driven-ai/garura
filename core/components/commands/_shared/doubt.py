@@ -39,6 +39,7 @@ Python 3 with PyYAML.
 import argparse
 import difflib
 import glob
+import itertools
 import json
 import os
 import re
@@ -65,7 +66,7 @@ CLAIM = re.compile(r"(?i)\b(?:i|we) (?:think|believe|am sure|are sure|checked|kn
 EARLIER = re.compile(r"(?i)\b(?:first|last|earlier|previous|second) (?:look|doubt)\b|"
                      r"\bdoubt check\b|\breviewers? found\b")
 SENTENCE = r"(?<=[.!?])\s+(?=[A-Z`\"'(])"
-SAID, SAID_EACH = 40, 25  # words of what was, and of what is now, in a line for a person; and of each part when several changed
+SAID = 30  # words of a sentence or line that changed, on the page for a person
 PART_NAMES = {"work": "the task or the scope", "pages": "the feature page", "undo": "what cannot be undone"}
 
 
@@ -183,7 +184,7 @@ def computer():
     """This computer, or None when nothing names it."""
     if sys.platform == "darwin":  # the address of a network card changes with what is plugged in
         try:
-            said = subprocess.run(["ioreg", "-rd1", "-c", "IOPlatformExpertDevice"], capture_output=True, text=True, timeout=10).stdout
+            said = subprocess.run(["/usr/sbin/ioreg", "-rd1", "-c", "IOPlatformExpertDevice"], capture_output=True, text=True, timeout=10).stdout
         except (OSError, subprocess.SubprocessError):
             return None
         found = re.search(r'"IOPlatformUUID" = "([\w-]+)"', said)
@@ -224,12 +225,16 @@ def units(text):
     return [s for b in blocks for s in re.split(SENTENCE, " ".join(b.split())) if s]
 
 
-def shown(some, start, most):
-    """Units in one line for a person, `most` words of them from the word at `start` on."""
-    plain = [re.sub(r"^(?:[-*|]|#+|\d+[.)])\s+", "", u).replace("**", "") for u in some]
-    words = " ".join(p if p[-1:] in ".!?" else p + "." for p in plain).split()
-    line = " ".join(words[start:start + most]).rstrip(".") or "nothing"
-    return ("… " if start else "") + line + ("…" if len(words) > start + most else "")
+def shown(unit, other=""):
+    """One sentence or line for a person, at most SAID words of it: from where it begins to differ from `other`, when that is far in."""
+    a, b = [re.sub(r"^(?:[-*|]|#+|\d+[.)])\s+", "", u or "").replace("**", "").split() for u in (unit, other)]
+    alike = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+    start = max(alike - 8, 0) if alike >= SAID - 8 else 0
+    return ("… " if start else "") + " ".join(a[start:start + SAID]) + ("…" if len(a) > start + SAID else "")
+
+
+def line_of(units_shown):
+    return " ".join(u if u[-1] in ".!?…" else u + "." for u in units_shown if u).rstrip(".") or "nothing"
 
 
 def named(kept):
@@ -242,27 +247,22 @@ def named(kept):
 
 
 def difference(then, now):
-    """(what was, what is now) of two `covers`, only where they differ, or None when they say the same. Each part that changed is
-    there: with several, each has its name and its own room, so that a long change never hides another one."""
+    """(what was, what is now) of two `covers`, only where they differ, or None when they say the same. Each sentence or line that
+    changed is there, with its own room, and with several parts each has its name: no change hides another one."""
     if all(units(then.get(part)) == units(now.get(part)) for part in {**then, **now}):
         return None
     before, after, found = named(then), named(now), []
     for name in {**before, **after}:
         a, b, old, new = units(before.get(name)), units(after.get(name)), [], []
         for how, i, j, k, m in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
-            if how != "equal":
-                old, new = old + a[i:j], new + b[k:m]
-        if old or new:
-            found.append((name, old, new))
-    found = found or [("the order of its parts", units(then.get("approach")), units(now.get("approach")))]
-    most, said = SAID if len(found) == 1 else SAID_EACH, []
-    for name, old, new in found:
-        a, b = " ".join(old).split(), " ".join(new).split()
-        alike = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
-        start = max(alike - 8, 0) if alike >= most - 8 else 0  # a long line that differs only far in is shown from there
-        label = "" if len(found) == 1 else "(%s) " % name
-        said.append((label + shown(old, start, most), label + shown(new, start, most)))
-    return "; ".join(s[0] for s in said), "; ".join(s[1] for s in said)
+            for was, comes in itertools.zip_longest(a[i:j], b[k:m]) if how != "equal" else ():
+                old.append(shown(was, comes))
+                new.append(shown(comes, was))
+        if old:
+            found.append((name, line_of(old), line_of(new)))
+    found = found or [("the order of its parts", line_of(units(then.get("approach"))), line_of(units(now.get("approach"))))]
+    label = "(%s) %s" if len(found) > 1 else "%.0s%s"
+    return tuple("; ".join(label % (name, said[side]) for name, *said in found) for side in (0, 1))
 
 
 def yes_of(work, task=None, root="."):
@@ -274,10 +274,10 @@ def yes_of(work, task=None, root="."):
             return None
         at, now = time.localtime(kept["at"]), covers(work, task, root)
         differs = difference(kept["covers"], now)
-        same_place = kept["computer"] is not None and kept["computer"] == computer()
+        same_place = kept["computer"] == computer()  # where nothing names it, the session records alone say that it was here (run_check.py)
     except (KeyError, TypeError, ValueError, AttributeError):
         return None
-    if differs is None and (not same_place or None in now.values()):
+    if not same_place or differs is None and (kept.get("unproven") or None in now.values()):
         return None
     day = "%d %s" % (at.tm_mday, time.strftime("%b" if at.tm_year == time.localtime().tm_year else "%b %Y", at))
     return dict(kept, counts=differs is None, day=day, **(dict(zip(("then", "now"), differs)) if differs else {}))

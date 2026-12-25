@@ -42,7 +42,7 @@ stop    records the person's answer at the command's stop, in their own words as
         the yes to the approach of risky work (doubt-check.md), which no setting skips: it is also kept in
         answer.json, in <W> or, with --task, in <W>/task-<id>, with what it was given to (doubt.py), the page and the sessions of
         the run. It is refused when what the page is about changed after the page was made. A new run keeps that yes only when the
-        session records show that the person typed it, under that page, and the start of a fix says `approved` while it still counts.
+        session records show that the person typed it after that page (else it is marked `unproven`), and the start of a fix says `approved` while it still counts.
         With --files it is the
         answer about uncommitted files nobody can place, which merge-work asks for before its review (<W>/files).
         With --choices it is the answer to the page on which a person settles what the work rests on, before the work:
@@ -461,8 +461,13 @@ def start(run, projects=None, new=False, level=None, mode=None, rc=False, setup_
         for place in ("", "task-*", "files"):
             for old in glob.glob(os.path.join(run.root, run.work, place, "answer.json")):
                 kept = read_json(old) or {}
-                if "covers" not in kept or yes_problem(kept, run.root, projects):  # a yes to a risky approach may still count (doubt.py)
+                if "covers" not in kept:
                     os.remove(old)
+                    continue
+                at, problem = os.path.getmtime(old), yes_problem(kept, run.root, projects)  # a yes to a risky approach may still count (doubt.py)
+                if problem != kept.pop("unproven", None):
+                    write_json(old, dict(kept, unproven=problem) if problem else kept)
+                    os.utime(old, (at, at))  # it is still of the run it was given in
     if run.place.apart and run.command == "fix-work" and "home_pages" not in run.data:
         run.data["home_pages"] = handoff.home_pages(run.root)  # a fix changes none of them, and git in the code cannot say so
     if not run.data.get("approver"):  # who approves in this run, kept once (approvals.who)
@@ -628,19 +633,19 @@ def record_stop(run, answer=None, skipped=False, questions=None, projects=None, 
 
 
 def yes_problem(yes, root, projects=None):
-    """What is missing of a yes that an earlier run was given, or None: the records of its sessions must hold it, as the person typed it
-    and under the page as it was shown. Where no record is found nobody can tell, and the person is asked."""
+    """What is missing of a yes that an earlier run was given, or None: the records of its sessions must hold the page as it was shown, and
+    after it those words as all that the person typed. Where no record is found nobody can tell, and the person is asked."""
     try:
-        session = session_reads.Session(yes["sessions"], root, projects, stamp(yes["started"]))
+        session = session_reads.Session([s for s in yes["sessions"] if re.fullmatch(r"[\w-]+", s)], root, projects, stamp(yes["started"]))
         words, page = words_of(yes["words"]), words_of(yes["shown"])
         whole = bool(words and page) and stop_page.digest(yes["shown"]) == yes["page"]
     except (KeyError, TypeError, ValueError, AttributeError, OverflowError, OSError):
         return "the earlier yes does not say where it was given; ask them again"
     if not session.found or not whole:
         return "no record shows that the person gave the earlier yes; ask them again"
-    if not any(" %s " % words in " %s " % words_of(t) for t in session.typed(before_too=True)):
-        return "the person typed no such words as the earlier yes; ask them again"
-    return None if session.showed(page, words_of) else "the person was not shown the page of the earlier yes as it was; ask them again"
+    if not session.showed(page, words_of):
+        return "the person was not shown the page of the earlier yes as it was; ask them again"
+    return None if session.answered(page, words, words_of) else "the person typed no such words as the earlier yes after its page; ask them again"
 
 
 def record_beside(run, answer, task=None, files=False, projects=None):

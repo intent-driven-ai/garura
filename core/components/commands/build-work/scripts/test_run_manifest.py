@@ -5,6 +5,7 @@ are the shared ones of _shared/test_manifest_support.py, run on this command's r
     python3 test_run_manifest.py
 """
 import glob
+import json
 import os
 import shutil
 import subprocess
@@ -396,8 +397,15 @@ class RiskyTaskRun(unittest.TestCase):
             path = p.place_of("2") + "/answer.json"
             write(path, dict(run_check.read_json(path), **changes))
 
+        def typed_before(p):
+            p.records.insert(0, dict(p.records[-1], message={"role": "user", "content": "go"}))
+            write(p.session, "".join(json.dumps(r) + "\n" for r in p.records))
+            by_hand(p, words="go")
+
         for what, spoil in (("the record of the session is gone", no_record), ("it names no session", lambda p: by_hand(p, sessions=[])),
                             ("nobody typed it", lambda p: by_hand(p, words="yes, do it all")),
+                            ("they typed more than it", lambda p: by_hand(p, words="approved")),
+                            ("they typed it before the page", typed_before),
                             ("the page was never shown", lambda p: by_hand(p, shown="# Approve: x\n", page=stop_page.digest("# Approve: x\n"))),
                             ("the page is not the one answered", lambda p: by_hand(p, page="0"))):
             with self.subTest(what=what):
@@ -407,6 +415,22 @@ class RiskyTaskRun(unittest.TestCase):
                 self.assertNotIn(APPROVED, p.again("--new"))
                 self.assertFalse(finish_task(p)["ok"])
                 p.close()
+
+    def test_S17_a_changed_approach_ends_nothing_also_when_the_record_of_its_yes_is_gone(self):
+        """fn-doubt-risky-approach never-4, with the check off"""
+        p = risky_task(self, "light")
+        self.assertTrue(p.approve("2")["ok"])
+        os.remove(p.session)
+        p.approach(DELETES, "2")
+        self.assertNotIn(APPROVED, p.again("--new"))
+        self.assertFalse(finish_task(p)["ok"])
+
+    def test_S17_a_yes_counts_in_its_own_run_where_nothing_names_the_computer(self):
+        p = risky_task(self)
+        with unittest.mock.patch("doubt.computer", return_value=None):
+            self.assertTrue(p.approve("2")["ok"])
+            out = finish_task(p)
+        self.assertTrue(out["ok"], out)
 
     def test_S17_a_yes_laid_there_after_the_start_meets_no_step_of_the_run(self):
         p, check = self.later()
