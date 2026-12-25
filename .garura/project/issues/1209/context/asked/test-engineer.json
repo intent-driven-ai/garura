@@ -1,0 +1,231 @@
+{
+ "issue": 1209,
+ "role": "test-engineer",
+ "asked": [
+  {
+   "work": "Write tests that show a defect before its fix: a person's yes to a risky approach is lost when a run starts again, and still counts when the approach has changed.",
+   "project": "A set of commands that take software from a written need to merged code, for product owners and builders; Python scripts run from a command line, tested with unittest, no screens, no sign-in, no cloud.",
+   "want": [
+    "engineering-practices",
+    "technical-standards"
+   ],
+   "questions": [
+    "How is a test for a defect written before the fix and seen to fail for the right reason?",
+    "What do the test writer and the builder never tell each other?",
+    "What makes a good test, and how many tests per criterion?"
+   ],
+   "search": "full",
+   "topics": [
+    "test first",
+    "reviewing tests",
+    "builder isolation"
+   ],
+   "facts": {},
+   "judged": true,
+   "at": "2026-12-25T08:16:19Z",
+   "near": "27d4bbc46a8ea478",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1209-e822138b65f9",
+     "subject": "Test First",
+     "heading": "Show the bug first, for a bug",
+     "text": "Do not start by fixing it.\n\n1. Write a test that reproduces the bug.\n2. Run it and see it fail. That confirms the bug exists and that the test sees it.\n3. Fix the code.\n4. Run it and see it pass. That proves the fix.\n5. Run the full suite: nothing else broke.\n\nFor a hard bug, a separate agent that has not seen the fix writes the reproduction test\n(`fix-work`). \"Debugging: reproduce, localise, fix the cause, guard it\" covers finding the cause.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/test-first.md",
+      "version": "2e23448706b1",
+      "start": 45,
+      "end": 54,
+      "quote": "Do not start by fixing it.\n\n1. Write a test that reproduces the bug.\n2. Run it and see it fail. That confirms the bug exists and that the test sees it.\n3. Fix the code.\n4. Run it and see it pass. That proves the fix.\n5. Run the full suite: nothing else broke.\n\nFor a hard bug, a separate agent that has not seen the fix writes the reproduction test\n(`fix-work`). `knowledge/review/debugging.md` covers finding the cause.",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1209-cf6e27fffb18",
+     "subject": "Test First",
+     "heading": "Writing a good test",
+     "text": "- **Test outcomes, not calls.** Assert on what the operation produced, not on which internal\n  functions it called. A test of call order breaks on a safe refactor.\n- **Real before fake, fake before stub, stub before mock.**\n  1. the real thing: the most confidence;\n  2. a fake: an in-memory version of a dependency;\n  3. a stub: returns fixed data, no behaviour;\n  4. a mock: checks that calls happened, used sparingly.\n\n  Mock only where the real thing is too slow, not repeatable, or has effects you cannot control\n  (an outside API, sending email). For a crash or a rollback, test the real boundary: a thrown\n  error is not a process dying, and a mocked transaction is not a database rollback.\n- **Each test tells its whole story.** Prefer clear, slightly repeated setup over shared helpers a\n  reader must trace. Arrange, act, assert.\n- **One idea per test**, and a name that says the behaviour (\"rejects a booking in the past\").\n- **Each test sets up and clears its own state.** No test depends on another's order.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/test-first.md",
+      "version": "2e23448706b1",
+      "start": 94,
+      "end": 108,
+      "quote": "- **Test outcomes, not calls.** Assert on what the operation produced, not on which internal\n  functions it called. A test of call order breaks on a safe refactor.\n- **Real before fake, fake before stub, stub before mock.**\n  1. the real thing: the most confidence;\n  2. a fake: an in-memory version of a dependency;\n  3. a stub: returns fixed data, no behaviour;\n  4. a mock: checks that calls happened, used sparingly.\n\n  Mock only where the real thing is too slow, not repeatable, or has effects you cannot control\n  (an outside API, sending email). For a crash or a rollback, test the real boundary: a thrown\n  error is not a process dying, and a mocked transaction is not a database rollback.\n- **Each test tells its whole story.** Prefer clear, slightly repeated setup over shared helpers a\n  reader must trace. Arrange, act, assert.\n- **One idea per test**, and a name that says the behaviour (\"rejects a booking in the past\").\n- **Each test sets up and clears its own state.** No test depends on another's order.",
+      "rank": 4
+     }
+    },
+    {
+     "id": "c1209-5d9ad671d2f1",
+     "subject": "Builder Isolation",
+     "heading": "Who receives what",
+     "text": "| Who | Receives | Never receives |\n|-----|----------|----------------|\n| Test writer | the feature page's goal, limits and Expectation; the interfaces (\"Interface Contracts\") | the code, the builder's reasoning |\n| Builder | the goal, the limits, the context, the failing tests' names and how to run them | the test files' contents, the hidden eval, the scenarios' exact checks |\n| Fresh-eyes reviewer | the change, and what it must meet | the author's reasoning, the other reviewers' findings |\n| Validator | the hidden eval and the running product | the builder's reasoning, the review findings |\n\nThe builder may run the tests and read their pass or fail result. Whether a builder sees the test\nfiles at all is on trial in the build bake-off (ADR 077 §5); until that test decides, the stricter\ncolumn above holds.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/builder-isolation.md",
+      "version": "2e23448706b1",
+      "start": 35,
+      "end": 44,
+      "quote": "| Who | Receives | Never receives |\n|-----|----------|----------------|\n| Test writer | the feature page's goal, limits and Expectation; the interfaces (`interface-contracts.md`) | the code, the builder's reasoning |\n| Builder | the goal, the limits, the context, the failing tests' names and how to run them | the test files' contents, the hidden eval, the scenarios' exact checks |\n| Fresh-eyes reviewer | the change, and what it must meet | the author's reasoning, the other reviewers' findings |\n| Validator | the hidden eval and the running product | the builder's reasoning, the review findings |\n\nThe builder may run the tests and read their pass or fail result. Whether a builder sees the test\nfiles at all is on trial in the build bake-off (ADR 077 §5); until that test decides, the stricter\ncolumn above holds.",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1209-a6127817dc60",
+     "subject": "Builder Isolation",
+     "heading": "The hidden eval",
+     "text": "A hidden eval is written from a feature page's acceptance criteria and \"Must never\" lines\n(\"Feature Page\"), and kept where no builder reads it. It runs with no agent: each step is an\nexact action or check (\"Eval format rules\"). It is the check by someone other than the doer.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/builder-isolation.md",
+      "version": "2e23448706b1",
+      "start": 48,
+      "end": 50,
+      "quote": "A hidden eval is written from a feature page's acceptance criteria and \"Must never\" lines\n(`feature-page.md`), and kept where no builder reads it. It runs with no agent: each step is an\nexact action or check (`eval-format.md`). It is the check by someone other than the doer.",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1209-b132e75a9d87",
+     "subject": "A person decides: few stops, each quick to answer, and nothing taken for a yes",
+     "heading": "Know what a yes is",
+     "text": "- Go on only after an explicit yes. \"Sounds good\", \"whatever you think is best\" and silence are not a yes.\n- When the person hands the choice back, ask again with two real options and what each costs.\n- When they correct something, change the page and show it again.\n- Write down who said yes, when, and in which words.\n\nMore on questions and answers is in user questions.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/human-in-the-loop.md",
+      "version": "2e23448706b1",
+      "start": 43,
+      "end": 48,
+      "quote": "- Go on only after an explicit yes. \"Sounds good\", \"whatever you think is best\" and silence are not a yes.\n- When the person hands the choice back, ask again with two real options and what each costs.\n- When they correct something, change the page and show it again.\n- Write down who said yes, when, and in which words.\n\nMore on questions and answers is in [user questions](../../standards/rules/user-questions.md).",
+      "rank": 7
+     }
+    },
+    {
+     "id": "c1209-dedb81713648",
+     "subject": "A person decides: few stops, each quick to answer, and nothing taken for a yes",
+     "heading": "Keep the decision alive",
+     "text": "- Keep decisions about the product in the product model and technical ones in decision records, so that each\n  has one home.\n- When the person changes their mind, replace the old rule on every page that says it. A decision that still\n  stands somewhere in its old form will be built.\n- Name in each task the rules it covers, and in each plan the decision records it rests on.\n- What a person must approve before knowledge is kept or shared, and what needs no approval, is in\n  context engineering.\n- Never let an agent accept a finding for the person. The person may accept one, by name and with a reason,\n  and it then stays visible as owed.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/method/human-in-the-loop.md",
+      "version": "2e23448706b1",
+      "start": 52,
+      "end": 60,
+      "quote": "- Keep decisions about the product in the product model and technical ones in decision records, so that each\n  has one home.\n- When the person changes their mind, replace the old rule on every page that says it. A decision that still\n  stands somewhere in its old form will be built.\n- Name in each task the rules it covers, and in each plan the decision records it rests on.\n- What a person must approve before knowledge is kept or shared, and what needs no approval, is in\n  [context engineering](./context-engineering.md).\n- Never let an agent accept a finding for the person. The person may accept one, by name and with a reason,\n  and it then stays visible as owed.",
+      "rank": 6
+     }
+    },
+    {
+     "id": "c1209-6781382e1d96",
+     "subject": "Debugging: reproduce, localise, fix the cause, guard it",
+     "heading": "1. Reproduce",
+     "text": "Make the failure happen on demand. Run the one failing test alone, with verbose output, then in\nisolation to rule out leaked state. When it will not reproduce, ask which kind it is:\n\n| Kind | What to try |\n|------|-------------|\n| Timing | timestamps in the logs near the suspect code; artificial delays; run under load |\n| Environment | compare runtime versions, operating system, environment variables, data (empty against full); try in CI |\n| State | look for state leaked between tests or requests, globals, singletons, shared caches; run the case alone and after others |\n| Truly random | defensive logging at the suspect place, an alert on the error's signature; write down the conditions and revisit |",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/review/debugging.md",
+      "version": "2e23448706b1",
+      "start": 41,
+      "end": 49,
+      "quote": "Make the failure happen on demand. Run the one failing test alone, with verbose output, then in\nisolation to rule out leaked state. When it will not reproduce, ask which kind it is:\n\n| Kind | What to try |\n|------|-------------|\n| Timing | timestamps in the logs near the suspect code; artificial delays; run under load |\n| Environment | compare runtime versions, operating system, environment variables, data (empty against full); try in CI |\n| State | look for state leaked between tests or requests, globals, singletons, shared caches; run the case alone and after others |\n| Truly random | defensive logging at the suspect place, an alert on the error's signature; write down the conditions and revisit |",
+      "rank": 9
+     }
+    },
+    {
+     "id": "c1209-1d74216cd7b9",
+     "subject": "Questions a Command Asks a Person",
+     "heading": "How the file is kept",
+     "text": "- **It only grows.** A new run adds questions. It never writes over old ones.\n- **An answer is a fact.** A question with `user_decision` and `user_answer` from an earlier run\n  is not asked again. The run uses the answer as a fact.\n- **Match by the question, not by the ID alone.** A question counts as answered when its text\n  (lower case, no punctuation, single spaces) matches an answered entry. A new question that\n  reuses an ID already used for another question gets a new ID.\n- **Open questions come back.** A `deferred` or unanswered question is shown again at the next\n  stop for the person, until it is answered.\n- **Two writers.** The command adds questions. The person answers them, in the reply or in the\n  file. The command reads the answers on its next run.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/user-questions.md",
+      "version": "2e23448706b1",
+      "start": 88,
+      "end": 97,
+      "quote": "- **It only grows.** A new run adds questions. It never writes over old ones.\n- **An answer is a fact.** A question with `user_decision` and `user_answer` from an earlier run\n  is not asked again. The run uses the answer as a fact.\n- **Match by the question, not by the ID alone.** A question counts as answered when its text\n  (lower case, no punctuation, single spaces) matches an answered entry. A new question that\n  reuses an ID already used for another question gets a new ID.\n- **Open questions come back.** A `deferred` or unanswered question is shown again at the next\n  stop for the person, until it is answered.\n- **Two writers.** The command adds questions. The person answers them, in the reply or in the\n  file. The command reads the answers on its next run.",
+      "rank": 10
+     }
+    }
+   ],
+   "conflicts": [],
+   "choices": [],
+   "unanswered": [],
+   "missing_facts": [],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.012106,
+    "seconds": 6.4,
+    "tokens_in": 19862,
+    "tokens_out": 613
+   }
+  }
+ ]
+}

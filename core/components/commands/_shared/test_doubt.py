@@ -15,17 +15,7 @@ import depth  # noqa: E402
 import doubt  # noqa: E402
 import run_check  # noqa: E402
 import stop_page  # noqa: E402
-from test_manifest_support import DOUBT_PAGE, PAGE, Project, call, write  # noqa: E402
-
-APPROACH = """## Approach
-A cancelled visit is marked as cancelled and its row stays. The reminder of the visit is taken off the queue in the
-same transaction. A second cancel of the same visit changes nothing.
-
-## Contract
-- fn-book/criterion-1: a person cancels their own visit.
-- Design, Data: a visit row is never removed.
-- a data migration (db/migrations/2_x.sql): not known: decide before you merge how the stored data goes back
-"""
+from test_manifest_support import APPROACH, DELETES, DOUBT_PAGE, PAGE, Project, call, says_what_changed, write
 
 
 class Doubt(unittest.TestCase):
@@ -183,9 +173,78 @@ class Doubt(unittest.TestCase):
         self.assertEqual(json.loads(self.text(self.place + "/risk.json"))["touches"], False)
         self.assertIn("no one said yes", doubt.unanswered(p.work, words, on, "2"))  # a reason is given with the call, each time
         write(self.place + "/answer.json", {"words": "yes"})
+        self.assertIsNotNone(doubt.unanswered(p.work, words, on, "2"), "a yes that does not say what it was given for let the task end")
+        os.remove(self.place + "/answer.json")
+        self.assertTrue(p.approve("2")["ok"])
         self.assertIsNone(doubt.unanswered(p.work, words, on, "2"))
         light = self.project(level="light")
         self.assertIsNone(doubt.unanswered(light.work, words, depth.load(light.work + "/depth.json"), "2"))
+
+
+class TheYes(unittest.TestCase):
+    """When a yes to the approach to risky work is taken, and what is asked again once the approach changed after it."""
+
+    def project(self, command, level="standard"):
+        p = Project(command, level=level, config="evidence: off\n")
+        self.addCleanup(p.close)
+        p.make_risky().start()
+        self.task = "2" if command == "build-work" else None
+        return p
+
+    def test_with_the_check_off_a_yes_is_recorded_with_no_findings_to_wait_for(self):
+        """fn-doubt-risky-approach criterion-4, fn-doubt-risky-fix criterion-5"""
+        for command in ("build-work", "fix-work"):
+            with self.subTest(command=command):
+                p = self.project(command, "light")
+                p.approach(task=self.task)
+                self.assertTrue(p.show_page(self.task)["ok"])
+                out = p.say_yes(self.task, "yes, go")
+                self.assertTrue(out["ok"], out)
+                with open(p.issue + "/evidence/approvals.md", encoding="utf-8") as fh:
+                    self.assertIn('"yes, go"', fh.read())
+                p.close()
+
+    def test_an_approach_that_changed_after_the_yes_is_doubted_anew_and_no_yes_is_taken_before_that_look(self):
+        """fn-doubt-risky-approach never-4, fn-doubt-risky-fix never-1"""
+        for command, started_again in (("build-work", []), ("build-work", ["--new"]), ("fix-work", [])):
+            with self.subTest(command=command, started_again=started_again):
+                p = self.project(command)
+                self.assertTrue(p.approve(self.task)["ok"])
+                p.again(*started_again)
+                p.approach(DELETES, self.task)
+                p.show_page(self.task)
+                self.assertFalse(p.say_yes(self.task)["ok"], "a yes was taken with only the findings on the old approach")
+                asked = p.ask_doubt(self.task)
+                self.assertTrue(asked["ok"], asked)
+                p.show_page(self.task)
+                self.assertFalse(p.say_yes(self.task)["ok"], "a yes was taken before the new look was answered")
+                p.answer_doubt(self.task)
+                p.approach(DELETES.replace("changes nothing", "is refused"), self.task)  # put right by what the look found
+                self.assertTrue(p.show_page(self.task)["ok"])
+                out = p.say_yes(self.task)
+                self.assertTrue(out["ok"], out)
+                p.close()
+
+    def test_the_page_of_the_new_question_says_when_they_said_yes_and_what_is_different(self):
+        """fn-doubt-risky-approach never-4, fn-doubt-risky-fix never-4: the script puts it there, and not the writer of the page."""
+        for command, level in (("build-work", "standard"), ("build-work", "light"), ("fix-work", "standard")):
+            with self.subTest(command=command, level=level):
+                p = self.project(command, level)
+                p.approach(task=self.task)
+                if level != "light":
+                    p.ask_doubt(self.task)
+                    p.answer_doubt(self.task)
+                p.show_page(self.task)
+                p.say_yes(self.task)
+                p.approach(DELETES, self.task)
+                if level != "light" and p.ask_doubt(self.task)["ok"]:
+                    p.answer_doubt(self.task)
+                page = p.show_page(self.task)
+                self.assertTrue(page["ok"], page)
+                with open(page["page"], encoding="utf-8") as fh:
+                    text = fh.read()
+                self.assertTrue(says_what_changed(text, "row stays", "deleted for good"), text)
+                p.close()
 
 
 if __name__ == "__main__":

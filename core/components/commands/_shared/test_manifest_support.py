@@ -12,18 +12,24 @@ import glob
 import io
 import json
 import os
+import platform
+import re
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
 import time
+import types
 import unittest
 import unittest.mock
+import uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import agent_brief  # noqa: E402
 import depth as depths  # noqa: E402
+import doubt
 import gather  # noqa: E402
 import handoff  # noqa: E402
 import places  # noqa: E402
@@ -72,6 +78,22 @@ None.
 FILES_QUESTION = ("`stranger.txt` is a note with one line. I propose to leave it out, because no task names it. "
                   "Type: commit it, leave it out, or ignore it.\n")
 DOUBT_PAGE = PAGE.replace("## Open questions", "## What the doubt check found\nIt found no fault.\n\n## Open questions")
+APPROACH = """## Approach
+A cancelled visit is marked as cancelled and its row stays. The reminder of the visit is taken off the queue in the
+same transaction. A second cancel of the same visit changes nothing.
+
+## Contract
+- fn-book/criterion-1: a person cancels their own visit.
+- Design, Data: a visit row is never removed.
+- a data migration (db/migrations/2_x.sql): not known: decide before you merge how the stored data goes back
+"""
+DELETES = APPROACH.replace("its row stays", "its row is deleted for good")  # the same approach after the person's yes, and no longer what they approved
+REPORT = "A deleted visit comes back.\n"
+ANALYSIS = {"outcome": "fix", "summary": "A visit that was cancelled is listed again.",
+            "cause": {"what": "the list reads every row", "why": "nothing leaves the cancelled ones out"},
+            "feature": {"id": "fn-book", "page": "fn-book.md", "criterion": "a person books a free time"},
+            "scope": [{"file": "src/book.py", "change": "cancelled visits are left out of the list"}]}
+RISKY_FIX = {"ok": True, "outcome": "fix", "errors": [], "warnings": [], "risky": True, "risk_words": ["deleted"], "revert_flags": []}
 INDEX = "features: [{id: fn-book, stage: confirmed, page: fn-book.md}]\n"
 FEATURE = """# Feature: Book a visit
 
@@ -99,6 +121,35 @@ def call(main, argv):
     with contextlib.redirect_stdout(io.StringIO()) as out:
         code = main(argv)
     return code, json.loads(out.getvalue())
+
+
+APPROVED = "You approved this on "
+
+
+def says_what_changed(text, then, now):
+    """Does the text say when the person said yes, what they approved then and what it is now?"""
+    return bool(re.search(r"You said yes on [^.]*\d[^.]*\. Then: .*%s.*Now: .*%s" % (re.escape(then), re.escape(now)), " ".join(text.split())))
+
+
+@contextlib.contextmanager
+def another_computer():
+    """What a script finds when it asks which computer it runs on: another one, by its name, its address and its home."""
+    name, real, seen = "the-other-computer", os.uname(), platform.uname()
+    home = os.path.realpath(tempfile.mkdtemp())
+    for tool in ("hostname", "scutil", "ioreg"):
+        write(os.path.join(home, "bin", tool), "#!/bin/sh\necho %s\n" % name)
+        os.chmod(os.path.join(home, "bin", tool), 0o755)
+    patch = unittest.mock.patch
+    try:
+        with patch.object(socket, "gethostname", return_value=name), patch.object(socket, "getfqdn", return_value=name), \
+                patch.object(platform, "node", return_value=name), patch.object(uuid, "getnode", return_value=0x020000000001), \
+                patch.object(os, "uname", return_value=os.uname_result((real.sysname, name, real.release, real.version, real.machine))), \
+                patch.object(platform, "uname", return_value=types.SimpleNamespace(
+                    system=seen.system, node=name, release=seen.release, version=seen.version, machine=seen.machine, processor="")), \
+                patch.dict(os.environ, HOME=home, HOSTNAME=name, PATH=os.path.join(home, "bin") + os.pathsep + os.environ["PATH"]):
+            yield
+    finally:
+        shutil.rmtree(home, ignore_errors=True)
 
 
 # The practice pages the tests read. Phoenix context is their only home, outside this repository, so the tests
@@ -343,12 +394,17 @@ class Project:
         self.run.data["stops"][-1]["at"] = at
         self.run.save()
 
-    def doubt_answer(self, task=None, words="yes, approved", page=DOUBT_PAGE, files=False):
+    def says_what_was_found(self, place):
+        """The page before risky work, by the looks that were taken."""
+        if os.path.exists(os.path.join(place, "doubt-2.md")):
+            return DOUBT_PAGE.replace("It found no fault.", "The first look found no fault. The second look found none either.")
+        return DOUBT_PAGE if os.path.exists(os.path.join(place, "doubt.md")) else DOUBT_PAGE.replace("It found no fault.", "Nobody doubted the approach.")
+
+    def doubt_answer(self, task=None, words="yes, approved", page=DOUBT_PAGE, files=False, typed=None):
         """An answer beside the command's own stop (risky work, or files nobody can place): its page, checked
-        and shown, and the answer."""
+        and shown, and the answer. `typed` is what the person typed, when it is not what the run records."""
         place = stop_page.folder_of(self.command, self.issue, task, files)
-        if page == DOUBT_PAGE and os.path.exists(os.path.join(place, "doubt-2.md")):
-            page = page.replace("It found no fault.", "The first look found no fault. The second look found none either.")
+        page = self.says_what_was_found(place) if page == DOUBT_PAGE else page
         page = FILES_QUESTION if files else page
         draft = os.path.join(place, "stop-draft.md")
         write(draft, page)
@@ -358,8 +414,10 @@ class Project:
         self.records.append({"type": "assistant", "timestamp": iso(self.now()), "message": {
             "role": "assistant", "content": [{"type": "text", "text": page}]}})
         at = self.now()
-        self.say(words, at)
+        self.say(typed or words, at)
         out = run_check.record_beside(self.run, words, task, files)
+        if not out["ok"] and not files and not os.path.exists(os.path.join(place, "approach.md")):
+            return  # a run that skipped the approach has nothing a person can say yes to
         assert out["ok"], out
         for name in ("answer.json", "stop.md"):
             os.utime(os.path.join(place, name), (at, at))
@@ -375,6 +433,103 @@ class Project:
         for path in (out["brief"], agent_brief.label_of(out["brief"])):
             os.utime(path, (at, at))
         return out["brief"], at
+
+    # risky work, by the calls a run makes
+
+    def task_of(self, task):
+        return ["--task", task] if task else []
+
+    def make_risky(self):
+        """Task 1 is done, and what comes next touches a deletion: task 2, or the reported defect."""
+        with open(".git/info/exclude", "a", encoding="utf-8") as fh:
+            fh.write("__pycache__/\n")
+        if self.command == "build-work":
+            with open(self.issue + "/specs/plan.md", encoding="utf-8") as fh:
+                plan = fh.read()
+            write(self.issue + "/specs/plan.md", plan.replace("Task 2: Book a visit", "Task 2: Delete a visit\n**Description:** One visit at a time."))
+            write(self.issue + "/specs/todo.md", (TODO % ("x", " ")).replace("Book a visit", "Delete a visit"))
+            self.commit("chore: task 1", time.time() - 85000)
+        else:
+            self.report()
+        return self
+
+    def report(self, words=REPORT, analysis=None, check=None):
+        """The defect of a run of /fix-work, and what the analyst found."""
+        write(self.work + "/report.md", words)
+        write(self.work + "/analysis.json", analysis or ANALYSIS)
+        write(self.work + "/checks/analysis.json", check or RISKY_FIX)
+
+    def place_of(self, task=None):
+        return stop_page.folder_of(self.command, self.issue, task)
+
+    def approach(self, text=APPROACH, task=None):
+        write(self.place_of(task) + "/approach.md", text)
+
+    def ask_doubt(self, task=None):
+        return call(doubt.main, ["brief", "--command", self.command, "--issue-dir", self.issue] + self.task_of(task))[1]
+
+    def answer_doubt(self, task=None):
+        """The reviewer hands in that it found nothing, and the script keeps it."""
+        self.hand_in("fresh-eyes-reviewer", {"status": "done", "says": "Nothing wrong."})
+        out = call(doubt.main, ["keep", "--command", self.command, "--issue-dir", self.issue] + self.task_of(task))[1]
+        assert out["ok"], out
+
+    def change(self, path, old, new):
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        assert old in text, (path, old)
+        write(path, text.replace(old, new))
+
+    def show_page(self, task=None):
+        """What stop_page.py answers to the page of the approach, whose writer says nothing of an earlier yes."""
+        draft = self.place_of(task) + "/stop-draft.md"
+        write(draft, self.says_what_was_found(self.place_of(task)))
+        return call(stop_page.main, ["--command", self.command, "--issue-dir", self.issue, "--draft", draft, "--doubt"] + self.task_of(task))[1]
+
+    def say_yes(self, task=None, words="yes, approved"):
+        """What `run_check.py stop` answers to the person's yes to the approach."""
+        self.say(words)
+        out = call(run_check.main, ["stop", "--command", self.command, "--issue-dir", self.issue, "--doubt", "--answer", words] + self.task_of(task))[1]
+        self.reload()
+        return out
+
+    def approve(self, task=None):
+        """The approach, its look when the check is on, its page and the person's yes, as a run does it."""
+        self.approach(task=task)
+        if run_check.depths.now(depths.load(self.work + "/depth.json"), depths.DOUBT) != "off":
+            asked = self.ask_doubt(task)
+            assert asked["ok"], asked
+            self.answer_doubt(task)
+        page = self.show_page(task)
+        assert page["ok"], page
+        return self.say_yes(task)
+
+    def reload(self):
+        self.run = run_check.Run(self.command, self.issue, manifest=self.run.manifest_file)
+
+    def again(self, *more):
+        """The person starts the same command again, some time later. Returns what `start` printed, as text."""
+        for folder, _, names in os.walk(self.work):
+            for name in names:
+                path = os.path.join(folder, name)
+                os.utime(path, (os.path.getmtime(path) - 600,) * 2)
+        code, out = call(run_check.main, ["start", "--command", self.command, "--issue-dir", self.issue, "--projects-dir", self.projects] + list(more))
+        assert code == 0, out
+        self.reload()
+        return " ".join(json.dumps(out, ensure_ascii=False).replace("\\n", " ").split())
+
+    def later_run(self, session=None):
+        """A new run, long after the one before; `session` when the person begins it in another session of Claude Code."""
+        if session:
+            os.environ["CLAUDE_CODE_SESSION_ID"] = session
+            self.session, self.records = os.path.join(os.path.dirname(self.session), session + ".jsonl"), []
+            write(self.session, "")
+        code, out = call(run_check.main, ["start", "--command", self.command, "--issue-dir", self.issue, "--projects-dir", self.projects, "--new"])
+        assert code == 0, out
+        self.reload()
+        self.began, self.n = self.began + 30000, 0
+        self.run.data["started"] = self.began
+        self.run.save()
 
     def agent(self, kind, prompt, calls=(), at=None, told=(), results=()):
         """Write the record of one sub-agent: what it was told, and its tool calls."""
@@ -423,7 +578,12 @@ class Project:
                 self.gather()
                 continue
             more = ["--text", os.path.join(COMMANDS, self.command, step["text"])] if step.get("text") else []
-            path, at = self.brief(name, step["job"], *(more + (["--task", task] if task else [])))
+            if step["job"] == "doubt" and os.path.exists(self.place_of(task) + "/approach.md"):
+                path, at = self.ask_doubt(task)["brief"], self.now()
+                for f in (path, agent_brief.label_of(path)):
+                    os.utime(f, (at, at))
+            else:
+                path, at = self.brief(name, step["job"], *(more + (["--task", task] if task else [])))
             asks = handoff.asks(self.run.manifest())  # a role that collects its own context asks for it, and hands its work in
             self.agent(name, "Read %s and do what it says." % path, [("Read", {"file_path": path})] + (
                 [("Bash", {"command": "python3 %s have --issue 9 --role %s" % (gather.TOOL, name)})] if asks else []), at)
@@ -454,7 +614,7 @@ class Project:
                     content[spec["key"]] = spec["is"][0] if isinstance(spec["is"], list) else spec["is"]
                 if spec.get("typed"):
                     self.say("accept it because %s" % content[spec["key"]])
-                self.put(path, content or "words\n")
+                self.put(path, content or (APPROACH if os.path.basename(path) == "approach.md" else "words\n"))
         if step.get("stop") and not os.path.exists(self.work + "/answer.json"):  # the yes to a risky fix is that answer too
             self.answer()
         if step.get("optional") and not step.get("outputs"):

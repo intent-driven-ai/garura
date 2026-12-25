@@ -26,16 +26,25 @@ keep    writes what the reviewer handed in (handoff.py) to <T>/doubt.md, or <T>/
 Other scripts ask `unanswered`: is this work risky, with no yes on record and no reason why its words do not mean it?
 task_step.py (build-work) and check_scope.py (fix-work) stop there, at every value of `evidence`.
 
+A yes counts in every later run while nothing it was given to changed: the same issue, command and task, or defect; word
+for word the same approach and contract (approach.md), block of the task or scope of the fix, feature pages, and what a
+revert would leave behind; and the same computer. `yes_of` alone decides that. run_check.py keeps `covers` in <T>/answer.json
+with the yes. A yes with nothing kept beside it, to another risk, or that cannot be compared, is no yes. One whose approach
+changed lets nothing end, with checks.doubt-check on or off, and the changed approach gets its looks anew.
+
 It prints one line of JSON. Exit 0 written, 1 refused, 2 when something cannot be read.
 
 Python 3 with PyYAML.
 """
 import argparse
+import difflib
 import glob
 import json
 import os
 import re
 import sys
+import time
+import uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -55,6 +64,8 @@ CLAIM = re.compile(r"(?i)\b(?:i|we) (?:think|believe|am sure|are sure|checked|kn
 
 EARLIER = re.compile(r"(?i)\b(?:first|last|earlier|previous|second) (?:look|doubt)\b|"
                      r"\bdoubt check\b|\breviewers? found\b")
+SENTENCE = r"(?<=[.!?])\s+(?=[A-Z`\"'(])"
+SAID = 40  # words of what was, and of what is now, in a line for a person
 
 
 def folder(work, task=None):
@@ -83,7 +94,7 @@ def problems(text, covers=()):
     if list(found) != PARTS:
         return ["it holds two parts and nothing else: ## Approach and ## Contract"]
     out = []
-    sentences = [s for s in re.split(r"(?<=[.!?])\s+(?=[A-Z`\"'(])", found["approach"]) if s.strip()]
+    sentences = [s for s in re.split(SENTENCE, found["approach"]) if s.strip()]
     if not 3 <= len(sentences) <= 5:
         out.append("the approach is three to five sentences, and it has %d" % len(sentences))
     claim = CLAIM.search(found["approach"] + "\n" + found["contract"])
@@ -105,9 +116,9 @@ def block_of(plan, task):
     return block
 
 
-def pages_of(root, ids):
+def pages_of(root, ids, issue_dir=None):
     """The pages of the features some criteria belong to."""
-    product = places.path("product", root)
+    product = places.path("product", root, issue_dir=issue_dir)
     text = rollback.read(root, product + "/_index.yaml") or ""
     index = agent_brief.yaml.safe_load(text)
     features = (index.get("features") if isinstance(index, dict) else None) or []
@@ -116,9 +127,9 @@ def pages_of(root, ids):
             if isinstance(f, dict) and f.get("id") in wanted and f.get("page") and os.path.exists(os.path.join(root, product, f["page"]))]
 
 
-def rounds(work, task):
-    """The briefs of this run's doubt on this work, oldest first."""
-    started = (read_json(os.path.join(work, "run.json")) or {}).get("started") or 0
+def rounds(work, task, root="."):
+    """The briefs of this run's doubt on this work, oldest first; after a yes that counts no longer, those since that yes."""
+    started = max((read_json(os.path.join(work, "run.json")) or {}).get("started") or 0, asked_anew(work, task, root))
     out, where = [], agent_brief.folder_of(work)
     for name in sorted(os.listdir(where)) if os.path.isdir(where) else []:
         path = os.path.join(where, name)
@@ -140,11 +151,11 @@ def brief(command, issue_dir, task=None, plan=None, root="."):
     else:
         covers_pages = pages_of(root, covers)
     wrong = problems(text, covers)
-    before = rounds(work, task)
+    before = rounds(work, task, root)
     most = looks(agent_brief.decision_of(work), task)
     if most and len(before) >= most:
         wrong.append("the approach was doubted %s, and that is the most: show the person what is left" % ("once" if most == 1 else "twice"))
-    elif before and not os.path.isfile(os.path.join(folder(work, task), "doubt.md")):
+    elif before and not is_found(work, "doubt.md", task, root):
         wrong.append("what the first look found is not in %s: save its answer and class each finding first" % os.path.join(folder(work, task), "doubt.md"))
     if wrong:
         return {"ok": False, "problems": wrong, "plain": "No doubt was asked for: %s." % "; ".join(wrong)}
@@ -167,13 +178,116 @@ def answers(work, decided, task=None):
     return ["doubt.md", "doubt-2.md"][:looks(decided, task)]
 
 
-def unanswered(work, words, decided, task=None, why=None):
+def computer():
+    """This computer, or None when nothing names it."""
+    node = uuid.getnode()
+    return None if node >> 40 & 1 else "%012x" % node  # with that bit set the number was made up, and is another one next time
+
+
+def risk(work, task=None):
+    """Which risk a yes is about: the issue, the command, and the task or the defect as it was reported (None: not to be read)."""
+    work = os.path.normpath(work)
+    return {"issue": os.path.basename(os.path.dirname(os.path.dirname(work))), "command": os.path.basename(work),
+            "about": str(task) if task else rollback.read(work, "report.md")}
+
+
+def covers(work, task=None, root="."):
+    """What a yes to this approach is given to, a text for each part; None for one that cannot be read."""
+    out = dict.fromkeys(("approach", "work", "pages", "undo"))
+    out["approach"] = rollback.read(folder(work, task), "approach.md")
+    issue_dir = os.path.dirname(os.path.dirname(os.path.normpath(work)))
+    try:
+        if task:
+            block = block_of(os.path.join(root, tasklist.plan_of(root, issue_dir=issue_dir)), task)
+            out["work"], ids, files = block["section"], block["covers"], block["files"]
+        else:
+            found = read_json(os.path.join(work, "analysis.json"))
+            ids, files = [str((found.get("feature") or {}).get("id"))], [i["file"] for i in found["scope"]]
+            out["work"] = "\n".join("- %s: %s" % (i["file"], i.get("change")) for i in found["scope"])
+        out["undo"] = "\n".join("- " + line for line in rollback.flag_lines(rollback.flags_in(files)))
+        out["pages"] = "\n\n".join(tasklist.read(os.path.join(root, p)) for p in pages_of(root, ids, issue_dir))
+    except (agent_brief.BadLimits, agent_brief.yaml.YAMLError, OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass  # the parts not reached stay None, and no yes counts on them
+    return out
+
+
+def units(text):
+    """The sentences, bullets, fields and headings of a text, however its lines are broken."""
+    blocks = re.split(r"\n\s*\n|\n(?=\s*(?:(?:[-*|]|\d+[.)])\s|\*\*))", re.sub(r"(?m)^(#.*)$", r"\n\1\n", text or ""))
+    return [s for b in blocks for s in re.split(SENTENCE, " ".join(b.split())) if s]
+
+
+def shown(some, start):
+    """Units in one line for a person, from the word at `start` on."""
+    plain = [re.sub(r"^(?:[-*|]|#+|\d+[.)])\s+", "", u).replace("**", "") for u in some]
+    words = " ".join(p if p[-1:] in ".!?" else p + "." for p in plain).split()
+    line = " ".join(words[start:start + SAID]).rstrip(".") or "nothing"
+    return ("… " if start else "") + line + ("…" if len(words) > start + SAID else "")
+
+
+def difference(then, now):
+    """(what was, what is now) of two `covers`, only where they differ, or None when they say the same."""
+    old, new = [], []
+    for part in then:
+        a, b = units(then[part]), units(now.get(part))
+        for how, i, j, k, m in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+            if how != "equal":
+                old, new = old + a[i:j], new + b[k:m]
+    if not old and not new:
+        return None
+    a, b = " ".join(old).split(), " ".join(new).split()
+    alike = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+    start = max(alike - 8, 0) if alike >= SAID - 8 else 0  # a long line that differs only far in is shown from there
+    return shown(old, start), shown(new, start)
+
+
+def yes_of(work, task=None, root="."):
+    """The person's yes to this risk, from this run or an earlier one, or None: what answer.json keeps, with `counts`, the `day`, and
+    `then` and `now` when what it was given to changed since."""
+    kept = read_json(os.path.join(folder(work, task), "answer.json"))
+    try:
+        if not kept["words"] or kept["risk"] != risk(work, task) or None in [*kept["risk"].values(), *kept["covers"].values()]:
+            return None
+        at, now = time.localtime(kept["at"]), covers(work, task, root)
+        differs = difference(kept["covers"], now)
+        same_place = kept["computer"] is not None and kept["computer"] == computer()
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return None
+    if differs is None and (not same_place or None in now.values()):
+        return None
+    day = "%d %s" % (at.tm_mday, time.strftime("%b" if at.tm_year == time.localtime().tm_year else "%b %Y", at))
+    return dict(kept, counts=differs is None, day=day, **(dict(zip(("then", "now"), differs)) if differs else {}))
+
+
+def approved(work, task=None, root="."):
+    """"You approved this on <date>", when a yes still counts, or None."""
+    yes = yes_of(work, task, root)
+    return "You approved this on %s" % yes["day"] if yes and yes["counts"] else None
+
+
+def changed(work, task=None, root="."):
+    """When the person said yes, what it was then and what it is now, when that yes counts no longer, or None."""
+    yes = yes_of(work, task, root)
+    return "You said yes on %s. Then: %s. Now: %s." % (yes["day"], yes["then"], yes["now"]) if yes and not yes["counts"] else None
+
+
+def asked_anew(work, task=None, root="."):
+    """The time of a yes that counts no longer: what was looked at before it was another approach. 0 when there is none."""
+    kept, yes = read_json(os.path.join(folder(work, task), "answer.json")) or {}, yes_of(work, task, root)
+    return 0 if yes and yes["counts"] else kept.get("at") or 0
+
+
+def is_found(work, name, task=None, root="."):
+    """Is this file of findings there, from a look at the approach as it is asked about now?"""
+    path = os.path.join(folder(work, task), name)
+    return os.path.isfile(path) and os.path.getmtime(path) >= asked_anew(work, task, root)
+
+
+def unanswered(work, words, decided, task=None, why=None, root="."):
     """Why risky work cannot end yet, in plain words, or None. `words` are the ones of depth.py that mark it;
     `why` says why they do not mean it here, and is kept beside the work."""
-    if not looks(decided, task) or not words:
-        return None
-    where = folder(work, task)
-    if (read_json(os.path.join(where, "answer.json")) or {}).get("words"):
+    where, yes, differs = folder(work, task), yes_of(work, task, root), changed(work, task, root)
+    if yes and yes["counts"] or not differs and (not looks(decided, task) or not words):
         return None
     if why and why.strip():
         os.makedirs(where, exist_ok=True)
@@ -181,6 +295,8 @@ def unanswered(work, words, decided, task=None, why=None):
             json.dump({"touches": False, "words": words, "why": why.strip()}, fh)
             fh.write("\n")
         return None
+    if differs:
+        return differs + " Do what the doubt check says for the changed approach, and ask the person again"
     return ("%s names %s, and no one said yes to its approach. Do the doubt check and ask the person, or, when it does not really "
             "touch such a thing, say why with --not-risky \"<why>\"" % (
                 "task %s" % task if task else "the fix", ", ".join("\"%s\"" % w for w in words)))
@@ -189,9 +305,9 @@ def unanswered(work, words, decided, task=None, why=None):
 def keep(command, issue_dir, task=None, root="."):
     """Write the last look's answer, as the reviewer handed it in, where the author and the scripts read it."""
     work = places_of.mine(os.path.join(places.path("context", root, issue_dir=issue_dir.rstrip("/")), command), root)
-    looked = rounds(work, task)
+    looked, since = rounds(work, task, root), asked_anew(work, task, root)
     handed = [read_json(p) for p in glob.glob(os.path.join(work, "handed-in", AGENT + "-*.json"))]
-    handed = sorted([h for h in handed if h and h.get("job") == JOB], key=lambda h: h.get("at") or 0)
+    handed = sorted([h for h in handed if h and h.get("job") == JOB and (h.get("at") or 0) >= since], key=lambda h: h.get("at") or 0)
     if not looked or not handed:
         return {"ok": False, "plain": "No look was handed in yet: start the reviewer with its brief, and run this when it ended."}
     name = "doubt.md" if len(looked) == 1 else "doubt-2.md"

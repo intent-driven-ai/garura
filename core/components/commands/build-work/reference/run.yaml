@@ -30,6 +30,7 @@ steps:
   - for_each: task
     steps:
       - id: approach
+        approved: true
         says: the builder writes the approach to a risky task, or says why its words do not mean risk
         when: {task: risky}
         unless: &clear {path: "<W>/task-<task>/risk.json", key: touches, is: false}
@@ -37,6 +38,7 @@ steps:
         job: approach
         outputs: ["<W>/task-<task>/approach.md"]
       - id: doubt
+        approved: true
         says: fresh eyes look for what is wrong with the approach to a risky task, before its code
         when: [{setting: checks.doubt-check, is: [once, twice]}, {task: risky}]
         unless: *clear
@@ -44,6 +46,7 @@ steps:
         job: doubt
         outputs: ["<W>/task-<task>/doubt.md"]
       - id: second-doubt
+        approved: true
         says: new fresh eyes read the approach again, after what the first ones found was handled
         when: [{setting: checks.doubt-check, is: twice}, {task: risky}]
         unless: *clear
@@ -53,6 +56,7 @@ steps:
         briefs: 2
         outputs: ["<W>/task-<task>/doubt-2.md"]
       - id: risky-yes
+        approved: true
         says: the person says yes to the approach to the risky task, knowing what the doubt found
         when: [{setting: checks.doubt-check, is: [once, twice]}, {task: risky}]
         unless: *clear

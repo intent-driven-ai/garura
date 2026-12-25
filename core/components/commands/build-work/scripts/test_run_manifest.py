@@ -16,7 +16,9 @@ import unittest.mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import run_check  # noqa: E402
-from test_manifest_support import ManifestCase, Project, call, write  # noqa: E402
+import stop_page
+from test_manifest_support import APPROVED, DELETES, ManifestCase, Project, another_computer, call, write
+from test_task_step import finish_task, risky_task
 
 
 class BuildWorkRun(ManifestCase, unittest.TestCase):
@@ -311,12 +313,79 @@ class RiskyTaskRun(unittest.TestCase):
         self.assertEqual((code, self.doubted(p)), (0, 0), out)
         self.assertIn("nobody doubts the approach to risky work before its code", out["depth"])
 
-    def test_S17_a_new_run_starts_without_the_yes_of_an_earlier_one(self):
-        p = self.project()
-        p.do_all()
-        self.assertTrue(os.path.exists(p.work + "/task-2/answer.json"))
-        run_check.start(p.run, p.projects, new=True)
-        self.assertFalse(os.path.exists(p.work + "/task-2/answer.json"))
+    def test_S17_a_new_run_keeps_the_yes_of_an_earlier_one_and_no_other_answer(self):
+        p = risky_task(self)
+        self.assertTrue(p.approve("2")["ok"])
+        write(p.work + "/files/answer.json", {"words": "commit it"})
+        p.again("--new")
+        self.assertTrue(os.path.exists(p.work + "/task-2/answer.json"), "the new run took the yes away")
+        self.assertFalse(os.path.exists(p.work + "/files/answer.json"))
+
+    def test_S17_a_run_started_again_says_when_they_approved_it_and_asks_nothing_again(self):
+        """fn-doubt-risky-approach criterion-5"""
+        for before, config, more in (("broke off", "evidence: summary\n", []), ("closed", "evidence: summary\n", []),
+                                     ("broke off", "evidence: summary\n", ["--new"]), ("broke off", "evidence: off\n", [])):
+            with self.subTest(before=before, evidence=config.split()[1], more=more):
+                p = risky_task(self, config=config)
+                self.assertTrue(p.approve("2")["ok"])
+                if before == "closed":
+                    p.run.data["closed"] = p.began + 79000
+                    p.run.save()
+                self.assertRegex(p.again(*more), APPROVED + r"[^.\"]*\d")
+                out = finish_task(p)
+                self.assertTrue(out["ok"], out)
+                p.close()
+
+    def test_S17_a_start_names_no_yes_that_counts_no_more(self):
+        """fn-doubt-risky-approach never-3, never-4"""
+        p = risky_task(self)
+        self.assertTrue(p.approve("2")["ok"])
+        self.assertIn(APPROVED, p.again())
+        p.approach(DELETES, "2")
+        self.assertNotIn(APPROVED, p.again())
+        p.close()
+        p = risky_task(self)
+        with another_computer():
+            self.assertTrue(p.approve("2")["ok"])
+        self.assertNotIn(APPROVED, p.again())
+
+    def later(self, evidence="full", session=None, typed=None):
+        """A run that got as far as the yes to task 2, and a later one that built the task and went on to the end."""
+        p = Project("build-work", {"build-work": "on"}, {"mode": "auto"}, BuildWorkRun.files, level="standard", config="evidence: %s\n" % evidence)
+        self.addCleanup(p.close)
+        p.make_risky().start()
+        write(p.run.status_file, p.status)
+        stop, steps = p.run.manifest()["steps"][0], p.run.manifest()["steps"]
+        loop = next(i["steps"] for i in steps if "for_each" in i)
+        asked = ("approach", "doubt", "second-doubt", "risky-yes")
+        p.do_step(stop)
+        for step in loop:
+            if step["id"] in asked[:-1]:
+                p.do_step(step, "2")
+        p.doubt_answer("2", "yes, that way", typed=typed)
+        p.later_run(session)
+        p.do_step(stop)
+        for step in loop:
+            if step["id"] not in asked:
+                p.do_step(step, "2")
+        for step in steps:
+            if "for_each" not in step and step is not stop and step["id"] != "stop":
+                p.do_step(step)
+        return p, lambda: p.check(*(["--summary", "Task 2 is built."] if evidence == "summary" else []))
+
+    def test_S17_a_later_run_that_goes_on_with_the_yes_closes_as_done(self):
+        """fn-doubt-risky-approach criterion-5"""
+        for evidence, session in (("summary", None), ("full", "0001-session")):  # in the same session of Claude Code, and in another one
+            with self.subTest(evidence=evidence, session=session):
+                p, check = self.later(evidence, session)
+                p.show_page("2")
+                p.change(p.place_of("2") + "/stop-draft.md", "by themselves", "on their own")
+                call(stop_page.main, ["--command", "build-work", "--issue-dir", p.issue, "--draft", p.place_of("2") + "/stop-draft.md", "--doubt", "--task", "2"])
+                code, out = check()
+                self.assertEqual((code, out["missing"], out["out_of_order"]), (0, [], []), out["plain"])
+                p.close()
+        p, check = self.later(typed="no, not yet")
+        self.assertEqual([m["step"] for m in check()[1]["missing"]], ["risky-yes"])  # they never typed the yes the run recorded
 
 
 class TheTypedIssue(unittest.TestCase):

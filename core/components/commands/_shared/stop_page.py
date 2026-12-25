@@ -46,7 +46,9 @@ What it checks:
 
 With --doubt it is the page before risky work (doubt-check.md): it also has a part "## What the doubt check
 found", and with --task it is kept in <W>/task-<id>/. After two looks that part says what the first look and the
-second look found. The page of /design-ux links the screens, and says how to open the ones that are HTML.
+second look found. With checks.doubt-check off no findings are asked for, nor are those of a look before the last yes. When an
+earlier yes counts no longer (doubt.py), the script itself writes under "What changed since last time" when the person said yes,
+what it was then and what it is now. The page of /design-ux links the screens, and says how to open the ones that are HTML.
 
 A command whose roles collect their own context has a page before the work too, on which a person settles what the work
 rests on. handoff.py writes it and keeps it in <W>/choices/ (`beside`).
@@ -92,7 +94,7 @@ QUESTION_PARTS = (("Answer", r"answer\s*(?:\(proposed\))?"), ("Rests on", r"rest
                   ("Why it matters", r"why it matters"), ("Example", r"examples?"))
 AREA_PARTS = tuple((n, n.lower()) for n in ("To decide", "Recommendation", "Because", "Rejected", "Revisit when", "Source"))
 DOUBTED = "What the doubt check found"
-ANSWERS = {"once": ["doubt.md"], "twice": ["doubt.md", "doubt-2.md"]}  # of doubt-check.md, by checks.doubt-check
+ANSWERS = {"off": [], "once": ["doubt.md"], "twice": ["doubt.md", "doubt-2.md"]}  # of doubt-check.md, by checks.doubt-check
 # a file name is no word for a person; the name of a technology is one
 A_TECHNOLOGY = re.compile(r"\b(?:Node|Next|Vue|Nuxt|React|Three|Express|Ember)\.js\b", re.I)
 LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
@@ -336,18 +338,18 @@ def context_notes(issue_dir, command, root="."):
     return lines
 
 
-def with_notes(text, lines):
-    """The page with the lines at the end of "Assumptions that matter most"; "None." there gives way to them."""
+def with_notes(text, lines, part="Assumptions that matter most"):
+    """The page with the lines at the end of a part; "None." or "First time." there gives way to them."""
     if not lines:
         return text
-    m = re.search(r"(?m)^## Assumptions that matter most[ \t]*\n", text)
+    m = re.search(r"(?mi)^## %s[ \t]*\n" % part, text)
     if not m:
         return text
     end = re.search(r"(?m)^## ", text[m.end():])
     stop = m.end() + end.start() if end else len(text)
     body = text[m.end():stop].strip()
-    part = "\n".join(([body] if body.lower() not in ("", "none.", "none") else []) + lines) + "\n"
-    return text[:m.end()] + part + ("\n" + text[stop:] if end else "")
+    said = "\n".join(([body] if body.lower() not in ("", "none.", "none", "first time.", "first time") else []) + lines) + "\n"
+    return text[:m.end()] + said + ("\n" + text[stop:] if end else "")
 
 
 def digest(text):
@@ -393,7 +395,11 @@ def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=
     if doubt and not dict(sections(text, "##")).get(DOUBTED):
         result["errors"].append("the page has no part '## %s'; say each finding and what changed, or that it found no fault" % DOUBTED)
         result["ok"] = False
-    if doubt and os.path.exists(os.path.join(work, "doubt-2.md")) and not all(
+    import agent_brief
+    import doubt as doubts
+    own = os.path.join(root, folder_of(command, issue_dir))
+    looks = answers_of(agent_brief.decision_of(own)) if doubt else []
+    if looks and doubts.is_found(own, "doubt-2.md", task, root) and not all(
             re.search(r"(?i)\b%s look\b" % n, dict(sections(text, "##")).get(DOUBTED) or "") for n in ("first", "second")):
         result["errors"].append("'%s' does not say what the first look and the second look found, each in its own words" % DOUBTED)
     shows = screens_problem(text, root) if command == "design-ux" and not doubt and not files and not beside else None
@@ -408,6 +414,8 @@ def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=
         return result
     os.makedirs(work, exist_ok=True)
     text = with_notes(text, notes)
+    differs = doubts.changed(own, task, root) if doubt else None
+    text = with_notes(text, ["- " + differs], PARTS[1]) if differs else text
     with open(page, "w", encoding="utf-8") as fh:
         fh.write(text)
     result.update(page=os.path.join(place, "stop.md"), sha256=digest(text))

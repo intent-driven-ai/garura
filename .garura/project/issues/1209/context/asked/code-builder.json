@@ -1,0 +1,143 @@
+{
+ "issue": 1209,
+ "role": "code-builder",
+ "asked": [
+  {
+   "work": "Fix a defect: keep a person's yes to a risky approach, with what it covers, so later runs do not ask again while it is unchanged, and refuse it once changed",
+   "project": "A command line framework of Python scripts that takes software work through steps with a person's approvals; used by developers; no screens, no sign-in, no other system calls it",
+   "want": [
+    "technical-standards"
+   ],
+   "questions": [
+    "What may a builder never weaken, and how small should each change be?",
+    "How should code decide whether an earlier approval still applies after its subject changed?",
+    "How is code tidied after its checks pass?"
+   ],
+   "search": "full",
+   "topics": [
+    "approval"
+   ],
+   "facts": {},
+   "judged": true,
+   "at": "2026-12-25T08:58:27Z",
+   "near": "27d4bbc46a8ea478",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1209-e4430ade4023",
+     "subject": "The parts of an agent harness, and how the work is divided between them",
+     "heading": "Divide the work",
+     "text": "- Give each command one step that the team can call done: scoped, designed, planned, built, reviewed, merged,\n  validated, accepted. People then always know what is finished and what to type next.\n- Add one command that only shows where the work stands and what comes next, because people forget.\n- Let the command do its own work in its own session. Each hand-over to an agent reads the context again\n  and costs tokens.\n- Start an agent for one of two reasons only: something must stay unseen by it, or it gathers the context\n  for the run. How agents get their context is changing:\n  context engineering says what is agreed.\n- Put anything that needs no judgment into a script, and give the script a test. A script gives the same\n  answer each time, and a model that does mechanical work drifts.\n- Let only the command talk to the person and start agents. With one place that asks and one that starts,\n  you can see the whole run in one file.\n- Keep each part short enough to read in one sitting. Garura allows 150 lines for a command, 60 for its\n  intent, 250 for a skill and 120 for an agent, and its linter reports what is longer.\n- Write the parts by hand. Garura removed its compiler: the compiled parts were 600 to 1,160 lines long,\n  far more than a person reads in one sitting.",
+     "kind": "technical-standards",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/architecture/harness-parts.md",
+      "version": "2e23448706b1",
+      "start": 24,
+      "end": 39,
+      "quote": "- Give each command one step that the team can call done: scoped, designed, planned, built, reviewed, merged,\n  validated, accepted. People then always know what is finished and what to type next.\n- Add one command that only shows where the work stands and what comes next, because people forget.\n- Let the command do its own work in its own session. Each hand-over to an agent reads the context again\n  and costs tokens.\n- Start an agent for one of two reasons only: something must stay unseen by it, or it gathers the context\n  for the run. How agents get their context is changing:\n  [context engineering](../method/context-engineering.md) says what is agreed.\n- Put anything that needs no judgment into a script, and give the script a test. A script gives the same\n  answer each time, and a model that does mechanical work drifts.\n- Let only the command talk to the person and start agents. With one place that asks and one that starts,\n  you can see the whole run in one file.\n- Keep each part short enough to read in one sitting. Garura allows 150 lines for a command, 60 for its\n  intent, 250 for a skill and 120 for an agent, and its linter reports what is longer.\n- Write the parts by hand. Garura removed its compiler: the compiled parts were 600 to 1,160 lines long,\n  far more than a person reads in one sitting.",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1209-027d522dbf72",
+     "subject": "The parts of an agent harness, and how the work is divided between them",
+     "heading": "Keep each command true to its intent",
+     "text": "- Write the intent beside the command, with a numbered scenario for each thing a test can check.\n- Change the intent first and the command in the same commit, whenever you change what the command promises.\n- Have a script check that each scenario is named in a step and in a test. It shows that nothing was\n  forgotten. It does not show that the command behaves so; its tests and full runs do.\n- Compare a new version with the old one on the same work, with judges who do not know which is which.",
+     "kind": "technical-standards",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/architecture/harness-parts.md",
+      "version": "2e23448706b1",
+      "start": 43,
+      "end": 47,
+      "quote": "- Write the intent beside the command, with a numbered scenario for each thing a test can check.\n- Change the intent first and the command in the same commit, whenever you change what the command promises.\n- Have a script check that each scenario is named in a step and in a test. It shows that nothing was\n  forgotten. It does not show that the command behaves so; its tests and full runs do.\n- Compare a new version with the old one on the same work, with judges who do not know which is which.",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1209-cfe39a681210",
+     "subject": "Green is the entry, the profile floor is the bar",
+     "heading": "Recommendation",
+     "text": "- Run the tools and capture normalized results; treat a red tool as an automatic\n  finding (the entry condition failed).\n- Then compare every captured result against the declared\n  benchmark in `<arch>/CONSTRAINTS.md` for that check class (coverage floor, quality bars, NFR-derived\n  thresholds). Below the floor = finding = reject, regardless of green.\n- A result with no applicable benchmark falls back to green/red.\n- A benchmark with no captured result is itself a finding: an unmeasured bar is\n  not a passed bar.\n- The NUMBERS live in `<arch>/CONSTRAINTS.md`, per project — never in this KB. This\n  learning carries the principle only.",
+     "kind": "technical-standards",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/technology/validation-floor-profile-benchmarks.md",
+      "version": "2e23448706b1",
+      "start": 29,
+      "end": 38,
+      "quote": "- Run the tools and capture normalized results; treat a red tool as an automatic\n  finding (the entry condition failed).\n- Then compare every captured result against the declared\n  benchmark in `<arch>/CONSTRAINTS.md` for that check class (coverage floor, quality bars, NFR-derived\n  thresholds). Below the floor = finding = reject, regardless of green.\n- A result with no applicable benchmark falls back to green/red.\n- A benchmark with no captured result is itself a finding: an unmeasured bar is\n  not a passed bar.\n- The NUMBERS live in `<arch>/CONSTRAINTS.md`, per project — never in this KB. This\n  learning carries the principle only.",
+      "rank": 3
+     }
+    },
+    {
+     "id": "c1209-36832af394a7",
+     "subject": "Interface Contracts",
+     "heading": "5. Add, do not change",
+     "text": "Extend an interface without breaking its callers:\n\n- add new fields as optional, with a default;\n- never change a field's type, rename it or remove it while a caller uses it;\n- never make an optional input required.\n\nA change that must break callers is a migration: name it in an ADR, with how callers move and when\nthe old shape stops working.",
+     "kind": "technical-standards",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "knowledge/architecture/interface-contracts.md",
+      "version": "2e23448706b1",
+      "start": 77,
+      "end": 84,
+      "quote": "Extend an interface without breaking its callers:\n\n- add new fields as optional, with a default;\n- never change a field's type, rename it or remove it while a caller uses it;\n- never make an optional input required.\n\nA change that must break callers is a migration: name it in an ADR, with how callers move and when\nthe old shape stops working.",
+      "rank": 4
+     }
+    }
+   ],
+   "conflicts": [],
+   "choices": [],
+   "unanswered": [
+    "What may a builder never weaken, and how small should each change be?",
+    "How should code decide whether an earlier approval still applies after its subject changed?",
+    "How is code tidied after its checks pass?",
+    "How to tell whether an approved subject has changed since approval?",
+    "What may a builder never weaken, and how small is each change?",
+    "How is code tidied after its checks pass?"
+   ],
+   "missing_facts": [],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.060388,
+    "seconds": 8.9,
+    "tokens_in": 12973,
+    "tokens_out": 850
+   }
+  }
+ ]
+}
