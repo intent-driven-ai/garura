@@ -264,10 +264,11 @@ def _is_no_code(at):
         raise Stop("This folder holds code of the team and is not Garura's home. Run this from %s." % found.split(inside)[0])
 
 
-WORKS_APART = ("fix-work", "review-work", "view-work", "merge-work", "view-orchestrator", "shape-work", "build-work", "validate-work", "learn-work")  # the commands built for code outside the home; #1206 adds each with its step
+WORKS_APART = ("fix-work", "review-work", "view-work", "merge-work", "view-orchestrator", "shape-work", "build-work", "validate-work", "learn-work",
+               "specify-product", "design-ux", "design-tech")  # the commands built for code outside the home
 
 
-OF_THE_ISSUE = ("shape-work", "learn-work")  # these work on the whole issue, in the home, whichever repositories it needs
+OF_THE_ISSUE = ("shape-work", "learn-work", "specify-product", "design-ux", "design-tech")  # these work on the whole issue, in the home, whichever repositories it needs
 IN_ONE = ("fix-work", "build-work", "review-work", "merge-work", "validate-work")  # these work in one of them: each has its own files
 
 
@@ -778,6 +779,14 @@ def parts(home, issue_dir):
 
 def waits(home, issue_dir):
     return [name for name, data in _of_issue(home, issue_dir).items() if not data.get("landed")]
+
+
+def clones(home="."):
+    """{repository: the team's own clone, from the home} of every repository set, each one checked; {} in one folder. They are read, never changed."""
+    known = entries(setting(home), home)
+    for name in known:
+        _check_team(Place(home, None, None, name, known[name]))
+    return {name: known[name]["path"] for name in known}
 
 
 def sessions(home, issue_dir):

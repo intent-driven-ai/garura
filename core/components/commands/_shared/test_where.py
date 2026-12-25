@@ -174,13 +174,16 @@ class NotYet(Apart):
         write(os.path.join(self.home, ".garura/core/config.yaml"), text)
 
     def test_every_command_the_list_does_not_name_is_refused_in_one_plain_line(self):
-        self.assertEqual(where.not_yet("design-tech", self.home), "/design-tech cannot work yet on code outside the home. Nothing was changed.")
+        self.assertEqual(where.not_yet("new-work", self.home), "/new-work cannot work yet on code outside the home. Nothing was changed.")
         for command in where.WORKS_APART:
             self.assertIsNone(where.not_yet(command, self.home))
         os.remove(os.path.join(self.home, ".garura/core/config.yaml"))
-        self.assertIsNone(where.not_yet("design-tech", self.home))
+        self.assertIsNone(where.not_yet("new-work", self.home))
+        built = {c for c in os.listdir(os.path.join(HERE, "..")) if os.path.isfile(os.path.join(HERE, "..", c, "SKILL.md"))}
+        self.assertEqual(built - set(where.WORKS_APART), set())
 
-    def test_the_first_script_of_each_command_refuses_and_writes_nothing(self):
+    def test_with_a_setting_nobody_can_read_the_first_script_of_each_command_stops_and_writes_nothing(self):
+        write(os.path.join(self.home, ".garura/core/config.yaml"), "tracker:\n  platform: local\ncode:\n")
         commands = os.path.join(HERE, "..")
         first = {c: ["_shared/run_check.py", "start", "--command", c, "--issue", "12"] for c in os.listdir(commands)
                  if os.path.isfile(os.path.join(commands, c, "reference", "run.yaml"))}
@@ -192,12 +195,49 @@ class NotYet(Apart):
         every = list(first.items()) + [("fix-work", ["fix-work/scripts/fix_run.py", *more]) for more in (
             ["issue", "--typed", "x"], ["file-issue", "--title", "x", "--body", "y"], ["branch", "--issue", "12", "--title", "x", "--cut"])]
         for command, argv in every:
-            if command in where.WORKS_APART:
-                continue
             ran = subprocess.run([sys.executable, os.path.join(commands, argv[0]), *argv[1:]], cwd=self.home, capture_output=True, text=True)
-            self.assertIn("/%s cannot work yet on code outside the home" % command, ran.stdout, ran.stderr[-300:])
+            self.assertIn("`code:`", ran.stdout, "%s: %s" % (command, ran.stderr[-300:]))
             self.assertNotEqual(ran.returncode, 0, command)
         self.assertEqual([f for _, _, files in os.walk(self.home) for f in files], ["config.yaml"])
+
+
+class Read(Apart):
+    """S3 of /design-tech, S9 of /design-ux, S22 of /specify-product: the design commands read the code where the team keeps it."""
+
+    def setUp(self):
+        super().setUp()
+        write(os.path.join(self.home, ".garura/core/config.yaml"), "tracker:\n  platform: local\ncode:\n" + "".join(
+            "  %s:\n%s" % (n, "".join("    %s: %s\n" % kv for kv in e.items())) for n, e in self.code.items()))
+
+    def test_every_clone_is_checked_and_named_and_none_is_changed(self):
+        before = self.of_the_team()
+        self.assertEqual(where.clones(self.home), {"web-app": "../web-app", "api": "../api"})
+        for command in ("specify-product", "design-ux", "design-tech"):
+            place = where.of_run(self.home, self.folder("PAY-123"), command=command)
+            self.assertEqual((place.whole, place.apart, place.code), (True, False, self.home))
+        self.assertEqual(self.of_the_team(), before)
+        shutil.rmtree(self.team("api"))
+        self.assertIn("api is not at ../api", self.refused(where.clones, self.home))
+
+    def test_the_tech_lead_learns_what_each_repository_uses(self):
+        write(os.path.join(self.team("api"), "requirements.txt"), "flask==3.0\n")
+        write(os.path.join(self.home, ".garura/product/product/shop/README.md"), "# Shop\n")
+        script = os.path.join(HERE, "..", "design-tech", "scripts", "check_tech_design.py")
+        ran = subprocess.run([sys.executable, script, "begin", "--issue-dir", self.folder("PAY-123")], cwd=self.home, capture_output=True, text=True)
+        self.assertEqual(ran.returncode, 0, ran.stdout + ran.stderr[-500:])
+        with open(os.path.join(self.home, self.folder("PAY-123"), "context/design-tech/detected.json"), encoding="utf-8") as fh:
+            found = json.load(fh)
+        self.assertEqual((sorted(found), found["api"]["runtime"]), (["api", "web-app"], ["flask"]))
+
+    def test_a_map_names_a_repository_as_the_settings_do(self):
+        folder = os.path.join(self.home, self.folder("PAY-123"), "context/specify-product/map/map.json")
+        head = git(self.team(), "rev-parse", "HEAD")
+        code = "import sys, json; sys.path[:0] = [%r, %r]; import from_code; print(json.dumps(from_code.check_map(%r, '.', 'x')['errors']))" % (
+            HERE, os.path.join(HERE, "..", "specify-product", "scripts"), self.folder("PAY-123"))
+        for name, wrong in (("web-app", False), ("shop", True)):
+            write(folder, json.dumps({"repositories": [{"name": name, "path": "../web-app", "commit": head}], "capabilities": []}))
+            ran = subprocess.run([sys.executable, "-c", code], cwd=self.home, capture_output=True, text=True)
+            self.assertEqual("is no repository of the home's settings" in ran.stdout, wrong, ran.stdout + ran.stderr[-500:])
 
 
 class WrongFolder(Apart):

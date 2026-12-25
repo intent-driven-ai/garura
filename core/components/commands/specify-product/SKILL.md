@@ -38,8 +38,8 @@ working folder, `<I>/context/specify-product/`, and `<product>` and the other pl
    `--product` (a new product is made), else the first word when it names one (`first_word: product`), else the issue's,
    else the only one. With `needs: product` there is no product yet: ask the person `show`, then run start again with
    `--product <their name, or `default` on a plain yes>`. It prints `product`, the settings, and in `depth` what they come
-   to: say that line, work by the settings and never decide one yourself (S17). Not `ok` otherwise: tell the person its
-   `plain` line and stop.
+   to: say that line, work by the settings and never decide one yourself (S17). With `repositories`, read `<S>/code-apart.md`:
+   the code is in the team's own folders, and is only read. Not `ok` otherwise: tell the person its `plain` line and stop.
 
 ## Step 2: The product manager interviews, refines and writes (S1, S2, S3, S4, S6, S8, S12)
 

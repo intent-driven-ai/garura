@@ -36,7 +36,7 @@ Fails if:
 
 - Scenario: S1 — every live Actions row has one interface, and every refusal maps to exactly one error code from the one error list
 - Scenario: S2 — every stack choice names its version and cites an official documentation page, or says UNVERIFIED
-- Scenario: S3 — the technology the repository already uses is followed and named, not argued or replaced in silence
+- Scenario: S3 — the technology the repository already uses is followed and named, not argued or replaced in silence; with the code in repositories of its own, that of each of them, read where the team keeps it and never changed
 - Scenario: S4 — the quality bar has Floor, Enforced, Measured and Exceptions, every enforced item names its tool and command, every exception an owner and an expiry
 - Scenario: S5 — each hard-to-undo choice becomes a proposed ADR, accepted by a script and only after the person's yes to that choice; the last page says, from the run and never from the lead's words, which records were accepted when the person settled them and which wait for its yes
 - Scenario: S6 — nothing under `<product>` is changed by the run

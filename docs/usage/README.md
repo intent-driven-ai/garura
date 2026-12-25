@@ -54,14 +54,13 @@ the site and the project's key. Each person installs Atlassian's command-line to
 `ado` and `linear` are accepted for `issues` and not built yet: a command that needs an issue stops and says so.
 
 **Code in repositories of its own.** Garura can stand in a folder of its own, its home, and work on code in other
-repositories: name each under `code:` in the config. every command from `/shape-work` to
-`/learn-work` works that way, and so do `/view-work` and `/view-orchestrator`. A session has one issue in one repository, and the copy it worked in
+repositories: name each under `code:` in the config. Every command works that way. `/specify-product`, `/design-ux` and
+`/design-tech` only read the code, in the folder where the team keeps it, as it stands there. From `/build-work` and `/fix-work` on, a session has one issue in one repository, and the copy it worked in
 goes once the work has landed. An issue that needs several repositories has one plan, where each task names its repository, and one session for
 each: `/build-work PAY-123 --code api` builds the tasks of the api, and a task that rests on another repository's waits for it. The issue closes when all of
 them have landed. In the design, a repository may have a line of its own: ``Test command (api): `pytest` ``. Run the install
 again after you fill the block: it lets several background sessions write in the home, on your machine only, and says so. Open the home once
-yourself in Claude Code and accept its trust question, or no session can start there. `/specify-product`, `/design-ux`
-and `/design-tech` cannot work that way yet: they say so and change nothing.
+yourself in Claude Code and accept its trust question, or no session can start there.
 
 An older config with `platform:` or `trackers:` keeps working, and the next install turns them into
 `tracker.platform` and says so.

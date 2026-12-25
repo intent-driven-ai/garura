@@ -16,8 +16,9 @@ const HOME = new Set(['_shared/where.py', '_shared/run_check.py', '_shared/keep_
   'review-work/scripts/scan_taxonomy.py', 'review-work/scripts/merge_findings.py', 'view-work/scripts/view.py',
   'view-orchestrator/scripts/hand_out.py', 'view-orchestrator/scripts/work_list.py', 'view-orchestrator/scripts/copies.py',
   'shape-work/scripts/resolve_issue.py', 'learn-work/scripts/collect_lessons_input.py',
-  'validate-work/scripts/lens_run.py', 'validate-work/scripts/run_eval.py', 'validate-work/scripts/own_tests.py', 'build-work/scripts/task_step.py']);
-const OWED = new Set(['design-tech/scripts/check_tech_design.py']);
+  'validate-work/scripts/lens_run.py', 'validate-work/scripts/run_eval.py', 'validate-work/scripts/own_tests.py', 'build-work/scripts/task_step.py',
+  'design-tech/scripts/check_tech_design.py']);
+const OWED = new Set([]);
 
 function scripts(dir) {
   if (!fs.existsSync(dir)) return [];

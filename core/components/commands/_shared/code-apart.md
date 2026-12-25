@@ -7,7 +7,8 @@ that repository made for this issue, in the folder `code`. The scripts of a comm
   another session may work on the same issue. `<evidence>/rollback.md` is `rollback@<repository>.md`.
 - **An issue in several repositories** has one session for each, and each task of the plan names its repository. You see and do only the work of
   yours. A task that rests on one of another repository waits: say so and stop. The issue is done when each repository has landed.
-- **`repositories`, with no `repository`:** `/shape-work` and `/learn-work` work on the whole issue, in the home, and change no code. There is no
+- **`repositories`, with no `repository`:** `/specify-product`, `/design-ux`, `/design-tech`, `/shape-work` and `/learn-work` work in the home and
+  change no code: they read it where the team keeps it, as it stands there now. There is no
   branch to switch to.
 - **Files of the home.** Another session may commit there at the same moment. Where a step of any command commits files of an issue with git, use `python3 <S>/where.py commit --issue-dir <I> --message "<the subject>" [--files
   <each page of the model or the context this run wrote>]`: it commits the issue's own files and those, on the branch the home is on, the default one too.

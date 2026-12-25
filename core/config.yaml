@@ -41,8 +41,7 @@ github:
 # and works on the code there. Leave the block out when home and code are one folder. The tracker above then says only where
 # the issues are. Each issue gets its own copy of the code, in .garura/copies/, and the team's own folder is left as it is.
 # After you fill it, run the install again: it lets several background sessions write in this folder, and says so.
-# The names are those the product model uses for its repositories. Every command works that way but
-# the three design commands, /specify-product, /design-ux and /design-tech: they say that they cannot do it yet, and change nothing.
+# The names are those the product model uses for its repositories. Every command works that way.
 #code:
 #  web-app:
 #    path: ../web-app      # the team's clone, seen from here

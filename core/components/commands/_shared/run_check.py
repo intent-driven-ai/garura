@@ -426,7 +426,9 @@ def draft_of(run):
 def start(run, projects=None, new=False, level=None, mode=None, rc=False, setup_yes=""):
     session = session_reads.current_session(projects, run.root)
     if run.place.whole:
-        where.chosen(run.place)
+        where.clones(run.root)  # a clone that is missing, or another repository, stops here and not in an agent's reading
+        if run.place.issue != "_unfiled":
+            where.chosen(run.place)
     if run.place.apart:
         where.chosen(run.place)
         where.settle(run.place, run.command)
