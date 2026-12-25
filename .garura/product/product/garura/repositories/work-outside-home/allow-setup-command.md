@@ -23,7 +23,7 @@ A repository's set-up command runs on a developer's machine only after they saw 
 - Rules:
   - Nothing is made before the yes [1], and no setting turns it off [4].
   - A changed line is asked again [1]; an unchanged one is not, on that machine (A54).
-  - The command runs once in each new copy [2]; one that failed runs again at the next start (A53).
+  - The command runs once in each new copy [2], and in the folder where landed work is checked, after the same yes [5]. One that failed runs again at the next start (A53).
   - A failure names the program and its last line, never the whole command, which may hold a password [3].
 - Acceptance criteria:
   - Given web-app sets a command nobody allowed on this machine, when an executor starts, then the line and the name web-app are shown, and nothing is made [1]
@@ -39,3 +39,4 @@ A repository's set-up command runs on a developer's machine only after they saw 
 - [2] document: design-2026-12-24-code-apart.md:22
 - [3] document: statement-2026-12-25-what-the-reviews-settled.md:8-9
 - [4] document: clarifications-2026-12-25.md:20-22
+- [5] person: statement-2026-12-25.md:13

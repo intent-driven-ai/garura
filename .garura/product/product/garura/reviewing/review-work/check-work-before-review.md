@@ -1,13 +1,13 @@
 # Feature: Check the work is ready before anything is pushed
 
-Serves: bi-16   ·   Stage: confirmed - 2026-12-21
+Serves: bi-16   ·   Stage: proposed
 
 ## Intent
 Nothing leaves the machine while a change is uncommitted, a task is open or the branch holds nothing new.
 
 ## Context
 - Who: a developer or a tech lead types /review-work on the issue's branch [1].
-- Depends on: none.
+- Depends on: A65.
 - Read first: the capability's rules.
 - Out of scope: building an open task, which is /build-work.
 
@@ -25,6 +25,7 @@ Nothing leaves the machine while a change is uncommitted, a task is open or the 
 - What it sends: nothing.
 - Rules:
   - The run's own status files of the issue are not uncommitted changes [3] (proven by [4]).
+  - With code repositories set, only the tasks of the repository under review count (A65).
   - A line of the task list with no task number is a note; a task line written another way is refused [3] (proven by [5]).
 - Acceptance criteria:
   - Given a clean branch with every task ticked and commits ahead of its base, when checked, then it passes [3] (proven by [6])

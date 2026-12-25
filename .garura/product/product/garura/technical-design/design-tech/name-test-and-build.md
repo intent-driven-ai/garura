@@ -1,13 +1,13 @@
 # Feature: Name the test and build commands
 
-Serves: bi-6   ·   Stage: confirmed - 2026-12-21
+Serves: bi-6   ·   Stage: proposed
 
 ## Intent
 The design names the one command that runs the project's tests and the one that builds it, or says why there is no build, so every later step runs the same ones.
 
 ## Context
 - Who: the product, as the tech lead [1].
-- Depends on: none.
+- Depends on: A67.
 - Read first: bi-6; Choose the stack.
 - Out of scope: writing the tests, which the build step does.
 
@@ -18,10 +18,12 @@ The design names the one command that runs the project's tests and the one that 
 - What it sends: nothing.
 - Rules:
   - Each line the feature pages say must never happen becomes a test, and tests check outcomes, not calls [1].
+  - With code repositories set, the design may give a repository a test and a build command of its own, and that one runs for it [6]; else the design's one (A67).
 - Acceptance criteria:
   - Given a design with no test command, when the check runs, then it fails [2] (proven by [3])
   - Given a design with no build command line, when the check runs, then it fails [2] (proven by [4])
   - Given "Build command: none" with no reason, when the check runs, then it fails [2] (proven by [5])
+  - Given a design that gives api a test command of its own, when api's tests run, then that command runs [6] (not proven by a test)
   - Must never: a design passes with neither command named [2] (proven by [3])
   - Must never: the build command is left out in silence [2] (proven by [4])
 - Example: a tool a person runs on their machine has a test command and "Build command: none - nothing is compiled".
@@ -33,3 +35,4 @@ The design names the one command that runs the project's tests and the one that 
 - [3] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:353-356
 - [4] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:358-360
 - [5] test: garura:core/components/commands/design-tech/scripts/test_check_tech_design.py:362-369
+- [6] person: statement-2026-12-25.md:14

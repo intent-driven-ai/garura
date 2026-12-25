@@ -8,6 +8,7 @@
 - R79 (C12): a team builds its own commands, skills and agents in its own project and checks them against the same standard, naming rules included. Found only in a document: document: garura:a6d0b21f:.garura/product/product-os/software-delivery-planning/build-your-own-harness/capability.md:39-40
 
 ## Approved
+- R92 (C27): asked for by the product owner: an issue that needs several repositories gets one executor for each, and is done when the last has landed. Found only in a document: person: statement-2026-12-24-code-apart.md:24-25; person: statement-2026-12-25.md:3; document: design-2026-12-24-code-apart.md:31-44 Approved 2026-12-24; how each page behaves waits for the person's yes.
 - R91 (C7): /review-work takes a fix that has no plan. Found only in a document: document: design-2026-12-24-code-apart.md:93; document: statement-2026-12-25-what-the-reviews-settled.md:23-24 Approved 2026-12-24, with the design; how it behaves (A61) waits for the person's yes.
 - R85 (C26): asked for by the product owner: a team lead says once, in the home, where each repository of the team's code is. Found only in a document: person: statement-2026-12-24-code-apart.md:17; document: design-2026-12-24-code-apart.md:14-23 Approved 2026-12-24.
 - R86 (C26): asked for by the product owner: a run whose code folder is not the one set stops and says so, and uses no other. Found only in a document: person: statement-2026-12-24-code-apart.md:18; document: design-2026-12-24-code-apart.md:66-70 Approved 2026-12-24.

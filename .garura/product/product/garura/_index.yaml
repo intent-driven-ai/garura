@@ -259,6 +259,7 @@ domains:
   intents:
   - bi-25
   - bi-36
+  - bi-37
   page: orchestrating/domain.md
 capabilities:
 - id: cap-specify-product
@@ -444,6 +445,13 @@ capabilities:
   page: repositories/work-outside-home/capability.md
   map: C23
   stage: proposed
+- id: cap-issue-in-several-repositories
+  domain: dom-repositories
+  intents:
+  - bi-37
+  page: repositories/issue-in-several-repositories/capability.md
+  map: C27
+  stage: proposed
 - id: cap-view-executor
   domain: dom-seeing-work
   intents:
@@ -462,6 +470,7 @@ capabilities:
   domain: dom-orchestrating
   intents:
   - bi-36
+  - bi-37
   page: orchestrating/run-project-work/capability.md
   map: C25
   stage: proposed
@@ -648,7 +657,7 @@ features:
   capability: cap-design-tech
   intents:
   - bi-6
-  stage: confirmed
+  stage: proposed
   page: technical-design/design-tech/name-test-and-build.md
 - id: fn-set-quality-bar
   capability: cap-design-tech
@@ -722,7 +731,7 @@ features:
   capability: cap-shape-work
   intents:
   - bi-9
-  stage: confirmed
+  stage: proposed
   page: work-planning/shape-work/put-work-on-branch.md
 - id: fn-commit-model-and-design
   capability: cap-shape-work
@@ -758,7 +767,7 @@ features:
   capability: cap-shape-work
   intents:
   - bi-9
-  stage: confirmed
+  stage: proposed
   page: work-planning/shape-work/write-plan-every-command-reads.md
 - id: fn-review-plan-fresh-eyes
   capability: cap-shape-work
@@ -1040,7 +1049,7 @@ features:
   capability: cap-review-work
   intents:
   - bi-16
-  stage: confirmed
+  stage: proposed
   page: reviewing/review-work/check-work-before-review.md
 - id: fn-open-one-pull-request
   capability: cap-review-work
@@ -1127,7 +1136,7 @@ features:
   capability: cap-review-work
   intents:
   - bi-17
-  stage: confirmed
+  stage: proposed
   page: reviewing/review-work/accept-finding-as-owed.md
 - id: fn-check-whole-built-work
   capability: cap-review-work
@@ -1204,7 +1213,7 @@ features:
   capability: cap-merge-work
   intents:
   - bi-18
-  stage: confirmed
+  stage: proposed
   page: merging/merge-work/check-ready-to-merge.md
 - id: fn-bring-branch-up-to-date
   capability: cap-merge-work
@@ -1482,7 +1491,7 @@ features:
   capability: cap-learn-work
   intents:
   - bi-23
-  stage: confirmed
+  stage: proposed
   page: learning/learn-work/append-changelog.md
 - id: fn-draft-decision-records
   capability: cap-learn-work
@@ -1549,7 +1558,7 @@ features:
   capability: cap-view-work
   intents:
   - bi-25
-  stage: confirmed
+  stage: proposed
   page: seeing-work/view-work/show-qa-verdict.md
 - id: fn-show-what-person-approved
   capability: cap-view-work
@@ -2559,6 +2568,63 @@ features:
   stage: proposed
   recommended: R90
   page: repositories/work-outside-home/find-issue-commits.md
+- id: fn-read-code-while-designing
+  capability: cap-work-outside-home
+  intents:
+  - bi-37
+  stage: proposed
+  recommended: R85
+  page: repositories/work-outside-home/read-code-while-designing.md
+- id: fn-split-work-by-repository
+  capability: cap-issue-in-several-repositories
+  intents:
+  - bi-37
+  stage: proposed
+  recommended: R92
+  page: repositories/issue-in-several-repositories/split-work-by-repository.md
+- id: fn-build-own-repositorys-tasks
+  capability: cap-issue-in-several-repositories
+  intents:
+  - bi-37
+  stage: proposed
+  recommended: R92
+  page: repositories/issue-in-several-repositories/build-own-repositorys-tasks.md
+- id: fn-close-issue-when-all-landed
+  capability: cap-issue-in-several-repositories
+  intents:
+  - bi-37
+  stage: proposed
+  recommended: R92
+  page: repositories/issue-in-several-repositories/close-issue-when-all-landed.md
+- id: fn-go-on-after-landing
+  capability: cap-issue-in-several-repositories
+  intents:
+  - bi-37
+  stage: proposed
+  recommended: R92
+  page: repositories/issue-in-several-repositories/go-on-after-landing.md
+- id: fn-check-each-repository
+  capability: cap-issue-in-several-repositories
+  intents:
+  - bi-37
+  stage: proposed
+  recommended: R92
+  page: repositories/issue-in-several-repositories/check-each-repository.md
+- id: fn-rest-sign-off-on-worst-verdict
+  capability: cap-issue-in-several-repositories
+  intents:
+  - bi-37
+  stage: proposed
+  recommended: R92
+  page: repositories/issue-in-several-repositories/rest-sign-off-on-worst-verdict.md
+- id: fn-open-session-for-each-repository
+  capability: cap-run-project-work
+  intents:
+  - bi-36
+  - bi-37
+  stage: proposed
+  recommended: R92
+  page: orchestrating/run-project-work/open-session-for-each-repository.md
 - id: fn-open-executor-panel
   capability: cap-view-executor
   intents:

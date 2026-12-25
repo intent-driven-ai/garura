@@ -9,7 +9,7 @@ Once the change landed, the checkout is on the pulled base, the branch is gone h
 - Who: the product, a script [1].
 - Depends on: none.
 - Read first: bi-18.
-- Out of scope: the files a person left out.
+- Out of scope: files left out; code repositories (fn-close-issue-when-all-landed, fn-clear-landed-copy).
 
 ## Expectation
 - What the person sees and enters: that the branch is gone and the issue closed, or what is still left [1] [2].
@@ -33,7 +33,7 @@ Once the change landed, the checkout is on the pulled base, the branch is gone h
   - Given an issue the host closed, when tidied, then it is left alone [3] (proven by [11])
   - Must never: the base or the default branch is deleted [1] (proven by [8])
   - Must never: a same-named branch on the remote is deleted for a fork [1] (proven by [7])
-- Example: #42 lands; the checkout is on main, pulled; its branch goes here and on the host; #42 closes.
+- Example: #42 lands; main is pulled, its branch goes, #42 closes.
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344

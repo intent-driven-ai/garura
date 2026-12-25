@@ -11,7 +11,7 @@ On the person's word, a group of issues gets a session of its own that knows wha
 - Who: the person who runs the project's work, in the session where they typed /view-orchestrator [1].
 - Depends on: A14, A17.
 - Read first: Show the work to come in groups, by the capability it changes; Run the work Garura's way in any project.
-- Out of scope: doing the work; answering the worker, which the person does [6].
+- Out of scope: doing the work; answering the worker [6]; code repositories (fn-open-session-for-each-repository).
 
 ## Expectation
 - What the person sees and enters: in the chat, such as "start #17 and #19"; then the new session, which they can open and talk to [1].
@@ -27,8 +27,8 @@ On the person's word, a group of issues gets a session of its own that knows wha
   - Given a group in Next, when the person says to start it, then a session they can see opens with the brief, and the group moves to Now [1]
   - Given a group whose files running work changes, when the person says to start it, then the session opens, and the person and the brief are told which files [7]
   - Must never: a group is started without the person's word [1]
-  - Must never: two sessions get the same issue [3]
-- Example: Ravi says "start the first one". A session named "17 19 Book a visit" opens with its brief, and soon shows him its design.
+  - Must never: two sessions get the same issue in the same repository [9]
+- Example: Ravi says "start the first one". A session named "17 19 Book a visit" opens and shows its design.
 
 ## Sources
 - [1] person: statement-2026-12-24-review.md:1
@@ -39,3 +39,4 @@ On the person's word, a group of issues gets a session of its own that knows wha
 - [6] document: view-executor-definition-and-design.md:386
 - [7] person: statement-2026-12-25-who-does-what.md:12
 - [8] person: statement-2026-12-25-who-does-what.md:3
+- [9] person: statement-2026-12-24-code-apart.md:24-25

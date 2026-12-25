@@ -3,13 +3,13 @@
 Serves: bi-16   ·   Stage: confirmed - 2026-12-21
 
 ## Intent
-The branch is pushed and one pull request, built from the plan, closes the issue; a branch never gets a second one.
+The branch is pushed and one pull request, built from the plan, closes the issue.
 
 ## Context
 - Who: the product, after the check before review passes [1].
 - Depends on: none.
 - Read first: the capability's rules.
-- Out of scope: the verdict; merging.
+- Out of scope: the verdict; merging; an issue in several repositories (fn-close-issue-when-all-landed).
 
 ## Expectation
 - What the person sees and enters: the pull request's address; its title is the plan's title with the issue's number [1] [2].

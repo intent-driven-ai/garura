@@ -9,7 +9,7 @@ The run takes the first open task of the issue whose dependencies are all done, 
 - Who: a developer or tech lead types /build-work [1].
 - Depends on: none.
 - Read first: the capability's rules; the plan and the task list of the issue.
-- Out of scope: building the issue's tasks in turn, its own feature.
+- Out of scope: building the tasks in turn; code repositories (fn-build-own-repositorys-tasks).
 
 ## Expectation
 - What the person sees and enters: the product, the issue and the depth, each optional [2]; then the task it builds, or that every task is done and /merge-work comes next [3].

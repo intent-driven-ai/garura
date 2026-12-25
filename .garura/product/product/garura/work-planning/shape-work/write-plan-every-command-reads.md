@@ -1,6 +1,6 @@
 # Feature: Write the plan in the shape every command reads
 
-Serves: bi-9   ·   Stage: confirmed - 2026-12-21
+Serves: bi-9   ·   Stage: proposed
 
 ## Intent
 The plan and the task list have one shape every later command reads alike, so all see the same tasks in the same order.
@@ -21,6 +21,7 @@ The plan and the task list have one shape every later command reads alike, so al
   - The plan starts with "Source spec:" naming the product model, and "Issue: #<n>" [4].
   - It holds an overview, decisions, a dependency graph, risks, open questions, and a block per task and checkpoint in build order [4].
   - The task list holds one line per task and checkpoint, once, in the same order; each disagreement is named [2] [4].
+  - With several code repositories set, each task and checkpoint names the one it works in [11] (fn-split-work-by-repository).
   - A later command ticks one line and nothing else [2].
 - Acceptance criteria:
   - Given a plan without its two first lines, when the check runs, then it fails [4] (proven by [5])
@@ -43,3 +44,4 @@ The plan and the task list have one shape every later command reads alike, so al
 - [8] test: garura:core/components/commands/_shared/test_tasks.py:131-153
 - [9] test: garura:core/components/commands/_shared/test_tasks.py:206-222
 - [10] test: garura:core/components/commands/_shared/test_tasks.py:94-99
+- [11] person: statement-2026-12-25.md:7

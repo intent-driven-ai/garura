@@ -17,7 +17,7 @@ Every command keeps an issue's plan, records and review in that issue's own fold
 - What the product keeps: nothing; the folder is named [1].
 - What it sends: nothing.
 - Rules:
-  - With home and code apart, the home's branch does not name the issue: it is the one typed, else the one the session works on [5]; not built yet [7].
+  - With home and code apart, the home's branch does not name the issue: it is the one typed, else the one the session works on [5].
   - With one folder for both, a branch names its issue as a kind, a slash, the number and a hyphen, such as feature/42-book-a-visit [2].
   - With no issue from any of these, the folder is _unfiled [1].
   - The issue's plan and task list sit in its specs folder [3].
@@ -39,4 +39,3 @@ Every command keeps an issue's plan, records and review in that issue's own fold
 - [4] test: garura:core/components/commands/_shared/test_places.py:70-76
 - [5] person: statement-2026-12-24-code-apart.md:27-29
 - [6] document: design-2026-12-24-code-apart.md:8
-- [7] person: statement-2026-12-24-code-apart.md:31

@@ -9,7 +9,7 @@ The sign-off goes on the issue as one comment, only when the person's words are 
 - Who: the person who typed /learn-work with their sign-off, by their name in the repository's settings or the one they give [1].
 - Depends on: none.
 - Read first: bi-24.
-- Out of scope: a QA verdict that is not a pass (Sign off despite the QA verdict).
+- Out of scope: a verdict that is no pass (Sign off despite the QA verdict); several repositories (fn-rest-sign-off-on-worst-verdict).
 
 ## Expectation
 - What the person sees and enters: their words, such as "signed off: I booked a visit", and what they checked; the comment, on the page, before it is posted [1] [2].
@@ -32,7 +32,7 @@ The sign-off goes on the issue as one comment, only when the person's words are 
   - Given a verdict that did not check the hidden tests, when recorded, then the comment says so [4] (proven by [12])
   - Must never: "sounds good" or "whatever you think" is recorded [5] (proven by [13])
   - Must never: a sign-off is recorded without what was checked [3] (proven by [14])
-- Example: Priya signs off #42, "booked and cancelled a visit on the test site"; the comment rests on the QA pass.
+- Example: Priya signs off #42, "booked and cancelled a visit"; the comment rests on the QA pass.
 
 ## Sources
 - Checked against: garura 57f4aa9c7a7a1bfa84b0e4be199a52db05482344

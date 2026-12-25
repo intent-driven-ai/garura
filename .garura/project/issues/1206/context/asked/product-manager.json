@@ -373,6 +373,330 @@
     "tokens_in": 19303,
     "tokens_out": 1133
    }
+  },
+  {
+   "work": "Change the pages of an existing product model so they say what the product now does when one issue is built in several repositories: planning, building, reviewing, merging, checking and the sign-off.",
+   "project": "Garura, a command-line product that takes software from a written need to merged and accepted code with AI agents, for a product owner and the people who build. It has no sign-in; it has side panels in a terminal. Its technology is already decided.",
+   "want": [
+    "engineering-practices",
+    "domain-knowledge",
+    "templates"
+   ],
+   "questions": [
+    "What does a feature page hold, and how are its acceptance criteria written and numbered?",
+    "How does a decision keep its trace, and how does a stated decision replace what it changes?",
+    "When is a proposed answer left out because nothing backs it?",
+    "How is a person asked a question, and what counts as a yes?",
+    "What has to be decided when one issue is worked in several repositories at once?"
+   ],
+   "search": "full",
+   "topics": [
+    "feature page",
+    "decision traces",
+    "worktree"
+   ],
+   "facts": {},
+   "judged": true,
+   "at": "2026-12-25T04:15:33Z",
+   "near": "6ed25fd12ba80623",
+   "rules": [],
+   "sections": [
+    {
+     "id": "c1206-d0608c34592c",
+     "subject": "Design (approved 2026-12-24): Garura's home and the team's code apart ( 1206), and commits that name an issue only when its id means something ( 1207)",
+     "heading": "A real day",
+     "text": "The team's issues are in Jira, its code in two GitLab repositories, and Garura's home in a third folder.\n1. In the home: `/fix-work PAY-123 the reset link never expires`. It answers \"Home: here. Code: web-app, in its own copy for PAY-123, from main.\"\n2. Beside it a second executor fixes PAY-130 in the api, in a copy of its own. Each is judged only by its own changes.\n3. The fix is committed on `fix/PAY-123-reset-link-never-expires`, with `Issue: PAY-123`. The notes stay in the home.\n4. `/review-work` opens the merge request on web-app's GitLab and posts the verdict there.\n5. After the merge `/merge-work` removes the copy, and keeps one that holds unsaved or unpushed work.",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-cc5551b506fa",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/sources/design-2026-12-24-code-apart.md",
+      "version": "text-cc5551b506fa",
+      "start": 7,
+      "end": 12,
+      "quote": "The team's issues are in Jira, its code in two GitLab repositories, and Garura's home in a third folder.\n1. In the home: `/fix-work PAY-123 the reset link never expires`. It answers \"Home: here. Code: web-app, in its own copy for PAY-123, from main.\"\n2. Beside it a second executor fixes PAY-130 in the api, in a copy of its own. Each is judged only by its own changes.\n3. The fix is committed on `fix/PAY-123-reset-link-never-expires`, with `Issue: PAY-123`. The notes stay in the home.\n4. `/review-work` opens the merge request on web-app's GitLab and posts the verdict there.\n5. After the merge `/merge-work` removes the copy, and keeps one that holds unsaved or unpushed work.",
+      "rank": 18
+     }
+    },
+    {
+     "id": "c1206-a85760a228ce",
+     "subject": "Design (approved 2026-12-24): Garura's home and the team's code apart ( 1206), and commits that name an issue only when its id means something ( 1207)",
+     "heading": "An executor is one issue in one repository",
+     "text": "The product owner, on whether one issue works in one repository at first: \"yes. and if 1 issue needs multiple repos, then we spawn\nmultiple executors, 1 per repo\".\n\n| Kept | Where |\n|---|---|\n| the copy, a git worktree of the team's clone | `.garura/copies/<issue>/<repository>/`, ignored by git |\n| the working files of a command | `<context>/<command>@<repository>/` |\n| branch, base, start, commits, request, landing | `<evidence>/code/<repository>.json`, committed, with no path of a machine |\n| whose session, and what a run left uncommitted | `<checkpoint>/code.json`, on this machine only |\n\n- **Who splits the work:** the delivery lead, in `/shape-work`. Each task of the plan names one repository, and the person approves the\n  split with the plan, on the page they approve anyway. `/shape-work` then records which repositories the issue needs. In `/fix-work` the\n  defect analyst names the repository of the cause; a defect that must be fixed in two gets one executor for each.\n- **How an executor knows its part:** its session is opened for one issue and one repository, and Garura remembers that for the session.\n  A person can type it, `--code api`. `/build-work` takes only the tasks of that repository, and one that rests on a task of another\n  repository waits until that task is done.\n- **When the issue is done:** when every repository it needs has landed. A commit after a landing opens that repository again.\n- **Who starts them:** the orchestrator of #1199, one session for each issue and repository. Until then the person does.\n\nThe repository is the one typed, else the one the session works in, else the only one the issue has, else the product's, else the only\none set. Otherwise the person is asked once.",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-cc5551b506fa",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/sources/design-2026-12-24-code-apart.md",
+      "version": "text-cc5551b506fa",
+      "start": 28,
+      "end": 48,
+      "quote": "The product owner, on whether one issue works in one repository at first: \"yes. and if 1 issue needs multiple repos, then we spawn\nmultiple executors, 1 per repo\".\n\n| Kept | Where |\n|---|---|\n| the copy, a git worktree of the team's clone | `.garura/copies/<issue>/<repository>/`, ignored by git |\n| the working files of a command | `<context>/<command>@<repository>/` |\n| branch, base, start, commits, request, landing | `<evidence>/code/<repository>.json`, committed, with no path of a machine |\n| whose session, and what a run left uncommitted | `<checkpoint>/code.json`, on this machine only |\n\n- **Who splits the work:** the delivery lead, in `/shape-work`. Each task of the plan names one repository, and the person approves the\n  split with the plan, on the page they approve anyway. `/shape-work` then records which repositories the issue needs. In `/fix-work` the\n  defect analyst names the repository of the cause; a defect that must be fixed in two gets one executor for each.\n- **How an executor knows its part:** its session is opened for one issue and one repository, and Garura remembers that for the session.\n  A person can type it, `--code api`. `/build-work` takes only the tasks of that repository, and one that rests on a task of another\n  repository waits until that task is done.\n- **When the issue is done:** when every repository it needs has landed. A commit after a landing opens that repository again.\n- **Who starts them:** the orchestrator of #1199, one session for each issue and repository. Until then the person does.\n\nThe repository is the one typed, else the one the session works in, else the only one the issue has, else the product's, else the only\none set. Otherwise the person is asked once.",
+      "rank": 11
+     }
+    },
+    {
+     "id": "c1206-68f84c6ebb77",
+     "subject": "Design (approved 2026-12-24): Garura's home and the team's code apart ( 1206), and commits that name an issue only when its id means something ( 1207)",
+     "heading": "When it stops",
+     "text": "- \"web-app is not at ../web-app. Clone it there, or correct `path` under `code:` in .garura/core/config.yaml.\"\n- \"../web-app is not a git repository.\"\n- \"../web-app is a clone of shop/old-web, not of shop/web-app.\"\n- \"The copy of web-app for PAY-123 is on main, not on fix/PAY-123-reset-link.\"\n- \"The copy of web-app for PAY-123 holds changes this work did not make: a.ts. Commit them or take them out.\"",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-cc5551b506fa",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/sources/design-2026-12-24-code-apart.md",
+      "version": "text-cc5551b506fa",
+      "start": 67,
+      "end": 71,
+      "quote": "- \"web-app is not at ../web-app. Clone it there, or correct `path` under `code:` in .garura/core/config.yaml.\"\n- \"../web-app is not a git repository.\"\n- \"../web-app is a clone of shop/old-web, not of shop/web-app.\"\n- \"The copy of web-app for PAY-123 is on main, not on fix/PAY-123-reset-link.\"\n- \"The copy of web-app for PAY-123 holds changes this work did not make: a.ts. Commit them or take them out.\"",
+      "rank": 12
+     }
+    },
+    {
+     "id": "c1206-31d6c1015605",
+     "subject": "Design (approved 2026-12-24): Garura's home and the team's code apart ( 1206), and commits that name an issue only when its id means something ( 1207)",
+     "heading": "Several executors at once",
+     "text": "In the code each check looks at its own copy. In the home a run answers for its issue's folder and for what its own agents wrote, by the\nsession record; another change is named and not blamed. One run at a time changes the model of a product. Claude Code refuses a background\nsession's writes in a shared folder unless the home's `.claude/settings.json` sets `worktree.bgIsolation` to `none`: the install adds it\nwhere `code:` is set, and says so in one plain line.",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-cc5551b506fa",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/sources/design-2026-12-24-code-apart.md",
+      "version": "text-cc5551b506fa",
+      "start": 74,
+      "end": 77,
+      "quote": "In the code each check looks at its own copy. In the home a run answers for its issue's folder and for what its own agents wrote, by the\nsession record; another change is named and not blamed. One run at a time changes the model of a product. Claude Code refuses a background\nsession's writes in a shared folder unless the home's `.claude/settings.json` sets `worktree.bgIsolation` to `none`: the install adds it\nwhere `code:` is set, and says so in one plain line.",
+      "rank": 13
+     }
+    },
+    {
+     "id": "c1206-b4fa128b9242",
+     "subject": "Design (approved 2026-12-24): Garura's home and the team's code apart ( 1206), and commits that name an issue only when its id means something ( 1207)",
+     "heading": "Commits and requests (#1207)",
+     "text": "One function decides, for commits, titles, the text of a request and comments: a key when the issues are in Jira; a number when the issue\nlives in that same repository on its host; nothing otherwise, and then the branch has no number either. The home keeps each issue's\ncommits and its request, and `/learn-work`, `/view-work` and `/merge-work` read those. A project with local issues and a git host stops\nwriting `#1`, since it means nothing there.",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-cc5551b506fa",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/sources/design-2026-12-24-code-apart.md",
+      "version": "text-cc5551b506fa",
+      "start": 80,
+      "end": 83,
+      "quote": "One function decides, for commits, titles, the text of a request and comments: a key when the issues are in Jira; a number when the issue\nlives in that same repository on its host; nothing otherwise, and then the branch has no number either. The home keeps each issue's\ncommits and its request, and `/learn-work`, `/view-work` and `/merge-work` read those. A project with local issues and a git host stops\nwriting `#1`, since it means nothing there.",
+      "rank": 14
+     }
+    },
+    {
+     "id": "c1206-f11476eba5b6",
+     "subject": "What the reviews of the first steps settled, for the capability \"Work on code that lives outside the home\" ( 1206, 1207)",
+     "heading": "",
+     "text": "The one who builds it decided these after three reviews. The product owner has not confirmed them: each that no earlier answer backs is an\nassumption until their yes. Change only the pages of this capability, and what names it. Everything already confirmed stands.\n\n1. The set-up command of a repository runs in a new copy only after the person saw the exact line, with the name of its repository, and said yes\n   on that machine. The yes is kept on that machine only. A changed line is asked again. Nothing is made before the yes.\n2. When that command fails, the person reads: \"Setting up the copy of <repository> for <issue> failed: <the program's name>: <its last line>\".\n   The whole command is never shown there, because it may hold a password; nor is a password in the last line.\n3. A copy is not removed when it holds an environment or secret file that the set-up did not make: nobody can make it again. What a build made is\n   removed with the copy, and its folders are named.\n4. An address of a repository that holds a name and password or a token is refused, and the person is told to let git's own sign-in do it.\n5. A branch that already exists in the team's repository, and that this work did not make, is never used. When the issue's own branch is nowhere any\n   more, the run stops and does not start again from the base in silence.\n6. Where the base branch is left out, the repository's host is asked which branch work starts from; when it does not say, the run stops.\n7. A command typed inside a copy, or in the team's own folder, stops and says from which folder to run it.\n8. A repository that an issue works in and that is no longer set stops the run; another one is never taken instead.\n9. At first an issue works in one repository at a time. A second one beside work that has not landed is refused with: \"<issue> is at work in\n   <repository>, and one issue in several repositories is not built yet. File an issue of its own for <repository>.\" The rule of one executor for\n   each repository of an issue stays the aim, and comes when the plan can split the work.\n10. A command that cannot work this way yet says so in its first line and changes nothing. That is a step of the build: leave it out of the model.\n11. /view-work shows, for each repository an issue needs, the branch, the request and whether it landed.\n12. /review-work takes a fix that has no plan and no task list, in one folder too (#1155): the request's text comes from the fix's own commits and the\n    promise that was broken, and the reviewers hold the change to the defect as it was reported. This touches the pages of reviewing.\n\nThe README of the model still says that the features of this capability \"stand as proposed\": the product owner confirmed all six by name on\n2026-12-24.",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-4b0c6c5193ba",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/sources/statement-2026-12-25-what-the-reviews-settled.md",
+      "version": "text-4b0c6c5193ba",
+      "start": 3,
+      "end": 27,
+      "quote": "The one who builds it decided these after three reviews. The product owner has not confirmed them: each that no earlier answer backs is an\nassumption until their yes. Change only the pages of this capability, and what names it. Everything already confirmed stands.\n\n1. The set-up command of a repository runs in a new copy only after the person saw the exact line, with the name of its repository, and said yes\n   on that machine. The yes is kept on that machine only. A changed line is asked again. Nothing is made before the yes.\n2. When that command fails, the person reads: \"Setting up the copy of <repository> for <issue> failed: <the program's name>: <its last line>\".\n   The whole command is never shown there, because it may hold a password; nor is a password in the last line.\n3. A copy is not removed when it holds an environment or secret file that the set-up did not make: nobody can make it again. What a build made is\n   removed with the copy, and its folders are named.\n4. An address of a repository that holds a name and password or a token is refused, and the person is told to let git's own sign-in do it.\n5. A branch that already exists in the team's repository, and that this work did not make, is never used. When the issue's own branch is nowhere any\n   more, the run stops and does not start again from the base in silence.\n6. Where the base branch is left out, the repository's host is asked which branch work starts from; when it does not say, the run stops.\n7. A command typed inside a copy, or in the team's own folder, stops and says from which folder to run it.\n8. A repository that an issue works in and that is no longer set stops the run; another one is never taken instead.\n9. At first an issue works in one repository at a time. A second one beside work that has not landed is refused with: \"<issue> is at work in\n   <repository>, and one issue in several repositories is not built yet. File an issue of its own for <repository>.\" The rule of one executor for\n   each repository of an issue stays the aim, and comes when the plan can split the work.\n10. A command that cannot work this way yet says so in its first line and changes nothing. That is a step of the build: leave it out of the model.\n11. /view-work shows, for each repository an issue needs, the branch, the request and whether it landed.\n12. /review-work takes a fix that has no plan and no task list, in one folder too (#1155): the request's text comes from the fix's own commits and the\n    promise that was broken, and the reviewers hold the change to the defect as it was reported. This touches the pages of reviewing.\n\nThe README of the model still says that the features of this capability \"stand as proposed\": the product owner confirmed all six by name on\n2026-12-24.",
+      "rank": 15
+     }
+    },
+    {
+     "id": "c1206-28f24f5db099",
+     "subject": "Answers to what the fresh-eyes review of 2026-12-25 asked ( 1206, 1155)",
+     "heading": "",
+     "text": "From the one who builds it; an assumption until the product owner's yes.\n\n1. More work after a landing: when the issue's work in a repository has landed and its branch is gone, the next run starts a new branch from the base\n   and says so. The run stops only when the lost branch held work that has not landed. Q45's proposed answer stands, and the pages say the same.\n2. A fix with no plan: the request's title is what the fix's commit says now works, with the issue's id where that id means something. It closes the\n   issue, or names it, by the same rule as any request. With no issue, or on the base branch, the review stops with the messages it has today.\n   The broken promise is the feature and the criterion the analysis of /fix-work names; it goes to the reviewers as the one criterion the change\n   claims, with its feature page, and the coverage reviewer and the missing-test rule work on it. With no product model, or no criterion named, the\n   request leaves that part out and the reviewers hold the change to the reported defect alone. The defect is given beside the criteria, not in place\n   of them.\n3. One executor for each repository of an issue is the rule. That the first version refuses a second repository beside work that has not landed is a\n   step of the build; it stays in Q44 alone.\n4. A copy is cleared once the issue's work in that one repository has landed; the issue's other repositories do not hold it back.\n5. /view-work: a fix with no plan goes to the review, not to planning. The page on the next command and the page on a pull request's state change with it;\n   for an issue in several repositories the view shows the branch, the request and the landing of each.\n6. A repository the issue works in that is no longer set stops the run, before any other way of choosing one. The message: \"<issue> is in <repository>,\n   which is no longer set under `code:` in .garura/core/config.yaml. Those set are <repositories>.\"\n7. The yes to a set-up command, and when a copy is cleared or kept, were not asked for by the product owner. They are proposals of the one who builds it:\n   word them so.\n8. The yes to a set-up command belongs in the list of yeses that no setting turns off.\n9. A copy is kept when it holds a file git does not know that neither the set-up nor a build tool made, whatever its name, such as a local database, and\n   when a secret file the set-up made was changed since. The message names the files. What a build tool made, such as node_modules or dist, goes with the\n   copy, and its folders are named.",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-78eeef2b0176",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/sources/clarifications-2026-12-25.md",
+      "version": "text-78eeef2b0176",
+      "start": 3,
+      "end": 25,
+      "quote": "From the one who builds it; an assumption until the product owner's yes.\n\n1. More work after a landing: when the issue's work in a repository has landed and its branch is gone, the next run starts a new branch from the base\n   and says so. The run stops only when the lost branch held work that has not landed. Q45's proposed answer stands, and the pages say the same.\n2. A fix with no plan: the request's title is what the fix's commit says now works, with the issue's id where that id means something. It closes the\n   issue, or names it, by the same rule as any request. With no issue, or on the base branch, the review stops with the messages it has today.\n   The broken promise is the feature and the criterion the analysis of /fix-work names; it goes to the reviewers as the one criterion the change\n   claims, with its feature page, and the coverage reviewer and the missing-test rule work on it. With no product model, or no criterion named, the\n   request leaves that part out and the reviewers hold the change to the reported defect alone. The defect is given beside the criteria, not in place\n   of them.\n3. One executor for each repository of an issue is the rule. That the first version refuses a second repository beside work that has not landed is a\n   step of the build; it stays in Q44 alone.\n4. A copy is cleared once the issue's work in that one repository has landed; the issue's other repositories do not hold it back.\n5. /view-work: a fix with no plan goes to the review, not to planning. The page on the next command and the page on a pull request's state change with it;\n   for an issue in several repositories the view shows the branch, the request and the landing of each.\n6. A repository the issue works in that is no longer set stops the run, before any other way of choosing one. The message: \"<issue> is in <repository>,\n   which is no longer set under `code:` in .garura/core/config.yaml. Those set are <repositories>.\"\n7. The yes to a set-up command, and when a copy is cleared or kept, were not asked for by the product owner. They are proposals of the one who builds it:\n   word them so.\n8. The yes to a set-up command belongs in the list of yeses that no setting turns off.\n9. A copy is kept when it holds a file git does not know that neither the set-up nor a build tool made, whatever its name, such as a local database, and\n   when a secret file the set-up made was changed since. The message names the files. What a build tool made, such as node_modules or dist, goes with the\n   copy, and its folders are named.",
+      "rank": 16
+     }
+    },
+    {
+     "id": "c1206-df6d7efb495b",
+     "subject": "Open questions",
+     "heading": "Q44 — One issue in several repositories, at first",
+     "text": "- Question: You decided on one executor for each repository of an issue. May the first version refuse a second repository while the first has not landed?\n- Feature: fn-give-executor-own-copy\n- Proposed answer: One executor for each repository stays the rule. Refusing the second is only a step of the build, until a plan can split the work.\n- Rests on: statement-2026-12-24-code-apart.md:24; design-2026-12-24-code-apart.md:95, which builds it later; statement-2026-12-25-what-the-reviews-settled.md:18-20, which refuses it at first; clarifications-2026-12-25.md:13-14\n- Why it matters: Otherwise a first limit becomes the rule.\n- Example: At first, PAY-140 is refused in api: \"PAY-140 is at work in web-app, and one issue in several repositories is not built yet. File an issue of its own for api.\"\n- Blocking: no",
+     "kind": "domain-knowledge",
+     "from": "this-project",
+     "version": "text-9f8b96b0a369",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "project",
+      "path": "product/product/garura/QUESTIONS.md",
+      "version": "text-9f8b96b0a369",
+      "start": 31,
+      "end": 37,
+      "quote": "- Question: You decided on one executor for each repository of an issue. May the first version refuse a second repository while the first has not landed?\n- Feature: fn-give-executor-own-copy\n- Proposed answer: One executor for each repository stays the rule. Refusing the second is only a step of the build, until a plan can split the work.\n- Rests on: statement-2026-12-24-code-apart.md:24; design-2026-12-24-code-apart.md:95, which builds it later; statement-2026-12-25-what-the-reviews-settled.md:18-20, which refuses it at first; clarifications-2026-12-25.md:13-14\n- Why it matters: Otherwise a first limit becomes the rule.\n- Example: At first, PAY-140 is refused in api: \"PAY-140 is at work in web-app, and one issue in several repositories is not built yet. File an issue of its own for api.\"\n- Blocking: no",
+      "rank": 17
+     }
+    },
+    {
+     "id": "c1206-928c26d7ca25",
+     "subject": "Feature Page",
+     "heading": "The parts, in order",
+     "text": "| Part | What it holds | Rule |\n|------|---------------|------|\n| Title | `# Feature: <verb phrase>` | One thing a person does. A title that needs \"and\" is two features. |\n| Header line | `Serves: bi-<n>` and `Stage: <stage>` | Names every business intent it serves. Stage is proposed, confirmed, superseded or dropped. |\n| **Intent** | One sentence | What the feature achieves for the person, and the limit it keeps. Exactly one goal. |\n| **Context** | Who, Depends on, Read first, Out of scope | Who acts and how they prove who they are, in plain words. Assumption tags once, on the Depends on line. |\n| **Expectation** | What the person sees and enters, when it is refused, what the product keeps, what it sends, rules, acceptance criteria, an example | Settles every product decision a builder would otherwise ask about. |\n| Sources | Source file and lines | Every page names the source lines it came from. |",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 16,
+      "end": 23,
+      "quote": "| Part | What it holds | Rule |\n|------|---------------|------|\n| Title | `# Feature: <verb phrase>` | One thing a person does. A title that needs \"and\" is two features. |\n| Header line | `Serves: bi-<n>` and `Stage: <stage>` | Names every business intent it serves. Stage is proposed, confirmed, superseded or dropped. |\n| **Intent** | One sentence | What the feature achieves for the person, and the limit it keeps. Exactly one goal. |\n| **Context** | Who, Depends on, Read first, Out of scope | Who acts and how they prove who they are, in plain words. Assumption tags once, on the Depends on line. |\n| **Expectation** | What the person sees and enters, when it is refused, what the product keeps, what it sends, rules, acceptance criteria, an example | Settles every product decision a builder would otherwise ask about. |\n| Sources | Source file and lines | Every page names the source lines it came from. |",
+      "rank": 1
+     }
+    },
+    {
+     "id": "c1206-f08fb70a3b71",
+     "subject": "Feature Page",
+     "heading": "The Expectation, in detail",
+     "text": "- **Allowed input:** kinds, sizes, limits and how many, each traced to a source line or tagged as\n  an assumption.\n- **Refusals:** each refusal, named by its row of the capability's Actions table, `Book a visit > the\n  time is taken`. The message the person sees is written once, in that row, and never on the page.\n- **What the product keeps:** the facts it records, named the way `DATA.md` names them.\n- **What it sends:** each message, to whom, and its wording when the wording matters.\n- **Acceptance criteria:** at most five Given / When / Then lines for what must work, and at least\n  two \"Must never\" lines for what must not happen. Each one is testable by someone who did not\n  build it. These lines are what a hidden eval covers (\"Eval format rules\").\n- **Example:** one concrete case, with personas, times and results.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/feature-page.md",
+      "version": "2e23448706b1",
+      "start": 27,
+      "end": 36,
+      "quote": "- **Allowed input:** kinds, sizes, limits and how many, each traced to a source line or tagged as\n  an assumption.\n- **Refusals:** each refusal, named by its row of the capability's Actions table, `Book a visit > the\n  time is taken`. The message the person sees is written once, in that row, and never on the page.\n- **What the product keeps:** the facts it records, named the way `DATA.md` names them.\n- **What it sends:** each message, to whom, and its wording when the wording matters.\n- **Acceptance criteria:** at most five Given / When / Then lines for what must work, and at least\n  two \"Must never\" lines for what must not happen. Each one is testable by someone who did not\n  build it. These lines are what a hidden eval covers (`eval-format.md`).\n- **Example:** one concrete case, with personas, times and results.",
+      "rank": 2
+     }
+    },
+    {
+     "id": "c1206-204c772e0b42",
+     "subject": "Decision traces — every decision names what it rests on",
+     "heading": "What a decision records",
+     "text": "A decision keeps its trace: the question, the answer, and each step taken to reach it. Each step\nsays what was looked for, what was found, and the lines that said so — the tier, the file, the line range and the fingerprint of that text. The part that decides names the question, the answer, the\npage and the lines (`rests-on/<its name>.json` in the run's folder); the run check adds the tier and the\nfingerprint, and records it.\n\nThree kinds of backing are allowed, and each is marked:\n\n- **A source line**, of a page gathered for the run. This is the normal case.\n- **A person's answer**, from the issue's questions file (\"Questions a Command Asks a Person\"), cited by its\n  question ID.\n- **An assumption**, tagged as one and shown to the person. An assumption is never stated as a\n  fact, and a number or limit with no source is always an assumption (ADR 075, trace or label).",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/resolution.md",
+      "version": "2e23448706b1",
+      "start": 30,
+      "end": 41,
+      "quote": "A decision keeps its trace: the question, the answer, and each step taken to reach it. Each step\nsays what was looked for, what was found, and the lines that said so — the tier, the file, the line range and the fingerprint of that text. The part that decides names the question, the answer, the\npage and the lines (`rests-on/<its name>.json` in the run's folder); the run check adds the tier and the\nfingerprint, and records it.\n\nThree kinds of backing are allowed, and each is marked:\n\n- **A source line**, of a page gathered for the run. This is the normal case.\n- **A person's answer**, from the issue's questions file (`user-questions.md`), cited by its\n  question ID.\n- **An assumption**, tagged as one and shown to the person. An assumption is never stated as a\n  fact, and a number or limit with no source is always an assumption (ADR 075, trace or label).",
+      "rank": 4
+     }
+    },
+    {
+     "id": "c1206-8cae2e3ebdb0",
+     "subject": "Decision traces — every decision names what it rests on",
+     "heading": "Staleness",
+     "text": "A knowledge file with a `last_validated` date older than its `staleness_window` is still usable.\nThe trace step that cites it carries `stale: true`, so a reader can weigh it.",
+     "kind": "engineering-practices",
+     "from": "phoenix",
+     "version": "2e23448706b1",
+     "new_decision": false,
+     "follows": null,
+     "only_if": null,
+     "disputed": [],
+     "led_by": [],
+     "source": {
+      "tier": "phoenix",
+      "path": "standards/rules/resolution.md",
+      "version": "2e23448706b1",
+      "start": 74,
+      "end": 75,
+      "quote": "A knowledge file with a `last_validated` date older than its `staleness_window` is still usable.\nThe trace step that cites it carries `stale: true`, so a reader can weigh it.",
+      "rank": 5
+     }
+    }
+   ],
+   "conflicts": [],
+   "choices": [],
+   "unanswered": [
+    "When is a proposed answer left out because nothing backs it?",
+    "How is a person asked a question, and what counts as a yes?"
+   ],
+   "missing_facts": [],
+   "notes": [
+    "The place of the project's decision records is not set, so no decision of this project was read.",
+    "Left out of the finder's view by the word search: How this project writes its release notes; Assumptions; Recommendations; Domain: Building; Feature: Ask before building an unclear task; Feature: Build the code from what still fails; Feature: Build every open task in one run; Feature: Build the tasks of the branch's issue in turn; Feature: Build a set-up task by its own check; Capability: Build the tasks of the branch's issue test first, one commit per task; Feature: Check the whole change at each checkpoint; Feature: End each task in a commit of its own; Feature: Doubt the approach to risky work before its code; Feature: Stop a task that weakens the quality bar; Feature: Hold a feature fixed once its build has started; Feature: Name what a revert leaves behind; Feature: Pick the next open task; Feature: Go on after a stop; Feature: Send the writing and running of tests to another service; Feature: Tidy the code of a task; Feature: Write every test of the work before any of its code; Feature: Write the failing tests first; Feature: Write the tests and the code in one session; Feature: Write the usage guide the hidden eval reaches the work by; Domain: Context; Feature: Answer a request again from what the role was given; Feature: Ask for what the role's work needs; Capability: Give each role the practice and project knowledge its work needs; Feature: Choose how the finder searches; Feature: Copy a run's practice pages once at its start; Feature: Download Phoenix context the first time it is needed; Feature: Hold the coding tool's own memory for a project to a written rule; Feature: Keep apart what roles must not share; Feature: Find and search the tiers in order; Feature: Mark what the project has not decided; Feature: Name a page that is out of date before an agent uses it; Feature: Read Phoenix context only at its approved version; Feature: Read exact lines of one tier; Feature: Read the project's context and the model of the product the work is on; Feature: Read only the issue's own short-term context; Feature: Say plainly when a tier or the finder cannot be reached; Feature: See what the context offers; Feature: Count what each role really used; Feature: List an issue's decisions with their traces; Feature: Name the person's approval a decision rests on; Feature: Name the decisions whose source changed; Feature: Record a decision with its trace; Feature: Record a run's decisions at its end; Feature: See every agent decision with its trace in a review tool; Feature: Say where a section a role was given came from; Capability: Learn while the work runs, into the right context, with guardrails; Feature: Decide a context update once; Feature: Decide each waiting context update in a review tool; Feature: Give an approved answer only in its own issue; Feature: Hand over an answer from the web or the model; Feature: Keep an approved answer for the project; Feature: List the context updates by state; Feature: Raise a context update when no tier answers; Feature: Write an approved update to its place; Capability: Offer a lesson of the project to the shared Phoenix context; Feature: Draft what a worker learned as a rule; Feature: See what became of each rule; Feature: Refuse a rule that names the project, a person or a client; Feature: Show the project's lessons as the rules they would be; Feature: Submit the chosen lessons on one plain yes; Feature: Submit a rule to Phoenix context's reviewer; Feature: Word an approved answer as a rule; Domain: Fixing; Capability: Fix a reported defect, or a review finding, with a test that fails first; Feature: Commit the test and the fix together; Feature: Doubt the approach to a risky fix before its test; Feature: Find the root cause of a defect; Feature: Find the tests a defect already has, and why they pass; Feature: Fix the cause inside the named scope; Feature: Pick the review findings to fix; Feature: Prove a missing test by breaking the line it guards; Feature: Put a lowered quality bar back from git; Feature: Send the writing and running of a fix's tests to another service; Feature: Show the defect with a test that fails first; Feature: Start a fix from a reported defect; Feature: Stop and ask before a fix that cannot go on; Feature: Understand the defect again when the tries run out; Feature: Write the defect's test and the fix in one session; Feature: Answer a stop's page as cards in a review tool; Capability: Decide what matters on one short page, and choose which stops the project needs; Feature: Check the page before the person sees it; Feature: Go on past a stop that is turned off; Feature: Keep what each way past a stop leaves owed, as one list; Feature: See the yeses that no setting turns off; Feature: Record every stop that is turned off, whenever evidence is on; Feature: Refuse a reply that decides nothing; Feature: Set whether a command stops for a person; Domain: Installing Garura; Capability: Install or upgrade Garura in a project; Feature: Check that the context tool runs and reaches the project; Feature: Choose a kind of install; Feature: Cut each release with notes on what it changes; Feature: Follow a renamed part in the settings; Feature: Keep each run's own files out of the project's history; Feature: Install Garura from a clone with the admin tool; Feature: Install Garura with one line in the project's folder; Feature: Keep a person's edits to an installed part; Feature: Keep the person's own instructions, agents and skills beside Garura's; Feature: Keep the person's settings and add only what they lack; Feature: Lay the commands, skills and agents where the coding tool finds them; Feature: Lay the context tool and its guide, with no practice pages; Feature: Lay guardrails with the install; Feature: Lay the two side panels beside the commands; Feature: Lay the tools, and stop when one does not load; Feature: Move aside the parts of a Garura before the 11 commands; Feature: Move earlier work into Garura's folder, never changing it; Feature: Move the product model to the new version's shape on a yes; Feature: Name where issues live from the project's own remote; Feature: Install through one engine from either way in; Feature: Prepare Phoenix context in the background; Feature: Record what the install laid; Feature: Bring a copy of Phoenix context on the machine up to its source; Feature: Take out the parts the version dropped or renamed; Feature: Show what an upgrade changes and wait for a yes; Capability: Remove exactly what an install placed; Feature: Keep what the team made; Feature: Remove the coding tool's machine-wide settings only when asked; Feature: Give the person back what the install kept beside; Feature: Take out the context tool with its guide; Feature: Show what goes and what stays, and remove on a yes; Feature: Take out only the parts the install record names; Feature: Reverse a record an older install wrote; Feature: Show what an uninstall would remove, changing nothing; Feature: Take Garura out through the one line; A brief becomes a model its owner trusts; A pass is judged by checks no builder saw; Each task can be taken back on its own; A defect is fixed at its cause, proved by a test that failed first; A review finding is fixed where it was found; A change is judged by reviewers who did not write it; A finding a person accepts stays owed; Nothing of the work stays behind and no secret lands; The team knows whether the built work does what was promised; Speed, accessibility and security are measured, never guessed; What merged work taught reaches the next issue; Anyone knows where the work stands and what comes next; A team puts Garura in its project in one step; An upgrade keeps everything the team made; Each role decides from what its work needs; A person sees what each decision rested on; A person can trust what a run says it did; A team chooses how much each run checks and what it costs; A team keeps its work where it already tracks it; One person runs a project's work in several sessions; Garura supports orchestrated ways of working across multiple repositories; A builder builds each screen without asking; A builder starts from the design without asking; A hard-to-undo choice holds only on a person's yes; Good enough to ship is a check, not a wish; Domain: Learning; Feature: Append the changelog, never rewrite it; Feature: Approve the lessons on one page; Capability: Learn from merged work, append the changelog and record the UAT sign-off; Feature: Check the lessons by script; Feature: Collect what happened in the merged work; Feature: Show what is still owed; Feature: Draft a decision record for a hard-to-undo choice; Feature: Draft each lesson as a rule with its evidence; Feature: Keep the learning run on record as the evidence setting says; Feature: Move an approved answer up to the project's context on a person's yes; Feature: Name the docs that drifted from the changed code; Feature: Put the model right after work landed; Feature: Sign off despite the QA verdict; Feature: Write the approved lessons to the project's context; Domain: Merging; Feature: Accept findings by name at the merge; Feature: Approve the merge on one page; Feature: Bring a branch that is behind up to date; Capability: Merge finished work to its base with one yes and a rollback plan; Feature: Commit the work left uncommitted; Feature: Keep the docs and command pages in step with each change; Feature: Keep the merge on record; Feature: Show that every commit was reviewed when a plan's branch lands; Feature: Land several ready issues in one change; Feature: Merge only the commit that was checked; Feature: Review a head that has no verdict; Feature: Scan every push for client, company and personal references; Feature: Land nothing when the review asks for changes; Feature: Stop on a file that looks like a secret; Feature: Tidy up after the merge; Feature: Write the plan to roll the merge back; Domain: Orchestrating a project's work; Feature: Ask once for what is particular to a project; Capability: Run a project's work across its sessions, on the person's word; Feature: Have finished work reviewed with fresh eyes; Feature: Hand a group of work to a session of its own; Feature: Name in the issue what the work serves; Feature: Set up a project the first time; Feature: Tell the person first what waits on them; Feature: Run the work Garura's way in any project; Capability: See a project's work across its sessions, in the orchestrator panel; Feature: Show the work to come in groups, by the capability it changes; Feature: List what landed and the model does not say yet; Feature: Keep the list and the notes in the person's own profile; Feature: List what comes next as a tree of intents; Feature: List what landed, what was reported and what is left for later; Feature: Name a group of issues yourself; Feature: Open the panel on all of a project's work; Feature: Open a piece of work to see all of it; Feature: Show the groups of work in their order; Feature: Show which parts of the model each piece of work has; Feature: Show who each piece of work waits on; Feature: Show the work of now under the business intent it serves; Feature: Show the work to come by the project's own rule; Domain: Product design; Capability: Design the screens and flows; Feature: Decide whether the product has a screen; Feature: Design a flow for every live feature; Feature: Draw screens a person clicks through; Feature: Draw the screens in text; Feature: Count a flow written before as words; Feature: Review the screens with fresh eyes; Feature: Show the screens in the product's own look; Feature: Show each refusal where it happens; Feature: State the accessibility floor of each flow; Feature: Write the design system the screens follow; Domain: Product engineering; Feature: Apply a change of mind; Capability: Specify the product; Feature: Check the model before anyone reads it; Feature: Confirm the model on one page; Feature: Correct the model at the last page; Feature: Interview the owner when the input is thin; Feature: Map what an existing product does; Feature: Name the pages whose cited lines changed; Feature: Name the product a run writes; Feature: Refine an idea into a one-pager; Feature: Review the model with fresh eyes; Domain: Proving the work; Capability: Trust that each run did every step, and that each agent saw only what it may; Feature: Close the run as done or incomplete, in plain words; Feature: Find each agent that was told or opened what it may not; Feature: Keep what each start of an agent used and cost; Feature: Prove the run worked at the depth its settings or the person gave; Feature: Prove each role asked what it must know and handed its work in; Feature: Prove every step left its result, in this run and in order; Feature: Prove the person was shown the page and typed the answer; Feature: Say plainly what could not be checked; Feature: Start each run on record; Feature: Take an agent's work only as one thin form that fits; Feature: Give each agent one brief that holds nothing it must never receive; Feature: Write the run record the evidence setting asks for; Domain: Working across repositories; Feature: Allow a repository's set-up command; Capability: Work on code that lives outside the home; Feature: Clear the copy of landed work; Feature: Find an issue's commits; Feature: Give each executor its own copy; Feature: Judge an executor by its own changes; Feature: Name an issue only where its id means something; Feature: Say where the code is; Feature: Stop on a wrong code folder; Domain: Reviewing; Feature: Accept a finding as it is, kept as owed; Capability: Review the committed work and give it a verdict by rule, without merging; Feature: Check the whole built work against its standards; Feature: Check the whole work again as the product changes; Feature: Check the work is ready before anything is pushed; Feature: Start as many reviewers as the depth asks; Feature: Decide the verdict by rule; Feature: Find a weakened quality bar in the change; Feature: Hand each reviewer only what it may see; Feature: Report a problem found twice once; Feature: Let the project's rubric say when a verdict stands without a person; Feature: Open the work's one pull request; Feature: Post the verdict once, and never merge; Feature: Review again only what changed since the last verdict; Feature: Review the change in fresh contexts, apart; Feature: Review a fix that has no plan; Feature: Scan the change for places worth a look; Feature: Send each finding to whoever can fix it; Feature: Send a finding that keeps coming back to a person; Feature: Show the verdict to the person before it is posted; Feature: Make a missing test must-fix only for a promised criterion; Domain: Seeing the work; Capability: See one issue's phases and tasks, in the executor panel; Feature: Keep the panel's notes of an issue; Feature: Show the tasks of work that no command does; Feature: List the usual tasks of a phase; Feature: Move through the panel by keyboard or click; Feature: Open the panel on the issue a session works on; Feature: Put the next command in the prompt for the person to send; Feature: Set up an issue the first time the panel opens on it; Feature: Show the tasks this piece of work needs as they appear; Feature: Show the state of each task as the work runs; Feature: Show where each of the six phases stands; Capability: See where an issue's work stands and which command comes next; Feature: Change nothing while showing the work; Feature: Choose which piece of work is worked next; Feature: Draw each plan's branch against main; Feature: List every open issue with a branch or a plan; Feature: List the open work of one product; Feature: List what is still owed; Feature: Name the next command from the fixed table; Feature: Pick the issue the view shows; Feature: Print the view by script, the same every time; Feature: Say plainly when there is nothing to show; Feature: Set the status of each item and of its plan in one approved session; Feature: Show the last run of each command; Feature: Show the open questions of the work; Feature: Show one plan as a tree; Feature: Show where the pull request stands; Feature: Show the QA verdict; Feature: Show the task list with its ticks; Feature: Show the view from the files when the tracker is down; Feature: Show what a person approved; Domain: Settings; Capability: Set how deep the commands work, which model does each job and how many tries a builder gets; Feature: Change the model of any part in the settings; Feature: Choose each step's model and effort by its job when it runs; Feature: Give each agent the effort its job needs; Feature: Keep all of a run's evidence, or none, by one switch; Feature: Keep every other settings file in one folder; Feature: Move a part to another model on the record of its runs; Feature: Pick another depth for one run; Feature: Give a risky part the standard checks at light; Feature: Refuse a setting or a value Garura does not know; Feature: Say in one line what the run's settings come to; Feature: Say who reads each setting, and fail a setting nobody reads; Feature: Set how many tries a builder gets; Feature: Set how deep the commands work; Feature: Set how finished work lands on its base; Feature: Set which model does each job; Feature: Set one check on its own beside the depth; Feature: Set when an agent that stopped is woken again; answers c1 2026 12 16; answers c15 2026 12 17; answers c2 2026 12 16; answers c3 2026 12 16; answers c4 q5 2026 12 16; answers c5 2026 12 17; What the design leaves open, answered by the one who designed it ( 1206, 1207); interview 2026 12 24; statement 2026 12 16 c4b; statement 2026 12 16; statement 2026 12 17 c10; statement 2026 12 17 c12; statement 2026 12 17 c17; statement 2026 12 17 c7; statement 2026 12 17 q13; statement 2026 12 17 q14; statement 2026 12 17 q8; statement 2026 12 18 c18; statement 2026 12 21 c20; statement 2026 12 21 c21 recs; statement 2026 12 21 c21; statement 2026 12 21 c22; statement 2026 12 21 last; What the product owner said, for 1206 and 1207; statement 2026 12 24 colours; statement 2026 12 24 named group; statement 2026 12 24 next colour; statement 2026 12 24 next; statement 2026 12 24 panels; statement 2026 12 24 parts; statement 2026 12 24 review; statement 2026 12 24; statement 2026 12 25 who does what; Domain: Technical design; Feature: Accept a record only on a person's yes; Feature: Approve the design on one page; Capability: Choose the technical design, the quality bar and the hard-to-undo decisions; Feature: Check the design before anyone reads it; Feature: Choose the stack; Feature: Give every action an interface; Feature: Go on past a missing architecture choice; Feature: Store every thing the product keeps; Feature: Name the test and build commands; Feature: Review the design with fresh eyes; Feature: Say how the running product is watched; Feature: Set the quality bar; Feature: Settle the open areas of the architecture first; Feature: Update the architecture as the project changes; Domain: Tracking; Capability: Keep issues and pull requests on GitHub, GitLab or as plain files in the repository; Feature: Choose where issues and pull requests are kept; Feature: Count an approval only on the commit that is the head now; Feature: File a defect under the story that brought it in; Feature: Find the folder of the issue the work is on; Feature: Find every pull request of an issue or a branch; Feature: Keep an issue up to date as the work moves; Feature: Keep issues in Jira, ADO or Linear; Feature: Keep the local tracker's files out of git; Feature: Keep a pull request up to date; Feature: Land each approved tracker write once; Feature: Link each piece of work to its intent across trackers; Feature: Merge only the head that was checked; Feature: Merge on this machine without touching the person's files; Feature: Number local issues and pull requests; Feature: Open the one pull request of a branch; Feature: Open an issue with its kind; Feature: Read every changed file's name from git as it is; Feature: Read an issue, the open issues, or those that match words; Feature: Read the tracker an older settings file names; Feature: Read the checks of a pull request; Feature: Rename a place inside its own part of Garura's folder; Feature: Say what each kind of work item means; Feature: See the issues worth attention now; Feature: See where a pull request stands; Feature: Let a plan item's status follow its own issue; Feature: Stop plainly on a tracker that is not built yet; Domain: Validating; Feature: Approve the verdict before it is posted; Capability: Check by script and by auditors whether the built work does what was promised; Feature: Leave the work as it was found; Feature: Check accessibility against WCAG 2.2 AA; Feature: Check security on the code or the running product; Feature: Give one verdict per lens and overall, by script; Feature: Keep each auditor apart from the eval and the others; Feature: Keep the run on record as the evidence setting says; Feature: List what the eval could not run, never as a pass; Feature: Measure speed against the quality bar's numbers; Feature: Measure speed under the load the quality bar names; Feature: Name what the eval acts on, from the names alone; Feature: Plan which lenses run; Feature: Name each failure and point it to /fix-work; Feature: Post the verdict as one comment; Feature: Run the checks again as the product changes; Feature: Run the hidden eval by script; Feature: Run the project's own tests when the hidden tests are off; Feature: Say what was checked and what was not; Feature: Send each failure back as a symptom and a way back; Feature: Skip a lens it cannot check, with its reason; Feature: Trust a pass only when no build read the hidden eval; Feature: Walk the work with a keyboard alone and with a screen reader; Domain: Work planning; Feature: Add a step library for a kind of surface; Feature: Approve the plan on one page; Capability: Turn the features a person wants to work on into one issue and its plan; Feature: Commit what the earlier commands left; Feature: Cover every promised line with a task; Feature: Cut the work into vertical slices, one story per feature; Feature: Find or open the work's one issue; Feature: Never overwrite an open plan of other work; Feature: Keep the eval from everyone who builds; Feature: Keep each task small; Feature: Keep the work items in step with the model; Feature: Link the plan on the issue; Feature: Order the tasks riskiest first; Feature: Put the work on its own branch; Feature: Review the plan with fresh eyes; Feature: Split every task until it is an execution unit; Feature: Write the hidden eval of each planned feature; Feature: Write the plan in the shape every command reads."
+   ],
+   "cost": {
+    "model": "sonnet",
+    "model_calls": 1,
+    "usd": 0.094172,
+    "seconds": 11.1,
+    "tokens_in": 20129,
+    "tokens_out": 1366
+   }
   }
  ]
 }
