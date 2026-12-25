@@ -161,6 +161,8 @@ def main(argv=None, git=default_git):
     except OSError as exc:
         print(json.dumps({"ok": False, "error": "cannot read %s: %s" % (ns.todo, exc)}))
         return 2
+    if ns.place.apart and todo is not None:  # a review is of one repository, so its tasks are the ones that count
+        todo = tasklist.of_place(ns.place)[1]
     try:
         result = check(todo, git, ns.repo, ns.base, ns.only, where.remote_of(ns.place))
         if todo is None and not result["fix"]:

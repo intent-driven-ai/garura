@@ -37,6 +37,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import pick_tests  # noqa: E402
 import ramp_tests  # noqa: E402
 import run_eval  # noqa: E402
+import where  # noqa: E402
 
 NO_TESTS = re.compile(r"\bno tests ran\b|\bcollected 0 items\b|\bRan 0 tests\b|\bno tests? (?:found|to run)\b|\bTests:\s+0 total\b"
                       r"|\bno test files\b", re.I)
@@ -113,7 +114,13 @@ def main(argv=None):
     p.add_argument("--out", required=True)
     p.add_argument("--project", default=".")
     p.add_argument("--timeout", type=int, default=1800)
+    where.arguments(p)
     a = p.parse_args(argv)
+    try:
+        a.project = run_eval.project_of(a)
+    except (where.Stop, where.settings.BadSetting) as exc:
+        print(json.dumps({"verdict": "incomplete", "reason": str(exc)}))
+        return 2
     try:
         with open(a.plan, encoding="utf-8") as fh:
             lens = next((l for l in json.load(fh)["lenses"] if l["lens"] == "own-tests" and l["run"]), None)

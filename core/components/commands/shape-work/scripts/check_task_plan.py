@@ -87,6 +87,7 @@ import depth as depths  # noqa: E402
 import issue_id  # noqa: E402
 import places  # noqa: E402
 import tasks as tasklist  # noqa: E402
+import where  # noqa: E402
 import word_limits  # noqa: E402
 
 LIVE_OFF = ("superseded", "dropped")
@@ -548,6 +549,22 @@ def compare(snapshot_file, errors):
 
 # --- the subcommands ---------------------------------------------------------------------------
 
+def check_repositories(blocks, errors, home="."):
+    """With the code in several repositories, each task and checkpoint names the one it is in, and each has a checkpoint after its last task."""
+    known = sorted(where.entries(where.setting(home), home))
+    if not known:
+        return
+    for b in blocks:
+        name = "Task %s" % b["id"] if b["kind"] == "task" else "Checkpoint '%s'" % b["title"]
+        if b["repository"] and b["repository"] not in known:
+            errors.append("[repository] %s names %s, which is not set under `code:`; it is one of %s" % (name, b["repository"], ", ".join(known)))
+        elif not b["repository"] and len(known) > 1:
+            errors.append("[repository] %s has no **Repository:** line; name the one repository it works in: %s" % (name, ", ".join(known)))
+    for repository in list(dict.fromkeys(b["repository"] for b in blocks if b["repository"])):
+        if [b for b in blocks if b["repository"] == repository][-1]["kind"] != "checkpoint":
+            errors.append("[repository] the last task of %s has no checkpoint of that repository after it" % repository)
+
+
 def guard(tasks_dir, issue):
     """Whether <specs> may be written: none, done, same-issue, or other-work-open (stop and ask).
     The open work is the unticked tasks and checkpoints of <specs>/todo.md; with no todo, every
@@ -611,6 +628,7 @@ def check(args):
         errors.append("[todo] %s" % m)
     if tasks and not joined["items"]:
         errors.append("[todo] %s lists no '- [ ] Task <n>: <title>' line" % todo_path)
+    check_repositories(tasklist.parse_plan(plan_text)["blocks"], errors)
     covered = check_tasks(tasks, items, wanted, known, to_set_up(args.constraints), errors, warnings,
                            feature_count=len(plan))
 

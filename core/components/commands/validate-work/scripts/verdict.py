@@ -46,6 +46,8 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import issue_id  # noqa: E402
 import places  # noqa: E402
 import tracker  # noqa: E402
+import issue_name  # noqa: E402
+import where  # noqa: E402
 
 BLOCKING = ("critical", "high")
 NOT_PROVEN = ("manual", "potential impact")
@@ -149,10 +151,11 @@ def said(verdict):
     return "; ".join(done) or None, "; ".join(left) or None
 
 
-def comment(issue, verdict):
+def comment(issue, verdict, named=None):
+    """`named` is what the verdict is of where the code is in a repository of its own, since the comment may stand on that team's request."""
     done, left = said(verdict)
     short = ", for what was checked" if verdict["overall"] == "pass" and left else ""
-    out = ["## QA verdict for %s: %s%s" % (issue_id.shown(issue), verdict["overall"], short), "",
+    out = ["## QA verdict for %s: %s%s" % (named or issue_id.shown(issue), verdict["overall"], short), "",
            "| Lens | Verdict | Why |", "|---|---|---|"]
     for l in verdict["lenses"]:
         out.append("| %s | %s | %s |" % (TITLES[l["lens"]], l["verdict"], l["reason"].replace("|", "/")))
@@ -190,6 +193,15 @@ def result_of(path, plan):
         return None
 
 
+def named_for(issue):
+    """The id where it means something to who reads the team's request, else the repository; None in one folder."""
+    known = issue_id.of_folder(str(issue).lstrip("#"))
+    if known is None or not where.setting("."):
+        return None
+    place = where.of_run(".", places.issue_dir(known), command="validate-work")
+    return issue_name.said(known, ".", place) or place.repository
+
+
 def collect(args):
     plan = read_json(args.plan) or {"lenses": []}
     audits = {}
@@ -212,7 +224,7 @@ def collect(args):
     verdict = {"issue": args.issue, "overall": overall(lenses, func_planned), "lenses": lenses,
                "functional": functional or {}, "own_tests": own or {}, "not_planned": plan.get("not_planned") or []}
     verdict["checked"], verdict["not_checked"] = said(verdict)
-    verdict["comment"] = comment(args.issue, verdict)
+    verdict["comment"] = comment(args.issue, verdict, named_for(args.issue))
     write(args.out, json.dumps(verdict, indent=1) + "\n")
     write(args.comment, verdict["comment"])
     print(json.dumps({"ok": True, "overall": verdict["overall"], "checked": verdict["checked"], "not_checked": verdict["not_checked"],
@@ -260,7 +272,7 @@ def keep_overall(issue_dir, body):
     them with no run record."""
     m = re.search(r"(?m)^## QA verdict for \S+: (\w+)", body)
     left = re.search(r"(?m)^\*\*Not checked:\*\* (.+)$", body)
-    path = os.path.join(places.path("checkpoint", issue_dir=issue_dir), "validate-work.json")
+    path = where.mine(os.path.join(places.path("checkpoint", issue_dir=issue_dir), "validate-work.json"))
     write(path, json.dumps(dict(read_json(path) or {}, overall=m.group(1) if m else None,
                                      not_checked=left.group(1) if left else None)) + "\n")
 
@@ -317,7 +329,7 @@ def record(args):
     lines += ["", "## The comment", "", verdict.get("comment", "")]
     path = os.path.join(places.path("evidence", issue_dir=args.issue_dir), "validate-work-%s.md" % args.time)
     write(path, "\n".join(lines).rstrip() + "\n")
-    write(os.path.join(places.path("checkpoint", issue_dir=args.issue_dir), "validate-work.json"),
+    write(where.mine(os.path.join(places.path("checkpoint", issue_dir=args.issue_dir), "validate-work.json")),
           json.dumps({"step": "recorded", "run_record": path, "overall": verdict.get("overall"),
                       "not_checked": verdict.get("not_checked")}) + "\n")
     print(json.dumps({"ok": True, "run_record": path}))
@@ -350,17 +362,29 @@ def main(argv, run=tracker.default_run):
     r.add_argument("--time", required=True)
     r.add_argument("--read")
     r.add_argument("--posted")
-    args = p.parse_args(argv)
-    if args.cmd == "collect":
-        return collect(args)
+    args = where.own_paths(p.parse_args(argv))
+    try:
+        if args.cmd == "collect":
+            return collect(args)
+    except (where.Stop, where.settings.BadSetting) as exc:
+        print(json.dumps({"ok": False, "plain": str(exc)}))
+        return 2
     if args.cmd == "record":
         return record(args)
     with open(args.comment, encoding="utf-8") as fh:
         body = fh.read()
     if args.issue_dir:
         keep_overall(args.issue_dir, body)
-    result = post(AdapterClient(tracker.read_config(args.config), run), body, args.issue, args.branch,
-                  args.stop, args.reply, args.pr)
+    try:
+        place = where.of_run(".", args.issue_dir, command="validate-work") if args.issue_dir and where.setting(".") else None
+        client = AdapterClient(where.tracker_config(place) if place else tracker.read_config(args.config), run)
+        if place:  # the request the home remembers, and never the one of a branch of the home
+            request = where.request_of(place, client.tracker)
+            args.branch, args.pr = None, args.pr or (request["number"] if request and request["state"] == "open" else None)
+    except (where.Stop, where.settings.BadSetting, tracker.HostError) as exc:
+        print(json.dumps({"ok": False, "posted": False, "reason": str(exc)}))
+        return 1
+    result = post(client, body, args.issue, args.branch, args.stop, args.reply, args.pr)
     print(json.dumps(result))
     return 0 if result["ok"] else 1
 

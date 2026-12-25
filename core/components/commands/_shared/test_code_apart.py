@@ -147,7 +147,7 @@ class Team(unittest.TestCase):
 
     def fixed(self, session, issue, repository):
         """/fix-work from the words typed to the commit, by its scripts."""
-        folder, work = ".garura/project/issues/%s" % issue, ".garura/project/issues/%s/context/fix-work" % issue
+        folder, work = ".garura/project/issues/%s" % issue, ".garura/project/issues/%s/context/fix-work@%s" % (issue, repository)
         typed = "%s the reset link never expires" % issue
         self.assertEqual(self.script(session, "fix-work/scripts/findings.py", "pick", "--typed", typed)["findings"], [])
         self.assertEqual(self.script(session, "fix-work/scripts/fix_run.py", "issue", "--typed", typed)["issue"], issue)
@@ -219,10 +219,13 @@ class Fix(Team):
         self.assertIn("The commits of this branch hold files of Garura: .garura/notes.md", said)
         self.assertIn("no issue yet", self.run_in("s7", "fix-work/scripts/findings.py", "pick", "--typed", "fix F1").stdout)  # never a new defect
 
-    def test_a_second_repository_for_one_issue_says_that_it_is_not_built_yet(self):
+    def test_two_sessions_on_one_issue_keep_their_own_files_and_the_issue_waits_for_both(self):
         self.fixed("s1", "PAY-123", "web-app")
-        said = self.script("s2", "_shared/run_check.py", "start", "--command", "fix-work", "--issue", "PAY-123", "--code", "api", want=2)["plain"]
-        self.assertIn("PAY-123 is at work in web-app", said)
+        self.fixed("s2", "PAY-123", "api")
+        folder = os.path.join(self.home, ".garura/project/issues/PAY-123")
+        self.assertEqual(sorted(n for n in os.listdir(os.path.join(folder, "context")) if n.startswith("fix-work")), ["fix-work@api", "fix-work@web-app"])
+        self.assertEqual(sorted(n for n in os.listdir(os.path.join(folder, "checkpoint")) if n.startswith("fix-work")), ["fix-work@api.json", "fix-work@web-app.json"])
+        self.assertEqual(self.script("s1", "_shared/where.py", "show", "--issue-dir", ".garura/project/issues/PAY-123")["waits"], ["api", "web-app"])
 
     def test_the_line_that_sets_a_copy_up_is_shown_first_and_runs_after_a_yes(self):
         with open(os.path.join(self.home, ".garura/core/config.yaml"), encoding="utf-8") as fh:
@@ -250,7 +253,7 @@ class Fix(Team):
 class Review(Team):
     def reviewed(self, session, issue, repository, copy):
         """/review-work of a fix, by its scripts, with the reviewers' answers made up."""
-        folder, work = ".garura/project/issues/%s" % issue, ".garura/project/issues/%s/context/review-work" % issue
+        folder, work = ".garura/project/issues/%s" % issue, ".garura/project/issues/%s/context/review-work@%s" % (issue, repository)
         self.script(session, "_shared/run_check.py", "start", "--command", "review-work", "--issue", issue)
         ready = self.script(session, "review-work/scripts/precheck.py", "--issue-dir", folder)
         self.assertEqual((ready["base"], ready["ahead"], ready["fix"], ready["branch"]), ("main", 1, True, "fix/%s-the-reset-link-never-expires" % issue))
@@ -320,7 +323,7 @@ class Merge(Review):
 
     def merged(self, session, issue, folder, notes=()):
         """/merge-work of a reviewed fix, by its scripts."""
-        work = folder + "/context/merge-work"
+        work = folder + "/context/merge-work@web-app"
         began = self.script(session, "_shared/run_check.py", "start", "--command", "merge-work", "--issue", issue)
         self.assertEqual(began["repository"], "web-app")
         line = self.script(session, "merge-work/scripts/changelog.py", "line", "--issue-dir", folder)
@@ -365,7 +368,7 @@ class Merge(Review):
         # the issue could not be closed, so the copy waits for the next run
         kept = self.script("s1", "merge-work/scripts/merge_run.py", "clear", "--issue-dir", folder, want=1)
         self.assertIn("stays until PAY-123 is closed", kept["plain"])
-        self.write(self.home, folder + "/context/merge-work/merge.json", json.dumps(dict(done, closed_by="host")))
+        self.write(self.home, folder + "/context/merge-work@web-app/merge.json", json.dumps(dict(done, closed_by="host")))
         self.write(self.home, folder + "/evidence/merge-work-20261225-1000.md", "# /merge-work\n")
         said = self.script("s1", "merge-work/scripts/merge_run.py", "record", "--issue-dir", folder, "--record", folder + "/evidence/merge-work-20261225-1000.md", "--issue", "PAY-123")
         self.assertTrue(said["ok"], said)
@@ -397,6 +400,128 @@ class Merge(Review):
         self.assertEqual(self.script("s1", "_shared/where.py", "show", "--issue-dir", folder)["waits"], ["web-app"])
 
 
+PLAN = """# Plan: A person resets a password
+
+Source spec: .garura/product/product/
+Issue: PAY-200
+
+## Overview
+A person asks for a link in the app, and the api sends it.
+
+## Task 1: Send the link
+
+**Delivers:** the api sends a link.
+**Covers:** fn-reset/criterion-1
+**Files likely touched:** src/link.py, tests/test_link.py
+**Check:**
+- [ ] Tests pass
+**Depends on:** none
+**Repository:** api
+
+## Checkpoint: the api
+
+- [ ] Tests pass
+**Repository:** api
+
+## Task 2: Ask for the link
+
+**Delivers:** the app asks for it.
+**Covers:** fn-reset/criterion-2
+**Files likely touched:** src/link.py, tests/test_link.py
+**Check:**
+- [ ] Tests pass
+**Depends on:** 1
+**Repository:** web-app
+
+## Checkpoint: the app
+
+- [ ] Tests pass
+**Repository:** web-app
+"""
+TODO = "# Tasks\n\n- [ ] Task 1: Send the link\n- [ ] Checkpoint: the api\n- [ ] Task 2: Ask for the link\n- [ ] Checkpoint: the app\n"
+
+
+class Several(Team):
+    """S24 of /shape-work, S20 of /build-work: one issue in two repositories, each with a session of its own."""
+
+    def setUp(self):
+        super().setUp()
+        self.folder = ".garura/project/issues/PAY-200"
+        self.write(self.home, self.folder + "/specs/plan.md", PLAN)
+        self.write(self.home, self.folder + "/specs/todo.md", TODO)
+        self.write(self.home, "somebody-elses.md", "x\n")
+        self.assertTrue(self.script("p", "_shared/where.py", "commit", "--issue-dir", self.folder, "--message", "chore(plan): tasks for PAY-200")["committed"])
+        done = self.run_in("p", "shape-work/scripts/resolve_issue.py", "mark-plan", "--issue", "PAY-200")  # Jira cannot be read here, and the record is kept first
+        self.assertTrue(os.path.isfile(os.path.join(self.home, self.folder, "evidence/code/api.json")), done.stdout + done.stderr)
+
+    def step(self, session, verb, *more, want=0):
+        return self.script(session, "build-work/scripts/task_step.py", verb, "--issue-dir", self.folder, *more, want=want)
+
+    def build(self, session, repository, task):
+        """One task from its beginning to its commit, with the proofs its agents leave."""
+        began = self.step(session, "begin", "--code", repository)
+        self.assertEqual((began["next"]["id"], began["repository"]), (task, repository))
+        copy, work = os.path.join(self.home, began["code"]), os.path.join(self.folder, "context/build-work@%s/task-%s" % (repository, task))
+        self.write(copy, "tests/test_link.py", TEST)
+        self.write(copy, "src/link.py", "def lasts():\n    return 1\n")
+        for name in ("red", "green", "outside"):
+            self.write(self.home, work + "/%s.json" % name, json.dumps({"ok": True, "tests_unchanged": True, "test_files": {"tests/test_link.py": "x"}}))
+        return copy, self.step(session, "finish", "--task", task, "--message", "feat(link): a person gets a link", "--not-risky", "no secret is touched")
+
+    def test_each_session_builds_its_own_tasks_and_waits_for_the_other_where_it_rests_on_it(self):
+        self.assertIn("Which code repository", self.step("w", "begin", want=1)["plain"])
+        waits = self.step("w", "begin", "--code", "web-app")
+        self.assertEqual((waits["next"], waits["plain"]), (None, "Nothing can start: 2 waits on 1 of api."))
+        self.assertFalse(os.path.isdir(os.path.join(self.home, ".garura/copies/PAY-200/web-app")))
+        self.script("a", "_shared/run_check.py", "start", "--command", "build-work", "--issue-dir", self.folder, "--code", "api")
+        api, done = self.build("a", "api", "1")
+        self.assertEqual((done["committed"]["files"], done["open_left"]), (["src/link.py", "tests/test_link.py", self.folder + "/specs/todo.md"], 1), done)
+        self.assertEqual(self.git(api, "log", "-1", "--format=%s|%(trailers:key=Issue)|%D").split("|")[:2], ["feat(link): a person gets a link", "Issue: PAY-200"])
+        self.assertEqual(self.git(api, "branch", "--show-current"), "feature/PAY-200-a-person-resets-a-password")
+        self.assertEqual(self.git(api, "show", "--name-only", "--format=", "HEAD").split(), ["src/link.py", "tests/test_link.py"])
+        self.assertEqual(self.git(self.home, "log", "-1", "--format=%s"), "chore(tasks): task 1 is done in api for PAY-200")
+        self.script("w", "_shared/run_check.py", "start", "--command", "build-work", "--issue-dir", self.folder, "--code", "web-app")
+        web, _ = self.build("w", "web-app", "2")
+        self.assertNotEqual(api, web)
+        self.assertEqual(self.git(self.home, "status", "--porcelain"), "?? somebody-elses.md")
+        # a review, a landing and the view are each of one repository
+        self.script("a", "_shared/where.py", "show", "--issue-dir", self.folder)
+        ready = self.script("a", "review-work/scripts/precheck.py", "--issue-dir", self.folder, want=1)
+        self.assertEqual((ready["tasks"], ready["open_tasks"]), (2, ["checkpoint-1"]))
+        self.write(self.home, self.folder + "/specs/todo.md", TODO.replace("[ ] Checkpoint: the api", "[x] Checkpoint: the api").replace("[ ] Task 1", "[x] Task 1"))
+        body = self.script("a", "review-work/scripts/pr_body.py", "--issue", "PAY-200", "--out", self.folder + "/context/review-work@api/body.md")
+        self.assertEqual((body["tasks"], body["criteria"]), (["1", "checkpoint-1"], ["fn-reset/criterion-1"]))
+        view = self.run_in("a", "view-work/scripts/view.py", "current").stdout
+        for line in ("  - api: on feature/PAY-200-a-person-resets-a-password, not landed yet", "  - web-app: on feature/PAY-200-a-person-resets-a-password, 2 of its tasks open, not landed yet",
+                     "PAY-200 --code api, because", "Task 2: Ask for the link (web-app)"):
+            self.assertIn(line, view)
+
+    def test_what_landed_is_laid_out_to_be_checked_and_taken_away_again(self):
+        self.script("a", "_shared/run_check.py", "start", "--command", "build-work", "--issue-dir", self.folder, "--code", "api")
+        copy, _ = self.build("a", "api", "1")
+        head = self.git(copy, "rev-parse", "HEAD")
+        self.git(copy, "push", "-q", "origin", "HEAD:main")
+        place = where.find(self.home, self.folder, where.setting(self.home), "api", "a")
+        where.keep(place, landed={"head": head, "merge": head})
+        where.clear(place)
+        self.write(self.home, ".garura/product/arch/DESIGN.md", "## Tests\nTest command: `false`\nTest command (api): `python3 tests/test_link.py`\n")
+        laid = self.script("a", "validate-work/scripts/lens_run.py", "checkout", "--issue-dir", self.folder)
+        self.assertEqual((laid["repository"], laid["head"]), ("api", head))
+        plan = {"lenses": [{"lens": "own-tests", "run": True, "command": "python3 tests/test_link.py"}]}
+        self.write(self.home, self.folder + "/context/validate-work@api/lens-plan.json", json.dumps(plan))
+        own = self.script("a", "validate-work/scripts/own_tests.py", "--plan", self.folder + "/context/validate-work/lens-plan.json", "--out", self.folder + "/context/validate-work/own.json", "--issue-dir", self.folder)
+        self.assertEqual((own["verdict"], own["passed"]), ("pass", 1))
+        self.script("a", "validate-work/scripts/lens_run.py", "keep", "--issue-dir", self.folder, "--issue", "PAY-200")
+        self.assertFalse(os.path.exists(os.path.join(self.home, laid["code"])))
+        got = self.script("l", "learn-work/scripts/collect_lessons_input.py", "--issue", "PAY-200", "--issue-dir", self.folder)
+        with open(os.path.join(self.home, self.folder, "context/learn-work/lessons-input.json"), encoding="utf-8") as fh:
+            facts = json.load(fh)
+        self.assertEqual([e["text"] for e in facts["evidence"] if e["kind"] == "commit"], ["feat(link): a person gets a link"], got)
+        with open(os.path.join(self.home, self.folder, "context/learn-work/change.diff"), encoding="utf-8") as fh:
+            self.assertIn("# api\ndiff --git a/", fh.read())
+        self.assertIn("Nothing of web-app has landed yet.", facts["problems"])
+
+
 class Landing(Team):
     """What stands between a finished fix and its merge, in a repository whose remote is not called origin."""
 
@@ -414,13 +539,13 @@ class Landing(Team):
         return self.script("s1", "merge-work/scripts/left_behind.py", verb, "--issue-dir", self.folder, *more, want=want)
 
     def test_the_teams_changelog_gets_its_line_and_each_file_goes_where_it_belongs(self):
-        self.write(self.home, self.folder + "/context/merge-work/x", "x\n")
+        self.write(self.home, self.folder + "/context/merge-work@web-app/x", "x\n")
         said = self.script("s1", "merge-work/scripts/changelog.py", "line", "--issue-dir", self.folder, "--base", "main")
         self.assertEqual((said["state"], said["line"].endswith("(PAY-123)")), ("written", True), said)
         self.write(self.copy, "src/link.py", "def lasts():\n    return 1  # one hour\n")
         self.write(self.copy, "scratch.txt", "mine\n")
         self.write(self.home, self.folder + "/evidence/note.md", "a note\n")
-        sorted_ = self.left("sort", "--out", self.folder + "/context/merge-work/left.json")
+        sorted_ = self.left("sort", "--out", self.folder + "/context/merge-work@web-app/left.json")
         self.assertEqual(sorted(sorted_["work"]), [self.folder + "/evidence/note.md", "CHANGELOG.md", "src/link.py"])
         self.assertEqual([u["file"] for u in sorted_["unsure"]], ["scratch.txt"])
         self.left("commit")
@@ -541,7 +666,7 @@ class Parts(unittest.TestCase):
         import reviewer_inputs
         client = mock.Mock()
         client.view_issue.return_value = {"title": "The link never expires", "body": "It should end."}
-        ns = argparse.Namespace(home=self.root, issue_dir=".garura/project/issues/12")
+        ns = argparse.Namespace(home=self.root, issue_dir=".garura/project/issues/12", place=where.Place(self.root, self.root))
         self.assertEqual(reviewer_inputs.defect_of(ns, client), "# The link never expires\n\nIt should end.\n")
 
     def test_a_page_of_the_home_is_blamed_on_a_run_only_when_its_own_agents_changed_it(self):

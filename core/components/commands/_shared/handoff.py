@@ -817,7 +817,7 @@ def changed_apart(run, at):
     this session's own agents wrote. Another executor writes in the home too, and what it changed is not this run's (fn-judge-executor-by-own-changes)."""
     import where
     code = [n for n in where.changed(run.place) if os.path.isfile(os.path.join(run.place.code, n))
-            and os.path.getmtime(os.path.join(run.place.code, n)) + 1 >= at] if run.place.code else []
+            and os.path.getmtime(os.path.join(run.place.code, n)) + 1 >= at] if run.place.apart and run.place.code else []
     work = tuple(places.path(w, run.root) + "/" for w in ("product", "ux", "arch"))
     return sorted(code) + sorted(n for n in written_in_home(run, at) if n.startswith(work))
 
@@ -866,7 +866,7 @@ def written_in_home(run, at=0, gone=False):
 def changed_since(run, at):
     """The project's files an agent made or changed, as git and the clock see it: its code, and the product model, the screens and the
     design under .garura/. The run's own folders and Garura's install are left out."""
-    if run.place.apart:
+    if run.place.apart or run.place.whole:
         return changed_apart(run, at)
     done = subprocess.run(["git", "-C", run.root, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames"], capture_output=True, text=True)
     names = [entry[3:] for entry in done.stdout.split("\0") if len(entry) > 3]

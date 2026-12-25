@@ -73,6 +73,26 @@ class CannotPick(Exception):
     pass
 
 
+OF_ONE = re.compile(r"(?i)^(\W*(test command|build command|test files run apart)\W*)\(`?([a-z0-9][a-z0-9-]*)`?\)(.*)$")
+
+
+def for_repository(text, repository):
+    """The design as the code of one repository reads it. Where the code is in several, each has a line of its own, "Test command (api): ...";
+    it stands in for the plain one, which counts for a repository that has none."""
+    if not repository:
+        return text
+    lines = text.splitlines()
+    own = {m[2].lower() for m in map(OF_ONE.match, lines) if m and m[3] == repository}
+    out = []
+    for l in lines:
+        m = OF_ONE.match(l)
+        if m:
+            out += [m[1].rstrip() + m[4]] if m[3] == repository else []
+        elif not any(re.match(r"(?i)^\W*%s\W" % name, l) for name in own):
+            out.append(l)
+    return "\n".join(out) + "\n"
+
+
 def is_test_file(path):
     name = os.path.basename(path)
     return bool(re.match(r"^(test_.*|.*_test\.[a-z]+|.*\.(test|spec)\.[a-z]+|.*_spec\.[a-z]+|.*Tests?\.[a-z]+)$", name))
@@ -95,11 +115,11 @@ def every_test(repo):
     return sorted(p for p in listed if runnable(p))
 
 
-def run_apart(repo, design, command):
+def run_apart(repo, design, command, repository=None):
     """(True, "") when the design says the test files run apart and the command takes paths, else (False, why)."""
     try:
         with open(os.path.join(repo, design or places.path("design", repo)), encoding="utf-8") as fh:
-            m = APART.search(fh.read())
+            m = APART.search(for_repository(fh.read(), repository))
     except OSError:
         m = None
     if not m:
@@ -131,16 +151,16 @@ def changed(repo, base):
     return sorted(p for p in found if not p.startswith(".garura/"))
 
 
-def test_command(repo, design, given):
+def test_command(repo, design, given, repository=None):
     if given:
         return given.strip()
     try:
         with open(os.path.join(repo, design), encoding="utf-8") as fh:
-            m = TEST_COMMAND.search(fh.read())
+            m = TEST_COMMAND.search(for_repository(fh.read(), repository))
     except OSError:
         m = None
     if not m:
-        raise CannotPick("no test command: %s has no line 'Test command: `...`'" % design)
+        raise CannotPick("no test command: %s has no line 'Test command%s: `...`'" % (design, " (%s)" % repository if repository else ""))
     return m.group(1).strip()
 
 
@@ -178,12 +198,13 @@ def start_of(repo, base, asked, at):
 
 def pick(repo, base, decision=None, design=None, command=None, at="end", home=None):
     """`home` holds the design, where it is another folder than the code's."""
-    home = home or repo
+    home, place = home or repo, where.place_apart(repo)
+    repository = place.repository if place else None
     asked, source = asked_of(decision, home)
-    cmd = test_command(home, design or places.path("design", home), command)
+    cmd = test_command(home, design or places.path("design", home), command, repository)
     out = {"ok": True, "asked": asked, "decided_by": source, "at": at, "scope": "full", "command": cmd, "tests": [], "changed": [],
            "untested": [], "base_command": cmd, "files": []}
-    out["apart"], out["apart_why"] = run_apart(home, design, cmd)
+    out["apart"], out["apart_why"] = run_apart(home, design, cmd, repository)
     if asked == "full":
         out["why"] = "this is a release candidate (--rc)" if source == depths.RC else "checks.test-scope is full"
         return said(out, repo)

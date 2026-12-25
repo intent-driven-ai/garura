@@ -52,6 +52,7 @@ import depth as depths  # noqa: E402
 import places  # noqa: E402
 import run_checks  # noqa: E402
 import tasks as tasklist  # noqa: E402
+import where  # noqa: E402
 from constraints import command_of, enforced_rows  # noqa: E402
 
 BASIC = re.compile(r"\btypes?\b|type[- ]?check|\btsc\b|\bmypy\b|\bpyright\b|secret|gitleaks|trufflehog|credential", re.I)
@@ -63,11 +64,15 @@ DUE = {"task": ("every task",), "checkpoint": ("every task", "checkpoint"), "end
 SAID = {"task": "after this task", "checkpoint": "at this checkpoint", "end": "before the run ends"}
 
 
-def since_checkpoint(todo_path=None):
+def since_checkpoint(todo_path=None, place=None):
     """The tasks finished after the last ticked checkpoint of the branch's issue; every finished one when there is none."""
-    todo_path = todo_path or tasklist.todo_of()
+    at = {"issue_dir": place.issue_dir} if place and place.apart else {}
+    todo_path = todo_path or tasklist.todo_of(**at)
     try:
-        items = tasklist.parse_todo(tasklist.read(todo_path))["items"]
+        text = tasklist.read(todo_path)
+        if at:  # the tasks of this repository; the ids of the checkpoints are not used here
+            text = tasklist.part_of(tasklist.read(tasklist.plan_of(**at)), text, place.repository)[1]
+        items = tasklist.parse_todo(text)["items"]
     except OSError:
         return []
     found = []
@@ -79,19 +84,19 @@ def since_checkpoint(todo_path=None):
     return found or [i["id"] for i in items if i["kind"] == "task" and i["done"]]
 
 
-def bar_of(decided, task=None):
+def bar_of(decided, task=None, place=None):
     """How much of the quality bar is checked now: the most that one of the tasks asks for."""
     name = "checks.quality-bar"
     if task:
         return depths.value(decided, name, task)
-    found = [depths.value(decided, name, t) for t in since_checkpoint()]
+    found = [depths.value(decided, name, t) for t in since_checkpoint(place=place)]
     return depths.settings.more(name, found) if found else depths.now(decided, name)
 
 
-def level_now(decided, task=None):
+def level_now(decided, task=None, place=None):
     """The depth whose cadence a row follows now: the task's, else the deepest of the tasks since the last checkpoint."""
     parts = decided.get("parts") or {}
-    found = [parts.get(str(t), decided["depth"]) for t in ([task] if task else since_checkpoint())]
+    found = [parts.get(str(t), decided["depth"]) for t in ([task] if task else since_checkpoint(place=place))]
     return max(found or [decided["depth"]], key=depths.LEVELS.index)
 
 
@@ -104,7 +109,7 @@ def cadence_of(row, level):
     return CADENCES.get(cell.strip(" ."))
 
 
-def run_row(row, base, names, timeout):
+def run_row(row, base, names, timeout, cwd="."):
     command = command_of(row)
     out = {"dimension": row.get("dimension", ""), "command": command}
     if not command:
@@ -117,7 +122,7 @@ def run_row(row, base, names, timeout):
         return dict(out, result="not run", why="the command needs a value for <%s>" % left.group(1)), ""
     out["command"] = command
     try:
-        p = subprocess.run(command, shell=True, capture_output=True, text=True, timeout=timeout)
+        p = subprocess.run(command, shell=True, capture_output=True, text=True, timeout=timeout, cwd=cwd)
     except subprocess.TimeoutExpired:
         return dict(out, result="not run", why="it ran past %d seconds" % timeout), ""
     text = (p.stdout or "") + (p.stderr or "")
@@ -133,7 +138,7 @@ def check(a):
         raise depths.BadDepth("there is no %s, so there is no quality bar to check" % a.constraints)
     decided = depths.load(a.depth_file)
     at = a.at or ("task" if a.task else "checkpoint")
-    bar = bar_of(decided, a.task)
+    bar = bar_of(decided, a.task, a.place)
     basic = bar == "basic"
     os.makedirs(os.path.dirname(os.path.abspath(a.log)), exist_ok=True)
     if at not in MOMENTS[bar]:
@@ -142,8 +147,8 @@ def check(a):
         when = {"end": "once before the run ends", "checkpoint": "at each checkpoint and before the run ends"}.get(bar, "")
         plain = "No check outside the tests is due %s: checks.quality-bar is %s, so they run %s." % (SAID[at], bar, when)
         return {"ok": True, "at": at, "covers": "none", "rows": [], "due_at": {}, "left_out": [], "plain": plain}
-    level = level_now(decided, a.task)
-    done = {c for c in run_checks.commands_from_design(a.design) if c}
+    level = level_now(decided, a.task, a.place)
+    done = {c for c in run_checks.commands_from_design(a.design, a.place.repository) if c}
     names = dict(pair.split("=", 1) for pair in a.set or [])
     results, left_out, later, due_at, log = [], [], [], {}, []
     for row in rows:
@@ -162,7 +167,7 @@ def check(a):
         if cadence and cadence not in DUE[at]:
             later.append(name)
             continue
-        result, text = run_row(row, a.base, names, a.timeout)
+        result, text = run_row(row, a.base, names, a.timeout, a.repo)
         results.append(dict(result, due_at=cadence) if cadence else result)
         log.append("## %s: %s %s\n$ %s\n%s" % (name, result["result"], result["why"], result["command"], text))
     bad = [r for r in results if r["result"] != "pass"]
@@ -188,6 +193,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(description="Run the checks of the quality bar, by checks.quality-bar.")
     p.add_argument("--depth-file", required=True)
     p.add_argument("--base", required=True)
+    where.arguments(p)
     p.add_argument("--task")
     p.add_argument("--at", choices=tuple(DUE), help="the moment: after a task, a checkpoint, or the run's end")
     p.add_argument("--constraints")
@@ -199,8 +205,9 @@ def main(argv=None):
     a = p.parse_args(argv)
     a.constraints, a.design = a.constraints or places.path("constraints"), a.design or places.path("design")
     try:
+        where.folders(a)
         result, code = check(a), None
-    except (depths.BadDepth, OSError, ValueError) as exc:
+    except (depths.BadDepth, OSError, ValueError, where.Stop, places.settings.BadSetting) as exc:
         result, code = {"ok": False, "cannot_run": str(exc)}, 2
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as fh:

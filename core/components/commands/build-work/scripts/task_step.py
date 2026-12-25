@@ -4,7 +4,7 @@ the end of a task and the start of the next (S1, S2, S5, S6, S8, S9).
 
 Usage (from the project's root; <I> is the issue's folder):
     python3 task_step.py begin  --issue-dir <I> [--auto]
-    python3 task_step.py finish --issue-dir <I> --task <id> --message "<commit message>" [--auto]
+    python3 task_step.py finish --issue-dir <I> --task <id> --message "<commit message>" [--auto] [--code <repository>]
                                   [--not-risky "<why>"] [--made <file> ...] [--leave <file> ...]
 
 begin   finds the next open item of <specs>/todo.md (next_task.py) and records where it starts
@@ -65,6 +65,8 @@ import secret_check  # noqa: E402
 import next_task  # noqa: E402
 import stage_task  # noqa: E402
 import tasks as tasklist  # noqa: E402
+import where  # noqa: E402
+from open_copy import open_copy  # noqa: E402
 
 SUBJECT = re.compile(r"^(feat|fix|refactor|test|chore|docs|perf|build|ci|style)(\([^)]+\))?!?: \S.*$")
 TRAILER = re.compile(r"(?im)^(co-authored-by|signed-off-by|generated)\b")
@@ -90,23 +92,44 @@ def read_json(path):
 
 
 class Step:
-    def __init__(self, issue_dir, auto, todo, plan):
+    def __init__(self, issue_dir, auto, todo, plan, place=None):
+        self.place, self.team = place, place if place and place.apart else None  # the code in a repository of its own, or None
+        self.repo = where.as_code(place) if place and place.code else "."
         self.dir, self.auto = issue_dir.rstrip("/"), auto
         self.todo, self.plan = todo or tasklist.todo_of(issue_dir=self.dir), plan or tasklist.plan_of(issue_dir=self.dir)
-        self.work = os.path.join(places.path("context", issue_dir=self.dir), "build-work")
-        self.start_file = os.path.join(places.path("checkpoint", issue_dir=self.dir), "build-work-task.json")
+        self.work = where.mine(os.path.join(places.path("context", issue_dir=self.dir), "build-work"))
+        self.start_file = where.mine(os.path.join(places.path("checkpoint", issue_dir=self.dir), "build-work-task.json"))
 
     def ask(self, command, **more):
-        return next_task.COMMANDS[command][0](dict({"todo": self.todo, "plan": self.plan}, **more))
+        return next_task.COMMANDS[command][0](dict({"todo": self.todo, "plan": self.plan, "repository": self.team and self.team.repository}, **more))
 
-    def begin(self):
+    def copy(self, setup_yes=""):
+        """This work's own copy of the repository, cut from the newest base the first time a task of it begins."""
+        title = re.sub(r"(?i)^plan:\s*", "", tasklist.parse_plan(tasklist.read(self.plan))["title"] or "")
+        named = issue_name.said(self.team.issue, self.team.home, self.team).lstrip("#")
+        words = "-".join(re.findall(r"[a-z0-9]+", title.lower()))[:40].strip("-") or "work"
+        new = self.team.code is None
+        self.place = self.team = open_copy(self.team, "feature/" + "-".join(x for x in (named, words) if x), setup_yes)
+        where.begin(self.team)
+        self.repo = where.as_code(self.team)
+        import run_check
+        run = run_check.Run("build-work", self.dir)
+        if run.data and (new or not run.data.get("head")):
+            run.data["head"] = stage_task.git(self.repo, "rev-parse", "HEAD").strip()
+            run.save()
+
+    def begin(self, setup_yes=""):
         found = self.ask("next")
         out = dict(found, ok=True)
         item = found["next"]
         if item is None:
             out["plain"] = "Every item is done." if found["all_done"] else "Nothing can start: %s waits on %s." % (
-                found.get("blocked"), ", ".join(map(str, found.get("waits_on") or [])))
+                found.get("blocked"), ", ".join("%s%s" % (i, " of %s" % found["waits_on_repository"][i] if i in (found.get("waits_on_repository") or {}) else "")
+                                                for i in map(str, found.get("waits_on") or [])))
             return out
+        if self.team:
+            self.copy(setup_yes)
+            out.update(code=where.seen(self.team), where=self.team.says(), repository=self.team.repository)
         plan = tasklist.parse_plan(tasklist.read(self.plan))
         block = next((b for b in plan["blocks"] if b["id"] == item["id"]), None)
         out["resumed"] = self.start_of(item["id"])
@@ -121,9 +144,9 @@ class Step:
         then what was changed the first time, so its own half-done files never count as older work."""
         old = read_json(self.start_file)
         again = old.get("task") == task and bool(old.get("head")) and not old.get("ended")
-        if again and old["head"] == stage_task.git(".", "rev-parse", "HEAD").strip():
+        if again and old["head"] == stage_task.git(self.repo, "rev-parse", "HEAD").strip():
             return True
-        stage_task.cmd_start(argparse.Namespace(repo=".", out=self.start_file, task=task))
+        stage_task.cmd_start(argparse.Namespace(repo=self.repo, out=self.start_file, task=task))
         if again:
             now = read_json(self.start_file)
             now["dirty_at_start"] = {p: f for p, f in old.get("dirty_at_start", {}).items() if p in now["dirty_at_start"]}
@@ -136,7 +159,7 @@ class Step:
 
     def checked(self):
         """What is missing of a checkpoint's own checks."""
-        last = stage_task.git(".", "log", "-1", "--format=%ct", "HEAD", "--", ".", ":(exclude).garura").strip()
+        last = stage_task.git(self.repo, "log", "-1", "--format=%ct", "HEAD", "--", ".", ":(exclude).garura").strip()
         for name in CHECKPOINT:
             path = os.path.join(self.work, name)
             if not read_json(path).get("ok"):
@@ -169,8 +192,8 @@ class Step:
         if depths.now(self.decided(), "checks.quality-guard") == "off":
             return "off"
         out = os.path.join(self.work, "task-%s" % task, "floor.json")
-        p = subprocess.run([sys.executable, os.path.join(SHARED, "floor_guard.py"), "--base", head, "--out", out],
-                           capture_output=True, text=True)
+        p = subprocess.run([sys.executable, os.path.join(SHARED, "floor_guard.py"), "--base", head, "--out", out,
+                            *(["--issue-dir", self.dir] if self.team else [])], capture_output=True, text=True)
         if p.returncode == 0:
             return "clean"
         found = read_json(out)
@@ -187,7 +210,7 @@ class Step:
 
     def own_files(self, task, setup, made, leave):
         """(the files of the task's commit, what stays out of it, the ones the plan does not name)."""
-        _, found = stage_task.cmd_files(argparse.Namespace(repo=".", start=self.start_file, plan=self.plan, task=task))
+        _, found = stage_task.cmd_files(argparse.Namespace(repo=self.repo, start=self.start_file, plan=self.plan, task=task))
         left_out = [f for f in found["left_out"] if not f["path"].startswith(".garura/")]
         mixed = [f["path"] for f in left_out if "changed again" in f["why"]]
         if mixed:
@@ -201,10 +224,15 @@ class Step:
                        "else's (--leave)" % ", ".join(unknown), unplanned=unknown)
         left_out += [{"path": p, "why": "a new file this task did not make"} for p in new if under(p, leave)]
         files = [f for f in found["stage"] if f != self.todo and f not in [x["path"] for x in left_out]]
-        if not files and not setup:
+        if not files and not setup and not self.landed_code():
             raise Stop("task %s has nothing to commit but its tick%s" % (task, ". Left out: " + "; ".join(
                 "%s (%s)" % (f["path"], f["why"]) for f in left_out) if left_out else ""))
         return files, left_out, found.get("outside_plan") or []
+
+    def landed_code(self):
+        """The task's code is committed already, by an earlier call whose tick the home refused."""
+        return self.team and stage_task.git(self.repo, "rev-parse", "HEAD").strip() in where.record(self.team)["commits"] and \
+            stage_task.git(self.repo, "rev-parse", "HEAD").strip() != read_json(self.start_file).get("head")
 
     def finish(self, task, message, not_risky=None, made=(), leave=()):
         began = read_json(self.start_file)
@@ -229,13 +257,16 @@ class Step:
             out["outside_plan"] = [p for p in outside if p in own]
         else:
             self.checked()
-            out["left_out"] = [{"path": p, "why": "a checkpoint commits its tick alone"} for p in stage_task.changed(".")
+            out["left_out"] = [{"path": p, "why": "a checkpoint commits its tick alone"} for p in stage_task.changed(self.repo)
                                if not p.startswith(".garura/")]
         out["committed"] = {"commit": self.commit(task, message, files), "files": files}
         self.write_start(dict(began, ended=True))
         self.end_jobs()
-        return dict(self.begin(), **out) if self.auto else dict(out, open_left=len(tasklist.open_items(
-            tasklist.parse_todo(tasklist.read(self.todo))["items"])))
+        return dict(self.begin(), **out) if self.auto else dict(out, open_left=self.open_left())
+
+    def open_left(self):
+        joined = tasklist.join(tasklist.parse_plan(tasklist.read(self.plan)) if self.team else None, tasklist.parse_todo(tasklist.read(self.todo)))
+        return len([i for i in tasklist.open_items(joined["items"]) if tasklist.is_of(i, self.team and self.team.repository)])
 
     def end_jobs(self):
         """The task is committed, so the job of each agent that worked on it is finished: none is woken for the next task."""
@@ -243,7 +274,38 @@ class Step:
         import run_check
         handoff.end_all(run_check.Run("build-work", self.dir))
 
+    def commit_apart(self, task, message, files):
+        """The task's files in the team's repository, and then its tick in the home: two commits, since no file of Garura goes there."""
+        code = [f for f in files if f != self.todo]
+        wrong = where.not_the_teams(self.team, code) or secret_check.refusal(self.repo, code)
+        if wrong:
+            raise Stop(wrong)
+        named = issue_name.line(os.path.basename(self.dir), self.team.home, self.team)
+        message = message.strip()
+        if named and not re.search(r"(?m)^%s\b" % re.escape(named), message):
+            message += "\n\n" + named
+        if code:
+            there = [f for f in code if os.path.lexists(os.path.join(self.repo, f))]
+            gone = stage_task.names_of(self.repo, "--literal-pathspecs", "ls-files", "-z", "--", *code)
+            try:
+                stage_task.git(self.repo, "--literal-pathspecs", "add", "--", *sorted(set(there) | set(gone)))
+                stage_task.git(self.repo, "--literal-pathspecs", "commit", "-q", "-m", message, "--", *code)
+            except stage_task.CannotRead as exc:
+                subprocess.run(["git", "-C", self.repo, "--literal-pathspecs", "reset", "-q", "--"] + code, capture_output=True)
+                raise Stop("git refused the commit, so nothing was ticked: %s" % exc) from exc
+            where.keep(self.team, commits=[stage_task.git(self.repo, "rev-parse", "HEAD").strip()])
+        where.leave(self.team)
+        what = "checkpoint %s passes" % task.split("-")[1] if task.startswith("checkpoint") else "task %s is done" % task
+        kept = "%s/code/%s.json" % (places.path("evidence", issue_dir=self.dir), self.team.repository)
+        with where.held(self.team.home, "tick"):  # another repository's session ticks the same list
+            tasklist.tick(self.todo, task)
+            where.commit_home(self.team, [self.todo] + ([kept] if os.path.isfile(kept) else []), "chore(tasks): %s in %s%s" % (
+                what, self.team.repository, issue_name.run_of(os.path.basename(self.dir), self.team.home)))
+        return stage_task.git(self.repo, "rev-parse", "--short", "HEAD").strip()
+
     def commit(self, task, message, files):
+        if self.team:
+            return self.commit_apart(task, message, files)
         secret = secret_check.refusal(".", files)
         if secret:
             raise Stop(secret)
@@ -279,28 +341,43 @@ def main(argv=None):
     p.add_argument("--leave", nargs="+", action="extend", default=[])
     p.add_argument("--todo")
     p.add_argument("--plan")
+    p.add_argument("--code", help="the repository, where the code is in repositories of its own")
+    p.add_argument("--setup-yes", default="", help="the person's words, after they were shown the line that sets a new copy up")
     a = p.parse_args(argv)
-    step = Step(a.issue_dir, a.auto, a.todo, a.plan)
-    a.todo, a.plan = step.todo, step.plan
     try:
+        place = where.of_run(".", a.issue_dir, a.code, command="build-work")
+        step = Step(a.issue_dir, a.auto, a.todo, a.plan, place)
+        a.todo, a.plan = step.todo, step.plan
+        if place.apart and a.do == "finish":
+            where.code_of(place)
         if a.do == "finish":
             result = step.finish(str(a.task or ""), a.message, a.not_risky, a.made, a.leave)
         else:
-            if a.auto:
+            if a.auto and place.apart:
+                left = where.changed(place) if place.code else []
+                if left:
+                    raise Stop("the copy of %s holds changes nobody committed, and an auto run starts on a clean tree: %s. When they are the half-done "
+                               "work of a task, /build-work alone finishes it" % (place.repository, ", ".join(left)))
+            elif a.auto:
                 _, tree = stage_task.cmd_tree(argparse.Namespace(repo=".", allow=[places.path("specs", issue_dir=step.dir), places.path("evidence", issue_dir=step.dir)]))
                 if not tree["ok"]:
                     raise Stop("these files hold changes nobody committed, and an auto run starts on a clean tree: %s. When they "
                                "are the half-done work of a task, /build-work alone finishes it" % ", ".join(tree["outside_allowed"]))
-            result = step.begin()
+            result = step.begin(a.setup_yes)
             if a.auto:
+                others = {b["id"] for b in tasklist.parse_plan(tasklist.read(a.plan))["blocks"] if not tasklist.is_of(b, place.repository)}
                 result["order"] = [dict(id=i, title=t) for i, t in ((i["id"], i["title"]) for i in tasklist.dependency_order(
                     tasklist.join(tasklist.parse_plan(tasklist.read(a.plan)), tasklist.parse_todo(tasklist.read(a.todo)))["items"])
-                    if not i["done"])]
+                    if not i["done"] and i["id"] not in others)]
         code = 0
-    except (Stop, tasklist.Problem) as exc:
+    except where.NeedsYes as ask:
+        result, code = {"ok": False, "needs": "setup-yes", "show": str(ask), "plain": str(ask)}, 1
+    except where.Which as ask:
+        result, code = {"ok": False, "needs": "code", "show": str(ask), "plain": str(ask)}, 1
+    except (Stop, tasklist.Problem, where.Stop) as exc:
         result, code = dict(getattr(exc, "more", {}), ok=False,
                             plain="Stopped, with nothing ticked or committed: %s." % str(exc).rstrip(".")), 1
-    except (stage_task.CannotRead, depths.BadDepth, OSError, ValueError, KeyError) as exc:
+    except (stage_task.CannotRead, depths.BadDepth, OSError, ValueError, KeyError, places.settings.BadSetting) as exc:
         result, code = {"ok": False, "cannot_run": str(exc)}, 2
     print(json.dumps(result))
     return code

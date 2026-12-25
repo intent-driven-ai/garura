@@ -45,6 +45,7 @@ import issue_id  # noqa: E402
 import places  # noqa: E402
 import review_record as rr  # noqa: E402
 import tracker  # noqa: E402
+import where  # noqa: E402
 
 SIGN = re.compile(r"\b(signed off|sign off|i sign off|uat passed|uat pass|passed uat|approved|i approve|"
                   r"accepted|i accept|yes)\b")
@@ -52,7 +53,7 @@ HEDGE = re.compile(r"\b(sounds good|whatever|i guess|probably|up to you|if you t
                    r"maybe|lgtm|looks ok|looks fine|seems fine|seems ok|fine by me|go ahead)\b")
 NEGATION = re.compile(r"\b(not|never|dont|cant|cannot|wont|isnt|havent|no longer)\s+(\w+\s+)?"
                       r"(signed|sign|approve|approved|accept|accepted|pass|passed|yes)\b")
-QA_HEAD = re.compile(r"(?m)^##\s+QA verdict for %s:\s*(\w+)" % issue_id.ANY)
+QA_HEAD = re.compile(r"(?m)^##\s+QA verdict for (?:%s|[a-z0-9-]+):\s*(\w+)" % issue_id.ANY)
 VERDICT = re.compile(r"Overall verdict:\s*(\w+)")
 NOT_CHECKED = re.compile(r"Not checked:(?:\*\*)? ([^\n]+)")
 
@@ -83,8 +84,22 @@ def checked_from(words, checked):
     return m.group(1).strip() if m and len(m.group(1).split()) >= 3 else None
 
 
+def verdicts_apart(issue_dir):
+    """The verdict of the whole issue where its code is in repositories of its own: the worst of them, and one nobody checked counts too."""
+    parts = sorted(where.parts(".", issue_dir))
+    kept = {n: read_json(os.path.join(places.path("checkpoint", issue_dir=issue_dir), "validate-work@%s.json" % n)) for n in parts}
+    said = {n: k.get("overall") for n, k in kept.items()}
+    if not any(said.values()):
+        return None
+    left = ["%s: %s" % (n, kept[n].get("not_checked") if said[n] else "never checked") for n in parts if not said[n] or kept[n].get("not_checked")]
+    overall = "fail" if "fail" in said.values() else "pass" if set(said.values()) == {"pass"} else "incomplete"
+    return {"overall": overall, "source": "the verdicts of %s" % " and ".join(parts), "not_checked": "; ".join(left) or None}
+
+
 def last_verdict(issue_dir):
     """{"overall", "source", "not_checked"} from the newest validate-work run record, else its status; or None."""
+    if where.setting(".") and where.parts(".", issue_dir):
+        return verdicts_apart(issue_dir)
     kept = os.path.join(places.path("checkpoint", issue_dir=issue_dir), "validate-work.json")
     status = read_json(kept)
     of_status = {"overall": status.get("overall"), "source": "the validate-work status file", "not_checked": status.get("not_checked")}

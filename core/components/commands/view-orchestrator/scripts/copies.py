@@ -184,7 +184,7 @@ def clear(session, root, issues=(), run=default_run, repository=None):
 
 def told(branch, base, repository=None):
     if repository:
-        return ("The code is %s, a repository of its own, and this folder is Garura's home. /fix-work makes a copy of it for this work, on a branch cut from "
+        return ("The code is %s, a repository of its own, and this folder is Garura's home. /fix-work or /build-work makes a copy of it for this work, on a branch cut from "
                 "the newest `%s`, and says where. Type `--code %s` with the first command. Change code only in that copy, never in the team's own folder, "
                 "and commit it only with Garura's commands." % (repository, base, repository))
     return "Work in a worktree of your own, on a branch cut from the newest `%s`: `%s`. Never in the main folder." % (base, branch)

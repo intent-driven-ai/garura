@@ -113,7 +113,12 @@ def how_of(client, repo, style, merge_id, issue, before=None):
 
 
 def work_file(issue_dir, name):
-    return os.path.join(issue_dir, "context", "merge-work", name)
+    return where.mine(os.path.join(issue_dir, "context", "merge-work", name))
+
+
+def plan_file(issue_dir):
+    """Where the rollback plan is kept: one for each repository the issue lands in."""
+    return where.mine(os.path.join(issue_dir, plans.FILE))
 
 
 def write(path, text):
@@ -336,7 +341,7 @@ def landed_span(repo, merge_id, issue_dir, style):
 def save_rollback(client, repo, issue_dir, pr, facts, how):
     """Keep the rollback plan with its merge commit, in the issue's committed records and on the pull request.
     Returns a problem in words, or None (S16)."""
-    path = os.path.join(home_of(repo), issue_dir, plans.FILE)
+    path = os.path.join(home_of(repo), plan_file(issue_dir))
     day = datetime.date.today().isoformat()
     try:
         with open(path, encoding="utf-8") as fh:
@@ -355,7 +360,7 @@ def save_rollback(client, repo, issue_dir, pr, facts, how):
     try:
         client.comment_pr(pr["number"], mark + "\n\n" + text)
     except tracker.HostError as exc:
-        return "The rollback plan is in %s, and the pull request did not take it: %s" % (os.path.join(issue_dir, plans.FILE), exc)
+        return "The rollback plan is in %s, and the pull request did not take it: %s" % (plan_file(issue_dir), exc)
     return None
 
 
@@ -470,7 +475,7 @@ def merge(client, ref, style, issue=None, repo=".", issue_dir=None, checked=None
         facts = facts or plans.facts(lambda *a: git(repo, *a), span or "no-such-commit", base, home_of(repo), repo)
         how = dict(how_of(client, repo, style, out["merge_id"], issue_of(pr, issue, repo)), command=out["rollback"])
         problem = save_rollback(client, repo, issue_dir, dict(pr, title=title), facts, how)
-        out["rollback_plan"] = os.path.join(issue_dir, plans.FILE)
+        out["rollback_plan"] = plan_file(issue_dir)
         if problem:
             out["problems"].append(problem)
     if out.get("note"):
@@ -527,7 +532,7 @@ def close(client, repo, issue_dir, issue):
 
 
 def status(issue_dir, step, pairs=()):
-    path = os.path.join(places.path("checkpoint", issue_dir=issue_dir), "merge-work.json")
+    path = where.mine(os.path.join(places.path("checkpoint", issue_dir=issue_dir), "merge-work.json"))
     data = {}
     if os.path.isfile(path):
         try:
@@ -568,7 +573,7 @@ def clear(repo, issue_dir):
 def record_apart(place, record_path, issue):
     """The records of the run, committed in the home on the branch it is on. The home is pushed by the person, as after every command."""
     folder = os.path.join(place.issue_dir, places.in_issue("evidence"))
-    paths = [record_path] + [os.path.join(folder, n) for n in (os.path.basename(plans.FILE), "code/%s.json" % place.repository)] + [os.path.join(place.issue_dir, approvals.FILE)]
+    paths = [record_path] + [os.path.join(folder, n) for n in (os.path.basename(plan_file(place.issue_dir)), "code/%s.json" % place.repository)] + [os.path.join(place.issue_dir, approvals.FILE)]
     paths = [p for p in dict.fromkeys(paths) if os.path.isfile(os.path.join(place.home, p))]
     secret = secret_check.refusal(place.home, paths)
     if secret:
@@ -607,7 +612,7 @@ def approve(repo, issue_dir, issue):
     """Write the person's yes to this merge on the base, and commit it and the rollback plan when no run
     record follows. Returns a problem in words, or None."""
     try:
-        with open(os.path.join(home_of(repo), issue_dir, "context", "merge-work", "run.json"), encoding="utf-8") as fh:
+        with open(os.path.join(home_of(repo), work_file(issue_dir, "run.json")), encoding="utf-8") as fh:
             run = json.load(fh)
     except (OSError, ValueError):
         run = {}
@@ -615,11 +620,11 @@ def approve(repo, issue_dir, issue):
     for s in said[-1:]:
         approvals.add(os.path.join(home_of(repo), issue_dir), {"at": s["on"], "command": "merge-work", "by": s.get("by"), "words": s["answer"]})
     if place_apart(repo):  # at once, at every value of `evidence`: the home must know what landed also when the run breaks off here
-        done = record(repo, os.path.join(issue_dir, plans.FILE), issue)
+        done = record(repo, plan_file(issue_dir), issue)
         return None if done["ok"] else done["plain"]
     if run.get("evidence", "off") != "off":
         return None
-    done = record(repo, os.path.join(issue_dir, plans.FILE), issue)
+    done = record(repo, plan_file(issue_dir), issue)
     return done.get("plain") if not done["ok"] or done["committed"] and not done["pushed"] and has_origin(repo) else None
 
 

@@ -270,7 +270,7 @@ def take(args, client):
     data = {k: f.get(k) for k in ("id", "severity", "file", "line", "what", "fix", "criterion", "move", "sources")}
     data.update(kind=args.kind or kind_of(f), pr=pr["number"], branch=branch, reviewed=review.last["sha"],
                 start_head=git(args.repo, "rev-parse", "HEAD").strip(), base=merge_base(args.repo, pr["base"], where.remote_of(args.place)))
-    work = os.path.join(args.issue_dir, "context", "fix-work")
+    work = where.mine(os.path.join(args.issue_dir, "context", "fix-work"), args.home)
     os.makedirs(work, exist_ok=True)
     keep_the_defect(work)
     with open(os.path.join(work, "report.md"), "w", encoding="utf-8") as fh:

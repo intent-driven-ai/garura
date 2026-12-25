@@ -16,6 +16,7 @@ and `Issue: #<n>`. It holds one block per task and one per checkpoint, in build 
     **Check:**
     - [ ] Tests pass: `pytest -q tests/test_booking.py`
     **Depends on:** 1, 2                                             (or "none")
+    **Repository:** web-app                    (only where the code is in several repositories; a checkpoint names its own too)
     **Size:** S
     **Risk:** medium: the slot store is new
 
@@ -193,6 +194,7 @@ def parse_plan(text):
         if len(files) == 1:
             files = re.split(r",|\s+and\s+", files[0])
         b["files"] = [f.strip(" `") for f in files if f.strip(" `")]
+        b["repository"] = (field_text(b, "repository") or "").strip(" `.") or None
     return {"title": title.group(1) if title else None, "source_spec": spec.group(1).strip() if spec else None,
             "issue": issue_id.of().on_line(text), "blocks": blocks}
 
@@ -238,12 +240,12 @@ def join(plan, todo):
     above = []
     for it in items:
         b = blocks.get(it["id"])
-        it["block"] = b
-        if it["kind"] == "checkpoint":
-            it["depends_on"] = list(above)
+        it["block"], it["repository"] = b, b["repository"] if b else None
+        if it["kind"] == "checkpoint":  # of its own repository, when it names one
+            it["depends_on"] = [i for i, r in above if None in (it["repository"], r) or r == it["repository"]]
         else:
             it["depends_on"] = list(b["depends_on"]) if b else []
-            above.append(it["id"])
+            above.append((it["id"], it["repository"]))
     return {"items": items, "notes": todo["notes"], "mismatches": mismatches,
             "issue": (plan or {}).get("issue"), "title": (plan or {}).get("title")}
 
@@ -290,18 +292,58 @@ def done_items(items):
     return [i for i in items if i["done"]]
 
 
-def next_open(items):
+def is_of(item, repository):
+    """Is a task, a checkpoint or its block work in this repository? One that names none is in the only one there is."""
+    return repository is None or item.get("repository") in (None, repository)
+
+
+def next_open(items, repository=None):
     """The first open item, in dependency order, whose dependencies are all done:
-    {"next": item|None, "all_done": bool, "blocked": id|None, "waits_on": [ids]}."""
-    done = {i["id"] for i in items if i["done"]}
+    {"next": item|None, "all_done": bool, "blocked": id|None, "waits_on": [ids]}. With `repository`, among its own items; one that
+    rests on a task of another repository waits until that is done, and what does not wait goes first."""
+    done, blocked = {i["id"] for i in items if i["done"]}, None
     for it in dependency_order(items):
-        if it["done"]:
+        if it["done"] or not is_of(it, repository):
             continue
         waiting = [d for d in it["depends_on"] if d not in done]
-        if waiting:
-            return {"next": None, "all_done": False, "blocked": it["id"], "waits_on": waiting}
-        return {"next": it, "all_done": False, "blocked": None, "waits_on": []}
-    return {"next": None, "all_done": True, "blocked": None, "waits_on": []}
+        if not waiting:
+            return {"next": it, "all_done": False, "blocked": None, "waits_on": []}
+        blocked = blocked or {"next": None, "all_done": False, "blocked": it["id"], "waits_on": waiting}
+        if repository is None:
+            break
+    return blocked or {"next": None, "all_done": True, "blocked": None, "waits_on": []}
+
+
+def repositories(plan_text):
+    """The repositories the tasks of a plan name, in their order."""
+    return list(dict.fromkeys(b["repository"] for b in parse_plan(plan_text)["blocks"] if b["repository"]))
+
+
+def part_of(plan_text, todo_text, repository):
+    """(the plan, the task list) with nothing in them but the work of one repository, for a script that only reads them: a review or a
+    landing is of one repository. Both as they are where no block names another one."""
+    if not plan_text or repository is None or not set(repositories(plan_text)) - {repository}:
+        return plan_text, todo_text
+    blocks = parse_plan(plan_text)["blocks"]
+    lines, gone = plan_text.splitlines(), set()
+    for b in blocks:
+        if not is_of(b, repository):
+            gone.update(range(b["line"], b["line"] + len(b["section"].splitlines())))
+    others = {b["id"] for b in blocks if not is_of(b, repository)}
+    ticks = {i["line"] for i in parse_todo(todo_text)["items"] if i["id"] in others}
+    keep = lambda text, out: "\n".join(l for n, l in enumerate(text.splitlines(), 1) if n not in out) + "\n"  # noqa: E731
+    return keep(plan_text, gone), keep(todo_text, ticks) if todo_text is not None else None
+
+
+def of_place(place):
+    """(the plan, the task list) of the issue as this repository's work reads them; (None, None) where nothing is planned in it."""
+    def at(path):
+        try:
+            return read(os.path.join(place.home, path))
+        except OSError:
+            return None
+    plan, todo = part_of(at(plan_of(place.home, issue_dir=place.issue_dir)), at(todo_of(place.home, issue_dir=place.issue_dir)), place.repository)
+    return (plan, todo) if todo is None or parse_todo(todo)["items"] or not place.apart else (None, None)
 
 
 def label(item):

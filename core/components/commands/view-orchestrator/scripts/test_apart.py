@@ -85,15 +85,15 @@ class Apart(base.Project):
 
     def test_an_issue_that_has_a_session_there_starts_nothing(self):
         self.sessions = [{"sessionId": "w1", "cwd": self.root, "name": "#17 web-app: Reset link"}]
-        self.assertEqual(self.call(17)["plain"], '#17 is already at work in the session "#17 web-app: Reset link".')
+        self.assertEqual(self.call(17)["plain"], '#17 is already at work in web-app in the session "#17 web-app: Reset link".')
         self.assertTrue(self.call(19)["ok"])
-        self.assertIn("already at work", self.call(17, code="api")["plain"])
-        self.sessions = []
         self.copy(17, "web-app", "w1")
-        self.assertIn("one issue in several repositories is not built yet", self.call(17, code="api")["plain"])
+        self.assertEqual(self.call(17, code="api")["name"], "#17 api: Reset link")  # another repository of the issue is another session
+        self.sessions = [{"sessionId": "w9", "cwd": self.root, "name": "#17"}]
+        self.assertIn("already at work", self.call(17, code="api")["plain"])  # it does not say where it works
         self.copy(19, "web-app", "w2")
         self.sessions = [{"sessionId": "w2", "cwd": self.root, "name": "my own words"}]
-        self.assertIn('already at work in the session "my own words"', self.call(19)["plain"])
+        self.assertIn('already at work in web-app in the session "my own words"', self.call(19)["plain"])
 
     def test_only_work_in_the_same_repository_is_named(self):
         self.commit(self.copy(19, "web-app"), "x = 2\n")

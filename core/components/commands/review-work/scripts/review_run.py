@@ -50,7 +50,7 @@ WORST = 3
 
 
 def work_of(issue_dir):
-    return os.path.join(issue_dir, places.in_issue("context"), "review-work")
+    return where.mine(os.path.join(issue_dir, places.in_issue("context"), "review-work"))
 
 
 def forms(work):

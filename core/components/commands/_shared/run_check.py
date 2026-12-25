@@ -222,12 +222,15 @@ def at_key(data, key):
     return True, data
 
 
-def ticked(root=".", issue_dir=None):
+def ticked(root=".", issue_dir=None, repository=None):
+    """The items that are done; with `repository`, those of its own work: a session answers for no other's."""
     try:
         todo = tasklist.parse_todo(tasklist.read(os.path.join(root, tasklist.todo_of(root, issue_dir=issue_dir))))
+        plan = tasklist.parse_plan(tasklist.read(os.path.join(root, tasklist.plan_of(root, issue_dir=issue_dir)))) if repository else {"blocks": []}
     except OSError:
         return []
-    return [i["id"] for i in todo["items"] if i["done"]]
+    others = {b["id"] for b in plan["blocks"] if not tasklist.is_of(b, repository)}
+    return [i["id"] for i in todo["items"] if i["done"] and i["id"] not in others]
 
 
 def git(root, *args):
@@ -238,20 +241,20 @@ def git(root, *args):
 class Run:
     """One run of a command: its folders, its run.json and its manifest."""
 
-    def __init__(self, command, issue_dir, root=".", manifest=None):
+    def __init__(self, command, issue_dir, root=".", manifest=None, code=None):
         self.command, self.dir, self.root = command, issue_dir.rstrip("/"), root
-        self.work = os.path.join(places.path("context", root, issue_dir=self.dir), command)
+        self.typed_code, self._place = code, None
+        self.work = where.mine(os.path.join(places.path("context", root, issue_dir=self.dir), command), root, code)
         self.file = os.path.join(self.work, "run.json")
-        self.status_file = os.path.join(places.path("checkpoint", root, issue_dir=self.dir), command + ".json")
+        self.status_file = where.mine(os.path.join(places.path("checkpoint", root, issue_dir=self.dir), command + ".json"), root, code)
         self.manifest_file = manifest or os.path.join(HERE, "..", command, "reference", "run.yaml")
         self.data = read_json(self.file) or {}
-        self.typed_code, self._place = None, None
 
     @property
     def place(self):
         """The home and the code of this run (where.py): one folder, unless the home's config names the code's repositories."""
         if self._place is None:
-            self._place = where.of_run(self.root, self.dir, self.typed_code)
+            self._place = where.of_run(self.root, self.dir, self.typed_code, command=self.command)
         return self._place
 
     @property
@@ -281,7 +284,7 @@ class Run:
     def fill(self, text, task=None):
         issue = os.path.basename(self.dir)
         out = text.replace("<I>", self.dir).replace("<W>", self.work).replace("#<issue>", issue_id.shown(issue)).replace("<issue>", issue)
-        out = places.fill(out, self.root, self.dir)
+        out = where.mine(places.fill(out, self.root, self.dir), self.root, self.typed_code)
         return out.replace("<task>", str(task)) if task is not None else out
 
     def evidence(self):
@@ -361,7 +364,7 @@ def other_issue(command, issue, root="."):
     branch whose name holds no number, the typed issue is used (S19 of build-work)."""
     ids = issue_id.of(root)
     typed = ids.value(issue)
-    if command != "build-work" or typed is None:
+    if command != "build-work" or typed is None or where.setting(root):  # with the code elsewhere no branch of the home holds an issue
         return None
     branch = places._git_branch(root)
     held = ids.in_branch(branch)
@@ -422,8 +425,12 @@ def draft_of(run):
 
 def start(run, projects=None, new=False, level=None, mode=None, rc=False):
     session = session_reads.current_session(projects, run.root)
+    if run.place.whole:
+        where.chosen(run.place)
     if run.place.apart:
         where.chosen(run.place)
+        where.settle(run.place, run.command)
+        run = Run(run.command, run.dir, run.root, run.manifest_file, run.typed_code)
         if run.place.code:
             where.begin(run.place)
     going = bool(run.data.get("started")) and not run.data.get("closed") and not new
@@ -434,7 +441,9 @@ def start(run, projects=None, new=False, level=None, mode=None, rc=False):
     if not resumed:
         since = run.data.get("closed") or run.data.get("started") or 0
         run.data = {"command": run.command, "started": time.time(), "since": since, "sessions": [], "stops": [], "skips": [],
-                    "head": git(run.place.code, "rev-parse", "HEAD").strip() or None if run.place.code else None, "ticked": ticked(run.root, run.dir)}
+                    "head": git(run.place.code, "rev-parse", "HEAD").strip() or None if run.place.code else None, "ticked": ticked(run.root, run.dir, run.place.repository)}
+        if run.place.apart:
+            run.data["home_head"] = git(run.root, "rev-parse", "HEAD").strip() or None
         old_page = os.path.join(run.root, run.work, "stop.json")
         if os.path.exists(old_page):
             os.remove(old_page)  # a page of an earlier run was approved then, never now
@@ -467,8 +476,10 @@ def start(run, projects=None, new=False, level=None, mode=None, rc=False):
            "session": session, "stops": run.data["stops"], "depth": decided["plain"], "evidence": evidence,
            "settings": settings_line(decided)}
     if run.place.apart:
-        out.update(where=run.place.says(), code=where.seen(run.place), repository=run.place.repository,
+        out.update(where=run.place.says(), code=where.seen(run.place), repository=run.place.repository, work=run.work, status=run.status_file,
                    named_in_code=issue_name.said(run.place.issue, run.root, run.place))
+    elif run.place.whole:
+        out.update(repositories=sorted(where.setting(run.root)), where="Home: here. The code is in %s." % " and ".join(sorted(where.setting(run.root))))
     out.update(said_by_config(run, projects, session))
     if waiting and draft_of(run):
         out["waiting"] = "The last run stopped at the person's page, %s, and has no answer yet." % os.path.relpath(draft_of(run), run.root)
@@ -482,7 +493,8 @@ def start(run, projects=None, new=False, level=None, mode=None, rc=False):
         out["first"] = run_first(run, first, mode)
     if asks:
         if not out.get("first", {}).get("ok", True):
-            out.update(ok=False, next="stop", plain=out["first"].get("plain") or "%s could not start." % run.command)
+            out.update(ok=False, next="stop", plain=out["first"].get("plain") or "%s could not start." % run.command, **{
+                k: out["first"][k] for k in ("needs", "show") if k in out["first"]})
             return out
         out.update({k: v for k, v in handoff.begin(run, resumed).items()})
         out["named"], out["places"] = issue_name.said(os.path.basename(run.dir), run.root), places.words(run.root, run.dir)
@@ -681,7 +693,7 @@ class Check:
         self.times = {}
         self.depth = depths.decide(run.command, run.dir, run.data.get("depth"), run.root)
         self.evidence = depths.now(self.depth, "evidence")
-        now = ticked(run.root, run.dir)
+        now = ticked(run.root, run.dir, run.place.repository)
         self.done = [i for i in now if i not in (run.data.get("ticked") or [])]
         self.setup, self.risky = set(), set()
         try:
@@ -765,7 +777,7 @@ class Check:
 
     def own_commit(self, task):
         """(time, None) of the commit that ticks the task alone, or (None, what is wrong)."""
-        head = self.run.data.get("head")
+        head = self.run.data.get("home_head" if self.run.place.apart else "head")
         before = set(self.run.data.get("ticked") or [])
         log = git(self.run.root, "log", "--reverse", "--format=%H %ct", *(["%s..HEAD" % head] if head else []),
                   "--", tasklist.todo_of(self.run.root, issue_dir=self.run.dir))
@@ -922,7 +934,7 @@ class Check:
                 self.check_agent(agent, b)
         known = agent_brief.read_limits(self.limits)["agents"]
         for agent in self.session.agents:
-            if agent.told and re.search(r"/briefs/[\w-]+/[\w-]+\.md\b", agent.told[0]):
+            if agent.told and re.search(r"/briefs/[\w@-]+/[\w-]+\.md\b", agent.told[0]):
                 continue  # it started from a brief: of this run, checked above, or of another command
             if (agent.type or "").split(":")[-1] in known:
                 self.leaks.append({"agent": agent.type, "brief": None,
@@ -1353,8 +1365,7 @@ def main(argv=None):
     if refused:
         return emit(refused)
     try:
-        run = Run(a.command, a.issue_dir or issue_dir(a.issue), manifest=a.manifest)
-        run.typed_code = a.code
+        run = Run(a.command, a.issue_dir or issue_dir(a.issue), manifest=a.manifest, code=a.code)
         if a.do == "start":
             chosen = choose_product(run, a.product, a.first_word)
             if not chosen["ok"]:
@@ -1373,7 +1384,7 @@ def main(argv=None):
         if a.do == "skip":
             return emit(record_skip(run, a.step, a.why))
         out = check(run, a.projects_dir, a.record, summary=a.summary)
-        if run.place.code:
+        if run.place.apart and run.place.code:
             where.leave(run.place)  # what stays uncommitted in the copy is this work's own
         return emit(out)
     except where.Which as exc:

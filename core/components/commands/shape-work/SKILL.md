@@ -40,7 +40,8 @@ prints in `places`.
    takes the product named, else the issue's, else the only one, keeps it for the issue and prints it as `product`; with
    several and none known it is not `ok` and names them (S23). It fingerprints the product model, the screens and the design, so the run can prove it changed nothing (S11), prints the settings and in `depth` what
    they come to: say that line, work by the settings and never decide one yourself (S18). It also prints the line that starts
-   the delivery lead: keep it for Step 4. Not `ok`: tell the person its `plain` line and stop (S12).
+   the delivery lead: keep it for Step 4. Not `ok`: tell the person its `plain` line and stop (S12). When it prints `repositories`,
+   read `<S>/code-apart.md` first and say its `where` line: the code is in repositories of its own, and each task names one (S24).
 
 ## Step 2: The branch, and what the earlier commands left (S2, S14, S16)
 
@@ -108,7 +109,8 @@ eval only gains scenarios), and this step again.
 
 ## Step 8: Land the plan (S10, S12, S17)
 
-1. `python3 <C>/scripts/resolve_issue.py mark-plan --issue <n> --out <W>/mark.json` marks the issue with a link to the plan (S10).
+1. `python3 <C>/scripts/resolve_issue.py mark-plan --issue <n> --out <W>/mark.json` marks the issue with a link to the plan (S10),
+   and records the `repositories` the plan needs, where the code is in its own (S24).
 2. Close the run as `evidence` says (S12, S17). `off`: write nothing. `summary`: `python3 <S>/run_check.py check --command
    shape-work --issue-dir <I> --summary "<at most 100 words: the tasks, what was decided, what is left open>"` writes the run
    record and checks the run. Not `ok`: do the step it names and run it again, else the run is **incomplete** and the reply
@@ -116,10 +118,10 @@ eval only gains scenarios), and this step again.
    found, the branch, what each agent handed in (its `says`, decisions and notes), each finding and what was done with it,
    the questions and their answers. No record names an eval file.
 3. `git add <specs> <eval> <evidence>` (the eval only when there is one) and `git commit -m "chore(plan): tasks for <named>"`, or `"chore(plan): the tasks"` when `start` printed no `named`,
-   on the branch. Nothing else rides along (S10).
+   on the branch. Nothing else rides along (S10). With `repositories`: `python3 <S>/where.py commit --issue-dir <I> --message "<that subject>"`.
 
 Reply in plain words: what the work is, how many tasks and checkpoints it holds, which task comes first and why, what waits on
-the person, whether there are hidden tests, and that `/build-work` comes next. File paths go after.
+the person, whether there are hidden tests, and that `/build-work` comes next, with several `repositories` once in each, in a session of its own (S24). File paths go after.
 
 ## Boundaries
 

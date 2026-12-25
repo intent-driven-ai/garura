@@ -37,13 +37,15 @@ import places  # noqa: E402
 import secret_check  # noqa: E402
 import stop_page  # noqa: E402
 import tracker  # noqa: E402
+import where  # noqa: E402
+import open_copy  # noqa: E402
 
 LENS_OF = {"performance-auditor": "performance", "accessibility-auditor": "accessibility", "security-auditor": "security"}
 KEPT = ("mode", "tools_run", "checks", "not_checked", "skipped")
 
 
 def work_of(issue_dir):
-    return os.path.join(issue_dir, places.in_issue("context"), "validate-work")
+    return where.mine(os.path.join(issue_dir, places.in_issue("context"), "validate-work"))
 
 
 def forms(work):
@@ -109,6 +111,31 @@ def git(repo, *args):
     return p.stdout
 
 
+def checkout(issue_dir, code=None, setup_yes=""):
+    """The folder this run checks: the copy the work was done in, else what landed, laid out beside the copies."""
+    place = where.of_run(".", issue_dir, code, command="validate-work")
+    if not place.apart:
+        return {"ok": True, "code": "."}
+    try:
+        place = where.lay_out(place)
+    except where.NeedsYes as ask:
+        if not setup_yes or not open_copy.said_yes(setup_yes, ask):
+            return {"ok": False, "needs": "setup-yes", "show": str(ask), "plain": str(ask)}
+        place = where.lay_out(place)
+    return {"ok": True, "code": where.seen(place), "repository": place.repository, "head": git(place.code, "rev-parse", "HEAD").strip()}
+
+
+def keep_apart(place, issue):
+    folder = os.path.join(place.issue_dir, places.in_issue("evidence"))
+    files = [os.path.relpath(os.path.join(d, f), place.home) for d, _, names in os.walk(os.path.join(place.home, folder)) for f in names]
+    secret = secret_check.refusal(place.home, files)
+    if secret:
+        return {"ok": False, "committed": False, "plain": secret}
+    made = where.commit_home(place, files, "docs(runs): validate-work run%s" % issue_name.run_of(issue, place.home))
+    where.gather_in(place)
+    return {"ok": True, "committed": bool(made)}
+
+
 def keep(issue_dir, issue, repo="."):
     here = git(repo, "rev-parse", "--abbrev-ref", "HEAD").strip()
     if here in (tracker.default_branch(repo), "HEAD"):
@@ -127,15 +154,17 @@ def keep(issue_dir, issue, repo="."):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="What the auditors handed in, the page, and the records of a QA run.")
-    ap.add_argument("do", choices=("reports", "page", "keep"))
+    ap.add_argument("do", choices=("checkout", "reports", "page", "keep"))
     ap.add_argument("--issue-dir", required=True)
     ap.add_argument("--issue", type=issue_id.typed_text)
-    ap.add_argument("--repo", default=".")
+    ap.add_argument("--repo", "--code", dest="repo", default=None)
+    ap.add_argument("--setup-yes", default="")
     a = ap.parse_args(argv)
     try:
-        out = reports(a.issue_dir) if a.do == "reports" else page(a.issue_dir, a.issue) if a.do == "page" else keep(a.issue_dir, a.issue, a.repo)
-    except (OSError, ValueError, KeyError, RuntimeError, tracker.Unsupported) as exc:
-        print(json.dumps({"ok": False, "cannot_run": str(exc)}))
+        team = where.of_run(".", a.issue_dir, command="validate-work") if a.do == "keep" else None
+        out = checkout(a.issue_dir, a.repo, a.setup_yes) if a.do == "checkout" else keep_apart(where.built(team), a.issue) if team and team.apart else reports(a.issue_dir) if a.do == "reports" else page(a.issue_dir, a.issue) if a.do == "page" else keep(a.issue_dir, a.issue, a.repo or ".")
+    except (OSError, ValueError, KeyError, RuntimeError, tracker.Unsupported, where.Stop, places.settings.BadSetting) as exc:
+        print(json.dumps({"ok": False, "cannot_run": str(exc), "plain": str(exc)}))
         return 2
     print(json.dumps(out))
     return 0 if out["ok"] else 1

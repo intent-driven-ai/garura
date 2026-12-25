@@ -82,6 +82,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import pick_tests  # noqa: E402
 import places  # noqa: E402
 import ramp_tests  # noqa: E402
+import where  # noqa: E402
 
 DOC_ID = re.compile(r"(?<![A-Za-z0-9_-])(fn-[a-z0-9]+(?:-[a-z0-9]+)*)[ /](criterion|never)-(\d+)(?![0-9])")
 NAME_ID = re.compile(r"(?<![A-Za-z0-9])(fn(?:_[a-z0-9]+)+)__(criterion|never)_(\d+)(?![0-9])")
@@ -102,11 +103,11 @@ class CannotRun(Exception):
 
 # ---------------------------------------------------------------- reading the inputs
 
-def commands_from_design(path):
+def commands_from_design(path, repository=None):
     if not path or not os.path.isfile(path):
         return None, None
     with open(path, encoding="utf-8") as fh:
-        text = fh.read()
+        text = pick_tests.for_repository(fh.read(), repository)
     t, b = TEST_COMMAND.search(text), BUILD_COMMAND.search(text)
     return (t.group(1).strip() if t else None), (b.group(1).strip() if b else None)
 
@@ -328,8 +329,9 @@ def changed_since_red(repo, red_file):
 
 
 def check(a):
-    repo = os.path.abspath(a.repo)
-    design_test, design_build = commands_from_design(os.path.join(repo, a.design) if a.design else None)
+    repo, home, place = os.path.abspath(a.repo), os.path.abspath(a.home), where.place_apart(a.repo)
+    a.repository = place.repository if place else None
+    design_test, design_build = commands_from_design(os.path.join(home, a.design) if a.design else None, a.repository)
     test_cmd = a.test_command or design_test
     scope, scope_why, picked = None, None, None
     if a.scope_file:
@@ -352,12 +354,12 @@ def check(a):
     shown_cmd = test_cmd
     build_cmd = a.build_command or design_build
     if not test_cmd:
-        raise CannotRun("no test command: %s has no line 'Test command: `...`'" % a.design)
+        raise CannotRun("no test command: %s has no line 'Test command%s: `...`'" % (a.design, " (%s)" % a.repository if a.repository else ""))
     base_cmd = a.test_command or design_test
     if picked:
         apart, apart_why = picked.get("apart", False), picked.get("apart_why")
     else:
-        apart, apart_why = pick_tests.run_apart(repo, a.design, base_cmd)
+        apart, apart_why = pick_tests.run_apart(home, a.design, base_cmd, a.repository)
     if apart and a.junit:
         apart, apart_why = False, "a JUnit report path is given, which each file would write over"
     if apart:
@@ -459,7 +461,7 @@ def finish(a, repo, shown_cmd, build_cmd, scope, scope_why, code, out, cases, ho
             feature, _, crit = x.strip().replace("/", ":", 1).partition(":")
             wanted.append((feature, crit))
             by_crit.setdefault((feature, crit), {"feature": feature, "criterion": crit, "results": [], "message": ""})
-    texts = criterion_texts(os.path.join(repo, a.product) if a.product else None,
+    texts = criterion_texts(os.path.join(os.path.abspath(a.home), a.product) if a.product else None,
                             {k[0] for k in by_crit if k[0]})
 
     criteria = []
@@ -548,14 +550,16 @@ def main(argv=None):
     ap.add_argument("--scope-file")
     ap.add_argument("--since-red")
     ap.add_argument("--timeout", type=int, default=900)
-    ap.add_argument("--repo", default=".")
+    where.arguments(ap)
     ap.add_argument("--out")
     a = ap.parse_args(argv)
-    a.design = a.design or places.path("design", a.repo)
     try:
+        where.folders(a)
+        a.design = a.design or places.path("design", a.home)
+        a.since_start = where.mine(a.since_start) if a.since_start else None
         result = check(a)
         code = 0 if result["ok"] else 1
-    except CannotRun as exc:
+    except (CannotRun, where.Stop, places.settings.BadSetting) as exc:
         result = {"ok": False, "cannot_run": str(exc), "plain": "The check could not run: %s." % exc}
         code = 2
     if a.out:

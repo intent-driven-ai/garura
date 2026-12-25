@@ -48,6 +48,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import places  # noqa: E402
 import tasks as tasklist  # noqa: E402
+import where  # noqa: E402
 
 
 class CannotRead(Exception):
@@ -127,8 +128,9 @@ def cmd_files(a):
     state = states(a.repo)
     now = sorted(set(state) | set(committed))
     stage, left_out = [], []
-    issue = os.path.relpath(os.path.dirname(os.path.dirname(os.path.abspath(a.start))), os.path.abspath(a.repo))
-    todo, specs = tasklist.todo_of(a.repo, issue_dir=issue), places.path("specs", a.repo, issue_dir=issue) + "/"
+    home = where.home_of(a.repo)
+    issue = os.path.relpath(os.path.dirname(os.path.dirname(os.path.abspath(a.start))), os.path.abspath(home))
+    todo, specs = tasklist.todo_of(home, issue_dir=issue), places.path("specs", home, issue_dir=issue) + "/"
     for p in now:
         if p == todo:
             stage.append(p)
@@ -193,7 +195,7 @@ def cmd_related(a):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Stage one task's files; check the tree for auto mode.")
     ap.add_argument("cmd", choices=("tree", "start", "files", "related"))
-    ap.add_argument("--repo", default=".")
+    where.arguments(ap)
     ap.add_argument("--allow", action="append")
     ap.add_argument("--out")
     ap.add_argument("--start")
@@ -201,13 +203,14 @@ def main(argv=None):
     ap.add_argument("--task")
     a = ap.parse_args(argv)
     try:
+        where.folders(a)
         if a.cmd == "start" and not a.out:
             raise CannotRead("start needs --out")
         if a.cmd in ("files", "related") and not a.start:
             raise CannotRead("%s needs --start" % a.cmd)
         code, result = {"tree": cmd_tree, "start": cmd_start, "files": cmd_files,
                         "related": cmd_related}[a.cmd](a)
-    except (CannotRead, OSError, ValueError, KeyError) as exc:
+    except (CannotRead, OSError, ValueError, KeyError, where.Stop, places.settings.BadSetting) as exc:
         print(json.dumps({"ok": False, "cannot_run": str(exc)}))
         return 2
     print(json.dumps(result))

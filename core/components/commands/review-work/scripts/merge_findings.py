@@ -875,7 +875,7 @@ def main(argv=None, run=tracker.default_run):
     except (where.Stop, where.settings.BadSetting) as exc:
         print(json.dumps({"ok": False, "posted": False, "error": str(exc)}))
         return 1
-    result = post(text, ns.head, ns.pr, ns.status, config["platform"], run)
+    result = post(text, ns.head, ns.pr, where.mine(ns.status, ns.home or ".") if ns.status else ns.status, config["platform"], run)
     print(json.dumps(result))
     return 0 if result["ok"] else 1
 
