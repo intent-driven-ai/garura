@@ -7,6 +7,7 @@ import json
 import os
 import sys
 import unittest
+import unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -203,6 +204,44 @@ class TheYes(unittest.TestCase):
                 with open(p.issue + "/evidence/approvals.md", encoding="utf-8") as fh:
                     self.assertIn('"yes, go"', fh.read())
                 p.close()
+
+    def test_a_yes_is_none_to_an_approach_that_changed_after_its_page_was_made(self):
+        """fn-doubt-risky-approach never-4, fn-doubt-risky-fix never-4"""
+        for command in ("build-work", "fix-work"):
+            with self.subTest(command=command):
+                p = self.project(command, "light")
+                p.approach(task=self.task)
+                p.show_page(self.task)
+                p.approach(DELETES, self.task)
+                out = p.say_yes(self.task)
+                self.assertFalse(out["ok"], out)
+                self.assertIn("changed after the page was made", out["plain"])
+                self.assertFalse(os.path.exists(p.place_of(self.task) + "/answer.json"))
+                p.show_page(self.task)
+                self.assertTrue(p.say_yes(self.task)["ok"])
+                p.close()
+
+    def test_a_long_change_hides_no_other_one(self):
+        """What the person reads names each part that changed."""
+        p = self.project("build-work")
+        self.assertTrue(p.approve("2")["ok"])
+        said = "Every visit older than a month is dropped by a job that runs each night, whatever its state is and whoever made it, one after the other. "
+        p.approach("## Approach\n" + said * 3 + "\n\n## Contract\n- fn-book/criterion-1: a person cancels their own visit.\n"
+                   "- Design, Data: a visit row is removed after thirty days.\n", "2")
+        p.change(".garura/product/product/fn-book.md", "the free times", "the taken times")
+        plain = doubt.changed(p.work, "2")
+        for name in ("(the approach) ", "(the contract) ", "(the feature page) "):
+            self.assertEqual(plain.count(name), 2, plain)
+        self.assertTrue(says_what_changed(plain, "never removed", "after thirty days"), plain)
+        self.assertIn("taken times", plain)
+
+    def test_the_same_computer_is_known_whatever_is_plugged_in(self):
+        self.assertEqual(doubt.computer(), doubt.computer())
+        with unittest.mock.patch("uuid.getnode", return_value=0x0200DEADBEEF):
+            here = doubt.computer()
+        self.assertEqual(here, doubt.computer())
+        with unittest.mock.patch.object(doubt.subprocess, "run", side_effect=OSError), unittest.mock.patch.object(doubt.sys, "platform", "darwin"):
+            self.assertIsNone(doubt.computer())  # nothing names it, so no yes counts on it
 
     def test_an_approach_that_changed_after_the_yes_is_doubted_anew_and_no_yes_is_taken_before_that_look(self):
         """fn-doubt-risky-approach never-4, fn-doubt-risky-fix never-1"""

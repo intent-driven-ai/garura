@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "..", "_shared"))
 import task_step  # noqa: E402
-from test_manifest_support import DELETES, Project, another_computer, call, says_what_changed, write
+from test_manifest_support import APPROVED, DELETES, Project, another_computer, call, says_what_changed, write
 
 PLAN = """# The plan
 Issue: #9
@@ -423,6 +423,44 @@ class TheYesToARiskyTask(unittest.TestCase):
         p.say_yes("2")
         out = finish_task(p)
         self.assertTrue(out["ok"], out)
+
+
+    def test_S17_the_yes_to_one_task_ends_no_other_and_none_of_build_work_counts_in_fix_work(self):
+        """fn-doubt-risky-approach never-3"""
+        p = risky_task(self)
+        plan, todo = p.issue + "/specs/plan.md", p.issue + "/specs/todo.md"
+        with open(plan, encoding="utf-8") as fh:
+            text = fh.read()
+        block = text[text.index("## Task 2"):]
+        write(plan, text.rstrip() + "\n\n" + block.replace("Task 2", "Task 3").replace("**Depends on:** 1", "**Depends on:** 2"))
+        with open(todo, encoding="utf-8") as fh:
+            write(todo, fh.read().rstrip() + "\n- [ ] Task 3: Delete a visit\n")
+        p.commit("chore: a third task", p.began)
+        p.again("--new")
+        self.assertTrue(p.approve("2")["ok"])
+        self.assertTrue(finish_task(p)["ok"])
+        shutil.copy(p.place_of("2") + "/answer.json", "the-yes.json")
+        self.assertNotIn(APPROVED, p.again())
+        p.approach(task="3")
+        write("src/book.py", "x = 3\n")
+        for name in ("red", "green"):
+            write("%s/%s.json" % (p.place_of("3"), name), {"ok": True, "tests_unchanged": True})
+        argv = ["finish", "--issue-dir", p.issue, "--task", "3", "--message", "feat(booking): delete a visit"]
+        out = call(task_step.main, argv)[1]
+        self.assertFalse(out["ok"])
+        self.assertIn("no one said yes to its approach", out["plain"])
+        shutil.copy("the-yes.json", p.place_of("3") + "/answer.json")  # nor when its file is laid beside the other
+        self.assertIn("no one said yes to its approach", call(task_step.main, argv)[1]["plain"])
+        fix = p.issue + "/context/fix-work"
+        write(fix + "/report.md", "A deleted visit comes back.\n")
+        shutil.copy("the-yes.json", fix + "/answer.json")
+        self.assertIsNone(task_step.doubt.yes_of(fix))
+
+    def test_S17_the_same_words_on_other_lines_are_the_same_approach(self):
+        p = risky_task(self)
+        self.assertTrue(p.approve("2")["ok"])
+        p.change(p.place_of("2") + "/approach.md", "off the queue in the\nsame", "off the\nqueue in the same")
+        self.assertTrue(finish_task(p)["ok"])
 
 
 class SeveralRepositories(unittest.TestCase):

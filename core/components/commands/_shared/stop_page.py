@@ -62,7 +62,8 @@ Under "Assumptions that matter most" the script itself adds one line for each as
 run's start) that the finder did not answer itself: one the plain word search answered (degraded), or one nothing answered
 (unanswered_because). It adds them after the check, so they never stop a run, and says how many in "context_notes".
 
-It writes <W>/stop.md and <W>/stop.json ({"ok", "words", "sha256", "questions"}) and prints one line
+It writes <W>/stop.md and <W>/stop.json ({"ok", "words", "sha256", "questions"}, with --doubt also "covers", what
+the page is about) and prints one line
 of JSON. With a problem it writes no page and takes away an older one, so a person never approves a
 page that was not checked: {"ok": false, "errors": [...]}, exit 1. Exit 2: the draft cannot be read.
 
@@ -419,8 +420,8 @@ def keep(command, issue_dir, draft, questions=None, root=".", doubt=False, task=
     with open(page, "w", encoding="utf-8") as fh:
         fh.write(text)
     result.update(page=os.path.join(place, "stop.md"), sha256=digest(text))
-    with open(kept, "w", encoding="utf-8") as fh:
-        json.dump(result, fh, indent=1)
+    with open(kept, "w", encoding="utf-8") as fh:  # beside a risky approach, what the page is about: a yes is given to that
+        json.dump(dict(result, **({"covers": doubts.covers(own, task, root)} if doubt else {})), fh, indent=1)
     return result
 
 

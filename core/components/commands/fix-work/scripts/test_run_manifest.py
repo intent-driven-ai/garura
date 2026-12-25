@@ -213,7 +213,7 @@ class RiskyFixRun(FixWorkRun):
         p, check = self.later(typed="no, not yet")
         code, out = check()
         self.assertEqual(code, 1)
-        self.assertIn("typed no such words", out["plain"])  # they never typed the yes the run recorded
+        self.assertIn("analysis", [m["step"] for m in out["missing"]])  # they never typed that yes, so the run starts over
 
 
 if __name__ == "__main__":

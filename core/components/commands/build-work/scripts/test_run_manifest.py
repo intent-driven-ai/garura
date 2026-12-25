@@ -385,7 +385,34 @@ class RiskyTaskRun(unittest.TestCase):
                 self.assertEqual((code, out["missing"], out["out_of_order"]), (0, [], []), out["plain"])
                 p.close()
         p, check = self.later(typed="no, not yet")
-        self.assertEqual([m["step"] for m in check()[1]["missing"]], ["risky-yes"])  # they never typed the yes the run recorded
+        self.assertIn("risky-yes", [m["step"] for m in check()[1]["missing"]])  # they never typed the yes the run recorded
+
+    def test_S17_a_yes_no_record_shows_is_none_in_a_later_run(self):
+        """fn-doubt-risky-approach never-3: any doubt means that the person is asked."""
+        def no_record(p):
+            os.remove(p.session)
+
+        def by_hand(p, **changes):
+            path = p.place_of("2") + "/answer.json"
+            write(path, dict(run_check.read_json(path), **changes))
+
+        for what, spoil in (("the record of the session is gone", no_record), ("it names no session", lambda p: by_hand(p, sessions=[])),
+                            ("nobody typed it", lambda p: by_hand(p, words="yes, do it all")),
+                            ("the page was never shown", lambda p: by_hand(p, shown="# Approve: x\n", page=stop_page.digest("# Approve: x\n"))),
+                            ("the page is not the one answered", lambda p: by_hand(p, page="0"))):
+            with self.subTest(what=what):
+                p = risky_task(self)
+                self.assertTrue(p.approve("2")["ok"])
+                spoil(p)
+                self.assertNotIn(APPROVED, p.again("--new"))
+                self.assertFalse(finish_task(p)["ok"])
+                p.close()
+
+    def test_S17_a_yes_laid_there_after_the_start_meets_no_step_of_the_run(self):
+        p, check = self.later()
+        path = p.place_of("2") + "/answer.json"
+        write(path, dict(run_check.read_json(path), sessions=[]))
+        self.assertIn("no record shows that the person gave the earlier yes", check()[1]["plain"])
 
 
 class TheTypedIssue(unittest.TestCase):

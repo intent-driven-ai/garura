@@ -143,6 +143,7 @@ def another_computer():
     try:
         with patch.object(socket, "gethostname", return_value=name), patch.object(socket, "getfqdn", return_value=name), \
                 patch.object(platform, "node", return_value=name), patch.object(uuid, "getnode", return_value=0x020000000001), \
+                patch.object(doubt, "computer", return_value=name), \
                 patch.object(os, "uname", return_value=os.uname_result((real.sysname, name, real.release, real.version, real.machine))), \
                 patch.object(platform, "uname", return_value=types.SimpleNamespace(
                     system=seen.system, node=name, release=seen.release, version=seen.version, machine=seen.machine, processor="")), \
@@ -484,7 +485,13 @@ class Project:
         """What stop_page.py answers to the page of the approach, whose writer says nothing of an earlier yes."""
         draft = self.place_of(task) + "/stop-draft.md"
         write(draft, self.says_what_was_found(self.place_of(task)))
-        return call(stop_page.main, ["--command", self.command, "--issue-dir", self.issue, "--draft", draft, "--doubt"] + self.task_of(task))[1]
+        out = call(stop_page.main, ["--command", self.command, "--issue-dir", self.issue, "--draft", draft, "--doubt"] + self.task_of(task))[1]
+        if out["ok"]:
+            with open(self.place_of(task) + "/stop.md", encoding="utf-8") as fh:
+                self.records.append({"type": "assistant", "timestamp": iso(self.now()), "message": {
+                    "role": "assistant", "content": [{"type": "text", "text": fh.read()}]}})
+            write(self.session, "".join(json.dumps(r) + "\n" for r in self.records))
+        return out
 
     def say_yes(self, task=None, words="yes, approved"):
         """What `run_check.py stop` answers to the person's yes to the approach."""

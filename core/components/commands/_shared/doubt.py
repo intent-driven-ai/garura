@@ -29,7 +29,7 @@ task_step.py (build-work) and check_scope.py (fix-work) stop there, at every val
 A yes counts in every later run while nothing it was given to changed: the same issue, command and task, or defect; word
 for word the same approach and contract (approach.md), block of the task or scope of the fix, feature pages, and what a
 revert would leave behind; and the same computer. `yes_of` alone decides that. run_check.py keeps `covers` in <T>/answer.json
-with the yes. A yes with nothing kept beside it, to another risk, or that cannot be compared, is no yes. One whose approach
+with the yes, as it was when stop_page.py kept the page. A yes with nothing kept beside it, to another risk, or that cannot be compared, is no yes. One whose approach
 changed lets nothing end, with checks.doubt-check on or off, and the changed approach gets its looks anew.
 
 It prints one line of JSON. Exit 0 written, 1 refused, 2 when something cannot be read.
@@ -42,9 +42,9 @@ import glob
 import json
 import os
 import re
+import subprocess
 import sys
 import time
-import uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -65,7 +65,8 @@ CLAIM = re.compile(r"(?i)\b(?:i|we) (?:think|believe|am sure|are sure|checked|kn
 EARLIER = re.compile(r"(?i)\b(?:first|last|earlier|previous|second) (?:look|doubt)\b|"
                      r"\bdoubt check\b|\breviewers? found\b")
 SENTENCE = r"(?<=[.!?])\s+(?=[A-Z`\"'(])"
-SAID = 40  # words of what was, and of what is now, in a line for a person
+SAID, SAID_EACH = 40, 25  # words of what was, and of what is now, in a line for a person; and of each part when several changed
+PART_NAMES = {"work": "the task or the scope", "pages": "the feature page", "undo": "what cannot be undone"}
 
 
 def folder(work, task=None):
@@ -180,8 +181,14 @@ def answers(work, decided, task=None):
 
 def computer():
     """This computer, or None when nothing names it."""
-    node = uuid.getnode()
-    return None if node >> 40 & 1 else "%012x" % node  # with that bit set the number was made up, and is another one next time
+    if sys.platform == "darwin":  # the address of a network card changes with what is plugged in
+        try:
+            said = subprocess.run(["ioreg", "-rd1", "-c", "IOPlatformExpertDevice"], capture_output=True, text=True, timeout=10).stdout
+        except (OSError, subprocess.SubprocessError):
+            return None
+        found = re.search(r'"IOPlatformUUID" = "([\w-]+)"', said)
+        return found.group(1) if found else None
+    return (rollback.read("/etc", "machine-id") or "").strip() or None
 
 
 def risk(work, task=None):
@@ -217,28 +224,45 @@ def units(text):
     return [s for b in blocks for s in re.split(SENTENCE, " ".join(b.split())) if s]
 
 
-def shown(some, start):
-    """Units in one line for a person, from the word at `start` on."""
+def shown(some, start, most):
+    """Units in one line for a person, `most` words of them from the word at `start` on."""
     plain = [re.sub(r"^(?:[-*|]|#+|\d+[.)])\s+", "", u).replace("**", "") for u in some]
     words = " ".join(p if p[-1:] in ".!?" else p + "." for p in plain).split()
-    line = " ".join(words[start:start + SAID]).rstrip(".") or "nothing"
-    return ("… " if start else "") + line + ("…" if len(words) > start + SAID else "")
+    line = " ".join(words[start:start + most]).rstrip(".") or "nothing"
+    return ("… " if start else "") + line + ("…" if len(words) > start + most else "")
+
+
+def named(kept):
+    """The parts of a `covers` as a person knows them: approach.md by its headings, then the others."""
+    text = kept.get("approach") or ""
+    head = re.search(r"(?m)^##\s", text)
+    out = {"the approach's first lines": text[:head.start()] if head else text}
+    out.update(("the " + name, body) for name, body in parts_of(text).items())
+    return dict(out, **{name: kept.get(part) for part, name in PART_NAMES.items()})
 
 
 def difference(then, now):
-    """(what was, what is now) of two `covers`, only where they differ, or None when they say the same."""
-    old, new = [], []
-    for part in then:
-        a, b = units(then[part]), units(now.get(part))
+    """(what was, what is now) of two `covers`, only where they differ, or None when they say the same. Each part that changed is
+    there: with several, each has its name and its own room, so that a long change never hides another one."""
+    if all(units(then.get(part)) == units(now.get(part)) for part in {**then, **now}):
+        return None
+    before, after, found = named(then), named(now), []
+    for name in {**before, **after}:
+        a, b, old, new = units(before.get(name)), units(after.get(name)), [], []
         for how, i, j, k, m in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
             if how != "equal":
                 old, new = old + a[i:j], new + b[k:m]
-    if not old and not new:
-        return None
-    a, b = " ".join(old).split(), " ".join(new).split()
-    alike = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
-    start = max(alike - 8, 0) if alike >= SAID - 8 else 0  # a long line that differs only far in is shown from there
-    return shown(old, start), shown(new, start)
+        if old or new:
+            found.append((name, old, new))
+    found = found or [("the order of its parts", units(then.get("approach")), units(now.get("approach")))]
+    most, said = SAID if len(found) == 1 else SAID_EACH, []
+    for name, old, new in found:
+        a, b = " ".join(old).split(), " ".join(new).split()
+        alike = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+        start = max(alike - 8, 0) if alike >= most - 8 else 0  # a long line that differs only far in is shown from there
+        label = "" if len(found) == 1 else "(%s) " % name
+        said.append((label + shown(old, start, most), label + shown(new, start, most)))
+    return "; ".join(s[0] for s in said), "; ".join(s[1] for s in said)
 
 
 def yes_of(work, task=None, root="."):
